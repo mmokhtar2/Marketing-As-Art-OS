@@ -1,0 +1,13 @@
+import { createClient } from '@supabase/supabase-js'
+
+// PROJECT_IDENTITY: ftqbsvzwcwnvonyobgmn
+const supabaseUrl = 'https://ftqbsvzwcwnvonyobgmn.supabase.co'
+const supabaseAnonKey = 'sb_publishable_3sUJDrBKBptdrrswOQ4pQQ_2SYad5FZ'
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+
+export const MAA_CONSTANTS = {
+  BRAND_ID: '6872580a-993d-4c3d-986c-2f95c10214a1',
+  BACKEND_URL: 'http://127.0.0.1:8000',
+  STORAGE_BUCKET: 'maa-images'
+}

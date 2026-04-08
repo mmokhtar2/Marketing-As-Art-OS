@@ -1,0 +1,17 @@
+node_modules/
+Frontend/node_modules/
+.next/
+Frontend/.next/
+.venv/
+.env*
+*.log
+*.sst
+*.node
+__pycache__/
+*.sqlite
+*.sqlite3
+*.db
+*.csv
+*.pt
+*.safetensors
+*.mp4
