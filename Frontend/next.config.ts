@@ -20,7 +20,7 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  // The 'eslint' block has been removed to stop the Vercel build error
+  // eslint block is removed
   poweredByHeader: false,
   reactStrictMode: true,
 };
