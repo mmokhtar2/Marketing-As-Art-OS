@@ -11,7 +11,7 @@ const nextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'marketing-as-art-backend.onrender.com',
+        hostname: 'marketing-as-art-os.onrender.com',
         port: '',
         pathname: '/**',
       },
@@ -20,9 +20,7 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // The 'eslint' block has been removed to stop the Vercel build error
   poweredByHeader: false,
   reactStrictMode: true,
 };
