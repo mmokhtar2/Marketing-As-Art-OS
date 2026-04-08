@@ -10,21 +10,16 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from supabase import create_client, Client
 
-# Load local .env file if it exists (for local testing)
+# Load local .env file if it exists
 load_dotenv()
 
 # --- CONFIG ---
-# Prioritize Render Environment Variables. 
-# The second string is the fallback (your current valid keys).
 NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY", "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")
 SUPABASE_URL = os.getenv("SUPABASE_URL", "https://ftqbsvzwcwnvonyobgmn.supabase.co")
-
-# CRITICAL: We use the long 'anon' key (eyJ...) for the backend to have proper access
 SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0cWJzdnp3Y3dudm9ueW9iZ21uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMyNTY1MjUsImV4cCI6MjA4ODgzMjUyNX0.GAP2SOnyOA1zSjhWKEi-N7OqVRkJDobj7HSO3fKvzuE")
-
 BRAND_ID = os.getenv("BRAND_ID", "6872580a-993d-4c3d-986c-2f95c10214a1")
 
-# Initialize Clients with Error Handling
+# Initialize Clients
 try:
     nvidia_client = OpenAI(base_url="https://integrate.api.nvidia.com/v1", api_key=NVIDIA_API_KEY)
     supabase: Client = create_client(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -33,13 +28,20 @@ except Exception as e:
 
 app = FastAPI(title="MAA Neural OS", version="5.1.2")
 
-# CORS Middleware - Updated to ensure your Next.js frontend can connect
+# --- CORS SETTINGS ---
+# This is the fix for the 403 Forbidden error
+origins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "https://marketing-as-art-os.vercel.app",  # Your main Vercel domain
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # In production, replace "*" with your Vercel/Frontend URL
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"], 
+    allow_headers=["*"],
 )
 
 class MissionRequest(BaseModel):
@@ -48,12 +50,17 @@ class MissionRequest(BaseModel):
     objective: str
     model_choice: str = "meta/llama-3.3-70b-instruct"
 
-# Safe Logger: If Supabase table is missing or connection fails, the API still returns the AI result
-def safe_log(req: MissionRequest, content: str, status: str):
+# Helper for Chat Completion (Matches your proxy.ts /v1/ request)
+class ChatCompletionRequest(BaseModel):
+    model: str
+    messages: list
+    temperature: Optional[float] = 0.7
+
+def safe_log(req: Any, content: str, status: str):
     try:
         data = {
-            "name": req.name,
-            "platform": req.platform,
+            "name": getattr(req, 'name', 'ChatRequest'),
+            "platform": getattr(req, 'platform', 'Internal'),
             "content": content[:500],
             "status": status,
             "brand_id": BRAND_ID,
@@ -63,7 +70,6 @@ def safe_log(req: MissionRequest, content: str, status: str):
     except Exception as e:
         print(f"Database Log Skip: {e}")
 
-# Health Check Route - Fixed for Render 'HEAD' requests
 @app.api_route("/", methods=["GET", "HEAD"])
 async def root():
     return {
@@ -72,12 +78,9 @@ async def root():
         "version": "5.1.2"
     }
 
+# Endpoint for specialized Neural Generation
 @app.post("/api/v1/neural/generate")
-async def generate_strategy(req: MissionRequest, x_maa_key: Optional[str] = Header(None)):
-    # Optional: Validate Handshake if your frontend sends the key in headers
-    if x_maa_key and x_maa_key != SUPABASE_ANON_KEY:
-         print("Note: Incoming request used a different handshake key.")
-
+async def generate_strategy(req: MissionRequest):
     try:
         completion = nvidia_client.chat.completions.create(
             model=req.model_choice,
@@ -87,21 +90,28 @@ async def generate_strategy(req: MissionRequest, x_maa_key: Optional[str] = Head
                 {"role": "user", "content": req.objective}
             ]
         )
-        
         result = completion.choices[0].message.content
-        
-        # Try to log to Supabase, but don't crash if it fails
         safe_log(req, result, "SUCCESS")
-        
         return {"status": "SUCCESS", "content": result}
-        
     except Exception as e:
         error_detail = str(e)
         safe_log(req, error_detail, "FAILED")
         raise HTTPException(status_code=500, detail=f"Neural Engine Error: {error_detail}")
 
+# Generic Chat Completion Endpoint (To fix the 403 shown in your screenshot)
+@app.post("/v1/chat/completions")
+async def chat_completions(req: ChatCompletionRequest):
+    try:
+        completion = nvidia_client.chat.completions.create(
+            model=req.model,
+            messages=req.messages,
+            temperature=req.temperature
+        )
+        return completion.dict()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
-    # PORT is assigned by Render dynamically
     port = int(os.environ.get("PORT", 8000))
     uvicorn.run(app, host="0.0.0.0", port=port)
