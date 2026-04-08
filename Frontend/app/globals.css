@@ -1,18 +1,14 @@
-/** @type {import('next').NextConfig} */
-const nextConfig = {
-  transpilePackages: ['lucide-react'],
-  images: {
-    remotePatterns: [
-      { protocol: 'https', hostname: 'ftqbsvzwcwnvonyobgmn.supabase.co' },
-      { protocol: 'https', hostname: 'marketing-as-art-os.onrender.com' },
-    ],
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-};
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-export default nextConfig;
+:root {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: Arial, Helvetica, sans-serif;
+}
