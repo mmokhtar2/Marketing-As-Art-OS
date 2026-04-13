@@ -1,5 +1,8 @@
 // app/dashboard/page.tsx
-import React from 'react';
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 const engines = [
   { id: "01", title: "STRATEGY_ENGINE", status: "ACTIVE", color: "emerald", desc: "Generating Neural Roadmap..." },
@@ -9,6 +12,35 @@ const engines = [
 ];
 
 export default function Dashboard() {
+  const router = useRouter();
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    // Check if user is authenticated
+    // You can replace this with your actual auth logic (e.g., checking localStorage, cookies, or an auth context)
+    const token = localStorage.getItem('auth_token');
+    const isLoggedIn = !!token; // Replace with your actual authentication check
+    
+    if (!isLoggedIn) {
+      // Redirect to login page if not authenticated
+      router.push('/login');
+    } else {
+      setIsAuthenticated(true);
+    }
+  }, [router]);
+
+  // Show loading state while checking authentication
+  if (isAuthenticated === null) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-white/60 text-sm font-mono">Verifying credentials...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-12 gap-8 p-4">
       {/* 110-POINT DEEP ANALYSIS METRIC BAR */}
