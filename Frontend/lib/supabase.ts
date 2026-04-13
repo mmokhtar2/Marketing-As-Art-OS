@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 
 // PROJECT_IDENTITY: ftqbsvzwcwnvonyobgmn
 const supabaseUrl = 'https://ftqbsvzwcwnvonyobgmn.supabase.co'
-const supabaseAnonKey = 'sb_publishable_3sUJDrBKBptdrrswOQ4pQQ_2SYad5FZ'
+const supabaseAnonKey = 'sb_publishable_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0cWJzdnp3Y3dudm9ueW9iZ21uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMyNTY1MjUsImV4cCI6MjA4ODgzMjUyNX0.GAP2SOnyOA1zSjhWKEi-N7OqVRkJDobj7HSO3fKvzuE'
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 

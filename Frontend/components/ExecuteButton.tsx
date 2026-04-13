@@ -13,7 +13,7 @@ export default function ExecuteButton() {
         method: 'POST',
         headers: { 
             'Content-Type': 'application/json',
-            'x-maa-access-key': 'sb_publishable_3sUJDrBKBptdrrswOQ4pQQ_2SYad5FZ' 
+            'x-maa-access-key': 'sb_publishable_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0cWJzdnp3Y3dudm9ueW9iZ21uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMyNTY1MjUsImV4cCI6MjA4ODgzMjUyNX0.GAP2SOnyOA1zSjhWKEi-N7OqVRkJDobj7HSO3fKvzuE' 
         },
         body: JSON.stringify({
           campaign_name: "Neural Aura Genesis",

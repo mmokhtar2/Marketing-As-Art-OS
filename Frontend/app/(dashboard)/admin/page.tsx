@@ -5,90 +5,112 @@ import { Users, Server, Key, ShieldCheck, Cpu, Database, ChevronRight } from 'lu
 
 export default function AdminPanel() {
   const stats = [
-    { label: 'Active Users', val: '1,284', icon: Users, color: 'text-blue-400' },
-    { label: 'API Calls', val: '84.2M', icon: Cpu, color: 'text-purple-400' },
-    { label: 'DB Latency', val: '12ms', icon: Database, color: 'text-emerald-400' },
-    { label: 'Active Keys', val: '42', icon: Key, color: 'text-amber-400' },
+    { label: 'Active Users', val: '1,284', icon: Users, color: 'text-[#00D1FF]' },
+    { label: 'API Calls', val: '84.2M', icon: Cpu, color: 'text-[#E0F7FA]' },
+    { label: 'DB Latency', val: '12ms', icon: Database, color: 'text-[#F8FAFC]' },
+    { label: 'Active Keys', val: '42', icon: Key, color: 'text-[#01579B]' },
   ];
 
   return (
-    <div className="relative w-full min-h-screen flex flex-col p-8 gap-8 overflow-hidden bg-black text-white">
+    <div 
+      className="relative w-full min-h-screen flex flex-col justify-center items-center p-6 md:p-12 gap-8 overflow-x-hidden bg-transparent text-[#F8FAFC]"
+      style={{ fontFamily: "'Electric-Blue', sans-serif" }}
+    >
       {/* BACKGROUND */}
       <div 
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-30"
-        style={{ backgroundImage: "url('/assets/admin.jpg')" }}
+        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
+        style={{ 
+          backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/15.jpg')",
+          backgroundAttachment: 'fixed' 
+        }}
       />
 
-      <div className="relative z-10 flex flex-col w-full max-w-[1800px] mx-auto gap-8">
-        {/* HEADER */}
-        <div className="flex justify-between items-end border-b border-white/10 pb-6">
+      <div className="relative z-10 flex flex-col w-full max-w-[1400px] mx-auto gap-10">
+        
+        {/* HEADER - Shadowed for Legibility */}
+        <div className="flex justify-between items-end border-b-2 border-[#00D1FF]/40 pb-8 drop-shadow-2xl">
           <div>
-            <h1 className="text-4xl font-black tracking-widest uppercase italic">Admin Nexus</h1>
-            <p className="text-blue-400 font-mono text-[10px] mt-2 tracking-[0.3em] uppercase">Core System Governance Layer</p>
+            <h1 className="text-5xl md:text-6xl font-black tracking-tighter uppercase italic drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
+              Admin Nexus
+            </h1>
+            <p className="text-[#00D1FF] font-mono text-sm mt-3 tracking-[0.4em] uppercase font-bold drop-shadow-md">
+              Core System Governance Layer
+            </p>
           </div>
-          <div className="flex items-center gap-3 px-4 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-full text-emerald-400">
-            <ShieldCheck size={14} />
-            <span className="text-[10px] font-black uppercase tracking-widest">Root Access Authenticated</span>
+          <div className="flex items-center gap-3 px-6 py-3 bg-black/40 border-2 border-[#00D1FF] rounded-full text-[#00D1FF] backdrop-blur-sm">
+            <ShieldCheck size={20} />
+            <span className="text-xs font-black uppercase tracking-widest">Root Access Authenticated</span>
           </div>
         </div>
 
-        {/* SYSTEM STATUS GRID */}
+        {/* SYSTEM STATUS GRID - Semi-transparent Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {stats.map((stat, i) => (
-            <div key={i} className="bg-white/[0.03] backdrop-blur-3xl border border-white/10 rounded-3xl p-6 hover:bg-white/[0.05] transition-all">
-              <div className="flex justify-between items-start mb-4">
-                 <div className={`p-2 rounded-xl bg-white/5 ${stat.color}`}><stat.icon size={18}/></div>
-                 <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.5)]" />
+            <div key={i} className="bg-black/40 border-2 border-[#F8FAFC]/20 rounded-3xl p-8 hover:border-[#00D1FF]/60 transition-all backdrop-blur-[2px]">
+              <div className="flex justify-between items-start mb-6">
+                 <div className={`p-3 rounded-2xl bg-[#F8FAFC]/10 ${stat.color}`}><stat.icon size={24}/></div>
+                 <div className="w-3 h-3 rounded-full bg-[#00D1FF] animate-pulse shadow-[0_0_15px_#00D1FF]" />
               </div>
-              <p className="text-[10px] text-white/40 uppercase tracking-widest mb-1">{stat.label}</p>
-              <p className="text-3xl font-black italic">{stat.val}</p>
+              <p className="text-xs text-[#E0F7FA] uppercase tracking-[0.2em] mb-2 font-bold">{stat.label}</p>
+              <p className="text-4xl font-black italic text-white drop-shadow-md">{stat.val}</p>
             </div>
           ))}
         </div>
 
-        {/* USER MANAGEMENT TABLE */}
-        <div className="bg-white/[0.02] backdrop-blur-2xl border border-white/10 rounded-[2.5rem] overflow-hidden">
-          <div className="p-8 border-b border-white/5 flex justify-between items-center">
-            <h3 className="text-sm font-black uppercase tracking-widest flex items-center gap-2"><Server size={16}/> User Entitlements</h3>
-            <button className="text-[10px] font-black uppercase tracking-widest text-blue-400 hover:underline">View All Users</button>
+        {/* USER MANAGEMENT TABLE - Darker Overlay for Text Clarity */}
+        <div className="bg-black/50 border-2 border-[#F8FAFC]/20 rounded-[2.5rem] overflow-hidden backdrop-blur-[3px]">
+          <div className="p-8 border-b-2 border-[#F8FAFC]/10 flex justify-between items-center bg-white/5">
+            <h3 className="text-lg font-black uppercase tracking-widest flex items-center gap-3">
+              <Server size={22} className="text-[#00D1FF]"/> User Entitlements
+            </h3>
+            <button className="text-xs font-black uppercase tracking-widest text-[#00D1FF] hover:text-white transition-colors">
+              View All Users
+            </button>
           </div>
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-white/5 text-[10px] uppercase tracking-widest text-white/40">
-                <th className="p-6 font-black">Identity</th>
-                <th className="p-6 font-black">Access Level</th>
-                <th className="p-6 font-black">Join Date</th>
-                <th className="p-6 font-black">API Status</th>
-                <th className="p-6 text-right font-black">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="text-xs font-mono">
-              {[
-                { name: 'Alpha_User_01', level: 'The One', date: 'Jan 12, 2026', status: 'Active' },
-                { name: 'Beta_Growth_04', level: 'The Effective', date: 'Feb 02, 2026', status: 'Active' },
-                { name: 'Creator_X_99', level: 'The Confident', date: 'Mar 15, 2026', status: 'Active' },
-                { name: 'Dev_Root', level: 'System Admin', date: 'Launch', status: 'Active' },
-              ].map((user, i) => (
-                <tr key={i} className="border-t border-white/5 hover:bg-white/[0.02] transition-colors group">
-                  <td className="p-6 font-black text-white">{user.name}</td>
-                  <td className="p-6">
-                    <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase ${
-                      user.level === 'The One' ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20' : 'bg-white/5 text-white/60 border border-white/10'
-                    }`}>
-                      {user.level}
-                    </span>
-                  </td>
-                  <td className="p-6 text-white/40">{user.date}</td>
-                  <td className="p-6 text-emerald-400">{user.status}</td>
-                  <td className="p-6 text-right">
-                    <button className="p-2 hover:bg-white/10 rounded-lg transition-colors"><ChevronRight size={14}/></button>
-                  </td>
+          
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-[#01579B]/30 text-xs uppercase tracking-widest text-[#E0F7FA]">
+                  <th className="p-6 font-black">Identity</th>
+                  <th className="p-6 font-black">Access Level</th>
+                  <th className="p-6 font-black">Join Date</th>
+                  <th className="p-6 font-black">API Status</th>
+                  <th className="p-6 text-right font-black">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="text-sm font-bold">
+                {[
+                  { name: 'Alpha_User_01', level: 'The One', date: 'Jan 12, 2026', status: 'Active' },
+                  { name: 'Beta_Growth_04', level: 'The Effective', date: 'Feb 02, 2026', status: 'Active' },
+                  { name: 'Creator_X_99', level: 'The Confident', date: 'Mar 15, 2026', status: 'Active' },
+                  { name: 'Dev_Root', level: 'System Admin', date: 'Launch', status: 'Active' },
+                ].map((user, i) => (
+                  <tr key={i} className="border-t border-[#F8FAFC]/10 hover:bg-[#00D1FF]/10 transition-colors">
+                    <td className="p-6 font-black text-white text-base">{user.name}</td>
+                    <td className="p-6">
+                      <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase border-2 ${
+                        user.level === 'The One' 
+                          ? 'bg-[#00D1FF] text-black border-[#00D1FF]' 
+                          : 'bg-transparent text-white border-white/40'
+                      }`}>
+                        {user.level}
+                      </span>
+                    </td>
+                    <td className="p-6 text-[#E0F7FA]/80">{user.date}</td>
+                    <td className="p-6 text-[#00D1FF] font-black">{user.status}</td>
+                    <td className="p-6 text-right">
+                      <button className="p-3 bg-white/10 hover:bg-[#00D1FF] hover:text-black rounded-xl transition-all">
+                        <ChevronRight size={18}/>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
   );
-}
+} 

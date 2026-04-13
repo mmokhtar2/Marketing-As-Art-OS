@@ -1,12 +1,16 @@
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import type { Metadata } from "next";
-import React from "react";
-import DynamicBackground from "../components/DynamicBackground";
-import MAAWrapper from "../components/MAAWrapper";
+import PageWrapper from "@/components/PageWrapper";
 
 export const metadata: Metadata = {
-  title: "Marketing-As-Art OS",
-  description: "Neural Marketing Operating System",
+  title: "Marketing As Art",
+  description: "The Art of Marketing, Mastered by Intelligence.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
 };
 
 export default function RootLayout({
@@ -15,16 +19,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="antialiased bg-black selection:bg-emerald-500/30">
-        {/* Render background as a standalone layer */}
-        <DynamicBackground />
-
-        <MAAWrapper>
-          <main className="relative z-10 min-h-screen w-full">
+    <html lang="en">
+      <body className="min-h-screen w-full antialiased overflow-x-hidden flex justify-center">
+        
+        {/* 🔥 GLOBAL WIDTH CONTROL (CINEMATIC FIX) */}
+        <div className="w-full">
+          <PageWrapper>
             {children}
-          </main>
-        </MAAWrapper>
+          </PageWrapper>
+        </div>
+
       </body>
     </html>
   );

@@ -7,10 +7,10 @@ export default function VisionLab() {
   return (
     <div className="relative w-full h-full min-h-screen flex flex-col p-8 overflow-hidden bg-black text-white">
       
-      {/* 🖼️ BACKGROUND LAYER (LAYER 1) */}
+      {/* 🖼️ BACKGROUND LAYER (LAYER 1) - UPDATED BG LINK */}
       <div 
         className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-40 grayscale-[0.2]"
-        style={{ backgroundImage: "url('/assets/visionlab.jpg')" }}
+        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/31.jpg')" }}
       />
       
       {/* 🚀 CONTENT LAYER - Scaled to 85% for "Zoom Out" effect */}

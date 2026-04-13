@@ -10,7 +10,7 @@ export default function AIChat() {
       {/* 🖼️ BACKGROUND IMAGE (LAYER 1) */}
       <div 
         className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-60"
-        style={{ backgroundImage: "url('/assets/chat.jpg')" }}
+        style={{ backgroundImage: "url('/assets/1.jpg')" }}
       />
 
       {/* 🧠 YOUR DynamicBackground IS GLOBAL (LAYER 2 - z-10) */}
