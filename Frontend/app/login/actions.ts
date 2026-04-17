@@ -2,7 +2,6 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-// This path goes: Up to 'app' -> Up to 'Frontend' -> Into 'lib/api/supabase/server'
 import { createClient } from '../../lib/api/supabase/server' 
 
 export async function login(formData: FormData) {
