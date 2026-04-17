@@ -198,7 +198,7 @@ export default function LoginPage() {
                 </div>
                 {/* Button */}
                 <button
-                  onClick={() => router.push('/onboarding')}
+                  onClick={() => router.push('/auth/signup/plan-selection')}
                   className="w-full mt-4 bg-gradient-to-r from-[#A5F3FC] to-[#00D1FF] border border-[#FFFFFF]/30 py-4 rounded-xl text-[#475569] text-sm font-semibold tracking-wide hover:shadow-[0_0_20px_rgba(165,243,252,0.5)] transition-all transform hover:-translate-y-0.5"
                 >
                   Sign Up

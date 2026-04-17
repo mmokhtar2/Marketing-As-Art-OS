@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import { Check, Zap, Rocket, Crown, ShieldCheck } from 'lucide-react';
 import Image from 'next/image';
 
@@ -33,6 +34,8 @@ const plans = [
 ];
 
 export default function PlanSelectionPage() {
+  const router = useRouter();
+
   return (
     <div
       className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
@@ -126,6 +129,7 @@ export default function PlanSelectionPage() {
 
                 <div className="space-y-3">
                   <button 
+                    onClick={() => router.push('/auth/signup/brand-dna')}
                     className={`w-full py-4 font-black uppercase tracking-[0.3em] text-[10px] transition-all ${
                       plan.price === "499" 
                         ? 'bg-[#A855F7] text-white hover:bg-[#9333EA]' 
@@ -134,7 +138,10 @@ export default function PlanSelectionPage() {
                   >
                     Select Protocol
                   </button>
-                  <button className="w-full py-3 border border-white/20 text-[#DDD6FE]/50 font-black uppercase tracking-[0.2em] text-[8px] hover:text-[#F8FAFC] hover:border-white/40 transition-all">
+                  <button 
+                    onClick={() => router.push('/auth/signup/brand-dna')}
+                    className="w-full py-3 border border-white/20 text-[#DDD6FE]/50 font-black uppercase tracking-[0.2em] text-[8px] hover:text-[#F8FAFC] hover:border-white/40 transition-all"
+                  >
                     Start Trial
                   </button>
                 </div>
