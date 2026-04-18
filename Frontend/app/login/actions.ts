@@ -4,9 +4,19 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '../../lib/api/supabase/server' 
 
-/**
- * Handle Email & Password Login
- */
+// --- THE FIX: Auto-detects the correct URL for Vercel Production vs Local ---
+const getURL = () => {
+  let url =
+    process?.env?.NEXT_PUBLIC_SITE_URL ?? // Tries your custom variable first
+    process?.env?.NEXT_PUBLIC_VERCEL_URL ?? // Falls back to Vercel's automatic system URL
+    'http://localhost:3000/' // Final fallback for local development
+  
+  // Ensure the URL is properly formatted
+  url = url.includes('http') ? url : `https://${url}`
+  url = url.charAt(url.length - 1) === '/' ? url : `${url}/`
+  return url
+}
+
 export async function login(formData: FormData) {
   const supabase = await createClient()
   const email = formData.get('email') as string
@@ -25,9 +35,6 @@ export async function login(formData: FormData) {
   redirect('/dashboard')
 }
 
-/**
- * Handle New User Registration
- */
 export async function signup(formData: FormData) {
   const supabase = await createClient()
   const email = formData.get('email') as string
@@ -37,8 +44,8 @@ export async function signup(formData: FormData) {
     email,
     password,
     options: {
-      // Points to callback to handle the handshake
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/auth/callback?next=/dashboard`,
+      // Uses the auto-detected URL to ensure the callback never fails
+      emailRedirectTo: `${getURL()}auth/callback?next=/dashboard`,
     },
   })
 
@@ -46,23 +53,18 @@ export async function signup(formData: FormData) {
     redirect(`/login?error=${encodeURIComponent(error.message)}`)
   }
 
-  // FIX: Redirect to dashboard directly to avoid the login loop.
-  // If confirmation is required, Supabase will handle the restrictions via session.
+  // Redirect immediately to the dashboard to prevent the loop
   redirect('/dashboard') 
 }
 
-/**
- * Handle OAuth Logins (Google, LinkedIn, Slack, Azure)
- */
 export async function signInWithOAuth(provider: 'google' | 'linkedin_oidc' | 'slack' | 'azure') {
   const supabase = await createClient()
   
   const { data, error } = await supabase.auth.signInWithOAuth({
-    // Typecast as any to bypass provider union strictness if necessary
     provider: provider as any, 
     options: {
-      // Crucial: ?next=/dashboard tells the callback where to go after success
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/auth/callback?next=/dashboard`,
+      // Uses the auto-detected URL for social login redirects
+      redirectTo: `${getURL()}auth/callback?next=/dashboard`,
     },
   })
 
