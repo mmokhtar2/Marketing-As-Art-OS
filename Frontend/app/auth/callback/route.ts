@@ -1,23 +1,46 @@
+// app/auth/callback/route.ts
+import { createServerClient } from '@supabase/ssr';
+import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/api/supabase/server';
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
-  const code = searchParams.get('code');
-  
-  // Use 'next' parameter if available, else default to War Room dashboard
-  const next = searchParams.get('next')?? '/dashboard';
+  const requestUrl = new URL(request.url);
+  const code = requestUrl.searchParams.get('code');
+  const next = requestUrl.searchParams.get('next') ?? '/dashboard';
 
   if (code) {
-    const supabase = await createClient();
+    // ← THIS WAS THE MISSING PIECE
+    const cookieStore = await cookies();
+
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return cookieStore.getAll();
+          },
+          setAll(cookiesToSet) {
+            try {
+              cookiesToSet.forEach(({ name, value, options }) =>
+                cookieStore.set(name, value, options)
+              );
+            } catch {
+              // Some route handler contexts make the store read-only
+            }
+          },
+        },
+      }
+    );
+
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    
+
     if (!error) {
-      // Success: Redirect using a verified relative path
-      return NextResponse.redirect(`${origin}${next}`);
+      return NextResponse.redirect(`${requestUrl.origin}${next}`);
     }
   }
 
-  // Failure: Return to login with error state
-  return NextResponse.redirect(`${origin}/login?error=Authentication%20failed`);
+  return NextResponse.redirect(
+    `${requestUrl.origin}/login?error=Authentication failed`
+  );
 }
