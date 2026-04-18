@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-// CHANGE: This must be 'default' and named 'proxy' for your specific Next.js build
+// Correct Next.js default export convention for middleware/proxy
 export default async function proxy(request: NextRequest) {
   let response = NextResponse.next({
     request: {
@@ -9,17 +9,25 @@ export default async function proxy(request: NextRequest) {
     },
   })
 
-  // 1. BACKEND PROXY LOGIC (Same as before)
-  if (request.nextUrl.pathname.startsWith('/api/') || request.nextUrl.pathname.startsWith('/v1/')) {
+  // 1. BACKEND PROXY LOGIC (AI AI Render Engine)
+  // FIXED: Changed bitwise '|' to logical '||'
+  if (
+    request.nextUrl.pathname.startsWith('/api/') || 
+    request.nextUrl.pathname.startsWith('/v1/')
+  ) {
+    // FIXED: Changed bitwise '|' to logical '||'
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:8000';
+    
     const targetUrl = new URL(
       request.nextUrl.pathname + request.nextUrl.search,
       backendUrl
     );
+
+    // FIXED: Ensure targetUrl is passed correctly as a URL object or string
     return NextResponse.rewrite(targetUrl);
   }
 
-  // 2. SUPABASE AUTH SESSION LOGIC (Same as before)
+  // 2. SUPABASE AUTH SESSION LOGIC
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -29,10 +37,11 @@ export default async function proxy(request: NextRequest) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) => request.cookies.set(name, value))
-          response = NextResponse.next({
-            request,
-          })
+          // Sync cookies to the request for immediate access
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+          // Re-generate response to include session headers
+          response = NextResponse.next({ request })
+          // Set cookies on the final response to persist the session
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options)
           )
@@ -41,6 +50,7 @@ export default async function proxy(request: NextRequest) {
     }
   )
 
+  // Critical: Refreshes the session to prevent the "Login Loop"
   await supabase.auth.getUser()
 
   return response

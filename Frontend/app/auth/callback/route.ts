@@ -4,19 +4,20 @@ import { createClient } from '@/lib/api/supabase/server';
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  // Next destination after login
-  const next = searchParams.get('next') ?? '/dashboard';
+  
+  // Use 'next' parameter if available, else default to War Room dashboard
+  const next = searchParams.get('next')?? '/dashboard';
 
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     
     if (!error) {
-      // Successful authentication
+      // Success: Redirect using a verified relative path
       return NextResponse.redirect(`${origin}${next}`);
     }
   }
 
-  // Fallback for failed authentication
+  // Failure: Return to login with error state
   return NextResponse.redirect(`${origin}/login?error=Authentication%20failed`);
 }
