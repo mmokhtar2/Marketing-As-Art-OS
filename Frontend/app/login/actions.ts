@@ -33,24 +33,30 @@ export async function signup(formData: FormData) {
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${getURL()}/auth/callback?next=/dashboard` },
+    options: {
+      emailRedirectTo: `${getURL()}/auth/callback?next=/auth/signup/plan-selection`,
+    },
   });
 
   if (error) {
     redirect(`/login?error=${encodeURIComponent(error.message)}`);
   }
 
-  // For dev: skip confirmation (you can turn it back on later)
-  redirect('/dashboard');
+  redirect('/auth/signup/plan-selection');
 }
 
 export async function signInWithOAuth(provider: 'google' | 'linkedin_oidc' | 'azure' | 'slack') {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
-    options: { redirectTo: `${getURL()}/auth/callback?next=/dashboard` },
+    options: {
+      // ← THIS WAS THE MISSING PIECE FOR LINKEDIN & SOCIAL LOGINS
+      redirectTo: `${getURL()}/auth/callback?next=/auth/signup/plan-selection`,
+    },
   });
 
-  if (error) redirect(`/login?error=${encodeURIComponent(error.message)}`);
+  if (error) {
+    redirect(`/login?error=${encodeURIComponent(error.message)}`);
+  }
   if (data.url) redirect(data.url);
 }
