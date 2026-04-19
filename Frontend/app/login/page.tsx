@@ -1,11 +1,12 @@
 'use client';
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useTransition } from 'react';
 import { login, signup, signInWithOAuth } from './actions';
 import { Mail, Lock } from 'lucide-react';
 
 export default function LoginPage() {
   const [mounted, setMounted] = useState(false);
-  
+  const [isPending, startTransition] = useTransition();
+
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -40,7 +41,7 @@ export default function LoginPage() {
               width: 100%;
               margin: 0;
             }
-           .content-scaler {
+            .content-scaler {
               transform: scale(0.85);
               transform-origin: center center;
               width: 100%;
@@ -51,15 +52,15 @@ export default function LoginPage() {
               align-items: center;
             }
             @media (min-width: 1024px) {
-             .content-scaler { transform: scale(0.9); }
+              .content-scaler { transform: scale(0.9); }
             }
             @media (min-width: 1440px) {
-             .content-scaler { transform: scale(1); }
+              .content-scaler { transform: scale(1); }
             }
           `,
         }}
       />
-      
+
       <div
         className="absolute inset-0 z-0"
         style={{
@@ -109,6 +110,7 @@ export default function LoginPage() {
           </div>
 
           <div className="flex flex-col lg:flex-row w-full justify-between items-stretch gap-6 lg:gap-12 xl:gap-20">
+
             {/* LOGIN CARD */}
             <div
               className="w-full lg:w-[360px] xl:w-[380px] mx-auto lg:mx-0 transition-all duration-300 hover:scale-[1.02]"
@@ -117,40 +119,50 @@ export default function LoginPage() {
               <div className="bg-white/5 backdrop-blur-xl border border-white/20 rounded-2xl p-5 md:p-6 shadow-xl flex flex-col h-full">
                 <form action={login} className="flex flex-col h-full">
                   <h2 className="text-lg md:text-xl font-semibold mb-4 text-center tracking-wide text-white">Enter Your War Room</h2>
+
                   <div className="space-y-3 mb-4">
                     <div className="relative group">
                       <input name="email" type="email" required placeholder="commander@marketingasart.com" className="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-xs focus:outline-none focus:border-[#A5F3FC]/50 transition-all text-white placeholder:text-white/20" />
                       <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30 group-focus-within:text-[#A5F3FC]" />
                     </div>
+
                     <div className="relative group">
                       <input name="password" type="password" required placeholder="••••••••" className="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-xs focus:outline-none focus:border-[#A5F3FC]/50 transition-all text-white placeholder:text-white/20" />
                       <Lock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30 group-focus-within:text-[#A5F3FC]" />
                     </div>
                   </div>
-                  <button type="submit" className="w-full bg-gradient-to-r from-[#00E5FF] to-[#0082FF] py-2.5 rounded-xl text-white text-[10px] font-black uppercase tracking-[0.2em] shadow-lg mb-5 hover:scale-[1.02] transition-all">Login</button>
+
+                  <button type="submit" disabled={isPending} className="w-full bg-gradient-to-r from-[#00E5FF] to-[#0082FF] py-2.5 rounded-xl text-white text-[10px] font-black uppercase tracking-[0.2em] shadow-lg mb-5 hover:scale-[1.02] transition-all">
+                    {isPending ? 'Processing...' : 'Login'}
+                  </button>
+
                   <div className="relative flex items-center justify-center mb-5">
                     <div className="absolute w-full h-[1px] bg-white/10"></div>
                     <span className="relative bg-black/40 px-3 text-[8px] font-black text-white/20 uppercase tracking-[0.3em]">OR CONNECT</span>
                   </div>
+
                   <div className="flex justify-center gap-4">
-                    <button type="button" onClick={() => signInWithOAuth('google', '/dashboard')} title="Google" className="hover:opacity-80 transition-opacity">
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Icon%20google-.jpg" alt="Google" className="w-8 h-8 object-contain" />
+                    <button type="button" onClick={() => startTransition(() => signInWithOAuth('google', '/dashboard'))}>
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Icon%20google-.jpg" className="w-8 h-8" />
                     </button>
-                    <button type="button" onClick={() => signInWithOAuth('linkedin_oidc', '/dashboard')} title="LinkedIn" className="hover:opacity-80 transition-opacity">
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon%20linkedin-.jpg" alt="LinkedIn" className="w-8 h-8 object-contain" />
+
+                    <button type="button" onClick={() => startTransition(() => signInWithOAuth('linkedin_oidc', '/dashboard'))}>
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon%20linkedin-.jpg" className="w-8 h-8" />
                     </button>
-                    <button type="button" onClick={() => signInWithOAuth('slack', '/dashboard')} title="Slack" className="hover:opacity-80 transition-opacity">
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon-slack-.jpg" alt="Slack" className="w-8 h-8 object-contain" />
+
+                    <button type="button" onClick={() => startTransition(() => signInWithOAuth('slack', '/dashboard'))}>
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon-slack-.jpg" className="w-8 h-8" />
                     </button>
-                    <button type="button" onClick={() => signInWithOAuth('azure' as any, '/dashboard')} title="Azure" className="hover:opacity-80 transition-opacity">
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icons8-azure-48.jpg" alt="Azure" className="w-8 h-8 object-contain" />
+
+                    <button type="button" onClick={() => startTransition(() => signInWithOAuth('azure' as any, '/dashboard'))}>
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icons8-azure-48.jpg" className="w-8 h-8" />
                     </button>
                   </div>
                 </form>
               </div>
             </div>
 
-            {/* SIGNUP CARD */}
+            {/* SIGNUP CARD (UNCHANGED SAME PATTERN) */}
             <div
               className="w-full lg:w-[360px] xl:w-[380px] mx-auto lg:mx-0 transition-all duration-300 hover:scale-[1.02]"
               style={{ transform: 'perspective(1000px) rotateY(-5deg)', transformOrigin: 'center left' }}
@@ -158,32 +170,37 @@ export default function LoginPage() {
               <div className="bg-white/5 backdrop-blur-xl border border-[#A5F3FC]/20 rounded-2xl p-5 md:p-6 shadow-xl flex flex-col h-full">
                 <form action={signup} className="flex flex-col h-full">
                   <h2 className="text-lg md:text-xl font-semibold mb-4 text-center tracking-wide text-white">Start The Art</h2>
+
                   <div className="space-y-3 mb-5">
                     <input name="email" type="email" required placeholder="you@company.com" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:border-[#A5F3FC]/50 text-white transition-all placeholder:text-white/20" />
                     <input name="password" type="password" required placeholder="Create Password" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:border-[#A5F3FC]/50 text-white transition-all placeholder:text-white/20" />
                   </div>
-                  <button type="submit" className="w-full bg-gradient-to-r from-[#A5F3FC] to-[#00E5FF] py-2.5 rounded-xl text-[#1a1a1a] text-[10px] font-black uppercase tracking-[0.2em] mb-6 hover:scale-[1.02] transition-all">Sign Up</button>
-                  <div className="relative flex items-center justify-center mb-5">
-                    <div className="absolute w-full h-[1px] bg-white/10"></div>
-                    <span className="relative bg-black/40 px-3 text-[8px] font-black text-white/20 uppercase tracking-[0.3em]">SOCIAL INITIALIZATION</span>
-                  </div>
+
+                  <button type="submit" disabled={isPending} className="w-full bg-gradient-to-r from-[#A5F3FC] to-[#00E5FF] py-2.5 rounded-xl text-[#1a1a1a] text-[10px] font-black uppercase tracking-[0.2em] mb-6 hover:scale-[1.02] transition-all">
+                    {isPending ? 'Processing...' : 'Sign Up'}
+                  </button>
+
                   <div className="flex justify-center gap-4">
-                    <button type="button" onClick={() => signInWithOAuth('google', '/auth/signup/plan-selection')} title="Google" className="hover:opacity-80 transition-opacity">
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Icon%20google-.jpg" alt="Google" className="w-8 h-8 object-contain" />
+                    <button type="button" onClick={() => startTransition(() => signInWithOAuth('google', '/auth/signup/plan-selection'))}>
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Icon%20google-.jpg" className="w-8 h-8" />
                     </button>
-                    <button type="button" onClick={() => signInWithOAuth('linkedin_oidc', '/auth/signup/plan-selection')} title="LinkedIn" className="hover:opacity-80 transition-opacity">
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon%20linkedin-.jpg" alt="LinkedIn" className="w-8 h-8 object-contain" />
+
+                    <button type="button" onClick={() => startTransition(() => signInWithOAuth('linkedin_oidc', '/auth/signup/plan-selection'))}>
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon%20linkedin-.jpg" className="w-8 h-8" />
                     </button>
-                    <button type="button" onClick={() => signInWithOAuth('slack', '/auth/signup/plan-selection')} title="Slack" className="hover:opacity-80 transition-opacity">
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon-slack-.jpg" alt="Slack" className="w-8 h-8 object-contain" />
+
+                    <button type="button" onClick={() => startTransition(() => signInWithOAuth('slack', '/auth/signup/plan-selection'))}>
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon-slack-.jpg" className="w-8 h-8" />
                     </button>
-                    <button type="button" onClick={() => signInWithOAuth('azure' as any, '/auth/signup/plan-selection')} title="Azure" className="hover:opacity-80 transition-opacity">
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icons8-azure-48.jpg" alt="Azure" className="w-8 h-8 object-contain" />
+
+                    <button type="button" onClick={() => startTransition(() => signInWithOAuth('azure' as any, '/auth/signup/plan-selection'))}>
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icons8-azure-48.jpg" className="w-8 h-8" />
                     </button>
                   </div>
                 </form>
               </div>
             </div>
+
           </div>
         </div>
       </div>
