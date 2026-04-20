@@ -5,57 +5,94 @@ import { useRouter } from 'next/navigation';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
-// ── Guided options so non-marketers can't go wrong ──
-const SEGMENTS = [
-  'High-Net-Worth Individuals','Business Owners & Entrepreneurs','Corporate Executives (C-Suite)',
-  'Young Professionals (25–35)','Gen-Z Consumers (18–25)','Millennial Parents',
-  'E-Commerce Shoppers','Tech-Savvy Early Adopters','Health & Wellness Enthusiasts',
-  'Fashion-Forward Consumers','Small Business Owners','Freelancers & Creators'
+// ── Updated options for 10/10 accuracy ──
+const WHO_IS_CUSTOMER_OPTIONS = [
+  'High-Net-Worth / Ultra-High-Net-Worth Individuals',
+  'Tech-Savvy Early Adopters',
+  'Fashion-Forward / Trend-Conscious Consumers',
+  'Busy Professionals & Executives',
+  'Sustainability-Conscious / Ethical Buyers',
+  'E-Commerce / Online Shoppers',
+  'Millennials (25–40)',
+  'Gen Z (18–24)',
+  'Gen X / Boomers (40+)',
+  'Parents / Family Decision-Makers',
+  'Small Business Owners / Entrepreneurs',
+  'Mid-Market / Enterprise Decision-Makers (B2B)',
+  'C-Level Executives (CEO, CTO, CMO, etc.)',
+  'Mid-Level Managers / Specialists',
+  'Freelancers / Solopreneurs',
+  'Students / Young Professionals',
+  'Health & Wellness Enthusiasts',
+  'Luxury / Premium Seekers',
+  'Value-Driven / Budget-Conscious Buyers',
+  'Culturally Specific Segments (e.g., GCC Residents)'
 ];
 
-const NICHE_OPTIONS = [
+const BUSINESS_TYPE_OPTIONS = [
+  { label: 'Deep Tech / AI-Powered Platform', value: 'Deep Tech / AI-Powered Platform' },
   { label: 'Luxury Fashion & Apparel', value: 'Luxury Fashion & Apparel' },
-  { label: 'Online Retail / E-Commerce', value: 'Online Retail / E-Commerce' },
-  { label: 'Beauty & Skincare', value: 'Beauty & Skincare' },
-  { label: 'Food & Beverage / Restaurant', value: 'Food & Beverage / Restaurant' },
-  { label: 'Real Estate', value: 'Real Estate' },
-  { label: 'Fitness & Wellness', value: 'Fitness & Wellness' },
-  { label: 'Technology / Software (SaaS)', value: 'Technology / Software (SaaS)' },
-  { label: 'Digital Marketing Agency', value: 'Digital Marketing Agency' },
-  { label: 'Education / Online Courses', value: 'Education / Online Courses' },
-  { label: 'Finance & Investment', value: 'Finance & Investment' },
-  { label: 'Travel & Hospitality', value: 'Travel & Hospitality' },
-  { label: 'Healthcare & Medical', value: 'Healthcare & Medical' },
-  { label: 'Other — I\'ll describe it', value: 'other' },
+  { label: 'Sustainable / Ethical Fashion Brand', value: 'Sustainable / Ethical Fashion Brand' },
+  { label: 'Made-to-Measure / Custom Manufacturing', value: 'Made-to-Measure / Custom Manufacturing' },
+  { label: 'B2B SaaS or Technology Provider', value: 'B2B SaaS or Technology Provider' },
+  { label: 'E-Commerce / Direct-to-Consumer Brand', value: 'E-Commerce / Direct-to-Consumer Brand' },
+  { label: 'On-Demand Manufacturing / Supply Chain Tech', value: 'On-Demand Manufacturing / Supply Chain Tech' },
+  { label: 'Privacy-First / Data-Secure Solution', value: 'Privacy-First / Data-Secure Solution' },
+  { label: 'Hardware + Software Integrated Product', value: 'Hardware + Software Integrated Product' },
+  { label: 'Professional Services / Consulting', value: 'Professional Services / Consulting' },
+  { label: 'Consumer Electronics / Wearables', value: 'Consumer Electronics / Wearables' },
+  { label: 'Health & Wellness / Beauty Tech', value: 'Health & Wellness / Beauty Tech' },
+  { label: 'Enterprise Software for Brands & Factories', value: 'Enterprise Software for Brands & Factories' },
+  { label: 'Marketplace / Platform Connecting Brands & Consumers', value: 'Marketplace / Platform Connecting Brands & Consumers' },
+  { label: 'Other — I\'ll describe it', value: 'other' }
 ];
 
-const PRODUCT_PRESETS = [
-  'Physical products (clothing, accessories, goods)',
-  'Digital products (courses, ebooks, software)',
-  'Services (consulting, freelance, agency work)',
-  'Subscription / membership',
-  'Restaurant / food delivery',
-  'Real estate listings',
-  'Mobile app',
-  'SaaS platform',
+const WHAT_SELL_OPTIONS = [
+  'Physical Custom Clothing / Made-to-Measure Apparel',
+  'AI Body Scanning & Fit Technology',
+  'On-Demand Manufacturing Solutions (B2B)',
+  'Privacy-First Biometric / 3D Scanning Tools',
+  'Sustainable Zero-Waste Fashion Products',
+  'Digital API / Integration for Factories',
+  'Smartphone App for Consumer Scanning',
+  'Premium Personalized Luxury Goods',
+  'Hardware Scanners + Software Platform',
+  'Subscription Model for Brands',
+  'Ethical / Inclusive Fashion Solutions',
+  'End-to-End Scan-to-Sewn Production System',
+  'Other — I\'ll describe it'
 ];
 
-const GEO_PRESETS = [
-  'Dubai, UAE','Abu Dhabi, UAE','UAE — Nationwide',
-  'Saudi Arabia (KSA)','GCC Region (UAE, KSA, Kuwait, Qatar)',
-  'Middle East & North Africa (MENA)','United Kingdom','United States',
-  'Global / Worldwide','Europe','Southeast Asia'
+const WHERE_CUSTOMERS_OPTIONS = [
+  'Dubai & Abu Dhabi (UAE)',
+  'GCC Region (UAE, Saudi Arabia, Qatar, Kuwait)',
+  'Middle East & North Africa (MENA)',
+  'Global / International Markets',
+  'Urban / Metropolitan Areas',
+  'Tech Hubs (e.g., Silicon Valley, London, Singapore)',
+  'Luxury Retail Markets',
+  'Emerging Markets with Growing Middle Class',
+  'Online / Digital-First (No Geographic Limit)',
+  'In-Store + Hybrid (Physical Retail + App)',
+  'Premium Fashion Capitals (Paris, Milan, New York, Dubai)',
+  'Other — I\'ll describe it'
 ];
 
-const PSYCHO_PRESETS = [
-  { label: 'Wants to look successful / impressive to others', value: 'Status-driven, aspirational, success-oriented' },
-  { label: 'Cares about quality and authenticity', value: 'Quality-focused, detail-oriented, values authenticity' },
-  { label: 'Always looking for the best deal / value for money', value: 'Price-conscious, deal-seeking, value-driven' },
-  { label: 'Follows trends and stays current with pop culture', value: 'Trend-follower, culturally aware, FOMO-driven' },
-  { label: 'Health-conscious, values wellbeing', value: 'Health-conscious, wellness-focused, mindful' },
-  { label: 'Tech-savvy, early adopter of new tools', value: 'Tech-forward, innovation-driven, early adopter' },
-  { label: 'Busy professional who values time-saving solutions', value: 'Efficiency-driven, time-poor professional, convenience-seeker' },
-  { label: 'Cares about sustainability and ethical brands', value: 'Eco-conscious, values-driven, ethical consumer' },
+const WHAT_DRIVES_OPTIONS = [
+  { label: 'Desire for Status & Impressive Appearance', value: 'Desire for Status & Impressive Appearance' },
+  { label: 'Demand for Superior Quality & Perfect Fit', value: 'Demand for Superior Quality & Perfect Fit' },
+  { label: 'Passion for Sustainability & Zero-Waste / Ethical Brands', value: 'Passion for Sustainability & Zero-Waste / Ethical Brands' },
+  { label: 'Value for Time-Saving & Convenience Solutions', value: 'Value for Time-Saving & Convenience Solutions' },
+  { label: 'Interest in Cutting-Edge Technology & Innovation', value: 'Interest in Cutting-Edge Technology & Innovation' },
+  { label: 'Preference for Privacy-Protected & Secure Experiences', value: 'Preference for Privacy-Protected & Secure Experiences' },
+  { label: 'Appreciation for Personalization & Individuality', value: 'Appreciation for Personalization & Individuality' },
+  { label: 'Seeking Exclusivity & Bespoke / Luxury Experiences', value: 'Seeking Exclusivity & Bespoke / Luxury Experiences' },
+  { label: 'Focus on Inclusivity Across Body Types & Cultures', value: 'Focus on Inclusivity Across Body Types & Cultures' },
+  { label: 'Driven by ROI / Efficiency (for B2B buyers)', value: 'Driven by ROI / Efficiency (for B2B buyers)' },
+  { label: 'Motivated by Body Positivity & Confidence', value: 'Motivated by Body Positivity & Confidence' },
+  { label: 'Early Adopter of New Tech Tools', value: 'Early Adopter of New Tech Tools' },
+  { label: 'Busy Lifestyle Seeking Hassle-Free Solutions', value: 'Busy Lifestyle Seeking Hassle-Free Solutions' },
+  { label: 'Values Authenticity & Transparency', value: 'Values Authenticity & Transparency' }
 ];
 
 type Persona = {
@@ -121,36 +158,38 @@ function Tip({ text }: { text: string }) {
 export default function AudiencePage() {
   const router = useRouter();
 
-  // Multi-select segments (up to 3)
-  const [selectedSegments, setSelectedSegments] = useState<string[]>([]);
+  const [selectedWho, setSelectedWho]           = useState<string[]>([]);
   const [nicheValue, setNicheValue]             = useState('');
   const [nicheCustom, setNicheCustom]           = useState('');
   const [productValue, setProductValue]         = useState('');
   const [productCustom, setProductCustom]       = useState('');
   const [geoValue, setGeoValue]                 = useState('');
   const [geoCustom, setGeoCustom]               = useState('');
-  const [psychoSelected, setPsychoSelected]     = useState<string[]>([]);
+  const [selectedDrives, setSelectedDrives]     = useState<string[]>([]);
 
   const [loading, setLoading]     = useState(false);
   const [personas, setPersonas]   = useState<Persona[] | null>(null);
   const [error, setError]         = useState<string | null>(null);
 
-  const toggleSegment = (s: string) => {
-    setSelectedSegments(prev =>
-      prev.includes(s) ? prev.filter(x => x !== s) : prev.length < 3 ? [...prev, s] : prev
+  const toggleWho = (s: string) => {
+    setSelectedWho(prev =>
+      prev.includes(s) ? prev.filter(x => x !== s) : prev.length < 5 ? [...prev, s] : prev
     );
   };
-  const togglePsycho = (v: string) => {
-    setPsychoSelected(prev => prev.includes(v) ? prev.filter(x => x !== v) : prev.length < 3 ? [...prev, v] : prev);
+
+  const toggleDrive = (v: string) => {
+    setSelectedDrives(prev =>
+      prev.includes(v) ? prev.filter(x => x !== v) : prev.length < 5 ? [...prev, v] : prev
+    );
   };
 
   const finalNiche   = nicheValue === 'other' ? nicheCustom : nicheValue;
   const finalProduct = productValue === 'other' ? productCustom : productValue;
   const finalGeo     = geoValue === 'other' ? geoCustom : geoValue;
-  const finalPsycho  = psychoSelected.join(', ');
+  const finalDrives  = selectedDrives.join(', ');
 
   const handleGenerate = async () => {
-    if (selectedSegments.length === 0) { setError('Select at least one target segment.'); return; }
+    if (selectedWho.length === 0) { setError('Select at least one target segment.'); return; }
     setLoading(true); setError(null);
     try {
       const res = await fetch(`${BACKEND}/api/audience/personas`, {
@@ -159,7 +198,7 @@ export default function AudiencePage() {
         body: JSON.stringify({
           industry: finalNiche || 'General',
           product_service: finalProduct || 'Products and services',
-          target_description: `Target segments: ${selectedSegments.join(', ')}. Geographic focus: ${finalGeo || 'Global'}. Psychographics: ${finalPsycho || 'Not specified'}.`,
+          target_description: `Target segments: ${selectedWho.join(', ')}. Geographic focus: ${finalGeo || 'Global'}. Psychographics: ${finalDrives || 'Not specified'}.`,
         }),
       });
       if (!res.ok) throw new Error(`Server error ${res.status}`);
@@ -204,19 +243,19 @@ export default function AudiencePage() {
               <h2 className="text-lg font-black text-[#F8FAFC] uppercase tracking-tighter italic">Audience_Target</h2>
             </div>
 
-            {/* 1. Segment multi-select */}
+            {/* 1. Who is your customer? */}
             <div className="mb-5">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                Who is your customer? <Tip text="Choose up to 3 types of people most likely to buy from you." />
-                <span className="text-[#A855F7]/60 ml-auto">{selectedSegments.length}/3 selected</span>
+                Who is your customer? <Tip text="Choose up to 5 types of people most likely to buy from you." />
+                <span className="text-[#A855F7]/60 ml-auto">{selectedWho.length}/5 selected</span>
               </label>
               <div className="flex flex-wrap gap-2 mt-2">
-                {SEGMENTS.map(s => (
-                  <button key={s} onClick={() => toggleSegment(s)}
+                {WHO_IS_CUSTOMER_OPTIONS.map(s => (
+                  <button key={s} onClick={() => toggleWho(s)}
                     className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
-                      selectedSegments.includes(s)
+                      selectedWho.includes(s)
                         ? 'bg-[#A855F7] border-[#A855F7] text-white'
-                        : selectedSegments.length >= 3
+                        : selectedWho.length >= 5
                           ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
                           : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
                     }`}>
@@ -226,7 +265,7 @@ export default function AudiencePage() {
               </div>
             </div>
 
-            {/* 2. Industry / Niche */}
+            {/* 2. What type of business are you? */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
                 What type of business are you? <Tip text="Pick the category that best describes what you do. This tells the AI which market to focus on." />
@@ -234,7 +273,7 @@ export default function AudiencePage() {
               <select value={nicheValue} onChange={e => setNicheValue(e.target.value)}
                 className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
                 <option value="" className="bg-[#1a0020]">— Select your business type —</option>
-                {NICHE_OPTIONS.map(o => <option key={o.value} value={o.value} className="bg-[#1a0020]">{o.label}</option>)}
+                {BUSINESS_TYPE_OPTIONS.map(o => <option key={o.value} value={o.value} className="bg-[#1a0020]">{o.label}</option>)}
               </select>
               {nicheValue === 'other' && (
                 <input type="text" value={nicheCustom} onChange={e => setNicheCustom(e.target.value)}
@@ -243,13 +282,13 @@ export default function AudiencePage() {
               )}
             </div>
 
-            {/* 3. Product / Service */}
+            {/* 3. What do you sell or offer? */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
                 What do you sell or offer? <Tip text="Choose the closest option. This helps the AI understand what your customers are buying." />
               </label>
               <div className="flex flex-wrap gap-2 mt-2">
-                {PRODUCT_PRESETS.map(p => (
+                {WHAT_SELL_OPTIONS.map(p => (
                   <button key={p} onClick={() => setProductValue(productValue === p ? '' : p)}
                     className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
                       productValue === p
@@ -259,27 +298,21 @@ export default function AudiencePage() {
                     {p}
                   </button>
                 ))}
-                <button onClick={() => setProductValue('other')}
-                  className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
-                    productValue === 'other' ? 'bg-[#A855F7] border-[#A855F7] text-white' : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
-                  }`}>
-                  Other
-                </button>
               </div>
-              {productValue === 'other' && (
+              {productValue === 'Other — I\'ll describe it' && (
                 <input type="text" value={productCustom} onChange={e => setProductCustom(e.target.value)}
                   placeholder="Describe what you offer..."
                   className="w-full bg-white/10 border-b-2 border-[#A855F7]/30 p-3 text-[#F8FAFC] text-[11px] outline-none mt-2 placeholder:text-white/30" />
               )}
             </div>
 
-            {/* 4. Geographic Zone */}
+            {/* 4. Where are your customers? */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
                 Where are your customers? <Tip text="Where are the people you want to sell to located?" />
               </label>
               <div className="flex flex-wrap gap-2 mt-2">
-                {GEO_PRESETS.map(g => (
+                {WHERE_CUSTOMERS_OPTIONS.map(g => (
                   <button key={g} onClick={() => setGeoValue(geoValue === g ? '' : g)}
                     className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
                       geoValue === g ? 'bg-[#A855F7] border-[#A855F7] text-white' : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
@@ -287,33 +320,27 @@ export default function AudiencePage() {
                     {g}
                   </button>
                 ))}
-                <button onClick={() => setGeoValue('other')}
-                  className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
-                    geoValue === 'other' ? 'bg-[#A855F7] border-[#A855F7] text-white' : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
-                  }`}>
-                  Other
-                </button>
               </div>
-              {geoValue === 'other' && (
+              {geoValue === 'Other — I\'ll describe it' && (
                 <input type="text" value={geoCustom} onChange={e => setGeoCustom(e.target.value)}
                   placeholder="e.g. Jordan, North Africa..."
                   className="w-full bg-white/10 border-b-2 border-[#A855F7]/30 p-3 text-[#F8FAFC] text-[11px] outline-none mt-2 placeholder:text-white/30" />
               )}
             </div>
 
-            {/* 5. Psychographic — plain language */}
+            {/* 5. What drives your customer? */}
             <div className="mb-2">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                What drives your customer? <Tip text="What motivates them to buy? Pick up to 3 options that best describe their mindset." />
-                <span className="text-[#A855F7]/60 ml-auto">{psychoSelected.length}/3</span>
+                What drives your customer? <Tip text="What motivates them to buy? Pick up to 5 options that best describe their mindset." />
+                <span className="text-[#A855F7]/60 ml-auto">{selectedDrives.length}/5</span>
               </label>
               <div className="space-y-2 mt-2">
-                {PSYCHO_PRESETS.map(p => (
-                  <button key={p.value} onClick={() => togglePsycho(p.value)}
+                {WHAT_DRIVES_OPTIONS.map(p => (
+                  <button key={p.value} onClick={() => toggleDrive(p.value)}
                     className={`w-full text-left px-4 py-2.5 rounded-xl text-[10px] font-bold border transition-all ${
-                      psychoSelected.includes(p.value)
+                      selectedDrives.includes(p.value)
                         ? 'bg-[#A855F7]/30 border-[#A855F7] text-white'
-                        : psychoSelected.length >= 3
+                        : selectedDrives.length >= 5
                           ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
                           : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
                     }`}>
@@ -358,7 +385,7 @@ export default function AudiencePage() {
             )}
 
             <div className="flex flex-col gap-3 mt-6">
-              <button onClick={handleGenerate} disabled={loading || selectedSegments.length === 0}
+              <button onClick={handleGenerate} disabled={loading || selectedWho.length === 0}
                 className="group relative w-full overflow-hidden bg-[#A855F7] p-5 rounded-xl shadow-lg transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-between">
                 <div className="absolute inset-0 w-0 bg-white group-hover:w-full transition-all duration-500 ease-out z-0" />
                 <span className="relative z-10 font-black uppercase text-xs tracking-[0.3em] text-white group-hover:text-[#581C87]">
