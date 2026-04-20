@@ -7,92 +7,69 @@ export default function LoginPage() {
   const [mounted, setMounted] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  useEffect(() => { setMounted(true); }, []);
 
-  const stars = useMemo(
-    () =>
-      Array.from({ length: 40 }).map((_, i) => ({
-        id: i,
-        left: `${Math.random() * 100}%`,
-        top: `${Math.random() * 100}%`,
-        size: `${Math.random() * 2 + 1}px`,
-        duration: `${10 + Math.random() * 20}s`,
-        delay: `-${Math.random() * 20}s`,
-      })),
-    []
+  const stars = useMemo(() =>
+    Array.from({ length: 40 }).map((_, i) => ({
+      id: i,
+      left: `${Math.random() * 100}%`,
+      top: `${Math.random() * 100}%`,
+      size: `${Math.random() * 2 + 1}px`,
+      duration: `${10 + Math.random() * 20}s`,
+      delay: `-${Math.random() * 20}s`,
+    })), []
   );
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black text-white font-sans">
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-            @keyframes drift {
-              0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
-              20% { opacity: 0.8; }
-              80% { opacity: 0.8; }
-              100% { transform: translateY(-200px) translateX(100px) scale(1.5); opacity: 0; }
-            }
-            html, body {
-              overflow: hidden!important;
-              height: 100%;
-              width: 100%;
-              margin: 0;
-            }
-            .content-scaler {
-              transform: scale(0.85);
-              transform-origin: center center;
-              width: 100%;
-              height: 100%;
-              display: flex;
-              flex-direction: column;
-              justify-content: center;
-              align-items: center;
-            }
-            @media (min-width: 1024px) {
-              .content-scaler { transform: scale(0.9); }
-            }
-            @media (min-width: 1440px) {
-              .content-scaler { transform: scale(1); }
-            }
-          `,
-        }}
-      />
+      <style dangerouslySetInnerHTML={{ __html: `
+        @keyframes drift {
+          0%   { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+          20%  { opacity: 0.8; }
+          80%  { opacity: 0.8; }
+          100% { transform: translateY(-200px) translateX(100px) scale(1.5); opacity: 0; }
+        }
+        html, body { overflow: hidden!important; height: 100%; width: 100%; margin: 0; }
+        .content-scaler {
+          transform: scale(0.85);
+          transform-origin: center center;
+          width: 100%; height: 100%;
+          display: flex; flex-direction: column;
+          justify-content: center; align-items: center;
+        }
+        @media (min-width: 1024px) { .content-scaler { transform: scale(0.9); } }
+        @media (min-width: 1440px) { .content-scaler { transform: scale(1); } }
+      `}} />
 
-      <div
-        className="absolute inset-0 z-0"
+      {/* Background */}
+      <div className="absolute inset-0 z-0"
         style={{
           backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/1.jpg')",
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
-        }}
-      />
+        }} />
 
+      {/* Stars */}
       {mounted && (
         <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
           {stars.map((star) => (
-            <div
-              key={star.id}
-              className="absolute bg-white rounded-full"
+            <div key={star.id} className="absolute bg-white rounded-full"
               style={{
-                left: star.left,
-                top: star.top,
-                width: star.size,
-                height: star.size,
+                left: star.left, top: star.top,
+                width: star.size, height: star.size,
                 animation: `drift ${star.duration} linear infinite`,
                 animationDelay: star.delay,
                 boxShadow: '0 0 8px 1px rgba(165, 243, 252, 0.4)',
-              }}
-            />
+              }} />
           ))}
         </div>
       )}
 
       <div className="content-scaler">
         <div className="w-full px-4 flex flex-col items-center">
+
+          {/* Title */}
           <div className="text-center mb-4 flex flex-col items-center gap-2">
             <div className="flex items-center gap-3">
               <img
@@ -111,90 +88,96 @@ export default function LoginPage() {
 
           <div className="flex flex-col lg:flex-row w-full justify-between items-stretch gap-6 lg:gap-12 xl:gap-20">
 
-            {/* LOGIN CARD */}
+            {/* ── LOGIN CARD ── */}
             <div
               className="w-full lg:w-[360px] xl:w-[380px] mx-auto lg:mx-0 transition-all duration-300 hover:scale-[1.02]"
               style={{ transform: 'perspective(1000px) rotateY(5deg)', transformOrigin: 'center right' }}
             >
               <div className="bg-white/5 backdrop-blur-xl border border-white/20 rounded-2xl p-5 md:p-6 shadow-xl flex flex-col h-full">
                 <form action={login} className="flex flex-col h-full">
-                  <h2 className="text-lg md:text-xl font-semibold mb-4 text-center tracking-wide text-white">Enter Your War Room</h2>
+                  <h2 className="text-lg md:text-xl font-semibold mb-4 text-center tracking-wide text-white">
+                    Enter Your War Room
+                  </h2>
 
                   <div className="space-y-3 mb-4">
                     <div className="relative group">
-                      <input name="email" type="email" required placeholder="commander@marketingasart.com" className="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-xs focus:outline-none focus:border-[#A5F3FC]/50 transition-all text-white placeholder:text-white/20" />
+                      <input name="email" type="email" required
+                        placeholder="commander@marketingasart.com"
+                        className="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-xs focus:outline-none focus:border-[#A5F3FC]/50 transition-all text-white placeholder:text-white/20" />
                       <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30 group-focus-within:text-[#A5F3FC]" />
                     </div>
-
                     <div className="relative group">
-                      <input name="password" type="password" required placeholder="••••••••" className="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-xs focus:outline-none focus:border-[#A5F3FC]/50 transition-all text-white placeholder:text-white/20" />
+                      <input name="password" type="password" required placeholder="••••••••"
+                        className="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-xs focus:outline-none focus:border-[#A5F3FC]/50 transition-all text-white placeholder:text-white/20" />
                       <Lock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30 group-focus-within:text-[#A5F3FC]" />
                     </div>
                   </div>
 
-                  <button type="submit" disabled={isPending} className="w-full bg-gradient-to-r from-[#00E5FF] to-[#0082FF] py-2.5 rounded-xl text-white text-[10px] font-black uppercase tracking-[0.2em] shadow-lg mb-5 hover:scale-[1.02] transition-all">
+                  <button type="submit" disabled={isPending}
+                    className="w-full bg-gradient-to-r from-[#00E5FF] to-[#0082FF] py-2.5 rounded-xl text-white text-[10px] font-black uppercase tracking-[0.2em] shadow-lg mb-5 hover:scale-[1.02] transition-all disabled:opacity-60">
                     {isPending ? 'Processing...' : 'Login'}
                   </button>
 
                   <div className="relative flex items-center justify-center mb-5">
-                    <div className="absolute w-full h-[1px] bg-white/10"></div>
+                    <div className="absolute w-full h-[1px] bg-white/10" />
                     <span className="relative bg-black/40 px-3 text-[8px] font-black text-white/20 uppercase tracking-[0.3em]">OR CONNECT</span>
                   </div>
 
                   <div className="flex justify-center gap-4">
                     <button type="button" onClick={() => startTransition(() => signInWithOAuth('google', '/dashboard'))}>
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Icon%20google-.jpg" className="w-8 h-8" />
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Icon%20google-.jpg" className="w-8 h-8 hover:scale-110 transition-transform" />
                     </button>
-
                     <button type="button" onClick={() => startTransition(() => signInWithOAuth('linkedin_oidc', '/dashboard'))}>
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon%20linkedin-.jpg" className="w-8 h-8" />
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon%20linkedin-.jpg" className="w-8 h-8 hover:scale-110 transition-transform" />
                     </button>
-
                     <button type="button" onClick={() => startTransition(() => signInWithOAuth('slack', '/dashboard'))}>
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon-slack-.jpg" className="w-8 h-8" />
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon-slack-.jpg" className="w-8 h-8 hover:scale-110 transition-transform" />
                     </button>
-
+                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                     <button type="button" onClick={() => startTransition(() => signInWithOAuth('azure' as any, '/dashboard'))}>
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icons8-azure-48.jpg" className="w-8 h-8" />
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icons8-azure-48.jpg" className="w-8 h-8 hover:scale-110 transition-transform" />
                     </button>
                   </div>
                 </form>
               </div>
             </div>
 
-            {/* SIGNUP CARD (UNCHANGED SAME PATTERN) */}
+            {/* ── SIGNUP CARD ── */}
             <div
               className="w-full lg:w-[360px] xl:w-[380px] mx-auto lg:mx-0 transition-all duration-300 hover:scale-[1.02]"
               style={{ transform: 'perspective(1000px) rotateY(-5deg)', transformOrigin: 'center left' }}
             >
               <div className="bg-white/5 backdrop-blur-xl border border-[#A5F3FC]/20 rounded-2xl p-5 md:p-6 shadow-xl flex flex-col h-full">
                 <form action={signup} className="flex flex-col h-full">
-                  <h2 className="text-lg md:text-xl font-semibold mb-4 text-center tracking-wide text-white">Start The Art</h2>
+                  <h2 className="text-lg md:text-xl font-semibold mb-4 text-center tracking-wide text-white">
+                    Start The Art
+                  </h2>
 
                   <div className="space-y-3 mb-5">
-                    <input name="email" type="email" required placeholder="you@company.com" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:border-[#A5F3FC]/50 text-white transition-all placeholder:text-white/20" />
-                    <input name="password" type="password" required placeholder="Create Password" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:border-[#A5F3FC]/50 text-white transition-all placeholder:text-white/20" />
+                    <input name="email" type="email" required placeholder="you@company.com"
+                      className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:border-[#A5F3FC]/50 text-white transition-all placeholder:text-white/20" />
+                    <input name="password" type="password" required placeholder="Create Password"
+                      className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:border-[#A5F3FC]/50 text-white transition-all placeholder:text-white/20" />
                   </div>
 
-                  <button type="submit" disabled={isPending} className="w-full bg-gradient-to-r from-[#A5F3FC] to-[#00E5FF] py-2.5 rounded-xl text-[#1a1a1a] text-[10px] font-black uppercase tracking-[0.2em] mb-6 hover:scale-[1.02] transition-all">
+                  <button type="submit" disabled={isPending}
+                    className="w-full bg-gradient-to-r from-[#A5F3FC] to-[#00E5FF] py-2.5 rounded-xl text-[#1a1a1a] text-[10px] font-black uppercase tracking-[0.2em] mb-6 hover:scale-[1.02] transition-all disabled:opacity-60">
                     {isPending ? 'Processing...' : 'Sign Up'}
                   </button>
 
                   <div className="flex justify-center gap-4">
                     <button type="button" onClick={() => startTransition(() => signInWithOAuth('google', '/auth/signup/plan-selection'))}>
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Icon%20google-.jpg" className="w-8 h-8" />
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Icon%20google-.jpg" className="w-8 h-8 hover:scale-110 transition-transform" />
                     </button>
-
                     <button type="button" onClick={() => startTransition(() => signInWithOAuth('linkedin_oidc', '/auth/signup/plan-selection'))}>
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon%20linkedin-.jpg" className="w-8 h-8" />
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon%20linkedin-.jpg" className="w-8 h-8 hover:scale-110 transition-transform" />
                     </button>
-
                     <button type="button" onClick={() => startTransition(() => signInWithOAuth('slack', '/auth/signup/plan-selection'))}>
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon-slack-.jpg" className="w-8 h-8" />
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon-slack-.jpg" className="w-8 h-8 hover:scale-110 transition-transform" />
                     </button>
-
+                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                     <button type="button" onClick={() => startTransition(() => signInWithOAuth('azure' as any, '/auth/signup/plan-selection'))}>
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icons8-azure-48.jpg" className="w-8 h-8" />
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icons8-azure-48.jpg" className="w-8 h-8 hover:scale-110 transition-transform" />
                     </button>
                   </div>
                 </form>
