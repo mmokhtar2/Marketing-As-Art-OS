@@ -1,11 +1,11 @@
 'use client';
 import React, { useState } from 'react';
-import { Target, Users, ArrowRight, ArrowLeft, Sparkles, CheckCircle, AlertCircle, Brain, Info, ChevronDown } from 'lucide-react';
+import { Target, Users, ArrowRight, ArrowLeft, Sparkles, CheckCircle, AlertCircle, Brain, Info } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
-// ── Dropdown options for each question ──
+// ── Multi‑select options (first 5 questions) ──
 const CUSTOMER_OPTIONS = [
   'High-Net-Worth / Ultra-High-Net-Worth Individuals',
   'Tech-Savvy Early Adopters',
@@ -92,6 +92,7 @@ const DRIVER_OPTIONS = [
   'Values Authenticity & Transparency',
 ];
 
+// ── Dropdown options (questions 6‑10) ──
 const PAIN_POINTS_OPTIONS = [
   'Poor fit & high return rates in online/apparel shopping',
   'Time-consuming traditional shopping & tailoring',
@@ -186,7 +187,6 @@ function PersonaCard({ persona, index }: { persona: Persona; index: number }) {
   );
 }
 
-// ── Tooltip helper ──
 function Tip({ text }: { text: string }) {
   const [show, setShow] = useState(false);
   return (
@@ -207,12 +207,14 @@ function Tip({ text }: { text: string }) {
 export default function AudiencePage() {
   const router = useRouter();
 
-  // State for each dropdown (single select)
-  const [customer, setCustomer] = useState('');
-  const [businessType, setBusinessType] = useState('');
-  const [offer, setOffer] = useState('');
-  const [geo, setGeo] = useState('');
-  const [driver, setDriver] = useState('');
+  // Multi‑select states (first 5)
+  const [selectedCustomers, setSelectedCustomers] = useState<string[]>([]);
+  const [selectedBusinessTypes, setSelectedBusinessTypes] = useState<string[]>([]);
+  const [selectedOffers, setSelectedOffers] = useState<string[]>([]);
+  const [selectedGeos, setSelectedGeos] = useState<string[]>([]);
+  const [selectedDrivers, setSelectedDrivers] = useState<string[]>([]);
+
+  // Single‑select dropdown states (6‑10)
   const [painPoints, setPainPoints] = useState('');
   const [goals, setGoals] = useState('');
   const [channels, setChannels] = useState('');
@@ -223,17 +225,49 @@ export default function AudiencePage() {
   const [personas, setPersonas] = useState<Persona[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Toggle with max limits
+  const toggleCustomer = (val: string) => {
+    setSelectedCustomers(prev =>
+      prev.includes(val) ? prev.filter(v => v !== val) : prev.length < 5 ? [...prev, val] : prev
+    );
+  };
+  const toggleBusinessType = (val: string) => {
+    setSelectedBusinessTypes(prev =>
+      prev.includes(val) ? prev.filter(v => v !== val) : prev.length < 3 ? [...prev, val] : prev
+    );
+  };
+  const toggleOffer = (val: string) => {
+    setSelectedOffers(prev =>
+      prev.includes(val) ? prev.filter(v => v !== val) : prev.length < 3 ? [...prev, val] : prev
+    );
+  };
+  const toggleGeo = (val: string) => {
+    setSelectedGeos(prev =>
+      prev.includes(val) ? prev.filter(v => v !== val) : prev.length < 3 ? [...prev, val] : prev
+    );
+  };
+  const toggleDriver = (val: string) => {
+    setSelectedDrivers(prev =>
+      prev.includes(val) ? prev.filter(v => v !== val) : prev.length < 5 ? [...prev, val] : prev
+    );
+  };
+
   const handleGenerate = async () => {
-    if (!customer) { setError('Please select a customer type.'); return; }
+    if (selectedCustomers.length === 0) { setError('Please select at least one customer type.'); return; }
+    if (selectedBusinessTypes.length === 0) { setError('Please select at least one business type.'); return; }
+    if (selectedOffers.length === 0) { setError('Please select at least one offer.'); return; }
+    if (selectedGeos.length === 0) { setError('Please select at least one location.'); return; }
+    if (selectedDrivers.length === 0) { setError('Please select at least one driver.'); return; }
+
     setLoading(true); setError(null);
     try {
       const res = await fetch(`${BACKEND}/api/audience/personas`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          industry: businessType || 'General',
-          product_service: offer || 'Products and services',
-          target_description: `Customer: ${customer}. Geographic: ${geo || 'Global'}. Driver: ${driver || 'Not specified'}. Pain points: ${painPoints || 'N/A'}. Goals: ${goals || 'N/A'}. Channels: ${channels || 'N/A'}. Buying behavior: ${buyingBehavior || 'N/A'}. Technographics: ${technographics || 'N/A'}.`,
+          industry: selectedBusinessTypes.join(', ') || 'General',
+          product_service: selectedOffers.join(', ') || 'Products and services',
+          target_description: `Customer: ${selectedCustomers.join(', ')}. Geographic: ${selectedGeos.join(', ')}. Driver: ${selectedDrivers.join(', ')}. Pain points: ${painPoints || 'N/A'}. Goals: ${goals || 'N/A'}. Channels: ${channels || 'N/A'}. Buying behavior: ${buyingBehavior || 'N/A'}. Technographics: ${technographics || 'N/A'}.`,
         }),
       });
       if (!res.ok) throw new Error(`Server error ${res.status}`);
@@ -267,9 +301,9 @@ export default function AudiencePage() {
           <ArrowLeft size={14} /> Back
         </button>
 
-        <div className="flex w-full justify-between">
+        <div className="flex w-full justify-between gap-8">
 
-          {/* LEFT — Input Card (edge left) */}
+          {/* LEFT — Input Card */}
           <div className="w-[500px] bg-white/10 backdrop-blur-xl border-2 border-[#A855F7]/30 rounded-[2.5rem] p-7 shadow-2xl overflow-y-auto max-h-[680px]">
             <div className="flex items-center gap-4 mb-6">
               <div className="p-2 bg-[#A855F7] rounded-xl shadow-[0_0_15px_#A855F7]">
@@ -278,76 +312,126 @@ export default function AudiencePage() {
               <h2 className="text-lg font-black text-[#F8FAFC] uppercase tracking-tighter italic">Audience_Target</h2>
             </div>
 
-            {/* 1. Who Is Your Customer? */}
+            {/* 1. Who Is Your Customer? (max 5) */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
                 1. Who Is Your Customer?
-                <Tip text="Choose the primary demographic and role of your ideal customer. Recommended max 5–6 selections (choose one primary)." />
+                <Tip text="Choose up to 5." />
+                <span className="text-[#A855F7]/60 ml-auto">{selectedCustomers.length}/5</span>
               </label>
-              <select value={customer} onChange={e => setCustomer(e.target.value)}
-                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
-                <option value="" className="bg-[#1a0020]">— Select —</option>
-                {CUSTOMER_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
-              </select>
+              <div className="flex flex-wrap gap-2 mt-2 max-h-[140px] overflow-y-auto pr-1">
+                {CUSTOMER_OPTIONS.map(opt => (
+                  <button key={opt} onClick={() => toggleCustomer(opt)}
+                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
+                      selectedCustomers.includes(opt)
+                        ? 'bg-[#A855F7] border-[#A855F7] text-white'
+                        : selectedCustomers.length >= 5
+                          ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
+                          : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
+                    }`}>
+                    {opt}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* 2. What Type of Business Are You? */}
+            {/* 2. Business Type (max 3) */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
                 2. What Type of Business Are You?
-                <Tip text="Select the category that best describes your business. Recommended max 4–5." />
+                <Tip text="Choose up to 3." />
+                <span className="text-[#A855F7]/60 ml-auto">{selectedBusinessTypes.length}/3</span>
               </label>
-              <select value={businessType} onChange={e => setBusinessType(e.target.value)}
-                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
-                <option value="" className="bg-[#1a0020]">— Select —</option>
-                {BUSINESS_TYPE_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
-              </select>
+              <div className="flex flex-wrap gap-2 mt-2 max-h-[140px] overflow-y-auto pr-1">
+                {BUSINESS_TYPE_OPTIONS.map(opt => (
+                  <button key={opt} onClick={() => toggleBusinessType(opt)}
+                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
+                      selectedBusinessTypes.includes(opt)
+                        ? 'bg-[#A855F7] border-[#A855F7] text-white'
+                        : selectedBusinessTypes.length >= 3
+                          ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
+                          : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
+                    }`}>
+                    {opt}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* 3. What Do You Sell or Offer? */}
+            {/* 3. Offer (max 3) */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
                 3. What Do You Sell or Offer?
-                <Tip text="Pick the closest product or service type. Recommended max 4–5." />
+                <Tip text="Choose up to 3." />
+                <span className="text-[#A855F7]/60 ml-auto">{selectedOffers.length}/3</span>
               </label>
-              <select value={offer} onChange={e => setOffer(e.target.value)}
-                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
-                <option value="" className="bg-[#1a0020]">— Select —</option>
-                {OFFER_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
-              </select>
+              <div className="flex flex-wrap gap-2 mt-2 max-h-[140px] overflow-y-auto pr-1">
+                {OFFER_OPTIONS.map(opt => (
+                  <button key={opt} onClick={() => toggleOffer(opt)}
+                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
+                      selectedOffers.includes(opt)
+                        ? 'bg-[#A855F7] border-[#A855F7] text-white'
+                        : selectedOffers.length >= 3
+                          ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
+                          : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
+                    }`}>
+                    {opt}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* 4. Where Are Your Customers? */}
+            {/* 4. Geography (max 3) */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
                 4. Where Are Your Customers?
-                <Tip text="Geographic and contextual location. Recommended max 4–5." />
+                <Tip text="Choose up to 3." />
+                <span className="text-[#A855F7]/60 ml-auto">{selectedGeos.length}/3</span>
               </label>
-              <select value={geo} onChange={e => setGeo(e.target.value)}
-                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
-                <option value="" className="bg-[#1a0020]">— Select —</option>
-                {GEO_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
-              </select>
+              <div className="flex flex-wrap gap-2 mt-2 max-h-[140px] overflow-y-auto pr-1">
+                {GEO_OPTIONS.map(opt => (
+                  <button key={opt} onClick={() => toggleGeo(opt)}
+                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
+                      selectedGeos.includes(opt)
+                        ? 'bg-[#A855F7] border-[#A855F7] text-white'
+                        : selectedGeos.length >= 3
+                          ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
+                          : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
+                    }`}>
+                    {opt}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* 5. What Drives Your Customer? */}
+            {/* 5. Drivers (max 5) */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
                 5. What Drives Your Customer?
-                <Tip text="Most important section. Pick the primary motivation. Recommended max 5–6." />
+                <Tip text="Most important. Choose up to 5." />
+                <span className="text-[#A855F7]/60 ml-auto">{selectedDrivers.length}/5</span>
               </label>
-              <select value={driver} onChange={e => setDriver(e.target.value)}
-                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
-                <option value="" className="bg-[#1a0020]">— Select —</option>
-                {DRIVER_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
-              </select>
+              <div className="flex flex-wrap gap-2 mt-2 max-h-[140px] overflow-y-auto pr-1">
+                {DRIVER_OPTIONS.map(opt => (
+                  <button key={opt} onClick={() => toggleDriver(opt)}
+                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
+                      selectedDrivers.includes(opt)
+                        ? 'bg-[#A855F7] border-[#A855F7] text-white'
+                        : selectedDrivers.length >= 5
+                          ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
+                          : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
+                    }`}>
+                    {opt}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* 6. Pain Points */}
+            {/* 6‑10: Dropdowns */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
                 6. Main Pain Points / Challenges
-                <Tip text="Select the most pressing issue your customer faces." />
+                <Tip text="Select the most pressing issue." />
               </label>
               <select value={painPoints} onChange={e => setPainPoints(e.target.value)}
                 className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
@@ -356,11 +440,10 @@ export default function AudiencePage() {
               </select>
             </div>
 
-            {/* 7. Goals */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
                 7. Goals & Desired Outcomes
-                <Tip text="What does success look like for your customer?" />
+                <Tip text="What does success look like?" />
               </label>
               <select value={goals} onChange={e => setGoals(e.target.value)}
                 className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
@@ -369,7 +452,6 @@ export default function AudiencePage() {
               </select>
             </div>
 
-            {/* 8. Channels */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
                 8. Preferred Channels & Sources
@@ -382,7 +464,6 @@ export default function AudiencePage() {
               </select>
             </div>
 
-            {/* 9. Buying Behavior */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
                 9. Buying Behavior / Stage
@@ -395,7 +476,6 @@ export default function AudiencePage() {
               </select>
             </div>
 
-            {/* 10. Technographics */}
             <div className="mb-2">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
                 10. Technographics (Tech Usage)
@@ -409,7 +489,7 @@ export default function AudiencePage() {
             </div>
           </div>
 
-          {/* RIGHT — Outcome Card (edge right) */}
+          {/* RIGHT — Outcome Card */}
           <div className="w-[440px] bg-white/10 backdrop-blur-xl border-2 border-[#F8FAFC]/20 rounded-[2.5rem] p-7 flex flex-col justify-between shadow-2xl overflow-y-auto max-h-[680px]">
 
             {error && (
@@ -443,7 +523,7 @@ export default function AudiencePage() {
             )}
 
             <div className="flex flex-col gap-3 mt-6">
-              <button onClick={handleGenerate} disabled={loading || !customer}
+              <button onClick={handleGenerate} disabled={loading}
                 className="group relative w-full overflow-hidden bg-[#A855F7] p-5 rounded-xl shadow-lg transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-between">
                 <div className="absolute inset-0 w-0 bg-white group-hover:w-full transition-all duration-500 ease-out z-0" />
                 <span className="relative z-10 font-black uppercase text-xs tracking-[0.3em] text-white group-hover:text-[#581C87]">
