@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
-// ── Updated options for 10/10 accuracy ──
-const WHO_IS_CUSTOMER_OPTIONS = [
+// ── Dropdown options for each question ──
+const CUSTOMER_OPTIONS = [
   'High-Net-Worth / Ultra-High-Net-Worth Individuals',
   'Tech-Savvy Early Adopters',
   'Fashion-Forward / Trend-Conscious Consumers',
@@ -26,28 +26,27 @@ const WHO_IS_CUSTOMER_OPTIONS = [
   'Health & Wellness Enthusiasts',
   'Luxury / Premium Seekers',
   'Value-Driven / Budget-Conscious Buyers',
-  'Culturally Specific Segments (e.g., GCC Residents)'
+  'Culturally Specific Segments (e.g., GCC Residents, Regional Cultural Groups)',
 ];
 
 const BUSINESS_TYPE_OPTIONS = [
-  { label: 'Deep Tech / AI-Powered Platform', value: 'Deep Tech / AI-Powered Platform' },
-  { label: 'Luxury Fashion & Apparel', value: 'Luxury Fashion & Apparel' },
-  { label: 'Sustainable / Ethical Fashion Brand', value: 'Sustainable / Ethical Fashion Brand' },
-  { label: 'Made-to-Measure / Custom Manufacturing', value: 'Made-to-Measure / Custom Manufacturing' },
-  { label: 'B2B SaaS or Technology Provider', value: 'B2B SaaS or Technology Provider' },
-  { label: 'E-Commerce / Direct-to-Consumer Brand', value: 'E-Commerce / Direct-to-Consumer Brand' },
-  { label: 'On-Demand Manufacturing / Supply Chain Tech', value: 'On-Demand Manufacturing / Supply Chain Tech' },
-  { label: 'Privacy-First / Data-Secure Solution', value: 'Privacy-First / Data-Secure Solution' },
-  { label: 'Hardware + Software Integrated Product', value: 'Hardware + Software Integrated Product' },
-  { label: 'Professional Services / Consulting', value: 'Professional Services / Consulting' },
-  { label: 'Consumer Electronics / Wearables', value: 'Consumer Electronics / Wearables' },
-  { label: 'Health & Wellness / Beauty Tech', value: 'Health & Wellness / Beauty Tech' },
-  { label: 'Enterprise Software for Brands & Factories', value: 'Enterprise Software for Brands & Factories' },
-  { label: 'Marketplace / Platform Connecting Brands & Consumers', value: 'Marketplace / Platform Connecting Brands & Consumers' },
-  { label: 'Other — I\'ll describe it', value: 'other' }
+  'Deep Tech / AI-Powered Platform',
+  'Luxury Fashion & Apparel',
+  'Sustainable / Ethical Fashion Brand',
+  'Made-to-Measure / Custom Manufacturing',
+  'B2B SaaS or Technology Provider',
+  'E-Commerce / Direct-to-Consumer Brand',
+  'On-Demand Manufacturing / Supply Chain Tech',
+  'Privacy-First / Data-Secure Solution',
+  'Hardware + Software Integrated Product',
+  'Professional Services / Consulting',
+  'Consumer Electronics / Wearables',
+  'Health & Wellness / Beauty Tech',
+  'Enterprise Software for Brands & Factories',
+  'Marketplace / Platform Connecting Brands & Consumers',
 ];
 
-const WHAT_SELL_OPTIONS = [
+const OFFER_OPTIONS = [
   'Physical Custom Clothing / Made-to-Measure Apparel',
   'AI Body Scanning & Fit Technology',
   'On-Demand Manufacturing Solutions (B2B)',
@@ -60,10 +59,9 @@ const WHAT_SELL_OPTIONS = [
   'Subscription Model for Brands',
   'Ethical / Inclusive Fashion Solutions',
   'End-to-End Scan-to-Sewn Production System',
-  'Other — I\'ll describe it'
 ];
 
-const WHERE_CUSTOMERS_OPTIONS = [
+const GEO_OPTIONS = [
   'Dubai & Abu Dhabi (UAE)',
   'GCC Region (UAE, Saudi Arabia, Qatar, Kuwait)',
   'Middle East & North Africa (MENA)',
@@ -75,24 +73,75 @@ const WHERE_CUSTOMERS_OPTIONS = [
   'Online / Digital-First (No Geographic Limit)',
   'In-Store + Hybrid (Physical Retail + App)',
   'Premium Fashion Capitals (Paris, Milan, New York, Dubai)',
-  'Other — I\'ll describe it'
 ];
 
-const WHAT_DRIVES_OPTIONS = [
-  { label: 'Desire for Status & Impressive Appearance', value: 'Desire for Status & Impressive Appearance' },
-  { label: 'Demand for Superior Quality & Perfect Fit', value: 'Demand for Superior Quality & Perfect Fit' },
-  { label: 'Passion for Sustainability & Zero-Waste / Ethical Brands', value: 'Passion for Sustainability & Zero-Waste / Ethical Brands' },
-  { label: 'Value for Time-Saving & Convenience Solutions', value: 'Value for Time-Saving & Convenience Solutions' },
-  { label: 'Interest in Cutting-Edge Technology & Innovation', value: 'Interest in Cutting-Edge Technology & Innovation' },
-  { label: 'Preference for Privacy-Protected & Secure Experiences', value: 'Preference for Privacy-Protected & Secure Experiences' },
-  { label: 'Appreciation for Personalization & Individuality', value: 'Appreciation for Personalization & Individuality' },
-  { label: 'Seeking Exclusivity & Bespoke / Luxury Experiences', value: 'Seeking Exclusivity & Bespoke / Luxury Experiences' },
-  { label: 'Focus on Inclusivity Across Body Types & Cultures', value: 'Focus on Inclusivity Across Body Types & Cultures' },
-  { label: 'Driven by ROI / Efficiency (for B2B buyers)', value: 'Driven by ROI / Efficiency (for B2B buyers)' },
-  { label: 'Motivated by Body Positivity & Confidence', value: 'Motivated by Body Positivity & Confidence' },
-  { label: 'Early Adopter of New Tech Tools', value: 'Early Adopter of New Tech Tools' },
-  { label: 'Busy Lifestyle Seeking Hassle-Free Solutions', value: 'Busy Lifestyle Seeking Hassle-Free Solutions' },
-  { label: 'Values Authenticity & Transparency', value: 'Values Authenticity & Transparency' }
+const DRIVER_OPTIONS = [
+  'Desire for Status & Impressive Appearance',
+  'Demand for Superior Quality & Perfect Fit',
+  'Passion for Sustainability & Zero-Waste / Ethical Brands',
+  'Value for Time-Saving & Convenience Solutions',
+  'Interest in Cutting-Edge Technology & Innovation',
+  'Preference for Privacy-Protected & Secure Experiences',
+  'Appreciation for Personalization & Individuality',
+  'Seeking Exclusivity & Bespoke / Luxury Experiences',
+  'Focus on Inclusivity Across Body Types & Cultures',
+  'Driven by ROI / Efficiency (for B2B buyers)',
+  'Motivated by Body Positivity & Confidence',
+  'Early Adopter of New Tech Tools',
+  'Busy Lifestyle Seeking Hassle-Free Solutions',
+  'Values Authenticity & Transparency',
+];
+
+const PAIN_POINTS_OPTIONS = [
+  'Poor fit & high return rates in online/apparel shopping',
+  'Time-consuming traditional shopping & tailoring',
+  'Inventory waste & overproduction concerns (for brands)',
+  'Lack of true customization options',
+  'Privacy fears with biometric data',
+  'Difficulty finding inclusive sizing across ethnicities/ages',
+  'High material waste in traditional manufacturing',
+  'Inefficient supply chain & long lead times',
+  'Lack of integration with existing factory tech',
+  'Status anxiety from mass-produced fashion',
+];
+
+const GOALS_OPTIONS = [
+  'Achieve perfect, guaranteed fit on first try',
+  'Reduce returns and associated costs',
+  'Enable true personalization at scale',
+  'Adopt sustainable / zero-waste practices',
+  'Save time while maintaining luxury experience',
+  'Access exclusive, made-to-measure products',
+  'Integrate advanced tech into existing workflows',
+  'Build customer loyalty through superior experience',
+  'Improve brand sustainability metrics & image',
+];
+
+const CHANNELS_OPTIONS = [
+  'Instagram & Visual Social Platforms',
+  'TikTok / Short-Form Video',
+  'Luxury E-Commerce Websites & Apps',
+  'Professional Networks (LinkedIn for B2B)',
+  'Influencers & Fashion Content Creators',
+  'In-Store Experiences & Showrooms',
+  'Tech Reviews & Deep-Tech Blogs',
+  'Sustainability Certifications & Reports',
+];
+
+const BUYING_BEHAVIOR_OPTIONS = [
+  'Early Adopters of New Tech',
+  'Research-Intensive Buyers',
+  'Impulse vs. Considered Purchase',
+  'B2B: Long Sales Cycle with Multiple Stakeholders',
+  'Price vs. Value-Driven Decision Makers',
+];
+
+const TECHNOGRAPHICS_OPTIONS = [
+  'Heavy Smartphone / App Users',
+  'Early Adopters of AI & 3D Tech',
+  'Users of Digital Sewing / Smart Factory Tools',
+  'Privacy-Focused (Prefer On-Device Processing)',
+  'Integrated with Existing ERP / CAD Systems',
 ];
 
 type Persona = {
@@ -158,47 +207,33 @@ function Tip({ text }: { text: string }) {
 export default function AudiencePage() {
   const router = useRouter();
 
-  const [selectedWho, setSelectedWho]           = useState<string[]>([]);
-  const [nicheValue, setNicheValue]             = useState('');
-  const [nicheCustom, setNicheCustom]           = useState('');
-  const [productValue, setProductValue]         = useState('');
-  const [productCustom, setProductCustom]       = useState('');
-  const [geoValue, setGeoValue]                 = useState('');
-  const [geoCustom, setGeoCustom]               = useState('');
-  const [selectedDrives, setSelectedDrives]     = useState<string[]>([]);
+  // State for each dropdown (single select)
+  const [customer, setCustomer] = useState('');
+  const [businessType, setBusinessType] = useState('');
+  const [offer, setOffer] = useState('');
+  const [geo, setGeo] = useState('');
+  const [driver, setDriver] = useState('');
+  const [painPoints, setPainPoints] = useState('');
+  const [goals, setGoals] = useState('');
+  const [channels, setChannels] = useState('');
+  const [buyingBehavior, setBuyingBehavior] = useState('');
+  const [technographics, setTechnographics] = useState('');
 
-  const [loading, setLoading]     = useState(false);
-  const [personas, setPersonas]   = useState<Persona[] | null>(null);
-  const [error, setError]         = useState<string | null>(null);
-
-  const toggleWho = (s: string) => {
-    setSelectedWho(prev =>
-      prev.includes(s) ? prev.filter(x => x !== s) : prev.length < 5 ? [...prev, s] : prev
-    );
-  };
-
-  const toggleDrive = (v: string) => {
-    setSelectedDrives(prev =>
-      prev.includes(v) ? prev.filter(x => x !== v) : prev.length < 5 ? [...prev, v] : prev
-    );
-  };
-
-  const finalNiche   = nicheValue === 'other' ? nicheCustom : nicheValue;
-  const finalProduct = productValue === 'other' ? productCustom : productValue;
-  const finalGeo     = geoValue === 'other' ? geoCustom : geoValue;
-  const finalDrives  = selectedDrives.join(', ');
+  const [loading, setLoading] = useState(false);
+  const [personas, setPersonas] = useState<Persona[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleGenerate = async () => {
-    if (selectedWho.length === 0) { setError('Select at least one target segment.'); return; }
+    if (!customer) { setError('Please select a customer type.'); return; }
     setLoading(true); setError(null);
     try {
       const res = await fetch(`${BACKEND}/api/audience/personas`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          industry: finalNiche || 'General',
-          product_service: finalProduct || 'Products and services',
-          target_description: `Target segments: ${selectedWho.join(', ')}. Geographic focus: ${finalGeo || 'Global'}. Psychographics: ${finalDrives || 'Not specified'}.`,
+          industry: businessType || 'General',
+          product_service: offer || 'Products and services',
+          target_description: `Customer: ${customer}. Geographic: ${geo || 'Global'}. Driver: ${driver || 'Not specified'}. Pain points: ${painPoints || 'N/A'}. Goals: ${goals || 'N/A'}. Channels: ${channels || 'N/A'}. Buying behavior: ${buyingBehavior || 'N/A'}. Technographics: ${technographics || 'N/A'}.`,
         }),
       });
       if (!res.ok) throw new Error(`Server error ${res.status}`);
@@ -232,10 +267,10 @@ export default function AudiencePage() {
           <ArrowLeft size={14} /> Back
         </button>
 
-        <div className="flex w-full gap-8">
+        <div className="flex w-full justify-between">
 
-          {/* LEFT — Smart Guided Inputs */}
-          <div className="flex-1 max-w-[500px] bg-white/10 backdrop-blur-xl border-2 border-[#A855F7]/30 rounded-[2.5rem] p-7 shadow-2xl overflow-y-auto max-h-[680px]">
+          {/* LEFT — Input Card (edge left) */}
+          <div className="w-[500px] bg-white/10 backdrop-blur-xl border-2 border-[#A855F7]/30 rounded-[2.5rem] p-7 shadow-2xl overflow-y-auto max-h-[680px]">
             <div className="flex items-center gap-4 mb-6">
               <div className="p-2 bg-[#A855F7] rounded-xl shadow-[0_0_15px_#A855F7]">
                 <Target className="text-white" size={22} />
@@ -243,116 +278,139 @@ export default function AudiencePage() {
               <h2 className="text-lg font-black text-[#F8FAFC] uppercase tracking-tighter italic">Audience_Target</h2>
             </div>
 
-            {/* 1. Who is your customer? */}
-            <div className="mb-5">
-              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                Who is your customer? <Tip text="Choose up to 5 types of people most likely to buy from you." />
-                <span className="text-[#A855F7]/60 ml-auto">{selectedWho.length}/5 selected</span>
-              </label>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {WHO_IS_CUSTOMER_OPTIONS.map(s => (
-                  <button key={s} onClick={() => toggleWho(s)}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
-                      selectedWho.includes(s)
-                        ? 'bg-[#A855F7] border-[#A855F7] text-white'
-                        : selectedWho.length >= 5
-                          ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
-                          : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
-                    }`}>
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 2. What type of business are you? */}
+            {/* 1. Who Is Your Customer? */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                What type of business are you? <Tip text="Pick the category that best describes what you do. This tells the AI which market to focus on." />
+                1. Who Is Your Customer?
+                <Tip text="Choose the primary demographic and role of your ideal customer. Recommended max 5–6 selections (choose one primary)." />
               </label>
-              <select value={nicheValue} onChange={e => setNicheValue(e.target.value)}
+              <select value={customer} onChange={e => setCustomer(e.target.value)}
                 className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
-                <option value="" className="bg-[#1a0020]">— Select your business type —</option>
-                {BUSINESS_TYPE_OPTIONS.map(o => <option key={o.value} value={o.value} className="bg-[#1a0020]">{o.label}</option>)}
+                <option value="" className="bg-[#1a0020]">— Select —</option>
+                {CUSTOMER_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
               </select>
-              {nicheValue === 'other' && (
-                <input type="text" value={nicheCustom} onChange={e => setNicheCustom(e.target.value)}
-                  placeholder="Describe your business type..."
-                  className="w-full bg-white/10 border-b-2 border-[#A855F7]/30 p-3 text-[#F8FAFC] text-[11px] outline-none mt-1 placeholder:text-white/30" />
-              )}
             </div>
 
-            {/* 3. What do you sell or offer? */}
+            {/* 2. What Type of Business Are You? */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                What do you sell or offer? <Tip text="Choose the closest option. This helps the AI understand what your customers are buying." />
+                2. What Type of Business Are You?
+                <Tip text="Select the category that best describes your business. Recommended max 4–5." />
               </label>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {WHAT_SELL_OPTIONS.map(p => (
-                  <button key={p} onClick={() => setProductValue(productValue === p ? '' : p)}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
-                      productValue === p
-                        ? 'bg-[#A855F7] border-[#A855F7] text-white'
-                        : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
-                    }`}>
-                    {p}
-                  </button>
-                ))}
-              </div>
-              {productValue === 'Other — I\'ll describe it' && (
-                <input type="text" value={productCustom} onChange={e => setProductCustom(e.target.value)}
-                  placeholder="Describe what you offer..."
-                  className="w-full bg-white/10 border-b-2 border-[#A855F7]/30 p-3 text-[#F8FAFC] text-[11px] outline-none mt-2 placeholder:text-white/30" />
-              )}
+              <select value={businessType} onChange={e => setBusinessType(e.target.value)}
+                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
+                <option value="" className="bg-[#1a0020]">— Select —</option>
+                {BUSINESS_TYPE_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
+              </select>
             </div>
 
-            {/* 4. Where are your customers? */}
+            {/* 3. What Do You Sell or Offer? */}
             <div className="mb-4">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                Where are your customers? <Tip text="Where are the people you want to sell to located?" />
+                3. What Do You Sell or Offer?
+                <Tip text="Pick the closest product or service type. Recommended max 4–5." />
               </label>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {WHERE_CUSTOMERS_OPTIONS.map(g => (
-                  <button key={g} onClick={() => setGeoValue(geoValue === g ? '' : g)}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
-                      geoValue === g ? 'bg-[#A855F7] border-[#A855F7] text-white' : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
-                    }`}>
-                    {g}
-                  </button>
-                ))}
-              </div>
-              {geoValue === 'Other — I\'ll describe it' && (
-                <input type="text" value={geoCustom} onChange={e => setGeoCustom(e.target.value)}
-                  placeholder="e.g. Jordan, North Africa..."
-                  className="w-full bg-white/10 border-b-2 border-[#A855F7]/30 p-3 text-[#F8FAFC] text-[11px] outline-none mt-2 placeholder:text-white/30" />
-              )}
+              <select value={offer} onChange={e => setOffer(e.target.value)}
+                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
+                <option value="" className="bg-[#1a0020]">— Select —</option>
+                {OFFER_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
+              </select>
             </div>
 
-            {/* 5. What drives your customer? */}
+            {/* 4. Where Are Your Customers? */}
+            <div className="mb-4">
+              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
+                4. Where Are Your Customers?
+                <Tip text="Geographic and contextual location. Recommended max 4–5." />
+              </label>
+              <select value={geo} onChange={e => setGeo(e.target.value)}
+                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
+                <option value="" className="bg-[#1a0020]">— Select —</option>
+                {GEO_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
+              </select>
+            </div>
+
+            {/* 5. What Drives Your Customer? */}
+            <div className="mb-4">
+              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
+                5. What Drives Your Customer?
+                <Tip text="Most important section. Pick the primary motivation. Recommended max 5–6." />
+              </label>
+              <select value={driver} onChange={e => setDriver(e.target.value)}
+                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
+                <option value="" className="bg-[#1a0020]">— Select —</option>
+                {DRIVER_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
+              </select>
+            </div>
+
+            {/* 6. Pain Points */}
+            <div className="mb-4">
+              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
+                6. Main Pain Points / Challenges
+                <Tip text="Select the most pressing issue your customer faces." />
+              </label>
+              <select value={painPoints} onChange={e => setPainPoints(e.target.value)}
+                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
+                <option value="" className="bg-[#1a0020]">— Select —</option>
+                {PAIN_POINTS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
+              </select>
+            </div>
+
+            {/* 7. Goals */}
+            <div className="mb-4">
+              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
+                7. Goals & Desired Outcomes
+                <Tip text="What does success look like for your customer?" />
+              </label>
+              <select value={goals} onChange={e => setGoals(e.target.value)}
+                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
+                <option value="" className="bg-[#1a0020]">— Select —</option>
+                {GOALS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
+              </select>
+            </div>
+
+            {/* 8. Channels */}
+            <div className="mb-4">
+              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
+                8. Preferred Channels & Sources
+                <Tip text="Where do they consume information?" />
+              </label>
+              <select value={channels} onChange={e => setChannels(e.target.value)}
+                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
+                <option value="" className="bg-[#1a0020]">— Select —</option>
+                {CHANNELS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
+              </select>
+            </div>
+
+            {/* 9. Buying Behavior */}
+            <div className="mb-4">
+              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
+                9. Buying Behavior / Stage
+                <Tip text="How do they make purchase decisions?" />
+              </label>
+              <select value={buyingBehavior} onChange={e => setBuyingBehavior(e.target.value)}
+                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
+                <option value="" className="bg-[#1a0020]">— Select —</option>
+                {BUYING_BEHAVIOR_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
+              </select>
+            </div>
+
+            {/* 10. Technographics */}
             <div className="mb-2">
               <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                What drives your customer? <Tip text="What motivates them to buy? Pick up to 5 options that best describe their mindset." />
-                <span className="text-[#A855F7]/60 ml-auto">{selectedDrives.length}/5</span>
+                10. Technographics (Tech Usage)
+                <Tip text="What technology do they use or prefer?" />
               </label>
-              <div className="space-y-2 mt-2">
-                {WHAT_DRIVES_OPTIONS.map(p => (
-                  <button key={p.value} onClick={() => toggleDrive(p.value)}
-                    className={`w-full text-left px-4 py-2.5 rounded-xl text-[10px] font-bold border transition-all ${
-                      selectedDrives.includes(p.value)
-                        ? 'bg-[#A855F7]/30 border-[#A855F7] text-white'
-                        : selectedDrives.length >= 5
-                          ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
-                          : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
-                    }`}>
-                    {p.label}
-                  </button>
-                ))}
-              </div>
+              <select value={technographics} onChange={e => setTechnographics(e.target.value)}
+                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
+                <option value="" className="bg-[#1a0020]">— Select —</option>
+                {TECHNOGRAPHICS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
+              </select>
             </div>
           </div>
 
-          {/* RIGHT — Preview / Results */}
-          <div className="flex-1 max-w-[440px] bg-white/10 backdrop-blur-xl border-2 border-[#F8FAFC]/20 rounded-[2.5rem] p-7 flex flex-col justify-between shadow-2xl overflow-y-auto max-h-[680px]">
+          {/* RIGHT — Outcome Card (edge right) */}
+          <div className="w-[440px] bg-white/10 backdrop-blur-xl border-2 border-[#F8FAFC]/20 rounded-[2.5rem] p-7 flex flex-col justify-between shadow-2xl overflow-y-auto max-h-[680px]">
 
             {error && (
               <div className="flex items-start gap-3 bg-red-500/10 border border-red-500/30 rounded-2xl p-4 mb-4">
@@ -385,7 +443,7 @@ export default function AudiencePage() {
             )}
 
             <div className="flex flex-col gap-3 mt-6">
-              <button onClick={handleGenerate} disabled={loading || selectedWho.length === 0}
+              <button onClick={handleGenerate} disabled={loading || !customer}
                 className="group relative w-full overflow-hidden bg-[#A855F7] p-5 rounded-xl shadow-lg transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-between">
                 <div className="absolute inset-0 w-0 bg-white group-hover:w-full transition-all duration-500 ease-out z-0" />
                 <span className="relative z-10 font-black uppercase text-xs tracking-[0.3em] text-white group-hover:text-[#581C87]">
