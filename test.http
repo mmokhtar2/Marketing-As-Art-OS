@@ -1,0 +1,12 @@
+### Test Brand Analysis Endpoint
+POST https://marketing-as-art-backend.onrender.com/api/brand/analyze
+Content-Type: application/json
+
+{
+    "brand_name": "Test",
+    "industry": "Fashion",
+    "tone": "Bold",
+    "colors": "#F97316",
+    "product_service": "Luxury clothing",
+    "target_market": "UAE women 25-40"
+}
