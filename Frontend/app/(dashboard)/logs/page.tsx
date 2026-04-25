@@ -1,61 +1,204 @@
 'use client';
+import React, { useState, useEffect, useRef } from 'react';
+import { Terminal, Activity, AlertTriangle, CheckCircle, Info, Menu, Zap, RefreshCw, Filter } from 'lucide-react';
+import { createClient } from '@supabase/supabase-js';
 
-import { motion } from 'framer-motion';
-import React from 'react';
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
 
-export default function Logs() {
+type LogEntry = {
+  id: string; event_type: string; content: string;
+  status: string; timestamp: string; user_id?: string;
+};
+
+const LEVEL_CONFIG: Record<string, { color: string; bg: string; icon: typeof Info }> = {
+  SUCCESS:  { color: 'text-emerald-400', bg: 'border-emerald-500/40', icon: CheckCircle },
+  FAILED:   { color: 'text-red-400',     bg: 'border-red-500/40',     icon: AlertTriangle },
+  INFO:     { color: 'text-[#00D1FF]',   bg: 'border-[#00D1FF]/30',   icon: Info },
+  brand_dna:    { color: 'text-[#F97316]', bg: 'border-[#F97316]/30', icon: Zap },
+  strategy:     { color: 'text-purple-400', bg: 'border-purple-400/30', icon: Activity },
+  content:      { color: 'text-pink-400',   bg: 'border-pink-400/30',   icon: Activity },
+  competitor:   { color: 'text-amber-400',  bg: 'border-amber-400/30',  icon: AlertTriangle },
+  sentiment:    { color: 'text-sky-400',    bg: 'border-sky-400/30',    icon: Info },
+  forecast:     { color: 'text-green-400',  bg: 'border-green-400/30',  icon: CheckCircle },
+  vision:       { color: 'text-indigo-400', bg: 'border-indigo-400/30', icon: Zap },
+  automation:   { color: 'text-teal-400',   bg: 'border-teal-400/30',   icon: Activity },
+  chat:         { color: 'text-[#6366F1]',  bg: 'border-[#6366F1]/30',  icon: Info },
+  DEFAULT:      { color: 'text-white/60',   bg: 'border-white/15',      icon: Info },
+};
+
+function getConfig(type: string, status: string) {
+  return LEVEL_CONFIG[status === 'FAILED' ? 'FAILED' : type] || LEVEL_CONFIG.DEFAULT;
+}
+
+export default function SystemLogs() {
+  const [logs, setLogs]           = useState<LogEntry[]>([]);
+  const [loading, setLoading]     = useState(true);
+  const [filter, setFilter]       = useState('all');
+  const [paused, setPaused]       = useState(false);
+  const [newCount, setNewCount]   = useState(0);
+  const bottomRef                 = useRef<HTMLDivElement>(null);
+  const pausedRef                 = useRef(false);
+
+  pausedRef.current = paused;
+
+  useEffect(() => {
+    // Initial load
+    supabase.from('logs').select('*').order('timestamp', { ascending: false }).limit(100)
+      .then(({ data }) => { setLogs(data || []); setLoading(false); });
+
+    // Realtime subscription
+    const channel = supabase
+      .channel('logs-live')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'logs' }, (payload) => {
+        if (pausedRef.current) { setNewCount(n => n + 1); return; }
+        setLogs(prev => [payload.new as LogEntry, ...prev].slice(0, 200));
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, []);
+
+  const resume = () => {
+    setPaused(false);
+    setNewCount(0);
+    supabase.from('logs').select('*').order('timestamp', { ascending: false }).limit(100)
+      .then(({ data }) => setLogs(data || []));
+  };
+
+  const filteredLogs = filter === 'all' ? logs : logs.filter(l => l.event_type === filter || l.status === filter);
+  const eventTypes = ['all', ...Array.from(new Set(logs.map(l => l.event_type))).slice(0, 8)];
+
+  const formatTime = (ts: string) => {
+    try { return new Date(ts).toLocaleTimeString('en-US', { hour12: false }); }
+    catch { return ts; }
+  };
+
   return (
-    <div className="min-h-screen w-full bg-black relative overflow-hidden">
-      {/* Background Image */}
-      <div 
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat opacity-40"
-        style={{ backgroundImage: `url('/assets/logs.jpg')` }}
-      />
+    <div className="relative min-h-screen w-full" style={{ fontFamily: "'Flow-State', sans-serif" }}>
+      <div className="fixed inset-0 -z-10 bg-cover bg-center"
+        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/34.jpg')" }} />
+      <div className="fixed inset-0 -z-10 bg-black/50" />
 
-      {/* Content Container */}
-      <div className="relative z-10 p-8 min-h-screen flex items-center justify-center">
-        <motion.div 
-          initial={{ opacity: 0, y: 30 }} 
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="w-full max-w-5xl space-y-8"
-        >
-          <div className="text-center">
-            <h1 className="text-5xl md:text-6xl font-black tracking-widest text-white">
-              MISSION LOGS
-            </h1>
-            <p className="text-white/60 mt-3 text-lg">Neural Core Activity • Live Feed</p>
-          </div>
+      <div className="fixed left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center">
+        <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
+          <Menu size={20} className="text-[#00D1FF]" />
+        </div>
+      </div>
 
-          {/* Log Feed */}
-          <div className="bg-black/80 border border-white/10 rounded-2xl p-8 backdrop-blur-xl min-h-[520px] font-mono text-sm overflow-hidden">
-            <div className="flex items-center gap-3 mb-8 text-emerald-400">
-              <div className="w-3 h-3 bg-emerald-500 rounded-full animate-pulse" />
-              <span className="uppercase tracking-[2px] text-xs">NEURAL OS ONLINE • REAL-TIME</span>
+      <div className="relative w-full"
+        style={{ transform: 'scale(0.78)', transformOrigin: 'top left', width: 'calc(100% / 0.78)', minHeight: 'calc(100vh / 0.78)' }}>
+        <div className="relative z-10 flex items-center justify-center min-h-screen">
+          <div className="flex flex-col w-full max-w-[1300px] mx-auto h-screen gap-5 px-8 pt-20 pb-8 pl-24">
+
+            {/* Header */}
+            <div className="shrink-0 flex flex-col items-center border-b border-white/20 pb-4">
+              <h1 className="text-3xl font-black uppercase tracking-widest flex items-center gap-3 text-[#F1F5F9]">
+                <Terminal className="text-[#00D1FF] animate-pulse" /> System Logs
+              </h1>
+              <div className="flex gap-4 text-xs font-mono text-[#E0F7FA]/60 mt-2 items-center">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#00D1FF] animate-ping" />
+                  {paused ? 'Paused' : 'Live Realtime Feed'}
+                </span>
+                <span className="text-white/30">•</span>
+                <span>{filteredLogs.length} events</span>
+              </div>
             </div>
 
-            <div className="space-y-6 text-white/90">
-              <div className="pl-5 border-l-2 border-emerald-500">
-                <span className="text-emerald-500">[14:22:09]</span> Strategy Engine initialized for TikTok campaign optimization
-              </div>
-              <div className="pl-5 border-l-2 border-emerald-500">
-                <span className="text-emerald-500">[14:22:15]</span> Detected competitor B reducing Google Ads spend on "Premium Wellness"
-              </div>
-              <div className="pl-5 border-l-2 border-amber-500">
-                <span className="text-amber-500">[14:23:02]</span> WARNING: Checkout funnel leak detected — 82% drop-off at payment stage
-              </div>
-              <div className="pl-5 border-l-2 border-emerald-500">
-                <span className="text-emerald-500">[14:23:45]</span> Recommendation: Reallocate $2,000 from Facebook to TikTok ads
-              </div>
-              <div className="pl-5 border-l-2 border-white/30 opacity-70">
-                <span className="text-white/50">[14:24:10]</span> A/B Test Variant A deployed on landing page hero section
-              </div>
-              <div className="pl-5 border-l-2 border-emerald-500">
-                <span className="text-emerald-500">[14:24:55]</span> Content calendar synced with Brand DNA parameters
+            {/* Controls */}
+            <div className="shrink-0 flex items-center gap-3 flex-wrap">
+              <Filter size={12} className="text-white/40" />
+              {eventTypes.map(t => (
+                <button key={t} onClick={() => setFilter(t)}
+                  className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wide border transition-all ${
+                    filter === t ? 'bg-[#00D1FF]/20 border-[#00D1FF]/50 text-[#00D1FF]' : 'bg-white/5 border-white/15 text-white/40 hover:text-white hover:border-white/30'
+                  }`}>
+                  {t}
+                </button>
+              ))}
+              <div className="ml-auto flex items-center gap-2">
+                {paused && newCount > 0 && (
+                  <button onClick={resume}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-[#00D1FF]/20 border border-[#00D1FF]/50 text-[#00D1FF] rounded-lg text-[10px] font-bold uppercase tracking-wide animate-pulse">
+                    {newCount} new events — Resume
+                  </button>
+                )}
+                <button onClick={() => setPaused(p => !p)}
+                  className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wide border transition-all ${
+                    paused ? 'bg-amber-400/20 border-amber-400/40 text-amber-400' : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
+                  }`}>
+                  {paused ? 'Paused' : 'Pause'}
+                </button>
+                <button onClick={() => { setLoading(true); supabase.from('logs').select('*').order('timestamp', { ascending: false }).limit(100).then(({ data }) => { setLogs(data || []); setLoading(false); }); }}
+                  className="w-8 h-8 flex items-center justify-center bg-white/5 border border-white/15 rounded-lg text-white/40 hover:text-white transition-colors">
+                  <RefreshCw size={12} />
+                </button>
               </div>
             </div>
+
+            {/* Terminal */}
+            <div className="flex-1 bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl flex flex-col overflow-hidden">
+              <div className="h-8 bg-white/8 border-b border-white/15 flex items-center px-4 gap-2 shrink-0">
+                {['', '', ''].map((_, i) => <div key={i} className="w-3 h-3 rounded-full border border-[#00D1FF]/40" />)}
+                <span className="text-[10px] font-mono text-[#E0F7FA]/40 ml-4 uppercase tracking-widest">
+                  MAA Neural OS // Live Event Stream // {logs.length} total
+                </span>
+              </div>
+
+              <div className="flex-1 p-5 overflow-y-auto space-y-1 font-mono text-xs">
+                {loading ? (
+                  <div className="flex items-center justify-center h-full gap-3 text-white/40">
+                    <RefreshCw size={16} className="animate-spin" />
+                    <span>Connecting to event stream...</span>
+                  </div>
+                ) : filteredLogs.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-full gap-3 text-white/30">
+                    <Terminal size={32} />
+                    <p>No events yet. AI actions will appear here in real time.</p>
+                  </div>
+                ) : (
+                  filteredLogs.map((log, i) => {
+                    const cfg = getConfig(log.event_type, log.status);
+                    const Icon = cfg.icon;
+                    return (
+                      <div key={log.id || i}
+                        className={`flex gap-4 py-2.5 border-b border-white/8 hover:bg-white/5 transition-colors rounded px-2 group pl-3 border-l-2 ${cfg.bg}`}>
+                        <span className="text-[#E0F7FA]/40 shrink-0 w-20 text-[10px]">[{formatTime(log.timestamp)}]</span>
+                        <Icon size={12} className={`${cfg.color} shrink-0 mt-0.5`} />
+                        <span className={`${cfg.color} w-24 shrink-0 font-black tracking-tighter text-[10px]`}>
+                          [{log.event_type?.toUpperCase()}]
+                        </span>
+                        <span className="text-[#E0F7FA]/80 flex-1 leading-relaxed text-[11px]">{log.content}</span>
+                        <span className={`shrink-0 text-[8px] font-bold uppercase tracking-widest ${log.status === 'SUCCESS' ? 'text-emerald-400' : log.status === 'FAILED' ? 'text-red-400' : 'text-white/30'}`}>
+                          {log.status}
+                        </span>
+                      </div>
+                    );
+                  })
+                )}
+
+                {/* Cursor */}
+                {!loading && !paused && (
+                  <div className="flex gap-4 py-2 px-2 mt-2 opacity-40">
+                    <span className="text-[#E0F7FA]/40 shrink-0 w-20 text-[10px]">[{new Date().toLocaleTimeString('en-US', { hour12: false })}]</span>
+                    <span className="text-[#00D1FF] text-[10px]">{'>'}</span>
+                    <div className="w-2 h-3 bg-[#00D1FF]/50 animate-pulse" />
+                  </div>
+                )}
+                <div ref={bottomRef} />
+              </div>
+            </div>
+
+            <div className="shrink-0 text-center opacity-30">
+              <p className="text-[8px] font-mono tracking-[1.2em] uppercase italic text-[#F1F5F9]">
+                Continuous Integration // Intelligence Log Node 01 // Supabase Realtime
+              </p>
+            </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

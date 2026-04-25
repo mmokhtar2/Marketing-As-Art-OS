@@ -1,319 +1,261 @@
 'use client';
-
 import React, { useState } from 'react';
-import { 
-  Rocket, 
-  Plus, 
-  Search, 
-  Filter, 
-  MoreVertical, 
-  BarChart3, 
-  Target, 
-  Zap, 
-  ArrowUpRight,
-  Pause,
-  Play,
-  Copy,
-  Menu
-} from 'lucide-react';
+import { Zap, Copy, RefreshCw, Menu, Sparkles, AlertCircle, CheckCircle, Plus, Hash, Clock, TrendingUp } from 'lucide-react';
 
-const campaigns = [
-  {
-    id: "CMP-9921",
-    name: "Summer Phygital Launch",
-    status: "Active",
-    budget: "12,500 AED",
-    spend: "4,200 AED",
-    roas: "4.2x",
-    reach: "128.5k",
-    conversions: "1,102",
-    platform: "Instagram/TikTok"
-  },
-  {
-    id: "CMP-8842",
-    name: "Neural Fitting Beta",
-    status: "Paused",
-    budget: "5,000 AED",
-    spend: "5,000 AED",
-    roas: "5.1x",
-    reach: "42.1k",
-    conversions: "892",
-    platform: "LinkedIn"
-  },
-  {
-    id: "CMP-7710",
-    name: "Retargeting: High Intent",
-    status: "Active",
-    budget: "8,000 AED",
-    spend: "1,100 AED",
-    roas: "6.8x",
-    reach: "15.2k",
-    conversions: "310",
-    platform: "Meta/Google"
-  },
-  {
-    id: "CMP-6619",
-    name: "Brand Awareness Q2",
-    status: "Active",
-    budget: "15,000 AED",
-    spend: "8,500 AED",
-    roas: "3.2x",
-    reach: "210.3k",
-    conversions: "2,845",
-    platform: "TikTok/Reels"
-  },
-  {
-    id: "CMP-5538",
-    name: "Retention Campaign",
-    status: "Draft",
-    budget: "3,500 AED",
-    spend: "0 AED",
-    roas: "0x",
-    reach: "0",
-    conversions: "0",
-    platform: "Email/SMS"
-  }
-];
+// Instagram logo from Supabase (replaces the broken lucide-react Instagram icon)
+const INSTAGRAM_ICON_URL = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/instagram.jpg';
 
-export default function CampaignsPage() {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState('All');
+const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
-  const filteredCampaigns = campaigns.filter(camp => {
-    const matchesSearch = camp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      camp.id.toLowerCase().includes(searchTerm.toLowerCase());
-    if (activeTab === 'All') return matchesSearch;
-    if (activeTab === 'Active') return matchesSearch && camp.status === 'Active';
-    if (activeTab === 'Drafts') return matchesSearch && camp.status === 'Draft';
-    if (activeTab === 'Archived') return matchesSearch && camp.status === 'Archived';
-    return matchesSearch;
-  });
+const PLATFORMS = ['Instagram', 'TikTok', 'LinkedIn', 'Facebook', 'Twitter/X', 'YouTube'];
+const GOALS     = ['Drive Sales', 'Brand Awareness', 'Engagement', 'Lead Generation', 'Product Launch', 'Event Promotion'];
+
+type ContentPiece = {
+  type: string; caption: string; hashtags: string[];
+  cta: string; best_posting_time: string; engagement_prediction: string;
+};
+
+function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
+  const [copied, setCopied] = useState(false);
+
+  const copy = () => {
+    navigator.clipboard.writeText(`${piece.caption}\n\n${piece.hashtags?.map(h => `#${h.replace('#','')}`).join(' ')}`);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const engColor = piece.engagement_prediction === 'high' ? 'text-emerald-400 bg-emerald-400/10 border-emerald-400/30'
+    : piece.engagement_prediction === 'medium' ? 'text-amber-400 bg-amber-400/10 border-amber-400/30'
+    : 'text-red-400 bg-red-400/10 border-red-400/30';
 
   return (
-    <div
-      className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
-      style={{ 
-        fontFamily: "'Danger-Close', sans-serif",
-        transform: 'scale(0.78)',
-        transformOrigin: 'top left',
-        width: 'calc(100% / 0.78)',
-        height: 'calc(100% / 0.78)'
-      }}
-    >
-      {/* Background - Full frame cover */}
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/23.jpg')",
-          backgroundSize: 'cover',
-        }}
-      />
+    <div className="bg-white/8 backdrop-blur-sm border border-white/15 rounded-2xl p-6 flex flex-col gap-4 hover:border-[#00D1FF]/30 transition-all group">
+      <div className="flex items-center justify-between">
+        <span className="text-[9px] font-black uppercase tracking-widest text-[#00D1FF] bg-[#00D1FF]/10 border border-[#00D1FF]/20 px-2 py-0.5 rounded-full">
+          {piece.type || `Content ${idx + 1}`}
+        </span>
+        <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${engColor}`}>
+          {piece.engagement_prediction} engagement
+        </span>
+      </div>
 
-      {/* Sidebar Placeholder - Left Side */}
-      <div className="absolute left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center gap-8">
-        <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-[2px] border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#EF4444]" />
+      <p className="text-sm text-white/80 leading-relaxed flex-1">{piece.caption}</p>
+
+      {piece.hashtags?.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {piece.hashtags.slice(0, 6).map((h, i) => (
+            <span key={i} className="flex items-center gap-0.5 text-[10px] text-[#00D1FF]/70 bg-[#00D1FF]/5 border border-[#00D1FF]/15 rounded-full px-2 py-0.5">
+              <Hash size={8} />
+              {h.replace('#', '')}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="flex items-center gap-3 pt-2 border-t border-white/10">
+        {piece.best_posting_time && (
+          <div className="flex items-center gap-1.5 text-[10px] text-white/40 font-mono">
+            <Clock size={10} />
+            {piece.best_posting_time}
+          </div>
+        )}
+        {piece.cta && (
+          <span className="text-[10px] text-white/50 italic flex-1 truncate">CTA: {piece.cta}</span>
+        )}
+        <button onClick={copy}
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-white/8 border border-white/15 rounded-lg text-[10px] text-white/50 hover:text-white hover:border-[#00D1FF]/30 transition-all ml-auto">
+          {copied ? <><CheckCircle size={11} className="text-emerald-400" /> Copied</> : <><Copy size={11} /> Copy</>}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function CampaignsPage() {
+  const [platform, setPlatform]       = useState('Instagram');
+  const [goal, setGoal]               = useState('Drive Sales');
+  const [brandVoice, setBrandVoice]   = useState('');
+  const [product, setProduct]         = useState('');
+  const [quantity, setQuantity]       = useState(3);
+  const [loading, setLoading]         = useState(false);
+  const [content, setContent]         = useState<ContentPiece[]>([]);
+  const [error, setError]             = useState<string | null>(null);
+
+  const handleGenerate = async () => {
+    if (!product.trim()) { setError('Describe your product or service first.'); return; }
+    setLoading(true); setError(null);
+    try {
+      const res = await fetch(`${BACKEND}/api/content/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform, campaign_goal: goal, brand_voice: brandVoice || 'Bold & Professional', product_service: product, quantity }),
+      });
+      if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.detail || `Error ${res.status}`); }
+      const data = await res.json();
+      const pieces = data.content?.content_pieces || data.content_pieces || [];
+      if (!pieces.length) throw new Error('No content returned — try again');
+      setContent(pieces);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Connection failed');
+    } finally { setLoading(false); }
+  };
+
+  const copyAll = () => {
+    const all = content.map((p, i) => `=== Post ${i+1} ===\n${p.caption}\n${p.hashtags?.map(h=>`#${h.replace('#','')}`).join(' ')}`).join('\n\n');
+    navigator.clipboard.writeText(all);
+  };
+
+  return (
+    <div className="relative min-h-screen w-full" style={{ fontFamily: "'Flow-State', sans-serif" }}>
+      <div className="fixed inset-0 -z-10 bg-cover bg-center"
+        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/campaigns.jpg')" }} />
+      <div className="fixed inset-0 -z-10 bg-black/45" />
+
+      <div className="fixed left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center">
+        <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
+          <Menu size={20} className="text-[#00D1FF]" />
         </div>
       </div>
 
-      {/* Content Layer - Scrollable if content exceeds */}
-      <div className="absolute inset-0 z-10 overflow-y-auto">
-        <div className="flex justify-center min-h-full">
-          <div className="flex flex-col w-full max-w-[1800px] mx-auto gap-6 px-8 pt-20 pb-8">
-            
-            {/* HEADER SECTION - Centered Title */}
-            <div className="flex flex-col items-center border-b border-white/20 pb-5 gap-3">
-              <div className="text-center">
-                <h1 className="text-4xl font-black tracking-tighter text-[#FFFFFF] italic uppercase">
-                  Campaign <span className="text-[#EF4444]">Execution</span>
-                </h1>
-                <p className="text-[10px] font-mono text-[#FECACA]/60 mt-1 tracking-[0.3em] uppercase">
-                  Deploying Mathematical Precision across the GCC
-                </p>
-              </div>
-              
-              <div className="flex items-center gap-3">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#FECACA]/30 w-3.5 h-3.5" />
-                  <input 
-                    type="text"
-                    placeholder="SEARCH_REGISTRY..."
-                    value={searchTerm}
-                    className="bg-white/10 backdrop-blur-[2px] border border-white/20 pl-9 pr-3 py-1.5 text-[9px] font-mono text-[#FFFFFF] placeholder:text-[#FECACA]/30 focus:border-[#EF4444]/50 outline-none w-56 transition-all rounded-full"
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
-                <button className="bg-[#EF4444] hover:bg-[#DC2626] text-white p-1.5 rounded-full transition-all shadow-lg group">
-                  <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform" />
-                </button>
-              </div>
+      <div className="relative w-full"
+        style={{ transform: 'scale(0.78)', transformOrigin: 'top left', width: 'calc(100% / 0.78)', minHeight: 'calc(100vh / 0.78)' }}>
+        <div className="relative z-10 flex justify-center min-h-screen">
+          <div className="flex flex-col w-full max-w-[1700px] mx-auto gap-6 px-8 pt-20 pb-8 pl-24">
+
+            {/* Header */}
+            <div className="flex flex-col items-center border-b border-white/20 pb-5">
+              <h1 className="text-4xl font-black tracking-tighter uppercase italic text-white flex items-center gap-4">
+                <Zap className="text-[#00D1FF]" /> Campaigns
+              </h1>
+              <p className="text-[#E0F7FA]/50 font-mono text-[10px] mt-1 tracking-widest">
+                AI Content Generation Engine — z-ai/glm4.7 via NVIDIA NIM
+              </p>
             </div>
 
-            {/* TABS - Moved lower below sidebar area */}
-            <div className="flex items-center justify-between px-2 mt-2">
-              <div className="flex gap-6">
-                <button 
-                  onClick={() => setActiveTab('All')}
-                  className={`text-[10px] font-black uppercase tracking-widest pb-1.5 transition-colors ${
-                    activeTab === 'All' 
-                      ? 'text-[#EF4444] border-b-2 border-[#EF4444]' 
-                      : 'text-[#FECACA]/40 hover:text-[#FECACA]/60'
-                  }`}
-                >
-                  All Campaigns
-                </button>
-                <button 
-                  onClick={() => setActiveTab('Active')}
-                  className={`text-[10px] font-black uppercase tracking-widest pb-1.5 transition-colors ${
-                    activeTab === 'Active' 
-                      ? 'text-[#EF4444] border-b-2 border-[#EF4444]' 
-                      : 'text-[#FECACA]/40 hover:text-[#FECACA]/60'
-                  }`}
-                >
-                  Active
-                </button>
-                <button 
-                  onClick={() => setActiveTab('Drafts')}
-                  className={`text-[10px] font-black uppercase tracking-widest pb-1.5 transition-colors ${
-                    activeTab === 'Drafts' 
-                      ? 'text-[#EF4444] border-b-2 border-[#EF4444]' 
-                      : 'text-[#FECACA]/40 hover:text-[#FECACA]/60'
-                  }`}
-                >
-                  Drafts
-                </button>
-                <button 
-                  onClick={() => setActiveTab('Archived')}
-                  className={`text-[10px] font-black uppercase tracking-widest pb-1.5 transition-colors ${
-                    activeTab === 'Archived' 
-                      ? 'text-[#EF4444] border-b-2 border-[#EF4444]' 
-                      : 'text-[#FECACA]/40 hover:text-[#FECACA]/60'
-                  }`}
-                >
-                  Archived
-                </button>
-              </div>
-              <Filter className="w-3.5 h-3.5 text-[#FECACA]/40 hover:text-[#FECACA]/60 cursor-pointer transition-colors" />
-            </div>
-
-            <div className="grid grid-cols-12 gap-6 mt-1">
-              {/* MAIN CAMPAIGN LIST - Minimum Blur */}
-              <div className="col-span-12 lg:col-span-8 space-y-3">
-                <div className="space-y-3">
-                  {filteredCampaigns.length === 0 ? (
-                    <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 p-8 rounded-xl text-center">
-                      <p className="text-[#FECACA]/60 text-sm">No campaigns found</p>
-                    </div>
-                  ) : (
-                    filteredCampaigns.map((camp) => (
-                      <div 
-                        key={camp.id} 
-                        className="bg-white/10 backdrop-blur-[2px] border border-white/20 p-4 hover:border-[#EF4444]/50 transition-all group rounded-xl"
-                      >
-                        <div className="flex items-start justify-between mb-4">
-                          <div className="flex gap-3 items-center">
-                            <div className={`w-1.5 h-1.5 rounded-full ${camp.status === 'Active' ? 'bg-[#EF4444] animate-pulse shadow-[0_0_6px_rgba(239,68,68,1)]' : camp.status === 'Draft' ? 'bg-yellow-500' : 'bg-white/20'}`}></div>
-                            <div>
-                              <h3 className="text-base font-bold text-[#FFFFFF] group-hover:text-[#EF4444] transition-colors uppercase italic tracking-tight">{camp.name}</h3>
-                              <p className="text-[8px] font-mono text-[#FECACA]/50 uppercase mt-0.5 tracking-widest font-light">{camp.id} // {camp.platform}</p>
-                            </div>
-                          </div>
-                          <div className="flex gap-1">
-                            <button className="p-1.5 hover:bg-white/10 rounded-full text-[#FECACA]/40 hover:text-[#FFFFFF] transition-all"><Copy size={12} /></button>
-                            <button className="p-1.5 hover:bg-white/10 rounded-full text-[#FECACA]/40 hover:text-[#FFFFFF] transition-all">
-                              {camp.status === 'Active' ? <Pause size={12} /> : <Play size={12} />}
-                            </button>
-                            <button className="p-1.5 hover:bg-white/10 rounded-full text-[#FECACA]/40 hover:text-[#FFFFFF] transition-all"><MoreVertical size={12} /></button>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-4 gap-3">
-                          <div className="space-y-0.5">
-                            <p className="text-[7px] text-[#FECACA]/40 uppercase font-black tracking-widest">ROAS</p>
-                            <p className="text-base font-black text-[#EF4444] tabular-nums italic">{camp.roas}</p>
-                          </div>
-                          <div className="space-y-0.5">
-                            <p className="text-[7px] text-[#FECACA]/40 uppercase font-black tracking-widest">Budget / Spend</p>
-                            <p className="text-xs font-bold text-[#FFFFFF] tabular-nums">{camp.spend} <span className="text-[#FECACA]/40 font-light">/ {camp.budget}</span></p>
-                          </div>
-                          <div className="space-y-0.5">
-                            <p className="text-[7px] text-[#FECACA]/40 uppercase font-black tracking-widest">Conversions</p>
-                            <p className="text-base font-black text-[#FFFFFF] tabular-nums italic">{camp.conversions}</p>
-                          </div>
-                          <div className="flex items-end justify-end">
-                            <button className="flex items-center gap-1 text-[8px] font-black text-[#EF4444] uppercase tracking-tighter hover:gap-2 transition-all">
-                              View Analysis <ArrowUpRight size={10} />
-                            </button>
-                          </div>
-                        </div>
-
-                        {camp.status !== 'Draft' && camp.spend !== '0 AED' && (
-                          <div className="mt-4 h-[1px] w-full bg-white/10 rounded-full">
-                            <div 
-                              className="h-full bg-[#EF4444] rounded-full shadow-[0_0_6px_rgba(239,68,68,0.5)] transition-all duration-1000 ease-out" 
-                              style={{ width: `${(parseInt(camp.spend.replace(/[^0-9]/g, '')) / parseInt(camp.budget.replace(/[^0-9]/g, ''))) * 100}%` }}
-                            ></div>
-                          </div>
+            {/* Config panel */}
+            <div className="bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl p-7">
+              <h3 className="text-[11px] font-black text-[#00D1FF] uppercase tracking-widest mb-5">Campaign Configuration</h3>
+              <div className="grid grid-cols-2 gap-5 mb-5">
+                <div>
+                  <p className="text-[9px] text-white/40 uppercase tracking-widest mb-2">Platform</p>
+                  <div className="flex flex-wrap gap-2">
+                    {PLATFORMS.map(p => (
+                      <button key={p} onClick={() => setPlatform(p)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
+                          platform === p ? 'bg-[#00D1FF]/20 border-[#00D1FF]/50 text-[#00D1FF]' : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
+                        }`}>
+                        {/* Replace the lucide-react Instagram icon with the Supabase image */}
+                        {p === 'Instagram' && (
+                          <img src={INSTAGRAM_ICON_URL} alt="Instagram" className="w-3.5 h-3.5 rounded-sm" />
                         )}
-                      </div>
-                    ))
-                  )}
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-[9px] text-white/40 uppercase tracking-widest mb-2">Campaign Goal</p>
+                  <div className="flex flex-wrap gap-2">
+                    {GOALS.map(g => (
+                      <button key={g} onClick={() => setGoal(g)}
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
+                          goal === g ? 'bg-[#00D1FF]/20 border-[#00D1FF]/50 text-[#00D1FF]' : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
+                        }`}>{g}</button>
+                    ))}
+                  </div>
                 </div>
               </div>
-
-              {/* SIDEBAR - Minimum Blur */}
-              <div className="col-span-12 lg:col-span-4 space-y-4">
-                <div className="bg-white/10 backdrop-blur-[2px] border border-[#EF4444]/30 p-5 rounded-xl">
-                  <div className="flex items-center gap-2 mb-4">
-                    <Zap className="text-[#EF4444] w-4 h-4 animate-pulse" />
-                    <h3 className="text-[#FFFFFF] font-black text-xs uppercase tracking-widest italic">Neural_Optimizations</h3>
-                  </div>
-                  
-                  <div className="space-y-3">
-                    <div className="p-3 bg-white/10 border border-white/10 hover:border-[#EF4444]/30 transition-all rounded-lg">
-                      <p className="text-[9px] text-[#EF4444] font-mono mb-1 font-black tracking-widest">CRITICAL_SUGGESTION</p>
-                      <p className="text-[10px] text-[#FECACA]/70 leading-relaxed font-light">
-                        Budget for <span className="text-[#FFFFFF] font-bold italic">"Summer Phygital Launch"</span> is under-pacing. Increase by <span className="text-[#EF4444] font-bold italic">15%</span>.
-                      </p>
-                      <button className="mt-3 w-full py-1.5 bg-[#EF4444]/20 border border-[#EF4444]/30 text-[#EF4444] text-[8px] font-black uppercase tracking-widest hover:bg-[#EF4444] hover:text-white transition-all rounded-full">
-                        Apply Optimization
-                      </button>
-                    </div>
-                  </div>
+              <div className="grid grid-cols-3 gap-5">
+                <div className="col-span-2">
+                  <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Product / Service *</p>
+                  <input value={product} onChange={e => setProduct(e.target.value)} placeholder="What are you promoting?"
+                    className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#00D1FF]/50" />
                 </div>
-
-                <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 p-5 rounded-xl">
-                  <h4 className="text-[9px] text-[#FECACA]/50 font-black uppercase tracking-widest mb-4">Global Pulse</h4>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Target size={12} className="text-[#FECACA]/50" />
-                        <span className="text-[10px] text-[#FECACA]/70 font-medium">Avg. Market ROAS</span>
-                      </div>
-                      <span className="text-[10px] font-mono text-[#FFFFFF] italic">3.8x</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <BarChart3 size={12} className="text-[#FECACA]/50" />
-                        <span className="text-[10px] text-[#FECACA]/70 font-medium">Network Latency</span>
-                      </div>
-                      <span className="text-[10px] font-mono text-[#EF4444] italic uppercase">Optimal</span>
-                    </div>
-                  </div>
+                <div>
+                  <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Brand Voice</p>
+                  <input value={brandVoice} onChange={e => setBrandVoice(e.target.value)} placeholder="Bold, Luxury, Friendly..."
+                    className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#00D1FF]/50" />
                 </div>
-
-                <div className="p-6 border border-white/20 bg-white/10 backdrop-blur-[2px] flex flex-col items-center text-center rounded-xl">
-                  <Rocket className="text-[#EF4444] w-6 h-6 mb-3 opacity-70" />
-                  <h3 className="text-[#FFFFFF] font-bold text-base italic uppercase tracking-tighter">Scale System</h3>
-                  <p className="text-[8px] text-[#FECACA]/50 mt-1 leading-relaxed font-mono uppercase">
-                    NOT MASS-MADE. MADE BY MATH.
-                  </p>
-                  <button className="mt-4 px-6 py-1.5 bg-[#FFFFFF] text-[#7F1D1D] text-[9px] font-black uppercase tracking-widest hover:bg-[#EF4444] hover:text-white transition-all rounded-full">
-                    Upgrade to "The One"
+              </div>
+              <div className="flex items-center gap-4 mt-5">
+                <div className="flex items-center gap-3">
+                  <p className="text-[9px] text-white/40 uppercase tracking-widest">Quantity:</p>
+                  {[1, 3, 5, 10].map(n => (
+                    <button key={n} onClick={() => setQuantity(n)}
+                      className={`w-8 h-8 rounded-lg text-xs font-black border transition-all ${
+                        quantity === n ? 'bg-[#00D1FF]/20 border-[#00D1FF]/50 text-[#00D1FF]' : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
+                      }`}>{n}</button>
+                  ))}
+                </div>
+                <div className="ml-auto flex gap-3">
+                  {content.length > 0 && (
+                    <button onClick={copyAll}
+                      className="px-5 py-2.5 bg-white/8 border border-white/15 text-white/60 font-black uppercase text-[10px] tracking-widest rounded-xl hover:text-white hover:border-white/30 transition-all flex items-center gap-2">
+                      <Copy size={13} /> Copy All
+                    </button>
+                  )}
+                  <button onClick={handleGenerate} disabled={loading}
+                    className="px-8 py-2.5 bg-[#00D1FF] text-[#01579B] font-black uppercase tracking-widest text-sm rounded-xl hover:bg-[#00B8D9] active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-3 shadow-[0_0_25px_rgba(0,209,255,0.3)]">
+                    {loading ? <><Sparkles size={15} className="animate-spin" /> Generating...</> : <><Zap size={15} /> Generate Content</>}
                   </button>
                 </div>
               </div>
             </div>
+
+            {error && (
+              <div className="flex items-center gap-3 bg-red-500/10 border border-red-500/30 rounded-xl px-5 py-3">
+                <AlertCircle size={14} className="text-red-400 shrink-0" />
+                <p className="text-red-300 text-sm">{error}</p>
+              </div>
+            )}
+
+            {/* Content grid */}
+            {loading ? (
+              <div className="flex flex-col items-center justify-center h-48 gap-4 text-white/40">
+                <Sparkles size={28} className="animate-spin text-[#00D1FF]" />
+                <p className="text-sm font-mono">AI generating {quantity} {platform} posts...</p>
+              </div>
+            ) : content.length > 0 ? (
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-xs font-black uppercase tracking-widest text-[#00D1FF]">
+                    {content.length} {platform} Posts Generated
+                  </h3>
+                  <button onClick={handleGenerate}
+                    className="flex items-center gap-2 text-[10px] text-white/40 hover:text-white transition-colors font-mono">
+                    <RefreshCw size={11} /> Regenerate
+                  </button>
+                </div>
+                <div className={`grid gap-5 ${content.length === 1 ? 'grid-cols-1 max-w-xl' : content.length <= 3 ? 'grid-cols-3' : 'grid-cols-3 xl:grid-cols-4'}`}>
+                  {content.map((piece, i) => (
+                    <ContentCard key={i} piece={piece} idx={i} />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              /* Placeholder cards */
+              <div>
+                <h3 className="text-xs font-black uppercase tracking-widest text-[#00D1FF]/60 mb-4">Recent Campaigns</h3>
+                <div className="grid grid-cols-3 gap-5">
+                  {['Campaign Strategy Rev B', 'Summer Collection Launch', 'Q3 Brand Awareness'].map((title, i) => (
+                    <div key={i} className="bg-white/5 border border-white/10 rounded-2xl p-6 flex flex-col gap-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[9px] font-black uppercase tracking-widest text-[#00D1FF]/60 border border-[#00D1FF]/20 px-2 py-0.5 rounded-full">
+                          Campaign
+                        </span>
+                        <span className="text-[9px] text-white/20 font-mono">No content yet</span>
+                      </div>
+                      <h4 className="font-black text-white/60 text-sm uppercase">{title}</h4>
+                      <p className="text-xs text-white/25 italic">Configure and generate content above to populate this campaign.</p>
+                      <button onClick={handleGenerate} className="mt-auto flex items-center gap-2 text-[10px] text-[#00D1FF]/50 hover:text-[#00D1FF] transition-colors">
+                        <Plus size={11} /> Generate Content
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
           </div>
         </div>
       </div>
