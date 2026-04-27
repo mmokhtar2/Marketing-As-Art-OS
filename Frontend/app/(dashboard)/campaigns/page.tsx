@@ -109,7 +109,7 @@ export default function CampaignsPage() {
     <div className="relative min-h-screen w-full" style={{ fontFamily: "'Flow-State', sans-serif" }}>
       {/* ✅ BG outside transform */}
       <div className="fixed inset-0 -z-10 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/campaigns.jpg')" }} />
+        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/15.jpg')" }} />
       <div className="fixed inset-0 -z-10 bg-black/40" />
 
       {/* ✅ Sidebar outside transform */}
