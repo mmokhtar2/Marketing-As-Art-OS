@@ -1,4 +1,5 @@
 'use client';
+
 import React, { useState, useEffect } from 'react';
 import { Milestone, ShieldCheck, Zap, History, ChevronRight, Menu, Sparkles, TrendingUp, AlertCircle, RefreshCw } from 'lucide-react';
 
@@ -8,6 +9,20 @@ const SUPABASE_ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 type Strategy = { id: string; brand_name: string; strategy_data: Record<string, unknown>; created_at: string };
 type ScoreResult = { reward_score: string; comparison: string } | null;
+
+async function fetchWithRetry(url: string, options: RequestInit, retries = 3, delay = 1000): Promise<Response> {
+  for (let i = 0; i < retries; i++) {
+    try {
+      const res = await fetch(url, options);
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      return res;
+    } catch (e) {
+      if (i === retries - 1) throw e;
+      await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+    }
+  }
+  throw new Error('Max retries reached');
+}
 
 function ScoreBadge({ score }: { score: string }) {
   const val = parseFloat(score);
@@ -34,7 +49,7 @@ export default function BrandEvolution() {
   const fetchStrategies = async () => {
     setLoading(true);
     try {
-      const res = await fetch(
+      const res = await fetchWithRetry(
         `${SUPABASE_URL}/rest/v1/strategies?select=*&order=created_at.desc&limit=10`,
         { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}` } }
       );
@@ -48,7 +63,7 @@ export default function BrandEvolution() {
     if (strategies.length < 2) { setError('Need at least 2 strategies to compare.'); return; }
     setScoring(true); setError(null); setScore(null);
     try {
-      const res = await fetch(`${BACKEND}/api/optimize/score`, {
+      const res = await fetchWithRetry(`${BACKEND}/api/optimize/score`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -56,7 +71,6 @@ export default function BrandEvolution() {
           strategy_b: JSON.stringify(strategies[0].strategy_data),
         }),
       });
-      if (!res.ok) throw new Error(`Error ${res.status}`);
       const data = await res.json();
       setScore({ reward_score: data.reward_score || '0', comparison: `${strategies[1].brand_name} vs ${strategies[0].brand_name}` });
     } catch (err: unknown) {

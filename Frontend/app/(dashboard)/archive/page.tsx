@@ -46,7 +46,7 @@ export default function ArchivePage() {
   return (
     <div className="relative min-h-screen w-full" style={{ fontFamily: "'Bio-Metric', sans-serif" }}>
       <div className="fixed inset-0 -z-10 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/archive.jpg')" }} />
+        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/18.jpg')" }} />
       <div className="fixed inset-0 -z-10 bg-black/55" />
 
       <div className="fixed left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center">

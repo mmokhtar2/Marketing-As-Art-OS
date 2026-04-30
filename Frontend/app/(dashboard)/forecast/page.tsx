@@ -1,9 +1,82 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { BarChart3, TrendingUp, BrainCircuit, Calendar, DollarSign, Activity, Menu } from 'lucide-react';
 
+interface ForecastProjection {
+  year: string;
+  val: number;
+  rev: string;
+}
+
+interface DynamicVariable {
+  name: string;
+  status: string;
+}
+
+interface ForecastResponse {
+  projections: ForecastProjection[];
+  confidenceScore: number;
+  variables: DynamicVariable[];
+}
+
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+
+async function fetchWithRetry(url: string, options: RequestInit, retries = 3, delay = 1000): Promise<Response> {
+  for (let i = 0; i < retries; i++) {
+    try {
+      const res = await fetch(url, options);
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      return res;
+    } catch (e) {
+      if (i === retries - 1) throw e;
+      await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+    }
+  }
+  throw new Error('Max retries reached');
+}
+
 export default function GrowthForecast() {
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  
+  const [projections, setProjections] = useState<ForecastProjection[]>([
+    { year: '2024 (Actual)', val: 40, rev: '$480K' },
+    { year: '2025 (Pred)', val: 65, rev: '$1.2M' },
+    { year: '2026 (Pred)', val: 85, rev: '$2.8M' },
+    { year: '2027 (Pred)', val: 100, rev: '$5.4M' }
+  ]);
+  const [confidence, setConfidence] = useState<number>(94);
+  const [variables, setVariables] = useState<DynamicVariable[]>([
+    { name: 'Ad Spend Velocity', status: 'Tracked' },
+    { name: 'Market Sentiment', status: 'Tracked' },
+    { name: 'Seasonal Volatility', status: 'Tracked' }
+  ]);
+
+  const loadForecastData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetchWithRetry(`${BACKEND_URL}/api/forecast/predict`, {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data: ForecastResponse = await response.json();
+      
+      if (data.projections?.length) setProjections(data.projections);
+      if (data.confidenceScore) setConfidence(data.confidenceScore);
+      if (data.variables?.length) setVariables(data.variables);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to recalibrate engine');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadForecastData();
+  }, [loadForecastData]);
+
   return (
     <div
       className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
@@ -42,10 +115,15 @@ export default function GrowthForecast() {
                 <BrainCircuit className="text-[#10B981]" size={36}/> Growth Forecast
               </h1>
               <div className="flex gap-4 mt-4">
-                <button className="px-6 py-2 bg-[#10B981] text-[#064E3B] font-black text-[10px] rounded-full uppercase italic hover:scale-105 transition-transform shadow-lg">
-                  Recalibrate Engine
+                <button 
+                  onClick={loadForecastData}
+                  disabled={loading}
+                  className={`px-6 py-2 bg-[#10B981] text-[#064E3B] font-black text-[10px] rounded-full uppercase italic hover:scale-105 transition-transform shadow-lg ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  {loading ? 'Recalibrating...' : 'Recalibrate Engine'}
                 </button>
               </div>
+              {error && <p className="text-red-400 text-xs mt-2 font-mono">{error}</p>}
             </div>
 
             <div className="grid grid-cols-12 gap-6">
@@ -56,12 +134,7 @@ export default function GrowthForecast() {
                 </h3>
                 <div className="h-[300px] w-full flex items-end justify-between gap-4 relative">
                   <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:100%_40px]" />
-                  {[
-                    { year: '2024 (Actual)', val: 40, rev: '$480K' },
-                    { year: '2025 (Pred)', val: 65, rev: '$1.2M' },
-                    { year: '2026 (Pred)', val: 85, rev: '$2.8M' },
-                    { year: '2027 (Pred)', val: 100, rev: '$5.4M' }
-                  ].map((bar, i) => (
+                  {projections.map((bar, i) => (
                     <div key={i} className="flex-1 flex flex-col items-center group relative z-10">
                       <div className="text-[10px] font-mono text-[#10B981] mb-2 opacity-0 group-hover:opacity-100 transition-opacity">{bar.rev}</div>
                       <div 
@@ -78,17 +151,17 @@ export default function GrowthForecast() {
               <div className="col-span-12 lg:col-span-4 space-y-6">
                 <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6">
                   <h3 className="text-[11px] font-black text-[#10B981] uppercase tracking-widest mb-4">AI Confidence Score</h3>
-                  <div className="text-5xl font-black italic text-[#F8FAFC] mb-2">94<span className="text-2xl text-[#D1FAE5]/40">%</span></div>
+                  <div className="text-5xl font-black italic text-[#F8FAFC] mb-2">{confidence}<span className="text-2xl text-[#D1FAE5]/40">%</span></div>
                   <p className="text-[10px] text-[#D1FAE5]/60 font-mono leading-relaxed">Based on 14.2M historical data points and current market velocity.</p>
                 </div>
                 
                 <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6">
                   <h3 className="text-[11px] font-black text-[#D1FAE5]/60 uppercase tracking-widest mb-4">Dynamic Variables</h3>
                   <div className="space-y-4">
-                    {['Ad Spend Velocity', 'Market Sentiment', 'Seasonal Volatility'].map((v, i) => (
+                    {variables.map((v, i) => (
                       <div key={i} className="flex justify-between items-center">
-                        <span className="text-xs text-[#D1FAE5]/80">{v}</span>
-                        <span className="text-[10px] font-mono text-[#10B981] uppercase">Tracked</span>
+                        <span className="text-xs text-[#D1FAE5]/80">{v.name}</span>
+                        <span className="text-[10px] font-mono text-[#10B981] uppercase">{v.status}</span>
                       </div>
                     ))}
                   </div>
