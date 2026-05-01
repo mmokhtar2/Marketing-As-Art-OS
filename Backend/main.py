@@ -562,11 +562,10 @@ Return ONLY valid JSON with this exact structure:
         reasoning_result = call_nvidia(
             model=MODEL_COMPETITOR,
             messages=[
-                {"role": "system", "content": "You are a competitive intelligence analyst. Return valid JSON only."},
+                {"role": "system", "content": "You are a competitive intelligence analyst. Return valid JSON only. Be concise."},
                 {"role": "user", "content": reasoning_prompt}
             ],
-            temperature=0.3, max_tokens=3000,
-            extra_body={"chat_template_kwargs": {"thinking": True}}
+            temperature=0.3, max_tokens=1500,
         )
         base_data = parse_json_response(reasoning_result.choices[0].message.content)
 
@@ -630,10 +629,10 @@ Generate 4 specific counter-strategies. Return ONLY a JSON array of strings:
             counter_result = call_nvidia(
                 model=MODEL_STRATEGY,
                 messages=[
-                    {"role": "system", "content": "You are a strategic marketing expert. Return valid JSON array only."},
+                    {"role": "system", "content": "You are a strategic marketing expert. Return valid JSON array only. Be concise."},
                     {"role": "user", "content": counter_prompt}
                 ],
-                temperature=0.4, max_tokens=1024
+                temperature=0.4, max_tokens=600
             )
             counter_raw = counter_result.choices[0].message.content.strip()
             if "```" in counter_raw:
@@ -658,7 +657,7 @@ Return ONLY a JSON array of the same threats, reordered by severity (highest fir
                     {"role": "system", "content": "You are a risk analyst. Return valid JSON array only."},
                     {"role": "user", "content": rank_prompt}
                 ],
-                temperature=0.1, max_tokens=512
+                temperature=0.1, max_tokens=300
             )
             rank_raw = rank_result.choices[0].message.content.strip()
             if "```" in rank_raw:

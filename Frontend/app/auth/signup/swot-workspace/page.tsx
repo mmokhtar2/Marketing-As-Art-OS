@@ -208,7 +208,7 @@ export default function SWOTWorkspace() {
       );
       setLoading(false);
       resetPipeline();
-    }, 90_000);
+    }, 180_000);
 
     try {
       const competitorPayload = await Promise.all(
