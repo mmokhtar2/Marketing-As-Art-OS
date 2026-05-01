@@ -1,10 +1,10 @@
 'use client';
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   ShieldAlert, Zap, Target, AlertTriangle, Plus, Sparkles,
   ArrowRight, CheckCircle, AlertCircle, X, Upload, Link,
   Eye, Brain, Trophy, BarChart3, RefreshCw, ChevronDown,
-  ChevronUp, Lightbulb, TrendingUp, Shield, Crosshair, Wifi,
+  ChevronUp, Lightbulb, TrendingUp, Shield, Crosshair, Wifi, Clock,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -62,9 +62,9 @@ type SwotData = {
   market_gap: string;
 };
 
-type PipelineStage  = 'idle' | 'running' | 'done' | 'error';
-type PipelineState  = Record<'deepseek' | 'vision' | 'gpt-oss' | 'nemotron', PipelineStage>;
-type WarmState      = 'idle' | 'pinging' | 'awake' | 'failed';
+type PipelineStageStatus = 'idle' | 'running' | 'done' | 'error';
+type PipelineState = Record<'deepseek' | 'vision' | 'gpt-oss' | 'nemotron', PipelineStageStatus>;
+type WarmState     = 'idle' | 'pinging' | 'awake';
 
 // ─────────────────────────────────────────────
 // HELPERS
@@ -78,6 +78,7 @@ function toBase64(file: File): Promise<string> {
   });
 }
 
+/** Turn any thrown value into a human-readable string. */
 function extractErrorMessage(err: unknown): string {
   if (err instanceof TypeError && err.message.toLowerCase().includes('fetch'))
     return 'Cannot reach the server. It may still be waking up — wait 10 seconds and retry.';
@@ -85,13 +86,29 @@ function extractErrorMessage(err: unknown): string {
   return 'Analysis failed — please try again.';
 }
 
-function extractApiError(body: Record<string, unknown>, status: number, statusText: string): string {
+/**
+ * Safely pull the error detail from a FastAPI response body.
+ * FastAPI can return detail as:
+ *   • a plain string  → return as-is
+ *   • an array of validation objects  → join msg fields
+ *   • an arbitrary object  → JSON.stringify
+ *   • missing  → fall back to HTTP status text
+ */
+function extractApiError(
+  body: Record<string, unknown>,
+  status: number,
+  statusText: string,
+): string {
   const d = body.detail;
   if (typeof d === 'string') return d;
   if (Array.isArray(d))
-    return d.map((x: unknown) =>
-      x && typeof x === 'object' && 'msg' in x ? String((x as { msg: unknown }).msg) : JSON.stringify(x)
-    ).join(' · ');
+    return d
+      .map((x: unknown) =>
+        x && typeof x === 'object' && 'msg' in x
+          ? String((x as { msg: unknown }).msg)
+          : JSON.stringify(x),
+      )
+      .join(' · ');
   if (d && typeof d === 'object') return JSON.stringify(d);
   return `Server error ${status} — ${statusText}`;
 }
@@ -110,19 +127,41 @@ function ThreatBadge({ level }: { level: string }) {
 }
 
 // ─────────────────────────────────────────────
-// PRE-WARM — wakes Render free tier before the real call
-// polls /health until the server responds (max 45 s)
+// PRE-WARM — polls /health until server is up (max 40 s)
 // ─────────────────────────────────────────────
 async function prewarmServer(signal: AbortSignal): Promise<void> {
-  const deadline = Date.now() + 45_000;
+  const deadline = Date.now() + 40_000;
   while (Date.now() < deadline) {
     if (signal.aborted) return;
     try {
       const r = await fetch(`${BACKEND}/health`, { signal, cache: 'no-store' });
-      if (r.ok) return; // server is awake
-    } catch { /* still sleeping — keep polling */ }
+      if (r.ok) return;
+    } catch { /* still sleeping */ }
     await new Promise(r => setTimeout(r, 3_000));
   }
+}
+
+// ─────────────────────────────────────────────
+// ELAPSED TIMER HOOK
+// ─────────────────────────────────────────────
+function useElapsedTimer(running: boolean): number {
+  const [elapsed, setElapsed] = useState(0);
+  const startRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (running) {
+      startRef.current = Date.now();
+      setElapsed(0);
+      const id = setInterval(
+        () => setElapsed(Math.floor((Date.now() - startRef.current) / 1000)),
+        500,
+      );
+      return () => clearInterval(id);
+    }
+    setElapsed(0);
+  }, [running]);
+
+  return elapsed;
 }
 
 // ─────────────────────────────────────────────
@@ -131,13 +170,15 @@ async function prewarmServer(signal: AbortSignal): Promise<void> {
 export default function SWOTWorkspace() {
   const router = useRouter();
 
-  const [brandName,    setBrandName]    = useState('');
-  const [industry,     setIndustry]     = useState('');
-  const [competitors,  setCompetitors]  = useState<CompetitorEntry[]>([
+  // — form
+  const [brandName,   setBrandName]   = useState('');
+  const [industry,    setIndustry]    = useState('');
+  const [competitors, setCompetitors] = useState<CompetitorEntry[]>([
     { name: '', url: '', screenshot: null, screenshotPreview: null },
     { name: '', url: '', screenshot: null, screenshotPreview: null },
   ]);
 
+  // — analysis
   const [loading,    setLoading]    = useState(false);
   const [warmState,  setWarmState]  = useState<WarmState>('idle');
   const [swotData,   setSwotData]   = useState<SwotData | null>(null);
@@ -147,13 +188,15 @@ export default function SWOTWorkspace() {
     deepseek: 'idle', vision: 'idle', 'gpt-oss': 'idle', nemotron: 'idle',
   });
 
+  // — UI
   const [activeTab,    setActiveTab]    = useState<'swot' | 'comparison' | 'insights'>('swot');
   const [expandedComp, setExpandedComp] = useState<number | null>(null);
 
   const controllerRef = useRef<AbortController | null>(null);
   const fileInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const elapsed       = useElapsedTimer(loading);
 
-  // ── helpers ──────────────────────────────────
+  // ── form helpers ──────────────────────────────
   const addCompetitor = () =>
     competitors.length < 3 &&
     setCompetitors(p => [...p, { name: '', url: '', screenshot: null, screenshotPreview: null }]);
@@ -161,21 +204,32 @@ export default function SWOTWorkspace() {
   const removeCompetitor = (i: number) =>
     setCompetitors(p => p.filter((_, idx) => idx !== i));
 
-  const updateCompetitor = <K extends keyof CompetitorEntry>(i: number, key: K, val: CompetitorEntry[K]) =>
-    setCompetitors(p => p.map((c, idx) => idx === i ? { ...c, [key]: val } : c));
+  const updateCompetitor = <K extends keyof CompetitorEntry>(
+    i: number, key: K, val: CompetitorEntry[K],
+  ) => setCompetitors(p => p.map((c, idx) => idx === i ? { ...c, [key]: val } : c));
 
   const handleFileChange = useCallback((i: number, file: File | null) => {
     if (!file) return;
     setCompetitors(p =>
-      p.map((c, idx) => idx === i ? { ...c, screenshot: file, screenshotPreview: URL.createObjectURL(file) } : c)
+      p.map((c, idx) =>
+        idx === i ? { ...c, screenshot: file, screenshotPreview: URL.createObjectURL(file) } : c,
+      ),
     );
   }, []);
 
-  const setStage = (s: keyof PipelineState, v: PipelineStage) =>
+  // ── pipeline helpers ──────────────────────────
+  const setStage = (s: keyof PipelineState, v: PipelineStageStatus) =>
     setPipeline(p => ({ ...p, [s]: v }));
 
   const resetPipeline = () =>
     setPipeline({ deepseek: 'idle', vision: 'idle', 'gpt-oss': 'idle', nemotron: 'idle' });
+
+  const cancelAll = () => {
+    controllerRef.current?.abort();
+    setLoading(false);
+    resetPipeline();
+    setWarmState('idle');
+  };
 
   // ── MAIN ANALYSIS ─────────────────────────────
   const handleAnalyze = async (isRetry = false) => {
@@ -194,34 +248,37 @@ export default function SWOTWorkspace() {
     const controller = new AbortController();
     controllerRef.current = controller;
 
-    // Hard timeout — 3 minutes total (prewarm + analysis)
+    // Hard-ceiling timeout: prewarm budget (40 s) + analysis budget (120 s)
     const hardTimeout = setTimeout(() => {
       controller.abort();
-      setError('Total timeout exceeded (3 min). The NVIDIA API is under heavy load — please retry in a moment.');
+      setError(
+        'Request timed out (160 s total). The NVIDIA API is under heavy load right now — ' +
+        'please wait 15 seconds and retry.',
+      );
       setLoading(false);
       setWarmState('idle');
       resetPipeline();
-    }, 180_000);
+    }, 160_000);
 
     try {
-      // ── Step 0: Pre-warm Render free tier ────────
+      // ── Step 0: wake Render free-tier server ──────
       setWarmState('pinging');
       await prewarmServer(controller.signal);
       if (controller.signal.aborted) return;
       setWarmState('awake');
 
-      // ── Build payload ─────────────────────────────
+      // ── Build request payload ──────────────────────
       const payload = await Promise.all(
         filled.slice(0, 3).map(async c => ({
           name:           c.name,
-          url:            c.url || undefined,
+          url:            c.url  || undefined,
           screenshot_b64: c.screenshot ? await toBase64(c.screenshot) : undefined,
-        }))
+        })),
       );
 
-      // ── Stage 1: DeepSeek ─────────────────────────
+      // ── Stages 1 + 2: fire (DeepSeek + Vision run in parallel server-side) ──
       setStage('deepseek', 'running');
-      setStage('vision',   'running'); // both kick off server-side together
+      setStage('vision',   'running');
 
       const res = await fetch(`${BACKEND}/api/competitor/analyze`, {
         method:  'POST',
@@ -241,29 +298,28 @@ export default function SWOTWorkspace() {
         }),
       });
 
-      // Read body ONCE immediately — before any awaits
+      // Read body ONCE immediately — never call .json() twice on the same response
       const body = await res.json().catch(() => ({})) as Record<string, unknown>;
 
       if (!res.ok) {
         setStage('deepseek', 'error');
         setStage('vision',   'error');
+        // extractApiError handles string | array | object | missing detail
         throw new Error(extractApiError(body, res.status, res.statusText));
       }
 
       setStage('deepseek', 'done');
       setStage('vision',   'done');
 
-      // ── Stages 3 + 4 done server-side in parallel ─
+      // ── Stages 3 + 4: server already ran these in parallel ────
       setStage('gpt-oss',  'running');
       setStage('nemotron', 'running');
-
-      // Small visual delay while server reports back stages 3+4
-      await new Promise(r => setTimeout(r, 700));
+      await new Promise(r => setTimeout(r, 500)); // brief visual beat
 
       const data = (body.analysis ?? body) as SwotData;
 
-      setStage('gpt-oss',  data.counter_strategies?.length ? 'done' : 'error');
-      setStage('nemotron', data.ranked_threats?.length      ? 'done' : 'error');
+      setStage('gpt-oss',  (data.counter_strategies?.length ?? 0) > 0 ? 'done' : 'error');
+      setStage('nemotron', (data.ranked_threats?.length      ?? 0) > 0 ? 'done' : 'error');
 
       setSwotData({
         competitors:             data.competitors             ?? [],
@@ -282,6 +338,7 @@ export default function SWOTWorkspace() {
     } catch (err: unknown) {
       clearTimeout(hardTimeout);
       if (err instanceof Error && err.name === 'AbortError') return;
+      // extractErrorMessage always returns a readable string — never [object Object]
       setError(extractErrorMessage(err));
       setWarmState('idle');
       resetPipeline();
@@ -301,10 +358,11 @@ export default function SWOTWorkspace() {
       sessionStorage.setItem('maa_swot_data', JSON.stringify({
         swot: swotData, brand: brandName, industry, timestamp: Date.now(),
       }));
-    } catch { /* storage may be unavailable */ }
+    } catch { /* storage unavailable */ }
     router.push('/auth/signup/strategy-engine');
   };
 
+  // ── derived SWOT buckets ──────────────────────
   const swotBuckets: Record<string, string[]> = {
     S: swotData?.competitors?.flatMap(c => c.strengths?.slice(0, 3)  ?? []) ?? [],
     W: swotData?.competitors?.flatMap(c => c.weaknesses?.slice(0, 3) ?? []) ?? [],
@@ -312,11 +370,11 @@ export default function SWOTWorkspace() {
     T: swotData?.threats       ?? [],
   };
 
-  // ── loading label ─────────────────────────────
+  // ── dynamic button label ──────────────────────
   const loadingLabel =
-    warmState === 'pinging' ? 'Waking server…' :
-    warmState === 'awake'   ? 'Running 4-Model Pipeline…' :
-    'Scanning…';
+    warmState === 'pinging'
+      ? `Waking server… (${elapsed}s)`
+      : `Running Pipeline… (${elapsed}s)`;
 
   // ─────────────────────────────────────────────
   // RENDER
@@ -426,22 +484,35 @@ export default function SWOTWorkspace() {
                 </div>
               )}
               {loading && (
-                <button onClick={() => { controllerRef.current?.abort(); setLoading(false); resetPipeline(); setWarmState('idle'); }}
-                  className="text-white/30 hover:text-white/60 text-[10px] underline transition-colors">
-                  Cancel
-                </button>
+                <button onClick={cancelAll}
+                  className="text-white/30 hover:text-white/60 text-[10px] underline transition-colors">Cancel</button>
               )}
             </div>
           </div>
 
-          {/* ══ SERVER PRE-WARM BANNER ════════════════ */}
+          {/* ══ PRE-WARM BANNER ══════════════════════ */}
           {warmState === 'pinging' && (
-            <div className="bg-sky-500/10 border border-sky-500/30 rounded-xl px-5 py-3 flex items-center gap-3">
-              <Wifi size={14} className="text-sky-400 animate-pulse shrink-0" />
+            <div className="bg-sky-500/10 border border-sky-500/30 rounded-xl px-5 py-3 flex items-start gap-3">
+              <Wifi size={14} className="text-sky-400 animate-pulse shrink-0 mt-0.5" />
               <div>
-                <p className="text-sky-400 text-xs font-bold">Waking up the analysis server…</p>
+                <p className="text-sky-400 text-xs font-bold">Waking up the analysis server… ({elapsed}s)</p>
+                <p className="text-white/30 text-[10px] mt-0.5 leading-relaxed">
+                  Render free tier sleeps after inactivity. First wake takes ~15–30 s — then analysis fires instantly.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* ══ PIPELINE RUNNING BANNER ══════════════ */}
+          {loading && warmState === 'awake' && (
+            <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-5 py-3 flex items-center gap-3">
+              <Clock size={14} className="text-emerald-400 animate-pulse shrink-0" />
+              <div>
+                <p className="text-emerald-400 text-xs font-bold">
+                  4-Model pipeline running… ({elapsed}s elapsed)
+                </p>
                 <p className="text-white/30 text-[10px] mt-0.5">
-                  Render free tier sleeps after inactivity. This takes ~15-30 seconds once — then analysis runs instantly.
+                  DeepSeek is reasoning · Vision scanning · GPT-OSS + Nemotron firing in parallel. Typically 20–60 s.
                 </p>
               </div>
             </div>
@@ -487,12 +558,13 @@ export default function SWOTWorkspace() {
               <div className="flex items-start gap-3 min-w-0">
                 <AlertCircle size={14} className="text-red-400 shrink-0 mt-0.5" />
                 <div className="min-w-0">
+                  {/* break-words prevents long server messages from overflowing */}
                   <p className="text-red-300 text-xs leading-relaxed break-words">{error}</p>
-                  {retryCount === 0 && (
-                    <p className="text-white/30 text-[10px] mt-1">
-                      Tip: if the server just woke up, wait 10 seconds and retry — the next attempt is usually instant.
-                    </p>
-                  )}
+                  <p className="text-white/30 text-[10px] mt-1 leading-relaxed">
+                    {retryCount === 0
+                      ? 'Tip: if the server just woke up, wait 10 s — the next call is usually much faster.'
+                      : `Retry ${retryCount}. NVIDIA has occasional high-load windows; waiting 30 s before retrying helps.`}
+                  </p>
                 </div>
               </div>
               <button onClick={handleRetry}
@@ -516,7 +588,7 @@ export default function SWOTWorkspace() {
             </div>
           )}
 
-          {/* ══ TAB: SWOT ════════════════════════════ */}
+          {/* ══ TAB: SWOT MATRIX ═════════════════════ */}
           {activeTab === 'swot' && (
             <div className="grid grid-cols-2 gap-4 flex-1">
               {CATEGORIES.map(cat => (
@@ -574,7 +646,9 @@ export default function SWOTWorkspace() {
                         <span className="text-[9px] text-purple-400 font-bold">Visual: {comp.visual_score}/10</span>
                       )}
                     </div>
-                    {expandedComp === i ? <ChevronUp size={14} className="text-white/40" /> : <ChevronDown size={14} className="text-white/40" />}
+                    {expandedComp === i
+                      ? <ChevronUp   size={14} className="text-white/40" />
+                      : <ChevronDown size={14} className="text-white/40" />}
                   </button>
                   {expandedComp === i && (
                     <div className="px-5 pb-4 grid grid-cols-2 gap-4 border-t border-white/10 pt-4">
@@ -657,9 +731,9 @@ export default function SWOTWorkspace() {
                   <ol className="space-y-2">
                     {swotData.ranked_threats.map((t, i) => (
                       <li key={i} className="text-[10px] text-white/80 flex items-start gap-2 leading-relaxed">
-                        <span className={`shrink-0 font-black mt-0.5 ${i === 0 ? 'text-red-400' : i === 1 ? 'text-amber-400' : 'text-white/40'}`}>
-                          #{i + 1}
-                        </span>{t}
+                        <span className={`shrink-0 font-black mt-0.5 ${
+                          i === 0 ? 'text-red-400' : i === 1 ? 'text-amber-400' : 'text-white/40'
+                        }`}>#{i + 1}</span>{t}
                       </li>
                     ))}
                   </ol>
