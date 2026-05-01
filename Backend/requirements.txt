@@ -1,7 +1,9 @@
 fastapi
-uvicorn
+uvicorn[standard]
 pydantic
 openai
 supabase
 requests
+httpx
 python-dotenv
+python-multipart
