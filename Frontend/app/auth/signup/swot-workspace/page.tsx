@@ -4,7 +4,7 @@ import {
   ShieldAlert, Zap, Target, AlertTriangle, Plus, Sparkles,
   ArrowRight, CheckCircle, AlertCircle, X, Upload, Link,
   Eye, Brain, Trophy, BarChart3, RefreshCw, ChevronDown,
-  ChevronUp, Lightbulb, TrendingUp, Shield, Crosshair
+  ChevronUp, Lightbulb, TrendingUp, Shield, Crosshair, Wifi,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -12,9 +12,10 @@ import Image from 'next/image';
 // ─────────────────────────────────────────────
 // CONFIG
 // ─────────────────────────────────────────────
-const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
-
-const SUPABASE = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images';
+const BACKEND =
+  process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+const SUPABASE =
+  'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images';
 
 const CATEGORIES = [
   { id: 'S', title: 'Strengths',     icon: ShieldAlert,   color: '#10B981', textColor: 'text-emerald-400', bg: `${SUPABASE}/Strengths.jpg` },
@@ -23,12 +24,11 @@ const CATEGORIES = [
   { id: 'T', title: 'Threats',       icon: Target,        color: '#F87171', textColor: 'text-red-400',     bg: `${SUPABASE}/threats%20.jpg` },
 ];
 
-// Pipeline stages matching the 4-model spec
 const PIPELINE_STAGES = [
-  { id: 'deepseek',  label: 'DeepSeek V3.2',        role: 'Competitor Reasoning', color: '#38BDF8', icon: Brain },
-  { id: 'vision',    label: 'Llama 3.2 Vision 90B', role: 'Visual Analysis',      color: '#A78BFA', icon: Eye },
-  { id: 'gpt-oss',   label: 'GPT-OSS 120B',         role: 'Counter-Strategy',     color: '#F59E0B', icon: Crosshair },
-  { id: 'nemotron',  label: 'Nemotron-Nano',         role: 'Intelligence Ranking', color: '#10B981', icon: Trophy },
+  { id: 'deepseek', label: 'DeepSeek V3.2',        role: 'Competitor Reasoning', color: '#38BDF8', icon: Brain },
+  { id: 'vision',   label: 'Llama 3.2 Vision 90B', role: 'Visual Analysis',      color: '#A78BFA', icon: Eye },
+  { id: 'gpt-oss',  label: 'GPT-OSS 120B',         role: 'Counter-Strategy',     color: '#F59E0B', icon: Crosshair },
+  { id: 'nemotron', label: 'Nemotron-Nano',         role: 'Intelligence Ranking', color: '#10B981', icon: Trophy },
 ];
 
 // ─────────────────────────────────────────────
@@ -62,50 +62,37 @@ type SwotData = {
   market_gap: string;
 };
 
-type PipelineStage = 'idle' | 'running' | 'done' | 'error';
-
-type PipelineState = {
-  deepseek:  PipelineStage;
-  vision:    PipelineStage;
-  'gpt-oss': PipelineStage;
-  nemotron:  PipelineStage;
-};
+type PipelineStage  = 'idle' | 'running' | 'done' | 'error';
+type PipelineState  = Record<'deepseek' | 'vision' | 'gpt-oss' | 'nemotron', PipelineStage>;
+type WarmState      = 'idle' | 'pinging' | 'awake' | 'failed';
 
 // ─────────────────────────────────────────────
 // HELPERS
 // ─────────────────────────────────────────────
 function toBase64(file: File): Promise<string> {
   return new Promise((res, rej) => {
-    const reader = new FileReader();
-    reader.onload  = () => res((reader.result as string).split(',')[1]);
-    reader.onerror = rej;
-    reader.readAsDataURL(file);
+    const r = new FileReader();
+    r.onload  = () => res((r.result as string).split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
   });
 }
 
-/** Safely extract a human-readable message from any thrown value */
-function extractErrorMessage(err: unknown, fallback = 'Analysis failed — please try again.'): string {
-  if (err instanceof TypeError && err.message.toLowerCase().includes('fetch')) {
-    return 'Cannot reach the analysis server. It may be waking up (cold start ~30 s on free tier) — wait a moment and retry.';
-  }
+function extractErrorMessage(err: unknown): string {
+  if (err instanceof TypeError && err.message.toLowerCase().includes('fetch'))
+    return 'Cannot reach the server. It may still be waking up — wait 10 seconds and retry.';
   if (err instanceof Error && err.message) return err.message;
-  return fallback;
+  return 'Analysis failed — please try again.';
 }
 
-/** Safely extract a human-readable message from a FastAPI error body */
 function extractApiError(body: Record<string, unknown>, status: number, statusText: string): string {
-  const detail = body.detail;
-  if (typeof detail === 'string') return detail;
-  if (Array.isArray(detail)) {
-    return detail
-      .map((d: unknown) =>
-        d && typeof d === 'object' && 'msg' in d
-          ? String((d as { msg: unknown }).msg)
-          : JSON.stringify(d)
-      )
-      .join(' · ');
-  }
-  if (detail && typeof detail === 'object') return JSON.stringify(detail);
+  const d = body.detail;
+  if (typeof d === 'string') return d;
+  if (Array.isArray(d))
+    return d.map((x: unknown) =>
+      x && typeof x === 'object' && 'msg' in x ? String((x as { msg: unknown }).msg) : JSON.stringify(x)
+    ).join(' · ');
+  if (d && typeof d === 'object') return JSON.stringify(d);
   return `Server error ${status} — ${statusText}`;
 }
 
@@ -123,71 +110,76 @@ function ThreatBadge({ level }: { level: string }) {
 }
 
 // ─────────────────────────────────────────────
+// PRE-WARM — wakes Render free tier before the real call
+// polls /health until the server responds (max 45 s)
+// ─────────────────────────────────────────────
+async function prewarmServer(signal: AbortSignal): Promise<void> {
+  const deadline = Date.now() + 45_000;
+  while (Date.now() < deadline) {
+    if (signal.aborted) return;
+    try {
+      const r = await fetch(`${BACKEND}/health`, { signal, cache: 'no-store' });
+      if (r.ok) return; // server is awake
+    } catch { /* still sleeping — keep polling */ }
+    await new Promise(r => setTimeout(r, 3_000));
+  }
+}
+
+// ─────────────────────────────────────────────
 // MAIN COMPONENT
 // ─────────────────────────────────────────────
 export default function SWOTWorkspace() {
   const router = useRouter();
 
-  // — Form state
-  const [brandName, setBrandName]     = useState('');
-  const [industry, setIndustry]       = useState('');
-  const [competitors, setCompetitors] = useState<CompetitorEntry[]>([
+  const [brandName,    setBrandName]    = useState('');
+  const [industry,     setIndustry]     = useState('');
+  const [competitors,  setCompetitors]  = useState<CompetitorEntry[]>([
     { name: '', url: '', screenshot: null, screenshotPreview: null },
     { name: '', url: '', screenshot: null, screenshotPreview: null },
   ]);
 
-  // — Analysis state
-  const [loading, setLoading]       = useState(false);
-  const [swotData, setSwotData]     = useState<SwotData | null>(null);
-  const [error, setError]           = useState<string | null>(null);
+  const [loading,    setLoading]    = useState(false);
+  const [warmState,  setWarmState]  = useState<WarmState>('idle');
+  const [swotData,   setSwotData]   = useState<SwotData | null>(null);
+  const [error,      setError]      = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
-  const [pipeline, setPipeline]     = useState<PipelineState>({
+  const [pipeline,   setPipeline]   = useState<PipelineState>({
     deepseek: 'idle', vision: 'idle', 'gpt-oss': 'idle', nemotron: 'idle',
   });
 
-  // — UI state
-  const [activeTab, setActiveTab]       = useState<'swot' | 'comparison' | 'insights'>('swot');
+  const [activeTab,    setActiveTab]    = useState<'swot' | 'comparison' | 'insights'>('swot');
   const [expandedComp, setExpandedComp] = useState<number | null>(null);
 
-  const controllerRef  = useRef<AbortController | null>(null);
-  const fileInputRefs  = useRef<(HTMLInputElement | null)[]>([]);
+  const controllerRef = useRef<AbortController | null>(null);
+  const fileInputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // ── Competitor form helpers ──────────────────
-  const addCompetitor = () => {
-    if (competitors.length < 5) {
-      setCompetitors(prev => [...prev, { name: '', url: '', screenshot: null, screenshotPreview: null }]);
-    }
-  };
+  // ── helpers ──────────────────────────────────
+  const addCompetitor = () =>
+    competitors.length < 3 &&
+    setCompetitors(p => [...p, { name: '', url: '', screenshot: null, screenshotPreview: null }]);
 
-  const removeCompetitor = (i: number) => {
-    setCompetitors(prev => prev.filter((_, idx) => idx !== i));
-  };
+  const removeCompetitor = (i: number) =>
+    setCompetitors(p => p.filter((_, idx) => idx !== i));
 
-  const updateCompetitor = <K extends keyof CompetitorEntry>(
-    i: number, key: K, val: CompetitorEntry[K],
-  ) => {
-    setCompetitors(prev => prev.map((c, idx) => idx === i ? { ...c, [key]: val } : c));
-  };
+  const updateCompetitor = <K extends keyof CompetitorEntry>(i: number, key: K, val: CompetitorEntry[K]) =>
+    setCompetitors(p => p.map((c, idx) => idx === i ? { ...c, [key]: val } : c));
 
   const handleFileChange = useCallback((i: number, file: File | null) => {
     if (!file) return;
-    const preview = URL.createObjectURL(file);
-    setCompetitors(prev =>
-      prev.map((c, idx) => idx === i ? { ...c, screenshot: file, screenshotPreview: preview } : c)
+    setCompetitors(p =>
+      p.map((c, idx) => idx === i ? { ...c, screenshot: file, screenshotPreview: URL.createObjectURL(file) } : c)
     );
   }, []);
 
-  // ── Pipeline helpers ─────────────────────────
-  const setStage = (stage: keyof PipelineState, status: PipelineStage) =>
-    setPipeline(prev => ({ ...prev, [stage]: status }));
+  const setStage = (s: keyof PipelineState, v: PipelineStage) =>
+    setPipeline(p => ({ ...p, [s]: v }));
 
   const resetPipeline = () =>
     setPipeline({ deepseek: 'idle', vision: 'idle', 'gpt-oss': 'idle', nemotron: 'idle' });
 
-// ── MAIN ANALYSIS ────────────────────────────
+  // ── MAIN ANALYSIS ─────────────────────────────
   const handleAnalyze = async (isRetry = false) => {
     if (loading) return;
-
     const filled = competitors.filter(c => c.name.trim());
     if (!filled.length) { setError('Add at least one competitor name.'); return; }
 
@@ -195,142 +187,144 @@ export default function SWOTWorkspace() {
     setError(null);
     setSwotData(null);
     resetPipeline();
+    setWarmState('idle');
     if (!isRetry) setRetryCount(0);
 
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
 
-    const timeout = setTimeout(() => {
+    // Hard timeout — 3 minutes total (prewarm + analysis)
+    const hardTimeout = setTimeout(() => {
       controller.abort();
-      setError(
-        'Analysis timed out after 90 seconds. The server may be waking up (free-tier cold start) — please retry in a moment.'
-      );
+      setError('Total timeout exceeded (3 min). The NVIDIA API is under heavy load — please retry in a moment.');
       setLoading(false);
+      setWarmState('idle');
       resetPipeline();
     }, 180_000);
 
     try {
-      const competitorPayload = await Promise.all(
-        filled.slice(0, 3).map(async (c) => ({
+      // ── Step 0: Pre-warm Render free tier ────────
+      setWarmState('pinging');
+      await prewarmServer(controller.signal);
+      if (controller.signal.aborted) return;
+      setWarmState('awake');
+
+      // ── Build payload ─────────────────────────────
+      const payload = await Promise.all(
+        filled.slice(0, 3).map(async c => ({
           name:           c.name,
           url:            c.url || undefined,
           screenshot_b64: c.screenshot ? await toBase64(c.screenshot) : undefined,
         }))
       );
 
-      // ── Stage 1: DeepSeek reasoning ──
+      // ── Stage 1: DeepSeek ─────────────────────────
       setStage('deepseek', 'running');
+      setStage('vision',   'running'); // both kick off server-side together
 
       const res = await fetch(`${BACKEND}/api/competitor/analyze`, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         signal:  controller.signal,
         body: JSON.stringify({
-          competitors:             competitorPayload,
+          competitors:             payload,
           brand_name:              brandName || 'My Brand',
           industry:                industry  || 'General',
           models: {
             reasoning: 'deepseek-ai/deepseek-v3.2',
-            vision:    'meta/llama-3.2-90b-vision',
+            vision:    'meta/llama-3.2-90b-vision-instruct',
             strategy:  'openai/gpt-oss-120b',
-            ranking:   'nvidia/nemotron-nano',
+            ranking:   'nvidia/nemotron-3-nano-30b-a3b',
           },
-          include_visual_analysis: competitorPayload.some(c => c.screenshot_b64 || c.url),
+          include_visual_analysis: payload.some(c => c.screenshot_b64 || c.url),
         }),
       });
 
-      clearTimeout(timeout);
-
-      // FIX: read body IMMEDIATELY — before any delays or stage updates
-      // A response body can only be consumed once; delaying risks "body used" errors
-      const responseBody = await res.json().catch(() => ({})) as Record<string, unknown>;
+      // Read body ONCE immediately — before any awaits
+      const body = await res.json().catch(() => ({})) as Record<string, unknown>;
 
       if (!res.ok) {
         setStage('deepseek', 'error');
-        throw new Error(extractApiError(responseBody, res.status, res.statusText));
+        setStage('vision',   'error');
+        throw new Error(extractApiError(body, res.status, res.statusText));
       }
 
       setStage('deepseek', 'done');
+      setStage('vision',   'done');
 
-      // ── Stage 2: Vision (UI progress — actual work done server-side) ──
-      setStage('vision', 'running');
-      await new Promise(r => setTimeout(r, 600));
-      setStage('vision', 'done');
-
-      // ── Stage 3: GPT-OSS counter-strategy ──
-      setStage('gpt-oss', 'running');
-      await new Promise(r => setTimeout(r, 400));
-
-      // Use the already-parsed body — no second .json() call needed
-      const data = (responseBody.analysis || responseBody) as SwotData;
-      setStage('gpt-oss', 'done');
-
-      // ── Stage 4: Nemotron ranking ──
+      // ── Stages 3 + 4 done server-side in parallel ─
+      setStage('gpt-oss',  'running');
       setStage('nemotron', 'running');
-      await new Promise(r => setTimeout(r, 300));
-      setStage('nemotron', 'done');
+
+      // Small visual delay while server reports back stages 3+4
+      await new Promise(r => setTimeout(r, 700));
+
+      const data = (body.analysis ?? body) as SwotData;
+
+      setStage('gpt-oss',  data.counter_strategies?.length ? 'done' : 'error');
+      setStage('nemotron', data.ranked_threats?.length      ? 'done' : 'error');
 
       setSwotData({
-        competitors:             data.competitors             || [],
-        opportunities:           data.opportunities           || [],
-        threats:                 data.threats                 || [],
-        insights:                data.insights                || [],
-        counter_strategies:      data.counter_strategies      || [],
-        ranked_threats:          data.ranked_threats          || data.threats || [],
-        recommended_positioning: data.recommended_positioning || '',
-        market_gap:              data.market_gap              || '',
+        competitors:             data.competitors             ?? [],
+        opportunities:           data.opportunities           ?? [],
+        threats:                 data.threats                 ?? [],
+        insights:                data.insights                ?? [],
+        counter_strategies:      data.counter_strategies      ?? [],
+        ranked_threats:          data.ranked_threats          ?? data.threats ?? [],
+        recommended_positioning: data.recommended_positioning ?? '',
+        market_gap:              data.market_gap              ?? '',
       });
 
       setActiveTab('swot');
+      clearTimeout(hardTimeout);
 
     } catch (err: unknown) {
-      clearTimeout(timeout);
+      clearTimeout(hardTimeout);
       if (err instanceof Error && err.name === 'AbortError') return;
       setError(extractErrorMessage(err));
+      setWarmState('idle');
       resetPipeline();
     } finally {
       setLoading(false);
     }
   };
+
   const handleRetry = () => {
     setRetryCount(c => c + 1);
     handleAnalyze(true);
   };
 
-  // ── SAVE + navigate to strategy-engine ────────
   const handleSaveAndContinue = () => {
     if (!swotData) return;
     try {
       sessionStorage.setItem('maa_swot_data', JSON.stringify({
-        swot:      swotData,
-        brand:     brandName,
-        industry,
-        timestamp: Date.now(),
+        swot: swotData, brand: brandName, industry, timestamp: Date.now(),
       }));
-    } catch { /* sessionStorage may be unavailable */ }
+    } catch { /* storage may be unavailable */ }
     router.push('/auth/signup/strategy-engine');
   };
 
-  // ── Derived SWOT buckets ─────────────────────
   const swotBuckets: Record<string, string[]> = {
-    S: swotData?.competitors?.flatMap(c => c.strengths?.slice(0, 3)  || []) || [],
-    W: swotData?.competitors?.flatMap(c => c.weaknesses?.slice(0, 3) || []) || [],
-    O: swotData?.opportunities || [],
-    T: swotData?.threats       || [],
+    S: swotData?.competitors?.flatMap(c => c.strengths?.slice(0, 3)  ?? []) ?? [],
+    W: swotData?.competitors?.flatMap(c => c.weaknesses?.slice(0, 3) ?? []) ?? [],
+    O: swotData?.opportunities ?? [],
+    T: swotData?.threats       ?? [],
   };
+
+  // ── loading label ─────────────────────────────
+  const loadingLabel =
+    warmState === 'pinging' ? 'Waking server…' :
+    warmState === 'awake'   ? 'Running 4-Model Pipeline…' :
+    'Scanning…';
 
   // ─────────────────────────────────────────────
   // RENDER
   // ─────────────────────────────────────────────
   return (
     <div className="relative min-h-screen w-full" style={{ fontFamily: "'Violet-Void', sans-serif" }}>
-
-      {/* Background */}
-      <div
-        className="fixed inset-0 -z-10 bg-cover bg-center"
-        style={{ backgroundImage: `url('${SUPABASE}/swot.jpg')` }}
-      />
+      <div className="fixed inset-0 -z-10 bg-cover bg-center"
+        style={{ backgroundImage: `url('${SUPABASE}/swot.jpg')` }} />
       <div className="fixed inset-0 -z-10 bg-black/60" />
 
       {/* Logo */}
@@ -345,46 +339,29 @@ export default function SWOTWorkspace() {
       </div>
 
       {/* Scaler */}
-      <div
-        className="relative w-full"
-        style={{ transform: 'scale(0.82)', transformOrigin: 'top left', width: 'calc(100% / 0.82)', minHeight: 'calc(100vh / 0.82)' }}
-      >
+      <div className="relative w-full"
+        style={{ transform: 'scale(0.82)', transformOrigin: 'top left', width: 'calc(100% / 0.82)', minHeight: 'calc(100vh / 0.82)' }}>
         <div className="relative z-10 flex flex-col min-h-screen px-10 pt-24 pb-8 gap-5">
 
-          {/* ══════════════════════════════════════
-              INPUT PANEL
-          ══════════════════════════════════════ */}
+          {/* ══ INPUT PANEL ══════════════════════════ */}
           <div className="bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl p-5 space-y-4">
-
-            {/* Brand + Industry row */}
+            {/* Brand + Industry */}
             <div className="flex gap-3 flex-wrap items-end">
               <div>
-                <label className="text-[9px] text-white/50 uppercase tracking-widest font-bold block mb-1">
-                  Your Brand
-                </label>
-                <input
-                  type="text"
-                  value={brandName}
-                  onChange={e => setBrandName(e.target.value)}
+                <label className="text-[9px] text-white/50 uppercase tracking-widest font-bold block mb-1">Your Brand</label>
+                <input type="text" value={brandName} onChange={e => setBrandName(e.target.value)}
                   placeholder="Brand name..."
-                  className="bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white text-xs outline-none focus:border-emerald-400/50 placeholder:text-white/20 w-44"
-                />
+                  className="bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white text-xs outline-none focus:border-emerald-400/50 placeholder:text-white/20 w-44" />
               </div>
               <div>
-                <label className="text-[9px] text-white/50 uppercase tracking-widest font-bold block mb-1">
-                  Industry
-                </label>
-                <input
-                  type="text"
-                  value={industry}
-                  onChange={e => setIndustry(e.target.value)}
+                <label className="text-[9px] text-white/50 uppercase tracking-widest font-bold block mb-1">Industry</label>
+                <input type="text" value={industry} onChange={e => setIndustry(e.target.value)}
                   placeholder="e.g. Fashion, SaaS…"
-                  className="bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white text-xs outline-none focus:border-emerald-400/50 placeholder:text-white/20 w-44"
-                />
+                  className="bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white text-xs outline-none focus:border-emerald-400/50 placeholder:text-white/20 w-44" />
               </div>
             </div>
 
-            {/* Competitor rows */}
+            {/* Competitors */}
             <div>
               <label className="text-[9px] text-white/50 uppercase tracking-widest font-bold block mb-2">
                 Competitors — name, URL, and/or screenshot (max 3)
@@ -392,144 +369,107 @@ export default function SWOTWorkspace() {
               <div className="space-y-2">
                 {competitors.map((c, i) => (
                   <div key={i} className="flex items-center gap-2 flex-wrap">
-                    {/* Name */}
-                    <input
-                      type="text"
-                      value={c.name}
-                      onChange={e => updateCompetitor(i, 'name', e.target.value)}
+                    <input type="text" value={c.name} onChange={e => updateCompetitor(i, 'name', e.target.value)}
                       placeholder={`Competitor ${i + 1} name`}
-                      className="w-36 bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-emerald-400/50 placeholder:text-white/20"
-                    />
-
-                    {/* URL */}
+                      className="w-36 bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-emerald-400/50 placeholder:text-white/20" />
                     <div className="flex items-center gap-1 bg-white/10 border border-white/20 rounded-xl px-3 py-2 w-52">
                       <Link size={10} className="text-sky-400 shrink-0" />
-                      <input
-                        type="url"
-                        value={c.url}
-                        onChange={e => updateCompetitor(i, 'url', e.target.value)}
+                      <input type="url" value={c.url} onChange={e => updateCompetitor(i, 'url', e.target.value)}
                         placeholder="https://competitor.com"
-                        className="flex-1 bg-transparent text-white text-xs outline-none placeholder:text-white/20 min-w-0"
-                      />
+                        className="flex-1 bg-transparent text-white text-xs outline-none placeholder:text-white/20 min-w-0" />
                     </div>
-
-                    {/* Screenshot upload */}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      ref={el => { fileInputRefs.current[i] = el; }}
-                      className="hidden"
-                      onChange={e => handleFileChange(i, e.target.files?.[0] ?? null)}
-                    />
-                    <button
-                      onClick={() => fileInputRefs.current[i]?.click()}
-                      className="flex items-center gap-1 bg-purple-500/20 border border-purple-500/30 rounded-xl px-3 py-2 text-purple-300 hover:bg-purple-500/30 text-xs transition-colors"
-                    >
-                      <Upload size={10} />
-                      {c.screenshot ? 'Change' : 'Screenshot'}
+                    <input type="file" accept="image/*"
+                      ref={el => { fileInputRefs.current[i] = el; }} className="hidden"
+                      onChange={e => handleFileChange(i, e.target.files?.[0] ?? null)} />
+                    <button onClick={() => fileInputRefs.current[i]?.click()}
+                      className="flex items-center gap-1 bg-purple-500/20 border border-purple-500/30 rounded-xl px-3 py-2 text-purple-300 hover:bg-purple-500/30 text-xs transition-colors">
+                      <Upload size={10} />{c.screenshot ? 'Change' : 'Screenshot'}
                     </button>
-
-                    {/* Preview thumbnail */}
                     {c.screenshotPreview && (
                       <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-purple-500/40">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={c.screenshotPreview} alt="" className="object-cover w-full h-full" />
-                        <button
-                          onClick={() => updateCompetitor(i, 'screenshot', null)}
-                          className="absolute inset-0 bg-black/60 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center"
-                        >
+                        <button onClick={() => updateCompetitor(i, 'screenshot', null)}
+                          className="absolute inset-0 bg-black/60 opacity-0 hover:opacity-100 flex items-center justify-center transition-opacity">
                           <X size={10} className="text-white" />
                         </button>
                       </div>
                     )}
-
                     {competitors.length > 1 && (
-                      <button
-                        onClick={() => removeCompetitor(i)}
-                        className="text-white/30 hover:text-red-400 transition-colors"
-                      >
+                      <button onClick={() => removeCompetitor(i)} className="text-white/30 hover:text-red-400 transition-colors">
                         <X size={12} />
                       </button>
                     )}
                   </div>
                 ))}
               </div>
-
               {competitors.length < 3 && (
-                <button
-                  onClick={addCompetitor}
-                  className="mt-2 flex items-center gap-1 text-white/40 hover:text-white text-xs transition-colors"
-                >
+                <button onClick={addCompetitor}
+                  className="mt-2 flex items-center gap-1 text-white/40 hover:text-white text-xs transition-colors">
                   <Plus size={12} />Add competitor
                 </button>
               )}
             </div>
 
-            {/* Run button + status */}
+            {/* CTA row */}
             <div className="flex items-center gap-4 flex-wrap">
-              <button
-                onClick={() => handleAnalyze()}
-                disabled={loading}
-                className="flex items-center gap-2 px-6 py-2.5 bg-emerald-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-emerald-400 transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(16,185,129,0.3)]"
-              >
+              <button onClick={() => handleAnalyze()} disabled={loading}
+                className="flex items-center gap-2 px-6 py-2.5 bg-emerald-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-emerald-400 transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(16,185,129,0.3)]">
                 {loading
-                  ? <><Sparkles size={14} className="animate-spin" />Scanning…</>
+                  ? <><Sparkles size={14} className="animate-spin" />{loadingLabel}</>
                   : <><BarChart3 size={14} />Run SWOT Intelligence</>}
               </button>
-
               {swotData && !loading && (
                 <div className="flex items-center gap-2">
                   <CheckCircle size={14} className="text-green-400" />
-                  <span className="text-green-400 text-[10px] font-bold uppercase tracking-widest">
-                    Analysis Complete
-                  </span>
+                  <span className="text-green-400 text-[10px] font-bold uppercase tracking-widest">Analysis Complete</span>
                 </div>
               )}
-
               {loading && (
-                <button
-                  onClick={() => { controllerRef.current?.abort(); setLoading(false); resetPipeline(); }}
-                  className="text-white/30 hover:text-white/60 text-[10px] underline transition-colors"
-                >
+                <button onClick={() => { controllerRef.current?.abort(); setLoading(false); resetPipeline(); setWarmState('idle'); }}
+                  className="text-white/30 hover:text-white/60 text-[10px] underline transition-colors">
                   Cancel
                 </button>
               )}
             </div>
           </div>
 
-          {/* ══════════════════════════════════════
-              4-MODEL PIPELINE STATUS
-          ══════════════════════════════════════ */}
+          {/* ══ SERVER PRE-WARM BANNER ════════════════ */}
+          {warmState === 'pinging' && (
+            <div className="bg-sky-500/10 border border-sky-500/30 rounded-xl px-5 py-3 flex items-center gap-3">
+              <Wifi size={14} className="text-sky-400 animate-pulse shrink-0" />
+              <div>
+                <p className="text-sky-400 text-xs font-bold">Waking up the analysis server…</p>
+                <p className="text-white/30 text-[10px] mt-0.5">
+                  Render free tier sleeps after inactivity. This takes ~15-30 seconds once — then analysis runs instantly.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* ══ 4-MODEL PIPELINE STATUS ══════════════ */}
           <div className="grid grid-cols-4 gap-3">
-            {PIPELINE_STAGES.map((stage) => {
+            {PIPELINE_STAGES.map(stage => {
               const status = pipeline[stage.id as keyof PipelineState];
               const Icon   = stage.icon;
               return (
-                <div
-                  key={stage.id}
+                <div key={stage.id}
                   className={`relative rounded-xl p-3 border transition-all duration-500 ${
                     status === 'done'    ? 'border-emerald-500/40 bg-emerald-500/10' :
                     status === 'running' ? 'border-white/30 bg-white/10' :
                     status === 'error'   ? 'border-red-500/40 bg-red-500/10' :
                     'border-white/10 bg-white/5'
-                  }`}
-                >
+                  }`}>
                   {status === 'running' && (
-                    <div
-                      className="absolute inset-0 rounded-xl animate-pulse"
-                      style={{ backgroundColor: `${stage.color}10`, border: `1px solid ${stage.color}40` }}
-                    />
+                    <div className="absolute inset-0 rounded-xl animate-pulse"
+                      style={{ backgroundColor: `${stage.color}10`, border: `1px solid ${stage.color}40` }} />
                   )}
                   <div className="relative flex items-start gap-2">
-                    <Icon
-                      size={14}
+                    <Icon size={14}
                       style={{ color: status === 'done' ? '#10B981' : status === 'running' ? stage.color : '#ffffff30' }}
-                      className={status === 'running' ? 'animate-pulse' : ''}
-                    />
+                      className={status === 'running' ? 'animate-pulse' : ''} />
                     <div className="min-w-0">
-                      <p className="text-white/80 text-[9px] font-black uppercase tracking-widest truncate">
-                        {stage.label}
-                      </p>
+                      <p className="text-white/80 text-[9px] font-black uppercase tracking-widest truncate">{stage.label}</p>
                       <p className="text-white/30 text-[8px] leading-tight">{stage.role}</p>
                     </div>
                     {status === 'done'    && <CheckCircle size={10} className="ml-auto shrink-0 text-emerald-400" />}
@@ -541,54 +481,45 @@ export default function SWOTWorkspace() {
             })}
           </div>
 
-          {/* ══════════════════════════════════════
-              ERROR BANNER — FIX: break-words + max-w so long messages don't overflow
-          ══════════════════════════════════════ */}
+          {/* ══ ERROR BANNER ═════════════════════════ */}
           {error && (
             <div className="flex items-start justify-between gap-4 bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3">
               <div className="flex items-start gap-3 min-w-0">
                 <AlertCircle size={14} className="text-red-400 shrink-0 mt-0.5" />
-                {/* FIX: break-words + leading-relaxed so full error message is readable */}
-                <p className="text-red-300 text-xs leading-relaxed break-words">{error}</p>
+                <div className="min-w-0">
+                  <p className="text-red-300 text-xs leading-relaxed break-words">{error}</p>
+                  {retryCount === 0 && (
+                    <p className="text-white/30 text-[10px] mt-1">
+                      Tip: if the server just woke up, wait 10 seconds and retry — the next attempt is usually instant.
+                    </p>
+                  )}
+                </div>
               </div>
-              <button
-                onClick={handleRetry}
-                className="flex items-center gap-1 text-white/50 hover:text-white text-[10px] border border-white/20 rounded-lg px-3 py-1.5 transition-colors whitespace-nowrap shrink-0"
-              >
-                <RefreshCw size={10} />
-                {retryCount > 0 ? `Retry #${retryCount + 1}` : 'Retry'}
+              <button onClick={handleRetry}
+                className="flex items-center gap-1 text-white/50 hover:text-white text-[10px] border border-white/20 rounded-lg px-3 py-1.5 transition-colors whitespace-nowrap shrink-0">
+                <RefreshCw size={10} />{retryCount > 0 ? `Retry #${retryCount + 1}` : 'Retry'}
               </button>
             </div>
           )}
 
-          {/* ══════════════════════════════════════
-              RESULTS TABS
-          ══════════════════════════════════════ */}
+          {/* ══ RESULT TABS ══════════════════════════ */}
           {(swotData || loading) && (
             <div className="flex gap-1 bg-white/5 border border-white/10 rounded-xl p-1 w-fit">
               {(['swot', 'comparison', 'insights'] as const).map(tab => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  disabled={!swotData}
+                <button key={tab} onClick={() => setActiveTab(tab)} disabled={!swotData}
                   className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-colors ${
-                    activeTab === tab
-                      ? 'bg-emerald-500 text-black'
-                      : 'text-white/40 hover:text-white/70 disabled:opacity-30'
-                  }`}
-                >
+                    activeTab === tab ? 'bg-emerald-500 text-black' : 'text-white/40 hover:text-white/70 disabled:opacity-30'
+                  }`}>
                   {tab === 'swot' ? 'SWOT Matrix' : tab === 'comparison' ? 'Competitor Map' : 'Insights'}
                 </button>
               ))}
             </div>
           )}
 
-          {/* ══════════════════════════════════════
-              TAB: SWOT MATRIX
-          ══════════════════════════════════════ */}
+          {/* ══ TAB: SWOT ════════════════════════════ */}
           {activeTab === 'swot' && (
             <div className="grid grid-cols-2 gap-4 flex-1">
-              {CATEGORIES.map((cat) => (
+              {CATEGORIES.map(cat => (
                 <div key={cat.id} className="relative overflow-hidden rounded-2xl min-h-[200px] flex flex-col">
                   <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url('${cat.bg}')` }} />
                   <div className="absolute inset-0 bg-black/60" />
@@ -597,9 +528,7 @@ export default function SWOTWorkspace() {
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-3">
                         <cat.icon size={20} style={{ color: cat.color }} />
-                        <h3 className={`text-lg font-black uppercase tracking-widest ${cat.textColor}`}>
-                          {cat.title}
-                        </h3>
+                        <h3 className={`text-lg font-black uppercase tracking-widest ${cat.textColor}`}>{cat.title}</h3>
                       </div>
                       <span className="text-[9px] font-mono opacity-60" style={{ color: cat.color }}>
                         {swotBuckets[cat.id].length} signals
@@ -610,8 +539,7 @@ export default function SWOTWorkspace() {
                         <ul className="space-y-2">
                           {swotBuckets[cat.id].slice(0, 5).map((item, i) => (
                             <li key={i} className="flex items-start gap-2 text-[10px] text-white/90 font-medium leading-relaxed">
-                              <span className="mt-0.5 shrink-0" style={{ color: cat.color }}>›</span>
-                              {item}
+                              <span className="mt-0.5 shrink-0" style={{ color: cat.color }}>›</span>{item}
                             </li>
                           ))}
                         </ul>
@@ -627,9 +555,7 @@ export default function SWOTWorkspace() {
             </div>
           )}
 
-          {/* ══════════════════════════════════════
-              TAB: COMPETITOR COMPARISON
-          ══════════════════════════════════════ */}
+          {/* ══ TAB: COMPETITOR MAP ══════════════════ */}
           {activeTab === 'comparison' && swotData && (
             <div className="space-y-3">
               {swotData.competitors.length === 0 && (
@@ -637,28 +563,19 @@ export default function SWOTWorkspace() {
               )}
               {swotData.competitors.map((comp, i) => (
                 <div key={i} className="bg-white/8 border border-white/15 rounded-2xl overflow-hidden">
-                  <button
-                    onClick={() => setExpandedComp(expandedComp === i ? null : i)}
-                    className="w-full flex items-center justify-between px-5 py-3 text-left"
-                  >
+                  <button onClick={() => setExpandedComp(expandedComp === i ? null : i)}
+                    className="w-full flex items-center justify-between px-5 py-3 text-left">
                     <div className="flex items-center gap-3">
-                      <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-[9px] font-black text-white/50">
-                        {i + 1}
-                      </div>
+                      <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-[9px] font-black text-white/50">{i + 1}</div>
                       <span className="text-white font-black text-sm">{comp.name}</span>
-                      {comp.url && (
-                        <span className="text-white/30 text-[9px] font-mono truncate max-w-[200px]">{comp.url}</span>
-                      )}
+                      {comp.url && <span className="text-white/30 text-[9px] font-mono truncate max-w-[200px]">{comp.url}</span>}
                       <ThreatBadge level={comp.threat_level || 'MEDIUM'} />
                       {comp.visual_score !== undefined && (
                         <span className="text-[9px] text-purple-400 font-bold">Visual: {comp.visual_score}/10</span>
                       )}
                     </div>
-                    {expandedComp === i
-                      ? <ChevronUp   size={14} className="text-white/40" />
-                      : <ChevronDown size={14} className="text-white/40" />}
+                    {expandedComp === i ? <ChevronUp size={14} className="text-white/40" /> : <ChevronDown size={14} className="text-white/40" />}
                   </button>
-
                   {expandedComp === i && (
                     <div className="px-5 pb-4 grid grid-cols-2 gap-4 border-t border-white/10 pt-4">
                       <div>
@@ -683,9 +600,7 @@ export default function SWOTWorkspace() {
                       </div>
                       {comp.positioning && (
                         <div className="col-span-2 bg-white/5 rounded-xl p-3">
-                          <p className="text-sky-400 text-[9px] font-black uppercase tracking-widest mb-1">
-                            Market Positioning
-                          </p>
+                          <p className="text-sky-400 text-[9px] font-black uppercase tracking-widest mb-1">Market Positioning</p>
                           <p className="text-white/70 text-[10px] leading-relaxed">{comp.positioning}</p>
                         </div>
                       )}
@@ -696,13 +611,9 @@ export default function SWOTWorkspace() {
             </div>
           )}
 
-          {/* ══════════════════════════════════════
-              TAB: INSIGHTS & COUNTER-STRATEGY
-          ══════════════════════════════════════ */}
+          {/* ══ TAB: INSIGHTS ════════════════════════ */}
           {activeTab === 'insights' && swotData && (
             <div className="grid grid-cols-2 gap-4">
-
-              {/* Key Insights */}
               <div className="bg-white/8 border border-white/15 rounded-2xl p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <Lightbulb size={14} className="text-yellow-400" />
@@ -716,12 +627,9 @@ export default function SWOTWorkspace() {
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="text-white/20 text-[10px] italic">No insights extracted.</p>
-                )}
+                ) : <p className="text-white/20 text-[10px] italic">No insights extracted.</p>}
               </div>
 
-              {/* Counter-Strategies */}
               <div className="bg-white/8 border border-white/15 rounded-2xl p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <Crosshair size={14} className="text-red-400" />
@@ -736,39 +644,28 @@ export default function SWOTWorkspace() {
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="text-white/20 text-[10px] italic">No counter-strategies generated.</p>
-                )}
+                ) : <p className="text-white/20 text-[10px] italic">No counter-strategies generated.</p>}
               </div>
 
-              {/* Ranked Threats */}
               <div className="bg-white/8 border border-white/15 rounded-2xl p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <Trophy size={14} className="text-emerald-400" />
-                  <p className="text-emerald-400 text-[9px] font-black uppercase tracking-widest">
-                    Nemotron Threat Ranking
-                  </p>
+                  <p className="text-emerald-400 text-[9px] font-black uppercase tracking-widest">Nemotron Threat Ranking</p>
                   <span className="text-[8px] text-white/30 font-mono ml-auto">nemotron-nano</span>
                 </div>
                 {swotData.ranked_threats.length > 0 ? (
                   <ol className="space-y-2">
                     {swotData.ranked_threats.map((t, i) => (
                       <li key={i} className="text-[10px] text-white/80 flex items-start gap-2 leading-relaxed">
-                        <span className={`shrink-0 font-black mt-0.5 ${
-                          i === 0 ? 'text-red-400' : i === 1 ? 'text-amber-400' : 'text-white/40'
-                        }`}>
+                        <span className={`shrink-0 font-black mt-0.5 ${i === 0 ? 'text-red-400' : i === 1 ? 'text-amber-400' : 'text-white/40'}`}>
                           #{i + 1}
-                        </span>
-                        {t}
+                        </span>{t}
                       </li>
                     ))}
                   </ol>
-                ) : (
-                  <p className="text-white/20 text-[10px] italic">No ranked threats.</p>
-                )}
+                ) : <p className="text-white/20 text-[10px] italic">No ranked threats.</p>}
               </div>
 
-              {/* Market Gap + Positioning */}
               <div className="bg-white/8 border border-white/15 rounded-2xl p-5 space-y-4">
                 {swotData.market_gap && (
                   <div>
@@ -783,9 +680,7 @@ export default function SWOTWorkspace() {
                   <div>
                     <div className="flex items-center gap-2 mb-2">
                       <Shield size={14} className="text-emerald-400" />
-                      <p className="text-emerald-400 text-[9px] font-black uppercase tracking-widest">
-                        Recommended Positioning
-                      </p>
+                      <p className="text-emerald-400 text-[9px] font-black uppercase tracking-widest">Recommended Positioning</p>
                     </div>
                     <p className="text-white/80 text-[10px] leading-relaxed">{swotData.recommended_positioning}</p>
                   </div>
@@ -794,9 +689,7 @@ export default function SWOTWorkspace() {
             </div>
           )}
 
-          {/* ══════════════════════════════════════
-              POSITIONING BANNER (SWOT tab only)
-          ══════════════════════════════════════ */}
+          {/* Positioning banner */}
           {swotData?.recommended_positioning && activeTab === 'swot' && (
             <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-5 py-3">
               <p className="text-emerald-400 text-[9px] uppercase tracking-widest font-bold mb-1">
@@ -806,25 +699,17 @@ export default function SWOTWorkspace() {
             </div>
           )}
 
-          {/* ══════════════════════════════════════
-              ACTION BAR
-          ══════════════════════════════════════ */}
+          {/* Action bar */}
           <div className="flex gap-4">
-            <button
-              onClick={() => handleAnalyze()}
-              disabled={loading}
-              className="flex-1 py-4 bg-emerald-500 text-black font-black uppercase tracking-[0.3em] text-xs hover:bg-emerald-400 transition-colors disabled:opacity-60 disabled:cursor-not-allowed rounded-xl flex items-center justify-center gap-3"
-            >
+            <button onClick={() => handleAnalyze()} disabled={loading}
+              className="flex-1 py-4 bg-emerald-500 text-black font-black uppercase tracking-[0.3em] text-xs hover:bg-emerald-400 transition-colors disabled:opacity-60 disabled:cursor-not-allowed rounded-xl flex items-center justify-center gap-3">
               {loading
-                ? <><Sparkles size={16} className="animate-spin" />Running 4-Model Pipeline…</>
+                ? <><Sparkles size={16} className="animate-spin" />{loadingLabel}</>
                 : <><BarChart3 size={16} />Run Intelligence Analysis</>}
             </button>
-
             {swotData && (
-              <button
-                onClick={handleSaveAndContinue}
-                className="px-8 py-4 bg-white/10 border border-white/20 text-white font-black uppercase tracking-[0.3em] text-xs rounded-xl hover:bg-white/20 transition-colors flex items-center gap-3 shadow-[0_0_20px_rgba(16,185,129,0.15)]"
-              >
+              <button onClick={handleSaveAndContinue}
+                className="px-8 py-4 bg-white/10 border border-white/20 text-white font-black uppercase tracking-[0.3em] text-xs rounded-xl hover:bg-white/20 transition-colors flex items-center gap-3 shadow-[0_0_20px_rgba(16,185,129,0.15)]">
                 Save & Strategy Engine <ArrowRight size={16} className="text-emerald-400" />
               </button>
             )}
