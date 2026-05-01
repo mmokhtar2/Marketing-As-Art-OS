@@ -1,19 +1,7 @@
 'use server';
-
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '../../lib/api/supabase/server';
-
-const getURL = () => {
-  let url = 
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    process.env.NEXT_PUBLIC_APP_URL ??
-    process.env.NEXT_PUBLIC_VERCEL_URL ?? 
-    'http://localhost:3000';
-    
-  url = url.includes('http') ? url : `https://${url}`;
-  return url.endsWith('/') ? url.slice(0, -1) : url;
-};
 
 export async function login(formData: FormData) {
   const supabase = await createClient();
@@ -21,7 +9,7 @@ export async function login(formData: FormData) {
   const password = formData.get('password') as string;
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  
+
   if (error) {
     redirect(`/login?error=${encodeURIComponent(error.message)}`);
   }
@@ -35,11 +23,19 @@ export async function signup(formData: FormData) {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
 
-  const { error } = await supabase.auth.signUp({
+  let url =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    process.env.NEXT_PUBLIC_APP_URL ??
+    process.env.NEXT_PUBLIC_VERCEL_URL ??
+    'http://localhost:3000';
+  url = url.includes('http') ? url : `https://${url}`;
+  url = url.endsWith('/') ? url.slice(0, -1) : url;
+
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      emailRedirectTo: `${getURL()}/auth/callback?next=/auth/signup/plan-selection`,
+      emailRedirectTo: `${url}/auth/callback?next=/auth/signup/plan-selection`,
     },
   });
 
@@ -47,25 +43,14 @@ export async function signup(formData: FormData) {
     redirect(`/login?error=${encodeURIComponent(error.message)}`);
   }
 
+  // If email confirmation is enabled, data.session is null until the user confirms.
+  // Redirect them back to login with an informational message instead of plan-selection.
+  if (!data.session) {
+    redirect(
+      `/login?error=${encodeURIComponent('Check your email to confirm your account before continuing.')}`
+    );
+  }
+
+  revalidatePath('/', 'layout');
   redirect('/auth/signup/plan-selection');
-}
-
-export async function signInWithOAuth(
-  provider: 'google' | 'linkedin_oidc' | 'azure' | 'slack',
-  nextUrl: string = '/dashboard'
-) {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider,
-    options: {
-      redirectTo: `${getURL()}/auth/callback?next=${nextUrl}`,
-      skipBrowserRedirect: false,
-    },
-  });
-
-  if (error) {
-    redirect(`/login?error=${encodeURIComponent(error.message)}`);
-  }
-
-  if (data.url) redirect(data.url);
 }

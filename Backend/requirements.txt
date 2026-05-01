@@ -7,3 +7,7 @@ requests
 httpx
 python-dotenv
 python-multipart
+# Required for Dodo Payments webhook HMAC verification
+cryptography
+# Required for async background tasks in FastAPI
+anyio

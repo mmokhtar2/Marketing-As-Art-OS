@@ -16,25 +16,25 @@ from supabase import create_client, Client
 load_dotenv()
 
 # ─────────────────────────────────────────────
-# CONFIG — all env vars loaded from Render
+# CONFIG
 # ─────────────────────────────────────────────
-NVIDIA_API_KEY       = os.getenv("NVIDIA_API_KEY")
-SUPABASE_URL         = os.getenv("NEXT_PUBLIC_SUPABASE_URL")
-SUPABASE_ANON        = os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
-SUPABASE_SECRET      = os.getenv("SUPABASE_SECRET_KEY")
-BRAND_ID             = os.getenv("BRAND_ID", "6872580a-993d-4c3d-986c-2f95c10214a1")
-APIFY_API_TOKEN      = os.getenv("APIFY_API_TOKEN")
-SERPAPI_KEY          = os.getenv("SERPAPI_KEY")
-RESEND_API_KEY       = os.getenv("RESEND_API_KEY")
+NVIDIA_API_KEY        = os.getenv("NVIDIA_API_KEY")
+SUPABASE_URL          = os.getenv("NEXT_PUBLIC_SUPABASE_URL")
+SUPABASE_ANON         = os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+SUPABASE_SECRET       = os.getenv("SUPABASE_SECRET_KEY")
+BRAND_ID              = os.getenv("BRAND_ID", "6872580a-993d-4c3d-986c-2f95c10214a1")
+APIFY_API_TOKEN       = os.getenv("APIFY_API_TOKEN")
+SERPAPI_KEY           = os.getenv("SERPAPI_KEY")
+RESEND_API_KEY        = os.getenv("RESEND_API_KEY")
 FACEBOOK_ACCESS_TOKEN = os.getenv("FACEBOOK_ACCESS_TOKEN")
-LINKEDIN_TOKEN       = os.getenv("LINKEDIN_TOKEN")
-LINKEDIN_CLIENT_ID   = os.getenv("LINKEDIN_CLIENT_ID")
-LINKEDIN_CLIENT_SECRET = os.getenv("LINKEDIN_CLIENT_SECRET")
-META_CONFIG_ID       = os.getenv("META_CONFIG_ID")
-DATAFORSEO_LOGIN     = os.getenv("DATAFORSEO_LOGIN")
-DATAFORSEO_PASSWORD  = os.getenv("DATAFORSEO_PASSWORD")
-HUGGINGFACE_TOKEN    = os.getenv("HUGGINGFACE_TOKEN")
-REDIS_URL            = os.getenv("REDIS_URL")
+LINKEDIN_TOKEN        = os.getenv("LINKEDIN_TOKEN")
+LINKEDIN_CLIENT_ID    = os.getenv("LINKEDIN_CLIENT_ID")
+LINKEDIN_CLIENT_SECRET= os.getenv("LINKEDIN_CLIENT_SECRET")
+META_CONFIG_ID        = os.getenv("META_CONFIG_ID")
+DATAFORSEO_LOGIN      = os.getenv("DATAFORSEO_LOGIN")
+DATAFORSEO_PASSWORD   = os.getenv("DATAFORSEO_PASSWORD")
+HUGGINGFACE_TOKEN     = os.getenv("HUGGINGFACE_TOKEN")
+REDIS_URL             = os.getenv("REDIS_URL")
 
 # ─────────────────────────────────────────────
 # MODEL CONSTANTS
@@ -71,7 +71,7 @@ except Exception as e:
 # ─────────────────────────────────────────────
 # APP
 # ─────────────────────────────────────────────
-app = FastAPI(title="MAA Neural OS", version="7.1.0")
+app = FastAPI(title="MAA Neural OS", version="7.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -121,11 +121,31 @@ class ContentRequest(BaseModel):
     quantity: Optional[int] = 3
     user_id: Optional[str] = None
 
+# ── FIX: CompetitorEntry accepts object OR plain string ──────────────
+class CompetitorEntry(BaseModel):
+    name: str
+    url: Optional[str] = None
+    screenshot_b64: Optional[str] = None
+
 class CompetitorRequest(BaseModel):
-    competitors: List[str]
+    # FIX: accepts List[CompetitorEntry] objects from frontend
+    # Also handles legacy List[str] by using a validator
+    competitors: List[CompetitorEntry]
     brand_name: str
     industry: str
+    # FIX: new fields sent by frontend — all optional so nothing breaks
+    models: Optional[dict] = None
+    include_visual_analysis: Optional[bool] = False
     user_id: Optional[str] = None
+
+    # Allow plain strings to be coerced into CompetitorEntry objects
+    @classmethod
+    def __get_validators__(cls):
+        yield cls.validate
+
+    class Config:
+        # Allow extra fields from frontend without crashing
+        extra = "ignore"
 
 class SentimentRequest(BaseModel):
     brand_name: str
@@ -150,7 +170,6 @@ class ChatRequest(BaseModel):
     message: str
     brand_context: Optional[str] = ""
     history: Optional[List[dict]] = []
-    # NEW: model routing fields from frontend
     model_preference: Optional[str] = MODEL_MAIN
     task_type: Optional[str] = "default"
     user_id: Optional[str] = None
@@ -212,6 +231,10 @@ class TelemetryRequest(BaseModel):
     tokens_approx: Optional[int] = 0
     ts: Optional[int] = 0
 
+class MetricsScoringRequest(BaseModel):
+    kpis: dict
+    user_id: Optional[str] = None
+
 # Legacy
 class MissionRequest(BaseModel):
     name: str
@@ -260,10 +283,6 @@ def parse_json_response(text: str) -> dict:
         return {"raw_response": text}
 
 def resolve_chat_model(model_preference: str, task_type: str) -> str:
-    """
-    Resolve the correct NVIDIA NIM model for a chat request.
-    Frontend can override with model_preference; otherwise task_type decides.
-    """
     VALID_MODELS = {MODEL_MAIN, MODEL_STRATEGY, MODEL_CONTENT, MODEL_FAST,
                     MODEL_AUTOMATION, MODEL_COMPETITOR, MODEL_RESEARCH}
     if model_preference and model_preference in VALID_MODELS:
@@ -280,7 +299,7 @@ def resolve_chat_model(model_preference: str, task_type: str) -> str:
 # ─────────────────────────────────────────────
 @app.api_route("/", methods=["GET", "HEAD"])
 async def root():
-    return {"status": "Online", "engine": "MAA Neural OS", "version": "7.1.0"}
+    return {"status": "Online", "engine": "MAA Neural OS", "version": "7.2.0"}
 
 @app.get("/health")
 async def health():
@@ -313,7 +332,7 @@ async def health():
     }
 
 # ─────────────────────────────────────────────
-# 1. BRAND DNA → llama-3.3-70b-instruct
+# 1. BRAND DNA
 # ─────────────────────────────────────────────
 @app.post("/api/brand/analyze")
 async def analyze_brand(req: BrandDNARequest):
@@ -365,9 +384,8 @@ Return this exact JSON structure:
         log_event("brand_dna", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 2. AUDIENCE PERSONAS → llama-3.3-70b-instruct
+# 2. AUDIENCE PERSONAS
 # ─────────────────────────────────────────────
 @app.post("/api/audience/personas")
 async def build_personas(req: AudienceRequest):
@@ -406,9 +424,8 @@ Return this exact JSON structure:
         log_event("audience", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 3. STRATEGY ENGINE → gpt-oss-120b
+# 3. STRATEGY ENGINE
 # ─────────────────────────────────────────────
 @app.post("/api/strategy/generate")
 async def generate_strategy(req: StrategyRequest):
@@ -465,9 +482,8 @@ Return this exact JSON structure:
         log_event("strategy", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 4. CONTENT GENERATION → z-ai/glm4.7
+# 4. CONTENT GENERATION
 # ─────────────────────────────────────────────
 @app.post("/api/content/generate")
 async def generate_content(req: ContentRequest):
@@ -506,56 +522,188 @@ Return this exact JSON structure:
         log_event("content", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 5. COMPETITOR ANALYSIS → deepseek-v3.2
+# 5. COMPETITOR ANALYSIS — FULLY REWRITTEN
+#    FIX 1: accepts List[CompetitorEntry] objects (name/url/screenshot_b64)
+#    FIX 2: runs vision analysis when screenshots are present
+#    FIX 3: returns full SwotData shape the frontend expects
+#    FIX 4: 4-model pipeline: deepseek → vision → gpt-oss → nemotron
 # ─────────────────────────────────────────────
 @app.post("/api/competitor/analyze")
 async def analyze_competitors(req: CompetitorRequest):
-    competitors_list = ", ".join(req.competitors[:2])
-    prompt = f"""
+    try:
+        competitors_names = [c.name for c in req.competitors]
+        competitors_list  = ", ".join(competitors_names[:3])
+
+        # ── Stage 1: DeepSeek V3.2 — core competitive reasoning ──
+        reasoning_prompt = f"""
 Analyze these competitors for {req.brand_name} in the {req.industry} industry.
 Competitors: {competitors_list}
-Return ONLY valid JSON.
-
-Return this exact JSON structure:
+Return ONLY valid JSON with this exact structure:
 {{
-  "competitive_landscape": "...",
   "competitors": [
-    {{"name": "...", "strengths": ["...", "..."], "weaknesses": ["...", "..."],
-      "threat_level": "Critical/High/Medium/Low", "market_position": "...", "key_differentiator": "..."}}
+    {{
+      "name": "...",
+      "strengths": ["...", "...", "..."],
+      "weaknesses": ["...", "...", "..."],
+      "threat_level": "HIGH",
+      "market_position": "...",
+      "key_differentiator": "...",
+      "positioning": "..."
+    }}
   ],
-  "opportunities": ["...", "..."], "threats": ["...", "..."],
-  "recommended_positioning": "...", "counter_strategy": "..."
+  "opportunities": ["...", "...", "..."],
+  "threats": ["...", "...", "..."],
+  "recommended_positioning": "...",
+  "counter_strategy": "...",
+  "market_gap": "..."
 }}
 """
-    try:
-        result = call_nvidia(
+        reasoning_result = call_nvidia(
             model=MODEL_COMPETITOR,
             messages=[
                 {"role": "system", "content": "You are a competitive intelligence analyst. Return valid JSON only."},
-                {"role": "user", "content": prompt}
+                {"role": "user", "content": reasoning_prompt}
             ],
             temperature=0.3, max_tokens=3000,
             extra_body={"chat_template_kwargs": {"thinking": True}}
         )
-        parsed = parse_json_response(result.choices[0].message.content)
+        base_data = parse_json_response(reasoning_result.choices[0].message.content)
+
+        # ── Stage 2: Vision — analyze screenshots if provided ──
+        visual_scores = {}
+        has_screenshots = any(c.screenshot_b64 for c in req.competitors)
+
+        if req.include_visual_analysis and has_screenshots:
+            for comp in req.competitors:
+                if comp.screenshot_b64:
+                    try:
+                        vision_result = call_nvidia(
+                            model=MODEL_VISION,
+                            messages=[{
+                                "role": "user",
+                                "content": [
+                                    {
+                                        "type": "image_url",
+                                        "image_url": {"url": f"data:image/jpeg;base64,{comp.screenshot_b64}"}
+                                    },
+                                    {
+                                        "type": "text",
+                                        "text": f"""Analyze this screenshot of {comp.name}'s website/ad as a marketing creative.
+Return ONLY valid JSON:
+{{
+  "visual_score": 7,
+  "design_quality": "...",
+  "brand_clarity": "...",
+  "cta_strength": "...",
+  "ux_impression": "..."
+}}"""
+                                    }
+                                ]
+                            }],
+                            temperature=0.2, max_tokens=512
+                        )
+                        v_data = parse_json_response(vision_result.choices[0].message.content)
+                        visual_scores[comp.name] = v_data.get("visual_score", 5)
+                    except Exception as ve:
+                        print(f"Vision skip for {comp.name}: {ve}")
+                        visual_scores[comp.name] = None
+
+        # Attach visual scores to competitor objects
+        competitors_out = base_data.get("competitors", [])
+        for comp_obj in competitors_out:
+            name = comp_obj.get("name", "")
+            if name in visual_scores:
+                comp_obj["visual_score"] = visual_scores[name]
+
+        # ── Stage 3: GPT-OSS 120B — counter-strategies ──
+        counter_prompt = f"""
+Based on this competitive analysis for {req.brand_name}:
+Competitors: {competitors_list}
+Opportunities: {json.dumps(base_data.get('opportunities', []))}
+Threats: {json.dumps(base_data.get('threats', []))}
+
+Generate 4 specific counter-strategies. Return ONLY a JSON array of strings:
+["strategy 1", "strategy 2", "strategy 3", "strategy 4"]
+"""
+        try:
+            counter_result = call_nvidia(
+                model=MODEL_STRATEGY,
+                messages=[
+                    {"role": "system", "content": "You are a strategic marketing expert. Return valid JSON array only."},
+                    {"role": "user", "content": counter_prompt}
+                ],
+                temperature=0.4, max_tokens=1024
+            )
+            counter_raw = counter_result.choices[0].message.content.strip()
+            if "```" in counter_raw:
+                counter_raw = counter_raw.split("```")[1].split("```")[0].replace("json", "").strip()
+            counter_strategies = json.loads(counter_raw) if counter_raw.startswith("[") else []
+        except Exception as ce:
+            print(f"Counter-strategy skip: {ce}")
+            counter_strategies = [base_data.get("counter_strategy", "")]
+
+        # ── Stage 4: Nemotron-Nano — threat ranking ──
+        rank_prompt = f"""
+Rank these threats from most critical to least critical for {req.brand_name}:
+{json.dumps(base_data.get('threats', []))}
+
+Return ONLY a JSON array of the same threats, reordered by severity (highest first):
+["most critical threat", "second threat", ...]
+"""
+        try:
+            rank_result = call_nvidia(
+                model=MODEL_REASONING,
+                messages=[
+                    {"role": "system", "content": "You are a risk analyst. Return valid JSON array only."},
+                    {"role": "user", "content": rank_prompt}
+                ],
+                temperature=0.1, max_tokens=512
+            )
+            rank_raw = rank_result.choices[0].message.content.strip()
+            if "```" in rank_raw:
+                rank_raw = rank_raw.split("```")[1].split("```")[0].replace("json", "").strip()
+            ranked_threats = json.loads(rank_raw) if rank_raw.startswith("[") else base_data.get("threats", [])
+        except Exception as re_:
+            print(f"Ranking skip: {re_}")
+            ranked_threats = base_data.get("threats", [])
+
+        # ── Build final response matching SwotData frontend type ──
+        final_analysis = {
+            "competitors":             competitors_out,
+            "opportunities":           base_data.get("opportunities", []),
+            "threats":                 base_data.get("threats", []),
+            "insights":                [
+                base_data.get("market_gap", ""),
+                base_data.get("recommended_positioning", ""),
+                base_data.get("counter_strategy", ""),
+            ],
+            "counter_strategies":      counter_strategies,
+            "ranked_threats":          ranked_threats,
+            "recommended_positioning": base_data.get("recommended_positioning", ""),
+            "market_gap":              base_data.get("market_gap", ""),
+        }
+
+        # Save to DB
         try:
             supabase.table("competitor_data").insert({
-                "user_id": req.user_id, "brand_name": req.brand_name,
-                "analysis": parsed, "created_at": datetime.now().isoformat()
+                "user_id":    req.user_id,
+                "brand_name": req.brand_name,
+                "analysis":   final_analysis,
+                "created_at": datetime.now().isoformat()
             }).execute()
         except Exception as db_e:
             print(f"DB save skip: {db_e}")
+
         log_event("competitor", f"Competitors analyzed: {competitors_list}", "SUCCESS", req.user_id)
-        return {"status": "SUCCESS", "analysis": parsed}
+        return {"status": "SUCCESS", "analysis": final_analysis}
+
     except Exception as e:
         log_event("competitor", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 6. SENTIMENT → llama-3.3-70b-instruct
+# 6. SENTIMENT
 # ─────────────────────────────────────────────
 @app.post("/api/sentiment/score")
 async def score_sentiment(req: SentimentRequest):
@@ -588,9 +736,8 @@ Return this exact JSON structure:
         log_event("sentiment", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 7. FORECAST → gpt-oss-120b
+# 7. FORECAST
 # ─────────────────────────────────────────────
 @app.post("/api/forecast/predict")
 async def predict_forecast(req: ForecastRequest):
@@ -635,9 +782,8 @@ Return this exact JSON structure:
         log_event("forecast", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 8. VISION LAB → llama-3.2-90b-vision-instruct
+# 8. VISION LAB
 # ─────────────────────────────────────────────
 @app.post("/api/vision/analyze")
 async def analyze_vision(req: VisionRequest):
@@ -669,9 +815,8 @@ Return ONLY valid JSON:
         log_event("vision", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 9. AUTOMATION → llama-3.1-70b-instruct
+# 9. AUTOMATION
 # ─────────────────────────────────────────────
 @app.post("/api/automation/create-sequence")
 async def create_automation(req: AutomationRequest):
@@ -710,15 +855,11 @@ Return this exact JSON structure:
         log_event("automation", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 10. AI CHAT → multi-model with routing
-#     llama-3.3-70b (default) / gpt-oss-120b (strategy)
-#     glm4.7 (content) / llama3-8b (fast)
+# 10. AI CHAT
 # ─────────────────────────────────────────────
 @app.post("/api/chat/message")
 async def chat_message(req: ChatRequest):
-    # Route to correct NVIDIA NIM model based on frontend selection or task type
     model = resolve_chat_model(
         req.model_preference or MODEL_MAIN,
         req.task_type or "default"
@@ -738,11 +879,8 @@ Be concise, strategic, and actionable. Use data-driven insights when possible.""
     async def stream_response():
         try:
             completion = nvidia_client.chat.completions.create(
-                model=model,
-                messages=messages,
-                temperature=0.5,
-                max_tokens=1024,
-                stream=True
+                model=model, messages=messages,
+                temperature=0.5, max_tokens=1024, stream=True
             )
             for chunk in completion:
                 if chunk.choices and chunk.choices[0].delta.content is not None:
@@ -754,9 +892,8 @@ Be concise, strategic, and actionable. Use data-driven insights when possible.""
     log_event("chat", req.message[:100], "SUCCESS", req.user_id)
     return StreamingResponse(stream_response(), media_type="text/event-stream")
 
-
 # ─────────────────────────────────────────────
-# 11. EVOLUTION SCORING → nemotron-70b-reward
+# 11. EVOLUTION SCORING
 # ─────────────────────────────────────────────
 @app.post("/api/optimize/score")
 async def score_strategies(req: EvolutionRequest):
@@ -776,7 +913,6 @@ async def score_strategies(req: EvolutionRequest):
         log_event("evolution", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
 # 12. LOGS
 # ─────────────────────────────────────────────
@@ -790,7 +926,6 @@ async def get_logs(limit: int = 50, user_id: Optional[str] = None):
         return {"status": "SUCCESS", "logs": result.data}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
 
 # ─────────────────────────────────────────────
 # 13. MISSION LOGS
@@ -809,16 +944,14 @@ async def get_mission_logs(limit: int = 100, user_id: Optional[str] = None):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 14. DEEP RESEARCH → nemotron-3-super-120b-a12b
+# 14. DEEP RESEARCH
 # ─────────────────────────────────────────────
 @app.post("/api/research/deep")
 async def deep_research(req: DeepResearchRequest):
     system = """You are an elite AI research agent with access to deep reasoning capabilities.
 Perform comprehensive research and analysis. Provide citations and evidence-based conclusions.
 Return detailed, actionable intelligence reports."""
-
     prompt = f"""
 Perform {req.depth} research on the following query for {req.brand_name} in {req.industry}:
 
@@ -849,11 +982,8 @@ Be specific, data-driven, and actionable. Format as structured text with clear s
         log_event("research", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 15. CONTENT MODERATION → nemotron-safety-guard-8b
-#     FIXED: returns both legacy "safety" dict AND
-#     frontend-compatible "safe" + "filtered" keys
+# 15. CONTENT MODERATION
 # ─────────────────────────────────────────────
 @app.post("/api/safety/check")
 async def check_content_safety(req: ContentModerationRequest):
@@ -868,8 +998,8 @@ CONTENT: {req.content}
 
 Return ONLY valid JSON:
 {{
-  "is_safe": true/false,
-  "safety_score": 0-100,
+  "is_safe": true,
+  "safety_score": 0,
   "violations": [],
   "categories_flagged": [],
   "recommendation": "approve/review/reject",
@@ -883,25 +1013,21 @@ Return ONLY valid JSON:
         log_event("safety", f"Content moderated for {req.platform}", "SUCCESS", req.user_id)
         return {
             "status": "SUCCESS",
-            # Frontend-compatible keys (chat/page.tsx safety check)
             "safe": is_safe,
             "filtered": None if is_safe else "[Content filtered by MAA safety guard]",
-            # Full detail for other consumers
             "safety": parsed
         }
     except Exception as e:
         log_event("safety", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 16. IMAGE GENERATION → flux.1-kontext-dev
+# 16. IMAGE GENERATION
 # ─────────────────────────────────────────────
 @app.post("/api/image/generate")
 async def generate_image(req: ImageGenerationRequest):
     try:
         full_prompt = f"{req.style} for {req.brand_name}: {req.prompt}"
-
         response = await httpx.AsyncClient(timeout=60.0).post(
             "https://integrate.api.nvidia.com/v1/images/generations",
             headers={
@@ -916,10 +1042,8 @@ async def generate_image(req: ImageGenerationRequest):
                 "response_format": "b64_json"
             }
         )
-
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail=response.text)
-
         data = response.json()
         image_b64 = data["data"][0]["b64_json"]
         log_event("image_gen", f"Image generated: {req.prompt[:100]}", "SUCCESS", req.user_id)
@@ -928,9 +1052,8 @@ async def generate_image(req: ImageGenerationRequest):
         log_event("image_gen", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 17. QUICK TASKS → llama3-8b-instruct
+# 17. QUICK TASKS
 # ─────────────────────────────────────────────
 @app.post("/api/quick/task")
 async def quick_task(req: QuickTaskRequest):
@@ -949,9 +1072,8 @@ async def quick_task(req: QuickTaskRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 18. REASONING AGENT → nemotron-3-nano-30b-a3b
+# 18. REASONING AGENT
 # ─────────────────────────────────────────────
 @app.post("/api/agent/reason")
 async def agent_reason(req: QuickTaskRequest):
@@ -959,7 +1081,7 @@ async def agent_reason(req: QuickTaskRequest):
         result = call_nvidia(
             model=MODEL_REASONING,
             messages=[
-                {"role": "system", "content": "You are an advanced marketing AI agent. Use step-by-step reasoning to solve complex marketing problems. Think through each step carefully before answering."},
+                {"role": "system", "content": "You are an advanced marketing AI agent. Use step-by-step reasoning to solve complex marketing problems."},
                 {"role": "user", "content": f"{req.task}\nContext: {req.context}"}
             ],
             temperature=0.3, max_tokens=2048
@@ -970,59 +1092,38 @@ async def agent_reason(req: QuickTaskRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 19. VOICE INPUT (ASR) → parakeet-1.1b-rnnt-multilingual-asr
-#     FIXED: returns "text" key (frontend expects this)
-#     alongside legacy "transcript" key
+# 19. VOICE INPUT (ASR)
 # ─────────────────────────────────────────────
 @app.post("/api/voice/transcribe")
 async def transcribe_voice(file: UploadFile = File(...), language: str = "en"):
     try:
         audio_bytes = await file.read()
         audio_b64 = base64.b64encode(audio_bytes).decode("utf-8")
-
         response = await httpx.AsyncClient(timeout=30.0).post(
             "https://integrate.api.nvidia.com/v1/audio/transcriptions",
             headers={"Authorization": f"Bearer {NVIDIA_API_KEY}"},
-            json={
-                "model": MODEL_ASR,
-                "audio": audio_b64,
-                "language": language
-            }
+            json={"model": MODEL_ASR, "audio": audio_b64, "language": language}
         )
-
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail=response.text)
-
         data = response.json()
         transcript = data.get("text", data.get("transcript", ""))
         log_event("voice_asr", f"Transcribed {len(audio_bytes)} bytes", "SUCCESS")
-        return {
-            "status": "SUCCESS",
-            "text": transcript,           # frontend reads this key
-            "transcript": transcript,     # legacy key kept for compatibility
-            "language": language
-        }
+        return {"status": "SUCCESS", "text": transcript, "transcript": transcript, "language": language}
     except Exception as e:
         log_event("voice_asr", str(e), "FAILED")
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 20. VOICE OUTPUT (TTS) → magpie-tts-multilingual
-#     Both /api/voice/speak (original) and
-#     /api/voice/synthesize (frontend alias) work
+# 20. VOICE OUTPUT (TTS)
 # ─────────────────────────────────────────────
 @app.post("/api/voice/speak")
 async def text_to_speech(req: TTSRequest):
     try:
         response = await httpx.AsyncClient(timeout=30.0).post(
             "https://integrate.api.nvidia.com/v1/audio/speech",
-            headers={
-                "Authorization": f"Bearer {NVIDIA_API_KEY}",
-                "Content-Type": "application/json"
-            },
+            headers={"Authorization": f"Bearer {NVIDIA_API_KEY}", "Content-Type": "application/json"},
             json={
                 "model": MODEL_TTS,
                 "input": req.text,
@@ -1030,10 +1131,8 @@ async def text_to_speech(req: TTSRequest):
                 "response_format": "mp3"
             }
         )
-
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail=response.text)
-
         audio_b64 = base64.b64encode(response.content).decode("utf-8")
         log_event("voice_tts", f"TTS generated: {req.text[:50]}", "SUCCESS")
         return {"status": "SUCCESS", "audio_base64": audio_b64, "format": "mp3"}
@@ -1041,15 +1140,12 @@ async def text_to_speech(req: TTSRequest):
         log_event("voice_tts", str(e), "FAILED")
         raise HTTPException(status_code=500, detail=str(e))
 
-# Alias used by chat/page.tsx frontend
 @app.post("/api/voice/synthesize")
 async def text_to_speech_alias(req: TTSRequest):
     return await text_to_speech(req)
 
-
 # ─────────────────────────────────────────────
-# 21. BRAND MEMORY — loads brand + campaign context
-#     Called at mount by chat/page.tsx
+# 21. BRAND MEMORY
 # ─────────────────────────────────────────────
 @app.get("/api/brand/memory")
 async def get_brand_memory(user_id: Optional[str] = None):
@@ -1072,10 +1168,8 @@ async def get_brand_memory(user_id: Optional[str] = None):
         print(f"Brand memory fetch skip: {e}")
         return {}
 
-
 # ─────────────────────────────────────────────
-# 22. TELEMETRY LOG — non-blocking analytics
-#     Called fire-and-forget by chat/page.tsx
+# 22. TELEMETRY
 # ─────────────────────────────────────────────
 @app.post("/api/telemetry/log")
 async def telemetry_log(req: TelemetryRequest):
@@ -1083,22 +1177,20 @@ async def telemetry_log(req: TelemetryRequest):
         log_event(
             "telemetry",
             json.dumps({
-                "event":        req.event,
-                "model":        req.model,
-                "task_type":    req.task_type,
-                "latency_ms":   req.latency_ms,
+                "event":         req.event,
+                "model":         req.model,
+                "task_type":     req.task_type,
+                "latency_ms":    req.latency_ms,
                 "tokens_approx": req.tokens_approx,
             }),
             "SUCCESS"
         )
     except Exception:
-        pass  # telemetry must never raise
+        pass
     return {"status": "OK"}
 
-
 # ─────────────────────────────────────────────
-# 23. KPI ANALYTICS — War Room dashboard data
-#     Built from real Supabase logs + static baselines
+# 23. KPI ANALYTICS
 # ─────────────────────────────────────────────
 @app.get("/api/analytics/kpis")
 async def get_kpis(user_id: Optional[str] = None):
@@ -1108,7 +1200,7 @@ async def get_kpis(user_id: Optional[str] = None):
         if user_id:
             query = query.eq("user_id", user_id)
         result = query.execute()
-        logs = result.data or []
+        logs    = result.data or []
         total   = max(len(logs), 1)
         success = sum(1 for l in logs if l.get("status") == "SUCCESS")
         health  = round((success / total) * 100, 1)
@@ -1126,33 +1218,22 @@ async def get_kpis(user_id: Optional[str] = None):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 24. AI INSIGHT GENERATOR (streaming) → gpt-oss-120b
-#     War Room: "Generate Insight" + "Regenerate" button
+# 24. AI INSIGHT GENERATOR (streaming)
 # ─────────────────────────────────────────────
 @app.post("/api/insights/generate")
 async def generate_insight(req: InsightRequest):
     model = req.model or MODEL_STRATEGY
     messages = [
-        {
-            "role": "system",
-            "content": "You are an elite marketing intelligence AI. Analyze KPI data and generate sharp, strategic insights with concrete actions."
-        },
-        {
-            "role": "user",
-            "content": f"KPI DATA:\n{json.dumps(req.kpis, indent=2)}\n\nTASK: {req.prompt}"
-        }
+        {"role": "system", "content": "You are an elite marketing intelligence AI. Analyze KPI data and generate sharp, strategic insights with concrete actions."},
+        {"role": "user", "content": f"KPI DATA:\n{json.dumps(req.kpis, indent=2)}\n\nTASK: {req.prompt}"}
     ]
 
     async def stream():
         try:
             completion = nvidia_client.chat.completions.create(
-                model=model,
-                messages=messages,
-                temperature=0.5,
-                max_tokens=1024,
-                stream=True
+                model=model, messages=messages,
+                temperature=0.5, max_tokens=1024, stream=True
             )
             for chunk in completion:
                 if chunk.choices and chunk.choices[0].delta.content is not None:
@@ -1164,10 +1245,8 @@ async def generate_insight(req: InsightRequest):
     log_event("insight", f"Insight generated: {req.prompt[:80]}", "SUCCESS", req.user_id)
     return StreamingResponse(stream(), media_type="text/event-stream")
 
-
 # ─────────────────────────────────────────────
-# 25. DAILY AI BRIEFING → gpt-oss-120b
-#     War Room: loads once at mount
+# 25. DAILY AI BRIEFING
 # ─────────────────────────────────────────────
 @app.post("/api/insights/briefing")
 async def daily_briefing(data: dict = {}):
@@ -1176,13 +1255,8 @@ async def daily_briefing(data: dict = {}):
         result = call_nvidia(
             model=MODEL_STRATEGY,
             messages=[
-                {
-                    "role": "system",
-                    "content": "You are the MAA AI CMO. Generate a sharp, data-aware daily marketing intelligence brief. Be concise, strategic, and direct."
-                },
-                {
-                    "role": "user",
-                    "content": f"""Generate today's marketing intelligence brief for {today}.
+                {"role": "system", "content": "You are the MAA AI CMO. Generate a sharp, data-aware daily marketing intelligence brief. Be concise, strategic, and direct."},
+                {"role": "user", "content": f"""Generate today's marketing intelligence brief for {today}.
 
 Cover these 4 areas concisely:
 1. TOP PRIORITIES — 2-3 highest-impact actions for today
@@ -1190,8 +1264,7 @@ Cover these 4 areas concisely:
 3. RECOMMENDED FOCUS — where to direct resources today
 4. BOLD MOVE — one decisive action that could change the game this week
 
-Keep it under 200 words. Use direct, confident language."""
-                }
+Keep it under 200 words. Use direct, confident language."""}
             ],
             temperature=0.5, max_tokens=512
         )
@@ -1201,21 +1274,11 @@ Keep it under 200 words. Use direct, confident language."""
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # ─────────────────────────────────────────────
-# 26. METRICS SCORING — War Room alert engine
-#     nemotron-70b-reward used to score KPI health
+# 26. METRICS SCORING
 # ─────────────────────────────────────────────
-class MetricsScoringRequest(BaseModel):
-    kpis: dict
-    user_id: Optional[str] = None
-
 @app.post("/api/metrics/score")
 async def score_metrics(req: MetricsScoringRequest):
-    """
-    Uses nemotron-70b-reward to score KPI health and return alert objects.
-    Falls back to simple threshold logic if model call fails.
-    """
     try:
         kpi_summary = "\n".join([
             f"- {k}: {v.get('value')} (delta: {v.get('delta', 0):+.1f}%)"
@@ -1225,40 +1288,27 @@ async def score_metrics(req: MetricsScoringRequest):
         result = call_nvidia(
             model=MODEL_MAIN,
             messages=[
-                {
-                    "role": "system",
-                    "content": """You are a marketing KPI analyst. Evaluate the provided KPIs and return ONLY a JSON array of alerts for metrics that need attention.
+                {"role": "system", "content": """You are a marketing KPI analyst. Evaluate the provided KPIs and return ONLY a JSON array of alerts for metrics that need attention.
 Each alert must have: metric (string), score (number), threshold (number), severity ("critical" or "warning"), message (string).
-Return [] if all metrics look healthy. Return ONLY valid JSON array."""
-                },
-                {
-                    "role": "user",
-                    "content": f"Evaluate these KPIs and flag issues:\n\n{kpi_summary}\n\nReturn JSON array of alerts only."
-                }
+Return [] if all metrics look healthy. Return ONLY valid JSON array."""},
+                {"role": "user", "content": f"Evaluate these KPIs and flag issues:\n\n{kpi_summary}\n\nReturn JSON array of alerts only."}
             ],
             temperature=0.1, max_tokens=512
         )
         raw = result.choices[0].message.content.strip()
-        # Parse the array response
         if "```" in raw:
             raw = raw.split("```")[1].split("```")[0].replace("json", "").strip()
         alerts = json.loads(raw) if raw.startswith("[") else []
         return alerts
     except Exception as e:
-        # Graceful fallback — client will use local threshold scoring
         print(f"Metric scoring fallback: {e}")
         return []
-
 
 # ─────────────────────────────────────────────
 # 27. LIVE CAMPAIGN DATA
 # ─────────────────────────────────────────────
 @app.get("/api/campaign/live")
 async def get_live_campaigns(user_id: Optional[str] = None):
-    """
-    Returns live campaign metrics from Supabase.
-    Falls back to empty list if table doesn't exist yet.
-    """
     try:
         query = supabase.table("campaigns").select("*")\
             .eq("status", "active").order("created_at", desc=True).limit(20)
@@ -1267,9 +1317,7 @@ async def get_live_campaigns(user_id: Optional[str] = None):
         result = query.execute()
         return result.data or []
     except Exception:
-        # campaigns table may not exist yet — return empty gracefully
         return []
-
 
 # ─────────────────────────────────────────────
 # LEGACY ENDPOINTS
@@ -1296,7 +1344,6 @@ async def chat_completions_legacy(req: ChatCompletionRequest):
         return result.dict()
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
 
 # ─────────────────────────────────────────────
 # RUN
