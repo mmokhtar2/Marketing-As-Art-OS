@@ -7,7 +7,7 @@ import Image from 'next/image';
 const plans = [
   {
     name: 'Creator Plan',
-    price: '99',
+    price: '149',
     currency: 'AED',
     period: '/ month',
     trial: '7 Days Free Trial',
@@ -26,7 +26,7 @@ const plans = [
   },
   {
     name: 'Growth Plan',
-    price: '299',
+    price: '399',
     currency: 'AED',
     period: '/ month',
     trial: '7 Days Free Trial',
@@ -45,7 +45,7 @@ const plans = [
   },
   {
     name: 'Pro / Agency',
-    price: '499',
+    price: '799',
     currency: 'AED',
     period: '/ month',
     trial: '',

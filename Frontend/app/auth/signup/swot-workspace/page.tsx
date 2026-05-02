@@ -359,7 +359,7 @@ export default function SWOTWorkspace() {
         swot: swotData, brand: brandName, industry, timestamp: Date.now(),
       }));
     } catch { /* storage unavailable */ }
-    router.push('/auth/signup/strategy-engine');
+    router.push('/the-war-room');
   };
 
   // ── derived SWOT buckets ──────────────────────
