@@ -67,16 +67,31 @@ const plans = [
 export default function PlanSelectionPage() {
   const router = useRouter();
 
+  // ── Flow 1: paid ──────────────────────────────────────────────────
+  // Select Protocol → /payment-confirm → /brand-dna → /audience
+  //                 → /swot-workspace  → /the-war-room
+  const handleSelectProtocol = () => {
+    router.push('/payment-confirm');
+  };
+
+  // ── Flow 2: free trial ────────────────────────────────────────────
+  // Start Free Trial → /brand-dna → /audience → /swot-workspace
+  //                 → /the-war-room
+  const handleFreeTrial = () => {
+    router.push('/auth/signup/brand-dna');
+  };
+
   return (
     <div
       className="relative min-h-screen w-full"
       style={{ fontFamily: "'Prism-Web', sans-serif" }}
     >
-      {/* ✅ Background OUTSIDE transform context */}
+      {/* Background */}
       <div
         className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat"
         style={{
-          backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/20.jpg')",
+          backgroundImage:
+            "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/20.jpg')",
         }}
       />
 
@@ -121,7 +136,7 @@ export default function PlanSelectionPage() {
                   className={`relative flex flex-col p-8 bg-white/10 border border-white/20 transition-all duration-300 hover:bg-white/15 ${
                     plan.highlight ? 'ring-2 ring-[#A855F7] shadow-xl shadow-[#A855F7]/20' : ''
                   }`}
-                  style={{ borderTop: `3px solid #A855F7` }}
+                  style={{ borderTop: '3px solid #A855F7' }}
                 >
                   {plan.highlight && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#A855F7] text-white text-[8px] font-black uppercase tracking-wider px-3 py-1">
@@ -130,43 +145,60 @@ export default function PlanSelectionPage() {
                   )}
 
                   <div className="flex justify-between items-center mb-6">
-                    <span className="text-[9px] font-black uppercase tracking-[5px] text-[#DDD6FE]/60">{plan.name}</span>
+                    <span className="text-[9px] font-black uppercase tracking-[5px] text-[#DDD6FE]/60">
+                      {plan.name}
+                    </span>
                     <div className="text-[#A855F7]">{plan.icon}</div>
                   </div>
 
                   <div className="mb-2">
                     <div className="flex items-baseline gap-2">
-                      <h2 className="text-6xl font-black text-[#F8FAFC] italic tracking-tighter">{plan.price}</h2>
-                      <span className="text-[11px] font-bold text-[#DDD6FE] uppercase tracking-[2px]">{plan.currency}</span>
+                      <h2 className="text-6xl font-black text-[#F8FAFC] italic tracking-tighter">
+                        {plan.price}
+                      </h2>
+                      <span className="text-[11px] font-bold text-[#DDD6FE] uppercase tracking-[2px]">
+                        {plan.currency}
+                      </span>
                     </div>
                     <p className="text-[10px] text-[#DDD6FE]/60 font-mono mt-1">{plan.period}</p>
                     {plan.trial && (
-                      <p className="text-[9px] text-[#A855F7] font-bold uppercase tracking-wider mt-1">{plan.trial}</p>
+                      <p className="text-[9px] text-[#A855F7] font-bold uppercase tracking-wider mt-1">
+                        {plan.trial}
+                      </p>
                     )}
                   </div>
 
                   <ul className="space-y-2 mb-8 flex-1 mt-6">
                     {plan.features.map((f, i) => (
-                      <li key={i} className="flex items-start gap-3 text-[9px] font-bold text-[#DDD6FE]/70 uppercase tracking-tighter">
-                        <Check size={12} className="text-[#A855F7] shrink-0 mt-0.5" /> {f}
+                      <li
+                        key={i}
+                        className="flex items-start gap-3 text-[9px] font-bold text-[#DDD6FE]/70 uppercase tracking-tighter"
+                      >
+                        <Check size={12} className="text-[#A855F7] shrink-0 mt-0.5" />
+                        {f}
                       </li>
                     ))}
                   </ul>
 
                   <div className="space-y-3">
+                    {/* ── Paid flow ── */}
                     <button
-                      onClick={() => router.push('/auth/signup/brand-dna')}
+                      onClick={handleSelectProtocol}
                       className={`w-full py-4 font-black uppercase tracking-[0.3em] text-[10px] transition-all ${
                         plan.highlight
                           ? 'bg-[#A855F7] text-white hover:bg-[#9333EA]'
                           : 'bg-white/20 text-[#F8FAFC] hover:bg-white/30'
-                      }`}>
+                      }`}
+                    >
                       Select Protocol
                     </button>
+
+                    {/* ── Free trial flow (only on plans that have a trial) ── */}
                     {plan.trial && (
                       <button
-                        onClick={() => router.push('/auth/signup/brand-dna')}
-                        className="w-full py-3 border border-white/20 text-[#DDD6FE]/50 font-black uppercase tracking-[0.2em] text-[8px] hover:text-[#F8FAFC] hover:border-white/40 transition-all">
+                        onClick={handleFreeTrial}
+                        className="w-full py-3 border border-white/20 text-[#DDD6FE]/50 font-black uppercase tracking-[0.2em] text-[8px] hover:text-[#F8FAFC] hover:border-white/40 transition-all"
+                      >
                         Start Free Trial
                       </button>
                     )}
@@ -178,7 +210,9 @@ export default function PlanSelectionPage() {
             {/* Footer */}
             <div className="mt-12 flex items-center gap-8 opacity-40">
               <ShieldCheck size={16} className="text-[#A855F7]" />
-              <span className="text-[8px] font-black uppercase tracking-[12px] text-[#F8FAFC]">NEURAL_ENCRYPTION_V4.2</span>
+              <span className="text-[8px] font-black uppercase tracking-[12px] text-[#F8FAFC]">
+                NEURAL_ENCRYPTION_V4.2
+              </span>
             </div>
 
           </div>
