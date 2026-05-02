@@ -290,6 +290,58 @@ def parse_json_response(text: str) -> dict:
     except Exception:
         return {"raw_response": text}
 
+async def fetch_competitor_intel(competitor_name: str, competitor_url: str = None) -> str:
+    """
+    Pulls real-time competitor data from SerpAPI before sending to the AI.
+    Returns a plain-text summary of what was found, or empty string if unavailable.
+    Falls back silently so the analysis still runs without live data.
+    """
+    if not SERPAPI_KEY:
+        return ""
+    try:
+        queries = [
+            f"{competitor_name} brand strengths weaknesses 2024 2025",
+            f"{competitor_name} customer reviews complaints pricing",
+        ]
+        intel_snippets = []
+
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            for query in queries:
+                resp = await client.get(
+                    "https://serpapi.com/search",
+                    params={
+                        "q":       query,
+                        "api_key": SERPAPI_KEY,
+                        "num":     5,
+                        "engine":  "google",
+                    },
+                )
+                if resp.status_code != 200:
+                    continue
+                data = resp.json()
+
+                # Pull organic result snippets
+                for result in data.get("organic_results", [])[:3]:
+                    snippet = result.get("snippet", "")
+                    if snippet:
+                        intel_snippets.append(snippet)
+
+                # Pull answer box if present
+                answer = data.get("answer_box", {}).get("answer") or \
+                         data.get("answer_box", {}).get("snippet", "")
+                if answer:
+                    intel_snippets.append(answer)
+
+        if not intel_snippets:
+            return ""
+
+        return f"[LIVE DATA for {competitor_name}]\n" + "\n".join(intel_snippets[:6])
+
+    except Exception as e:
+        print(f"SerpAPI skip for {competitor_name}: {e}")
+        return ""
+
+
 def resolve_chat_model(model_preference: str, task_type: str) -> str:
     VALID = {MODEL_MAIN, MODEL_STRATEGY, MODEL_CONTENT, MODEL_FAST,
              MODEL_AUTOMATION, MODEL_COMPETITOR, MODEL_RESEARCH}
@@ -482,12 +534,33 @@ async def analyze_competitors(req: CompetitorRequest):
         names_list = [c.name for c in req.competitors[:3]]
         names_str  = ", ".join(names_list)
 
+        # ── Step 0: fetch live competitor intel from SerpAPI ──────
+        # Runs in parallel for all competitors — max 10s total.
+        # If SerpAPI is unavailable the analysis still runs fine.
+        live_intel_tasks = [
+            fetch_competitor_intel(c.name, c.url)
+            for c in req.competitors[:3]
+        ]
+        live_intel_results = await asyncio.gather(*live_intel_tasks, return_exceptions=True)
+
+        # Build a live data block to inject into the prompt
+        live_data_block = ""
+        for i, result in enumerate(live_intel_results):
+            if isinstance(result, str) and result.strip():
+                live_data_block += f"\n{result}\n"
+
+        live_context = f"""
+--- REAL-TIME MARKET INTELLIGENCE (from live web search) ---
+{live_data_block if live_data_block else "No live data available — use your training knowledge."}
+--- END LIVE DATA ---
+""" if live_data_block else ""
+
         # ── Stage 1: llama-3.3-70b — full SWOT reasoning ─────────
-        # Fast model (5-15s). Produces the entire base analysis.
         reasoning_prompt = f"""
 You are a competitive intelligence analyst for {req.brand_name} in the {req.industry} industry.
 Analyze these competitors: {names_str}
-
+{live_context}
+Use the live data above to make your analysis specific and accurate — not generic.
 Return ONLY valid JSON — no markdown, no extra text:
 {{
   "competitors":[
