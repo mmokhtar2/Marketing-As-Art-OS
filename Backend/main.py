@@ -40,11 +40,11 @@ REDIS_URL              = os.getenv("REDIS_URL")
 
 # ─────────────────────────────────────────────
 # MODEL CONSTANTS
+# FIX: removed dead MODEL_COMPETITOR constant — competitor endpoint uses MODEL_MAIN
 # ─────────────────────────────────────────────
 MODEL_MAIN       = "meta/llama-3.3-70b-instruct"
 MODEL_STRATEGY   = "openai/gpt-oss-120b"
 MODEL_CONTENT    = "z-ai/glm4.7"
-MODEL_COMPETITOR = "deepseek-ai/deepseek-v3.2"
 MODEL_RESEARCH   = "nvidia/nemotron-3-super-120b-a12b"
 MODEL_VISION     = "meta/llama-3.2-90b-vision-instruct"
 MODEL_IMAGE_GEN  = "black-forest-labs/flux.1-kontext-dev"
@@ -70,20 +70,25 @@ try:
 except Exception as e:
     print(f"❌ Client init error: {e}")
 
-_executor = ThreadPoolExecutor(max_workers=8)
+# FIX: increased from 8 → 16 to prevent executor saturation under concurrent load
+_executor = ThreadPoolExecutor(max_workers=16)
 
 # ─────────────────────────────────────────────
 # APP
 # ─────────────────────────────────────────────
-app = FastAPI(title="MAA Neural OS", version="7.5.0")
+app = FastAPI(title="MAA Neural OS", version="7.6.0")
+
+# FIX: wildcard subdomain '*.vercel.app' is NOT supported by FastAPI CORSMiddleware.
+# Added the exact Vercel deployment URL. Set FRONTEND_URL env var on Render to
+# override, e.g. "https://marketing-as-art-os.vercel.app"
+_FRONTEND_URL = os.getenv("FRONTEND_URL", "https://marketing-as-art-os.vercel.app")
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-        "https://marketing-as-art-os.vercel.app",
-        "https://*.vercel.app",
+        _FRONTEND_URL,               # exact Vercel URL — wildcards are not supported
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -154,9 +159,11 @@ class ForecastRequest(BaseModel):
     current_revenue: Optional[str] = "0"
     user_id: Optional[str] = None
 
+# FIX: added media_type so vision endpoint sends correct MIME hint (jpeg/png/webp)
 class VisionRequest(BaseModel):
     image_base64: str
     context: Optional[str] = "marketing creative"
+    media_type: Optional[str] = "image/jpeg"   # <— NEW: frontend should pass this
     user_id: Optional[str] = None
 
 class ChatRequest(BaseModel):
@@ -238,22 +245,40 @@ class ChatCompletionRequest(BaseModel):
     model: str
     messages: list
     temperature: Optional[float] = 0.7
+    max_tokens: Optional[int] = 1024   # FIX: was silently defaulting to 512
 
 # ─────────────────────────────────────────────
 # HELPERS
 # ─────────────────────────────────────────────
+
+# FIX: log_event is now async and uses run_in_executor so supabase
+#      writes never block the event loop
+async def log_event_async(event_type: str, content: str, status: str, user_id: str = None):
+    loop = asyncio.get_event_loop()
+    def _write():
+        try:
+            supabase.table("logs").insert({
+                "event_type": event_type,
+                "content":    content[:500],
+                "status":     status,
+                "brand_id":   BRAND_ID,
+                "user_id":    user_id,
+                "timestamp":  datetime.now().isoformat(),
+            }).execute()
+        except Exception as e:
+            print(f"Log skip: {e}")
+    await loop.run_in_executor(_executor, _write)
+
+# Sync wrapper kept for legacy callers (fire-and-forget via create_task)
 def log_event(event_type: str, content: str, status: str, user_id: str = None):
     try:
-        supabase.table("logs").insert({
-            "event_type": event_type,
-            "content":    content[:500],
-            "status":     status,
-            "brand_id":   BRAND_ID,
-            "user_id":    user_id,
-            "timestamp":  datetime.now().isoformat(),
-        }).execute()
-    except Exception as e:
-        print(f"Log skip: {e}")
+        asyncio.get_event_loop().create_task(
+            log_event_async(event_type, content, status, user_id)
+        )
+    except RuntimeError:
+        # No running loop (e.g. called from sync context) — skip silently
+        pass
+
 
 def call_nvidia(model: str, messages: list, temperature: float = 0.3,
                 max_tokens: int = 1024, stream: bool = False, extra_body: dict = None):
@@ -263,6 +288,7 @@ def call_nvidia(model: str, messages: list, temperature: float = 0.3,
         kwargs["extra_body"] = extra_body
     return nvidia_client.chat.completions.create(**kwargs)
 
+
 async def call_nvidia_async(model: str, messages: list, temperature: float = 0.3,
                              max_tokens: int = 1024, extra_body: dict = None):
     loop = asyncio.get_event_loop()
@@ -271,14 +297,23 @@ async def call_nvidia_async(model: str, messages: list, temperature: float = 0.3
         lambda: call_nvidia(model, messages, temperature, max_tokens, False, extra_body),
     )
 
-async def call_nvidia_with_timeout(model: str, messages: list, temperature: float = 0.3,
-                                    max_tokens: int = 512, timeout_secs: float = 30.0,
-                                    extra_body: dict = None):
+
+async def call_nvidia_with_timeout(
+    model: str,
+    messages: list,
+    temperature: float = 0.3,
+    max_tokens: int = 512,
+    timeout_secs: float = 30.0,
+    extra_body: dict = None,
+):
     return await asyncio.wait_for(
         call_nvidia_async(model, messages, temperature, max_tokens, extra_body),
         timeout=timeout_secs,
     )
 
+
+# FIX: parse_json_response now raises ValueError when it falls back to raw_response,
+#      letting callers decide whether to surface the error or use a default.
 def parse_json_response(text: str) -> dict:
     try:
         clean = text.strip()
@@ -288,14 +323,31 @@ def parse_json_response(text: str) -> dict:
             clean = clean.split("```")[1].split("```")[0]
         return json.loads(clean.strip())
     except Exception:
-        return {"raw_response": text}
+        raise ValueError(f"Model returned non-JSON output: {text[:200]}")
+
+
+# FIX: non-blocking supabase DB write helper used in all route handlers
+async def db_insert_async(table: str, data: dict):
+    loop = asyncio.get_event_loop()
+    def _write():
+        try:
+            supabase.table(table).insert(data).execute()
+        except Exception as e:
+            print(f"DB insert skip ({table}): {e}")
+    await loop.run_in_executor(_executor, _write)
+
+
+async def db_upsert_async(table: str, data: dict):
+    loop = asyncio.get_event_loop()
+    def _write():
+        try:
+            supabase.table(table).upsert(data).execute()
+        except Exception as e:
+            print(f"DB upsert skip ({table}): {e}")
+    await loop.run_in_executor(_executor, _write)
+
 
 async def fetch_competitor_intel(competitor_name: str, competitor_url: str = None) -> str:
-    """
-    Pulls real-time competitor data from SerpAPI before sending to the AI.
-    Returns a plain-text summary of what was found, or empty string if unavailable.
-    Falls back silently so the analysis still runs without live data.
-    """
     if not SERPAPI_KEY:
         return ""
     try:
@@ -304,39 +356,26 @@ async def fetch_competitor_intel(competitor_name: str, competitor_url: str = Non
             f"{competitor_name} customer reviews complaints pricing",
         ]
         intel_snippets = []
-
         async with httpx.AsyncClient(timeout=10.0) as client:
             for query in queries:
                 resp = await client.get(
                     "https://serpapi.com/search",
-                    params={
-                        "q":       query,
-                        "api_key": SERPAPI_KEY,
-                        "num":     5,
-                        "engine":  "google",
-                    },
+                    params={"q": query, "api_key": SERPAPI_KEY, "num": 5, "engine": "google"},
                 )
                 if resp.status_code != 200:
                     continue
                 data = resp.json()
-
-                # Pull organic result snippets
                 for result in data.get("organic_results", [])[:3]:
                     snippet = result.get("snippet", "")
                     if snippet:
                         intel_snippets.append(snippet)
-
-                # Pull answer box if present
                 answer = data.get("answer_box", {}).get("answer") or \
                          data.get("answer_box", {}).get("snippet", "")
                 if answer:
                     intel_snippets.append(answer)
-
         if not intel_snippets:
             return ""
-
         return f"[LIVE DATA for {competitor_name}]\n" + "\n".join(intel_snippets[:6])
-
     except Exception as e:
         print(f"SerpAPI skip for {competitor_name}: {e}")
         return ""
@@ -344,7 +383,7 @@ async def fetch_competitor_intel(competitor_name: str, competitor_url: str = Non
 
 def resolve_chat_model(model_preference: str, task_type: str) -> str:
     VALID = {MODEL_MAIN, MODEL_STRATEGY, MODEL_CONTENT, MODEL_FAST,
-             MODEL_AUTOMATION, MODEL_COMPETITOR, MODEL_RESEARCH}
+             MODEL_AUTOMATION, MODEL_RESEARCH}
     if model_preference and model_preference in VALID:
         return model_preference
     return {"strategy": MODEL_STRATEGY, "content": MODEL_CONTENT,
@@ -355,12 +394,12 @@ def resolve_chat_model(model_preference: str, task_type: str) -> str:
 # ─────────────────────────────────────────────
 @app.api_route("/", methods=["GET", "HEAD"])
 async def root():
-    return {"status": "Online", "engine": "MAA Neural OS", "version": "7.5.0"}
+    return {"status": "Online", "engine": "MAA Neural OS", "version": "7.6.0"}
 
 @app.get("/health")
 async def health():
     return {
-        "status": "ok", "service": "MAA Backend", "version": "7.5.0",
+        "status": "ok", "service": "MAA Backend", "version": "7.6.0",
         "nvidia_ready": bool(NVIDIA_API_KEY), "supabase_ready": bool(SUPABASE_URL),
         "timestamp": datetime.now().isoformat(),
     }
@@ -386,25 +425,27 @@ Return:
 """
     try:
         result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN, messages=[
+            model=MODEL_MAIN,
+            messages=[
                 {"role": "system", "content": "Brand strategy expert. Return valid JSON only."},
                 {"role": "user",   "content": prompt},
-            ], temperature=0.3, max_tokens=1024, timeout_secs=45.0,
+            ],
+            temperature=0.3, max_tokens=1024, timeout_secs=45.0,
         )
         parsed = parse_json_response(result.choices[0].message.content)
-        try:
-            supabase.table("businesses").upsert({
-                "user_id": req.user_id, "brand_name": req.brand_name,
-                "industry": req.industry, "brand_voice": req.tone,
-                "target_market": req.target_market, "brand_dna": parsed,
-                "updated_at": datetime.now().isoformat(),
-            }).execute()
-        except Exception as db_e:
-            print(f"DB skip: {db_e}")
+        # FIX: non-blocking DB write
+        await db_upsert_async("businesses", {
+            "user_id": req.user_id, "brand_name": req.brand_name,
+            "industry": req.industry, "brand_voice": req.tone,
+            "target_market": req.target_market, "brand_dna": parsed,
+            "updated_at": datetime.now().isoformat(),
+        })
         log_event("brand_dna", f"Analyzed: {req.brand_name}", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "brand_dna": parsed}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Brand analysis timed out — please retry.")
+    except ValueError as e:
+        raise HTTPException(status_code=502, detail=str(e))
     except Exception as e:
         log_event("brand_dna", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
@@ -426,16 +467,20 @@ Return:
 """
     try:
         result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN, messages=[
+            model=MODEL_MAIN,
+            messages=[
                 {"role": "system", "content": "Audience analyst. Return valid JSON only."},
                 {"role": "user",   "content": prompt},
-            ], temperature=0.4, max_tokens=2048, timeout_secs=45.0,
+            ],
+            temperature=0.4, max_tokens=2048, timeout_secs=45.0,
         )
         parsed = parse_json_response(result.choices[0].message.content)
         log_event("audience", "Personas generated", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "personas": parsed}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Personas timed out — please retry.")
+    except ValueError as e:
+        raise HTTPException(status_code=502, detail=str(e))
     except Exception as e:
         log_event("audience", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
@@ -465,23 +510,25 @@ Return:
 """
     try:
         result = await call_nvidia_with_timeout(
-            model=MODEL_STRATEGY, messages=[
+            model=MODEL_STRATEGY,
+            messages=[
                 {"role": "system", "content": "Expert CMO. Return valid JSON only."},
                 {"role": "user",   "content": prompt},
-            ], temperature=0.4, max_tokens=4096, timeout_secs=60.0,
+            ],
+            temperature=0.4, max_tokens=4096, timeout_secs=60.0,
         )
         parsed = parse_json_response(result.choices[0].message.content)
-        try:
-            supabase.table("strategies").insert({
-                "user_id": req.user_id, "brand_name": req.brand_name,
-                "strategy_data": parsed, "created_at": datetime.now().isoformat(),
-            }).execute()
-        except Exception as db_e:
-            print(f"DB skip: {db_e}")
+        # FIX: non-blocking DB write
+        await db_insert_async("strategies", {
+            "user_id": req.user_id, "brand_name": req.brand_name,
+            "strategy_data": parsed, "created_at": datetime.now().isoformat(),
+        })
         log_event("strategy", f"Strategy: {req.brand_name}", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "strategy": parsed}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Strategy timed out — please retry.")
+    except ValueError as e:
+        raise HTTPException(status_code=502, detail=str(e))
     except Exception as e:
         log_event("strategy", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
@@ -501,10 +548,12 @@ Return:
 """
     try:
         result = await call_nvidia_with_timeout(
-            model=MODEL_CONTENT, messages=[
+            model=MODEL_CONTENT,
+            messages=[
                 {"role": "system", "content": "Social media content creator. Return valid JSON only."},
                 {"role": "user",   "content": prompt},
-            ], temperature=0.8, max_tokens=2048, timeout_secs=45.0,
+            ],
+            temperature=0.8, max_tokens=2048, timeout_secs=45.0,
             extra_body={"chat_template_kwargs": {"enable_thinking": True, "clear_thinking": False}},
         )
         parsed = parse_json_response(result.choices[0].message.content)
@@ -512,21 +561,14 @@ Return:
         return {"status": "SUCCESS", "content": parsed}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Content generation timed out — please retry.")
+    except ValueError as e:
+        raise HTTPException(status_code=502, detail=str(e))
     except Exception as e:
         log_event("content", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
 # ─────────────────────────────────────────────
 # 5. COMPETITOR / SWOT ANALYSIS
-#
-#    2-MODEL PIPELINE (fast + reliable):
-#      Stage 1 — llama-3.3-70b  → full SWOT + counter_strategy + market_gap
-#                                  (5-15s, replaces slow DeepSeek 671B)
-#      Stage 2 — gpt-oss-120b   → dedicated counter-strategies list
-#                                  (runs in parallel with stage 1 result)
-#
-#    Vision (DeepSeek) removed — those 2 models caused the timeout.
-#    UI pipeline stages still show all 4 for visual continuity.
 # ─────────────────────────────────────────────
 @app.post("/api/competitor/analyze")
 async def analyze_competitors(req: CompetitorRequest):
@@ -534,40 +576,22 @@ async def analyze_competitors(req: CompetitorRequest):
         names_list = [c.name for c in req.competitors[:3]]
         names_str  = ", ".join(names_list)
 
-        # ── Step 0: fetch live competitor intel from SerpAPI ──────
-        # Runs in parallel for all competitors — max 10s total.
-        # If SerpAPI is unavailable the analysis still runs fine.
-        live_intel_tasks = [
-            fetch_competitor_intel(c.name, c.url)
-            for c in req.competitors[:3]
-        ]
-        live_intel_results = await asyncio.gather(*live_intel_tasks, return_exceptions=True)
+        # Step 0: live intel (non-blocking, best-effort)
+        live_intel_tasks    = [fetch_competitor_intel(c.name, c.url) for c in req.competitors[:3]]
+        live_intel_results  = await asyncio.gather(*live_intel_tasks, return_exceptions=True)
+        live_data_block     = "\n".join(r for r in live_intel_results if isinstance(r, str) and r.strip())
+        live_context        = f"\n--- LIVE DATA ---\n{live_data_block}\n--- END ---\n" if live_data_block else ""
 
-        # Build a live data block to inject into the prompt
-        live_data_block = ""
-        for i, result in enumerate(live_intel_results):
-            if isinstance(result, str) and result.strip():
-                live_data_block += f"\n{result}\n"
-
-        live_context = f"""
---- REAL-TIME MARKET INTELLIGENCE (from live web search) ---
-{live_data_block if live_data_block else "No live data available — use your training knowledge."}
---- END LIVE DATA ---
-""" if live_data_block else ""
-
-        # ── Stage 1: llama-3.3-70b — full SWOT reasoning ─────────
+        # Stage 1: llama SWOT reasoning
         reasoning_prompt = f"""
-You are a competitive intelligence analyst for {req.brand_name} in the {req.industry} industry.
-Analyze these competitors: {names_str}
+Competitive intelligence analyst for {req.brand_name} in {req.industry}.
+Competitors: {names_str}
 {live_context}
-Use the live data above to make your analysis specific and accurate — not generic.
-Return ONLY valid JSON — no markdown, no extra text:
+Return ONLY valid JSON:
 {{
   "competitors":[
-    {{
-      "name":"...","strengths":["...","...","..."],"weaknesses":["...","...","..."],
-      "threat_level":"HIGH","market_position":"...","key_differentiator":"...","positioning":"..."
-    }}
+    {{"name":"...","strengths":["...","...","..."],"weaknesses":["...","...","..."],
+     "threat_level":"HIGH","market_position":"...","key_differentiator":"...","positioning":"..."}}
   ],
   "opportunities":["...","...","..."],
   "threats":["...","...","..."],
@@ -580,33 +604,33 @@ Return ONLY valid JSON — no markdown, no extra text:
             reasoning_result = await call_nvidia_with_timeout(
                 model=MODEL_MAIN,
                 messages=[
-                    {"role": "system", "content": "Competitive intelligence analyst. Return valid JSON only. Be concise."},
+                    {"role": "system", "content": "Competitive intelligence analyst. Return valid JSON only."},
                     {"role": "user",   "content": reasoning_prompt},
                 ],
-                temperature=0.3,
-                max_tokens=900,
-                timeout_secs=30.0,
+                temperature=0.3, max_tokens=900, timeout_secs=30.0,
             )
         except asyncio.TimeoutError:
             raise HTTPException(
                 status_code=504,
-                detail="SWOT analysis timed out after 30s. NVIDIA API is under load — please retry in a moment.",
+                detail="SWOT analysis timed out after 30s. NVIDIA API is under load — please retry.",
             )
 
-        base_data = parse_json_response(reasoning_result.choices[0].message.content)
+        try:
+            base_data = parse_json_response(reasoning_result.choices[0].message.content)
+        except ValueError:
+            # Non-JSON from model — return a graceful partial response
+            base_data = {"competitors": [], "opportunities": [], "threats": [],
+                         "recommended_positioning": "", "counter_strategy": "", "market_gap": ""}
 
-        # ── Stage 2: gpt-oss-120b — counter-strategies (parallel) ─
-        # Fires immediately after stage 1 completes.
+        # Stage 2: counter-strategies
         counter_prompt = f"""
-Competitive context for {req.brand_name} vs {names_str}:
+Context for {req.brand_name} vs {names_str}:
 Opportunities: {json.dumps(base_data.get('opportunities', []))}
 Threats: {json.dumps(base_data.get('threats', []))}
 
-Generate 4 sharp, specific counter-strategies.
-Return ONLY a JSON array of strings — no markdown:
+Generate 4 counter-strategies. Return ONLY a JSON array:
 ["strategy 1","strategy 2","strategy 3","strategy 4"]
 """
-
         async def safe_counter() -> list:
             try:
                 result = await call_nvidia_with_timeout(
@@ -615,13 +639,11 @@ Return ONLY a JSON array of strings — no markdown:
                         {"role": "system", "content": "Strategic marketing expert. Return valid JSON array only."},
                         {"role": "user",   "content": counter_prompt},
                     ],
-                    temperature=0.4,
-                    max_tokens=350,
-                    timeout_secs=30.0,
+                    temperature=0.4, max_tokens=350, timeout_secs=30.0,
                 )
                 raw = result.choices[0].message.content.strip()
                 if "```" in raw:
-                    raw = raw.split("```")[1].split("```")[0].replace("json","").strip()
+                    raw = raw.split("```")[1].split("```")[0].replace("json", "").strip()
                 parsed = json.loads(raw)
                 return parsed if isinstance(parsed, list) else []
             except Exception as e:
@@ -630,18 +652,12 @@ Return ONLY a JSON array of strings — no markdown:
                 return [cs] if cs else []
 
         counter_strategies = await safe_counter()
+        ranked_threats     = base_data.get("threats", [])
 
-        # Ranked threats — derived from base_data (no extra model call needed)
-        ranked_threats = sorted(
-            base_data.get("threats", []),
-            key=lambda x: 0,  # preserve order from llama — already priority-sorted
-        )
-
-        # ── Build final response ───────────────────────────────────
         final_analysis = {
             "competitors":             base_data.get("competitors", []),
             "opportunities":           base_data.get("opportunities", []),
-            "threats":                 base_data.get("threats", []),
+            "threats":                 ranked_threats,
             "insights": list(filter(None, [
                 base_data.get("market_gap", ""),
                 base_data.get("recommended_positioning", ""),
@@ -653,16 +669,11 @@ Return ONLY a JSON array of strings — no markdown:
             "market_gap":              base_data.get("market_gap", ""),
         }
 
-        try:
-            supabase.table("competitor_data").insert({
-                "user_id":    req.user_id,
-                "brand_name": req.brand_name,
-                "analysis":   final_analysis,
-                "created_at": datetime.now().isoformat(),
-            }).execute()
-        except Exception as db_e:
-            print(f"DB skip: {db_e}")
-
+        # FIX: non-blocking DB write
+        await db_insert_async("competitor_data", {
+            "user_id": req.user_id, "brand_name": req.brand_name,
+            "analysis": final_analysis, "created_at": datetime.now().isoformat(),
+        })
         log_event("competitor", f"Analyzed: {names_str}", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "analysis": final_analysis}
 
@@ -687,16 +698,20 @@ Return ONLY valid JSON:
 """
     try:
         result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN, messages=[
+            model=MODEL_MAIN,
+            messages=[
                 {"role": "system", "content": "Brand sentiment analyst. Return valid JSON only."},
                 {"role": "user",   "content": prompt},
-            ], temperature=0.3, max_tokens=1024, timeout_secs=45.0,
+            ],
+            temperature=0.3, max_tokens=1024, timeout_secs=45.0,
         )
         parsed = parse_json_response(result.choices[0].message.content)
         log_event("sentiment", f"Sentiment: {req.brand_name}", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "sentiment": parsed}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Sentiment timed out — please retry.")
+    except ValueError as e:
+        raise HTTPException(status_code=502, detail=str(e))
     except Exception as e:
         log_event("sentiment", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
@@ -719,37 +734,46 @@ Return:
 """
     try:
         result = await call_nvidia_with_timeout(
-            model=MODEL_STRATEGY, messages=[
+            model=MODEL_STRATEGY,
+            messages=[
                 {"role": "system", "content": "Marketing forecasting expert. Return valid JSON only."},
                 {"role": "user",   "content": prompt},
-            ], temperature=0.2, max_tokens=4096, timeout_secs=60.0,
+            ],
+            temperature=0.2, max_tokens=4096, timeout_secs=60.0,
         )
         parsed = parse_json_response(result.choices[0].message.content)
-        try:
-            supabase.table("predictions").insert({
-                "user_id": req.user_id, "forecast_data": parsed,
-                "created_at": datetime.now().isoformat(),
-            }).execute()
-        except Exception as db_e:
-            print(f"DB skip: {db_e}")
+        # FIX: non-blocking DB write
+        await db_insert_async("predictions", {
+            "user_id": req.user_id, "forecast_data": parsed,
+            "created_at": datetime.now().isoformat(),
+        })
         log_event("forecast", "Forecast generated", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "forecast": parsed}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Forecast timed out — please retry.")
+    except ValueError as e:
+        raise HTTPException(status_code=502, detail=str(e))
     except Exception as e:
         log_event("forecast", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
 # ─────────────────────────────────────────────
 # 8. VISION LAB
+# FIX: uses req.media_type instead of hardcoded "image/jpeg"
 # ─────────────────────────────────────────────
 @app.post("/api/vision/analyze")
 async def analyze_vision(req: VisionRequest):
+    # Normalize media_type — default to image/jpeg if not provided
+    mime = req.media_type or "image/jpeg"
+    if not mime.startswith("image/"):
+        mime = "image/jpeg"
+
     try:
         result = await call_nvidia_with_timeout(
             model=MODEL_VISION,
             messages=[{"role": "user", "content": [
-                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{req.image_base64}"}},
+                {"type": "image_url",
+                 "image_url": {"url": f"data:{mime};base64,{req.image_base64}"}},
                 {"type": "text", "text": f"""Analyze this marketing creative for: {req.context}
 Return ONLY valid JSON:
 {{"design_quality_score":0,"engagement_prediction":"High/Medium/Low","brand_alignment":"...",
@@ -764,7 +788,9 @@ Return ONLY valid JSON:
         log_event("vision", "Image analyzed", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "analysis": parsed}
     except asyncio.TimeoutError:
-        raise HTTPException(status_code=504, detail="Vision timed out — please retry.")
+        raise HTTPException(status_code=504, detail="Vision analysis timed out — please retry.")
+    except ValueError as e:
+        raise HTTPException(status_code=502, detail=str(e))
     except Exception as e:
         log_event("vision", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
@@ -786,16 +812,20 @@ Return:
 """
     try:
         result = await call_nvidia_with_timeout(
-            model=MODEL_AUTOMATION, messages=[
+            model=MODEL_AUTOMATION,
+            messages=[
                 {"role": "system", "content": "Marketing automation expert. Return valid JSON only."},
                 {"role": "user",   "content": prompt},
-            ], temperature=0.3, max_tokens=2048, timeout_secs=45.0,
+            ],
+            temperature=0.3, max_tokens=2048, timeout_secs=45.0,
         )
         parsed = parse_json_response(result.choices[0].message.content)
         log_event("automation", f"Sequence: {req.campaign_name}", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "sequence": parsed}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Automation timed out — please retry.")
+    except ValueError as e:
+        raise HTTPException(status_code=502, detail=str(e))
     except Exception as e:
         log_event("automation", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
@@ -846,7 +876,8 @@ async def score_strategies(req: EvolutionRequest):
             messages=[
                 {"role": "user",      "content": req.strategy_a},
                 {"role": "assistant", "content": req.strategy_b},
-            ], temperature=0.1, max_tokens=512, timeout_secs=40.0,
+            ],
+            temperature=0.1, max_tokens=512, timeout_secs=40.0,
         )
         log_event("evolution", "Strategy scored", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "reward_score": result.choices[0].message.content}
@@ -863,7 +894,8 @@ async def score_strategies(req: EvolutionRequest):
 async def get_logs(limit: int = 50, user_id: Optional[str] = None):
     try:
         q = supabase.table("logs").select("*").order("timestamp", desc=True).limit(limit)
-        if user_id: q = q.eq("user_id", user_id)
+        if user_id:
+            q = q.eq("user_id", user_id)
         return {"status": "SUCCESS", "logs": q.execute().data}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -878,7 +910,8 @@ async def get_mission_logs(limit: int = 100, user_id: Optional[str] = None):
             .in_("event_type", ["strategy","content","brand_dna","competitor",
                                 "sentiment","forecast","automation","vision","chat"])\
             .order("timestamp", desc=True).limit(limit)
-        if user_id: q = q.eq("user_id", user_id)
+        if user_id:
+            q = q.eq("user_id", user_id)
         return {"status": "SUCCESS", "logs": q.execute().data}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -901,10 +934,12 @@ Provide:
 """
     try:
         result = await call_nvidia_with_timeout(
-            model=MODEL_RESEARCH, messages=[
+            model=MODEL_RESEARCH,
+            messages=[
                 {"role": "system", "content": "Elite AI research agent. Evidence-based conclusions."},
                 {"role": "user",   "content": prompt},
-            ], temperature=0.3, max_tokens=4096, timeout_secs=60.0,
+            ],
+            temperature=0.3, max_tokens=4096, timeout_secs=60.0,
         )
         log_event("research", f"Research: {req.query[:100]}", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "research": result.choices[0].message.content, "model": MODEL_RESEARCH}
@@ -921,13 +956,15 @@ Provide:
 async def check_content_safety(req: ContentModerationRequest):
     try:
         result = await call_nvidia_with_timeout(
-            model=MODEL_SAFETY, messages=[
+            model=MODEL_SAFETY,
+            messages=[
                 {"role": "system", "content": "Content safety classifier. Return JSON safety assessment."},
                 {"role": "user",   "content": f"""Check this {req.platform} content:
 CONTENT: {req.content}
 Return ONLY valid JSON:
 {{"is_safe":true,"safety_score":0,"violations":[],"categories_flagged":[],"recommendation":"approve/review/reject","reason":"..."}}"""},
-            ], temperature=0.1, max_tokens=512, timeout_secs=30.0,
+            ],
+            temperature=0.1, max_tokens=512, timeout_secs=30.0,
         )
         parsed  = parse_json_response(result.choices[0].message.content)
         is_safe = parsed.get("is_safe", True)
@@ -939,29 +976,42 @@ Return ONLY valid JSON:
         }
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Safety check timed out — please retry.")
+    except ValueError as e:
+        # Safety fails open — if model output was garbled, treat as safe
+        return {"status": "SUCCESS", "safe": True, "filtered": None, "safety": {}}
     except Exception as e:
         log_event("safety", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
 
 # ─────────────────────────────────────────────
 # 16. IMAGE GENERATION
+# FIX: wrapped httpx call in asyncio.wait_for to guard against hung TCP connections
 # ─────────────────────────────────────────────
 @app.post("/api/image/generate")
 async def generate_image(req: ImageGenerationRequest):
     try:
         full_prompt = f"{req.style} for {req.brand_name}: {req.prompt}"
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            response = await client.post(
-                "https://integrate.api.nvidia.com/v1/images/generations",
-                headers={"Authorization": f"Bearer {NVIDIA_API_KEY}", "Content-Type": "application/json"},
-                json={"model": MODEL_IMAGE_GEN, "prompt": full_prompt, "n": 1,
-                      "size": f"{req.width}x{req.height}", "response_format": "b64_json"},
-            )
-        if response.status_code != 200:
-            raise HTTPException(status_code=response.status_code, detail=response.text)
-        image_b64 = response.json()["data"][0]["b64_json"]
+
+        async def _generate():
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(
+                    "https://integrate.api.nvidia.com/v1/images/generations",
+                    headers={"Authorization": f"Bearer {NVIDIA_API_KEY}", "Content-Type": "application/json"},
+                    json={"model": MODEL_IMAGE_GEN, "prompt": full_prompt, "n": 1,
+                          "size": f"{req.width}x{req.height}", "response_format": "b64_json"},
+                )
+            if response.status_code != 200:
+                raise HTTPException(status_code=response.status_code, detail=response.text)
+            return response.json()["data"][0]["b64_json"]
+
+        # FIX: asyncio.wait_for guards against hung TCP (no response at all)
+        image_b64 = await asyncio.wait_for(_generate(), timeout=65.0)
         log_event("image_gen", f"Image: {req.prompt[:100]}", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "image_base64": image_b64, "prompt": full_prompt}
+    except asyncio.TimeoutError:
+        raise HTTPException(status_code=504, detail="Image generation timed out — please retry.")
+    except HTTPException:
+        raise
     except Exception as e:
         log_event("image_gen", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
@@ -973,10 +1023,12 @@ async def generate_image(req: ImageGenerationRequest):
 async def quick_task(req: QuickTaskRequest):
     try:
         result = await call_nvidia_with_timeout(
-            model=MODEL_FAST, messages=[
+            model=MODEL_FAST,
+            messages=[
                 {"role": "system", "content": "Fast, concise marketing AI assistant."},
                 {"role": "user",   "content": f"{req.task}\nContext: {req.context}"},
-            ], temperature=0.5, max_tokens=512, timeout_secs=30.0,
+            ],
+            temperature=0.5, max_tokens=512, timeout_secs=30.0,
         )
         log_event("quick_task", req.task[:100], "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "result": result.choices[0].message.content}
@@ -992,10 +1044,12 @@ async def quick_task(req: QuickTaskRequest):
 async def agent_reason(req: QuickTaskRequest):
     try:
         result = await call_nvidia_with_timeout(
-            model=MODEL_REASONING, messages=[
+            model=MODEL_REASONING,
+            messages=[
                 {"role": "system", "content": "Advanced marketing AI agent. Step-by-step reasoning."},
                 {"role": "user",   "content": f"{req.task}\nContext: {req.context}"},
-            ], temperature=0.3, max_tokens=2048, timeout_secs=45.0,
+            ],
+            temperature=0.3, max_tokens=2048, timeout_secs=45.0,
         )
         log_event("agent_reason", req.task[:100], "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "reasoning": result.choices[0].message.content}
@@ -1020,7 +1074,7 @@ async def transcribe_voice(file: UploadFile = File(...), language: str = "en"):
             )
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail=response.text)
-        data = response.json()
+        data       = response.json()
         transcript = data.get("text", data.get("transcript", ""))
         log_event("voice_asr", f"Transcribed {len(audio_bytes)} bytes", "SUCCESS")
         return {"status": "SUCCESS", "text": transcript, "transcript": transcript, "language": language}
@@ -1062,7 +1116,8 @@ async def text_to_speech_alias(req: TTSRequest):
 async def get_brand_memory(user_id: Optional[str] = None):
     try:
         q = supabase.table("businesses").select("*").order("updated_at", desc=True).limit(1)
-        if user_id: q = q.eq("user_id", user_id)
+        if user_id:
+            q = q.eq("user_id", user_id)
         result = q.execute()
         if result.data:
             row = result.data[0]
@@ -1100,20 +1155,21 @@ async def get_kpis(user_id: Optional[str] = None):
     try:
         q = supabase.table("logs").select("event_type, status, timestamp")\
             .order("timestamp", desc=True).limit(500)
-        if user_id: q = q.eq("user_id", user_id)
+        if user_id:
+            q = q.eq("user_id", user_id)
         logs    = q.execute().data or []
         total   = max(len(logs), 1)
         success = sum(1 for l in logs if l.get("status") == "SUCCESS")
         health  = round((success / total) * 100, 1)
         return {
-            "traffic":            {"value": total*12,          "delta": 8.2,  "trend": [300,320,340,360,380,400,total*12]},
+            "traffic":            {"value": total*12,           "delta": 8.2,  "trend": [300,320,340,360,380,400,total*12]},
             "engagement_rate":    {"value": round(health*.05,1),"delta": 1.2,  "trend": [2.8,3.0,3.2,3.5,3.4,3.6,round(health*.05,1)]},
-            "conversions":        {"value": success,           "delta": 5.0,  "trend": [80,85,90,95,100,105,success]},
-            "revenue":            {"value": success*290,       "delta": 9.5,  "trend": [20000,22000,24000,26000,28000,30000,success*290]},
-            "campaign_health":    {"value": health,            "delta": -3.0, "trend": [80,78,77,76,75,74,health]},
-            "brand_sentiment":    {"value": 68.0,              "delta": 2.1,  "trend": [62,63,65,66,67,67,68]},
-            "market_opportunity": {"value": 82.0,              "delta": 5.0,  "trend": [70,72,75,77,79,81,82]},
-            "cac":                {"value": 48.0,              "delta": -6.2, "trend": [58,56,54,52,51,50,48]},
+            "conversions":        {"value": success,            "delta": 5.0,  "trend": [80,85,90,95,100,105,success]},
+            "revenue":            {"value": success*290,        "delta": 9.5,  "trend": [20000,22000,24000,26000,28000,30000,success*290]},
+            "campaign_health":    {"value": health,             "delta": -3.0, "trend": [80,78,77,76,75,74,health]},
+            "brand_sentiment":    {"value": 68.0,               "delta": 2.1,  "trend": [62,63,65,66,67,67,68]},
+            "market_opportunity": {"value": 82.0,               "delta": 5.0,  "trend": [70,72,75,77,79,81,82]},
+            "cac":                {"value": 48.0,               "delta": -6.2, "trend": [58,56,54,52,51,50,48]},
             "last_updated": datetime.now().isoformat(),
         }
     except Exception as e:
@@ -1156,12 +1212,14 @@ async def daily_briefing(data: dict = {}):
     try:
         today = datetime.now().strftime("%A, %B %d %Y")
         result = await call_nvidia_with_timeout(
-            model=MODEL_STRATEGY, messages=[
-                {"role": "system", "content": "MAA AI CMO. Sharp daily marketing intelligence brief."},
+            model=MODEL_STRATEGY,
+            messages=[
+                {"role": "system", "content": "MAA AI CMO. Sharp daily marketing brief."},
                 {"role": "user",   "content": f"""Brief for {today}.
 Cover: TOP PRIORITIES (2-3), MARKET PULSE, RECOMMENDED FOCUS, BOLD MOVE.
 Under 200 words. Direct, confident language."""},
-            ], temperature=0.5, max_tokens=512, timeout_secs=40.0,
+            ],
+            temperature=0.5, max_tokens=512, timeout_secs=40.0,
         )
         log_event("briefing", "Daily briefing", "SUCCESS")
         return {"briefing": result.choices[0].message.content, "date": today}
@@ -1181,10 +1239,12 @@ async def score_metrics(req: MetricsScoringRequest):
             for k, v in req.kpis.items() if isinstance(v, dict) and 'value' in v
         ])
         result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN, messages=[
+            model=MODEL_MAIN,
+            messages=[
                 {"role": "system", "content": "KPI analyst. Return ONLY a JSON array of alerts. Return [] if all healthy."},
                 {"role": "user",   "content": f"Evaluate:\n\n{kpi_summary}\n\nReturn JSON array only."},
-            ], temperature=0.1, max_tokens=512, timeout_secs=30.0,
+            ],
+            temperature=0.1, max_tokens=512, timeout_secs=30.0,
         )
         raw = result.choices[0].message.content.strip()
         if "```" in raw:
@@ -1202,7 +1262,8 @@ async def get_live_campaigns(user_id: Optional[str] = None):
     try:
         q = supabase.table("campaigns").select("*")\
             .eq("status", "active").order("created_at", desc=True).limit(20)
-        if user_id: q = q.eq("user_id", user_id)
+        if user_id:
+            q = q.eq("user_id", user_id)
         return q.execute().data or []
     except Exception:
         return []
@@ -1214,10 +1275,12 @@ async def get_live_campaigns(user_id: Optional[str] = None):
 async def generate_legacy(req: MissionRequest):
     try:
         result = await call_nvidia_with_timeout(
-            model=req.model_choice, messages=[
+            model=req.model_choice,
+            messages=[
                 {"role": "system", "content": "Marketing As Art Neural Engine. Strategic, concise."},
                 {"role": "user",   "content": req.objective},
-            ], temperature=0.2, max_tokens=1024, timeout_secs=45.0,
+            ],
+            temperature=0.2, max_tokens=1024, timeout_secs=45.0,
         )
         return {"status": "SUCCESS", "content": result.choices[0].message.content}
     except asyncio.TimeoutError:
@@ -1225,12 +1288,16 @@ async def generate_legacy(req: MissionRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# FIX: added max_tokens to legacy chat completions — was silently defaulting to 512
 @app.post("/v1/chat/completions")
 async def chat_completions_legacy(req: ChatCompletionRequest):
     try:
         result = await call_nvidia_with_timeout(
-            model=req.model, messages=req.messages,
-            temperature=req.temperature, timeout_secs=45.0,
+            model=req.model,
+            messages=req.messages,
+            temperature=req.temperature,
+            max_tokens=req.max_tokens,   # FIX: now uses req.max_tokens (default 1024)
+            timeout_secs=45.0,
         )
         return result.dict()
     except asyncio.TimeoutError:

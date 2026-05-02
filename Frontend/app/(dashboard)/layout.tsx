@@ -6,19 +6,26 @@ import Sidebar from "@/components/Sidebar";
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative min-h-screen w-full bg-black text-white flex overflow-hidden">
-      
-      {/* Sidebar - Shows on all dashboard pages */}
+
+      {/* Sidebar */}
       <div className="relative z-30">
         <Sidebar />
       </div>
 
-      {/* Content Area */}
+      {/* Content area — fixed height, no scroll here */}
       <div className="flex-1 relative z-20 flex flex-col h-screen overflow-hidden">
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-0">
-          {/* ✅ This {children} is what makes every page different! */}
-          {children} 
+        {/*
+          KEY CHANGE:
+          Old → overflow-y-auto  ← this div scrolled, fighting the chat page's own scroll
+          New → overflow-hidden + flex flex-col h-full
+                Each page now owns its own scroll via overflow-y-auto on its
+                message list only (with min-h-0 to prevent flex blowout).
+        */}
+        <main className="flex-1 overflow-hidden flex flex-col h-full p-0">
+          {children}
         </main>
       </div>
+
     </div>
   );
 }
