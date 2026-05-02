@@ -81,19 +81,22 @@ function extractDetail(body: Record<string, unknown>, status: number): string {
  * then adjusts the other two based on the text sentiment of each field.
  */
 function deriveScores(a: BackendAnalysis): ScoreMetric[] {
+  // Direct numeric score from AI (0-10) scaled to 100
   const base = Math.min(100, Math.round((a.design_quality_score ?? 5) * 10));
 
-  const textScore = (field: string): number => {
+  const calculatePrecisionScore = (field: string): number => {
     const lower = (field ?? '').toLowerCase();
-    if (/excellent|strong|high|great|clear|effective|outstanding/.test(lower)) return Math.min(100, base + 8);
-    if (/poor|weak|low|unclear|ineffective|lacking/.test(lower))              return Math.max(20, base - 15);
+    // Granular keyword detection for better accuracy
+    if (/excellent|outstanding|perfect|high/.test(lower)) return Math.min(100, base + 10);
+    if (/strong|great|clear|effective/.test(lower)) return Math.min(100, base + 5);
+    if (/weak|poor|distracting|unclear|low/.test(lower)) return Math.max(10, base - 15);
     return base;
   };
 
   return [
     { metric: 'Attention Capture',  score: base },
-    { metric: 'Brand Consistency',  score: textScore(a.brand_alignment) },
-    { metric: 'Text Readability',   score: textScore(a.text_readability) },
+    { metric: 'Brand Consistency',  score: calculatePrecisionScore(a.brand_alignment) },
+    { metric: 'Text Readability',   score: calculatePrecisionScore(a.text_readability) },
   ];
 }
 
@@ -158,9 +161,8 @@ export default function VisionLab() {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          // Correct payload for backend POST /api/vision/analyze
           image_base64: base64,
-          context:      'marketing creative',   // matches BackendVisionRequest.context
+          context:      'marketing creative',
         }),
       });
 
@@ -170,7 +172,6 @@ export default function VisionLab() {
         throw new Error(extractDetail(body, res.status));
       }
 
-      // Backend returns { status: "SUCCESS", analysis: { ... } }
       const a = (body.analysis ?? body) as BackendAnalysis;
       setAnalysis(a);
 
@@ -200,7 +201,6 @@ export default function VisionLab() {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          // Correct payload for POST /api/image/generate
           prompt:     finalPrompt,
           brand_name: '',
           style:      'professional marketing ad',
@@ -212,12 +212,10 @@ export default function VisionLab() {
       const body = await res.json().catch(() => ({})) as Record<string, unknown>;
 
       if (!res.ok) {
-        // Generation failing is non-critical — log but don't surface
         console.warn('Image generation failed:', extractDetail(body, res.status));
         return;
       }
 
-      // Backend returns { status, image_base64, prompt }
       const gen = body as unknown as BackendGeneration;
       if (gen.image_base64) {
         const dataUrl = `data:image/png;base64,${gen.image_base64}`;
@@ -225,7 +223,6 @@ export default function VisionLab() {
         setPreviewUrl(dataUrl);
       }
     } catch (err) {
-      // Non-critical — preview stays on the uploaded image
       console.warn('Image generation error:', err);
     } finally {
       setIsGenerating(false);
@@ -248,7 +245,6 @@ export default function VisionLab() {
   }, [runPipeline]);
 
   const handleUploadClick  = useCallback(() => fileInputRef.current?.click(), []);
-
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const file = e.dataTransfer.files?.[0];
@@ -256,7 +252,6 @@ export default function VisionLab() {
     setPreviewUrl(URL.createObjectURL(file));
     runPipeline(file);
   }, [runPipeline]);
-
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
   }, []);
@@ -372,29 +367,29 @@ export default function VisionLab() {
               )}
             </div>
 
-            {/* Analysis metadata — populated from real /api/vision/analyze response */}
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            {/* Analysis metadata — updated grid with Overall Verdict */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
               <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-2">
                 <p className="text-[9px] text-white/30 uppercase tracking-widest mb-0.5">Overall Verdict</p>
-                <p className="text-[11px] text-pink-300 font-mono truncate">
+                <p className="text-[11px] text-pink-300 font-mono leading-relaxed">
                   {isAnalyzing ? '…' : (analysis?.overall_verdict ?? '—')}
                 </p>
               </div>
               <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-2">
                 <p className="text-[9px] text-white/30 uppercase tracking-widest mb-0.5">Engagement</p>
-                <p className="text-[11px] text-pink-300 font-mono truncate">
+                <p className="text-[11px] text-pink-300 font-mono leading-relaxed">
                   {isAnalyzing ? '…' : (analysis?.engagement_prediction ?? '—')}
                 </p>
               </div>
               <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-2">
                 <p className="text-[9px] text-white/30 uppercase tracking-widest mb-0.5">Brand Alignment</p>
-                <p className="text-[11px] text-pink-300 font-mono truncate">
+                <p className="text-[11px] text-pink-300 font-mono leading-relaxed">
                   {isAnalyzing ? '…' : (analysis?.brand_alignment ?? '—')}
                 </p>
               </div>
               <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-2">
                 <p className="text-[9px] text-white/30 uppercase tracking-widest mb-0.5">CTA Strength</p>
-                <p className="text-[11px] text-pink-300 font-mono truncate">
+                <p className="text-[11px] text-pink-300 font-mono leading-relaxed">
                   {isAnalyzing ? '…' : (analysis?.cta_effectiveness ?? '—')}
                 </p>
               </div>
