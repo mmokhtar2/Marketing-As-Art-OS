@@ -1,64 +1,59 @@
 'use client';
+
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Zap, Rocket, Crown, ShieldCheck } from 'lucide-react';
 import Image from 'next/image';
 
-const plans = [
+// ─────────────────────────────────────────────
+// DODO PAYMENT LINKS (with redirect_url baked in)
+// Dodo will append ?checkout_id=xxx to the redirect after payment
+// ─────────────────────────────────────────────
+const DODO_LINKS = {
+  creator: 'https://checkout.dodopayments.com/buy/pdt_0NdrfuhUpC3o2OiXIE8gC?quantity=1&redirect_url=https://marketing-as-art-os.vercel.app%2Fauth%2Fsignup%2Fpayment-confirm',
+  growth:  'https://checkout.dodopayments.com/buy/pdt_0NdrgOCxzXIjzhM0DIQcA?quantity=1&redirect_url=https://marketing-as-art-os.vercel.app%2Fauth%2Fsignup%2Fpayment-confirm',
+  pro:     'https://checkout.dodopayments.com/buy/pdt_0NdzV1wa8C08626kQ108Q?quantity=1&redirect_url=https://marketing-as-art-os.vercel.app%2Fauth%2Fsignup%2Fpayment-confirm',
+} as const;
+
+type PlanId = keyof typeof DODO_LINKS;
+
+const FREE_TRIAL_PATH = '/auth/signup/brand-dna';
+
+const plans: {
+  id: PlanId; name: string; price: string; currency: string;
+  period: string; trial: string; icon: React.ReactNode;
+  features: string[]; highlight: boolean;
+}[] = [
   {
-    name: 'Creator Plan',
-    price: '149',
-    currency: 'AED',
-    period: '/ month',
-    trial: '7 Days Free Trial',
-    icon: <Zap size={18} />,
+    id: 'creator', name: 'Creator Plan', price: '149', currency: 'AED',
+    period: '/ month', trial: '7 Days Free Trial', icon: <Zap size={18} />,
     features: [
-      'AI Marketing Strategy Engine',
-      '200 Content Generations / month',
-      'AI Content Calendar',
-      'Campaign Performance Forecasting',
-      'Analyze up to 3 Competitors',
-      'Trend Opportunity Alerts',
-      'Connect up to 3 Social Accounts',
-      'Analytics Dashboard',
+      'AI Marketing Strategy Engine', '200 Content Generations / month',
+      'AI Content Calendar', 'Campaign Performance Forecasting',
+      'Analyze up to 3 Competitors', 'Trend Opportunity Alerts',
+      'Connect up to 3 Social Accounts', 'Analytics Dashboard',
     ],
     highlight: false,
   },
   {
-    name: 'Growth Plan',
-    price: '399',
-    currency: 'AED',
-    period: '/ month',
-    trial: '7 Days Free Trial',
-    icon: <Rocket size={18} />,
+    id: 'growth', name: 'Growth Plan', price: '399', currency: 'AED',
+    period: '/ month', trial: '7 Days Free Trial', icon: <Rocket size={18} />,
     features: [
-      'Everything in Creator Plan',
-      'Unlimited Content Generation',
-      'Advanced Campaign Prediction',
-      'Analyze up to 10 Competitors',
-      'Real-Time Opportunity Radar',
-      'Auto Campaign Optimization',
-      'A/B Testing Automation',
-      'Connect up to 10 Social Accounts',
+      'Everything in Creator Plan', 'Unlimited Content Generation',
+      'Advanced Campaign Prediction', 'Analyze up to 10 Competitors',
+      'Real-Time Opportunity Radar', 'Auto Campaign Optimization',
+      'A/B Testing Automation', 'Connect up to 10 Social Accounts',
     ],
     highlight: true,
   },
   {
-    name: 'Pro / Agency',
-    price: '799',
-    currency: 'AED',
-    period: '/ month',
-    trial: '',
-    icon: <Crown size={22} />,
+    id: 'pro', name: 'Pro / Agency', price: '799', currency: 'AED',
+    period: '/ month', trial: '', icon: <Crown size={22} />,
     features: [
-      'Everything in Growth Plan',
-      'Autonomous Marketing Execution',
-      'Full Competitive Intelligence',
-      'Multimodal Content Generation',
-      'What-If Marketing Simulator',
-      'Unlimited Social Accounts',
-      'Team Collaboration Workspace',
-      'NVIDIA H100 Model Access',
+      'Everything in Growth Plan', 'Autonomous Marketing Execution',
+      'Full Competitive Intelligence', 'Multimodal Content Generation',
+      'What-If Marketing Simulator', 'Unlimited Social Accounts',
+      'Team Collaboration Workspace', 'NVIDIA H100 Model Access',
     ],
     highlight: false,
   },
@@ -67,43 +62,41 @@ const plans = [
 export default function PlanSelectionPage() {
   const router = useRouter();
 
-  // ── Flow 1: paid ──────────────────────────────────────────────────
-  // Select Protocol → /payment-confirm → /brand-dna → /audience
-  //                 → /swot-workspace  → /the-war-room
-  const handleSelectProtocol = () => {
-    router.push('/payment-confirm');
+  // ── PAID FLOW ────────────────────────────────────────────────────────
+  // Select Protocol → Dodo checkout → Dodo redirects to:
+  //   /auth/signup/payment-confirm?checkout_id=xxx
+  //   → brand-dna → audience → swot-workspace → the-war-room
+  const handleSelectProtocol = (planId: PlanId, planName: string) => {
+    try {
+      sessionStorage.setItem('maa_selected_plan', planName);
+      sessionStorage.setItem('maa_plan_id', planId);
+    } catch { /* storage unavailable */ }
+    window.location.href = DODO_LINKS[planId];
   };
 
-  // ── Flow 2: free trial ────────────────────────────────────────────
-  // Start Free Trial → /brand-dna → /audience → /swot-workspace
-  //                 → /the-war-room
-  const handleFreeTrial = () => {
-    router.push('/auth/signup/brand-dna');
+  // ── FREE TRIAL FLOW ──────────────────────────────────────────────────
+  // Start Free Trial → brand-dna → audience → swot-workspace → the-war-room
+  const handleFreeTrial = (planName: string) => {
+    try {
+      sessionStorage.setItem('maa_selected_plan', planName);
+      sessionStorage.setItem('maa_trial', 'true');
+    } catch { /* storage unavailable */ }
+    router.push(FREE_TRIAL_PATH);
   };
 
   return (
-    <div
-      className="relative min-h-screen w-full"
-      style={{ fontFamily: "'Prism-Web', sans-serif" }}
-    >
+    <div className="relative min-h-screen w-full" style={{ fontFamily: "'Prism-Web', sans-serif" }}>
+
       {/* Background */}
       <div
         className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage:
-            "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/20.jpg')",
-        }}
+        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/20.jpg')" }}
       />
 
       {/* Scale wrapper */}
       <div
         className="relative w-full"
-        style={{
-          transform: 'scale(0.78)',
-          transformOrigin: 'top left',
-          width: 'calc(100% / 0.78)',
-          minHeight: 'calc(100vh / 0.78)',
-        }}
+        style={{ transform: 'scale(0.78)', transformOrigin: 'top left', width: 'calc(100% / 0.78)', minHeight: 'calc(100vh / 0.78)' }}
       >
         <div className="relative z-10 flex items-center justify-center min-h-screen px-8">
           <div className="w-full max-w-7xl flex flex-col items-center justify-center">
@@ -113,8 +106,7 @@ export default function PlanSelectionPage() {
               <div className="relative w-16 h-16 shrink-0">
                 <Image
                   src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg"
-                  alt="MAA Icon"
-                  fill
+                  alt="MAA Icon" fill
                   className="rounded-lg object-cover border border-white/20"
                 />
               </div>
@@ -128,11 +120,11 @@ export default function PlanSelectionPage() {
               </div>
             </div>
 
-            {/* 3 Cards */}
+            {/* Plan cards */}
             <div className="grid grid-cols-3 gap-6 w-full items-stretch">
               {plans.map((plan) => (
                 <div
-                  key={plan.name}
+                  key={plan.id}
                   className={`relative flex flex-col p-8 bg-white/10 border border-white/20 transition-all duration-300 hover:bg-white/15 ${
                     plan.highlight ? 'ring-2 ring-[#A855F7] shadow-xl shadow-[#A855F7]/20' : ''
                   }`}
@@ -145,45 +137,33 @@ export default function PlanSelectionPage() {
                   )}
 
                   <div className="flex justify-between items-center mb-6">
-                    <span className="text-[9px] font-black uppercase tracking-[5px] text-[#DDD6FE]/60">
-                      {plan.name}
-                    </span>
+                    <span className="text-[9px] font-black uppercase tracking-[5px] text-[#DDD6FE]/60">{plan.name}</span>
                     <div className="text-[#A855F7]">{plan.icon}</div>
                   </div>
 
                   <div className="mb-2">
                     <div className="flex items-baseline gap-2">
-                      <h2 className="text-6xl font-black text-[#F8FAFC] italic tracking-tighter">
-                        {plan.price}
-                      </h2>
-                      <span className="text-[11px] font-bold text-[#DDD6FE] uppercase tracking-[2px]">
-                        {plan.currency}
-                      </span>
+                      <h2 className="text-6xl font-black text-[#F8FAFC] italic tracking-tighter">{plan.price}</h2>
+                      <span className="text-[11px] font-bold text-[#DDD6FE] uppercase tracking-[2px]">{plan.currency}</span>
                     </div>
                     <p className="text-[10px] text-[#DDD6FE]/60 font-mono mt-1">{plan.period}</p>
                     {plan.trial && (
-                      <p className="text-[9px] text-[#A855F7] font-bold uppercase tracking-wider mt-1">
-                        {plan.trial}
-                      </p>
+                      <p className="text-[9px] text-[#A855F7] font-bold uppercase tracking-wider mt-1">{plan.trial}</p>
                     )}
                   </div>
 
                   <ul className="space-y-2 mb-8 flex-1 mt-6">
                     {plan.features.map((f, i) => (
-                      <li
-                        key={i}
-                        className="flex items-start gap-3 text-[9px] font-bold text-[#DDD6FE]/70 uppercase tracking-tighter"
-                      >
-                        <Check size={12} className="text-[#A855F7] shrink-0 mt-0.5" />
-                        {f}
+                      <li key={i} className="flex items-start gap-3 text-[9px] font-bold text-[#DDD6FE]/70 uppercase tracking-tighter">
+                        <Check size={12} className="text-[#A855F7] shrink-0 mt-0.5" />{f}
                       </li>
                     ))}
                   </ul>
 
                   <div className="space-y-3">
-                    {/* ── Paid flow ── */}
+                    {/* PAID — opens Dodo checkout */}
                     <button
-                      onClick={handleSelectProtocol}
+                      onClick={() => handleSelectProtocol(plan.id, plan.name)}
                       className={`w-full py-4 font-black uppercase tracking-[0.3em] text-[10px] transition-all ${
                         plan.highlight
                           ? 'bg-[#A855F7] text-white hover:bg-[#9333EA]'
@@ -193,10 +173,10 @@ export default function PlanSelectionPage() {
                       Select Protocol
                     </button>
 
-                    {/* ── Free trial flow (only on plans that have a trial) ── */}
+                    {/* FREE TRIAL — skips payment */}
                     {plan.trial && (
                       <button
-                        onClick={handleFreeTrial}
+                        onClick={() => handleFreeTrial(plan.name)}
                         className="w-full py-3 border border-white/20 text-[#DDD6FE]/50 font-black uppercase tracking-[0.2em] text-[8px] hover:text-[#F8FAFC] hover:border-white/40 transition-all"
                       >
                         Start Free Trial
@@ -210,9 +190,7 @@ export default function PlanSelectionPage() {
             {/* Footer */}
             <div className="mt-12 flex items-center gap-8 opacity-40">
               <ShieldCheck size={16} className="text-[#A855F7]" />
-              <span className="text-[8px] font-black uppercase tracking-[12px] text-[#F8FAFC]">
-                NEURAL_ENCRYPTION_V4.2
-              </span>
+              <span className="text-[8px] font-black uppercase tracking-[12px] text-[#F8FAFC]">NEURAL_ENCRYPTION_V4.2</span>
             </div>
 
           </div>
