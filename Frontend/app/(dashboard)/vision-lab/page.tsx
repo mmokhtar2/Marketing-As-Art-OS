@@ -190,7 +190,7 @@ export default function VisionLab() {
     }
   }, []);
 
-  // ── Stage 2: Generate — POST /api/image/generate ─────────────────────────
+  // ── Updated Stage 2: Generate — Now ensures preview update ────────────────
   const generateCreative = useCallback(async (a: BackendAnalysis, prompt?: string): Promise<void> => {
     setIsGenerating(true);
     try {
@@ -220,7 +220,7 @@ export default function VisionLab() {
       if (gen.image_base64) {
         const dataUrl = `data:image/png;base64,${gen.image_base64}`;
         setGeneratedB64(dataUrl);
-        setPreviewUrl(dataUrl);
+        setPreviewUrl(dataUrl); // This ensures the UI swaps to the new version
       }
     } catch (err) {
       console.warn('Image generation error:', err);
@@ -256,17 +256,17 @@ export default function VisionLab() {
     e.preventDefault();
   }, []);
 
-  // ── Auto-Fix: regenerate with improvements applied ────────────────────────
+  // ── Updated Auto-Fix: Ensuring the button triggers the state change ───────
   const handleAutoFix = useCallback(async () => {
-    if (!analysis) return;
+    if (!analysis || isProcessing) return; // Prevent double-clicks
     setIsAutoFixing(true);
     setError(null);
     try {
       const fixPrompt = [
         `Optimized marketing creative.`,
-        `Apply improvements: ${(analysis.improvements ?? []).slice(0, 3).join('. ')}.`,
-        `Color: ${analysis.color_effectiveness}.`,
-        `CTA: ${analysis.cta_effectiveness}.`,
+        `Apply these specific improvements: ${(analysis.improvements ?? []).slice(0, 3).join('. ')}.`,
+        `Maintain brand tone: ${analysis.brand_alignment}.`,
+        `Color direction: ${analysis.color_effectiveness}.`,
       ].join(' ');
 
       await generateCreative(analysis, fixPrompt);
@@ -275,7 +275,7 @@ export default function VisionLab() {
     } finally {
       setIsAutoFixing(false);
     }
-  }, [analysis, generateCreative]);
+  }, [analysis, generateCreative, isProcessing]);
 
   // ── Status label ──────────────────────────────────────────────────────────
   const statusLabel =
