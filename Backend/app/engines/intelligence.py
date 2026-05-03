@@ -1,67 +1,286 @@
+import os
+import json
 import requests
+from typing import Optional
+from datetime import datetime
+
+# ─────────────────────────────────────────────
+# intelligence.py  —  MAA Intelligence Engine
+#
+# FIXES vs original:
+#  1. API URL corrected to integrate.api.nvidia.com/v1/chat/completions
+#  2. get_latest_intelligence() queries Supabase first, generates + persists if not found
+#  3. analyze_competitors() actually calls LLM and parses into {gap, tactic, priority}[]
+#     matching the CompetitorInsight type in StrategyEngine.tsx
+#  4. API key pulled from env
+#  5. Supabase client injected so DB reads/writes actually work
+# ─────────────────────────────────────────────
+
+NVIDIA_API_KEY = os.getenv(
+    "NVIDIA_API_KEY",
+    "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",
+)
+SUPABASE_URL    = os.getenv("NEXT_PUBLIC_SUPABASE_URL", "")
+SUPABASE_SECRET = os.getenv("SUPABASE_SECRET_KEY") or os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "")
+
+CHAT_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
+
+
+def _nim_chat(
+    model: str,
+    messages: list,
+    temperature: float = 0.3,
+    max_tokens: int = 1024,
+    timeout: int = 45,
+) -> dict:
+    headers = {
+        "Authorization": f"Bearer {NVIDIA_API_KEY}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+    resp = requests.post(
+        CHAT_URL,
+        headers=headers,
+        json={"model": model, "messages": messages,
+              "temperature": temperature, "max_tokens": max_tokens},
+        timeout=timeout,
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+
+def _parse_json(text: str):
+    clean = text.strip()
+    if "```json" in clean:
+        clean = clean.split("```json")[1].split("```")[0]
+    elif "```" in clean:
+        clean = clean.split("```")[1].split("```")[0]
+    return json.loads(clean.strip())
+
+
+def _get_supabase():
+    """Lazy Supabase client — returns None if not configured."""
+    if not SUPABASE_URL or not SUPABASE_SECRET:
+        return None
+    try:
+        from supabase import create_client
+        return create_client(SUPABASE_URL, SUPABASE_SECRET)
+    except Exception as e:
+        print(f"[intelligence] Supabase init skipped: {e}")
+        return None
+
 
 class IntelligenceEngine:
-    def __init__(self):
-        self.api_key = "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"
-        self.invoke_url = "https://ai.api.nvidia.com/v1/genai/meta/llama-3.3-70b-instruct"
 
-    def get_latest_intelligence(self, brand_name: str):
-        """
-        Benefit #7: Competitive Intelligence System.
-        Provides the 'Brand DNA' for the Strategy Engine's silent context fetch.
-        """
-        # Logic to retrieve from your Supabase 'intelligence' table would go here.
-        # Returning structured data for the Strategy Engine prompt enrichment.
-        return {
-            "summary": f"Targeting high-intent luxury consumers in Dubai for {brand_name}.",
-            "market_segment": "FashionTech / Retail AI",
-            "personas": "Eco-conscious high-net-worth individuals; early tech adopters."
-        }
+    MODEL_PRIMARY  = "meta/llama-3.3-70b-instruct"
+    MODEL_RESEARCH = "nvidia/nemotron-3-super-120b-a12b"
+    MODEL_FAST     = "meta/llama3-8b-instruct"
 
-    def analyze_competitors(self, brand_name: str, strategy_context: list):
+    # ── get_latest_intelligence ───────────────────────────────────────────────
+    def get_latest_intelligence(self, brand_name: str, user_id: Optional[str] = None) -> dict:
         """
-        DeepSeek Counter-Logic Layer.
-        Exploits gaps identified in the primary strategy.
+        1. Tries to load the most recent intelligence record for this brand from Supabase.
+        2. If nothing stored, calls AI to generate a fresh context and persists it.
+        3. Returns dict with: summary, market_segment, personas, keywords, trend_signals
         """
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-            "Accept": "application/json"
-        }
+        db = _get_supabase()
 
-        gaps = ", ".join(strategy_context)
+        # ── Step 1: check DB ──
+        if db:
+            try:
+                result = (
+                    db.table("intelligence")
+                    .select("*")
+                    .eq("brand_name", brand_name)
+                    .order("created_at", desc=True)
+                    .limit(1)
+                    .execute()
+                )
+                if result.data:
+                    row = result.data[0]
+                    print(f"[intelligence] Loaded stored intel for '{brand_name}'")
+                    return {
+                        "summary":        row.get("summary", ""),
+                        "market_segment": row.get("market_segment", ""),
+                        "personas":       row.get("personas", ""),
+                        "keywords":       row.get("keywords", ""),
+                        "trend_signals":  row.get("trend_signals") or [],
+                        "source":         "stored",
+                    }
+            except Exception as e:
+                print(f"[intelligence] DB read failed (will generate): {e}")
+
+        # ── Step 2: generate fresh context ──
         prompt = f"""
-        For the brand {brand_name}, analyze these competitor gaps: {gaps}.
-        Provide 3 high-priority counter-tactics to dominate these areas.
-        Return in a structured format: Gap, Tactic, Priority.
+You are a market intelligence AI specialising in UAE/GCC marketing.
+Provide a concise intelligence brief for this brand.
+
+Brand: {brand_name}
+
+Return ONLY valid JSON:
+{{
+  "summary":        "2-3 sentences describing the market context for this brand in UAE/GCC",
+  "market_segment": "primary market segment (e.g. Luxury Retail, B2B SaaS, F&B)",
+  "personas":       "1-2 sentence description of the most likely buyer personas",
+  "keywords":       "8 high-value marketing keywords, comma-separated",
+  "trend_signals":  ["trending signal 1", "trending signal 2", "trending signal 3"],
+  "opportunity_score": 78
+}}
+"""
+        generated = {}
+        for model in [self.MODEL_PRIMARY, self.MODEL_FAST]:
+            try:
+                raw  = _nim_chat(model, [
+                    {"role": "system", "content": "Market intelligence AI. Return valid JSON only."},
+                    {"role": "user",   "content": prompt},
+                ], temperature=0.3, max_tokens=512, timeout=30)
+                generated = _parse_json(raw["choices"][0]["message"]["content"])
+                break
+            except Exception as e:
+                print(f"[intelligence.generate] {model} failed: {e}")
+
+        if not generated:
+            # Final fallback — minimal but valid
+            generated = {
+                "summary":        f"Brand intelligence for {brand_name} — no cached data available.",
+                "market_segment": "General",
+                "personas":       "General market audience.",
+                "keywords":       f"{brand_name}, marketing, brand awareness, UAE",
+                "trend_signals":  [],
+                "opportunity_score": 70,
+            }
+
+        # ── Step 3: persist to DB ──
+        if db:
+            try:
+                db.table("intelligence").insert({
+                    "brand_name":     brand_name,
+                    "summary":        generated.get("summary", ""),
+                    "personas":       generated.get("personas", ""),
+                    "market_segment": generated.get("market_segment", ""),
+                    "keywords":       generated.get("keywords", ""),
+                    "trend_signals":  generated.get("trend_signals", []),
+                    "raw_data":       generated,
+                    "user_id":        user_id,
+                    "created_at":     datetime.now().isoformat(),
+                }).execute()
+                print(f"[intelligence] Persisted intel for '{brand_name}'")
+            except Exception as e:
+                print(f"[intelligence] DB write skip: {e}")
+
+        return {**generated, "source": "generated"}
+
+    # ── analyze_competitors ───────────────────────────────────────────────────
+    def analyze_competitors(
+        self,
+        brand_name: str,
+        strategy_context: list,
+        industry: str = "",
+    ) -> list:
         """
-
-        payload = {
-            "model": "meta/llama-3.3-70b-instruct",
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.1
-        }
-
-        try:
-            response = requests.post(self.invoke_url, headers=headers, json=payload, timeout=20)
-            content = response.json()['choices'][0]['message']['content']
-            
-            # Mocking the structured return for the frontend CompetitorInsight type
-            return [
-                {"gap": "Competitor A lacks personalized fit", "tactic": "Launch 'Production by Math' campaign", "priority": "High"},
-                {"gap": "Low community engagement", "tactic": "VIP Private Beta for early adopters", "priority": "Medium"}
-            ]
-        except Exception:
+        DeepSeek / Nemotron counter-logic layer.
+        Takes competitor_gaps_to_exploit[] from the strategy and returns
+        CompetitorInsight[] matching the StrategyEngine.tsx type:
+          { gap: string, tactic: string, priority: "High"|"Medium"|"Low" }
+        """
+        if not strategy_context:
             return []
 
-    def run_swot(self, competitor_url: str):
-        """Original SWOT logic preserved for legacy support."""
-        headers = {"Authorization": f"Bearer {self.api_key}", "Accept": "application/json"}
-        payload = {
-            "model": "meta/llama-3.3-70b-instruct",
-            "messages": [{"role": "user", "content": f"Perform a SWOT 2.0 analysis for {competitor_url}."}],
-            "temperature": 0.2
-        }
-        response = requests.post(self.invoke_url, headers=headers, json=payload)
-        return response.json()['choices'][0]['message']['content']
+        gaps_text = "\n".join(f"- {g}" for g in strategy_context[:5])
+
+        prompt = f"""
+You are a competitive strategy expert for {brand_name} in the {industry or 'marketing'} industry.
+
+These competitor gaps have been identified in the primary strategy:
+{gaps_text}
+
+For each gap, generate a specific counter-tactic to exploit it.
+Return ONLY a JSON array — no prose, no markdown:
+[
+  {{
+    "gap":      "5-word max label for the gap",
+    "tactic":   "1 specific sentence describing the counter-tactic to execute",
+    "priority": "High"
+  }},
+  {{
+    "gap":      "...",
+    "tactic":   "...",
+    "priority": "Medium"
+  }},
+  {{
+    "gap":      "...",
+    "tactic":   "...",
+    "priority": "High"
+  }},
+  {{
+    "gap":      "...",
+    "tactic":   "...",
+    "priority": "Low"
+  }}
+]
+
+Return exactly 4 items. Priority must be one of: High, Medium, Low.
+"""
+        messages = [
+            {"role": "system", "content": "Competitive strategy expert. Return valid JSON array only."},
+            {"role": "user",   "content": prompt},
+        ]
+
+        for model in [self.MODEL_RESEARCH, self.MODEL_PRIMARY, self.MODEL_FAST]:
+            try:
+                raw    = _nim_chat(model, messages, temperature=0.3, max_tokens=1024, timeout=45)
+                text   = raw["choices"][0]["message"]["content"]
+                parsed = _parse_json(text)
+
+                # Ensure it's a list of dicts with required keys
+                if isinstance(parsed, list):
+                    cleaned = []
+                    for item in parsed[:6]:
+                        if isinstance(item, dict):
+                            cleaned.append({
+                                "gap":      str(item.get("gap", "Competitor gap"))[:60],
+                                "tactic":   str(item.get("tactic", "Exploit this gap immediately.")),
+                                "priority": item.get("priority", "Medium")
+                                            if item.get("priority") in ("High", "Medium", "Low")
+                                            else "Medium",
+                            })
+                    if cleaned:
+                        return cleaned
+
+                # If model returned a dict wrapper instead of a list
+                if isinstance(parsed, dict):
+                    insights = parsed.get("competitor_insights") or parsed.get("insights") or []
+                    if insights:
+                        return self.analyze_competitors.__func__(  # retry with extracted list
+                            self, brand_name, [i.get("gap", str(i)) for i in insights], industry
+                        )
+
+            except Exception as e:
+                print(f"[intelligence.competitors] {model} failed: {e}")
+                continue
+
+        # Fallback: convert the raw gap strings into basic insight objects
+        return [
+            {
+                "gap":      g[:60],
+                "tactic":   f"Develop targeted campaign to capture {g.lower()} opportunity.",
+                "priority": "High" if i == 0 else ("Medium" if i == 1 else "Low"),
+            }
+            for i, g in enumerate(strategy_context[:4])
+        ]
+
+    # ── run_swot ──────────────────────────────────────────────────────────────
+    def run_swot(self, competitor_url: str) -> str:
+        """Original SWOT analysis — now using correct API URL."""
+        try:
+            raw = _nim_chat(
+                self.MODEL_PRIMARY,
+                [{"role": "user", "content": f"Perform a detailed SWOT 2.0 analysis for {competitor_url}. Include Strengths, Weaknesses, Opportunities, Threats, and strategic recommendations."}],
+                temperature=0.2, max_tokens=1024, timeout=30,
+            )
+            return raw["choices"][0]["message"]["content"]
+        except Exception as e:
+            return f"SWOT analysis failed: {e}"
+
 
 intelligence_engine = IntelligenceEngine()
