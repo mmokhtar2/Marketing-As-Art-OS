@@ -758,64 +758,43 @@ Return:
         raise HTTPException(status_code=500, detail=str(e))
 
 # ─────────────────────────────────────────────
-# ─────────────────────────────────────────────
 # 8. VISION LAB
+# FIX: uses req.media_type instead of hardcoded "image/jpeg"
 # ─────────────────────────────────────────────
 @app.post("/api/vision/analyze")
 async def analyze_vision(req: VisionRequest):
-    # Keep your existing mime logic
+    # Normalize media_type — default to image/jpeg if not provided
     mime = req.media_type or "image/jpeg"
     if not mime.startswith("image/"):
         mime = "image/jpeg"
 
     try:
-        # Use the improved message structure
         result = await call_nvidia_with_timeout(
             model=MODEL_VISION,
-            messages=[
-                {
-                    "role": "system", 
-                    "content": "You are a specialized vision analysis tool. You must return ONLY raw JSON. No conversational text, no markdown backticks, no preamble."
-                },
-                {
-                    "role": "user", 
-                    "content": [
-                        {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{req.image_base64}"}},
-                        {"type": "text", "text": f"""Analyze this marketing creative for: {req.context}
-Return ONLY valid JSON with this exact structure:
-{{
-  "design_quality_score": 0,
-  "engagement_prediction": "High/Medium/Low",
-  "brand_alignment": "string",
-  "visual_hierarchy": "string",
-  "color_effectiveness": "string",
-  "text_readability": "string",
-  "cta_effectiveness": "string",
-  "improvements": ["string", "string"],
-  "platform_suitability": {{"instagram":true,"tiktok":true,"linkedin":true,"facebook":true}},
-  "overall_verdict": "string"
-}}"""}
-                    ]
-                }
-            ],
-            temperature=0.2, # Lower temperature = more consistent JSON
-            max_tokens=1024,
-            timeout_secs=60.0, # Increased slightly for reliability
+            messages=[{"role": "user", "content": [
+                {"type": "image_url",
+                 "image_url": {"url": f"data:{mime};base64,{req.image_base64}"}},
+                {"type": "text", "text": f"""Analyze this marketing creative for: {req.context}
+Return ONLY valid JSON:
+{{"design_quality_score":0,"engagement_prediction":"High/Medium/Low","brand_alignment":"...",
+"visual_hierarchy":"...","color_effectiveness":"...","text_readability":"...",
+"cta_effectiveness":"...","improvements":["...","...","..."],
+"platform_suitability":{{"instagram":true,"tiktok":true,"linkedin":true,"facebook":true}},
+"overall_verdict":"..."}}"""},
+            ]}],
+            temperature=0.3, max_tokens=1024, timeout_secs=45.0,
         )
-        
-        # Clean and parse the response
         parsed = parse_json_response(result.choices[0].message.content)
         log_event("vision", "Image analyzed", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "analysis": parsed}
-
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Vision analysis timed out — please retry.")
     except ValueError as e:
-        # This catches the "Model returned non-JSON" error from your helper
-        raise HTTPException(status_code=502, detail=f"Data Error: {str(e)}")
+        raise HTTPException(status_code=502, detail=str(e))
     except Exception as e:
         log_event("vision", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
+
 # ─────────────────────────────────────────────
 # 9. AUTOMATION
 # ─────────────────────────────────────────────
@@ -969,6 +948,37 @@ Provide:
     except Exception as e:
         log_event("research", str(e), "FAILED", req.user_id)
         raise HTTPException(status_code=500, detail=str(e))
+
+# ─────────────────────────────────────────────
+# INTELLIGENCE HUB ENDPOINTS
+# ─────────────────────────────────────────────
+@app.post("/api/intelligence/analyze")
+async def analyze_intelligence(req: QuickTaskRequest):
+    prompt = f"Analyze the following marketing intelligence data: {req.context}"
+    try:
+        result = await call_nvidia_with_timeout(
+            model=MODEL_RESEARCH,
+            messages=[
+                {"role": "system", "content": "Marketing Intelligence AI. Provide deep analytical insights."},
+                {"role": "user", "content": prompt}
+            ],
+            timeout_secs=45.0
+        )
+        log_event("intelligence", "Analysis performed", "SUCCESS", req.user_id)
+        return {"status": "SUCCESS", "analysis": result.choices[0].message.content}
+    except Exception as e:
+        log_event("intelligence", str(e), "FAILED", req.user_id)
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/intelligence/predict")
+async def predict_intelligence(req: ForecastRequest):
+    # Reuse existing forecast logic
+    return await predict_forecast(req)
+
+@app.post("/api/intelligence/score")
+async def score_intelligence(req: MetricsScoringRequest):
+    # Reuse existing scoring logic
+    return await score_metrics(req)
 
 # ─────────────────────────────────────────────
 # 15. CONTENT MODERATION

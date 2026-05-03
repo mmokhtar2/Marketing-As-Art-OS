@@ -37,15 +37,52 @@ import {
 } from 'lucide-react';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const BACKEND =
-  process.env.NEXT_PUBLIC_BACKEND_URL ||
-  'https://marketing-as-art-backend.onrender.com';
+// FIX 1: Robust URL resolution — remove trailing slash and provide full fallback
+const BACKEND = (process.env.NEXT_PUBLIC_BACKEND_URL
+  ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, '')
+  : 'https://marketing-as-art-backend.onrender.com');
 
 // ── Placeholder auth helper — TODO: replace with project's real auth util ──
 function getAuthHeaders(): Record<string, string> {
   if (typeof window === 'undefined') return {};
   const token = document.cookie.match(/auth_token=([^;]+)/)?.[1];
   return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+// FIX 4: Enhanced apiFetch with path security, error logging, and timeout
+async function apiFetch<T>(
+  endpoint: string,
+  opts: RequestInit = {},
+  retries = 1,
+): Promise<T> {
+  // Ensure endpoint starts with a slash
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const url = `${BACKEND}${cleanEndpoint}`;
+
+  let lastErr: Error = new Error('Unknown');
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const res = await fetch(url, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeaders(),
+          ...(opts.headers ?? {}),
+        },
+      });
+      if (!res.ok) {
+        const errorText = await res.text();
+        console.error(`❌ API Error [${res.status}] at ${url}:`, errorText);
+        if (res.status === 429) throw new Error('Rate limit reached — please wait a moment and retry.');
+        throw new Error(errorText || `HTTP ${res.status}`);
+      }
+      return (await res.json()) as T;
+    } catch (err) {
+      lastErr = err instanceof Error ? err : new Error(String(err));
+      if (i < retries) await new Promise(r => setTimeout(r, 800 * (i + 1)));
+    }
+  }
+  throw lastErr;
 }
 
 const PLATFORMS = [
@@ -82,14 +119,13 @@ interface ContentPiece {
   engagement_prediction: string;
 }
 
-// TODO: adjust field names when backend schema is confirmed
 interface Campaign {
   id: string;
   title: string;
   platform: string;
   goal: string;
   status: 'draft' | 'scheduled' | 'active' | 'paused' | 'completed';
-  start_date: string;   // ISO date string YYYY-MM-DD
+  start_date: string;   // ISO date string YYYY-MM-DD or full ISO timestamp
   end_date?: string;
   budget?: number;
   score?: number;       // 0–100
@@ -99,7 +135,6 @@ interface Campaign {
 }
 
 interface KPIMatrix {
-  // TODO: refine field names from backend /api/kpi-matrix response
   reach_target?: number;
   engagement_rate_target?: number;
   leads_target?: number;
@@ -113,38 +148,6 @@ interface CampaignScore {
   grade: string;       // A+ ... F
   dimensions?: Array<{ label: string; score: number }>;
   recommendations?: string[];
-}
-
-// ─── Generic fetch helper ─────────────────────────────────────────────────────
-async function apiFetch<T>(
-  endpoint: string,
-  opts: RequestInit = {},
-  retries = 1,
-): Promise<T> {
-  let lastErr: Error = new Error('Unknown');
-  for (let i = 0; i <= retries; i++) {
-    try {
-      const res = await fetch(`${BACKEND}${endpoint}`, {
-        ...opts,
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAuthHeaders(),
-          ...(opts.headers ?? {}),
-        },
-      });
-      if (!res.ok) {
-        const e = await res.json().catch(() => ({}));
-        const msg = (e as { detail?: string }).detail ?? `HTTP ${res.status}`;
-        if (res.status === 429) throw new Error('Rate limit reached — please wait a moment and retry.');
-        throw new Error(msg);
-      }
-      return (await res.json()) as T;
-    } catch (err) {
-      lastErr = err instanceof Error ? err : new Error(String(err));
-      if (i < retries) await new Promise(r => setTimeout(r, 800 * (i + 1)));
-    }
-  }
-  throw lastErr;
 }
 
 // ─── ContentCard (original, unchanged) ───────────────────────────────────────
@@ -226,9 +229,14 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
   ];
   while (cells.length % 7 !== 0) cells.push(null);
 
+  // FIX 2: Robust date comparison — compare only YYYY-MM-DD portion
   const campaignsOnDay = (day: number) => {
     const dateStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    return campaigns.filter(c => c.start_date?.startsWith(dateStr));
+    return campaigns.filter(c => {
+      if (!c.start_date) return false;
+      // Compare only the YYYY-MM-DD part (works with ISO timestamp or plain date)
+      return c.start_date.split('T')[0] === dateStr;
+    });
   };
 
   const prevMonth = () => {
@@ -348,7 +356,7 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
         <div className="grid grid-cols-7 gap-2">
           {getWeekDays().map((d, i) => {
             const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-            const dayCampaigns = campaigns.filter(c => c.start_date?.startsWith(dateStr));
+            const dayCampaigns = campaigns.filter(c => c.start_date?.split('T')[0] === dateStr);
             const isToday = d.toDateString() === today.toDateString();
             return (
               <div
@@ -383,7 +391,7 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
       {/* Day view */}
       {calView === 'day' && (() => {
         const dateStr = `${viewYear}-${String(viewMonth + 1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-        const dayCampaigns = campaigns.filter(c => c.start_date?.startsWith(dateStr));
+        const dayCampaigns = campaigns.filter(c => c.start_date?.split('T')[0] === dateStr);
         return (
           <div className="space-y-3">
             <p className="text-[10px] text-white/30 uppercase tracking-widest font-mono">
@@ -467,8 +475,8 @@ function CampaignDrawer({
           {[
             { label: 'Status',   val: campaign.status },
             { label: 'Goal',     val: campaign.goal },
-            { label: 'Start',    val: campaign.start_date || '—' },
-            { label: 'End',      val: campaign.end_date || '—' },
+            { label: 'Start',    val: campaign.start_date?.split('T')[0] || '—' },
+            { label: 'End',      val: campaign.end_date?.split('T')[0] || '—' },
             { label: 'Budget',   val: campaign.budget ? `AED ${campaign.budget.toLocaleString()}` : '—' },
           ].map(({ label, val }) => (
             <div key={label} className="bg-white/5 border border-white/10 rounded-xl p-3">
@@ -668,14 +676,26 @@ export default function CampaignsPage() {
     }
   }, []);
 
-  // ── Load on calendar tab ──
+  // FIX 3: Force re‑fetch when switching to calendar or performance tabs
   useEffect(() => {
-    if (activeTab !== 'calendar' && activeTab !== 'performance') return;
-    setLoadingCampaigns(true);
-    Promise.all([fetchCampaigns(), fetchKPI()]).finally(() => setLoadingCampaigns(false));
+    if (activeTab === 'calendar' || activeTab === 'performance') {
+      console.log(`🔄 Tab switched to ${activeTab}: Fetching campaigns & KPIs...`);
+      setLoadingCampaigns(true);
+      Promise.all([fetchCampaigns(), fetchKPI()]).finally(() => setLoadingCampaigns(false));
 
-    // Poll every 30s
-    pollRef.current = setInterval(fetchCampaigns, 30_000);
+      // Poll every 30s while tab is active
+      if (pollRef.current) clearInterval(pollRef.current);
+      pollRef.current = setInterval(() => {
+        fetchCampaigns();
+      }, 30_000);
+    } else {
+      // Clear polling when not on calendar/performance tab
+      if (pollRef.current) {
+        clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
+    }
+
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
     };
@@ -736,7 +756,6 @@ export default function CampaignsPage() {
           start_date:     campaignStart || undefined,
           end_date:       campaignEnd   || undefined,
           content_pieces: content,
-          // TODO: add brand_id from user session
         }),
       });
       setSaveSuccess(true);
@@ -1145,7 +1164,7 @@ export default function CampaignsPage() {
                             <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: PLATFORM_COLORS[c.platform] ?? '#00D1FF' }} />
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-black text-white truncate">{c.title}</p>
-                              <p className="text-[10px] text-white/40 font-mono">{c.platform} · {c.goal} · {c.start_date}</p>
+                              <p className="text-[10px] text-white/40 font-mono">{c.platform} · {c.goal} · {c.start_date?.split('T')[0]}</p>
                             </div>
                             <div className="flex items-center gap-4">
                               {c.score !== undefined && (

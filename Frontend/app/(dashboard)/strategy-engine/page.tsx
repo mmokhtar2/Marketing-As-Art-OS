@@ -150,33 +150,52 @@ export default function StrategyEngine() {
     { id: 'risks',    label: 'Risks & Gaps',      icon: AlertCircle },
   ];
 
-  // ── Core strategy generation (gpt-oss + function calling) ──
+  // ── Core strategy generation (UPDATED: resilient intelligence fetch) ──
   const handleGenerate = async () => {
-    if (!form.brand_name || !form.goals) { setError('Fill in Brand Name and Goals at minimum.'); return; }
-    setLoading(true); setError(null); setStrategy(null);
-    setStrategyScore(null); setCompetitorInsights(null); setCampaignSuccess(null);
+    if (!form.brand_name || !form.goals) {
+      setError('Fill in Brand Name and Goals at minimum.');
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
     try {
-      const res = await fetch(`${BACKEND}/api/strategy/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          brand_name:          form.brand_name,
-          industry:            form.industry,
-          budget:              form.budget,
-          goals:               form.goals,
-          channels:            form.channels,
-          timeframe:           form.timeframe,
-          target_market:       form.target_market,
-          current_challenges:  form.current_challenges,
-        }),
+      // 1. SILENT INTELLIGENCE FETCH (The "Brand DNA" layer)
+      // Add a try-catch specifically for intelligence so if it fails,
+      // the strategy still generates with default context.
+      let intel = null;
+      try {
+        intel = await apiFetch<any>('/api/intelligence/latest', { brand_name: form.brand_name });
+      } catch (e) {
+        console.warn("Intelligence layer unavailable, proceeding with base parameters.");
+      }
+
+      // 2. ENRICHED GENERATION (The "gpt-oss" layer)
+      const strategyRes = await apiFetch<any>('/api/strategy/generate', {
+        ...form,
+        // Ensure we pass fallback strings if intel is null
+        intelligence_context: intel?.summary || "No prior intelligence found.",
+        persona_context: intel?.personas || "General target market."
       });
-      if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? `Error ${res.status}`); }
-      const data = await res.json();
-      const raw = data.strategy || data;
-      setStrategy(raw);
+
+      const baseStrategy = strategyRes.strategy || strategyRes;
+
+      // 3. AUTO-SCORING (The "Nemotron" layer)
+      // We trigger the score immediately so the "Strategic Brain" evaluates itself
+      const scoreData = await apiFetch<StrategyScore>('/api/strategy/score', {
+        brand_name: form.brand_name,
+        strategy: baseStrategy,
+        model: 'nvidia/nemotron-3-super-120b-a12b',
+      });
+
+      setStrategy(baseStrategy);
+      setStrategyScore(scoreData);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Connection failed');
-    } finally { setLoading(false); }
+      setError(err instanceof Error ? err.message : 'Neural layer connection failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
   // ── NEW: Load intelligence data from /intelligence API ──
@@ -204,7 +223,7 @@ export default function StrategyEngine() {
     }
   }, [form.brand_name, form.current_challenges]);
 
-  // ── NEW: Nemotron-Super strategy scoring ──
+  // ── NEW: Nemotron-Super strategy scoring (manual, if needed) ──
   const handleScoreStrategy = useCallback(async () => {
     if (!strategy) return;
     setLoadingScore(true); setErrorScore(null); setStrategyScore(null);
