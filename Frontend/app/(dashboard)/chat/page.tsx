@@ -2,80 +2,48 @@
  * File: app/(dashboard)/chat/page.tsx
  *
  * Backend endpoints called:
- *  - POST /api/chat/message      — streaming chat (extended with model_preference + task_type)
- *  - GET  /api/brand/memory      — loads brand+campaign context at mount
- *  - POST /api/voice/transcribe  — Riva ASR: FormData { audio } → { text }
- *  - POST /api/voice/synthesize  — Magpie TTS: { text } → audio/mpeg ArrayBuffer
- *  - POST /api/safety/check      — safety guard: { content } → { safe, filtered? }
- *  - POST /api/telemetry/log     — non-blocking metadata logging
- *
- * Assumptions:
- *  - /api/chat/message accepts optional model_preference (string) and task_type fields;
- *    backend routes to the appropriate NVIDIA NIM endpoint accordingly.
- *  - /api/brand/memory returns BrandMemory shape; falls back to localStorage on error.
- *  - Safety endpoint fails open (pass-through) if unavailable.
- *  - All BACKEND calls go through NEXT_PUBLIC_BACKEND_URL; add /api/backend proxy
- *    route (app/api/backend/[...path]/route.ts) to keep key out of browser.
+ *  - POST /api/chat/message      — streaming chat
+ *  - GET  /api/brand/memory      — loads brand context at mount
+ *  - POST /api/voice/transcribe  — Riva ASR
+ *  - POST /api/voice/synthesize  — Magpie TTS
+ *  - POST /api/safety/check      — safety guard
+ *  - POST /api/telemetry/log     — non-blocking logging
  */
 
 'use client';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  Sparkles, Send, Bot, User, Menu, Plus, Trash2, Loader,
+  Sparkles, Send, Bot, User, Plus, Trash2, Loader,
   Mic, MicOff, Volume2, VolumeX, ChevronDown, Zap, Brain,
+  AlertCircle, WifiOff,
 } from 'lucide-react';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-
-type Message = {
-  role:   'user' | 'assistant';
-  content: string;
-  ts:      string;
-  model?:  string;
-};
-
-type Thread = { id: string; title: string; messages: Message[] };
-
+type Message  = { role: 'user' | 'assistant'; content: string; ts: string; model?: string };
+type Thread   = { id: string; title: string; messages: Message[] };
 type TaskType = 'content' | 'strategy' | 'fast' | 'default';
 
-interface BrandMemory {
-  brand_name?:       string;
-  brand_voice?:      string;
-  positioning?:      string;
-  campaign_history?: string;
-}
+interface BrandMemory    { brand_name?: string; brand_voice?: string; positioning?: string; campaign_history?: string }
+interface ChatRequest    { message: string; history: Message[]; brand_context: string; model_preference: string; task_type: TaskType }
+interface TranscribeResp { text: string }
+interface SafetyResp     { safe: boolean; filtered?: string }
 
-interface ChatRequest {
-  message:          string;
-  history:          Message[];
-  brand_context:    string;
-  model_preference: string;
-  task_type:        TaskType;
-}
-
-interface TranscribeResponse { text: string }
-
-interface SafetyResponse { safe: boolean; filtered?: string }
-
-// ── Model routing map ─────────────────────────────────────────────────────────
-
+// ── Model routing — ONLY confirmed-available NVIDIA NIM models ────────────────
+// gpt-oss-120b and z-ai/glm4.7 are removed — they cause timeouts / 404s
 const MODEL_MAP: Record<TaskType, string> = {
-  content:  'z-ai/glm4.7',
-  strategy: 'openai/gpt-oss-120b',
-  fast:     'meta/llama3-8b-instruct',
-  default:  'meta/llama-3.3-70b-instruct',
+  content:  'meta/llama-3.3-70b-instruct',  // reliable content generation
+  strategy: 'meta/llama-3.3-70b-instruct',  // main brain handles strategy well
+  fast:     'meta/llama3-8b-instruct',       // low-latency quick answers
+  default:  'meta/llama-3.3-70b-instruct',  // primary conversational model
 };
 
 const MODEL_LABELS: Record<string, string> = {
-  'z-ai/glm4.7':                 'GLM 4.7 · Content',
-  'openai/gpt-oss-120b':         'GPT-OSS 120B · Strategy',
+  'meta/llama-3.3-70b-instruct': 'Llama 3.3 70B · Main Brain',
   'meta/llama3-8b-instruct':     'Llama 3 8B · Fast',
-  'meta/llama-3.3-70b-instruct': 'Llama 3.3 70B · Default',
+  'meta/llama-3.1-70b-instruct': 'Llama 3.1 70B',
 };
-
-// ── Suggested prompts ─────────────────────────────────────────────────────────
 
 const SUGGESTED = [
   'Analyze my competitors and suggest counter-strategies',
@@ -84,78 +52,78 @@ const SUGGESTED = [
   'Predict my Q3 performance based on current trends',
 ];
 
-// ── Utility helpers ───────────────────────────────────────────────────────────
-
+// ── Helpers ───────────────────────────────────────────────────────────────────
 function detectTaskType(msg: string): TaskType {
-  const lower = msg.toLowerCase();
-  if (/\b(strategy|roadmap|forecast|plan|quarter|annual|market|competitive|positioning|swot|scenario)\b/.test(lower))
-    return 'strategy';
-  if (/\b(generate|write|create|caption|copy|ad|post|draft|content|blog|script|email|linkedin|tiktok|instagram)\b/.test(lower))
-    return 'content';
-  if (msg.trim().length < 30 || /\b(quick|fast|briefly|short|tldr|what is|define)\b/.test(lower))
-    return 'fast';
+  const l = msg.toLowerCase();
+  if (/\b(strategy|roadmap|forecast|plan|quarter|annual|market|competitive|positioning|swot|scenario)\b/.test(l)) return 'strategy';
+  if (/\b(generate|write|create|caption|copy|ad|post|draft|content|blog|script|email|linkedin|tiktok|instagram)\b/.test(l)) return 'content';
+  if (msg.trim().length < 30 || /\b(quick|fast|briefly|short|tldr|what is|define)\b/.test(l)) return 'fast';
   return 'default';
 }
 
-async function withRetry<T>(
-  fn: () => Promise<T>,
-  maxAttempts = 3,
-  baseDelayMs = 800,
-): Promise<T> {
-  let lastErr: unknown;
-  for (let i = 0; i < maxAttempts; i++) {
+// Retry only on network errors, not on 4xx/5xx (those won't improve with retry)
+async function withRetry<T>(fn: () => Promise<T>, attempts = 2, delay = 1000): Promise<T> {
+  let last: unknown;
+  for (let i = 0; i < attempts; i++) {
     try { return await fn(); }
-    catch (err) {
-      lastErr = err;
-      if (i < maxAttempts - 1)
-        await new Promise(r => setTimeout(r, baseDelayMs * 2 ** i));
+    catch (e) {
+      last = e;
+      const isNetworkErr = e instanceof TypeError && e.message.toLowerCase().includes('fetch');
+      if (!isNetworkErr || i >= attempts - 1) throw e;
+      await new Promise(r => setTimeout(r, delay));
     }
   }
-  throw lastErr;
+  throw last;
 }
 
-function logTelemetry(data: Record<string, unknown>): void {
+function logTelemetry(data: Record<string, unknown>) {
   fetch(`${BACKEND}/api/telemetry/log`, {
-    method:  'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify({ ...data, ts: Date.now() }),
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...data, ts: Date.now() }),
   }).catch(() => {});
 }
 
 async function checkSafety(content: string): Promise<string> {
   try {
     const res = await fetch(`${BACKEND}/api/safety/check`, {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ content }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content }),
     });
     if (!res.ok) return content;
-    const data: SafetyResponse = await res.json();
+    const data: SafetyResp = await res.json();
     return data.safe ? content : (data.filtered ?? '[Response filtered by safety guard]');
-  } catch {
-    return content;
+  } catch { return content; }
+}
+
+function friendlyError(err: unknown): string {
+  if (err instanceof TypeError && err.message.toLowerCase().includes('fetch'))
+    return 'Cannot reach the server. Check your connection or wait for the server to wake up.';
+  if (err instanceof Error) {
+    if (err.message.includes('504') || err.message.includes('timeout'))
+      return 'The AI model took too long to respond. Try a shorter message or switch to the Fast model.';
+    if (err.message.includes('503') || err.message.includes('502'))
+      return 'Server is temporarily unavailable. It may be starting up — retry in 15 seconds.';
+    return err.message;
   }
+  return 'Something went wrong. Please retry.';
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
-
 export default function AIChat() {
-  // ── State ─────────────────────────────────────────────────────────────────
-  const [threads, setThreads]     = useState<Thread[]>([{ id: '1', title: 'New Session', messages: [] }]);
-  const [activeId, setActiveId]   = useState('1');
-  const [input, setInput]         = useState('');
-  const [streaming, setStreaming] = useState(false);
-  const [currentAI, setCurrentAI] = useState('');
-
-  const [voiceInput, setVoiceInput]   = useState(false);
-  const [voiceOutput, setVoiceOutput] = useState(false);
-  const [isRecording, setIsRecording] = useState(false);
+  const [threads,       setThreads]       = useState<Thread[]>([{ id: '1', title: 'New Session', messages: [] }]);
+  const [activeId,      setActiveId]      = useState('1');
+  const [input,         setInput]         = useState('');
+  const [streaming,     setStreaming]      = useState(false);
+  const [currentAI,     setCurrentAI]     = useState('');
+  const [voiceInput,    setVoiceInput]    = useState(false);
+  const [voiceOutput,   setVoiceOutput]   = useState(false);
+  const [isRecording,   setIsRecording]   = useState(false);
   const [modelOverride, setModelOverride] = useState<string | null>(null);
   const [showModelMenu, setShowModelMenu] = useState(false);
-  const [brandMemory, setBrandMemory] = useState<BrandMemory>({});
-  const [activeModel, setActiveModel] = useState('meta/llama-3.3-70b-instruct');
+  const [brandMemory,   setBrandMemory]   = useState<BrandMemory>({});
+  const [activeModel,   setActiveModel]   = useState('meta/llama-3.3-70b-instruct');
+  const [backendError,  setBackendError]  = useState<string | null>(null);
 
-  // ── Refs ──────────────────────────────────────────────────────────────────
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef  = useRef<HTMLInputElement>(null);
   const mediaRef  = useRef<MediaRecorder | null>(null);
@@ -163,26 +131,34 @@ export default function AIChat() {
 
   const active = threads.find(t => t.id === activeId)!;
 
-  // ── Scroll to bottom ──────────────────────────────────────────────────────
+  // Scroll to bottom
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [active.messages, currentAI]);
 
-  // ── Load brand memory at mount ────────────────────────────────────────────
+  // Load brand memory + test backend connectivity at mount
   useEffect(() => {
-    const fetchBrandMemory = async () => {
+    const init = async () => {
+      try {
+        const res = await fetch(`${BACKEND}/health`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`Server health check failed: ${res.status}`);
+        setBackendError(null);
+      } catch (e) {
+        setBackendError('Backend server is offline or waking up. First message may take 15-30 seconds.');
+      }
+
       try {
         const res = await fetch(`${BACKEND}/api/brand/memory`);
         if (res.ok) {
           const data: BrandMemory = await res.json();
           setBrandMemory(data);
         }
-      } catch {}
+      } catch { /* non-critical */ }
     };
-    fetchBrandMemory();
+    init();
   }, []);
 
-  // ── Voice input — Riva ASR ────────────────────────────────────────────────
+  // ── Voice input ────────────────────────────────────────────────────────────
   const startRecording = async () => {
     if (!navigator.mediaDevices?.getUserMedia) return;
     try {
@@ -197,7 +173,7 @@ export default function AIChat() {
         try {
           const res = await fetch(`${BACKEND}/api/voice/transcribe`, { method: 'POST', body: form });
           if (res.ok) {
-            const { text }: TranscribeResponse = await res.json();
+            const { text }: TranscribeResp = await res.json();
             if (text?.trim()) { setInput(text.trim()); inputRef.current?.focus(); }
           }
         } catch {}
@@ -206,59 +182,51 @@ export default function AIChat() {
       recorder.start();
       mediaRef.current = recorder;
       setIsRecording(true);
-    } catch {
-      setIsRecording(false);
-    }
+    } catch { setIsRecording(false); }
   };
 
-  const stopRecording = () => {
-    mediaRef.current?.stop();
-    mediaRef.current = null;
-    setIsRecording(false);
-  };
+  const stopRecording = () => { mediaRef.current?.stop(); mediaRef.current = null; setIsRecording(false); };
+  const toggleRecording = () => isRecording ? stopRecording() : startRecording();
 
-  const toggleRecording = () => (isRecording ? stopRecording() : startRecording());
-
-  // ── Voice output — Magpie TTS ─────────────────────────────────────────────
+  // ── Voice output ───────────────────────────────────────────────────────────
   const speakText = useCallback(async (text: string) => {
     if (!voiceOutput || !text) return;
     try {
       const res = await fetch(`${BACKEND}/api/voice/synthesize`, {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ text }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
       });
       if (!res.ok) return;
-      const arrayBuffer = await res.arrayBuffer();
-      const audioCtx = new AudioContext();
-      const buffer   = await audioCtx.decodeAudioData(arrayBuffer);
-      const source   = audioCtx.createBufferSource();
-      source.buffer  = buffer;
-      source.connect(audioCtx.destination);
+      const buf    = await res.arrayBuffer();
+      const ctx    = new AudioContext();
+      const source = ctx.createBufferSource();
+      source.buffer = await ctx.decodeAudioData(buf);
+      source.connect(ctx.destination);
       source.start();
     } catch {}
   }, [voiceOutput]);
 
-  // ── Send message ──────────────────────────────────────────────────────────
+  // ── Send message — works for BOTH typed input and suggested prompts ─────────
   const sendMessage = async (text?: string) => {
-    const msg = (text || input).trim();
+    // text is provided by suggested prompt clicks; input state is used for typed messages
+    const msg = (text ?? input).trim();
     if (!msg || streaming) return;
+
     setInput('');
+    setBackendError(null);
 
     const taskType = detectTaskType(msg);
     const model    = modelOverride ?? MODEL_MAP[taskType];
     setActiveModel(model);
 
     const userMsg: Message = {
-      role:    'user',
-      content: msg,
-      ts:      new Date().toLocaleTimeString('en-US', { hour12: false }),
+      role: 'user', content: msg,
+      ts: new Date().toLocaleTimeString('en-US', { hour12: false }),
     };
 
-    setThreads(prev => prev.map(t =>
-      t.id === activeId
-        ? { ...t, title: t.messages.length === 0 ? msg.slice(0, 40) : t.title, messages: [...t.messages, userMsg] }
-        : t
+    setThreads(prev => prev.map(t => t.id === activeId
+      ? { ...t, title: t.messages.length === 0 ? msg.slice(0, 40) : t.title, messages: [...t.messages, userMsg] }
+      : t
     ));
 
     setStreaming(true);
@@ -266,28 +234,29 @@ export default function AIChat() {
     const startTs = Date.now();
 
     try {
-      const brandCtx = JSON.stringify({
-        ...brandMemory,
-        manual: localStorage.getItem('maa_brand_context') || '',
-      });
+      let brandCtx = '';
+      try {
+        brandCtx = JSON.stringify({ ...brandMemory, manual: localStorage.getItem('maa_brand_context') || '' });
+      } catch { brandCtx = JSON.stringify(brandMemory); }
 
       const body: ChatRequest = {
-        message:          msg,
-        history:          active.messages.slice(-10),
-        brand_context:    brandCtx,
-        model_preference: model,
-        task_type:        taskType,
+        message: msg, history: active.messages.slice(-10),
+        brand_context: brandCtx, model_preference: model, task_type: taskType,
       };
 
       const res = await withRetry(() =>
         fetch(`${BACKEND}/api/chat/message`, {
-          method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body:    JSON.stringify(body),
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
         })
       );
 
-      if (!res.body) throw new Error('No stream body');
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({})) as Record<string, unknown>;
+        throw new Error(typeof errBody.detail === 'string' ? errBody.detail : `Server error ${res.status}`);
+      }
+
+      if (!res.body) throw new Error('No stream body received');
 
       const reader  = res.body.getReader();
       const decoder = new TextDecoder();
@@ -296,50 +265,45 @@ export default function AIChat() {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        const chunk = decoder.decode(value);
-        const lines = chunk.split('\n').filter(l => l.startsWith('data: '));
-        for (const line of lines) {
+        for (const line of decoder.decode(value).split('\n').filter(l => l.startsWith('data: '))) {
           const json = line.replace('data: ', '').trim();
           if (json === '[DONE]') break;
           try {
-            const parsed = JSON.parse(json);
-            if (parsed.content) { full += parsed.content; setCurrentAI(full); }
-          } catch {}
+            const p = JSON.parse(json);
+            if (p.content) { full += p.content; setCurrentAI(full); }
+            if (p.error)   throw new Error(p.error);
+          } catch (parseErr) {
+            if (parseErr instanceof SyntaxError) continue; // malformed SSE frame — skip
+            throw parseErr;
+          }
         }
       }
 
-      const safeContent = await checkSafety(full || 'Response received.');
+      if (!full) throw new Error('Empty response from AI — the model may be overloaded, please retry.');
 
+      const safe = await checkSafety(full);
       const aiMsg: Message = {
-        role:    'assistant',
-        content: safeContent,
-        ts:      new Date().toLocaleTimeString('en-US', { hour12: false }),
-        model,
+        role: 'assistant', content: safe,
+        ts: new Date().toLocaleTimeString('en-US', { hour12: false }), model,
       };
-      setThreads(prev => prev.map(t =>
-        t.id === activeId ? { ...t, messages: [...t.messages, aiMsg] } : t
-      ));
+      setThreads(prev => prev.map(t => t.id === activeId ? { ...t, messages: [...t.messages, aiMsg] } : t));
       setCurrentAI('');
 
-      logTelemetry({
-        event:         'chat_response',
-        model,
-        task_type:     taskType,
-        latency_ms:    Date.now() - startTs,
-        tokens_approx: Math.round(safeContent.length / 4),
-      });
+      logTelemetry({ event: 'chat_response', model, task_type: taskType,
+        latency_ms: Date.now() - startTs, tokens_approx: Math.round(safe.length / 4) });
 
-      speakText(safeContent);
+      speakText(safe);
 
-    } catch {
+    } catch (err: unknown) {
+      const msg = friendlyError(err);
+      // Show as a banner so the user can't miss it
+      setBackendError(msg);
+      // Also add as chat message so context is preserved
       const errMsg: Message = {
-        role:    'assistant',
-        content: 'Connection error. Check that the backend is running and retry.',
-        ts:      new Date().toLocaleTimeString('en-US', { hour12: false }),
+        role: 'assistant', content: `⚠️ ${msg}`,
+        ts: new Date().toLocaleTimeString('en-US', { hour12: false }),
       };
-      setThreads(prev => prev.map(t =>
-        t.id === activeId ? { ...t, messages: [...t.messages, errMsg] } : t
-      ));
+      setThreads(prev => prev.map(t => t.id === activeId ? { ...t, messages: [...t.messages, errMsg] } : t));
       setCurrentAI('');
     } finally {
       setStreaming(false);
@@ -347,13 +311,12 @@ export default function AIChat() {
     }
   };
 
-  // ── Thread management ─────────────────────────────────────────────────────
+  // ── Thread management ──────────────────────────────────────────────────────
   const newThread = () => {
     const id = Date.now().toString();
     setThreads(prev => [...prev, { id, title: 'New Session', messages: [] }]);
     setActiveId(id);
   };
-
   const deleteThread = (id: string) => {
     if (threads.length === 1) return;
     setThreads(prev => prev.filter(t => t.id !== id));
@@ -362,50 +325,37 @@ export default function AIChat() {
 
   const modelLabel = MODEL_LABELS[activeModel] ?? activeModel.split('/').pop() ?? activeModel;
 
-  // ── Render — no page-level layout, fits directly inside main page layout ──
+  // ── Render ─────────────────────────────────────────────────────────────────
+  // Root is h-full — fills the space given by dashboard layout
   return (
-    <div
-      className="flex w-full h-full gap-5"
-      style={{ fontFamily: "'Night-Tactical', sans-serif" }}
-    >
-      {/* ── Thread sidebar ── */}
-      <div className="w-72 bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl flex flex-col overflow-hidden">
-        <div className="p-4 border-b border-white/15 flex items-center justify-between">
+    <div className="flex w-full h-full gap-5" style={{ fontFamily: "'Night-Tactical', sans-serif" }}>
+
+      {/* ── Thread sidebar ────────────────────────────────────────────────── */}
+      <div className="w-72 shrink-0 bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl flex flex-col overflow-hidden">
+
+        <div className="p-4 border-b border-white/15 flex items-center justify-between shrink-0">
           <h2 className="text-xs font-black uppercase tracking-widest text-[#F1F5F9] flex items-center gap-2">
             <Bot size={14} className="text-[#6366F1]" /> AI Nexus
           </h2>
-          <button
-            onClick={newThread}
-            aria-label="Start new session"
-            className="w-7 h-7 rounded-lg bg-[#6366F1]/20 border border-[#6366F1]/30 flex items-center justify-center hover:bg-[#6366F1]/40 transition-colors"
-          >
+          <button onClick={newThread} aria-label="Start new session"
+            className="w-7 h-7 rounded-lg bg-[#6366F1]/20 border border-[#6366F1]/30 flex items-center justify-center hover:bg-[#6366F1]/40 transition-colors">
             <Plus size={13} className="text-[#6366F1]" />
           </button>
         </div>
 
-        {/* Thread list */}
-        <div className="flex-1 overflow-y-auto py-3 space-y-1 px-3">
+        {/* Thread list — scrolls independently */}
+        <div className="flex-1 overflow-y-auto py-3 space-y-1 px-3 min-h-0">
           {threads.map(t => (
-            <div
-              key={t.id}
-              onClick={() => setActiveId(t.id)}
-              role="button"
-              tabIndex={0}
-              aria-selected={t.id === activeId}
-              onKeyDown={e => e.key === 'Enter' && setActiveId(t.id)}
+            <div key={t.id} onClick={() => setActiveId(t.id)} role="button" tabIndex={0}
+              aria-selected={t.id === activeId} onKeyDown={e => e.key === 'Enter' && setActiveId(t.id)}
               className={`group flex items-center justify-between p-3 rounded-xl cursor-pointer border transition-all text-xs font-mono ${
-                t.id === activeId
-                  ? 'bg-[#6366F1]/20 border-[#6366F1]/40 text-[#F1F5F9]'
-                  : 'border-transparent text-[#C7D2FE]/60 hover:bg-white/8 hover:text-[#F1F5F9]'
-              }`}
-            >
+                t.id === activeId ? 'bg-[#6366F1]/20 border-[#6366F1]/40 text-[#F1F5F9]' : 'border-transparent text-[#C7D2FE]/60 hover:bg-white/8 hover:text-[#F1F5F9]'
+              }`}>
               <span className="truncate flex-1"># {t.title}</span>
               {threads.length > 1 && (
-                <button
-                  onClick={e => { e.stopPropagation(); deleteThread(t.id); }}
+                <button onClick={e => { e.stopPropagation(); deleteThread(t.id); }}
                   aria-label={`Delete session: ${t.title}`}
-                  className="opacity-0 group-hover:opacity-100 text-white/30 hover:text-red-400 transition-all"
-                >
+                  className="opacity-0 group-hover:opacity-100 text-white/30 hover:text-red-400 transition-all">
                   <Trash2 size={11} />
                 </button>
               )}
@@ -413,52 +363,28 @@ export default function AIChat() {
           ))}
         </div>
 
-        {/* Model preference selector */}
-        <div className="p-4 border-t border-white/15">
+        {/* Model selector */}
+        <div className="p-4 border-t border-white/15 shrink-0">
           <p className="text-[9px] uppercase tracking-widest text-white/30 font-bold mb-2">Model Preference</p>
           <div className="relative">
-            <button
-              onClick={() => setShowModelMenu(v => !v)}
-              aria-expanded={showModelMenu}
-              aria-haspopup="listbox"
-              aria-label="Select AI model"
-              className="w-full flex items-center justify-between text-[9px] font-mono text-[#C7D2FE]/60 bg-white/5 border border-white/10 rounded-lg px-3 py-2 hover:bg-white/10 transition-all"
-            >
-              <span className="truncate">
-                {modelOverride ? MODEL_LABELS[modelOverride] ?? modelOverride : '⚡ Auto-route'}
-              </span>
-              <ChevronDown
-                size={10}
-                className={`shrink-0 ml-1 transition-transform ${showModelMenu ? 'rotate-180' : ''}`}
-              />
+            <button onClick={() => setShowModelMenu(v => !v)} aria-expanded={showModelMenu}
+              aria-haspopup="listbox" aria-label="Select AI model"
+              className="w-full flex items-center justify-between text-[9px] font-mono text-[#C7D2FE]/60 bg-white/5 border border-white/10 rounded-lg px-3 py-2 hover:bg-white/10 transition-all">
+              <span className="truncate">{modelOverride ? MODEL_LABELS[modelOverride] ?? modelOverride : '⚡ Auto-route'}</span>
+              <ChevronDown size={10} className={`shrink-0 ml-1 transition-transform ${showModelMenu ? 'rotate-180' : ''}`} />
             </button>
-
             {showModelMenu && (
-              <div
-                role="listbox"
-                aria-label="Model options"
-                className="absolute bottom-full mb-1 left-0 right-0 bg-[#0d0d1a]/95 border border-white/20 rounded-lg overflow-hidden z-30"
-              >
-                <button
-                  role="option"
-                  aria-selected={modelOverride === null}
+              <div role="listbox" aria-label="Model options"
+                className="absolute bottom-full mb-1 left-0 right-0 bg-[#0d0d1a]/95 border border-white/20 rounded-lg overflow-hidden z-30">
+                <button role="option" aria-selected={modelOverride === null}
                   onClick={() => { setModelOverride(null); setShowModelMenu(false); }}
-                  className="w-full text-left text-[9px] font-mono text-[#C7D2FE]/70 hover:bg-[#6366F1]/20 px-3 py-2 transition-colors flex items-center gap-2"
-                >
+                  className="w-full text-left text-[9px] font-mono text-[#C7D2FE]/70 hover:bg-[#6366F1]/20 px-3 py-2 transition-colors flex items-center gap-2">
                   <Zap size={9} className="text-[#6366F1]" /> Auto-route (recommended)
                 </button>
-                {Object.entries(MODEL_LABELS).map(([model, label]) => (
-                  <button
-                    key={model}
-                    role="option"
-                    aria-selected={modelOverride === model}
-                    onClick={() => { setModelOverride(model); setShowModelMenu(false); }}
-                    className={`w-full text-left text-[9px] font-mono px-3 py-2 transition-colors flex items-center gap-2 ${
-                      modelOverride === model
-                        ? 'text-[#6366F1] bg-[#6366F1]/10'
-                        : 'text-[#C7D2FE]/60 hover:bg-white/8'
-                    }`}
-                  >
+                {Object.entries(MODEL_LABELS).map(([m, label]) => (
+                  <button key={m} role="option" aria-selected={modelOverride === m}
+                    onClick={() => { setModelOverride(m); setShowModelMenu(false); }}
+                    className={`w-full text-left text-[9px] font-mono px-3 py-2 transition-colors flex items-center gap-2 ${modelOverride === m ? 'text-[#6366F1] bg-[#6366F1]/10' : 'text-[#C7D2FE]/60 hover:bg-white/8'}`}>
                     <Brain size={9} /> {label}
                   </button>
                 ))}
@@ -467,16 +393,13 @@ export default function AIChat() {
           </div>
         </div>
 
-        {/* Suggested prompts */}
-        <div className="p-4 border-t border-white/15">
+        {/* Quick commands */}
+        <div className="p-4 border-t border-white/15 shrink-0">
           <p className="text-[9px] uppercase tracking-widest text-white/30 font-bold mb-3">Quick Commands</p>
           <div className="space-y-2">
             {SUGGESTED.slice(0, 2).map((s, i) => (
-              <button
-                key={i}
-                onClick={() => sendMessage(s)}
-                className="w-full text-left text-[9px] text-[#C7D2FE]/50 hover:text-[#C7D2FE] bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-2 transition-all leading-relaxed"
-              >
+              <button key={i} onClick={() => sendMessage(s)}
+                className="w-full text-left text-[9px] text-[#C7D2FE]/50 hover:text-[#C7D2FE] bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-2 transition-all leading-relaxed">
                 {s}
               </button>
             ))}
@@ -484,55 +407,46 @@ export default function AIChat() {
         </div>
       </div>
 
-      {/* ── Chat area ── */}
-      <div className="flex-1 flex flex-col bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl overflow-hidden">
+      {/* ── Main chat panel ───────────────────────────────────────────────── */}
+      <div className="flex-1 flex flex-col bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl overflow-hidden min-w-0">
 
         {/* Header */}
         <div className="h-14 border-b border-white/15 flex items-center justify-between px-6 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-2 h-2 rounded-full bg-[#6366F1] animate-pulse" />
-            <h3 className="text-xs font-bold uppercase tracking-widest text-[#C7D2FE]/80">
-              {active.title}
-            </h3>
+            <h3 className="text-xs font-bold uppercase tracking-widest text-[#C7D2FE]/80">{active.title}</h3>
           </div>
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => setVoiceInput(v => !v)}
-              aria-label={voiceInput ? 'Disable voice input (Riva ASR)' : 'Enable voice input (Riva ASR)'}
-              aria-pressed={voiceInput}
-              className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-all ${
-                voiceInput
-                  ? 'bg-[#6366F1]/30 border-[#6366F1]/50 text-[#6366F1]'
-                  : 'bg-white/5 border-white/15 text-white/30 hover:text-white/60'
-              }`}
-            >
+            <button onClick={() => setVoiceInput(v => !v)} aria-pressed={voiceInput}
+              aria-label={voiceInput ? 'Disable voice input' : 'Enable voice input'}
+              className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-all ${voiceInput ? 'bg-[#6366F1]/30 border-[#6366F1]/50 text-[#6366F1]' : 'bg-white/5 border-white/15 text-white/30 hover:text-white/60'}`}>
               {voiceInput ? <Mic size={11} /> : <MicOff size={11} />}
             </button>
-            <button
-              onClick={() => setVoiceOutput(v => !v)}
-              aria-label={voiceOutput ? 'Disable voice output (TTS)' : 'Enable voice output (TTS)'}
-              aria-pressed={voiceOutput}
-              className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-all ${
-                voiceOutput
-                  ? 'bg-[#6366F1]/30 border-[#6366F1]/50 text-[#6366F1]'
-                  : 'bg-white/5 border-white/15 text-white/30 hover:text-white/60'
-              }`}
-            >
+            <button onClick={() => setVoiceOutput(v => !v)} aria-pressed={voiceOutput}
+              aria-label={voiceOutput ? 'Disable voice output' : 'Enable voice output'}
+              className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-all ${voiceOutput ? 'bg-[#6366F1]/30 border-[#6366F1]/50 text-[#6366F1]' : 'bg-white/5 border-white/15 text-white/30 hover:text-white/60'}`}>
               {voiceOutput ? <Volume2 size={11} /> : <VolumeX size={11} />}
             </button>
-            <span className="text-[9px] font-mono text-white/30 uppercase">
-              {modelLabel} · streaming
-            </span>
+            <span className="text-[9px] font-mono text-white/30 uppercase">{modelLabel} · streaming</span>
           </div>
         </div>
 
-        {/* Messages */}
-        <div
-          className="flex-1 p-6 overflow-y-auto space-y-6"
-          role="log"
-          aria-live="polite"
-          aria-label="Chat messages"
-        >
+        {/* Error banner — shown when backend fails */}
+        {backendError && (
+          <div className="mx-4 mt-3 shrink-0 flex items-start gap-3 bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3">
+            {backendError.includes('offline') || backendError.includes('Cannot reach')
+              ? <WifiOff size={13} className="text-red-400 shrink-0 mt-0.5" />
+              : <AlertCircle size={13} className="text-red-400 shrink-0 mt-0.5" />}
+            <p className="text-[10px] text-red-300 leading-relaxed flex-1">{backendError}</p>
+            <button onClick={() => setBackendError(null)} className="text-white/30 hover:text-white/60 shrink-0">
+              <span className="text-[10px]">✕</span>
+            </button>
+          </div>
+        )}
+
+        {/* Messages — only this div scrolls */}
+        <div className="flex-1 p-6 overflow-y-auto space-y-6 min-h-0" role="log" aria-live="polite" aria-label="Chat messages">
+
           {/* Empty state */}
           {active.messages.length === 0 && !streaming && (
             <div className="flex flex-col items-center justify-center h-full gap-6">
@@ -545,11 +459,8 @@ export default function AIChat() {
               </div>
               <div className="grid grid-cols-2 gap-3 max-w-xl w-full">
                 {SUGGESTED.map((s, i) => (
-                  <button
-                    key={i}
-                    onClick={() => sendMessage(s)}
-                    className="text-left text-xs text-[#C7D2FE]/70 bg-white/5 hover:bg-white/10 border border-white/15 hover:border-[#6366F1]/40 rounded-xl px-4 py-3 transition-all leading-relaxed"
-                  >
+                  <button key={i} onClick={() => sendMessage(s)}
+                    className="text-left text-xs text-[#C7D2FE]/70 bg-white/5 hover:bg-white/10 border border-white/15 hover:border-[#6366F1]/40 rounded-xl px-4 py-3 transition-all leading-relaxed">
                     {s}
                   </button>
                 ))}
@@ -557,39 +468,21 @@ export default function AIChat() {
             </div>
           )}
 
-          {/* Message bubbles */}
+          {/* Messages */}
           {active.messages.map((m, i) => (
-            <div
-              key={i}
-              className={`flex gap-4 max-w-3xl ${m.role === 'user' ? 'ml-auto flex-row-reverse' : ''}`}
-            >
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border ${
-                m.role === 'user'
-                  ? 'bg-white/10 border-white/20'
-                  : 'bg-[#6366F1]/20 border-[#6366F1]/40'
-              }`}>
-                {m.role === 'user'
-                  ? <User size={14} className="text-[#F1F5F9]" aria-hidden />
-                  : <Sparkles size={14} className="text-[#6366F1]" aria-hidden />
-                }
+            <div key={i} className={`flex gap-4 max-w-3xl ${m.role === 'user' ? 'ml-auto flex-row-reverse' : ''}`}>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border ${m.role === 'user' ? 'bg-white/10 border-white/20' : 'bg-[#6366F1]/20 border-[#6366F1]/40'}`}>
+                {m.role === 'user' ? <User size={14} className="text-[#F1F5F9]" /> : <Sparkles size={14} className="text-[#6366F1]" />}
               </div>
               <div className={`flex flex-col gap-1 ${m.role === 'user' ? 'items-end' : ''}`}>
-                <div
-                  className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
-                    m.role === 'user'
-                      ? 'bg-[#6366F1]/30 border border-[#6366F1]/40 text-[#F1F5F9]'
-                      : 'bg-white/8 border border-white/15 text-[#C7D2FE]/90'
-                  }`}
-                  style={{ whiteSpace: 'pre-wrap' }}
-                >
+                <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${m.role === 'user' ? 'bg-[#6366F1]/30 border border-[#6366F1]/40 text-[#F1F5F9]' : 'bg-white/8 border border-white/15 text-[#C7D2FE]/90'}`}
+                  style={{ whiteSpace: 'pre-wrap' }}>
                   {m.content}
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-[9px] font-mono text-white/25">{m.ts}</span>
                   {m.model && m.role === 'assistant' && (
-                    <span className="text-[8px] font-mono text-[#6366F1]/40">
-                      {m.model.split('/').pop()}
-                    </span>
+                    <span className="text-[8px] font-mono text-[#6366F1]/40">{m.model.split('/').pop()}</span>
                   )}
                 </div>
               </div>
@@ -598,22 +491,16 @@ export default function AIChat() {
 
           {/* Streaming bubble */}
           {streaming && (
-            <div className="flex gap-4 max-w-3xl" aria-live="polite" aria-label="AI is responding">
+            <div className="flex gap-4 max-w-3xl" aria-label="AI is responding">
               <div className="w-8 h-8 rounded-full bg-[#6366F1]/20 border border-[#6366F1]/40 flex items-center justify-center shrink-0">
-                <Loader size={14} className="text-[#6366F1] animate-spin" aria-hidden />
+                <Loader size={14} className="text-[#6366F1] animate-spin" />
               </div>
-              <div
-                className="px-4 py-3 rounded-2xl bg-white/8 border border-white/15 text-sm text-[#C7D2FE]/90 leading-relaxed max-w-2xl"
-                style={{ whiteSpace: 'pre-wrap' }}
-              >
+              <div className="px-4 py-3 rounded-2xl bg-white/8 border border-white/15 text-sm text-[#C7D2FE]/90 leading-relaxed max-w-2xl" style={{ whiteSpace: 'pre-wrap' }}>
                 {currentAI || (
-                  <span className="flex gap-1" aria-label="Generating response">
+                  <span className="flex gap-1">
                     {[0, 1, 2].map(i => (
-                      <span
-                        key={i}
-                        className="w-1.5 h-1.5 bg-[#6366F1]/60 rounded-full animate-bounce"
-                        style={{ animationDelay: `${i * 0.15}s` }}
-                      />
+                      <span key={i} className="w-1.5 h-1.5 bg-[#6366F1]/60 rounded-full animate-bounce"
+                        style={{ animationDelay: `${i * 0.15}s` }} />
                     ))}
                   </span>
                 )}
@@ -631,40 +518,31 @@ export default function AIChat() {
               type="text"
               value={input}
               onChange={e => setInput(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendMessage()}
-              placeholder="Command the AI..."
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault(); // prevent form submit / page scroll
+                  sendMessage();
+                }
+              }}
+              placeholder="Command the AI... (type anything)"
               disabled={streaming}
               aria-label="Message input"
               className="flex-1 bg-transparent outline-none text-sm text-[#F1F5F9] placeholder:text-[#C7D2FE]/30 font-mono disabled:opacity-50"
             />
             {voiceInput && (
-              <button
-                onClick={toggleRecording}
-                disabled={streaming}
-                aria-label={isRecording ? 'Stop recording' : 'Start voice recording'}
-                aria-pressed={isRecording}
-                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all disabled:opacity-40 ${
-                  isRecording
-                    ? 'bg-red-500 text-white animate-pulse'
-                    : 'bg-white/10 text-[#C7D2FE]/60 hover:bg-white/20 border border-white/20'
-                }`}
-              >
+              <button onClick={toggleRecording} disabled={streaming}
+                aria-label={isRecording ? 'Stop recording' : 'Start voice recording'} aria-pressed={isRecording}
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all disabled:opacity-40 ${isRecording ? 'bg-red-500 text-white animate-pulse' : 'bg-white/10 text-[#C7D2FE]/60 hover:bg-white/20 border border-white/20'}`}>
                 <Mic size={14} />
               </button>
             )}
-            <button
-              disabled={streaming || !input.trim()}
-              onClick={() => sendMessage()}
-              aria-label="Send message"
-              className="w-9 h-9 rounded-full bg-[#6366F1] flex items-center justify-center text-white hover:bg-[#4F46E5] active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-lg"
-            >
+            <button disabled={streaming || !input.trim()} onClick={() => sendMessage()} aria-label="Send message"
+              className="w-9 h-9 rounded-full bg-[#6366F1] flex items-center justify-center text-white hover:bg-[#4F46E5] active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-lg">
               <Send size={14} className="ml-0.5" />
             </button>
           </div>
           <p className="text-[9px] text-white/20 font-mono text-center mt-2">
-            {modelOverride
-              ? `${MODEL_LABELS[modelOverride] ?? modelOverride} · NVIDIA NIM`
-              : 'Auto-routing to optimal model · NVIDIA NIM'}
+            {modelOverride ? `${MODEL_LABELS[modelOverride] ?? modelOverride} · NVIDIA NIM` : 'Auto-routing to optimal model · NVIDIA NIM'}
           </p>
         </div>
       </div>
