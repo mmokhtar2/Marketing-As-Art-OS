@@ -87,7 +87,7 @@ async function apiFetch<T>(
 
 const PLATFORMS = [
   { name: 'Instagram', logo: 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/instagram.jpg' },
-  { name: 'TikTok',    logo: 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/tiktok.jpg' },
+  { name: 'TikTok',    logo: 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/tiktok%20icon9.jpg' },
   { name: 'Facebook',  logo: 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/facebook.jpg' },
   { name: 'LinkedIn',  logo: 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon%20linkedin-.jpg' },
   { name: 'Twitter/X', logo: 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/twitter.jpg' },
