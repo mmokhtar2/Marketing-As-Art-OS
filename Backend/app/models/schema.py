@@ -1,8 +1,12 @@
 from pydantic import BaseModel
 from typing import List, Optional, Dict
 
+class VisionAnalysisRequest(BaseModel):
+    image_base64: str
+    context: Optional[str] = "marketing creative"
+    media_type: Optional[str] = "image"  # "image" or "video"
+
 class BrandDNA(BaseModel):
-    # Logic: Based on your SQL init_schema for Brand ID: 6872580a-993d-4c3d-986c-2f95c10214a1
     id: str
     brand_name: str = "Marketing As Art AI"
     mission_statement: str
