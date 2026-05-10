@@ -1,34 +1,33 @@
 'use client';
 
 import React, { useState, useRef, useCallback } from 'react';
-import { Eye, Image as ImageIcon, Sparkles, SlidersHorizontal, CheckCircle2 } from 'lucide-react';
+import { Eye, Image as ImageIcon, Sparkles, SlidersHorizontal, CheckCircle2, Star } from 'lucide-react';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// REAL backend response shapes (POST /api/vision/analyze)
-// Returns: { status: "SUCCESS", analysis: BackendAnalysis }
+// Types
 // ─────────────────────────────────────────────────────────────────────────────
 interface BackendAnalysis {
-  design_quality_score:  number;           // 0–10
-  engagement_prediction: string;           // "High" | "Medium" | "Low"
-  brand_alignment:       string;
-  visual_hierarchy:      string;
-  color_effectiveness:   string;
-  text_readability:      string;
-  cta_effectiveness:     string;
-  improvements:          string[];
-  platform_suitability:  Record<string, boolean>;
-  overall_verdict:       string;
+  design_quality_score:       number;
+  engagement_prediction:      string;
+  brand_alignment:            string;
+  visual_hierarchy:           string;
+  color_effectiveness:        string;
+  text_readability:           string;
+  cta_effectiveness:          string;
+  improvements:               string[];
+  platform_suitability:       Record<string, boolean>;
+  recommended_platform:       string;
+  recommended_platform_reason:string;
+  overall_verdict:            string;
 }
 
-// POST /api/image/generate → { status, image_base64, prompt }
 interface BackendGeneration {
   image_base64: string;
   prompt:       string;
 }
 
-// Derived UI shape — scores built from BackendAnalysis fields
 interface ScoreMetric { metric: string; score: number }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -60,10 +59,6 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
-/**
- * Extract a plain string from any FastAPI error body.
- * detail can be string | array | object.
- */
 function extractDetail(body: Record<string, unknown>, status: number): string {
   const d = body.detail;
   if (typeof d === 'string') return d;
@@ -75,28 +70,24 @@ function extractDetail(body: Record<string, unknown>, status: number): string {
   return `Error ${status}`;
 }
 
-/**
- * Derive 0-100 numeric scores from the vision analysis text fields.
- * Uses design_quality_score (0-10 → ×10) as the anchor,
- * then adjusts the other two based on the text sentiment of each field.
- */
 function deriveScores(a: BackendAnalysis): ScoreMetric[] {
-  // Direct numeric score from AI (0-10) scaled to 100
-  const base = Math.min(100, Math.round((a.design_quality_score ?? 5) * 10));
+  const base = Math.min(100, Math.max(10, Math.round((a.design_quality_score ?? 5) * 10)));
 
-  const calculatePrecisionScore = (field: string): number => {
+  const sentimentScore = (field: string): number => {
     const lower = (field ?? '').toLowerCase();
-    // Granular keyword detection for better accuracy
-    if (/excellent|outstanding|perfect|high/.test(lower)) return Math.min(100, base + 10);
-    if (/strong|great|clear|effective/.test(lower)) return Math.min(100, base + 5);
-    if (/weak|poor|distracting|unclear|low/.test(lower)) return Math.max(10, base - 15);
+    if (/\b(excellent|outstanding|perfect|very high|strong|great|clear|effective|vibrant|compelling)\b/.test(lower))
+      return Math.min(100, base + 10);
+    if (/\b(good|moderate|adequate|decent|solid)\b/.test(lower))
+      return base;
+    if (/\b(weak|poor|distracting|unclear|low|limited|lacks|missing|minimal)\b/.test(lower))
+      return Math.max(20, base - 15);
     return base;
   };
 
   return [
     { metric: 'Attention Capture',  score: base },
-    { metric: 'Brand Consistency',  score: calculatePrecisionScore(a.brand_alignment) },
-    { metric: 'Text Readability',   score: calculatePrecisionScore(a.text_readability) },
+    { metric: 'Brand Consistency',  score: sentimentScore(a.brand_alignment) },
+    { metric: 'Text Readability',   score: sentimentScore(a.text_readability) },
   ];
 }
 
@@ -107,6 +98,34 @@ function deriveGrade(scores: ScoreMetric[]): string {
   if (avg >= 55) return 'C';
   return 'D';
 }
+
+// Platform display metadata
+const PLATFORM_META: Record<string, { label: string; color: string; borderColor: string; description: string }> = {
+  instagram: {
+    label: 'Instagram',
+    color: 'text-pink-300',
+    borderColor: 'border-pink-500/40',
+    description: 'High-aesthetics, lifestyle & editorial content',
+  },
+  tiktok: {
+    label: 'TikTok',
+    color: 'text-cyan-300',
+    borderColor: 'border-cyan-500/40',
+    description: 'Dynamic, vertical, UGC-style content',
+  },
+  linkedin: {
+    label: 'LinkedIn',
+    color: 'text-blue-300',
+    borderColor: 'border-blue-500/40',
+    description: 'Professional, B2B & corporate branding',
+  },
+  facebook: {
+    label: 'Facebook',
+    color: 'text-indigo-300',
+    borderColor: 'border-indigo-500/40',
+    description: 'Broad B2C reach & product/lifestyle ads',
+  },
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Component
@@ -144,7 +163,14 @@ export default function VisionLab() {
         'Auto-Fix will regenerate the creative using the improvements.',
       ];
 
-  // ── Stage 1: Analyze — POST /api/vision/analyze ──────────────────────────
+  // ── Recommended platform ─────────────────────────────────────────────────
+  const recommendedPlatform: string | null =
+    analysis?.recommended_platform ||
+    (analysis?.platform_suitability
+      ? ['instagram', 'linkedin', 'tiktok', 'facebook'].find(p => analysis.platform_suitability[p]) ?? null
+      : null);
+
+  // ── Stage 1: Analyze ────────────────────────────────────────────────────
   const analyzeImage = useCallback(async (file: File): Promise<BackendAnalysis | null> => {
     setIsAnalyzing(true);
     setError(null);
@@ -160,10 +186,7 @@ export default function VisionLab() {
       const res = await fetchWithRetry(`${BACKEND}/api/vision/analyze`, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          image_base64: base64,
-          context:      'marketing creative',
-        }),
+        body: JSON.stringify({ image_base64: base64, context: 'marketing creative' }),
       });
 
       const body = await res.json().catch(() => ({})) as Record<string, unknown>;
@@ -175,10 +198,9 @@ export default function VisionLab() {
       const a = (body.analysis ?? body) as BackendAnalysis;
       setAnalysis(a);
 
-      const derived  = deriveScores(a);
-      const g        = deriveGrade(derived);
+      const derived = deriveScores(a);
       setScores(derived);
-      setGrade(g);
+      setGrade(deriveGrade(derived));
       setRecommendations(a.improvements ?? []);
 
       return a;
@@ -190,7 +212,7 @@ export default function VisionLab() {
     }
   }, []);
 
-  // ── Updated Stage 2: Generate — Now ensures preview update ────────────────
+  // ── Stage 2: Generate ───────────────────────────────────────────────────
   const generateCreative = useCallback(async (a: BackendAnalysis, prompt?: string): Promise<void> => {
     setIsGenerating(true);
     try {
@@ -201,26 +223,19 @@ export default function VisionLab() {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          prompt:     finalPrompt,
-          brand_name: '',
-          style:      'professional marketing ad',
-          width:      1024,
-          height:     1024,
+          prompt: finalPrompt, brand_name: '',
+          style: 'professional marketing ad', width: 1024, height: 1024,
         }),
       });
 
       const body = await res.json().catch(() => ({})) as Record<string, unknown>;
-
-      if (!res.ok) {
-        console.warn('Image generation failed:', extractDetail(body, res.status));
-        return;
-      }
+      if (!res.ok) { console.warn('Image generation failed:', extractDetail(body, res.status)); return; }
 
       const gen = body as unknown as BackendGeneration;
       if (gen.image_base64) {
         const dataUrl = `data:image/png;base64,${gen.image_base64}`;
         setGeneratedB64(dataUrl);
-        setPreviewUrl(dataUrl); // This ensures the UI swaps to the new version
+        setPreviewUrl(dataUrl);
       }
     } catch (err) {
       console.warn('Image generation error:', err);
@@ -229,14 +244,14 @@ export default function VisionLab() {
     }
   }, []);
 
-  // ── Full pipeline triggered on upload ─────────────────────────────────────
+  // ── Full pipeline ────────────────────────────────────────────────────────
   const runPipeline = useCallback(async (file: File) => {
     const a = await analyzeImage(file);
     if (!a) return;
     await generateCreative(a);
   }, [analyzeImage, generateCreative]);
 
-  // ── File input handlers ───────────────────────────────────────────────────
+  // ── File handlers ────────────────────────────────────────────────────────
   const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -244,7 +259,7 @@ export default function VisionLab() {
     runPipeline(file);
   }, [runPipeline]);
 
-  const handleUploadClick  = useCallback(() => fileInputRef.current?.click(), []);
+  const handleUploadClick = useCallback(() => fileInputRef.current?.click(), []);
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const file = e.dataTransfer.files?.[0];
@@ -252,23 +267,20 @@ export default function VisionLab() {
     setPreviewUrl(URL.createObjectURL(file));
     runPipeline(file);
   }, [runPipeline]);
-  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-  }, []);
+  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
 
-  // ── Updated Auto-Fix: Ensuring the button triggers the state change ───────
+  // ── Auto-Fix ─────────────────────────────────────────────────────────────
   const handleAutoFix = useCallback(async () => {
-    if (!analysis || isProcessing) return; // Prevent double-clicks
+    if (!analysis || isProcessing) return;
     setIsAutoFixing(true);
     setError(null);
     try {
       const fixPrompt = [
-        `Optimized marketing creative.`,
+        'Optimized marketing creative.',
         `Apply these specific improvements: ${(analysis.improvements ?? []).slice(0, 3).join('. ')}.`,
         `Maintain brand tone: ${analysis.brand_alignment}.`,
         `Color direction: ${analysis.color_effectiveness}.`,
       ].join(' ');
-
       await generateCreative(analysis, fixPrompt);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Auto-fix failed');
@@ -277,9 +289,9 @@ export default function VisionLab() {
     }
   }, [analysis, generateCreative, isProcessing]);
 
-  // ── Status label ──────────────────────────────────────────────────────────
+  // ── Status label ─────────────────────────────────────────────────────────
   const statusLabel =
-    isAnalyzing  ? 'Llama Vision analyzing...'    :
+    isAnalyzing  ? 'Llama Vision analyzing...'   :
     isGenerating ? 'Flux generating creative...'  :
     isAutoFixing ? 'Auto-fixing...'               :
     analysis     ? 'Analysis complete'            :
@@ -313,16 +325,12 @@ export default function VisionLab() {
             {isProcessing ? 'Processing...' : 'Upload Creative'}
           </button>
           <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleFileChange}
-            aria-hidden="true"
+            ref={fileInputRef} type="file" accept="image/*"
+            className="hidden" onChange={handleFileChange} aria-hidden="true"
           />
         </div>
 
-        {/* Error banner — always shows real error text, never [object Object] */}
+        {/* Error banner — only for hard errors (500, network failures) */}
         {error && (
           <div className="bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-2 text-xs text-red-300 font-mono leading-relaxed break-words">
             {error}
@@ -335,10 +343,8 @@ export default function VisionLab() {
           {/* ── Left: Preview panel ── */}
           <div
             className="flex-1 bg-transparent border border-white/10 rounded-3xl p-6 flex flex-col relative shadow-[0_0_30px_rgba(0,0,0,0.3)]"
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-            role="region"
-            aria-label="Creative preview and drop zone"
+            onDrop={handleDrop} onDragOver={handleDragOver}
+            role="region" aria-label="Creative preview and drop zone"
           >
             {/* Status badge */}
             <div className="absolute top-4 right-4 bg-transparent border border-pink-500/30 px-3 py-1 rounded-full text-[10px] font-mono flex items-center gap-2 text-pink-400">
@@ -367,32 +373,21 @@ export default function VisionLab() {
               )}
             </div>
 
-            {/* Analysis metadata — updated grid with Overall Verdict */}
+            {/* Analysis metadata */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
-              <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-2">
-                <p className="text-[9px] text-white/30 uppercase tracking-widest mb-0.5">Overall Verdict</p>
-                <p className="text-[11px] text-pink-300 font-mono leading-relaxed">
-                  {isAnalyzing ? '…' : (analysis?.overall_verdict ?? '—')}
-                </p>
-              </div>
-              <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-2">
-                <p className="text-[9px] text-white/30 uppercase tracking-widest mb-0.5">Engagement</p>
-                <p className="text-[11px] text-pink-300 font-mono leading-relaxed">
-                  {isAnalyzing ? '…' : (analysis?.engagement_prediction ?? '—')}
-                </p>
-              </div>
-              <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-2">
-                <p className="text-[9px] text-white/30 uppercase tracking-widest mb-0.5">Brand Alignment</p>
-                <p className="text-[11px] text-pink-300 font-mono leading-relaxed">
-                  {isAnalyzing ? '…' : (analysis?.brand_alignment ?? '—')}
-                </p>
-              </div>
-              <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-2">
-                <p className="text-[9px] text-white/30 uppercase tracking-widest mb-0.5">CTA Strength</p>
-                <p className="text-[11px] text-pink-300 font-mono leading-relaxed">
-                  {isAnalyzing ? '…' : (analysis?.cta_effectiveness ?? '—')}
-                </p>
-              </div>
+              {[
+                { label: 'Overall Verdict',  value: analysis?.overall_verdict },
+                { label: 'Engagement',       value: analysis?.engagement_prediction },
+                { label: 'Brand Alignment',  value: analysis?.brand_alignment },
+                { label: 'CTA Strength',     value: analysis?.cta_effectiveness },
+              ].map(({ label, value }) => (
+                <div key={label} className="bg-white/5 border border-white/10 rounded-xl px-3 py-2">
+                  <p className="text-[9px] text-white/30 uppercase tracking-widest mb-0.5">{label}</p>
+                  <p className="text-[11px] text-pink-300 font-mono leading-relaxed line-clamp-2">
+                    {isAnalyzing ? '…' : (value ?? '—')}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -407,6 +402,7 @@ export default function VisionLab() {
                   <span className="ml-auto text-pink-400 font-black text-xs">{grade}</span>
                 )}
               </h3>
+
               <div className="space-y-4" aria-label="Creative scoring metrics">
                 {displayScores.map((s, i) => (
                   <div key={i} aria-label={`${s.metric}: ${s.score} out of 100`}>
@@ -426,23 +422,56 @@ export default function VisionLab() {
                 ))}
               </div>
 
-              {/* Platform suitability pills — real data from analyze */}
-              {analysis?.platform_suitability && (
-                <div className="mt-4 pt-4 border-t border-white/10">
+              {/* ── Recommended Platform ── */}
+              {recommendedPlatform && !isAnalyzing && (() => {
+                const meta = PLATFORM_META[recommendedPlatform] ?? {
+                  label: recommendedPlatform,
+                  color: 'text-pink-300',
+                  borderColor: 'border-pink-500/40',
+                  description: '',
+                };
+                return (
+                  <div className="mt-5 pt-4 border-t border-white/10">
+                    <p className="text-[9px] text-white/30 uppercase tracking-widest mb-2 flex items-center gap-1">
+                      <Star size={9} className="text-yellow-400" /> Recommended Platform
+                    </p>
+                    <div className={`flex items-start gap-3 p-3 rounded-xl border bg-white/5 ${meta.borderColor}`}>
+                      <div className="flex-1">
+                        <p className={`text-sm font-bold uppercase tracking-wider ${meta.color}`}>{meta.label}</p>
+                        <p className="text-[10px] text-white/50 mt-0.5 leading-relaxed">
+                          {analysis?.recommended_platform_reason || meta.description}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Platform suitability pills */}
+              {analysis?.platform_suitability && !isAnalyzing && (
+                <div className="mt-4 pt-3 border-t border-white/10">
                   <p className="text-[9px] text-white/30 uppercase tracking-widest mb-2">Platform Fit</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {Object.entries(analysis.platform_suitability).map(([platform, suitable]) => (
-                      <span
-                        key={platform}
-                        className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${
-                          suitable
-                            ? 'text-pink-300 border-pink-500/40 bg-pink-500/10'
-                            : 'text-white/20 border-white/10 bg-white/5'
-                        }`}
-                      >
-                        {platform}
-                      </span>
-                    ))}
+                    {Object.entries(analysis.platform_suitability).map(([platform, suitable]) => {
+                      const meta = PLATFORM_META[platform];
+                      const isRecommended = platform === recommendedPlatform;
+                      return (
+                        <span
+                          key={platform}
+                          title={meta?.description}
+                          className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border flex items-center gap-1 ${
+                            suitable
+                              ? isRecommended
+                                ? `${meta?.color ?? 'text-pink-300'} ${meta?.borderColor ?? 'border-pink-500/40'} bg-white/10`
+                                : 'text-pink-300 border-pink-500/30 bg-pink-500/10'
+                              : 'text-white/20 border-white/10 bg-white/5'
+                          }`}
+                        >
+                          {isRecommended && <Star size={8} className="text-yellow-400" />}
+                          {meta?.label ?? platform}
+                        </span>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -455,8 +484,7 @@ export default function VisionLab() {
               </h3>
               <div
                 className="space-y-3 flex-1 overflow-y-auto pr-2 scrollbar-hide"
-                role="list"
-                aria-label="AI recommendations"
+                role="list" aria-label="AI recommendations"
               >
                 {displayRecommendations.slice(0, 5).map((rec, i) => (
                   <div
@@ -469,7 +497,6 @@ export default function VisionLab() {
                   </div>
                 ))}
 
-                {/* In-progress placeholder */}
                 {isAnalyzing && (
                   <div className="flex gap-3 bg-white/3 p-3 rounded-xl border border-pink-500/10 animate-pulse">
                     <Sparkles size={16} className="text-pink-400/50 shrink-0 mt-0.5" />
