@@ -254,7 +254,7 @@ export default function IntelligencePage() {
       {/* Background image + overlay — DO NOT CHANGE */}
       <div
         className="fixed inset-0 -z-10 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/35.jpg')" }}
+        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/20.jpg')" }}
       />
       <div className="fixed inset-0 -z-10 bg-black/45" />
 

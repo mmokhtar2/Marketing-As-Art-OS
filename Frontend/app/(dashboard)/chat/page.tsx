@@ -328,7 +328,15 @@ export default function AIChat() {
   // ── Render ─────────────────────────────────────────────────────────────────
   // Root is h-full — fills the space given by dashboard layout
   return (
-    <div className="flex w-full h-full gap-5" style={{ fontFamily: "'Night-Tactical', sans-serif" }}>
+    <div
+      className="flex w-full h-full gap-5"
+      style={{
+        fontFamily: "'Night-Tactical', sans-serif",
+        backgroundImage: `url(https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/24.jpg)`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}
+    >
 
       {/* ── Thread sidebar ────────────────────────────────────────────────── */}
       <div className="w-72 shrink-0 bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl flex flex-col overflow-hidden">
@@ -536,6 +544,7 @@ export default function AIChat() {
                 <Mic size={14} />
               </button>
             )}
+            
             <button disabled={streaming || !input.trim()} onClick={() => sendMessage()} aria-label="Send message"
               className="w-9 h-9 rounded-full bg-[#6366F1] flex items-center justify-center text-white hover:bg-[#4F46E5] active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-lg">
               <Send size={14} className="ml-0.5" />
