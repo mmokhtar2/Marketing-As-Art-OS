@@ -3,49 +3,10 @@ import React, { useState, useCallback } from 'react';
 import {
   Cpu, Zap, Target, BrainCircuit, BarChart3, ChevronRight, Menu,
   Sparkles, AlertCircle, CheckCircle, RefreshCw, Calendar, DollarSign,
-  Users, TrendingUp, Database, ArrowRight, Shield, Star,
+  Users, TrendingUp, Database, ArrowRight, Shield, Star, FileDown,
 } from 'lucide-react';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
-
-// ─── Detailed-strategy prompt (DO NOT MODIFY — drives gpt-oss specificity) ────
-const buildDetailedPrompt = (data: {
-  brand_name: string; industry: string; budget: string; goals: string;
-  channels: string; timeframe: string; target_market: string; current_challenges: string;
-}) => `
-You are a Senior Marketing Strategist with 20 years of experience. Generate a SPECIFIC, ACTIONABLE marketing plan. Do NOT give generic advice. Every recommendation must be specific to this exact brand and situation.
-
-BRAND BRIEF:
-- Brand: ${data.brand_name}
-- Industry: ${data.industry}
-- Monthly Budget: ${data.budget}
-- Target Market: ${data.target_market}
-- Primary Goals: ${data.goals}
-- Marketing Channels: ${data.channels}
-- Timeframe: ${data.timeframe}
-- Current Challenges: ${data.current_challenges || 'Not specified'}
-
-Return ONLY this JSON structure with SPECIFIC, NUMBERED, ACTIONABLE items. No vague phrases like "create engaging content". Every action must be a specific task with a measurable outcome.
-
-{
-  "strategy_title": "Specific strategy name for ${data.brand_name}",
-  "executive_summary": "3-sentence specific summary of the exact approach",
-  "week_by_week_actions": [
-    {"week": 1, "focus": "specific focus", "actions": ["Specific action 1 with exact deliverable", "Specific action 2"], "budget_this_week": "X AED", "expected_output": "specific measurable result"}
-  ],
-  "channel_tactics": [
-    {"channel": "channel name", "budget_percent": 0, "specific_content_types": ["exact content format"], "posting_frequency": "X posts per week", "target_metric": "specific KPI", "first_30_day_action": "exact first step to take"}
-  ],
-  "content_pillars": [
-    {"pillar": "pillar name", "percentage": 0, "example_content_ideas": ["specific idea 1", "specific idea 2", "specific idea 3"], "reason_for_${data.brand_name}": "why this works for this brand"}
-  ],
-  "budget_breakdown": {"paid_ads": "X AED (X%)", "content_creation": "X AED (X%)", "tools_software": "X AED (X%)", "influencer_collab": "X AED (X%)", "contingency": "X AED (X%)"},
-  "kpi_targets": {"month_1": {"reach": "X", "engagement_rate": "X%", "leads": "X", "cost_per_lead": "X AED"}, "month_3": {"reach": "X", "engagement_rate": "X%", "revenue_target": "X AED", "roi": "X%"}},
-  "quick_wins_first_week": ["Immediate action 1", "Immediate action 2", "Immediate action 3"],
-  "risk_factors": [{"risk": "specific risk", "mitigation": "specific action to prevent it", "probability": "Low/Medium/High"}],
-  "competitor_gaps_to_exploit": ["Specific opportunity 1", "Specific opportunity 2"]
-}
-`;
 
 // ─── Type Definitions ─────────────────────────────────────────────────────────
 type StrategyData = {
@@ -82,7 +43,7 @@ const CHANNEL_COLORS: Record<string, string> = {
   Twitter: '#1D9BF0', Email: '#F97316', Other: '#8B5CF6',
 };
 
-// ─── Fetch helper with retries ────────────────────────────────────────────────
+// ─── Fetch helper ─────────────────────────────────────────────────────────────
 async function apiFetch<T>(endpoint: string, payload: object, retries = 2): Promise<T> {
   let lastErr: Error = new Error('Unknown error');
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -105,9 +66,185 @@ async function apiFetch<T>(endpoint: string, payload: object, retries = 2): Prom
   throw lastErr;
 }
 
+// ─── PDF Export ──────────────────────────────────────────────────────────────
+function exportStrategyPDF(strategy: StrategyData, brandName: string, score: StrategyScore | null) {
+  const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  const riskColor = (p: string) =>
+    p === 'High' ? '#dc2626' : p === 'Medium' ? '#d97706' : '#16a34a';
+
+  const weeksHTML = (strategy.week_by_week_actions ?? []).map(w => `
+    <div class="week-block">
+      <div class="week-header">
+        <span class="week-label">Week ${w.week}</span>
+        <span class="week-focus">${w.focus}</span>
+        <span class="week-budget">${w.budget_this_week}</span>
+      </div>
+      <ul class="action-list">
+        ${(w.actions ?? []).map(a => `<li>${a}</li>`).join('')}
+      </ul>
+      <div class="expected">Expected: ${w.expected_output}</div>
+    </div>
+  `).join('');
+
+  const channelsHTML = (strategy.channel_tactics ?? []).map(ch => `
+    <div class="channel-block">
+      <div class="channel-name">${ch.channel} — ${ch.budget_percent}% of budget</div>
+      <div class="channel-detail"><strong>Frequency:</strong> ${ch.posting_frequency}</div>
+      <div class="channel-detail"><strong>KPI:</strong> ${ch.target_metric}</div>
+      <div class="channel-detail"><strong>First Step:</strong> ${ch.first_30_day_action}</div>
+      <div class="channel-detail"><strong>Content Types:</strong> ${(ch.specific_content_types ?? []).join(', ')}</div>
+    </div>
+  `).join('');
+
+  const budgetHTML = Object.entries(strategy.budget_breakdown ?? {}).map(([k, v]) => `
+    <tr><td>${k.replace(/_/g, ' ')}</td><td>${v}</td></tr>
+  `).join('');
+
+  const kpisHTML = Object.entries(strategy.kpi_targets ?? {}).map(([period, targets]) => `
+    <div class="kpi-period">
+      <div class="kpi-period-label">${period.replace('_', ' ').toUpperCase()}</div>
+      ${Object.entries(targets as Record<string, string>).map(([k, v]) =>
+        `<div class="kpi-item"><span>${k.replace(/_/g, ' ')}</span><strong>${v}</strong></div>`
+      ).join('')}
+    </div>
+  `).join('');
+
+  const risksHTML = (strategy.risk_factors ?? []).map(r => `
+    <div class="risk-item">
+      <div class="risk-header">
+        <span>${r.risk}</span>
+        <span class="risk-badge" style="background:${riskColor(r.probability)}20;color:${riskColor(r.probability)};border:1px solid ${riskColor(r.probability)}40">${r.probability}</span>
+      </div>
+      <div class="risk-mitigation">Mitigation: ${r.mitigation}</div>
+    </div>
+  `).join('');
+
+  const scoreHTML = score ? `
+    <div class="section">
+      <h2>Nemotron Strategy Score — ${score.grade} · ${score.overall_score.toFixed(1)}/10</h2>
+      <p style="color:#666;margin-bottom:12px">${score.confidence}% model confidence</p>
+      ${score.dimensions.map(d => `
+        <div class="score-dim">
+          <span>${d.label}</span>
+          <div class="score-bar-bg"><div class="score-bar-fill" style="width:${(d.score/10)*100}%"></div></div>
+          <strong>${d.score.toFixed(1)}</strong>
+        </div>
+      `).join('')}
+      <div style="margin-top:16px">
+        <strong>Recommendations:</strong>
+        <ol style="margin-top:8px;padding-left:20px">
+          ${(score.recommendations ?? []).map(r => `<li style="margin-bottom:6px;color:#444">${r}</li>`).join('')}
+        </ol>
+      </div>
+    </div>
+  ` : '';
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>${brandName} — Marketing Strategy</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Georgia', serif; color: #1a1a1a; background: #fff; padding: 48px; font-size: 13px; line-height: 1.6; }
+  .header { border-bottom: 3px solid #1a1a1a; padding-bottom: 24px; margin-bottom: 32px; }
+  .header h1 { font-size: 28px; font-weight: 900; text-transform: uppercase; letter-spacing: -0.5px; }
+  .header .brand { font-size: 14px; color: #666; margin-top: 4px; }
+  .header .meta { font-size: 11px; color: #999; margin-top: 8px; font-family: monospace; }
+  .executive { background: #f8f8f8; border-left: 4px solid #1a1a1a; padding: 16px 20px; margin-bottom: 32px; font-size: 14px; line-height: 1.7; }
+  .quick-wins { margin-bottom: 32px; }
+  .quick-wins h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: #666; margin-bottom: 12px; }
+  .quick-wins ol { padding-left: 20px; }
+  .quick-wins li { margin-bottom: 6px; font-weight: 600; }
+  .section { margin-bottom: 40px; page-break-inside: avoid; }
+  .section h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: #666; border-bottom: 1px solid #e5e5e5; padding-bottom: 8px; margin-bottom: 16px; }
+  .week-block { border: 1px solid #e5e5e5; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
+  .week-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .week-label { background: #1a1a1a; color: #fff; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; padding: 3px 8px; border-radius: 4px; }
+  .week-focus { font-weight: 700; flex: 1; }
+  .week-budget { font-size: 11px; color: #666; font-family: monospace; }
+  .action-list { padding-left: 18px; margin-bottom: 8px; }
+  .action-list li { margin-bottom: 4px; font-size: 12px; }
+  .expected { font-size: 11px; color: #16a34a; font-weight: 600; }
+  .channel-block { border: 1px solid #e5e5e5; border-radius: 8px; padding: 14px 16px; margin-bottom: 10px; }
+  .channel-name { font-weight: 900; font-size: 14px; margin-bottom: 8px; }
+  .channel-detail { font-size: 12px; color: #444; margin-bottom: 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+  td:first-child { text-transform: capitalize; color: #666; width: 200px; }
+  td:last-child { font-weight: 700; }
+  .kpi-period { margin-bottom: 20px; }
+  .kpi-period-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: #666; margin-bottom: 10px; font-weight: 700; }
+  .kpi-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 12px; }
+  .risk-item { border: 1px solid #e5e5e5; border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+  .risk-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-weight: 600; }
+  .risk-badge { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; padding: 2px 8px; border-radius: 20px; font-weight: 700; }
+  .risk-mitigation { font-size: 12px; color: #666; }
+  .gaps-list { list-style: none; }
+  .gaps-list li { padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 12px; }
+  .gaps-list li::before { content: "→ "; font-weight: 900; }
+  .score-dim { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .score-dim span { width: 160px; font-size: 12px; color: #444; }
+  .score-bar-bg { flex: 1; height: 6px; background: #f0f0f0; border-radius: 3px; }
+  .score-bar-fill { height: 100%; background: #1a1a1a; border-radius: 3px; }
+  .score-dim strong { width: 30px; text-align: right; font-size: 12px; }
+  .footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid #e5e5e5; font-size: 10px; color: #999; font-family: monospace; }
+  @media print { body { padding: 24px; } .section { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="brand">${brandName} · Marketing Strategy Report</div>
+  <h1>${strategy.strategy_title || 'Marketing Strategy'}</h1>
+  <div class="meta">Generated ${date} · MAA Neural OS · openai/gpt-oss-120b</div>
+</div>
+
+<div class="executive">${strategy.executive_summary || ''}</div>
+
+${(strategy.quick_wins_first_week ?? []).length > 0 ? `
+<div class="quick-wins">
+  <h2>🚀 Quick Wins — Do These This Week</h2>
+  <ol>${(strategy.quick_wins_first_week ?? []).map(w => `<li>${w}</li>`).join('')}</ol>
+</div>
+` : ''}
+
+${weeksHTML ? `<div class="section"><h2>Week-by-Week Action Plan</h2>${weeksHTML}</div>` : ''}
+${channelsHTML ? `<div class="section"><h2>Channel Tactics</h2>${channelsHTML}</div>` : ''}
+
+${budgetHTML ? `
+<div class="section">
+  <h2>Budget Breakdown</h2>
+  <table>${budgetHTML}</table>
+</div>` : ''}
+
+${kpisHTML ? `<div class="section"><h2>KPI Targets</h2>${kpisHTML}</div>` : ''}
+
+${risksHTML ? `<div class="section"><h2>Risk Factors</h2>${risksHTML}</div>` : ''}
+
+${(strategy.competitor_gaps_to_exploit ?? []).length > 0 ? `
+<div class="section">
+  <h2>Competitor Gaps to Exploit</h2>
+  <ul class="gaps-list">
+    ${(strategy.competitor_gaps_to_exploit ?? []).map(g => `<li>${g}</li>`).join('')}
+  </ul>
+</div>` : ''}
+
+${scoreHTML}
+
+<div class="footer">MAA Neural OS · Strategy Engine · ${date}</div>
+</body>
+</html>`;
+
+  const w = window.open('', '_blank', 'width=960,height=800');
+  if (!w) return;
+  w.document.write(html);
+  w.document.close();
+  setTimeout(() => w.print(), 600);
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function StrategyEngine() {
-  // --- Form state (unchanged fields) ---
   const [form, setForm] = useState({
     brand_name: '', industry: '', budget: '', goals: '',
     channels: 'Instagram, TikTok, LinkedIn', timeframe: '90 days',
@@ -115,29 +252,24 @@ export default function StrategyEngine() {
   });
   const set = (k: string, v: string) => setForm(prev => ({ ...prev, [k]: v }));
 
-  // --- Core strategy state ---
-  const [loading, setLoading]           = useState(false);
-  const [strategy, setStrategy]         = useState<StrategyData | null>(null);
-  const [error, setError]               = useState<string | null>(null);
-  const [activeWeek, setActiveWeek]     = useState(0);
+  const [loading, setLoading]             = useState(false);
+  const [strategy, setStrategy]           = useState<StrategyData | null>(null);
+  const [error, setError]                 = useState<string | null>(null);
+  const [activeWeek, setActiveWeek]       = useState(0);
   const [activeSection, setActiveSection] = useState<'weeks' | 'channels' | 'budget' | 'kpis' | 'risks'>('weeks');
 
-  // --- NEW: Nemotron scoring state ---
   const [loadingScore, setLoadingScore]   = useState(false);
   const [strategyScore, setStrategyScore] = useState<StrategyScore | null>(null);
   const [errorScore, setErrorScore]       = useState<string | null>(null);
 
-  // --- NEW: DeepSeek competitor logic state ---
   const [loadingCompetitor, setLoadingCompetitor]   = useState(false);
   const [competitorInsights, setCompetitorInsights] = useState<CompetitorInsight[] | null>(null);
   const [errorCompetitor, setErrorCompetitor]       = useState<string | null>(null);
 
-  // --- NEW: Forward to campaigns state ---
   const [loadingCampaigns, setLoadingCampaigns] = useState(false);
   const [campaignSuccess, setCampaignSuccess]   = useState<string | null>(null);
   const [errorCampaigns, setErrorCampaigns]     = useState<string | null>(null);
 
-  // --- NEW: Intelligence import state ---
   const [loadingIntelligence, setLoadingIntelligence] = useState(false);
   const [intelligenceLoaded, setIntelligenceLoaded]   = useState(false);
 
@@ -150,20 +282,14 @@ export default function StrategyEngine() {
     { id: 'risks',    label: 'Risks & Gaps',      icon: AlertCircle },
   ];
 
-  // ── Core strategy generation (UPDATED: resilient intelligence fetch) ──
   const handleGenerate = async () => {
     if (!form.brand_name || !form.goals) {
       setError('Fill in Brand Name and Goals at minimum.');
       return;
     }
-
     setLoading(true);
     setError(null);
-
     try {
-      // 1. SILENT INTELLIGENCE FETCH (The "Brand DNA" layer)
-      // Add a try-catch specifically for intelligence so if it fails,
-      // the strategy still generates with default context.
       let intel = null;
       try {
         intel = await apiFetch<any>('/api/intelligence/latest', { brand_name: form.brand_name });
@@ -171,18 +297,14 @@ export default function StrategyEngine() {
         console.warn("Intelligence layer unavailable, proceeding with base parameters.");
       }
 
-      // 2. ENRICHED GENERATION (The "gpt-oss" layer)
       const strategyRes = await apiFetch<any>('/api/strategy/generate', {
         ...form,
-        // Ensure we pass fallback strings if intel is null
         intelligence_context: intel?.summary || "No prior intelligence found.",
         persona_context: intel?.personas || "General target market."
       });
 
       const baseStrategy = strategyRes.strategy || strategyRes;
 
-      // 3. AUTO-SCORING (The "Nemotron" layer)
-      // We trigger the score immediately so the "Strategic Brain" evaluates itself
       const scoreData = await apiFetch<StrategyScore>('/api/strategy/score', {
         brand_name: form.brand_name,
         strategy: baseStrategy,
@@ -198,7 +320,6 @@ export default function StrategyEngine() {
     }
   };
 
-  // ── NEW: Load intelligence data from /intelligence API ──
   const handleLoadIntelligence = useCallback(async () => {
     if (!form.brand_name) { setError('Enter Brand Name first to load Intelligence data.'); return; }
     setLoadingIntelligence(true);
@@ -207,7 +328,6 @@ export default function StrategyEngine() {
         '/api/intelligence/latest',
         { brand_name: form.brand_name },
       );
-      // Merge intelligence context into current_challenges field as enrichment
       if (data.summary) {
         set('current_challenges', form.current_challenges
           ? `${form.current_challenges}\n[Intelligence context: ${data.summary}]`
@@ -216,14 +336,12 @@ export default function StrategyEngine() {
       setIntelligenceLoaded(true);
       setTimeout(() => setIntelligenceLoaded(false), 3000);
     } catch {
-      // Non-critical — intelligence might not exist yet
       setIntelligenceLoaded(false);
     } finally {
       setLoadingIntelligence(false);
     }
   }, [form.brand_name, form.current_challenges]);
 
-  // ── NEW: Nemotron-Super strategy scoring (manual, if needed) ──
   const handleScoreStrategy = useCallback(async () => {
     if (!strategy) return;
     setLoadingScore(true); setErrorScore(null); setStrategyScore(null);
@@ -241,16 +359,15 @@ export default function StrategyEngine() {
     }
   }, [strategy, form.brand_name]);
 
-  // ── NEW: DeepSeek competitor counter-strategy ──
   const handleCompetitorLogic = useCallback(async () => {
     if (!strategy) return;
     setLoadingCompetitor(true); setErrorCompetitor(null); setCompetitorInsights(null);
     try {
       const data = await apiFetch<{ competitor_insights: CompetitorInsight[] }>('/api/intelligence/analyze', {
-        brand_name:      form.brand_name,
-        industry:        form.industry,
+        brand_name:       form.brand_name,
+        industry:         form.industry,
         strategy_context: strategy.competitor_gaps_to_exploit ?? [],
-        analysis_type:   'competitor_counter_strategy',
+        analysis_type:    'competitor_counter_strategy',
         model: 'deepseek-ai/deepseek-v3.2',
       });
       setCompetitorInsights(data.competitor_insights ?? []);
@@ -261,21 +378,20 @@ export default function StrategyEngine() {
     }
   }, [strategy, form]);
 
-  // ── NEW: Forward strategy to /campaigns ──
   const handleForwardToCampaigns = useCallback(async () => {
     if (!strategy) return;
     setLoadingCampaigns(true); setErrorCampaigns(null); setCampaignSuccess(null);
     try {
       const data = await apiFetch<{ campaign_id?: string; status?: string }>('/api/campaigns/create', {
-        brand_name:       form.brand_name,
-        industry:         form.industry,
-        budget:           form.budget,
-        goals:            form.goals,
-        channels:         form.channels,
-        timeframe:        form.timeframe,
+        brand_name:     form.brand_name,
+        industry:       form.industry,
+        budget:         form.budget,
+        goals:          form.goals,
+        channels:       form.channels,
+        timeframe:      form.timeframe,
         strategy,
-        strategy_score:   strategyScore ?? null,
-        source:           'strategy-engine',
+        strategy_score: strategyScore ?? null,
+        source:         'strategy-engine',
       });
       setCampaignSuccess(data.campaign_id
         ? `Campaign created — ID: ${data.campaign_id}`
@@ -287,28 +403,24 @@ export default function StrategyEngine() {
     }
   }, [strategy, form, strategyScore]);
 
-  // ─────────────────────────────────────────────────────────────────────────────
   return (
     <div className="relative min-h-screen w-full" style={{ fontFamily: "'Teal-Tactical', sans-serif" }}>
-      {/* Background — DO NOT CHANGE */}
       <div className="fixed inset-0 -z-10 bg-cover bg-center"
         style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/34.jpg')" }} />
       <div className="fixed inset-0 -z-10 bg-black/45" />
 
-      {/* Sidebar — DO NOT CHANGE */}
       <div className="fixed left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center">
         <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
           <Menu size={20} className="text-[#2DD4BF]" />
         </div>
       </div>
 
-      {/* Scale wrapper — DO NOT CHANGE */}
       <div className="relative w-full"
         style={{ transform: 'scale(0.78)', transformOrigin: 'top left', width: 'calc(100% / 0.78)', minHeight: 'calc(100vh / 0.78)' }}>
         <div className="relative z-10 flex justify-center min-h-screen">
           <div className="flex flex-col w-full max-w-[1800px] mx-auto gap-6 px-8 pt-20 pb-8 pl-24">
 
-            {/* ── Header — DO NOT CHANGE ── */}
+            {/* Header */}
             <div className="flex flex-col items-center border-b border-white/20 pb-5">
               <div className="flex items-center gap-2 mb-2">
                 <BrainCircuit className="text-[#2DD4BF] w-4 h-4 animate-pulse" />
@@ -318,7 +430,7 @@ export default function StrategyEngine() {
               <p className="text-[#2DD4BF]/60 font-mono text-[10px] mt-1 tracking-widest">openai/gpt-oss-120b — Detailed Actionable Plans</p>
             </div>
 
-            {/* ── NEW: Intelligence Import Banner ── */}
+            {/* Intelligence Import Banner */}
             <div className="bg-white/5 border border-white/10 rounded-xl px-5 py-3 flex items-center gap-4">
               <Database size={13} className="text-[#2DD4BF]/60 shrink-0" />
               <p className="text-[9px] text-white/30 uppercase tracking-widest flex-1">
@@ -337,7 +449,7 @@ export default function StrategyEngine() {
               </button>
             </div>
 
-            {/* ── Input panel — original structure preserved ── */}
+            {/* Input panel */}
             <div className="bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl p-7">
               <h3 className="text-[11px] font-black text-[#2DD4BF] uppercase tracking-widest mb-5">Strategy Parameters — The more detail you provide, the more specific the plan</h3>
               <div className="grid grid-cols-3 gap-4 mb-4">
@@ -358,11 +470,10 @@ export default function StrategyEngine() {
                 ))}
               </div>
 
-              {/* Current challenges */}
               <div className="mb-4">
                 <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Current Challenges (optional but increases plan specificity)</p>
                 <input value={form.current_challenges} onChange={e => set('current_challenges', e.target.value)}
-                  placeholder="e.g. Low engagement on Instagram, losing to Competitor X on Google keywords, struggling to convert website visitors..."
+                  placeholder="e.g. Low engagement on Instagram, losing to Competitor X on Google keywords..."
                   className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#2DD4BF]/50 transition-colors" />
               </div>
 
@@ -388,7 +499,7 @@ export default function StrategyEngine() {
               </div>
             </div>
 
-            {/* ── Error banner ── */}
+            {/* Error banner */}
             {error && (
               <div className="flex items-center gap-3 bg-red-500/10 border border-red-500/30 rounded-xl px-5 py-3">
                 <AlertCircle size={14} className="text-red-400 shrink-0" />
@@ -396,7 +507,7 @@ export default function StrategyEngine() {
               </div>
             )}
 
-            {/* ── Loading hint ── */}
+            {/* Loading hint */}
             {loading && (
               <div className="bg-[#2DD4BF]/10 border border-[#2DD4BF]/20 rounded-xl px-5 py-3 flex items-center gap-3">
                 <Sparkles size={14} className="text-[#2DD4BF] animate-spin" />
@@ -404,18 +515,24 @@ export default function StrategyEngine() {
               </div>
             )}
 
-            {/* ────────────────── Results ────────────────── */}
+            {/* Results */}
             {strategy && (
               <div className="space-y-5">
-                {/* ── Summary card (original) ── */}
+                {/* Summary card */}
                 <div className="bg-[#2DD4BF]/10 border border-[#2DD4BF]/30 rounded-2xl p-6">
                   <div className="flex items-center gap-3 mb-3">
                     <CheckCircle size={16} className="text-[#2DD4BF]" />
-                    <h3 className="font-black text-[#2DD4BF] uppercase tracking-widest text-sm">{strategy.strategy_title}</h3>
+                    <h3 className="font-black text-[#2DD4BF] uppercase tracking-widest text-sm flex-1">{strategy.strategy_title}</h3>
+                    {/* ── PDF EXPORT BUTTON ── */}
+                    <button
+                      onClick={() => exportStrategyPDF(strategy, form.brand_name, strategyScore)}
+                      className="flex items-center gap-2 px-4 py-1.5 bg-white/8 border border-white/20 text-white/60 text-[10px] font-black uppercase tracking-widest rounded-lg hover:text-white hover:border-white/40 transition-all"
+                    >
+                      <FileDown size={11} />Export PDF
+                    </button>
                   </div>
                   <p className="text-white/75 text-sm leading-relaxed">{strategy.executive_summary}</p>
 
-                  {/* Quick wins */}
                   {strategy.quick_wins_first_week && (
                     <div className="mt-4 pt-4 border-t border-white/10">
                       <p className="text-[#2DD4BF] text-[10px] uppercase tracking-widest font-black mb-2">🚀 Do These This Week</p>
@@ -430,16 +547,12 @@ export default function StrategyEngine() {
                   )}
                 </div>
 
-                {/* ── NEW: AI Action bar — Nemotron score + DeepSeek + Forward to Campaigns ── */}
+                {/* AI Action bar */}
                 <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center gap-3 flex-wrap">
                   <span className="text-[9px] text-white/30 uppercase tracking-widest font-black">AI Actions:</span>
 
-                  {/* Nemotron Scoring */}
-                  <button
-                    onClick={handleScoreStrategy}
-                    disabled={loadingScore}
-                    className="flex items-center gap-2 px-5 py-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-amber-500/20 transition-all disabled:opacity-50"
-                  >
+                  <button onClick={handleScoreStrategy} disabled={loadingScore}
+                    className="flex items-center gap-2 px-5 py-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-amber-500/20 transition-all disabled:opacity-50">
                     {loadingScore
                       ? <><Sparkles size={12} className="animate-spin" />Scoring...</>
                       : strategyScore
@@ -447,23 +560,15 @@ export default function StrategyEngine() {
                         : <><Target size={12} />Score Strategy (Nemotron)</>}
                   </button>
 
-                  {/* DeepSeek Competitor Logic */}
-                  <button
-                    onClick={handleCompetitorLogic}
-                    disabled={loadingCompetitor}
-                    className="flex items-center gap-2 px-5 py-2 bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-blue-500/20 transition-all disabled:opacity-50"
-                  >
+                  <button onClick={handleCompetitorLogic} disabled={loadingCompetitor}
+                    className="flex items-center gap-2 px-5 py-2 bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-blue-500/20 transition-all disabled:opacity-50">
                     {loadingCompetitor
                       ? <><Sparkles size={12} className="animate-spin" />Analyzing...</>
                       : <><Shield size={12} />Competitor Counter-Logic (DeepSeek)</>}
                   </button>
 
-                  {/* Forward to Campaigns */}
-                  <button
-                    onClick={handleForwardToCampaigns}
-                    disabled={loadingCampaigns}
-                    className="ml-auto flex items-center gap-2 px-6 py-2 bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-emerald-500/30 transition-all disabled:opacity-50 shadow-[0_0_20px_rgba(16,185,129,0.15)]"
-                  >
+                  <button onClick={handleForwardToCampaigns} disabled={loadingCampaigns}
+                    className="ml-auto flex items-center gap-2 px-6 py-2 bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-emerald-500/30 transition-all disabled:opacity-50 shadow-[0_0_20px_rgba(16,185,129,0.15)]">
                     {loadingCampaigns
                       ? <><Sparkles size={12} className="animate-spin" />Forwarding...</>
                       : campaignSuccess
@@ -472,7 +577,6 @@ export default function StrategyEngine() {
                   </button>
                 </div>
 
-                {/* Error sub-banners for new actions */}
                 {errorScore && (
                   <div className="flex items-center gap-3 bg-red-500/10 border border-red-500/30 rounded-xl px-5 py-3">
                     <AlertCircle size={13} className="text-red-400 shrink-0" />
@@ -498,7 +602,7 @@ export default function StrategyEngine() {
                   </div>
                 )}
 
-                {/* ── NEW: Nemotron Strategy Score Panel ── */}
+                {/* Nemotron Score Panel */}
                 {strategyScore && (
                   <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-5">
                     <div className="flex items-center gap-3 mb-4">
@@ -534,7 +638,7 @@ export default function StrategyEngine() {
                   </div>
                 )}
 
-                {/* ── NEW: DeepSeek Competitor Counter-Logic Panel ── */}
+                {/* DeepSeek Competitor Panel */}
                 {competitorInsights && competitorInsights.length > 0 && (
                   <div className="bg-blue-500/5 border border-blue-500/20 rounded-2xl p-5">
                     <div className="flex items-center gap-3 mb-4">
@@ -558,7 +662,7 @@ export default function StrategyEngine() {
                   </div>
                 )}
 
-                {/* ── Section tabs — original ── */}
+                {/* Section tabs */}
                 <div className="flex gap-2 flex-wrap">
                   {SECTIONS.map(s => (
                     <button key={s.id} onClick={() => setActiveSection(s.id)}
@@ -570,7 +674,7 @@ export default function StrategyEngine() {
                   ))}
                 </div>
 
-                {/* ── Week-by-week plan — original ── */}
+                {/* Week-by-week */}
                 {activeSection === 'weeks' && strategy.week_by_week_actions && (
                   <div className="grid grid-cols-12 gap-5">
                     <div className="col-span-3 space-y-2">
@@ -579,9 +683,7 @@ export default function StrategyEngine() {
                           className={`w-full text-left p-4 rounded-xl border transition-all ${
                             activeWeek === i ? 'bg-[#2DD4BF]/15 border-[#2DD4BF]/50' : 'bg-white/5 border-white/10 hover:bg-white/8'
                           }`}>
-                          <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${activeWeek === i ? 'text-[#2DD4BF]' : 'text-white/50'}`}>
-                            Week {w.week}
-                          </p>
+                          <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${activeWeek === i ? 'text-[#2DD4BF]' : 'text-white/50'}`}>Week {w.week}</p>
                           <p className="text-xs text-white/70 font-medium">{w.focus}</p>
                           <p className="text-[9px] text-white/30 font-mono mt-1">{w.budget_this_week}</p>
                         </button>
@@ -615,7 +717,7 @@ export default function StrategyEngine() {
                   </div>
                 )}
 
-                {/* ── Channel tactics — original ── */}
+                {/* Channel tactics */}
                 {activeSection === 'channels' && strategy.channel_tactics && (
                   <div className="grid grid-cols-2 gap-4">
                     {strategy.channel_tactics.map((ch, i) => (
@@ -647,7 +749,7 @@ export default function StrategyEngine() {
                   </div>
                 )}
 
-                {/* ── Budget — original ── */}
+                {/* Budget */}
                 {activeSection === 'budget' && strategy.budget_breakdown && (
                   <div className="bg-white/8 border border-white/15 rounded-2xl p-7">
                     <h3 className="text-[11px] font-black text-[#2DD4BF] uppercase tracking-widest mb-5">Budget Breakdown</h3>
@@ -662,7 +764,7 @@ export default function StrategyEngine() {
                   </div>
                 )}
 
-                {/* ── KPIs — original ── */}
+                {/* KPIs */}
                 {activeSection === 'kpis' && strategy.kpi_targets && (
                   <div className="grid grid-cols-2 gap-5">
                     {Object.entries(strategy.kpi_targets).map(([period, targets]) => (
@@ -681,7 +783,7 @@ export default function StrategyEngine() {
                   </div>
                 )}
 
-                {/* ── Risks — original ── */}
+                {/* Risks */}
                 {activeSection === 'risks' && (
                   <div className="grid grid-cols-2 gap-5">
                     {(strategy.risk_factors?.length ?? 0) > 0 && (
@@ -721,7 +823,7 @@ export default function StrategyEngine() {
               </div>
             )}
 
-            {/* ── Default placeholder — original ── */}
+            {/* Default placeholder */}
             {!strategy && !loading && (
               <div className="bg-white/8 border border-white/15 rounded-2xl p-8 text-center">
                 <BrainCircuit size={40} className="text-[#2DD4BF]/30 mx-auto mb-4" />
