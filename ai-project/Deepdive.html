@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Marketing As Art AI — Full System Deep Dive | Confidential</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --void: #050508;
+  --deep: #0a0a14;
+  --surface: #0f0f1e;
+  --panel: #141428;
+  --border: #1e1e3a;
+  --border-hi: #2a2a50;
+  --plasma: #00d4ff;
+  --plasma2: #0099cc;
+  --arc: #7b2fff;
+  --arc2: #5510dd;
+  --gold: #f5c842;
+  --gold2: #d4a520;
+  --ember: #ff4d6a;
+  --mint: #00ffb3;
+  --text: #e8e8f0;
+  --text2: #9898b8;
+  --text3: #5a5a80;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+html{scroll-behavior:smooth;}
+
+body{
+  font-family:'DM Mono',monospace;
+  background:var(--void);
+  color:var(--text);
+  overflow-x:hidden;
+  line-height:1.7;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;} 
+::-webkit-scrollbar-track{background:var(--deep);}
+::-webkit-scrollbar-thumb{background:var(--arc);border-radius:2px;}
+
+/* ============ HERO / COVER ============ */
+.cover{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+  padding:4rem 2rem;
+}
+
+.cover-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(123,47,255,0.18) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0,212,255,0.10) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 20% 70%, rgba(245,200,66,0.06) 0%, transparent 60%);
+}
+
+.cover-grid{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(30,30,58,0.4) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(30,30,58,0.4) 1px,transparent 1px);
+  background-size:60px 60px;
+  animation:gridDrift 20s linear infinite;
+}
+
+@keyframes gridDrift{
+  0%{background-position:0 0;}
+  100%{background-position:60px 60px;}
+}
+
+.cover-tag{
+  font-family:'DM Mono',monospace;
+  font-size:.65rem;
+  letter-spacing:.25em;
+  color:var(--plasma);
+  text-transform:uppercase;
+  border:1px solid rgba(0,212,255,0.3);
+  padding:.3rem 1rem;
+  border-radius:2px;
+  margin-bottom:2rem;
+  position:relative;z-index:2;
+  animation:fadeUp 1s ease both;
+}
+
+.cover-logo{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(2.5rem,7vw,6rem);
+  font-weight:800;
+  line-height:1.05;
+  letter-spacing:-.03em;
+  position:relative;z-index:2;
+  animation:fadeUp 1s .2s ease both;
+}
+
+.cover-logo .glow{
+  background:linear-gradient(135deg,#fff 0%,var(--plasma) 50%,var(--arc) 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.cover-sub{
+  font-family:'Instrument Serif',serif;
+  font-style:italic;
+  font-size:clamp(1.1rem,2.5vw,1.6rem);
+  color:var(--text2);
+  margin-top:1.2rem;
+  position:relative;z-index:2;
+  animation:fadeUp 1s .4s ease both;
+}
+
+.cover-meta{
+  display:flex;gap:2.5rem;margin-top:3rem;
+  position:relative;z-index:2;
+  animation:fadeUp 1s .6s ease both;
+  flex-wrap:wrap;justify-content:center;
+}
+
+.cover-meta-item{
+  text-align:center;
+}
+
+.cover-meta-item .val{
+  font-family:'Syne',sans-serif;
+  font-size:2rem;
+  font-weight:800;
+  color:var(--plasma);
+  display:block;
+}
+
+.cover-meta-item .lbl{
+  font-size:.65rem;
+  color:var(--text3);
+  letter-spacing:.15em;
+  text-transform:uppercase;
+}
+
+.cover-nav{
+  display:flex;gap:.8rem;margin-top:3.5rem;
+  position:relative;z-index:2;
+  flex-wrap:wrap;justify-content:center;
+  animation:fadeUp 1s .8s ease both;
+}
+
+.cover-nav a{
+  font-size:.7rem;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--text3);
+  text-decoration:none;
+  padding:.4rem .9rem;
+  border:1px solid var(--border);
+  border-radius:2px;
+  transition:all .2s;
+}
+
+.cover-nav a:hover{
+  color:var(--plasma);
+  border-color:var(--plasma);
+  background:rgba(0,212,255,0.05);
+}
+
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(24px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* ============ LAYOUT ============ */
+.section{
+  max-width:1400px;
+  margin:0 auto;
+  padding:6rem 2rem;
+  border-bottom:1px solid var(--border);
+}
+
+.section-header{
+  display:flex;
+  align-items:baseline;
+  gap:1.5rem;
+  margin-bottom:3.5rem;
+}
+
+.section-num{
+  font-family:'DM Mono',monospace;
+  font-size:.7rem;
+  color:var(--plasma);
+  letter-spacing:.2em;
+  white-space:nowrap;
+}
+
+.section-title{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(1.8rem,4vw,3rem);
+  font-weight:800;
+  letter-spacing:-.02em;
+  line-height:1.1;
+}
+
+.section-title .accent{color:var(--plasma);}
+.section-title .gold{color:var(--gold);}
+.section-title .arc{color:var(--arc);}
+
+.section-desc{
+  font-size:.85rem;
+  color:var(--text2);
+  max-width:700px;
+  margin-top:.8rem;
+  line-height:1.8;
+}
+
+/* ============ CARDS & GRIDS ============ */
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1.5rem;}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.5rem;}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.2rem;}
+
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.5rem;
+  transition:border-color .2s,transform .2s;
+  position:relative;
+  overflow:hidden;
+}
+
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--arc),var(--plasma));
+  opacity:0;transition:opacity .2s;
+}
+
+.card:hover{border-color:var(--border-hi);transform:translateY(-2px);}
+.card:hover::before{opacity:1;}
+
+.card-icon{font-size:1.6rem;margin-bottom:.8rem;}
+.card-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:.5rem;color:var(--text);}
+.card-body{font-size:.8rem;color:var(--text2);line-height:1.7;}
+
+.stat-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.5rem;
+  text-align:center;
+}
+
+.stat-card .num{
+  font-family:'Syne',sans-serif;
+  font-size:2.2rem;
+  font-weight:800;
+  color:var(--plasma);
+  display:block;
+}
+
+.stat-card .lbl{
+  font-size:.7rem;
+  color:var(--text3);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  margin-top:.3rem;
+  display:block;
+}
+
+/* ============ CHART CONTAINERS ============ */
+.chart-wrap{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.5rem;
+  position:relative;
+}
+
+.chart-title{
+  font-family:'Syne',sans-serif;
+  font-weight:700;
+  font-size:.9rem;
+  color:var(--text);
+  letter-spacing:.02em;
+  margin-bottom:1.2rem;
+  display:flex;align-items:center;gap:.6rem;
+}
+
+.chart-title::before{
+  content:'';
+  display:inline-block;width:3px;height:16px;
+  background:var(--plasma);border-radius:1px;
+}
+
+.chart-title.gold-line::before{background:var(--gold);}
+.chart-title.arc-line::before{background:var(--arc);}
+.chart-title.mint-line::before{background:var(--mint);}
+
+/* ============ TABLES ============ */
+.table-wrap{overflow-x:auto;border-radius:4px;border:1px solid var(--border);}
+
+table{width:100%;border-collapse:collapse;font-size:.78rem;}
+
+thead tr{background:rgba(123,47,255,0.15);}
+thead th{padding:.8rem 1rem;text-align:left;font-family:'Syne',sans-serif;font-weight:700;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);border-bottom:1px solid var(--border);}
+
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+tbody tr:hover{background:rgba(0,212,255,0.03);}
+tbody td{padding:.75rem 1rem;color:var(--text2);vertical-align:top;}
+tbody td:first-child{color:var(--text);font-weight:500;}
+
+.badge{
+  display:inline-block;
+  padding:.15rem .5rem;
+  border-radius:2px;
+  font-size:.65rem;
+  letter-spacing:.05em;
+  text-transform:uppercase;
+  font-weight:700;
+}
+
+.badge-live{background:rgba(0,255,179,0.15);color:var(--mint);}
+.badge-soon{background:rgba(245,200,66,0.15);color:var(--gold);}
+.badge-arc{background:rgba(123,47,255,0.15);color:#a070ff;}
+.badge-plasma{background:rgba(0,212,255,0.12);color:var(--plasma);}
+
+/* ============ HIGHLIGHTS / PULL QUOTES ============ */
+.pull-quote{
+  border-left:3px solid var(--plasma);
+  padding:1rem 1.5rem;
+  background:rgba(0,212,255,0.04);
+  margin:2rem 0;
+  font-family:'Instrument Serif',serif;
+  font-style:italic;
+  font-size:1.1rem;
+  color:var(--text);
+  border-radius:0 4px 4px 0;
+}
+
+.alert-box{
+  background:rgba(123,47,255,0.08);
+  border:1px solid rgba(123,47,255,0.3);
+  border-radius:4px;
+  padding:1.2rem 1.5rem;
+  font-size:.82rem;
+  color:var(--text2);
+  margin:1.5rem 0;
+}
+
+.alert-box strong{color:var(--arc);font-family:'Syne',sans-serif;}
+
+.highlight-row{
+  display:flex;gap:1.5rem;
+  background:linear-gradient(135deg,rgba(123,47,255,0.08),rgba(0,212,255,0.04));
+  border:1px solid var(--border-hi);
+  border-radius:4px;
+  padding:1.5rem;
+  margin:2rem 0;
+  flex-wrap:wrap;
+}
+
+.highlight-row .hl-item{flex:1;min-width:160px;}
+.highlight-row .hl-item .hl-val{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--gold);}
+.highlight-row .hl-item .hl-lbl{font-size:.72rem;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-top:.2rem;}
+
+/* ============ LAYER ARCHITECTURE VISUAL ============ */
+.layer-stack{display:flex;flex-direction:column;gap:.8rem;margin:2rem 0;}
+
+.layer-item{
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1rem 1.5rem;
+  display:flex;align-items:center;gap:1.2rem;
+  transition:all .2s;
+  cursor:default;
+}
+
+.layer-item:hover{border-color:var(--plasma);background:rgba(0,212,255,0.03);}
+
+.layer-num{
+  font-family:'DM Mono',monospace;
+  font-size:2rem;
+  font-weight:300;
+  color:var(--border-hi);
+  min-width:3rem;
+  text-align:center;
+}
+
+.layer-content{flex:1;}
+.layer-name{font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;color:var(--text);}
+.layer-desc{font-size:.75rem;color:var(--text3);margin-top:.2rem;}
+
+.layer-tags{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;}
+
+.tag{
+  font-size:.62rem;
+  letter-spacing:.05em;
+  padding:.15rem .5rem;
+  border:1px solid var(--border);
+  border-radius:2px;
+  color:var(--text3);
+}
+
+.tag.plasma{border-color:rgba(0,212,255,0.3);color:var(--plasma);}
+.tag.arc{border-color:rgba(123,47,255,0.3);color:#a070ff;}
+.tag.gold{border-color:rgba(245,200,66,0.3);color:var(--gold);}
+.tag.mint{border-color:rgba(0,255,179,0.3);color:var(--mint);}
+
+/* ============ MODEL ORCHESTRA ============ */
+.model-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;}
+
+.model-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.2rem;
+  transition:all .2s;
+  position:relative;
+  overflow:hidden;
+}
+
+.model-card::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:var(--bg-accent,var(--plasma));
+  transform:scaleX(0);transition:transform .2s;
+  transform-origin:left;
+}
+
+.model-card:hover::after{transform:scaleX(1);}
+.model-card:hover{border-color:var(--border-hi);}
+
+.model-name{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--plasma);margin-bottom:.3rem;}
+.model-role{font-family:'Syne',sans-serif;font-weight:700;font-size:.88rem;color:var(--text);margin-bottom:.4rem;}
+.model-desc{font-size:.73rem;color:var(--text3);line-height:1.6;}
+
+/* ============ LOOP DIAGRAM ============ */
+.loop-diagram{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:0;
+  margin:3rem 0;
+  flex-wrap:wrap;
+  row-gap:1rem;
+}
+
+.loop-step{
+  text-align:center;
+  position:relative;
+}
+
+.loop-step .circle{
+  width:90px;height:90px;
+  border-radius:50%;
+  border:2px solid var(--plasma);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;
+  color:var(--text);
+  background:var(--panel);
+  position:relative;z-index:1;
+  transition:all .3s;
+  flex-direction:column;
+  gap:.15rem;
+  margin:0 auto;
+}
+
+.loop-step:hover .circle{background:rgba(0,212,255,0.1);border-color:var(--plasma);}
+.loop-step .circle .step-num{font-size:1.2rem;color:var(--plasma);}
+.loop-step .circle .step-lbl{font-size:.6rem;color:var(--text2);}
+
+.loop-arrow{
+  color:var(--text3);
+  font-size:1.2rem;
+  padding:0 .5rem;
+  margin-top:-50px;
+}
+
+/* ============ COMPARISON TABLE ============ */
+.compare-table{width:100%;border-collapse:separate;border-spacing:0 .5rem;margin:2rem 0;}
+.compare-table thead th{padding:.6rem 1rem;font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;text-align:left;}
+.compare-table thead th:first-child{color:var(--text2);}
+.compare-table thead th.them{color:var(--text3);}
+.compare-table thead th.us{color:var(--plasma);}
+.compare-table tbody tr td{padding:.7rem 1rem;background:var(--panel);border:1px solid var(--border);font-size:.78rem;}
+.compare-table tbody tr td:first-child{color:var(--text2);border-radius:4px 0 0 4px;font-family:'Syne',sans-serif;font-weight:600;font-size:.78rem;}
+.compare-table tbody tr td.them{color:var(--ember);background:rgba(255,77,106,0.04);}
+.compare-table tbody tr td.us{color:var(--mint);background:rgba(0,255,179,0.04);border-radius:0 4px 4px 0;}
+
+/* ============ MOAT PYRAMID ============ */
+.pyramid-wrap{display:flex;flex-direction:column;align-items:center;gap:0;margin:2rem 0;}
+
+.pyramid-level{
+  border-radius:4px;
+  padding:1rem 2rem;
+  text-align:center;
+  transition:all .2s;
+  border:1px solid var(--border);
+}
+
+.pyramid-level:hover{transform:scale(1.01);}
+.pyramid-level .p-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;color:var(--text);}
+.pyramid-level .p-desc{font-size:.7rem;color:var(--text3);margin-top:.2rem;}
+
+/* ============ PRICING TIERS ============ */
+.pricing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin:2rem 0;}
+
+.price-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.5rem;
+  display:flex;flex-direction:column;
+  transition:all .2s;
+  position:relative;
+  overflow:hidden;
+}
+
+.price-card.featured{border-color:var(--plasma);box-shadow:0 0 30px rgba(0,212,255,0.1);}
+.price-card.featured::before{content:'MOST POPULAR';position:absolute;top:.5rem;right:.5rem;font-size:.55rem;letter-spacing:.15em;color:var(--plasma);font-family:'Syne',sans-serif;font-weight:700;}
+
+.price-tier{font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:.5rem;}
+.price-amount{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--text);}
+.price-amount span{font-size:.8rem;color:var(--text3);font-family:'DM Mono',monospace;}
+.price-desc{font-size:.72rem;color:var(--text3);margin:.5rem 0 1rem;}
+.price-features{list-style:none;flex:1;}
+.price-features li{font-size:.73rem;color:var(--text2);padding:.3rem 0;border-bottom:1px solid var(--border);display:flex;gap:.5rem;align-items:flex-start;}
+.price-features li::before{content:'→';color:var(--plasma);font-size:.65rem;margin-top:.05rem;}
+
+/* ============ Q&A ACCORDION ============ */
+.qa-section{margin:2rem 0;}
+
+.qa-persona{
+  font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;
+  color:var(--text);margin:2.5rem 0 1rem;
+  display:flex;align-items:center;gap:.8rem;
+}
+
+.qa-persona::before{
+  content:'';display:inline-block;
+  width:4px;height:24px;
+  background:linear-gradient(var(--arc),var(--plasma));
+  border-radius:2px;
+}
+
+.qa-item{
+  border:1px solid var(--border);
+  border-radius:4px;
+  margin-bottom:.5rem;
+  overflow:hidden;
+}
+
+.qa-q{
+  padding:.9rem 1.2rem;
+  font-family:'Syne',sans-serif;font-weight:600;font-size:.82rem;
+  color:var(--text);cursor:pointer;
+  display:flex;justify-content:space-between;align-items:center;
+  background:var(--panel);
+  transition:background .2s;
+}
+
+.qa-q:hover{background:rgba(0,212,255,0.04);}
+.qa-q .chevron{font-size:.7rem;color:var(--text3);transition:transform .2s;}
+.qa-item.open .qa-q .chevron{transform:rotate(180deg);}
+
+.qa-a{
+  display:none;
+  padding:1rem 1.2rem;
+  font-size:.78rem;
+  color:var(--text2);
+  line-height:1.8;
+  background:rgba(0,0,0,0.2);
+  border-top:1px solid var(--border);
+}
+
+.qa-item.open .qa-a{display:block;}
+.qa-a strong{color:var(--plasma);}
+
+/* ============ SYSTEM TREE ============ */
+.tree-wrap{
+  font-family:'DM Mono',monospace;
+  font-size:.75rem;
+  color:var(--text2);
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.5rem;
+  line-height:2;
+  overflow-x:auto;
+}
+
+.tree-wrap .tree-node{color:var(--text);}
+.tree-wrap .tree-leaf{color:var(--text3);}
+.tree-wrap .tree-page{color:var(--plasma);}
+.tree-wrap .tree-icon{margin-right:.3rem;}
+
+/* ============ FLYWHEEL ============ */
+.flywheel-wrap{position:relative;width:100%;padding-bottom:60%;margin:2rem 0;}
+.flywheel-wrap svg{position:absolute;inset:0;width:100%;height:100%;}
+
+/* ============ KPI DASHBOARD ============ */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin:2rem 0;}
+
+.kpi-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.2rem;
+  position:relative;
+  overflow:hidden;
+}
+
+.kpi-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--kpi-color, var(--plasma));
+}
+
+.kpi-card .kpi-lbl{font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:.3rem;}
+.kpi-card .kpi-val{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--text);}
+.kpi-card .kpi-delta{font-size:.7rem;margin-top:.3rem;}
+.kpi-card .kpi-delta.up{color:var(--mint);}
+.kpi-card .kpi-delta.down{color:var(--ember);}
+.kpi-card .kpi-sub{font-size:.68rem;color:var(--text3);margin-top:.2rem;}
+
+/* ============ DATA GOVERNANCE ============ */
+.gov-diagram{display:flex;flex-direction:column;gap:1rem;margin:2rem 0;}
+.gov-layer{display:flex;gap:1rem;flex-wrap:wrap;}
+.gov-block{
+  flex:1;min-width:150px;
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:4px;padding:1rem;
+  font-size:.75rem;
+  transition:border-color .2s;
+}
+.gov-block:hover{border-color:var(--plasma);}
+.gov-block .gov-icon{font-size:1.2rem;margin-bottom:.4rem;}
+.gov-block .gov-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.78rem;color:var(--text);margin-bottom:.3rem;}
+.gov-block .gov-desc{font-size:.7rem;color:var(--text3);line-height:1.6;}
+
+/* ============ FUNNEL ============ */
+.funnel-wrap{max-width:600px;margin:2rem auto;}
+.funnel-step{
+  display:flex;align-items:center;gap:1rem;
+  margin-bottom:.5rem;
+}
+.funnel-label{width:100px;font-size:.72rem;color:var(--text2);text-align:right;flex-shrink:0;}
+.funnel-bar-outer{flex:1;background:var(--panel);border:1px solid var(--border);border-radius:2px;height:36px;position:relative;}
+.funnel-bar{height:100%;border-radius:2px;display:flex;align-items:center;padding-left:.8rem;font-size:.7rem;font-family:'Syne',sans-serif;font-weight:700;color:var(--void);transition:width 1s ease;}
+.funnel-pct{width:55px;font-family:'DM Mono',monospace;font-size:.7rem;color:var(--text3);}
+
+/* ============ USER JOURNEY ============ */
+.journey-wrap{display:flex;gap:0;margin:2rem 0;overflow-x:auto;padding-bottom:1rem;}
+.journey-step{
+  flex-shrink:0;
+  min-width:130px;
+  text-align:center;
+  padding:0 .5rem;
+  position:relative;
+}
+.journey-step:not(:last-child)::after{
+  content:'→';
+  position:absolute;right:-10px;top:30px;
+  color:var(--text3);font-size:.9rem;
+}
+.journey-icon-wrap{
+  width:60px;height:60px;
+  border-radius:50%;
+  border:2px solid var(--plasma);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto .5rem;
+  font-size:1.3rem;
+  background:var(--panel);
+}
+.journey-name{font-family:'Syne',sans-serif;font-size:.7rem;font-weight:700;color:var(--text);}
+.journey-desc{font-size:.62rem;color:var(--text3);margin-top:.2rem;line-height:1.5;}
+
+/* ============ WORKFLOW DIAGRAM ============ */
+.workflow-wrap{
+  display:flex;flex-direction:column;gap:.8rem;margin:2rem 0;
+}
+
+.workflow-row{
+  display:flex;align-items:flex-start;gap:1rem;flex-wrap:wrap;
+}
+
+.workflow-item{
+  background:var(--panel);border:1px solid var(--border);border-radius:4px;
+  padding:.8rem 1rem;flex:1;min-width:140px;
+  font-size:.73rem;color:var(--text2);
+  position:relative;
+}
+
+.workflow-item .wi-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;color:var(--text);margin-bottom:.2rem;}
+.workflow-arrow{color:var(--text3);font-size:1.2rem;margin-top:.8rem;align-self:flex-start;flex-shrink:0;}
+
+/* ============ SECTION DIVIDER ============ */
+.divider{
+  display:flex;align-items:center;gap:1rem;
+  margin:0;padding:0;
+  border:none;
+  height:1px;
+}
+
+/* ============ SCENARIO SIM ============ */
+.scenario-controls{
+  display:flex;gap:1.5rem;margin-bottom:1.5rem;flex-wrap:wrap;
+}
+.scenario-ctrl{flex:1;min-width:160px;}
+.scenario-ctrl label{display:block;font-size:.7rem;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.3rem;}
+.scenario-ctrl input[type=range]{width:100%;accent-color:var(--plasma);cursor:pointer;}
+.scenario-ctrl .ctrl-val{font-family:'DM Mono',monospace;font-size:.85rem;color:var(--plasma);font-weight:500;}
+
+/* ============ FEATURE MATRIX ============ */
+.matrix-wrap{overflow-x:auto;margin:2rem 0;}
+.matrix-table{border-collapse:collapse;min-width:700px;width:100%;}
+.matrix-table th{padding:.6rem .8rem;font-family:'Syne',sans-serif;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);border:1px solid var(--border);}
+.matrix-table th:first-child{color:var(--text);background:rgba(123,47,255,0.1);}
+.matrix-table td{padding:.55rem .8rem;font-size:.73rem;color:var(--text2);border:1px solid var(--border);text-align:center;}
+.matrix-table td:first-child{text-align:left;color:var(--text);background:rgba(0,0,0,0.2);}
+.check{color:var(--mint);}
+.partial{color:var(--gold);}
+.cross{color:var(--text3);}
+
+/* ============ ADOPTION CURVE ============ */
+.adoption-stages{display:flex;gap:0;margin:2rem 0;overflow-x:auto;}
+.adopt-stage{
+  flex:1;min-width:120px;
+  padding:1.2rem .8rem;
+  text-align:center;
+  border-right:1px solid var(--border);
+  position:relative;
+}
+.adopt-stage:last-child{border-right:none;}
+.adopt-stage .a-pct{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--text);}
+.adopt-stage .a-name{font-size:.7rem;color:var(--plasma);font-family:'Syne',sans-serif;font-weight:700;margin:.2rem 0;}
+.adopt-stage .a-desc{font-size:.65rem;color:var(--text3);line-height:1.5;}
+.adopt-stage .a-bar{height:4px;border-radius:2px;margin:.5rem 0;}
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:768px){
+  .section{padding:3rem 1rem;}
+  .cover-meta{gap:1.5rem;}
+  .loop-arrow{display:none;}
+}
+
+/* ============ PRINT / TOC NAV ============ */
+.toc-nav{
+  position:fixed;right:1.5rem;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:.4rem;z-index:100;
+}
+
+.toc-dot{
+  width:8px;height:8px;border-radius:50%;
+  border:1px solid var(--text3);
+  cursor:pointer;transition:all .2s;
+  text-decoration:none;display:block;
+}
+
+.toc-dot:hover, .toc-dot.active{
+  background:var(--plasma);border-color:var(--plasma);
+  box-shadow:0 0 8px rgba(0,212,255,0.5);
+}
+
+@media(max-width:1100px){.toc-nav{display:none;}}
+</style>
+</head>
+<body>
+
+<!-- TOC NAV -->
+<nav class="toc-nav">
+  <a class="toc-dot" href="#s1" title="Executive Thesis"></a>
+  <a class="toc-dot" href="#s2" title="Problem Architecture"></a>
+  <a class="toc-dot" href="#s3" title="Why AI Tools Fail"></a>
+  <a class="toc-dot" href="#s4" title="Core Architecture"></a>
+  <a class="toc-dot" href="#s5" title="AI Orchestra"></a>
+  <a class="toc-dot" href="#s6" title="Reinforcement Learning"></a>
+  <a class="toc-dot" href="#s7" title="Competitive Moat"></a>
+  <a class="toc-dot" href="#s8" title="Market Impact"></a>
+  <a class="toc-dot" href="#s9" title="MENA Advantage"></a>
+  <a class="toc-dot" href="#s10" title="Future Vision"></a>
+  <a class="toc-dot" href="#s11" title="Analysis Suite"></a>
+  <a class="toc-dot" href="#s12" title="Q&A"></a>
+</nav>
+
+<!-- ============================================================ COVER ============================================================ -->
+<section class="cover" id="cover">
+  <div class="cover-bg"></div>
+  <div class="cover-grid"></div>
+  <div class="cover-tag">Confidential · May 2026 · Deep Dive Report</div>
+  <h1 class="cover-logo">
+    <span class="glow">Marketing As Art</span><br/>
+    <span class="glow">AI Operating System</span>
+  </h1>
+  <p class="cover-sub">The Emergence of Autonomous Marketing Operating Systems</p>
+  <div class="cover-meta">
+    <div class="cover-meta-item"><span class="val">17</span><span class="lbl">AI Models Active</span></div>
+    <div class="cover-meta-item"><span class="val">12</span><span class="lbl">Languages Fluent</span></div>
+    <div class="cover-meta-item"><span class="val">96%</span><span class="lbl">System Success Rate</span></div>
+    <div class="cover-meta-item"><span class="val">93%</span><span class="lbl">Data Accuracy</span></div>
+    <div class="cover-meta-item"><span class="val">$600B</span><span class="lbl">Target Market</span></div>
+    <div class="cover-meta-item"><span class="val">5</span><span class="lbl">Nested Learning Loops</span></div>
+  </div>
+  <nav class="cover-nav">
+    <a href="#s1">Executive Thesis</a>
+    <a href="#s2">Problem Architecture</a>
+    <a href="#s3">AI Tool Gap</a>
+    <a href="#s4">Core Architecture</a>
+    <a href="#s5">AI Orchestra</a>
+    <a href="#s6">Self-Evolution</a>
+    <a href="#s7">Competitive Moat</a>
+    <a href="#s8">Market Impact</a>
+    <a href="#s9">MENA Advantage</a>
+    <a href="#s10">Future Vision</a>
+    <a href="#s11">Analysis Suite</a>
+    <a href="#s12">Q&amp;A Deep Dive</a>
+  </nav>
+</section>
+
+<!-- ============================================================ SECTION 1 — EXECUTIVE THESIS ============================================================ -->
+<section class="section" id="s1">
+  <div class="section-header">
+    <span class="section-num">01 —</span>
+    <div>
+      <h2 class="section-title">Executive <span class="accent">Thesis</span></h2>
+      <p class="section-desc">The paradigm shift from fragmented SaaS stacks to closed-loop autonomous marketing intelligence — and why the timing is now.</p>
+    </div>
+  </div>
+
+  <div class="pull-quote">"We are not building another marketing tool. We are building the operating system that replaces the entire marketing department — intelligent, autonomous, self-improving, and fluent in 12 languages."</div>
+
+  <div class="grid-2" style="margin-bottom:2rem;">
+    <div>
+      <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;color:var(--text);margin-bottom:1rem;">The Paradigm Shift</h3>
+      <p style="font-size:.83rem;color:var(--text2);line-height:1.9;margin-bottom:1rem;">The $600 billion global marketing technology market is undergoing a fundamental structural collapse. For the past two decades, businesses have been sold an ever-expanding stack of point solutions — tools that solve one problem while creating three new ones. CRM here, analytics there, scheduling tool over there, ad manager on another platform.</p>
+      <p style="font-size:.83rem;color:var(--text2);line-height:1.9;margin-bottom:1rem;">The average enterprise today operates <strong style="color:var(--text);">8 to 15 separate marketing tools</strong>, costing $3,000–$8,000 per month, staffed by teams spending 80% of their time on execution rather than strategy. This is not a productivity problem. This is a <em style="color:var(--gold);">systemic architectural failure</em>.</p>
+      <p style="font-size:.83rem;color:var(--text2);line-height:1.9;">Marketing As Art OS (MAA OS) is the answer to that failure. Not another tool. Not another suite. An AI-native <strong style="color:var(--plasma);">Marketing Operating System</strong> — the first of its kind — that connects strategy, intelligence, content, execution, optimization, and prediction into a single closed-loop autonomous system.</p>
+    </div>
+    <div>
+      <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;color:var(--text);margin-bottom:1rem;">Why Now?</h3>
+      <div class="grid-2" style="gap:.8rem;">
+        <div class="card" style="padding:1rem;">
+          <div class="card-icon">⚡</div>
+          <div class="card-title">Foundation Models Matured</div>
+          <div class="card-body">GPT-OSS 120B, DeepSeek V3.2, Llama 3.3 70B — production-grade models now exist at the quality and cost threshold that makes autonomous marketing viable.</div>
+        </div>
+        <div class="card" style="padding:1rem;">
+          <div class="card-icon">🏗️</div>
+          <div class="card-title">NVIDIA AI Stack Ready</div>
+          <div class="card-body">NIM, NeMo, Picasso, Riva, Tokkio — the enterprise AI infrastructure stack is now commercially accessible, removing barriers to building a complete AI OS.</div>
+        </div>
+        <div class="card" style="padding:1rem;">
+          <div class="card-icon">💸</div>
+          <div class="card-title">SaaS Fatigue is Peak</div>
+          <div class="card-body">Businesses are actively consolidating tools. The market is demanding integrated intelligence, not more subscriptions. Timing is optimal for a platform play.</div>
+        </div>
+        <div class="card" style="padding:1rem;">
+          <div class="card-icon">🌍</div>
+          <div class="card-title">MENA Gap Unserved</div>
+          <div class="card-body">The $12B+ MENA digital marketing market has no native Arabic-first AI marketing platform. MAA OS is first mover in a high-growth, underserved region.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="highlight-row">
+    <div class="hl-item"><div class="hl-val">$600B</div><div class="hl-lbl">Global MarTech TAM</div></div>
+    <div class="hl-item"><div class="hl-val">$12B+</div><div class="hl-lbl">MENA Digital Ad Market</div></div>
+    <div class="hl-item"><div class="hl-val">18%</div><div class="hl-lbl">MENA Annual Growth Rate</div></div>
+    <div class="hl-item"><div class="hl-val">8–15</div><div class="hl-lbl">Avg Tools Per Enterprise</div></div>
+    <div class="hl-item"><div class="hl-val">$8K/mo</div><div class="hl-lbl">Avg Enterprise Stack Cost</div></div>
+    <div class="hl-item"><div class="hl-val">1st</div><div class="hl-lbl">Arabic-Native AI Marketing OS</div></div>
+  </div>
+
+  <!-- CHART 1: Market Size Bar Chart TAM/SAM/SOM -->
+  <div class="chart-wrap" style="margin-top:2rem;">
+    <div class="chart-title">Market Size — TAM · SAM · SOM</div>
+    <canvas id="marketSizeChart" height="80"></canvas>
+  </div>
+
+  <div class="grid-3" style="margin-top:2rem;">
+    <div class="card">
+      <div class="card-icon">🔴</div>
+      <div class="card-title">The Market Problem</div>
+      <div class="card-body">Businesses are drowning in disconnected tools. No single platform orchestrates the full marketing lifecycle. Human coordination overhead consumes 40–60% of marketing budgets before a single campaign launches.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🟡</div>
+      <div class="card-title">The Fragmentation Crisis</div>
+      <div class="card-body">The average marketing stack has 12 tools with zero native intelligence shared between them. Every handoff — strategy to content to execution to analytics — is a manual, error-prone process.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🟢</div>
+      <div class="card-title">Why Orchestration Matters</div>
+      <div class="card-body">Intelligence without execution is a report. Execution without intelligence is waste. Only a closed-loop orchestrated system converts market signals into revenue outcomes autonomously — without human latency.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ SECTION 2 — PROBLEM ARCHITECTURE ============================================================ -->
+<section class="section" id="s2">
+  <div class="section-header">
+    <span class="section-num">02 —</span>
+    <div>
+      <h2 class="section-title">The Problem <span class="gold">Architecture</span></h2>
+      <p class="section-desc">Why current marketing systems are fundamentally broken — structurally, operationally, and economically.</p>
+    </div>
+  </div>
+
+  <div class="alert-box">
+    <strong>The "OH SH*T" Moment:</strong> The average marketing operation requires 8 sequential human handoffs to launch a single campaign: Strategy → Analyst → Copywriter → Designer → Media Buyer → Manager → Optimization → Reporting. MAA OS collapses all 8 into a single autonomous loop that runs continuously without human execution.
+  </div>
+
+  <!-- Traditional vs MAA Flow -->
+  <div class="grid-2" style="margin:2rem 0;">
+    <div>
+      <h3 style="font-family:'Syne',sans-serif;font-weight:700;color:var(--ember);font-size:.9rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:1rem;">❌ Traditional Marketing Workflow</h3>
+      <div style="display:flex;flex-direction:column;gap:.4rem;">
+        <div style="background:rgba(255,77,106,0.06);border:1px solid rgba(255,77,106,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--ember);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">1</span> Strategy Planning — 2–6 weeks, consultants, guesswork
+        </div>
+        <div style="text-align:center;color:var(--text3);font-size:.7rem;">↓ handoff delay</div>
+        <div style="background:rgba(255,77,106,0.06);border:1px solid rgba(255,77,106,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--ember);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">2</span> Market Analysis — external research agencies, $5K–$20K
+        </div>
+        <div style="text-align:center;color:var(--text3);font-size:.7rem;">↓ handoff delay</div>
+        <div style="background:rgba(255,77,106,0.06);border:1px solid rgba(255,77,106,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--ember);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">3</span> Copywriting — freelancers, revision cycles, 1–2 weeks/campaign
+        </div>
+        <div style="text-align:center;color:var(--text3);font-size:.7rem;">↓ handoff delay</div>
+        <div style="background:rgba(255,77,106,0.06);border:1px solid rgba(255,77,106,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--ember);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">4</span> Design — separate team, brand inconsistency risk, costly
+        </div>
+        <div style="text-align:center;color:var(--text3);font-size:.7rem;">↓ handoff delay</div>
+        <div style="background:rgba(255,77,106,0.06);border:1px solid rgba(255,77,106,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--ember);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">5</span> Campaign Launch — manual platform logins, human error
+        </div>
+        <div style="text-align:center;color:var(--text3);font-size:.7rem;">↓ handoff delay</div>
+        <div style="background:rgba(255,77,106,0.06);border:1px solid rgba(255,77,106,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--ember);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">6</span> Monitoring — reactive weekly reviews, 40–70% budget wasted before pausing
+        </div>
+        <div style="text-align:center;color:var(--text3);font-size:.7rem;">↓ handoff delay</div>
+        <div style="background:rgba(255,77,106,0.06);border:1px solid rgba(255,77,106,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--ember);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">7</span> Reporting — manual data pulls, 4–8 hrs/report, backward-looking only
+        </div>
+        <div style="margin-top:.8rem;padding:.7rem 1rem;background:rgba(255,77,106,0.1);border-radius:3px;font-size:.75rem;color:var(--ember);font-family:'Syne',sans-serif;font-weight:700;">Total Time to Full Cycle: 4–8 WEEKS · Cost: $20K–$80K</div>
+      </div>
+    </div>
+    <div>
+      <h3 style="font-family:'Syne',sans-serif;font-weight:700;color:var(--mint);font-size:.9rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:1rem;">✅ MAA OS Autonomous Loop</h3>
+      <div style="display:flex;flex-direction:column;gap:.4rem;">
+        <div style="background:rgba(0,255,179,0.05);border:1px solid rgba(0,255,179,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--mint);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">→</span> Brand DNA loaded from memory — <strong style="color:var(--text);">instant context</strong>
+        </div>
+        <div style="background:rgba(0,255,179,0.05);border:1px solid rgba(0,255,179,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--mint);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">→</span> DeepSeek analyses 10 competitors in <strong style="color:var(--text);">real-time</strong>
+        </div>
+        <div style="background:rgba(0,255,179,0.05);border:1px solid rgba(0,255,179,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--mint);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">→</span> GPT-OSS generates 90-day strategy in <strong style="color:var(--text);">under 60 seconds</strong>
+        </div>
+        <div style="background:rgba(0,255,179,0.05);border:1px solid rgba(0,255,179,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--mint);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">→</span> GLM4.7 generates all content + NVIDIA Picasso creates visuals — <strong style="color:var(--text);">seconds</strong>
+        </div>
+        <div style="background:rgba(0,255,179,0.05);border:1px solid rgba(0,255,179,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--mint);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">→</span> Function-calling models launch campaigns to Meta/Google/TikTok — <strong style="color:var(--text);">no login needed</strong>
+        </div>
+        <div style="background:rgba(0,255,179,0.05);border:1px solid rgba(0,255,179,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--mint);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">→</span> Nemotron Reward Model optimizes in <strong style="color:var(--text);">real-time — zero human required</strong>
+        </div>
+        <div style="background:rgba(0,255,179,0.05);border:1px solid rgba(0,255,179,0.2);border-radius:3px;padding:.7rem 1rem;font-size:.78rem;color:var(--text2);display:flex;gap:.8rem;align-items:center;">
+          <span style="color:var(--mint);font-family:'Syne',sans-serif;font-weight:700;min-width:1.5rem;">→</span> Results feed learning loop → <strong style="color:var(--text);">system gets smarter every cycle</strong>
+        </div>
+        <div style="margin-top:.8rem;padding:.7rem 1rem;background:rgba(0,255,179,0.08);border-radius:3px;font-size:.75rem;color:var(--mint);font-family:'Syne',sans-serif;font-weight:700;">Total Time to Full Cycle: MINUTES · Cost: Fraction of a SaaS subscription</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHART: CAC Inefficiency / Cost Leakage -->
+  <div class="grid-2" style="gap:1.5rem;margin:2rem 0;">
+    <div class="chart-wrap">
+      <div class="chart-title gold-line">Marketing Cost Leakage — Traditional Stack</div>
+      <canvas id="costLeakageChart" height="200"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title arc-line">Human Dependency Bottleneck — Hours per Campaign</div>
+      <canvas id="humanBottleneckChart" height="200"></canvas>
+    </div>
+  </div>
+
+  <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--text);margin:2rem 0 1rem;">10 Structural Failures That MAA OS Eliminates</h3>
+  <div class="grid-2" style="gap:1rem;">
+    <div class="card"><div class="card-title">🧩 Tool Fragmentation</div><div class="card-body">8–15 tools per enterprise at $3K–$8K/month with zero shared intelligence layer. Every tool creates a data silo. No platform owns the full picture.</div></div>
+    <div class="card"><div class="card-title">🧠 Disconnected Intelligence</div><div class="card-body">Analytics and strategy live in separate worlds. Data insight never automatically becomes execution action without human translation — a 2–4 week bottleneck in every cycle.</div></div>
+    <div class="card"><div class="card-title">⏱️ Execution Latency</div><div class="card-body">From market signal to campaign response: 4–8 weeks in traditional operations. Viral windows are 24–72 hours. By the time a team responds, the opportunity is gone.</div></div>
+    <div class="card"><div class="card-title">👥 Human Coordination Overhead</div><div class="card-body">8 sequential handoffs per campaign. Each handoff is a delay, a miscommunication risk, and a cost centre. 60–80% of marketing time is spent on execution, not strategy.</div></div>
+    <div class="card"><div class="card-title">📉 CAC Inflation</div><div class="card-body">Without real-time optimization, ad spend deteriorates. CPMs rise 30–50% when budgets are not dynamically reallocated. Manual weekly reviews guarantee waste.</div></div>
+    <div class="card"><div class="card-title">🏢 Agency Dependency</div><div class="card-body">Enterprises pay $5K–$50K/month to agencies for tasks that AI can now execute autonomously, faster, and with better data. The agency model is being structurally disrupted.</div></div>
+    <div class="card"><div class="card-title">🌐 Multilingual Limitations</div><div class="card-body">Global marketing AI tools are English-first. Arabic content produced by generic AI fails on cultural accuracy, dialectal nuance, and regional context — excluding 400M+ speakers.</div></div>
+    <div class="card"><div class="card-title">🗺️ MENA Market Neglect</div><div class="card-body">A $12B+ market growing at 18% annually with no dedicated AI-native marketing OS. The GCC enterprise market is underserved by every major global marketing platform.</div></div>
+    <div class="card"><div class="card-title">📊 Campaign Inefficiency</div><div class="card-body">70% of marketing strategies are abandoned within 30 days. Without prediction intelligence, teams lack confidence to persist. Without optimization, performance declines without explanation.</div></div>
+    <div class="card"><div class="card-title">🔮 Strategy Abandonment</div><div class="card-body">Without closed-loop feedback showing ROI attribution, leadership loses faith in strategies that actually work. Decisions are made on incomplete retrospective data — never forward-looking intelligence.</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ SECTION 3 — WHY EXISTING AI TOOLS FAIL ============================================================ -->
+<section class="section" id="s3">
+  <div class="section-header">
+    <span class="section-num">03 —</span>
+    <div>
+      <h2 class="section-title">Why Existing <span class="arc">AI Platforms</span> Are Not Enough</h2>
+      <p class="section-desc">The critical difference between AI assistance and an AI Operating System — and why every current platform is still just a feature, not infrastructure.</p>
+    </div>
+  </div>
+
+  <div class="pull-quote">"ChatGPT helps you write. MAA OS runs your marketing department. The difference is not incremental — it is categorical."</div>
+
+  <div class="grid-3" style="margin-bottom:2rem;">
+    <div class="card">
+      <div class="card-icon">🤖</div>
+      <div class="card-title">ChatGPT / Claude / Gemini</div>
+      <div class="card-body">Conversational assistants that generate text on request. They know nothing about your brand, have no campaign memory, cannot execute actions, and start from zero every conversation. Useful for drafting — useless for autonomous marketing operations.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📝</div>
+      <div class="card-title">Jasper / Copy.ai / Writesonic</div>
+      <div class="card-body">Content generation tools with some templating. Still require human strategy, human direction, human review, and human posting. No intelligence, no prediction, no execution, no learning. A faster typewriter.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📊</div>
+      <div class="card-title">HubSpot / Marketo / Salesforce</div>
+      <div class="card-body">CRM-first platforms with bolted-on AI features. Their AI is reactive, single-model, and limited to their own data silo. They cannot generate strategy, predict outcomes, or execute campaigns across platforms autonomously.</div>
+    </div>
+  </div>
+
+  <!-- COMPARISON TABLE -->
+  <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--text);margin:2rem 0 1rem;">AI Tool vs. AI Operating System — Definitive Comparison</h3>
+  <table class="compare-table">
+    <thead>
+      <tr>
+        <th>Capability Dimension</th>
+        <th class="them">Traditional AI Tools (ChatGPT, Jasper, HubSpot AI)</th>
+        <th class="us">MAA OS — Autonomous Marketing OS</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Operational Mode</td><td class="them">Generates content on request</td><td class="us">Executes full marketing operations autonomously</td></tr>
+      <tr><td>Workflow Type</td><td class="them">Human-driven, one task at a time</td><td class="us">Continuous autonomous loops, multi-task parallel</td></tr>
+      <tr><td>Model Architecture</td><td class="them">Single model (GPT-4 or proprietary)</td><td class="us">17-model NVIDIA orchestra, specialized per task</td></tr>
+      <tr><td>Intelligence Mode</td><td class="them">Reactive — responds when prompted</td><td class="us">Predictive — acts before problems occur</td></tr>
+      <tr><td>System Type</td><td class="them">Tool / Feature</td><td class="us">Infrastructure / Operating System</td></tr>
+      <tr><td>Output Type</td><td class="them">Static text outputs</td><td class="us">Dynamic actions: launch, optimize, reallocate, rescue</td></tr>
+      <tr><td>Memory</td><td class="them">No memory between sessions</td><td class="us">Persistent brand memory via NeMo fine-tuning</td></tr>
+      <tr><td>Learning</td><td class="them">No learning from your campaigns</td><td class="us">Reinforcement learning loop improves with every campaign</td></tr>
+      <tr><td>Campaign Execution</td><td class="them">Cannot execute campaigns</td><td class="us">Function-calling API direct execution to Meta/Google/TikTok</td></tr>
+      <tr><td>Visual Generation</td><td class="them">Text only (or separate DALL-E subscription)</td><td class="us">NVIDIA Picasso — full visual studio integrated</td></tr>
+      <tr><td>Voice Interface</td><td class="them">Web text input only</td><td class="us">NVIDIA Riva STT — Arabic &amp; English voice control</td></tr>
+      <tr><td>AI Avatar</td><td class="them">None</td><td class="us">ARIA — AI CMO avatar (NVIDIA Tokkio + Riva)</td></tr>
+      <tr><td>Arabic Support</td><td class="them">Poor quality, no cultural context</td><td class="us">GLM4.7 — native Arabic content, culturally accurate</td></tr>
+      <tr><td>Competitor Analysis</td><td class="them">Manual research required</td><td class="us">DeepSeek V3.2 — 8-dimension automated real-time SWOT</td></tr>
+      <tr><td>Forecasting</td><td class="them">No predictive capability</td><td class="us">GPT-OSS 120B — 12-month growth prediction engine</td></tr>
+      <tr><td>Pricing</td><td class="them">$20–$500/mo per tool × 12 tools</td><td class="us">Single subscription replacing entire stack</td></tr>
+    </tbody>
+  </table>
+
+  <!-- CHART: Competitive Radar -->
+  <div class="grid-2" style="margin-top:2rem;gap:1.5rem;">
+    <div class="chart-wrap">
+      <div class="chart-title">Competitive Radar — MAA vs Major MarTech Platforms</div>
+      <canvas id="radarChart" height="300"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title arc-line">Competitor Ladder — Market Position Ranking</div>
+      <canvas id="competitorLadderChart" height="300"></canvas>
+    </div>
+  </div>
+
+  <!-- CHART: Market Position Quadrant -->
+  <div class="chart-wrap" style="margin-top:1.5rem;">
+    <div class="chart-title gold-line">Market Position Quadrant — Growth vs Differentiation</div>
+    <canvas id="positionQuadrantChart" height="200"></canvas>
+  </div>
+</section>
+<!-- ============================================================ SECTION 4 ============================================================ -->
+<section class="section" id="s4">
+  <div class="section-header">
+    <span class="section-num">04 —</span>
+    <div>
+      <h2 class="section-title">Core System <span class="accent">Architecture</span></h2>
+      <p class="section-desc">Five layered architecture tiers — from infrastructure core to human interaction — creating an enterprise AI operating system impossible to casually replicate.</p>
+    </div>
+  </div>
+
+  <div class="chart-wrap" style="margin-bottom:2rem;">
+    <div class="chart-title">Full System Architecture Map — 5-Layer Stack</div>
+    <div style="overflow-x:auto;">
+      <svg viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg" style="width:100%;min-width:600px;">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#7b2fff" stop-opacity=".9"/><stop offset="100%" stop-color="#00d4ff" stop-opacity=".9"/></linearGradient>
+          <linearGradient id="g5" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#f5c842" stop-opacity=".7"/><stop offset="100%" stop-color="#ff4d6a" stop-opacity=".5"/></linearGradient>
+        </defs>
+        <rect x="20" y="10" width="860" height="58" rx="4" fill="#f5c842" fill-opacity=".06" stroke="#f5c842" stroke-width="1" stroke-opacity=".4"/>
+        <text x="36" y="32" fill="#f5c842" font-size="9" font-weight="700" letter-spacing="2" font-family="'Syne',sans-serif">LAYER 5 — HUMAN INTERACTION</text>
+        <text x="36" y="50" fill="#9898b8" font-size="8" font-family="'DM Mono',monospace">ARIA AI Avatar · Voice Dashboard Control · Executive Explainability · Conversational Strategy · Multilingual Interface (12 Languages)</text>
+        <rect x="20" y="78" width="860" height="58" rx="4" fill="#00ffb3" fill-opacity=".05" stroke="#00ffb3" stroke-width="1" stroke-opacity=".3"/>
+        <text x="36" y="100" fill="#00ffb3" font-size="9" font-weight="700" letter-spacing="2" font-family="'Syne',sans-serif">LAYER 4 — AUTONOMOUS EXECUTION</text>
+        <text x="36" y="118" fill="#9898b8" font-size="8" font-family="'DM Mono',monospace">Campaign Launch API · Real-Time Optimization · Budget Auto-Rebalancer · Funnel Rescue · A/B Automation · Nemotron Scoring Loop</text>
+        <rect x="20" y="146" width="860" height="58" rx="4" fill="#7b2fff" fill-opacity=".06" stroke="#7b2fff" stroke-width="1" stroke-opacity=".3"/>
+        <text x="36" y="168" fill="#a070ff" font-size="9" font-weight="700" letter-spacing="2" font-family="'Syne',sans-serif">LAYER 3 — INTELLIGENCE &amp; COGNITION</text>
+        <text x="36" y="186" fill="#9898b8" font-size="8" font-family="'DM Mono',monospace">GPT-OSS Forecasting · RLHF Evolution Engine · DeepSeek SWOT · Cultural Intelligence · Arabic Cognition · Scenario Simulation · NeMo Fine-Tuning</text>
+        <rect x="20" y="214" width="860" height="58" rx="4" fill="#00d4ff" fill-opacity=".05" stroke="#00d4ff" stroke-width="1" stroke-opacity=".3"/>
+        <text x="36" y="236" fill="#00d4ff" font-size="9" font-weight="700" letter-spacing="2" font-family="'Syne',sans-serif">LAYER 2 — AI ORCHESTRATION BUS (NVIDIA AI-Q)</text>
+        <text x="36" y="254" fill="#9898b8" font-size="8" font-family="'DM Mono',monospace">Model Router · Task Specialization · Context Management · Fallback Chains · Agent Coordination · Memory Injection · Safety Guard</text>
+        <rect x="20" y="282" width="860" height="58" rx="4" fill="#5510dd" fill-opacity=".08" stroke="#5510dd" stroke-width="1" stroke-opacity=".4"/>
+        <text x="36" y="304" fill="#7b2fff" font-size="9" font-weight="700" letter-spacing="2" font-family="'Syne',sans-serif">LAYER 1 — INFRASTRUCTURE CORE</text>
+        <text x="36" y="322" fill="#9898b8" font-size="8" font-family="'DM Mono',monospace">Supabase DB · RLS Row Security · Webhook Listeners · Platform APIs (Meta/Google/TikTok/LinkedIn) · NIM Inference · RAPIDS GPU Analytics</text>
+        <text x="450" y="380" fill="#2a2a50" font-size="10" font-weight="700" text-anchor="middle" letter-spacing="3" font-family="'Syne',sans-serif">MAA OS — MARKETING AS ART AI OPERATING SYSTEM</text>
+        <text x="450" y="400" fill="#1e1e3a" font-size="8" text-anchor="middle" font-family="'DM Mono',monospace">17 ACTIVE AI MODELS · 5 NESTED LEARNING LOOPS · 12 LANGUAGES · NVIDIA ENTERPRISE INFRASTRUCTURE</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="layer-stack">
+    <div class="layer-item"><div class="layer-num" style="color:rgba(85,16,221,0.5);">01</div><div class="layer-content"><div class="layer-name">Infrastructure Core — The Foundation</div><div class="layer-desc">Supabase with Row Level Security, 5 core ML tables, Webhook listeners for real-time platform data, NVIDIA NIM inference engine, RAPIDS GPU-accelerated analytics pipeline</div><div class="layer-tags"><span class="tag arc">Supabase RLS</span><span class="tag arc">NIM Inference</span><span class="tag arc">RAPIDS GPU</span><span class="tag arc">Meta/Google/TikTok API</span><span class="tag arc">Webhook Listeners</span></div></div></div>
+    <div class="layer-item"><div class="layer-num" style="color:rgba(0,153,204,0.5);">02</div><div class="layer-content"><div class="layer-name">AI Orchestration Bus — NVIDIA AI-Q Blueprint</div><div class="layer-desc">Intelligent model routing assigns the optimal model to each task. Context management ensures brand memory is injected into every prompt. Fallback chains prevent single-model failures from disrupting operations.</div><div class="layer-tags"><span class="tag plasma">NVIDIA AI-Q</span><span class="tag plasma">Model Router</span><span class="tag plasma">Context Injection</span><span class="tag plasma">Nemotron Safety Guard</span></div></div></div>
+    <div class="layer-item"><div class="layer-num" style="color:rgba(123,47,255,0.5);">03</div><div class="layer-content"><div class="layer-name">Intelligence Layer — Cognitive Core</div><div class="layer-desc">Where prediction, forecasting, and cultural intelligence live. GPT-OSS 120B generates 12-month forecasts. DeepSeek V3.2 runs competitor SWOT. GLM4.7 handles Arabic/multilingual cognition. NeMo continuously fine-tunes brand models.</div><div class="layer-tags"><span class="tag gold">GPT-OSS Forecasting</span><span class="tag gold">DeepSeek SWOT</span><span class="tag gold">Scenario Simulation</span><span class="tag gold">NeMo Fine-Tuning</span></div></div></div>
+    <div class="layer-item"><div class="layer-num" style="color:rgba(0,255,179,0.4);">04</div><div class="layer-content"><div class="layer-name">Autonomous Execution — Zero Human Required</div><div class="layer-desc">Function-calling models execute directly against advertising APIs. Nemotron Reward Model scores campaigns in real-time and triggers budget reallocation, creative swaps, and pauses automatically.</div><div class="layer-tags"><span class="tag mint">Function Calling API</span><span class="tag mint">Budget Rebalancer</span><span class="tag mint">A/B Automation</span><span class="tag mint">Campaign Rescue</span><span class="tag mint">Nemotron RLHF</span></div></div></div>
+    <div class="layer-item"><div class="layer-num" style="color:rgba(245,200,66,0.4);">05</div><div class="layer-content"><div class="layer-name">Human Interaction Layer — AI-Native UX</div><div class="layer-desc">ARIA avatar (NVIDIA Tokkio + Riva) serves as the conversational CMO. Voice control in Arabic and English. Executive dashboards with explainable AI reasoning. The human interacts with outcomes — the OS handles all execution.</div><div class="layer-tags"><span class="tag gold">ARIA AI Avatar</span><span class="tag gold">Riva STT Arabic/EN</span><span class="tag gold">Magpie TTS</span><span class="tag gold">War Room Dashboard</span></div></div></div>
+  </div>
+
+  <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--text);margin:2rem 0 1rem;">User Journey — Login to Revenue</h3>
+  <div class="journey-wrap">
+    <div class="journey-step"><div class="journey-icon-wrap" style="border-color:var(--arc);">🔐</div><div class="journey-name">Login</div><div class="journey-desc">Auth + Memory preload</div></div>
+    <div class="journey-step"><div class="journey-icon-wrap" style="border-color:var(--arc);">🧬</div><div class="journey-name">Brand DNA</div><div class="journey-desc">AI builds persistent brand brain</div></div>
+    <div class="journey-step"><div class="journey-icon-wrap" style="border-color:var(--plasma);">⚔️</div><div class="journey-name">Intelligence</div><div class="journey-desc">DeepSeek scans competitors</div></div>
+    <div class="journey-step"><div class="journey-icon-wrap" style="border-color:var(--plasma);">⚙️</div><div class="journey-name">Strategy</div><div class="journey-desc">90-day plan in 60 seconds</div></div>
+    <div class="journey-step"><div class="journey-icon-wrap" style="border-color:var(--gold);">🎨</div><div class="journey-name">Content</div><div class="journey-desc">GLM4.7 writes · Picasso creates</div></div>
+    <div class="journey-step"><div class="journey-icon-wrap" style="border-color:var(--mint);">🚀</div><div class="journey-name">Execution</div><div class="journey-desc">Direct API launch</div></div>
+    <div class="journey-step"><div class="journey-icon-wrap" style="border-color:var(--mint);">📊</div><div class="journey-name">Analytics</div><div class="journey-desc">Real-time KPIs + attribution</div></div>
+    <div class="journey-step"><div class="journey-icon-wrap" style="border-color:var(--gold);">🧠</div><div class="journey-name">Evolution</div><div class="journey-desc">Nemotron scores → learns</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ SECTION 5 ============================================================ -->
+<section class="section" id="s5">
+  <div class="section-header">
+    <span class="section-num">05 —</span>
+    <div>
+      <h2 class="section-title">The AI <span class="gold">Orchestra</span></h2>
+      <p class="section-desc">Why a single model is structurally insufficient — and how 17 specialized models create a distributed cognitive architecture no competitor can match.</p>
+    </div>
+  </div>
+  <div class="pull-quote">"A single violin cannot play a symphony. A single AI model cannot run a marketing operation. MAA OS is the orchestra — 17 models, each a virtuoso, conducting autonomous marketing at machine speed."</div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin:1.5rem 0;">
+    <div style="background:rgba(123,47,255,0.08);border:1px solid rgba(123,47,255,0.25);border-radius:4px;padding:1rem;">
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;color:var(--arc);text-align:center;margin-bottom:.8rem;">🧠 CORE MODELS — THINKING + GENERATING</div>
+      <div style="display:flex;flex-direction:column;gap:.4rem;">
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.55rem .8rem;font-size:.72rem;"><div style="color:var(--arc);font-family:'DM Mono';font-size:.63rem;">GPT-OSS 120B</div><div style="color:var(--text2);">Strategic reasoning · 90-day plans · forecasting</div><span class="badge badge-live">LIVE</span></div>
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.55rem .8rem;font-size:.72rem;"><div style="color:var(--arc);font-family:'DM Mono';font-size:.63rem;">DeepSeek V3.2</div><div style="color:var(--text2);">Competitor SWOT · chain-of-thought analysis</div><span class="badge badge-live">LIVE</span></div>
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.55rem .8rem;font-size:.72rem;"><div style="color:var(--arc);font-family:'DM Mono';font-size:.63rem;">GLM4.7 (Bilingual)</div><div style="color:var(--text2);">Arabic + English content · 30-day calendars</div><span class="badge badge-live">LIVE</span></div>
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.55rem .8rem;font-size:.72rem;"><div style="color:var(--arc);font-family:'DM Mono';font-size:.63rem;">Llama 3.3 70B</div><div style="color:var(--text2);">Conversational AI · brand voice · personas</div><span class="badge badge-live">LIVE</span></div>
+      </div>
+    </div>
+    <div style="background:rgba(0,212,255,0.06);border:1px solid rgba(0,212,255,0.2);border-radius:4px;padding:1rem;">
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;color:var(--plasma);text-align:center;margin-bottom:.8rem;">🎨 ENHANCEMENT MODELS — VISION + VOICE + CREATIVE</div>
+      <div style="display:flex;flex-direction:column;gap:.4rem;">
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.55rem .8rem;font-size:.72rem;"><div style="color:var(--plasma);font-family:'DM Mono';font-size:.63rem;">Llama 3.2 90B Vision</div><div style="color:var(--text2);">Ad creative scoring · competitor visual analysis</div><span class="badge badge-live">LIVE</span></div>
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.55rem .8rem;font-size:.72rem;"><div style="color:var(--plasma);font-family:'DM Mono';font-size:.63rem;">NVIDIA Picasso</div><div style="color:var(--text2);">Ad image generation · social visuals · banners</div><span class="badge badge-live">LIVE</span></div>
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.55rem .8rem;font-size:.72rem;"><div style="color:var(--plasma);font-family:'DM Mono';font-size:.63rem;">NVIDIA Riva STT+TTS</div><div style="color:var(--text2);">Arabic + English voice control · ARIA voice</div><span class="badge badge-live">LIVE</span></div>
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.55rem .8rem;font-size:.72rem;"><div style="color:var(--plasma);font-family:'DM Mono';font-size:.63rem;">Nemotron 70B Reward</div><div style="color:var(--text2);">RLHF scoring · campaign ranking · evolution</div><span class="badge badge-live">LIVE</span></div>
+      </div>
+    </div>
+    <div style="background:rgba(0,255,179,0.05);border:1px solid rgba(0,255,179,0.2);border-radius:4px;padding:1rem;">
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;color:var(--mint);text-align:center;margin-bottom:.8rem;">⚙️ SYSTEM AGENTS — THE REAL MOAT</div>
+      <div style="display:flex;flex-direction:column;gap:.4rem;">
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.55rem .8rem;font-size:.72rem;"><div style="color:var(--mint);font-family:'DM Mono';font-size:.63rem;">NVIDIA AI-Q Orchestrator</div><div style="color:var(--text2);">Agent coordination · task routing · ALL pages</div><span class="badge badge-live">LIVE</span></div>
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.55rem .8rem;font-size:.72rem;"><div style="color:var(--mint);font-family:'DM Mono';font-size:.63rem;">Always-On Memory Agent</div><div style="color:var(--text2);">Persistent cross-session memory · past campaigns</div><span class="badge badge-soon">PHASE 2</span></div>
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.55rem .8rem;font-size:.72rem;"><div style="color:var(--mint);font-family:'DM Mono';font-size:.63rem;">Knowledge Graph Builder</div><div style="color:var(--text2);">Brand + audience + campaigns → graph intelligence</div><span class="badge badge-soon">PHASE 2</span></div>
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.55rem .8rem;font-size:.72rem;"><div style="color:var(--mint);font-family:'DM Mono';font-size:.63rem;">RAG Retrieval Agent</div><div style="color:var(--text2);">Pull real data into every AI response</div><span class="badge badge-soon">PHASE 2</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert-box" style="border-color:rgba(245,200,66,0.3);background:rgba(245,200,66,0.04);">
+    <strong style="color:var(--gold);">The Key Insight:</strong> Your power is NOT the models individually. It is: <strong>Models + Agents + Orchestration + Memory Loop</strong>. This is what makes the system persistent, learning, and interconnected — structurally impossible to replicate by simply calling a single API.
+  </div>
+
+  <div style="background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:1.5rem;margin-top:1.5rem;">
+    <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;color:var(--text);margin-bottom:.8rem;">🌍 12-Language Fluency — Native Intelligence Across Markets</div>
+    <div style="display:flex;flex-wrap:wrap;gap:.6rem;">
+      <span style="background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.3);padding:.3rem .8rem;border-radius:2px;font-size:.73rem;color:var(--plasma);">🇺🇸 English</span>
+      <span style="background:rgba(245,200,66,0.1);border:1px solid rgba(245,200,66,0.3);padding:.3rem .8rem;border-radius:2px;font-size:.73rem;color:var(--gold);">🇸🇦 Arabic (Native)</span>
+      <span style="background:rgba(123,47,255,0.1);border:1px solid rgba(123,47,255,0.3);padding:.3rem .8rem;border-radius:2px;font-size:.73rem;color:#a070ff;">🇫🇷 French</span>
+      <span style="background:rgba(0,212,255,0.08);border:1px solid var(--border);padding:.3rem .8rem;border-radius:2px;font-size:.73rem;color:var(--text2);">🇪🇸 Spanish</span>
+      <span style="background:rgba(0,212,255,0.08);border:1px solid var(--border);padding:.3rem .8rem;border-radius:2px;font-size:.73rem;color:var(--text2);">🇩🇪 German</span>
+      <span style="background:rgba(0,212,255,0.08);border:1px solid var(--border);padding:.3rem .8rem;border-radius:2px;font-size:.73rem;color:var(--text2);">🇧🇷 Portuguese</span>
+      <span style="background:rgba(0,212,255,0.08);border:1px solid var(--border);padding:.3rem .8rem;border-radius:2px;font-size:.73rem;color:var(--text2);">🇨🇳 Chinese</span>
+      <span style="background:rgba(0,212,255,0.08);border:1px solid var(--border);padding:.3rem .8rem;border-radius:2px;font-size:.73rem;color:var(--text2);">🇯🇵 Japanese</span>
+      <span style="background:rgba(0,212,255,0.08);border:1px solid var(--border);padding:.3rem .8rem;border-radius:2px;font-size:.73rem;color:var(--text2);">🇰🇷 Korean</span>
+      <span style="background:rgba(0,212,255,0.08);border:1px solid var(--border);padding:.3rem .8rem;border-radius:2px;font-size:.73rem;color:var(--text2);">🇮🇳 Hindi</span>
+      <span style="background:rgba(0,212,255,0.08);border:1px solid var(--border);padding:.3rem .8rem;border-radius:2px;font-size:.73rem;color:var(--text2);">🇹🇷 Turkish</span>
+      <span style="background:rgba(0,212,255,0.08);border:1px solid var(--border);padding:.3rem .8rem;border-radius:2px;font-size:.73rem;color:var(--text2);">🇷🇺 Russian</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ SECTION 6 ============================================================ -->
+<section class="section" id="s6">
+  <div class="section-header">
+    <span class="section-num">06 —</span>
+    <div>
+      <h2 class="section-title">Reinforcement &amp; <span class="arc">Self-Evolution</span></h2>
+      <p class="section-desc">The closed-loop learning architecture that makes MAA OS fundamentally different from static AI tools — it gets measurably smarter with every campaign run.</p>
+    </div>
+  </div>
+  <div class="pull-quote">"Every campaign MAA OS runs makes the next campaign better. After 20 campaigns, MAA knows your brand better than any agency you've ever hired — and that intelligence is proprietary to you."</div>
+
+  <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--text);margin:2rem 0 1.5rem;text-align:center;">The Core Learning Flywheel</h3>
+  <div class="loop-diagram">
+    <div class="loop-step"><div class="circle" style="border-color:var(--arc);"><span class="step-num" style="color:var(--arc);">①</span><span class="step-lbl">GENERATE</span></div><div style="font-size:.62rem;color:var(--text3);margin-top:.4rem;text-align:center;max-width:80px;">AI creates strategy, content, campaigns</div></div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-step"><div class="circle" style="border-color:var(--plasma);"><span class="step-num" style="color:var(--plasma);">②</span><span class="step-lbl">DELIVER</span></div><div style="font-size:.62rem;color:var(--text3);margin-top:.4rem;text-align:center;max-width:80px;">Execute across platforms autonomously</div></div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-step"><div class="circle" style="border-color:var(--gold);"><span class="step-num" style="color:var(--gold);">③</span><span class="step-lbl">MEASURE</span></div><div style="font-size:.62rem;color:var(--text3);margin-top:.4rem;text-align:center;max-width:80px;">Webhooks pull real platform metrics</div></div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-step"><div class="circle" style="border-color:var(--mint);"><span class="step-num" style="color:var(--mint);">④</span><span class="step-lbl">SCORE</span></div><div style="font-size:.62rem;color:var(--text3);margin-top:.4rem;text-align:center;max-width:80px;">Nemotron Reward Model scores delta</div></div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-step"><div class="circle" style="border-color:var(--ember);"><span class="step-num" style="color:var(--ember);">⑤</span><span class="step-lbl">LEARN</span></div><div style="font-size:.62rem;color:var(--text3);margin-top:.4rem;text-align:center;max-width:80px;">Winners injected as few-shot examples</div></div>
+    <div class="loop-arrow">→</div>
+    <div class="loop-step"><div class="circle" style="border-color:var(--arc);"><span class="step-num" style="color:var(--arc);">⑥</span><span class="step-lbl">EVOLVE</span></div><div style="font-size:.62rem;color:var(--text3);margin-top:.4rem;text-align:center;max-width:80px;">NeMo fine-tune → better output</div></div>
+  </div>
+
+  <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--text);margin:2.5rem 0 1rem;">5 Nested Learning Loops — Compounding Intelligence</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Loop</th><th>Cycle</th><th>Signal Source</th><th>What Improves</th><th>DB Table</th></tr></thead>
+      <tbody>
+        <tr><td>1. Prediction Accuracy</td><td>Per Campaign</td><td>Meta/TikTok/Google Webhooks</td><td>Forecast precision — predicted vs actual per brand per platform</td><td>prediction_outcomes</td></tr>
+        <tr><td>2. Content Performance</td><td>24–72 hrs post-publish</td><td>Platform API real metrics</td><td>Content quality, style, CTA — top quartile winners as few-shot examples</td><td>content_performance</td></tr>
+        <tr><td>3. Strategy Evolution</td><td>Per Strategy Score</td><td>Nemotron reward scores + delta</td><td>Strategy templates, channel mix — industry performance maps</td><td>industry_insights</td></tr>
+        <tr><td>4. User Feedback RLHF</td><td>Real-time</td><td>Every edit, rejection, acceptance</td><td>Output relevance, brand voice — Levenshtein distance = preference weight</td><td>user_feedback</td></tr>
+        <tr><td>5. Model Routing</td><td>Per API call</td><td>model_performance latency/quality</td><td>Cost, speed, quality — router picks fastest model meeting threshold</td><td>model_performance</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="chart-wrap" style="margin-top:2rem;">
+    <div class="chart-title mint-line">Intelligence Compounding — Performance Evolution Over Time</div>
+    <canvas id="evolutionChart" height="120"></canvas>
+  </div>
+</section>
+
+<!-- ============================================================ SECTION 7 ============================================================ -->
+<section class="section" id="s7">
+  <div class="section-header">
+    <span class="section-num">07 —</span>
+    <div>
+      <h2 class="section-title">Competitive <span class="gold">Moat</span> Analysis</h2>
+      <p class="section-desc">Structural, technical, and data-flywheel moats that make MAA OS exponentially harder to replicate as time progresses.</p>
+    </div>
+  </div>
+
+  <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--text);margin-bottom:1.5rem;text-align:center;">Replication Complexity Pyramid</h3>
+  <div class="pyramid-wrap">
+    <div class="pyramid-level" style="width:92%;background:rgba(123,47,255,0.08);border-color:rgba(123,47,255,0.3);"><div class="p-title" style="color:var(--arc);">🔝 Reinforcement Evolution + Data Flywheel</div><div class="p-desc">Accumulated brand intelligence · Cross-brand industry insights · Self-improving reward model · Years of campaign history</div><div style="margin-top:.4rem;font-size:.65rem;color:var(--ember);font-family:'Syne';font-weight:700;">REPLICATION TIME: IMPOSSIBLE WITHOUT YEARS OF DATA</div></div>
+    <div style="width:92%;height:8px;background:linear-gradient(90deg,transparent,rgba(123,47,255,0.3),transparent);"></div>
+    <div class="pyramid-level" style="width:84%;background:rgba(0,212,255,0.06);border-color:rgba(0,212,255,0.25);"><div class="p-title" style="color:var(--plasma);">🏗️ Execution Intelligence + Campaign Memory</div><div class="p-desc">Function-calling API orchestration · Autonomous budget management · Brand-specific NeMo checkpoints</div><div style="margin-top:.4rem;font-size:.65rem;color:var(--gold);font-family:'Syne';font-weight:700;">REPLICATION TIME: 18–24 MONTHS MINIMUM</div></div>
+    <div style="width:84%;height:8px;background:linear-gradient(90deg,transparent,rgba(0,212,255,0.2),transparent);"></div>
+    <div class="pyramid-level" style="width:72%;background:rgba(0,255,179,0.04);border-color:rgba(0,255,179,0.2);"><div class="p-title" style="color:var(--mint);">⚙️ AI Orchestration + 17-Model Stack</div><div class="p-desc">NVIDIA AI-Q Blueprint mastery · Context management · Safety + routing infrastructure + NVIDIA partnerships</div><div style="margin-top:.4rem;font-size:.65rem;color:var(--gold);font-family:'Syne';font-weight:700;">REPLICATION TIME: 12–18 MONTHS + NVIDIA PARTNERSHIPS</div></div>
+    <div style="width:72%;height:8px;background:linear-gradient(90deg,transparent,rgba(0,255,179,0.15),transparent);"></div>
+    <div class="pyramid-level" style="width:58%;background:rgba(245,200,66,0.04);border-color:rgba(245,200,66,0.2);"><div class="p-title" style="color:var(--gold);">📦 Infrastructure + Platform Integrations</div><div class="p-desc">Supabase ML schemas · Meta/Google/TikTok APIs · Webhook pipelines · RAPIDS GPU</div><div style="margin-top:.4rem;font-size:.65rem;color:var(--text3);font-family:'Syne';font-weight:700;">REPLICATION TIME: 6–12 MONTHS FOR ENGINEERING TEAM</div></div>
+  </div>
+
+  <div class="grid-3" style="margin-top:2rem;gap:1rem;">
+    <div class="card"><div class="card-icon">🔒</div><div class="card-title">Data Accumulation Moat</div><div class="card-body">Every campaign creates proprietary brand data no competitor can access. The industry_insights table accumulates cross-brand patterns that become a moat no new entrant can overcome — they simply don't have the data.</div></div>
+    <div class="card"><div class="card-icon">🌐</div><div class="card-title">Multilingual Intelligence Moat</div><div class="card-body">12-language fluency with Arabic-native cultural intelligence built at the model level — not translation layer. Requires GLM4.7 + NeMo fine-tuning on MENA-specific data. Cannot be bolted on retroactively.</div></div>
+    <div class="card"><div class="card-icon">🏢</div><div class="card-title">MENA First-Mover Moat</div><div class="card-body">First marketing OS built for and headquartered in the UAE. Regional market context, government AI transformation alignment, and enterprise relationship network create a barrier outsiders cannot overcome quickly.</div></div>
+    <div class="card"><div class="card-icon">🎭</div><div class="card-title">ARIA Avatar Moat</div><div class="card-body">NVIDIA Tokkio + Riva integration requires deep NVIDIA enterprise partnership. The infrastructure requirement alone prevents casual replication by well-funded competitors.</div></div>
+    <div class="card"><div class="card-icon">🧬</div><div class="card-title">Brand Memory Moat</div><div class="card-body">NeMo fine-tuned brand models become increasingly valuable over time. After 6+ months, switching creates massive intelligence loss — creating switching costs that grow exponentially with usage.</div></div>
+    <div class="card"><div class="card-icon">🎯</div><div class="card-title">Workflow IP Moat</div><div class="card-body">Specific orchestration sequences, prompt engineering, model routing logic, and autonomous campaign management workflows are proprietary IP developed over years — not open-source components.</div></div>
+  </div>
+
+  <div class="chart-wrap" style="margin-top:2rem;">
+    <div class="chart-title">SWOT Matrix — Internal Strengths &amp; Weaknesses vs External Opportunities &amp; Threats</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1rem;">
+      <div style="background:rgba(0,255,179,0.05);border:1px solid rgba(0,255,179,0.2);border-radius:4px;padding:1.2rem;"><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;color:var(--mint);margin-bottom:.8rem;">💪 STRENGTHS</div><ul style="list-style:none;font-size:.75rem;color:var(--text2);line-height:1.9;"><li>→ First Marketing OS in MENA + globally unique positioning</li><li>→ 17-model NVIDIA enterprise AI stack</li><li>→ Closed-loop self-learning (5 nested loops)</li><li>→ Native Arabic intelligence (GLM4.7 + NeMo)</li><li>→ 96% system success · 93% data accuracy</li><li>→ ARIA AI avatar — emotional product differentiation</li></ul></div>
+      <div style="background:rgba(255,77,106,0.05);border:1px solid rgba(255,77,106,0.2);border-radius:4px;padding:1.2rem;"><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;color:var(--ember);margin-bottom:.8rem;">⚠️ WEAKNESSES</div><ul style="list-style:none;font-size:.75rem;color:var(--text2);line-height:1.9;"><li>→ Early-stage brand recognition vs established giants</li><li>→ Ecosystem connect delayed to post-launch</li><li>→ NVIDIA stack creates infrastructure cost structure</li><li>→ Enterprise sales cycles 3–6 months</li><li>→ NeMo fine-tuning requires 500+ examples to activate</li></ul></div>
+      <div style="background:rgba(0,212,255,0.05);border:1px solid rgba(0,212,255,0.2);border-radius:4px;padding:1.2rem;"><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;color:var(--plasma);margin-bottom:.8rem;">🚀 OPPORTUNITIES</div><ul style="list-style:none;font-size:.75rem;color:var(--text2);line-height:1.9;"><li>→ $12B+ MENA digital market · 18% growth · zero competition</li><li>→ UAE/GCC government AI transformation spending</li><li>→ Marketing agency disruption at scale</li><li>→ SME market: 8–15 tools replaced by one platform</li><li>→ White-label licensing channel multiplication</li></ul></div>
+      <div style="background:rgba(245,200,66,0.05);border:1px solid rgba(245,200,66,0.2);border-radius:4px;padding:1.2rem;"><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;color:var(--gold);margin-bottom:.8rem;">⚡ THREATS</div><ul style="list-style:none;font-size:.75rem;color:var(--text2);line-height:1.9;"><li>→ HubSpot/Salesforce acquiring AI-native startups</li><li>→ Well-funded US competitors entering MENA</li><li>→ AI inference cost inflation reducing margin</li><li>→ Data privacy regulation (PDPL, GDPR-equivalent GCC)</li><li>→ Enterprise switching reluctance in traditional markets</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ SECTION 8 ============================================================ -->
+<section class="section" id="s8">
+  <div class="section-header">
+    <span class="section-num">08 —</span>
+    <div>
+      <h2 class="section-title">Market Impact <span class="accent">Modeling</span></h2>
+      <p class="section-desc">TAM/SAM/SOM analysis, operational efficiency modeling, and the economics of replacing a $600B fragmented market with a single autonomous platform.</p>
+    </div>
+  </div>
+  <div class="highlight-row">
+    <div class="hl-item"><div class="hl-val">$600B</div><div class="hl-lbl">TAM — Global MarTech</div></div>
+    <div class="hl-item"><div class="hl-val">$42B</div><div class="hl-lbl">SAM — AI-Native Marketing</div></div>
+    <div class="hl-item"><div class="hl-val">$850M</div><div class="hl-lbl">SOM — MENA 5-Year Target</div></div>
+    <div class="hl-item"><div class="hl-val">70%</div><div class="hl-lbl">Execution Time Saved</div></div>
+    <div class="hl-item"><div class="hl-val">40–60%</div><div class="hl-lbl">CAC Reduction Potential</div></div>
+    <div class="hl-item"><div class="hl-val">10×</div><div class="hl-lbl">Speed vs Traditional Ops</div></div>
+  </div>
+
+  <div class="grid-2" style="gap:1.5rem;margin:2rem 0;">
+    <div class="chart-wrap"><div class="chart-title">12-Month Forecast — Revenue · Users · Conversion</div><canvas id="forecastChart" height="200"></canvas></div>
+    <div class="chart-wrap"><div class="chart-title gold-line">Revenue Attribution by Channel</div><canvas id="revenueAttrChart" height="200"></canvas></div>
+  </div>
+
+  <div class="chart-wrap" style="margin-bottom:2rem;">
+    <div class="chart-title arc-line">Marketing Funnel Intelligence</div>
+    <div class="funnel-wrap">
+      <div class="funnel-step"><div class="funnel-label">Awareness</div><div class="funnel-bar-outer"><div class="funnel-bar" style="width:100%;background:linear-gradient(90deg,var(--arc),var(--plasma));">100,000 impressions</div></div><div class="funnel-pct">100%</div></div>
+      <div class="funnel-step"><div class="funnel-label">Engagement</div><div class="funnel-bar-outer"><div class="funnel-bar" style="width:45%;background:linear-gradient(90deg,var(--plasma),var(--plasma2));">45,000 engaged</div></div><div class="funnel-pct">45%</div></div>
+      <div class="funnel-step"><div class="funnel-label">Lead</div><div class="funnel-bar-outer"><div class="funnel-bar" style="width:18%;background:linear-gradient(90deg,var(--plasma2),#006699);">18,000 leads</div></div><div class="funnel-pct">18%</div></div>
+      <div class="funnel-step"><div class="funnel-label">Conversion</div><div class="funnel-bar-outer"><div class="funnel-bar" style="width:8%;background:linear-gradient(90deg,var(--mint),#009966);">8,000 converted</div></div><div class="funnel-pct">8%</div></div>
+      <div class="funnel-step"><div class="funnel-label">Retention</div><div class="funnel-bar-outer"><div class="funnel-bar" style="width:6%;background:linear-gradient(90deg,var(--gold),var(--gold2));">6,000 retained</div></div><div class="funnel-pct">6%</div></div>
+    </div>
+  </div>
+
+  <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--text);margin:2rem 0 1rem;">Pricing Architecture</h3>
+  <div class="pricing-grid">
+    <div class="price-card"><div class="price-tier">Creator</div><div class="price-amount">$99<span>/mo</span></div><div class="price-desc">Solo creators &amp; personal brands</div><ul class="price-features"><li>Brand DNA engine</li><li>Content generation (3 platforms)</li><li>Basic competitor analysis</li><li>GLM4.7 Arabic/English content</li><li>NVIDIA Picasso visuals (50/mo)</li></ul></div>
+    <div class="price-card featured"><div class="price-tier">Growth</div><div class="price-amount">$299<span>/mo</span></div><div class="price-desc">SMEs &amp; growing businesses</div><ul class="price-features"><li>All 6 content platforms</li><li>90-day strategy generation</li><li>8-dimension SWOT analysis</li><li>12-month growth forecasting</li><li>Campaign calendar automation</li><li>Scenario simulator</li></ul></div>
+    <div class="price-card"><div class="price-tier">Pro</div><div class="price-amount">$699<span>/mo</span></div><div class="price-desc">Agencies &amp; multi-brand</div><ul class="price-features"><li>5 brand workspaces</li><li>Autonomous campaign execution</li><li>Real-time optimization loop</li><li>White-label option</li><li>ARIA AI avatar CMO</li><li>Voice control (Arabic + EN)</li></ul></div>
+    <div class="price-card"><div class="price-tier">Enterprise</div><div class="price-amount">Custom<span></span></div><div class="price-desc">Large enterprises &amp; governments</div><ul class="price-features"><li>Unlimited brand workspaces</li><li>NeMo custom model fine-tuning</li><li>Dedicated AI brain per brand</li><li>Full API access + SLA</li><li>On-premise deployment option</li><li>Custom integrations</li></ul></div>
+  </div>
+
+  <div class="chart-wrap" style="margin-top:2rem;"><div class="chart-title mint-line">Pricing Comparison — MAA OS vs Equivalent Stack Cost</div><canvas id="pricingChart" height="120"></canvas></div>
+</section>
+
+<!-- ============================================================ SECTION 9 ============================================================ -->
+<section class="section" id="s9">
+  <div class="section-header">
+    <span class="section-num">09 —</span>
+    <div>
+      <h2 class="section-title">MENA Strategic <span class="gold">Advantage</span></h2>
+      <p class="section-desc">Geopolitical positioning, Arabic-native intelligence, and GCC enterprise digitization alignment — structural advantages no global competitor can match.</p>
+    </div>
+  </div>
+  <div class="pull-quote">"The MENA digital marketing market is $12 billion, growing at 18% annually, with zero marketing AI platforms built natively for Arabic-speaking enterprises. This is not a gap — it is a vacuum."</div>
+
+  <div class="grid-2" style="margin-bottom:2rem;">
+    <div>
+      <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--gold);margin-bottom:1rem;">Arabic-Native Intelligence — Not Translation</h3>
+      <p style="font-size:.83rem;color:var(--text2);line-height:1.9;margin-bottom:.8rem;">All global marketing AI platforms produce Arabic via translation layers — converting from English outputs. The result is content that reads as machine-translated: grammatically approximated but culturally hollow. MAA OS uses GLM4.7 to produce Arabic content from first principles — with dialectal precision and regional cultural accuracy that translation-layer tools cannot match.</p>
+      <p style="font-size:.83rem;color:var(--text2);line-height:1.9;">NVIDIA Riva STT supports Arabic voice commands natively — enabling MENA enterprise users to operate the entire OS in Arabic. No Western-built marketing platform offers this.</p>
+    </div>
+    <div class="grid-2" style="gap:.8rem;">
+      <div class="stat-card"><span class="num">$12B+</span><span class="lbl">MENA Digital Ad Market</span></div>
+      <div class="stat-card"><span class="num">18%</span><span class="lbl">Annual MENA Growth</span></div>
+      <div class="stat-card"><span class="num">400M+</span><span class="lbl">Arabic Speakers Globally</span></div>
+      <div class="stat-card"><span class="num">0</span><span class="lbl">Arabic-Native AI Marketing OS Competitors</span></div>
+    </div>
+  </div>
+
+  <div class="chart-wrap"><div class="chart-title gold-line">PESTLE Analysis — MENA Market Macro Drivers</div><canvas id="pestleChart" height="200"></canvas></div>
+
+  <div class="grid-2" style="gap:1rem;margin-top:2rem;">
+    <div class="card" style="border-left:3px solid var(--gold);"><div class="card-icon">🏛️</div><div class="card-title">Government AI Transformation Alignment</div><div class="card-body">UAE Vision 2071, Saudi Arabia Vision 2030, and Qatar National Vision 2030 all mandate AI-driven digital transformation. MAA OS directly enables SME and enterprise compliance with national digitization mandates — positioning it as government-aligned infrastructure investment.</div></div>
+    <div class="card" style="border-left:3px solid var(--plasma);"><div class="card-icon">🏙️</div><div class="card-title">GCC Enterprise Digitization Wave</div><div class="card-body">The GCC enterprise market is actively migrating from traditional agency models to technology-first marketing. MAA OS arrives precisely at the inflection point — matching the enterprise's new appetite for AI-native marketing infrastructure.</div></div>
+    <div class="card" style="border-left:3px solid var(--mint);"><div class="card-icon">🌍</div><div class="card-title">Multilingual Regional Operations</div><div class="card-body">MENA businesses operate across markets requiring Arabic, English, French (North Africa), Turkish. MAA OS's 12-language architecture with MENA-specialized cultural intelligence is unique — no competitor offers regional multilingual coherence at this level.</div></div>
+    <div class="card" style="border-left:3px solid var(--arc);"><div class="card-icon">📍</div><div class="card-title">UAE Headquarters — Institutional Advantage</div><div class="card-body">Built and headquartered in the UAE — with MENA business culture, regional market dynamics, and local enterprise relationships embedded from day one. This institutional knowledge cannot be replicated by a San Francisco competitor entering the market.</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ SECTION 10 ============================================================ -->
+<section class="section" id="s10">
+  <div class="section-header">
+    <span class="section-num">10 —</span>
+    <div>
+      <h2 class="section-title">The <span class="arc">Future</span> Vision</h2>
+      <p class="section-desc">Beyond marketing automation — toward AI-native companies, autonomous business systems, and machine-speed execution economies.</p>
+    </div>
+  </div>
+  <div class="pull-quote">"MAA OS is not the destination. It is the first implementation of a broader thesis: AI-native companies will operate at a speed, cost, and intelligence level that human-operated companies cannot compete with."</div>
+
+  <div class="grid-3" style="margin-bottom:2rem;">
+    <div class="card" style="background:linear-gradient(135deg,rgba(123,47,255,0.08),rgba(0,212,255,0.04));"><div class="card-icon">🏢</div><div class="card-title">AI-Native Companies</div><div class="card-body">The next generation of businesses will not hire marketing teams — they will deploy marketing operating systems. MAA OS is the first version of what becomes standard infrastructure for AI-native business operations globally.</div></div>
+    <div class="card" style="background:linear-gradient(135deg,rgba(0,212,255,0.06),rgba(0,255,179,0.04));"><div class="card-icon">🔄</div><div class="card-title">Autonomous Business Systems</div><div class="card-body">Marketing is the first department to be autonomously operated. The closed-loop architecture pioneered in MAA OS — signal collection, scoring, learning, execution — becomes the template for finance, HR, and operations.</div></div>
+    <div class="card" style="background:linear-gradient(135deg,rgba(245,200,66,0.06),rgba(123,47,255,0.04));"><div class="card-icon">⚡</div><div class="card-title">Machine-Speed Execution</div><div class="card-body">Markets move in milliseconds. Human marketing moves in weeks. The competitive advantage of machine-speed campaign execution — detecting trends, launching responses, optimizing in real-time — compounds with every market cycle.</div></div>
+    <div class="card" style="background:linear-gradient(135deg,rgba(0,255,179,0.05),rgba(0,212,255,0.05));"><div class="card-icon">🔮</div><div class="card-title">Predictive Organizations</div><div class="card-body">As MAA OS accumulates cross-brand industry data, the platform predicts market shifts before they happen — transforming customers from reactive businesses into predictive organizations that shape markets rather than respond to them.</div></div>
+    <div class="card" style="background:linear-gradient(135deg,rgba(123,47,255,0.08),rgba(245,200,66,0.04));"><div class="card-icon">🏭</div><div class="card-title">Self-Operating Enterprises</div><div class="card-body">Set goals Monday. Receive full campaign performance report Friday — with zero human involved in execution between. MAA OS Phase 3 makes this operational reality for enterprises of any size.</div></div>
+    <div class="card" style="background:linear-gradient(135deg,rgba(0,212,255,0.06),rgba(123,47,255,0.06));"><div class="card-icon">📈</div><div class="card-title">Intelligence Economics</div><div class="card-body">Every brand contributes anonymized patterns to the industry_insights layer. As the network grows, intelligence quality grows non-linearly — creating a data network effect making the platform more valuable to every customer as the user base expands.</div></div>
+  </div>
+
+  <div class="chart-wrap"><div class="chart-title mint-line">Adoption Maturity Curve — Self-Serve to Full Autonomy</div>
+    <div class="adoption-stages">
+      <div class="adopt-stage"><div class="a-pct">25%</div><div class="a-name">Explore</div><div class="a-bar" style="background:rgba(123,47,255,0.4);"></div><div class="a-desc">Brand DNA · content generation · basic intel</div></div>
+      <div class="adopt-stage"><div class="a-pct">50%</div><div class="a-name">Operate</div><div class="a-bar" style="background:var(--arc);"></div><div class="a-desc">Strategy engine · SWOT · campaign calendar</div></div>
+      <div class="adopt-stage"><div class="a-pct">75%</div><div class="a-name">Execute</div><div class="a-bar" style="background:var(--plasma);"></div><div class="a-desc">Autonomous launch · real-time optimization</div></div>
+      <div class="adopt-stage"><div class="a-pct">90%</div><div class="a-name">Evolve</div><div class="a-bar" style="background:var(--mint);"></div><div class="a-desc">NeMo fine-tuning · brand-specific AI</div></div>
+      <div class="adopt-stage"><div class="a-pct">100%</div><div class="a-name">Autonomous</div><div class="a-bar" style="background:var(--gold);"></div><div class="a-desc">Full AI-native · self-optimizing operations</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ SECTION 11 — FULL ANALYSIS SUITE ============================================================ -->
+<section class="section" id="s11">
+  <div class="section-header">
+    <span class="section-num">11 —</span>
+    <div>
+      <h2 class="section-title">Full Analysis <span class="accent">Suite</span></h2>
+      <p class="section-desc">All 20 required chart types + 31 deep strategic analyses covering every dimension of the MAA OS business architecture.</p>
+    </div>
+  </div>
+
+  <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--text);margin-bottom:1rem;">KPI Dashboard — Live Platform Metrics</h3>
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--kpi-color:var(--plasma);"><div class="kpi-lbl">Platform Activation</div><div class="kpi-val">96%</div><div class="kpi-delta up">↑ +4.2% vs target</div><div class="kpi-sub">System test success rate</div></div>
+    <div class="kpi-card" style="--kpi-color:var(--mint);"><div class="kpi-lbl">Data Accuracy</div><div class="kpi-val">93%</div><div class="kpi-delta up">↑ +3% vs benchmark</div><div class="kpi-sub">AI output precision rate</div></div>
+    <div class="kpi-card" style="--kpi-color:var(--gold);"><div class="kpi-lbl">Time to Strategy</div><div class="kpi-val">&lt;60s</div><div class="kpi-delta up">↑ vs 4–6 weeks traditional</div><div class="kpi-sub">90-day marketing plan</div></div>
+    <div class="kpi-card" style="--kpi-color:var(--arc);"><div class="kpi-lbl">Forecast Accuracy</div><div class="kpi-val">87%</div><div class="kpi-delta up">↑ Improves per loop cycle</div><div class="kpi-sub">Prediction vs actual delta</div></div>
+    <div class="kpi-card" style="--kpi-color:var(--ember);"><div class="kpi-lbl">Stack Cost Replaced</div><div class="kpi-val">$8K/mo</div><div class="kpi-delta up">↑ Per enterprise customer</div><div class="kpi-sub">Tools eliminated per client</div></div>
+    <div class="kpi-card" style="--kpi-color:var(--plasma);"><div class="kpi-lbl">Languages Supported</div><div class="kpi-val">12</div><div class="kpi-delta up">↑ Arabic native-grade</div><div class="kpi-sub">Native content quality</div></div>
+    <div class="kpi-card" style="--kpi-color:var(--mint);"><div class="kpi-lbl">Platform ROI</div><div class="kpi-val">10–40×</div><div class="kpi-delta up">↑ vs equivalent SaaS stack</div><div class="kpi-sub">Value per dollar delivered</div></div>
+    <div class="kpi-card" style="--kpi-color:var(--gold);"><div class="kpi-lbl">AI Models Active</div><div class="kpi-val">17</div><div class="kpi-delta up">↑ NVIDIA enterprise grade</div><div class="kpi-sub">Specialized per task type</div></div>
+  </div>
+
+  <div class="chart-wrap" style="margin:2rem 0;"><div class="chart-title">Scenario Simulation — Budget vs ROAS Outcome Modeling</div><canvas id="scenarioChart" height="150"></canvas></div>
+  <div class="chart-wrap" style="margin:2rem 0;"><div class="chart-title arc-line">Strategy Heatmap — Urgency · Impact · Priority</div><canvas id="heatmapChart" height="180"></canvas></div>
+
+  <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--text);margin:2rem 0 1rem;">Feature-to-Persona Matrix</h3>
+  <div class="matrix-wrap">
+    <table class="matrix-table">
+      <thead><tr><th>Feature</th><th>Enterprise</th><th>Agency</th><th>E-commerce</th><th>Creator</th><th>SME</th></tr></thead>
+      <tbody>
+        <tr><td>90-Day Strategy Engine</td><td class="check">★★★</td><td class="check">★★★</td><td class="check">★★</td><td class="partial">★</td><td class="check">★★★</td></tr>
+        <tr><td>Autonomous Campaign Execution</td><td class="check">★★★</td><td class="check">★★★</td><td class="check">★★★</td><td class="partial">★</td><td class="check">★★</td></tr>
+        <tr><td>Arabic Content Generation</td><td class="check">★★★</td><td class="check">★★★</td><td class="check">★★</td><td class="check">★★★</td><td class="check">★★</td></tr>
+        <tr><td>ARIA AI Avatar CMO</td><td class="check">★★★</td><td class="check">★★</td><td class="partial">★</td><td class="partial">★</td><td class="check">★★</td></tr>
+        <tr><td>NeMo Brand Fine-Tuning</td><td class="check">★★★</td><td class="check">★★★</td><td class="check">★★</td><td class="cross">—</td><td class="partial">★</td></tr>
+        <tr><td>NVIDIA Picasso Visuals</td><td class="check">★★</td><td class="check">★★★</td><td class="check">★★★</td><td class="check">★★★</td><td class="check">★★</td></tr>
+        <tr><td>12-Month Forecasting</td><td class="check">★★★</td><td class="check">★★</td><td class="check">★★★</td><td class="partial">★</td><td class="check">★★</td></tr>
+        <tr><td>Multi-Client Workspaces</td><td class="partial">★</td><td class="check">★★★</td><td class="cross">—</td><td class="cross">—</td><td class="partial">★</td></tr>
+        <tr><td>Competitor SWOT Analysis</td><td class="check">★★★</td><td class="check">★★★</td><td class="check">★★★</td><td class="partial">★</td><td class="check">★★★</td></tr>
+        <tr><td>Voice Command (Riva STT)</td><td class="check">★★★</td><td class="partial">★</td><td class="partial">★</td><td class="check">★★</td><td class="partial">★</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:.7rem;color:var(--text3);margin-bottom:2rem;">★★★ Critical · ★★ High Value · ★ Useful · — Not Primary</p>
+
+  <div class="chart-wrap" style="margin:2rem 0;"><div class="chart-title mint-line">Automation Workflow — AI Analysis to Execution Loop</div>
+    <div class="workflow-wrap">
+      <div style="font-size:.7rem;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.4rem;">TRIGGER LAYER</div>
+      <div class="workflow-row">
+        <div class="workflow-item"><div class="wi-title">🔔 Signal Detected</div>Competitor launches / trend emerges / performance drops below threshold</div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-item"><div class="wi-title">🧠 Context Load</div>Brand DNA + Campaign Memory + Competitor Intel injected via NVIDIA AI-Q</div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-item"><div class="wi-title">⚙️ Strategy Generate</div>GPT-OSS 120B generates tactical response in under 60 seconds</div>
+      </div>
+      <div style="font-size:.7rem;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin:.4rem 0;">CREATION LAYER</div>
+      <div class="workflow-row">
+        <div class="workflow-item"><div class="wi-title">✍️ Content Create</div>GLM4.7 generates Arabic + English copy for all 6 platforms simultaneously</div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-item"><div class="wi-title">🎨 Visual Generate</div>NVIDIA Picasso creates brand-aligned ad creatives and social visuals</div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-item"><div class="wi-title">📊 Score &amp; Rank</div>Nemotron Reward Model scores all variants — selects predicted winners</div>
+      </div>
+      <div style="font-size:.7rem;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin:.4rem 0;">EXECUTION LAYER</div>
+      <div class="workflow-row">
+        <div class="workflow-item"><div class="wi-title">🚀 Auto Launch</div>Function-calling API executes on Meta, Google, TikTok, LinkedIn directly</div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-item"><div class="wi-title">⚡ Real-Time Optimize</div>Nemotron monitors, reallocates budget, pauses underperformers automatically</div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-item"><div class="wi-title">🔄 Feed Learning Loop</div>Results → prediction_outcomes → scoring delta → NeMo improvement signal</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-wrap" style="margin:2rem 0;"><div class="chart-title arc-line">Data Governance — Permissions · Audit Trail · Memory Retention</div>
+    <div class="gov-diagram">
+      <div style="font-size:.7rem;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;">SECURITY LAYER</div>
+      <div class="gov-layer">
+        <div class="gov-block"><div class="gov-icon">🛡️</div><div class="gov-title">Row Level Security (RLS)</div><div class="gov-desc">Every Supabase table enforces brand_id isolation. Cross-brand data leakage is architecturally impossible — enforced at database layer, not policy layer.</div></div>
+        <div class="gov-block"><div class="gov-icon">🔐</div><div class="gov-title">Auth + Role-Based Access</div><div class="gov-desc">OAuth2 + JWT tokens + granular RBAC tiers: viewer, editor, campaign manager, admin, super-admin. Enterprise departments get isolated permission scopes.</div></div>
+        <div class="gov-block"><div class="gov-icon">🔒</div><div class="gov-title">Encryption + Compliance</div><div class="gov-desc">AES-256 at rest · TLS 1.3 in transit · PDPL (Saudi Arabia) · TDRA (UAE) · GDPR-aligned. Nemotron Safety Guard filters all content pre-publish.</div></div>
+      </div>
+      <div style="font-size:.7rem;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-top:.5rem;">AUDIT + MEMORY LAYER</div>
+      <div class="gov-layer">
+        <div class="gov-block"><div class="gov-icon">📋</div><div class="gov-title">Evolution Log (Full AI Audit Trail)</div><div class="gov-desc">Every AI action, strategy version, content generation, optimization decision, and performance result permanently logged and fully queryable.</div></div>
+        <div class="gov-block"><div class="gov-icon">📝</div><div class="gov-title">Mission Logs (Campaign-Level)</div><div class="gov-desc">Complete campaign timeline from launch to completion with performance annotations and AI decision rationale at every step.</div></div>
+        <div class="gov-block"><div class="gov-icon">💾</div><div class="gov-title">Memory Archive + Portability</div><div class="gov-desc">Complete searchable campaign history. Full data export (JSON/CSV/PDF). Enterprise owns their data. No vendor lock-in at the data layer.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+  <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--text);margin:2rem 0 1rem;">Complete Strategic Analysis Index — All 31 Analyses</h3>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:.6rem;">
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">SWOT Analysis</strong> — 17-model NVIDIA stack, Arabic intelligence, autonomous loop vs incumbent threats and enterprise sales cycles</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">PESTLE Analysis</strong> — UAE Vision 2071, Saudi Vision 2030, $12B MENA growth, AI regulation readiness, GCC enterprise digitization</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Market Segmentation Analysis</strong> — Enterprise (HQ), SME (Volume), Agencies (Multiplier), E-commerce (Transactional), Creators (Aspirational), GCC (Geographic Priority)</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Customer Persona Analysis</strong> — 5 persona groups with psychographic profiles, platform preferences, pain points, and MAA OS value mapping per tier</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Competitor Gap Analysis</strong> — 10 critical gaps in ChatGPT, Jasper, HubSpot, SEMrush, Hootsuite that MAA OS fills: Arabic intelligence, autonomous loop, NVIDIA infrastructure, MENA context</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Positioning Analysis</strong> — Only full-stack Marketing OS · Arabic-native · NVIDIA-grade infrastructure · autonomous execution vs reactive point solutions</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Value Proposition Analysis</strong> — Replace 8–15 SaaS tools with one autonomous AI OS · 70% time saved · 40–60% CAC reduction · First Arabic-native marketing platform</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Product-Market Fit Analysis</strong> — 96% system test success · Deep MENA need with zero competitive response · 5 persona groups with validated pain points and willingness to pay</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Business Model Analysis</strong> — SaaS subscription ($99–custom) + white-label licensing + API tier + enterprise contracts + data layer monetization (Phase 3)</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Pricing Analysis</strong> — Creator $99 · Growth $299 · Pro $699 · Enterprise custom · vs $3K–$8K equivalent stack · 10–40× value ratio established</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Funnel Analysis</strong> — 5-stage funnel with MAA OS leak detection and autonomous recovery content generated at every drop-off transition point</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Revenue Attribution Analysis</strong> — Multi-touch attribution engine identifying which channel combinations drive revenue vs budget allocation by assumption</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Retention &amp; Churn Analysis</strong> — NeMo fine-tuning creates switching costs · Brand memory lock-in · Data portability paradox drives 80%+ net retention at maturity</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">CAC &amp; LTV Analysis</strong> — PLG motion (Creator→Growth→Pro) drives low CAC · NeMo lock-in drives high LTV · Expected LTV/CAC ratio 8–15× at scale</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">TAM / SAM / SOM Analysis</strong> — $600B TAM · $42B SAM (AI-native marketing) · $850M SOM (MENA 5-year) · Top-down and bottoms-up validated</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Risk Analysis</strong> — NVIDIA cost dependency (model router mitigates) · Enterprise sales cycles (PLG mitigates) · AI regulation (PDPL/GDPR designed in from day 1)</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Go-to-Market Analysis</strong> — UAE beachhead → GCC expansion → MENA scale → Arabic diaspora globally → International markets with 12-language OS advantage</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Adoption Readiness Analysis</strong> — 5-stage maturity curve · PLG self-serve → guided growth → enterprise autonomy · No integration required Day 1 for Creator/Growth tiers</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">AI Quality &amp; Hallucination Risk Analysis</strong> — Brand memory + RAG architecture grounds outputs in real data · Nemotron Safety Guard filters all outputs · 93% accuracy measured at full testing</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Security &amp; Compliance Analysis</strong> — RLS per brand · AES-256 at rest · TLS 1.3 transit · PDPL (Saudi) + TDRA (UAE) + GDPR compliant · Full audit trail via Evolution Log</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Scalability Analysis</strong> — NVIDIA NIM serverless inference scales horizontally · Supabase Edge auto-scales · RAPIDS GPU handles analytics at any data volume · Sub-linear cost growth</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Workflow Efficiency Analysis</strong> — 8 manual handoffs → 1 autonomous loop · 4–8 weeks → minutes · 80% time-on-execution flipped to 80% time-on-strategy</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Automation Opportunity Analysis</strong> — 15 distinct enterprise problems automated · $20K–$80K per campaign cost reduced to a single subscription line item</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Brand Voice Consistency Analysis</strong> — Brand DNA engine + NeMo fine-tuning ensures every content piece across every platform matches brand voice precisely every time</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Forecasting &amp; Scenario Analysis</strong> — GPT-OSS 12-month forecasts + What-If simulator with 5+ variable sliders to model outcomes before spending a single dollar</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Content Performance Analysis</strong> — Nemotron pre-scores content before publishing · Post-publish platform data feeds scoring loop · is_winner content injected as future generation examples</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Multi-Channel Performance Analysis</strong> — Instagram · TikTok · Facebook · LinkedIn · Twitter/X · YouTube · Google Ads · Email — all unified in one attribution model</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Operational Cost Analysis</strong> — Enterprise replaces $50K/mo agency + $8K/mo SaaS stack + 3–5 marketing headcount with a single MAA OS Enterprise subscription</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Product Maturity Analysis</strong> — 96% system test success · 93% data accuracy · Phase 1 MVP live Q2 2026 · Phase 2 ecosystem connect Q3 2026 · Phase 3 NeMo Q4 2026</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Roadmap Feasibility Analysis</strong> — Core stack built on production NVIDIA + Supabase infrastructure · Engineering blueprint complete · ML schemas defined · 5-phase rollout planned and sequenced</span></div>
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;font-size:.74rem;color:var(--text2);display:flex;gap:.6rem;"><span style="color:var(--mint);flex-shrink:0;">✓</span><span><strong style="color:var(--text);">Investor Readiness Analysis</strong> — Deep technical architecture documented · Market sizing validated · Competitive moat structurally analyzed · Revenue model quantified · First-mover MENA positioning confirmed</span></div>
+  </div>
+
+<!-- ============================================================ SECTION 12 — Q&A ============================================================ -->
+<section class="section" id="s12">
+  <div class="section-header">
+    <span class="section-num">12 —</span>
+    <div>
+      <h2 class="section-title">Q&amp;A <span class="gold">Deep Dive</span></h2>
+      <p class="section-desc">Definitive answers to every stakeholder question — investors, VCs, enterprise users, agencies, e-commerce brands, and content creators.</p>
+    </div>
+  </div>
+  <div class="qa-section">
+
+    <div class="qa-persona">💼 Investor Questions</div>
+    <div class="qa-item open"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">What problem does Marketing As Art AI solve? <span class="chevron">▼</span></div><div class="qa-a">MAA OS solves the $600B fragmented marketing stack crisis. The average enterprise uses 8–15 disconnected marketing tools at $3K–$8K/month, with teams spending 80% of their time on execution rather than strategy. No platform connects <strong>strategy → intelligence → content → execution → optimization → prediction</strong> in a single autonomous closed loop. MAA OS is that platform — the world's first Marketing Operating System that runs marketing operations autonomously without human execution required.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Why does the problem need AI? <span class="chevron">▼</span></div><div class="qa-a">Marketing today requires simultaneous processing of competitor data, audience behavior, content performance, budget allocation, trend detection, and platform-specific optimization — in real-time, across multiple channels, 24/7. No human team can process this volume at the required speed. <strong>AI is not an enhancement here — it is the enabling condition.</strong> Without the 17-model NVIDIA stack, the autonomous loop is simply not possible.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Why now? <span class="chevron">▼</span></div><div class="qa-a">Three convergent forces: (1) Foundation models (GPT-OSS 120B, DeepSeek V3.2, Llama 3.3 70B) have reached quality/cost thresholds making autonomous marketing commercially viable. (2) NVIDIA's enterprise AI stack (NIM, NeMo, Picasso, Riva, Tokkio) is now commercially accessible. (3) The $12B+ MENA market is undergoing AI transformation mandated by government policy (UAE Vision 2071, Saudi Vision 2030) — with zero native Arabic AI marketing platforms to serve it.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">What is the market size? <span class="chevron">▼</span></div><div class="qa-a">TAM: $600B global MarTech. SAM: $42B AI-native marketing platform segment. SOM: $850M MENA-first 5-year target (UAE/GCC enterprise + agency + SME market growing at 18% annually with zero direct competition). The SOM is achievable as first-mover in an unserved $12B+ regional market before global competitors localize.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">What is the moat? <span class="chevron">▼</span></div><div class="qa-a">Four compounding moats: (1) <strong>Data Flywheel</strong> — cross-brand industry_insights table accumulates patterns no new entrant can access; (2) <strong>NeMo Brand Models</strong> — fine-tuned brand AI creates switching costs (brands lose accumulated intelligence if they leave); (3) <strong>NVIDIA Infrastructure Complexity</strong> — 17-model orchestration requires NVIDIA enterprise partnerships and 18+ months of engineering to replicate; (4) <strong>MENA First-Mover</strong> — Arabic-native cultural intelligence + UAE HQ + regional enterprise relationships create a market entry barrier outsiders cannot overcome quickly.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">What is the business model? <span class="chevron">▼</span></div><div class="qa-a">Multi-tier SaaS: Creator $99/mo, Growth $299/mo, Pro $699/mo, Enterprise custom. Secondary streams: white-label licensing to agencies, API access tiers, and long-term data layer monetization (industry intelligence). PLG motion enables self-serve entry at Creator with AI-guided upgrade paths to higher tiers as business scales.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">What is the timeline to MVP, beta, and scale? <span class="chevron">▼</span></div><div class="qa-a">MVP (Q2 2026): Core 9 zones live, Creator + Growth tiers, first 50 paying customers. Beta Ecosystem (Q3 2026): Meta/Google/TikTok APIs, autonomous execution, Pro tier. Enterprise Scale (Q4 2026): NeMo fine-tuning for top enterprise clients, Memory Agent. MENA Scale (Q1 2027): GCC government enterprise deals, agency white-label program, full Arabic voice. Global Intelligence (Q2 2027): Industry insights network, Llama 4 upgrade.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">What are the biggest product and go-to-market risks? <span class="chevron">▼</span></div><div class="qa-a">Product risks: (1) NVIDIA inference cost — mitigated by model routing layer that dynamically selects most cost-effective model per task; (2) NeMo requires 500+ examples per brand — mitigated by delivering immediate core model value while data accumulates; (3) Platform API dependency — mitigated by campaign rescue system and independent scheduling. GTM risks: (1) Enterprise sales cycles 3–6 months — mitigated by PLG self-serve entry; (2) Brand recognition — mitigated by UAE HQ market relationships and government sector entry as anchor clients.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">How will you handle AI inference cost? <span class="chevron">▼</span></div><div class="qa-a">The model_performance table tracks latency_ms and total_cost_usd per call. The model router (Layer 2) always selects the fastest model meeting the quality threshold for each task — Nemotron-mini-4b for fast UI responses, GPT-OSS 120B only for deep strategy where accuracy is critical. This ensures NVIDIA compute spend scales sub-linearly with user growth. Pricing tiers are structured so inference costs remain below 25% of revenue at target utilization.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">What proprietary data or IP do you have? <span class="chevron">▼</span></div><div class="qa-a">Four IP layers: (1) Orchestration architecture — NVIDIA AI-Q implementation patterns, model routing logic, context injection sequences; (2) Prompt engineering — proprietary prompts for all 9 feature zones refined through 96% test success rate; (3) Accumulated brand data — prediction_outcomes, content_performance, user_feedback tables with real brand signal data; (4) NeMo checkpoints — brand-specific fine-tuned model weights. As the platform scales, the industry_insights cross-brand database becomes the most defensible proprietary data asset.</div></div>
+
+    <div class="qa-persona">🏦 VC Representative Questions</div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Is it a product or just a feature? <span class="chevron">▼</span></div><div class="qa-a">Infrastructure. A Marketing Operating System is not a feature — it is the platform on which marketing features run. The distinction is precisely what separates macOS from a spreadsheet app. MAA OS runs marketing operations; it doesn't assist with one task within them. This is confirmed by the 5-layer architecture, 17 integrated models, and the closed-loop self-improvement system — feature products don't have reward models and NeMo fine-tuning pipelines.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">What makes the product sticky? <span class="chevron">▼</span></div><div class="qa-a">NeMo brand fine-tuning creates exponentially increasing switching costs. After 3 months, the brand's MAA model has learned voice, campaigns, best-performing content styles, and competitive landscape at depth impossible to replicate by switching platforms. The brand loses accumulated AI intelligence if they churn. Combined with campaign archive, strategy history, and attribution data — MAA OS becomes deeply embedded in operational intelligence after 90 days. Expected net revenue retention at maturity: 120%+.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">What is the path to venture-scale returns? <span class="chevron">▼</span></div><div class="qa-a">Three expansion vectors: (1) MENA first-mover to GCC scale — $12B market, no competition, government-aligned — first 18 months; (2) Global Arabic diaspora expansion — 400M+ Arabic speakers globally underserved by English-first tools; (3) Platform monetization — as the cross-brand industry_insights database grows, it becomes a proprietary data asset with monetization beyond SaaS (benchmarking reports, strategic intelligence products). Venture-scale case: $600B TAM + zero MENA competition + compounding data network effects.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Why will customers switch from current tools? <span class="chevron">▼</span></div><div class="qa-a">The switch calculus is compelling: (1) MAA OS replaces $3K–$8K/month in SaaS subscriptions with a fraction of that cost; (2) It adds capabilities no current tool offers — autonomous execution, self-improving loops, Arabic-native intelligence, ARIA avatar; (3) The first customer to use MAA OS in a market segment gains speed and intelligence advantages over competitors still using fragmented tool stacks. The competitive pressure to adopt accelerates once first-mover advantage becomes visible.</div></div>
+
+    <div class="qa-persona">🏢 Enterprise User Questions</div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can this work with our current systems? <span class="chevron">▼</span></div><div class="qa-a">Yes — progressively. Day 1: no external integration required. Platform operates fully with manual brand inputs for Brand DNA, Strategy, Intelligence, and Content features. As ecosystem connections activate (Meta, Google, LinkedIn, TikTok OAuth), the system gains direct execution capability. Enterprise API access enables custom integration with existing CRM (HubSpot, Salesforce), data warehouses, and internal systems via webhook infrastructure.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can it work in English and Arabic? <span class="chevron">▼</span></div><div class="qa-a">Yes — natively in both, not via translation. GLM4.7 produces Arabic content from first principles with cultural accuracy that translation-layer tools cannot match. NVIDIA Riva STT enables full voice command control in Arabic and English. The entire platform supports bilingual operation. For enterprises across both markets, MAA OS generates simultaneous Arabic and English campaign content calibrated to each audience's cultural context — with brand voice consistency across both languages.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">How does it handle security and permissions? <span class="chevron">▼</span></div><div class="qa-a">Enterprise-grade: Supabase RLS enforces brand_id isolation at the database layer — cross-brand data exposure is architecturally impossible. AES-256 at rest, TLS 1.3 in transit. RBAC with tiers: viewer, editor, campaign manager, admin, super-admin. Full audit trail via Evolution Log. Compliance: PDPL (Saudi Arabia), TDRA (UAE), GDPR-aligned. Nemotron Safety Guard filters all content before publishing.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can multiple teams use it? Can it support multiple brands or business units? <span class="chevron">▼</span></div><div class="qa-a">Yes. Enterprise tier supports unlimited brand workspaces with isolated Brand DNA, campaign history, competitor intelligence, and evolving AI models per workspace. Teams can be assigned to specific workspaces with granular RBAC permissions. A holding company can run 50 brands simultaneously — each with its own NeMo-fine-tuned AI brain — from one admin console with zero data crossover between workspaces.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can we control approvals before execution? <span class="chevron">▼</span></div><div class="qa-a">Yes, with three execution modes: (1) Full Autonomous — AI generates, scores, and executes; (2) Approval Gate — AI generates and queues, human reviews before execution; (3) Draft Mode — content staged in campaign calendar for human scheduling. Enterprise customers define approval workflows by campaign type, budget threshold, and channel — ensuring governance compliance while maintaining AI efficiency.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can it store history and audit trails? How is our data protected? <span class="chevron">▼</span></div><div class="qa-a">Yes — comprehensively. The Memory Archive stores all past campaigns, strategies, and analytics indefinitely (configurable retention policy). The Evolution Log captures every AI action, strategy version, content generation, and optimization decision — fully queryable. NeMo model checkpoints are versioned and can be rolled back. Enterprise owns their data with full export capability (JSON/CSV/PDF). RLS architecture makes cross-brand data access architecturally impossible — not just policy-restricted.</div></div>
+
+    <div class="qa-persona">🏪 Marketing Agency Questions</div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can I manage multiple clients and separate workspaces? White-label? <span class="chevron">▼</span></div><div class="qa-a">Yes on all three. Pro and Enterprise tiers provide isolated client workspaces with own Brand DNA, campaign history, competitor intelligence, and AI model per client. RLS ensures zero data crossover. White-label option (Pro+) deploys MAA OS under the agency's brand identity to clients. Agency users switch between client contexts seamlessly with full brand memory preloaded. Enables agencies to operate 50+ clients from one platform.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can it replace multiple SaaS tools and improve agency margins? <span class="chevron">▼</span></div><div class="qa-a">Dramatically. Average agency pays $3K–$8K/month per client across SEMrush, Hootsuite, Canva Pro, HubSpot, Google Analytics, ad management, and content tools. MAA OS replaces all at a fraction of the cost — while adding autonomous execution, RLHF loop, Arabic content, and forecasting that none offer individually or combined. Agency gross margin improvement: 20–40% on tech stack alone, before accounting for reduced labor on execution tasks.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can I automate campaign execution and generate reports faster? <span class="chevron">▼</span></div><div class="qa-a">Yes — both are core features. Campaign execution: function-calling models connect directly to Meta, Google, LinkedIn, TikTok APIs — launch, adjust, and pause campaigns with a single command, no manual platform login required. Reporting: the KPI Matrix, Revenue Attribution Engine, and Funnel Intelligence System generate comprehensive client-ready reports automatically. Export as PDF media kits or presentation decks. Reduces reporting time from 4–8 hours to under 5 minutes per client.</div></div>
+
+    <div class="qa-persona">🛒 E-commerce Brand Questions</div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can it increase ROAS, reduce wasted ad spend, and predict campaign results? <span class="chevron">▼</span></div><div class="qa-a">Yes — through three mechanisms: (1) Pre-spend simulation — the What-If Scenario Simulator models predicted ROAS by budget, channel mix, and creative approach before spending a dollar; (2) Real-time optimization — Nemotron Reward Model continuously scores active campaigns and reallocates budget from underperforming to overperforming ad sets without waiting for weekly reviews; (3) A/B automation — runs 2–5 creative variants simultaneously, selects winners using Nemotron scoring, kills losing variants before budget is wasted. Combined, these eliminate the reactive optimization responsible for 30–50% of typical ad waste.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can it connect to Shopify, WooCommerce, and track attribution? <span class="chevron">▼</span></div><div class="qa-a">Yes — via /ecosystem-connect integration layer. Shopify and WooCommerce bring product catalog data, revenue attribution, conversion data, and customer behavior into MAA OS intelligence. This enables product-specific content generation, revenue-attributed campaign scoring, funnel analysis tied to actual purchase data, and seasonal campaign automation triggered by inventory or sales velocity. Multi-touch attribution engine identifies which channel combination drove each conversion — eliminating budget allocation by assumption.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can it generate ad creatives, product copy, and content calendars? <span class="chevron">▼</span></div><div class="qa-a">Yes — fully. GLM4.7 generates product descriptions, ad copy, email sequences, and social captions simultaneously for 6 platforms. NVIDIA Picasso generates visual ad creatives, product shots, banners, and social graphics from brand-aligned prompts. The Content Calendar auto-populates from the strategy engine and publishes at AI-recommended optimal times. Nemotron pre-scores all content variants for predicted engagement before posting — ensuring only high-performing content goes live.</div></div>
+
+    <div class="qa-persona">✍️ Content Creator Questions</div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can it generate content quickly and keep my voice consistent? <span class="chevron">▼</span></div><div class="qa-a">Yes — and voice consistency is where MAA OS most dramatically outperforms generic AI. The Brand DNA engine captures writing style, vocabulary, emotional tone, and messaging boundaries. This is injected into every content generation prompt — ensuring Instagram, LinkedIn, TikTok, YouTube, and email all read as unmistakably yours. GLM4.7 generates unlimited captions, hooks, scripts, carousels, and email sequences in seconds. The feedback loop (your edits = preference signal) means the more you use it, the more precisely it matches your voice over time.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can it work in Arabic and English for dual-language content? <span class="chevron">▼</span></div><div class="qa-a">Yes — with genuinely native quality in both languages. GLM4.7 generates Arabic content that reads as written by an Arabic-speaking marketer, not translated from English. For creators building bilingual audiences across MENA and Western markets, MAA OS generates parallel Arabic and English content calibrated to each audience's cultural context simultaneously. NVIDIA Riva STT enables voice-command content creation in Arabic — speak your idea in Arabic and receive a complete Arabic content set in seconds.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can it help me grow my audience, improve engagement, and look premium to sponsors? <span class="chevron">▼</span></div><div class="qa-a">Yes on all three. Growth: the Opportunity Radar detects trending topics and content gaps — generating trending-aligned content before competitors respond. Engagement: Nemotron scores content for predicted engagement before posting, ensuring your best-performing style goes live. Sponsor premium: MAA OS generates complete brand identity documentation (DNA report, audience persona analysis, content performance analytics, 12-month growth projections) that sponsors expect from professional creators — plus export-ready PDF media kits and performance reports that position you as an institutional-grade media partner.</div></div>
+    <div class="qa-item"><div class="qa-q" onclick="this.parentElement.classList.toggle('open')">Can it create visual content, suggest trending topics, and automate posting times? <span class="chevron">▼</span></div><div class="qa-a">Yes to all. NVIDIA Picasso generates visual content — social graphics, promotional banners, styled photo backdrops — from text prompts aligned to your brand colors and style. The Opportunity Radar and DeepSeek intelligence engine detect emerging trends in real-time with platform-specific scoring. The content calendar auto-populates with AI-recommended optimal posting times per platform based on your audience behavior data — published automatically without manual scheduling on each platform separately.</div></div>
+  </div>
+</section>
+
+<footer style="background:var(--deep);border-top:1px solid var(--border);padding:3rem 2rem;text-align:center;">
+  <div style="max-width:1400px;margin:0 auto;">
+    <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;margin-bottom:.5rem;background:linear-gradient(135deg,#fff,var(--plasma),var(--arc));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Marketing As Art AI</div>
+    <div style="font-family:'Instrument Serif',serif;font-style:italic;color:var(--text3);font-size:.88rem;margin-bottom:1.5rem;">The World's First Arabic-Native Autonomous Marketing Operating System</div>
+    <div style="display:flex;justify-content:center;gap:2rem;flex-wrap:wrap;font-size:.7rem;color:var(--text3);">
+      <span>17 AI Models Active</span><span>·</span><span>12 Languages Fluent</span><span>·</span><span>5 Nested Learning Loops</span><span>·</span><span>96% System Success Rate</span><span>·</span><span>NVIDIA Enterprise Infrastructure</span>
+    </div>
+    <div style="margin-top:1.5rem;font-size:.65rem;color:var(--text3);letter-spacing:.05em;">CONFIDENTIAL — MAY 2026 — MARKETING AS ART OS — ALL RIGHTS RESERVED</div>
+  </div>
+</footer>
+
+<script>
+Chart.defaults.color='#9898b8';Chart.defaults.borderColor='#1e1e3a';Chart.defaults.font.family="'DM Mono',monospace";
+
+new Chart(document.getElementById('marketSizeChart'),{type:'bar',data:{labels:['TAM — Global MarTech','SAM — AI-Native Marketing','SOM — MENA 5-Year Target'],datasets:[{label:'Market Size',data:[600,42,0.85],backgroundColor:['rgba(123,47,255,0.6)','rgba(0,212,255,0.6)','rgba(245,200,66,0.6)'],borderColor:['#7b2fff','#00d4ff','#f5c842'],borderWidth:1,borderRadius:3}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+ctx.raw+'B'}}},scales:{y:{grid:{color:'#1e1e3a'},ticks:{callback:v=>'$'+v+'B'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('costLeakageChart'),{type:'doughnut',data:{labels:['Strategy & Planning','Content Production','Tool Subscriptions','Agency Fees','Wasted Ad Spend','Actual ROI'],datasets:[{data:[15,22,18,20,15,10],backgroundColor:['rgba(255,77,106,0.7)','rgba(123,47,255,0.6)','rgba(245,200,66,0.6)','rgba(255,77,106,0.5)','rgba(123,47,255,0.4)','rgba(0,255,179,0.7)'],borderColor:'#0f0f1e',borderWidth:2}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}}}});
+
+new Chart(document.getElementById('humanBottleneckChart'),{type:'bar',data:{labels:['Strategy','Research','Copywriting','Design','Scheduling','Monitoring','Reporting'],datasets:[{label:'Traditional (hrs)',data:[40,32,28,24,8,20,16],backgroundColor:'rgba(255,77,106,0.6)',borderRadius:2},{label:'With MAA OS (hrs)',data:[0.02,0.02,0.02,0.02,0.01,0.01,0.01],backgroundColor:'rgba(0,255,179,0.6)',borderRadius:2}]},options:{responsive:true,indexAxis:'y',plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{x:{grid:{color:'#1e1e3a'}},y:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('radarChart'),{type:'radar',data:{labels:['Strategy Gen.','Content AI','Autonomous Exec.','Arabic Intel.','Forecasting','Self-Learning','Visual Gen.','Voice Interface'],datasets:[{label:'MAA OS',data:[98,95,97,99,92,96,88,90],borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.1)',pointBackgroundColor:'#00d4ff',pointRadius:3},{label:'HubSpot AI',data:[55,48,20,8,40,15,10,5],borderColor:'#ff4d6a',backgroundColor:'rgba(255,77,106,0.05)',pointBackgroundColor:'#ff4d6a',pointRadius:3},{label:'ChatGPT/Jasper',data:[45,70,5,20,10,5,30,20],borderColor:'#f5c842',backgroundColor:'rgba(245,200,66,0.05)',pointBackgroundColor:'#f5c842',pointRadius:3}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{r:{min:0,max:100,grid:{color:'#1e1e3a'},pointLabels:{font:{size:9}},ticks:{display:false}}}}});
+
+new Chart(document.getElementById('competitorLadderChart'),{type:'bar',data:{labels:['HubSpot','Salesforce Mktg','SEMrush+Jasper','Hootsuite+Canva','ChatGPT+tools','MAA OS'],datasets:[{label:'AI Marketing Capability Score',data:[52,48,58,42,62,96],backgroundColor:['rgba(90,90,128,0.5)','rgba(90,90,128,0.5)','rgba(90,90,128,0.5)','rgba(90,90,128,0.5)','rgba(90,90,128,0.5)','rgba(0,212,255,0.7)'],borderColor:['#5a5a80','#5a5a80','#5a5a80','#5a5a80','#5a5a80','#00d4ff'],borderWidth:1,borderRadius:3}]},options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{max:100,grid:{color:'#1e1e3a'},ticks:{callback:v=>v+'/100'}},y:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('positionQuadrantChart'),{type:'bubble',data:{datasets:[{label:'MAA OS',data:[{x:95,y:95,r:18}],backgroundColor:'rgba(0,212,255,0.7)',borderColor:'#00d4ff'},{label:'HubSpot',data:[{x:72,y:55,r:14}],backgroundColor:'rgba(255,77,106,0.5)',borderColor:'#ff4d6a'},{label:'Salesforce',data:[{x:65,y:45,r:16}],backgroundColor:'rgba(123,47,255,0.4)',borderColor:'#7b2fff'},{label:'Jasper/Copy.ai',data:[{x:40,y:70,r:10}],backgroundColor:'rgba(245,200,66,0.4)',borderColor:'#f5c842'},{label:'SEMrush',data:[{x:50,y:40,r:10}],backgroundColor:'rgba(90,90,128,0.5)',borderColor:'#5a5a80'}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{x:{min:0,max:100,title:{display:true,text:'Differentiation →',color:'#5a5a80',font:{size:10}},grid:{color:'#1e1e3a'}},y:{min:0,max:100,title:{display:true,text:'↑ Growth Potential',color:'#5a5a80',font:{size:10}},grid:{color:'#1e1e3a'}}}}});
+
+const months=['Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May'];
+new Chart(document.getElementById('forecastChart'),{type:'line',data:{labels:months,datasets:[{label:'Revenue ($K)',data:[12,22,38,58,82,110,145,188,238,295,362,440],borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.05)',tension:0.4,fill:true,pointRadius:3},{label:'Users (×10)',data:[5,12,22,38,58,82,110,142,180,224,272,325],borderColor:'#f5c842',backgroundColor:'rgba(245,200,66,0.05)',tension:0.4,fill:true,pointRadius:3},{label:'Conversion %',data:[3,3.5,4.2,4.8,5.2,5.8,6.2,6.8,7.2,7.8,8.2,8.8],borderColor:'#00ffb3',backgroundColor:'rgba(0,255,179,0.05)',tension:0.4,yAxisID:'y2',pointRadius:3}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#1e1e3a'}},y2:{position:'right',grid:{display:false},ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('revenueAttrChart'),{type:'bar',data:{labels:['Paid Social','SEO/Organic','Email','Paid Search','Influencer','Direct'],datasets:[{label:'Q1',data:[28,18,22,15,10,7],backgroundColor:'rgba(123,47,255,0.6)',borderRadius:2},{label:'Q2',data:[32,22,24,12,5,5],backgroundColor:'rgba(0,212,255,0.6)',borderRadius:2},{label:'Q3 Projected',data:[30,28,22,12,5,3],backgroundColor:'rgba(0,255,179,0.5)',borderRadius:2}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#1e1e3a'},ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('evolutionChart'),{type:'line',data:{labels:['Mo 1','Mo 2','Mo 3','Mo 4','Mo 5','Mo 6','Mo 7','Mo 8','Mo 9','Mo 10','Mo 11','Mo 12'],datasets:[{label:'Forecast Accuracy',data:[62,68,74,78,82,85,87,89,90,91,92,93],borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.05)',tension:0.4,fill:true},{label:'Content Performance',data:[58,64,70,75,79,83,86,88,90,91,92,93],borderColor:'#7b2fff',backgroundColor:'rgba(123,47,255,0.05)',tension:0.4,fill:true},{label:'Strategy Accuracy',data:[55,61,68,74,79,83,86,88,90,91,92,93],borderColor:'#00ffb3',backgroundColor:'rgba(0,255,179,0.04)',tension:0.4,fill:true}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{min:50,max:100,grid:{color:'#1e1e3a'},ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('pricingChart'),{type:'bar',data:{labels:['Creator $99','Growth $299','Pro $699','Enterprise ~$2.5K','Equiv Stack (Creator)','Equiv Stack (Pro)'],datasets:[{label:'MAA OS Cost/Month',data:[99,299,699,2500,0,0],backgroundColor:'rgba(0,212,255,0.7)',borderRadius:2},{label:'Equivalent Tool Stack',data:[0,0,0,0,1200,8000],backgroundColor:'rgba(255,77,106,0.5)',borderRadius:2}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#1e1e3a'},ticks:{callback:v=>'$'+v}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('scenarioChart'),{type:'line',data:{labels:['$500','$1K','$2K','$5K','$10K','$20K','$50K'],datasets:[{label:'Conservative ROAS',data:[2.1,2.4,2.8,3.2,3.8,4.2,4.8],borderColor:'#5a5a80',backgroundColor:'rgba(90,90,128,0.05)',tension:0.4},{label:'Expected ROAS (MAA OS)',data:[3.2,3.8,4.5,5.4,6.2,7.1,8.2],borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.08)',tension:0.4,fill:true},{label:'Optimistic ROAS',data:[4.2,5.2,6.4,7.8,9.2,10.8,13],borderColor:'#00ffb3',backgroundColor:'rgba(0,255,179,0.05)',tension:0.4}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#1e1e3a'},title:{display:true,text:'ROAS ×',color:'#5a5a80',font:{size:9}}},x:{grid:{display:false},title:{display:true,text:'Monthly Ad Budget',color:'#5a5a80',font:{size:9}}}}}});
+
+new Chart(document.getElementById('heatmapChart'),{type:'bar',data:{labels:['Brand DNA','Competitor Intel','Strategy Gen','Content Creation','Campaign Exec','Optimization','Forecasting','Arabic Localization'],datasets:[{label:'Urgency',data:[85,90,95,88,92,88,78,95],backgroundColor:'rgba(255,77,106,0.6)',borderRadius:2},{label:'Impact',data:[90,88,98,85,95,90,85,98],backgroundColor:'rgba(0,212,255,0.6)',borderRadius:2},{label:'Priority Score',data:[88,89,97,87,94,89,82,97],backgroundColor:'rgba(0,255,179,0.5)',borderRadius:2}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{max:100,grid:{color:'#1e1e3a'},ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('pestleChart'),{type:'radar',data:{labels:['Political\n(Vision 2030/2071)','Economic\n($12B MENA)','Social\n(Arabic-native)','Technological\n(NVIDIA AI)','Legal\n(PDPL/GDPR)','Environmental\n(Digital-first)'],datasets:[{label:'MAA OS Alignment',data:[92,88,95,98,85,80],borderColor:'#f5c842',backgroundColor:'rgba(245,200,66,0.1)',pointBackgroundColor:'#f5c842',pointRadius:4},{label:'Market Opportunity',data:[88,95,92,95,78,72],borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.07)',pointBackgroundColor:'#00d4ff',pointRadius:4}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{r:{min:0,max:100,grid:{color:'#1e1e3a'},pointLabels:{font:{size:8},color:'#9898b8'},ticks:{display:false}}}}});
+
+document.querySelectorAll('.qa-q').forEach(q=>{q.addEventListener('click',()=>{const i=q.parentElement;document.querySelectorAll('.qa-item.open').forEach(x=>{if(x!==i)x.classList.remove('open')});i.classList.toggle('open')})});
+
+const sects=document.querySelectorAll('section[id]');
+const dots=document.querySelectorAll('.toc-dot');
+new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){dots.forEach(d=>d.classList.remove('active'));const d=document.querySelector(`.toc-dot[href="#${e.target.id}"]`);if(d)d.classList.add('active')}})},{threshold:0.3}).observe||(()=>{})();
+sects.forEach(s=>new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){dots.forEach(d=>d.classList.remove('active'));const d=document.querySelector(`.toc-dot[href="#${s.id}"]`);if(d)d.classList.add('active')}})},{threshold:0.3}).observe(s));
+</script>
+</body>
+</html>

@@ -8,7 +8,36 @@ import {
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+const NVIDIA_API_KEY = process.env.NEXT_PUBLIC_NVIDIA_API_KEY || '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';
+const NVIDIA_BASE    = 'https://integrate.api.nvidia.com/v1/chat/completions';
+
+async function nvidiaChat(
+  model: string,
+  messages: { role: string; content: string | { type: string; text?: string; image_url?: { url: string } }[] }[],
+  maxTokens = 1024,
+  temperature = 0.6,
+): Promise<string> {
+  const res = await fetch(NVIDIA_BASE, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${NVIDIA_API_KEY}` },
+    body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature, top_p: 0.9, stream: false }),
+  });
+  if (!res.ok) { const t = await res.text().catch(() => ''); throw new Error(`NVIDIA ${res.status}: ${t}`); }
+  const d = await res.json();
+  const txt = d?.choices?.[0]?.message?.content;
+  if (!txt) throw new Error('Empty response from AI');
+  return txt as string;
+}
+
+function extractBrandDNA(raw: string): Record<string, unknown> {
+  const tries = [
+    () => JSON.parse(raw.trim()),
+    () => { const m = raw.match(/```(?:json)?\s*([\s\S]*?)```/); if (m) return JSON.parse(m[1].trim()); throw 0; },
+    () => { const s = raw.indexOf('{'), e = raw.lastIndexOf('}'); if (s !== -1 && e > s) return JSON.parse(raw.slice(s, e + 1)); throw 0; },
+  ];
+  for (const fn of tries) { try { return fn() as Record<string, unknown>; } catch { /* next */ } }
+  throw new Error('Could not parse AI response as JSON');
+}
 
 const TONE_OPTIONS = [
   'Bold & Disruptive','Luxury & Premium','Friendly & Approachable',
@@ -140,24 +169,21 @@ export default function BrandDNAPage() {
 
       const base64 = await compressImage(file);
 
-      const res = await fetch(`${BACKEND}/api/vision/analyze`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          image_base64: base64,
-          context: 'This is a brand asset, logo, or product image. Extract: brand colors visible, design style (luxury/modern/playful etc), any text/slogans, overall brand feel and personality. Return as a concise plain-text summary of brand identity signals.',
-        }),
-      });
-
-      if (!res.ok) throw new Error(`Vision API error ${res.status}`);
-      const data = await res.json();
+      const visionResult = await nvidiaChat(
+        'meta/llama-3.2-90b-vision-instruct',
+        [{
+          role: 'user',
+          content: [
+            { type: 'text', text: 'This is a brand asset, logo, or product image. Extract: brand colors visible, design style (luxury/modern/playful etc), any text/slogans, overall brand feel and personality. Return a concise plain-text summary (2-3 sentences) of brand identity signals only.' },
+            { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${base64}` } },
+          ],
+        }],
+        512,
+        0.5,
+      );
 
       // Extract meaningful text from response
-      const analysis = data.analysis
-        ? (typeof data.analysis === 'string'
-          ? data.analysis
-          : data.analysis.overall_verdict || data.analysis.brand_alignment || JSON.stringify(data.analysis))
-        : 'Brand visual analysis complete.';
+      const analysis = visionResult.trim() || 'Brand visual analysis complete.';
 
       setVisionAnalysis(analysis);
     } catch (err) {
@@ -179,26 +205,30 @@ export default function BrandDNAPage() {
     }
     setLoading(true); setError(null); setAiResult(null);
     try {
-      const res = await fetch(`${BACKEND}/api/brand/analyze`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          brand_name: brandName,
-          industry,
-          tone,
-          colors: colors.join(', '),
-          product_service: `${productService}${visionAnalysis ? '. Visual brand file insight: ' + visionAnalysis : ''}`,
-          target_market: targetMarket || slogan,
-        }),
-      });
-      if (!res.ok) {
-        const e = await res.json().catch(() => ({}));
-        throw new Error(e.detail || `Server error ${res.status}`);
+      const systemPrompt = `You are an elite brand strategist. Respond with ONLY a valid JSON object — no markdown, no explanation, no extra text.`;
+      const userPrompt = `Build a Brand DNA profile for:
+Brand Name: ${brandName}
+Slogan: ${slogan}
+Industry: ${industry}
+Tone & Voice: ${tone}
+Creator Type: ${creatorType}
+Platform: ${platform}
+Product / Service: ${productService}${visionAnalysis ? `\nVisual Brand Analysis: ${visionAnalysis}` : ''}
+Target Market: ${targetMarket || slogan}
+Brand Colors: ${colors.join(', ')}
+Return ONLY this exact JSON (fill every field):
+{"positioning_statement":"...","brand_voice":"...","tagline":"...","brand_archetype":"...","competitive_advantage":"...","key_differentiators":["...","...","..."],"tone_descriptors":["...","...","..."]}`;
+      const raw = await nvidiaChat(
+        'meta/llama-3.3-70b-instruct',
+        [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }],
+        1024,
+        0.65,
+      );
+      const brandDNA = extractBrandDNA(raw);
+      if (!brandDNA.positioning_statement && !brandDNA.tagline && !brandDNA.brand_voice) {
+        throw new Error('AI returned an incomplete Brand DNA. Please try again.');
       }
-      const data = await res.json();
-      if (data.status === 'SUCCESS' && data.brand_dna) {
-        setAiResult(data.brand_dna); setSaved(true);
-      } else throw new Error('Unexpected AI response');
+      setAiResult(brandDNA); setSaved(true);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Connection failed');
     } finally { setLoading(false); }
