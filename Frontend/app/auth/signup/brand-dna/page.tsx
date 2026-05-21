@@ -169,18 +169,34 @@ export default function BrandDNAPage() {
 
       const base64 = await compressImage(file);
 
-      const visionResult = await nvidiaChat(
-        'meta/llama-3.2-90b-vision-instruct',
-        [{
-          role: 'user',
-          content: [
-            { type: 'text', text: 'This is a brand asset, logo, or product image. Extract: brand colors visible, design style (luxury/modern/playful etc), any text/slogans, overall brand feel and personality. Return a concise plain-text summary (2-3 sentences) of brand identity signals only.' },
-            { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${base64}` } },
-          ],
-        }],
-        512,
-        0.5,
-      );
+      // Use Anthropic Claude vision (reliable native image support)
+      const visionRes = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 512,
+          messages: [{
+            role: 'user',
+            content: [
+              {
+                type: 'image',
+                source: { type: 'base64', media_type: 'image/jpeg', data: base64 },
+              },
+              {
+                type: 'text',
+                text: 'This is a brand asset, logo, or product image. Extract: brand colors visible, design style (luxury/modern/playful etc), any text/slogans, overall brand feel and personality. Return a concise plain-text summary (2-3 sentences) of brand identity signals only.',
+              },
+            ],
+          }],
+        }),
+      });
+      if (!visionRes.ok) {
+        const t = await visionRes.text().catch(() => '');
+        throw new Error(`Vision API ${visionRes.status}: ${t}`);
+      }
+      const visionData = await visionRes.json();
+      const visionResult = visionData?.content?.[0]?.text || '';
 
       // Extract meaningful text from response
       const analysis = visionResult.trim() || 'Brand visual analysis complete.';
