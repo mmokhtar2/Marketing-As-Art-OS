@@ -55,6 +55,7 @@ DATAFORSEO_LOGIN       = os.getenv("DATAFORSEO_LOGIN")
 DATAFORSEO_PASSWORD    = os.getenv("DATAFORSEO_PASSWORD")
 HUGGINGFACE_TOKEN      = os.getenv("HUGGINGFACE_TOKEN")
 REDIS_URL              = os.getenv("REDIS_URL")
+GOOGLE_GEMINI_API_KEY  = os.getenv("GOOGLE_GEMINI_API_KEY", "AIzaSyD0ZSyiHmmMrRawDeoV0h1MFBwy2Qlztfo")
 
 # ─────────────────────────────────────────────
 # CONFIRMED-AVAILABLE NVIDIA NIM MODELS
@@ -257,6 +258,11 @@ class MissionRequest(BaseModel):
 class ChatCompletionRequest(BaseModel):
     model: str; messages: list
     temperature: Optional[float] = 0.7; max_tokens: Optional[int] = 1024
+
+class BrandVisionRequest(BaseModel):
+    base64: str                          # raw base64, no data-URI prefix
+    media_type: Optional[str] = "image/jpeg"
+    user_id: Optional[str] = None
 
 # ─────────────────────────────────────────────
 # HELPERS
@@ -1297,6 +1303,55 @@ async def get_live_campaigns(user_id: Optional[str] = None):
         return q.execute().data or []
     except Exception:
         return []
+
+# ─────────────────────────────────────────────
+# BRAND LOGO VISION  (Gemini — accepts base64 natively)
+# ─────────────────────────────────────────────
+@app.post("/api/brand/vision")
+async def brand_vision(req: BrandVisionRequest):
+    """
+    Analyzes a brand logo / image uploaded from the Brand DNA page.
+    Uses Google Gemini because NVIDIA vision requires a public URL, not a base64 data-URI.
+    """
+    if not req.base64:
+        raise HTTPException(status_code=400, detail="No image data provided")
+
+    mime = req.media_type if (req.media_type or "").startswith("image/") else "image/jpeg"
+    gemini_url = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"gemini-1.5-flash:generateContent?key={GOOGLE_GEMINI_API_KEY}"
+    )
+    body = {
+        "contents": [{
+            "parts": [
+                {"text": (
+                    "This is a brand asset, logo, or product image. "
+                    "Extract: brand colors visible, design style (luxury/modern/playful etc), "
+                    "any text or slogans, overall brand feel and personality. "
+                    "Return a concise plain-text summary (2-3 sentences) of brand identity signals only. "
+                    "No bullet points or markdown."
+                )},
+                {"inline_data": {"mime_type": mime, "data": req.base64}},
+            ]
+        }],
+        "generationConfig": {"maxOutputTokens": 512, "temperature": 0.4},
+    }
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.post(gemini_url, json=body)
+        if resp.status_code != 200:
+            raise HTTPException(status_code=502, detail=f"Gemini error {resp.status_code}: {resp.text[:300]}")
+        data = resp.json()
+        text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        log_event("brand_vision", f"Vision analyzed for user {req.user_id}", "SUCCESS", req.user_id)
+        return {"status": "SUCCESS", "analysis": text or "Brand visual analysis complete."}
+    except HTTPException:
+        raise
+    except (KeyError, IndexError) as e:
+        raise HTTPException(status_code=502, detail=f"Unexpected Gemini response: {e}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 # ─────────────────────────────────────────────
 # LEGACY ENDPOINTS

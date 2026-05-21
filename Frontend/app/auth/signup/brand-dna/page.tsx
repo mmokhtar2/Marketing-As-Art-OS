@@ -169,33 +169,22 @@ export default function BrandDNAPage() {
 
       const base64 = await compressImage(file);
 
-      // Gemini vision — accepts base64 inline, API key via query param (browser-safe, no CORS block)
-      const GEMINI_KEY = 'AIzaSyD0ZSyiHmmMrRawDeoV0h1MFBwy2Qlztfo';
-      const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_KEY}`;
-
-      const visionRes = await fetch(GEMINI_URL, {
+      // Call backend /api/brand/vision — uses Gemini (accepts base64 natively, unlike NVIDIA vision)
+      const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://maa-backend.onrender.com';
+      const visionRes = await fetch(`${BACKEND}/api/brand/vision`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: 'This is a brand asset, logo, or product image. Extract: brand colors visible, design style (luxury/modern/playful etc), any text or slogans, overall brand feel and personality. Return a concise plain-text summary (2-3 sentences) of brand identity signals only. No bullet points.' },
-              { inline_data: { mime_type: 'image/jpeg', data: base64 } },
-            ],
-          }],
-          generationConfig: { maxOutputTokens: 512, temperature: 0.4 },
-        }),
+        body: JSON.stringify({ base64, media_type: 'image/jpeg' }),
       });
-
       if (!visionRes.ok) {
         const t = await visionRes.text().catch(() => '');
-        throw new Error(`Gemini vision ${visionRes.status}: ${t}`);
+        throw new Error(`Vision ${visionRes.status}: ${t}`);
       }
       const visionData = await visionRes.json();
-      const rawText = visionData?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+      if (visionData.detail) throw new Error(visionData.detail);
 
       // Extract meaningful text from response
-      const analysis = rawText.trim() || 'Brand visual analysis complete.';
+      const analysis = (visionData.analysis as string)?.trim() || 'Brand visual analysis complete.';
 
       setVisionAnalysis(analysis);
     } catch (err) {
