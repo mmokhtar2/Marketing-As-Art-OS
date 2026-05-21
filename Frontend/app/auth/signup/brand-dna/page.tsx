@@ -169,37 +169,22 @@ export default function BrandDNAPage() {
 
       const base64 = await compressImage(file);
 
-      // Use Anthropic Claude vision (reliable native image support)
-      const visionRes = await fetch('https://api.anthropic.com/v1/messages', {
+      // Call backend vision endpoint (Gemini handles base64 natively)
+      const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
+      const visionRes = await fetch(`${BACKEND}/api/v1/vision`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-20250514',
-          max_tokens: 512,
-          messages: [{
-            role: 'user',
-            content: [
-              {
-                type: 'image',
-                source: { type: 'base64', media_type: 'image/jpeg', data: base64 },
-              },
-              {
-                type: 'text',
-                text: 'This is a brand asset, logo, or product image. Extract: brand colors visible, design style (luxury/modern/playful etc), any text/slogans, overall brand feel and personality. Return a concise plain-text summary (2-3 sentences) of brand identity signals only.',
-              },
-            ],
-          }],
-        }),
+        body: JSON.stringify({ base64, media_type: 'image/jpeg' }),
       });
       if (!visionRes.ok) {
         const t = await visionRes.text().catch(() => '');
-        throw new Error(`Vision API ${visionRes.status}: ${t}`);
+        throw new Error(`Vision ${visionRes.status}: ${t}`);
       }
       const visionData = await visionRes.json();
-      const visionResult = visionData?.content?.[0]?.text || '';
+      if (visionData.detail) throw new Error(visionData.detail);
 
       // Extract meaningful text from response
-      const analysis = visionResult.trim() || 'Brand visual analysis complete.';
+      const analysis = (visionData.analysis as string)?.trim() || 'Brand visual analysis complete.';
 
       setVisionAnalysis(analysis);
     } catch (err) {
