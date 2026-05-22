@@ -1304,7 +1304,7 @@ async def get_live_campaigns(user_id: Optional[str] = None):
         return []
 
 # ─────────────────────────────────────────────
-# BRAND LOGO VISION  (Gemini — accepts base64 natively)
+# BRAND LOGO VISION  (NVIDIA Llama-3.2-90b-Vision — vision analysis)
 # ─────────────────────────────────────────────
 @app.post("/api/brand/vision")
 async def brand_vision(req: BrandVisionRequest):

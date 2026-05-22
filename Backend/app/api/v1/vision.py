@@ -85,8 +85,3 @@ async def analyze_brand_image(payload: VisionRequest):
         raise
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"Vision analysis failed: {str(e)}")
-        raise HTTPException(status_code=502, detail=f"Gemini API error: {e.response.text}")
-    except (KeyError, IndexError, json.JSONDecodeError) as e:
-        raise HTTPException(status_code=502, detail=f"Unexpected Gemini response: {str(e)}")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
