@@ -55,7 +55,6 @@ DATAFORSEO_LOGIN       = os.getenv("DATAFORSEO_LOGIN")
 DATAFORSEO_PASSWORD    = os.getenv("DATAFORSEO_PASSWORD")
 HUGGINGFACE_TOKEN      = os.getenv("HUGGINGFACE_TOKEN")
 REDIS_URL              = os.getenv("REDIS_URL")
-GOOGLE_GEMINI_API_KEY  = os.getenv("GOOGLE_GEMINI_API_KEY", "AIzaSyD0ZSyiHmmMrRawDeoV0h1MFBwy2Qlztfo")
 
 # ─────────────────────────────────────────────
 # CONFIRMED-AVAILABLE NVIDIA NIM MODELS
@@ -1311,46 +1310,45 @@ async def get_live_campaigns(user_id: Optional[str] = None):
 async def brand_vision(req: BrandVisionRequest):
     """
     Analyzes a brand logo / image uploaded from the Brand DNA page.
-    Uses Google Gemini because NVIDIA vision requires a public URL, not a base64 data-URI.
+    Uses NVIDIA Llama-3.2-90b Vision model with base64 images.
     """
     if not req.base64:
         raise HTTPException(status_code=400, detail="No image data provided")
 
     mime = req.media_type if (req.media_type or "").startswith("image/") else "image/jpeg"
-    gemini_url = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"gemini-1.5-flash:generateContent?key={GOOGLE_GEMINI_API_KEY}"
+    
+    # Build message with vision content for NVIDIA
+    vision_prompt = (
+        "This is a brand asset, logo, or product image. "
+        "Extract: brand colors visible, design style (luxury/modern/playful etc), "
+        "any text or slogans, overall brand feel and personality. "
+        "Return a concise plain-text summary (2-3 sentences) of brand identity signals only. "
+        "No bullet points or markdown."
     )
-    body = {
-        "contents": [{
-            "parts": [
-                {"text": (
-                    "This is a brand asset, logo, or product image. "
-                    "Extract: brand colors visible, design style (luxury/modern/playful etc), "
-                    "any text or slogans, overall brand feel and personality. "
-                    "Return a concise plain-text summary (2-3 sentences) of brand identity signals only. "
-                    "No bullet points or markdown."
-                )},
-                {"inline_data": {"mime_type": mime, "data": req.base64}},
+    
+    messages = [
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": vision_prompt},
+                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{req.base64}"}}
             ]
-        }],
-        "generationConfig": {"maxOutputTokens": 512, "temperature": 0.4},
-    }
+        }
+    ]
+    
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            resp = await client.post(gemini_url, json=body)
-        if resp.status_code != 200:
-            raise HTTPException(status_code=502, detail=f"Gemini error {resp.status_code}: {resp.text[:300]}")
-        data = resp.json()
-        text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        result = await call_nvidia_with_timeout(
+            model="meta/llama-3.2-90b-vision-instruct",
+            messages=messages,
+            temperature=0.4,
+            max_tokens=512,
+            timeout_secs=30.0,
+        )
+        text = result.choices[0].message.content
         log_event("brand_vision", f"Vision analyzed for user {req.user_id}", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "analysis": text or "Brand visual analysis complete."}
-    except HTTPException:
-        raise
-    except (KeyError, IndexError) as e:
-        raise HTTPException(status_code=502, detail=f"Unexpected Gemini response: {e}")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=502, detail=f"NVIDIA vision error: {str(e)}")
 
 
 # ─────────────────────────────────────────────

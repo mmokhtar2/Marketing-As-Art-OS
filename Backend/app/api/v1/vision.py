@@ -1,19 +1,20 @@
 """
 Backend/app/api/v1/vision.py
 Handles brand logo / image analysis for the Brand DNA page.
-Uses Google Gemini (supports base64 natively — NVIDIA vision requires a public URL, not base64).
+Uses NVIDIA Llama-3.2-90b-Vision model for vision analysis.
 """
 
 import os
 import json
-import requests
+import asyncio
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 router = APIRouter()
 
-GEMINI_API_KEY = os.getenv("GOOGLE_GEMINI_API_KEY", "AIzaSyD0ZSyiHmmMrRawDeoV0h1MFBwy2Qlztfo")
-GEMINI_URL = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
+# NVIDIA configuration
+NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY", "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")
+NVIDIA_INVOKE_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 
 VISION_PROMPT = (
     "This is a brand asset, logo, or product image. "
@@ -36,43 +37,54 @@ class VisionResponse(BaseModel):
 @router.post("/vision", response_model=VisionResponse)
 async def analyze_brand_image(payload: VisionRequest):
     """
-    Accepts a base64-encoded image, runs it through Gemini vision,
+    Accepts a base64-encoded image, runs it through NVIDIA Llama vision,
     returns a plain-text brand identity analysis.
     """
     if not payload.base64:
         raise HTTPException(status_code=400, detail="No image data provided")
 
-    body = {
-        "contents": [{
-            "parts": [
-                {"text": VISION_PROMPT},
-                {
-                    "inline_data": {
-                        "mime_type": payload.media_type,
-                        "data": payload.base64,
-                    }
-                }
+    mime = payload.media_type if (payload.media_type or "").startswith("image/") else "image/jpeg"
+    
+    # Build message with vision content for NVIDIA
+    messages = [
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": VISION_PROMPT},
+                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{payload.base64}"}}
             ]
-        }],
-        "generationConfig": {
-            "maxOutputTokens": 512,
-            "temperature": 0.4,
         }
-    }
+    ]
 
     try:
-        res = requests.post(
-            GEMINI_URL,
-            params={"key": GEMINI_API_KEY},
-            json=body,
-            timeout=30,
-        )
-        res.raise_for_status()
-        data = res.json()
-        text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        import httpx
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.post(
+                NVIDIA_INVOKE_URL,
+                headers={
+                    "Authorization": f"Bearer {NVIDIA_API_KEY}",
+                    "Content-Type": "application/json"
+                },
+                json={
+                    "model": "meta/llama-3.2-90b-vision-instruct",
+                    "messages": messages,
+                    "max_tokens": 512,
+                    "temperature": 0.4,
+                    "top_p": 0.9
+                }
+            )
+        
+        if resp.status_code != 200:
+            raise HTTPException(status_code=502, detail=f"NVIDIA vision error {resp.status_code}: {resp.text[:300]}")
+        
+        data = resp.json()
+        text = data["choices"][0]["message"]["content"].strip()
         return VisionResponse(analysis=text or "Brand visual analysis complete.")
 
-    except requests.HTTPError as e:
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Vision analysis failed: {str(e)}")
         raise HTTPException(status_code=502, detail=f"Gemini API error: {e.response.text}")
     except (KeyError, IndexError, json.JSONDecodeError) as e:
         raise HTTPException(status_code=502, detail=f"Unexpected Gemini response: {str(e)}")
