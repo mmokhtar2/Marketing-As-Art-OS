@@ -8,27 +8,6 @@ import {
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-const NVIDIA_API_KEY = process.env.NEXT_PUBLIC_NVIDIA_API_KEY || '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';
-const NVIDIA_BASE    = 'https://integrate.api.nvidia.com/v1/chat/completions';
-
-async function nvidiaChat(
-  model: string,
-  messages: { role: string; content: string | { type: string; text?: string; image_url?: { url: string } }[] }[],
-  maxTokens = 1024,
-  temperature = 0.6,
-): Promise<string> {
-  const res = await fetch(NVIDIA_BASE, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${NVIDIA_API_KEY}` },
-    body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature, top_p: 0.9, stream: false }),
-  });
-  if (!res.ok) { const t = await res.text().catch(() => ''); throw new Error(`NVIDIA ${res.status}: ${t}`); }
-  const d = await res.json();
-  const txt = d?.choices?.[0]?.message?.content;
-  if (!txt) throw new Error('Empty response from AI');
-  return txt as string;
-}
-
 function extractBrandDNA(raw: string): Record<string, unknown> {
   const tries = [
     () => JSON.parse(raw.trim()),
