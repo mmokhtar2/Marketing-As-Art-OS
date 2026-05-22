@@ -169,8 +169,8 @@ export default function BrandDNAPage() {
 
       const base64 = await compressImage(file);
 
-      // Call backend /api/brand/vision — uses Gemini (accepts base64 natively, unlike NVIDIA vision)
-      const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://maa-backend.onrender.com';
+      // Call backend /api/brand/vision — uses NVIDIA vision
+      const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
       const visionRes = await fetch(`${BACKEND}/api/brand/vision`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
