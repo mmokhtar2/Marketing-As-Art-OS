@@ -7,58 +7,58 @@ const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art
 
 // ── Multi‑select options (first 5 questions) ──
 const CUSTOMER_OPTIONS = [
-  'High-Net-Worth / Ultra-High-Net-Worth Individuals',
-  'Tech-Savvy Early Adopters',
-  'Fashion-Forward / Trend-Conscious Consumers',
-  'Busy Professionals & Executives',
-  'Sustainability-Conscious / Ethical Buyers',
-  'E-Commerce / Online Shoppers',
-  'Millennials (25–40)',
-  'Gen Z (18–24)',
-  'Gen X / Boomers (40+)',
-  'Parents / Family Decision-Makers',
-  'Small Business Owners / Entrepreneurs',
-  'Mid-Market / Enterprise Decision-Makers (B2B)',
-  'C-Level Executives (CEO, CTO, CMO, etc.)',
-  'Mid-Level Managers / Specialists',
-  'Freelancers / Solopreneurs',
-  'Students / Young Professionals',
-  'Health & Wellness Enthusiasts',
-  'Luxury / Premium Seekers',
-  'Value-Driven / Budget-Conscious Buyers',
-  'Culturally Specific Segments (e.g., GCC Residents, Regional Cultural Groups)',
+  'Early adopters / innovation seekers',
+  'Value-driven mainstream buyers',
+  'Premium / luxury-oriented customers',
+  'Cost-conscious / budget-focused buyers',
+  'Sustainability-minded consumers',
+  'Performance-focused professionals',
+  'Convenience-oriented users',
+  'Digital-first / mobile-native audiences',
+  'Omnichannel shoppers',
+  'Enterprise decision-makers',
+  'Small business owners / founders',
+  'Growth-stage startup teams',
+  'Community-driven / influence seekers',
+  'Health & wellness motivated buyers',
+  'Quality-focused product evaluators',
+  'Risk-averse / security-conscious users',
+  'Cultural niche audiences',
+  'Subscription-preferred customers',
+  'Service-oriented buyers',
+  'Experience-hungry consumers',
 ];
 
 const BUSINESS_TYPE_OPTIONS = [
-  'Deep Tech / AI-Powered Platform',
-  'Luxury Fashion & Apparel',
-  'Sustainable / Ethical Fashion Brand',
-  'Made-to-Measure / Custom Manufacturing',
-  'B2B SaaS or Technology Provider',
-  'E-Commerce / Direct-to-Consumer Brand',
-  'On-Demand Manufacturing / Supply Chain Tech',
-  'Privacy-First / Data-Secure Solution',
-  'Hardware + Software Integrated Product',
-  'Professional Services / Consulting',
-  'Consumer Electronics / Wearables',
-  'Health & Wellness / Beauty Tech',
-  'Enterprise Software for Brands & Factories',
-  'Marketplace / Platform Connecting Brands & Consumers',
+  'B2B SaaS / enterprise platform',
+  'Consumer goods / retail brand',
+  'Professional services / consultancy',
+  'Healthcare / wellness provider',
+  'Financial services / fintech',
+  'Education / training solution',
+  'Media / entertainment platform',
+  'Travel / hospitality business',
+  'Industrial / manufacturing solution',
+  'Technology hardware + software offering',
+  'Marketplace / network platform',
+  'Subscription-based service model',
+  'Logistics / supply chain operator',
+  'Corporate / internal business tool',
 ];
 
 const OFFER_OPTIONS = [
-  'Physical Custom Clothing / Made-to-Measure Apparel',
-  'AI Body Scanning & Fit Technology',
-  'On-Demand Manufacturing Solutions (B2B)',
-  'Privacy-First Biometric / 3D Scanning Tools',
-  'Sustainable Zero-Waste Fashion Products',
-  'Digital API / Integration for Factories',
-  'Smartphone App for Consumer Scanning',
-  'Premium Personalized Luxury Goods',
-  'Hardware Scanners + Software Platform',
-  'Subscription Model for Brands',
-  'Ethical / Inclusive Fashion Solutions',
-  'End-to-End Scan-to-Sewn Production System',
+  'Subscription software or platform',
+  'Consulting / strategy services',
+  'Digital product or app',
+  'Hardware-enabled solution',
+  'Integrated software + service bundle',
+  'Marketplace or community platform',
+  'Training / certification offering',
+  'Performance / productivity tool',
+  'Sustainability-focused product',
+  'Security / privacy solution',
+  'Operational efficiency system',
+  'Customer experience enhancement service',
 ];
 
 const GEO_OPTIONS = [
@@ -94,55 +94,55 @@ const DRIVER_OPTIONS = [
 
 // ── Dropdown options (questions 6‑10) ──
 const PAIN_POINTS_OPTIONS = [
-  'Poor fit & high return rates in online/apparel shopping',
-  'Time-consuming traditional shopping & tailoring',
-  'Inventory waste & overproduction concerns (for brands)',
-  'Lack of true customization options',
-  'Privacy fears with biometric data',
-  'Difficulty finding inclusive sizing across ethnicities/ages',
-  'High material waste in traditional manufacturing',
-  'Inefficient supply chain & long lead times',
-  'Lack of integration with existing factory tech',
-  'Status anxiety from mass-produced fashion',
+  'Slow decision-making and long purchase cycles',
+  'High operational or delivery costs',
+  'Inconsistent customer experience across channels',
+  'Poor product-market fit or low differentiation',
+  'Lack of personalization and relevance',
+  'Low trust due to privacy or security concerns',
+  'Poor visibility into customer behavior or performance',
+  'Difficulty scaling growth or adoption',
+  'Fragmented systems and manual workflows',
+  'High churn, returns, or low repeat usage',
 ];
 
 const GOALS_OPTIONS = [
-  'Achieve perfect, guaranteed fit on first try',
-  'Reduce returns and associated costs',
-  'Enable true personalization at scale',
-  'Adopt sustainable / zero-waste practices',
-  'Save time while maintaining luxury experience',
-  'Access exclusive, made-to-measure products',
-  'Integrate advanced tech into existing workflows',
-  'Build customer loyalty through superior experience',
-  'Improve brand sustainability metrics & image',
+  'Increase conversion and revenue',
+  'Improve customer retention and loyalty',
+  'Deliver a consistent omni-channel experience',
+  'Reduce friction and speed up adoption',
+  'Enhance personalization and relevance',
+  'Raise trust through security and transparency',
+  'Scale operations with repeatable processes',
+  'Differentiate from competitors through experience',
+  'Create measurable impact from every interaction',
 ];
 
 const CHANNELS_OPTIONS = [
-  'Instagram & Visual Social Platforms',
-  'TikTok / Short-Form Video',
-  'Luxury E-Commerce Websites & Apps',
-  'Professional Networks (LinkedIn for B2B)',
-  'Influencers & Fashion Content Creators',
-  'In-Store Experiences & Showrooms',
-  'Tech Reviews & Deep-Tech Blogs',
-  'Sustainability Certifications & Reports',
+  'Social media and visual platforms',
+  'Short-form video and reels',
+  'Professional networks and B2B forums',
+  'Email and direct customer outreach',
+  'Content marketing and thought leadership',
+  'Search and digital advertising',
+  'Partner and affiliate ecosystems',
+  'In-person events and experiential channels',
 ];
 
 const BUYING_BEHAVIOR_OPTIONS = [
-  'Early Adopters of New Tech',
-  'Research-Intensive Buyers',
-  'Impulse vs. Considered Purchase',
-  'B2B: Long Sales Cycle with Multiple Stakeholders',
-  'Price vs. Value-Driven Decision Makers',
+  'Early adopters looking for innovation',
+  'Research-driven decision makers',
+  'Price-sensitive vs. value-seeking buyers',
+  'Long-cycle enterprise procurement',
+  'Fast, convenience-driven purchases',
 ];
 
 const TECHNOGRAPHICS_OPTIONS = [
-  'Heavy Smartphone / App Users',
-  'Early Adopters of AI & 3D Tech',
-  'Users of Digital Sewing / Smart Factory Tools',
-  'Privacy-Focused (Prefer On-Device Processing)',
-  'Integrated with Existing ERP / CAD Systems',
+  'Mobile-first and app-first audiences',
+  'Users comfortable with advanced analytics',
+  'Cloud-native and SaaS-oriented buyers',
+  'Privacy-conscious technology users',
+  'Integrated with existing business systems',
 ];
 
 type Persona = {
@@ -158,7 +158,8 @@ function PersonaCard({ persona, index }: { persona: Persona; index: number }) {
     <div className="bg-white/10 border border-white/20 rounded-2xl p-5 flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-[#F8FAFC] font-black text-sm uppercase tracking-wider">{persona.name}</p>
+          <p className="text-[#F8FAFC] font-black text-sm uppercase tracking-wider">Audience Type</p>
+          <p className="text-[#E9D5FF] text-[10px] font-mono mt-0.5">{persona.name}</p>
           <p className="text-[#E9D5FF] text-[10px] font-mono mt-0.5">{persona.age_range} · {persona.occupation}</p>
         </div>
         <span className="text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-lg border"
@@ -503,7 +504,7 @@ export default function AudiencePage() {
               <div className="space-y-4 flex-1">
                 <div className="flex items-center gap-2 mb-2">
                   <CheckCircle size={16} className="text-green-400" />
-                  <span className="text-green-400 text-xs font-black uppercase tracking-widest">3 Personas Generated</span>
+                  <span className="text-green-400 text-xs font-black uppercase tracking-widest">3 Audience Types Generated</span>
                 </div>
                 {personas.slice(0, 3).map((p, i) => <PersonaCard key={i} persona={p} index={i} />)}
               </div>
