@@ -25,10 +25,8 @@ const CATEGORIES = [
 ];
 
 const PIPELINE_STAGES = [
-  { id: 'deepseek', label: 'DeepSeek V3.2',        role: 'Competitor Reasoning', color: '#38BDF8', icon: Brain },
-  { id: 'vision',   label: 'Llama 3.2 Vision 90B', role: 'Visual Analysis',      color: '#A78BFA', icon: Eye },
-  { id: 'gpt-oss',  label: 'GPT-OSS 120B',         role: 'Counter-Strategy',     color: '#F59E0B', icon: Crosshair },
-  { id: 'nemotron', label: 'Nemotron-Nano',         role: 'Intelligence Ranking', color: '#10B981', icon: Trophy },
+  { id: 'reasoning', label: 'Competitive Reasoning', role: 'Deep domain analysis', color: '#38BDF8', icon: Brain },
+  { id: 'research',  label: 'Live Intelligence',      role: 'Market insight summary', color: '#A78BFA', icon: Eye },
 ];
 
 // ─────────────────────────────────────────────
@@ -63,7 +61,7 @@ type SwotData = {
 };
 
 type PipelineStageStatus = 'idle' | 'running' | 'done' | 'error';
-type PipelineState = Record<'deepseek' | 'vision' | 'gpt-oss' | 'nemotron', PipelineStageStatus>;
+type PipelineState = Record<'reasoning' | 'research', PipelineStageStatus>;
 type WarmState     = 'idle' | 'pinging' | 'awake';
 
 // ─────────────────────────────────────────────
@@ -185,7 +183,7 @@ export default function SWOTWorkspace() {
   const [error,      setError]      = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [pipeline,   setPipeline]   = useState<PipelineState>({
-    deepseek: 'idle', vision: 'idle', 'gpt-oss': 'idle', nemotron: 'idle',
+    reasoning: 'idle', research: 'idle',
   });
 
   // — UI
@@ -222,7 +220,7 @@ export default function SWOTWorkspace() {
     setPipeline(p => ({ ...p, [s]: v }));
 
   const resetPipeline = () =>
-    setPipeline({ deepseek: 'idle', vision: 'idle', 'gpt-oss': 'idle', nemotron: 'idle' });
+    setPipeline({ reasoning: 'idle', research: 'idle' });
 
   const cancelAll = () => {
     controllerRef.current?.abort();
@@ -276,9 +274,8 @@ export default function SWOTWorkspace() {
         })),
       );
 
-      // ── Stages 1 + 2: fire (DeepSeek + Vision run in parallel server-side) ──
-      setStage('deepseek', 'running');
-      setStage('vision',   'running');
+      setStage('reasoning', 'running');
+      setStage('research',  'running');
 
       const res = await fetch(`${BACKEND}/api/competitor/analyze`, {
         method:  'POST',
@@ -288,38 +285,42 @@ export default function SWOTWorkspace() {
           competitors:             payload,
           brand_name:              brandName || 'My Brand',
           industry:                industry  || 'General',
-          models: {
-            reasoning: 'deepseek-ai/deepseek-v3.2',
-            vision:    'meta/llama-3.2-90b-vision-instruct',
-            strategy:  'openai/gpt-oss-120b',
-            ranking:   'nvidia/nemotron-3-nano-30b-a3b',
-          },
           include_visual_analysis: payload.some(c => c.screenshot_b64 || c.url),
         }),
       });
 
-      // Read body ONCE immediately — never call .json() twice on the same response
       const body = await res.json().catch(() => ({})) as Record<string, unknown>;
-
       if (!res.ok) {
-        setStage('deepseek', 'error');
-        setStage('vision',   'error');
-        // extractApiError handles string | array | object | missing detail
+        setStage('reasoning', 'error');
+        setStage('research',  'error');
         throw new Error(extractApiError(body, res.status, res.statusText));
       }
 
-      setStage('deepseek', 'done');
-      setStage('vision',   'done');
+      const jobId = typeof body.job_id === 'string' ? body.job_id : null;
+      const resultFromBody = body.analysis ?? body.result ?? null;
 
-      // ── Stages 3 + 4: server already ran these in parallel ────
-      setStage('gpt-oss',  'running');
-      setStage('nemotron', 'running');
-      await new Promise(r => setTimeout(r, 500)); // brief visual beat
+      const waitForJob = async () => {
+        if (!jobId) return null;
+        const deadline = Date.now() + 140_000;
+        while (!controller.signal.aborted && Date.now() < deadline) {
+          await new Promise(f => setTimeout(f, 2500));
+          const statusRes = await fetch(`${BACKEND}/api/competitor/status/${jobId}`, {
+            signal: controller.signal,
+            cache: 'no-store',
+          });
+          const statusBody = await statusRes.json().catch(() => ({})) as Record<string, unknown>;
+          if (!statusRes.ok) throw new Error(extractApiError(statusBody, statusRes.status, statusRes.statusText));
+          if (statusBody.status === 'done' && statusBody.result) return statusBody.result as SwotData;
+          if (statusBody.status === 'error') throw new Error(String(statusBody.error || 'Analysis failed.'));
+        }
+        throw new Error('Analysis did not complete in time. Please retry.');
+      };
 
-      const data = (body.analysis ?? body) as SwotData;
+      const data = (await (resultFromBody ? Promise.resolve(resultFromBody as SwotData) : waitForJob())) as SwotData;
+      if (!data) throw new Error('Analysis result is missing.');
 
-      setStage('gpt-oss',  (data.counter_strategies?.length ?? 0) > 0 ? 'done' : 'error');
-      setStage('nemotron', (data.ranked_threats?.length      ?? 0) > 0 ? 'done' : 'error');
+      setStage('reasoning', 'done');
+      setStage('research',  'done');
 
       setSwotData({
         competitors:             data.competitors             ?? [],
@@ -392,7 +393,7 @@ export default function SWOTWorkspace() {
         </div>
         <div>
           <p className="text-sm font-black uppercase tracking-wider text-white">Marketing As Art</p>
-          <p className="text-[8px] font-mono text-white/50">SWOT Intelligence — 4-Model Pipeline</p>
+          <p className="text-[8px] font-mono text-white/50">SWOT Intelligence — AI Analysis Pipeline</p>
         </div>
       </div>
 
@@ -509,17 +510,17 @@ export default function SWOTWorkspace() {
               <Clock size={14} className="text-emerald-400 animate-pulse shrink-0" />
               <div>
                 <p className="text-emerald-400 text-xs font-bold">
-                  4-Model pipeline running… ({elapsed}s elapsed)
+                  AI analysis pipeline running… ({elapsed}s elapsed)
                 </p>
                 <p className="text-white/30 text-[10px] mt-0.5">
-                  DeepSeek is reasoning · Vision scanning · GPT-OSS + Nemotron firing in parallel. Typically 20–60 s.
+                  Competitive reasoning and live market intelligence are being combined. Typically 20–60 s.
                 </p>
               </div>
             </div>
           )}
 
-          {/* ══ 4-MODEL PIPELINE STATUS ══════════════ */}
-          <div className="grid grid-cols-4 gap-3">
+          {/* ══ PIPELINE STATUS ══════════════ */}
+          <div className="grid grid-cols-2 gap-3">
             {PIPELINE_STAGES.map(stage => {
               const status = pipeline[stage.id as keyof PipelineState];
               const Icon   = stage.icon;
@@ -708,7 +709,7 @@ export default function SWOTWorkspace() {
                 <div className="flex items-center gap-2 mb-3">
                   <Crosshair size={14} className="text-red-400" />
                   <p className="text-red-400 text-[9px] font-black uppercase tracking-widest">Counter-Strategies</p>
-                  <span className="text-[8px] text-white/30 font-mono ml-auto">GPT-OSS 120B</span>
+                  <span className="text-[8px] text-white/30 font-mono ml-auto">AI Reasoning</span>
                 </div>
                 {swotData.counter_strategies.length > 0 ? (
                   <ul className="space-y-2">
@@ -724,8 +725,8 @@ export default function SWOTWorkspace() {
               <div className="bg-white/8 border border-white/15 rounded-2xl p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <Trophy size={14} className="text-emerald-400" />
-                  <p className="text-emerald-400 text-[9px] font-black uppercase tracking-widest">Nemotron Threat Ranking</p>
-                  <span className="text-[8px] text-white/30 font-mono ml-auto">nemotron-nano</span>
+                  <p className="text-emerald-400 text-[9px] font-black uppercase tracking-widest">Threat Prioritization</p>
+                  <span className="text-[8px] text-white/30 font-mono ml-auto">AI Scoring</span>
                 </div>
                 {swotData.ranked_threats.length > 0 ? (
                   <ol className="space-y-2">
@@ -767,7 +768,7 @@ export default function SWOTWorkspace() {
           {swotData?.recommended_positioning && activeTab === 'swot' && (
             <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-5 py-3">
               <p className="text-emerald-400 text-[9px] uppercase tracking-widest font-bold mb-1">
-                DeepSeek · AI Recommended Positioning
+                AI Recommended Positioning
               </p>
               <p className="text-white text-xs leading-relaxed">{swotData.recommended_positioning}</p>
             </div>
