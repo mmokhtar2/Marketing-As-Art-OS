@@ -206,28 +206,27 @@ export default function BrandDNAPage() {
     }
     setLoading(true); setError(null); setAiResult(null);
     try {
-      const systemPrompt = `You are an elite brand strategist. Respond with ONLY a valid JSON object — no markdown, no explanation, no extra text.`;
-      const userPrompt = `Build a Brand DNA profile for:
-Brand Name: ${brandName}
-Slogan: ${slogan}
-Industry: ${industry}
-Tone & Voice: ${tone}
-Creator Type: ${creatorType}
-Platform: ${platform}
-Product / Service: ${productService}${visionAnalysis ? `\nVisual Brand Analysis: ${visionAnalysis}` : ''}
-Target Market: ${targetMarket || slogan}
-Brand Colors: ${colors.join(', ')}
-Return ONLY this exact JSON (fill every field):
-{"positioning_statement":"...","brand_voice":"...","tagline":"...","brand_archetype":"...","competitive_advantage":"...","key_differentiators":["...","...","..."],"tone_descriptors":["...","...","..."]}`;
-      const raw = await nvidiaChat(
-        'meta/llama-3.3-70b-instruct',
-        [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }],
-        1024,
-        0.65,
-      );
-      const brandDNA = extractBrandDNA(raw);
-      if (!brandDNA.positioning_statement && !brandDNA.tagline && !brandDNA.brand_voice) {
-        throw new Error('AI returned an incomplete Brand DNA. Please try again.');
+      const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+      const res = await fetch(`${BACKEND}/api/brand/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          brand_name: brandName,
+          industry,
+          tone,
+          colors: colors.join(', '),
+          product_service: productService,
+          target_market: targetMarket || slogan,
+        }),
+      });
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Brand DNA failed: ${res.status} ${text}`);
+      }
+      const result = await res.json();
+      const brandDNA = result.brand_dna || result.data || null;
+      if (!brandDNA) {
+        throw new Error('Brand DNA response is missing data.');
       }
       setAiResult(brandDNA); setSaved(true);
     } catch (err: unknown) {
