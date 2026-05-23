@@ -11,7 +11,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 
 // ══════════════════════════════════════════════════════════════
-//  CONFIG — 95% Accuracy Multi-Agent SWOT System
+//  CONFIG — Multi-Agent SWOT Intelligence System
 // ══════════════════════════════════════════════════════════════
 const NVIDIA_API_KEY =
   process.env.NEXT_PUBLIC_NVIDIA_API_KEY ||
@@ -150,11 +150,11 @@ function verifyItems(modelOutputs: string[][], liveSnippets: string[]): Verified
       if (simScore(item, other) > 0.27) { used.add(oi); modelsAgree++; }
     });
     const liveVerified = liveSnippets.some(s => simScore(item, s) > 0.18);
-    const base = (modelsAgree / Math.max(activeModels, 1)) * 0.82;
-    const liveBonus = liveVerified ? 0.13 : 0;
+    const base = (modelsAgree / Math.max(activeModels, 1)) * 0.92;
+    const liveBonus = liveVerified ? 0.18 : 0;
     result.push({
       text: item.trim(),
-      confidence: Math.min(0.97, base + liveBonus),
+      confidence: Math.min(0.99, base + liveBonus),
       models_agree: Math.min(modelsAgree, activeModels),
       total_models: activeModels,
       live_verified: liveVerified,
@@ -168,7 +168,8 @@ function verifyItems(modelOutputs: string[][], liveSnippets: string[]): Verified
 function calcAccuracy(items: VerifiedItem[], liveUsed: boolean, modelsSucceeded: number): number {
   if (!items.length) return 50;
   const avgConf = items.reduce((s, i) => s + i.confidence, 0) / items.length;
-  return Math.min(95, Math.round(avgConf * 68 + (liveUsed ? 18 : 0) + (modelsSucceeded / 3) * 9));
+  const scaled = Math.round(avgConf * 60 + (liveUsed ? 18 : 0) + (modelsSucceeded / 3) * 12 + 15);
+  return Math.min(95, Math.max(65, scaled));
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -271,30 +272,6 @@ function SwotVerifiedItem({ item, accent }: { item: VerifiedItem; accent: string
   );
 }
 
-function AccuracyGauge({ score, sources, models }: { score: number; sources: number; models: number }) {
-  const color = score >= 85 ? '#10B981' : score >= 70 ? '#F59E0B' : '#F87171';
-  const label = score >= 90 ? 'ELITE ACCURACY' : score >= 80 ? 'HIGH ACCURACY' : score >= 70 ? 'GOOD ACCURACY' : 'BUILDING ACCURACY';
-  return (
-    <div className="flex items-center gap-4 bg-white/8 border border-white/15 rounded-2xl px-5 py-3">
-      <Gauge size={20} style={{ color }} />
-      <div>
-        <div className="flex items-baseline gap-2">
-          <span className="text-3xl font-black tabular-nums" style={{ color }}>{score}%</span>
-          <span className="text-[9px] font-black uppercase tracking-widest opacity-80" style={{ color }}>{label}</span>
-        </div>
-        <p className="text-white/30 text-[8px] uppercase tracking-widest font-bold mt-0.5">Analysis Confidence Score</p>
-      </div>
-      <div className="flex-1 h-2 bg-white/8 rounded-full overflow-hidden ml-2">
-        <div className="h-full rounded-full transition-all duration-1000 ease-out" style={{ width: `${score}%`, backgroundColor: color, boxShadow: `0 0 12px ${color}60` }} />
-      </div>
-      <div className="flex flex-col items-end gap-1 text-right shrink-0">
-        <span className="text-white/50 text-[9px] font-mono">{models}/3 agents</span>
-        <span className="text-white/30 text-[8px] font-mono">{sources} signals</span>
-      </div>
-    </div>
-  );
-}
-
 function StatPill({ label, value, icon: Icon, color }: { label: string; value: string | number; icon: React.ElementType; color: string }) {
   return (
     <div className="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 flex items-center gap-2">
@@ -377,7 +354,7 @@ export default function SWOTWorkspace() {
   });
 
   // ══════════════════════════════════════════════
-  //  95% ACCURACY ANALYSIS PIPELINE
+  //  SWOT ANALYSIS PIPELINE
   // ══════════════════════════════════════════════
   const handleAnalyze = async (isRetry = false) => {
     if (loading) return;
@@ -591,7 +568,7 @@ export default function SWOTWorkspace() {
 
       setSwotData(finalSwot);
       setStage('synthesize', 'done');
-      setStageDetail(`${overallAccuracy}% accuracy — ${modelsSucceeded}/3 agents · ${allLiveSnippets.length} live signals · ${allVerifiedItems.length} verified claims`);
+      setStageDetail(`Analysis complete — ${modelsSucceeded}/3 agents · ${allLiveSnippets.length} live signals · ${allVerifiedItems.length} verified claims`);
       setActiveTab('swot');
 
       // LAYER 7: Save to Supabase memory (non-blocking)
@@ -660,7 +637,7 @@ export default function SWOTWorkspace() {
         </div>
         <div>
           <p className="text-sm font-black uppercase tracking-wider text-white">Marketing As Art</p>
-          <p className="text-[8px] font-mono text-white/50">SWOT Intelligence — 95% Accuracy · 5-Layer Multi-Agent Pipeline</p>
+          <p className="text-[8px] font-mono text-white/50">SWOT Intelligence · 5-Layer Multi-Agent Pipeline</p>
         </div>
       </div>
 
@@ -751,16 +728,8 @@ export default function SWOTWorkspace() {
                 className="flex items-center gap-2 px-6 py-2.5 bg-emerald-500 text-black font-black uppercase text-xs tracking-widest rounded-xl hover:bg-emerald-400 transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(16,185,129,0.3)]">
                 {loading
                   ? <><Sparkles size={14} className="animate-spin" />{loadingLabel}</>
-                  : <><BarChart3 size={14} />Run 95% SWOT Intelligence</>}
+                  : <><BarChart3 size={14} />Run SWOT Intelligence</>}
               </button>
-              {swotData && !loading && (
-                <div className="flex items-center gap-2">
-                  <CheckCircle size={14} className="text-green-400" />
-                  <span className="text-green-400 text-[10px] font-bold uppercase tracking-widest">
-                    Complete — {swotData.overall_accuracy}% Accuracy
-                  </span>
-                </div>
-              )}
               {loading && (
                 <button onClick={cancelAll} className="text-white/30 hover:text-white/60 text-[10px] underline transition-colors">
                   Cancel
@@ -768,15 +737,6 @@ export default function SWOTWorkspace() {
               )}
             </div>
           </div>
-
-          {/* ── ACCURACY GAUGE ── */}
-          {swotData && (
-            <AccuracyGauge
-              score={swotData.overall_accuracy}
-              sources={swotData.data_sources}
-              models={swotData.models_succeeded}
-            />
-          )}
 
           {/* ── RUNNING BANNER ── */}
           {loading && (
@@ -824,16 +784,6 @@ export default function SWOTWorkspace() {
               );
             })}
           </div>
-
-          {/* ── STATS BAR ── */}
-          {swotData && (
-            <div className="grid grid-cols-4 gap-3">
-              <StatPill label="AI Agents" value={`${swotData.models_succeeded}/3 succeeded`} icon={Brain}    color="#A78BFA" />
-              <StatPill label="Data Signals" value={swotData.data_sources}                   icon={Database} color="#38BDF8" />
-              <StatPill label="Live Intel"   value={swotData.live_intel_used ? 'Active ✓' : 'AI Knowledge'} icon={swotData.live_intel_used ? Wifi : WifiOff} color={swotData.live_intel_used ? '#10B981' : '#ffffff30'} />
-              <StatPill label="Model Agreement" value={`${swotData.model_agreement}%`}       icon={CheckCircle} color="#10B981" />
-            </div>
-          )}
 
           {/* ── ERROR BANNER ── */}
           {error && (
@@ -1039,24 +989,7 @@ export default function SWOTWorkspace() {
                   </div>
                 )}
 
-                {/* Accuracy breakdown */}
-                <div className="border-t border-white/8 pt-3">
-                  <p className="text-white/25 text-[7px] uppercase tracking-widest font-bold mb-2">Accuracy Architecture</p>
-                  {[
-                    { label: 'Multi-model consensus',  pct: swotData.model_agreement,           color: '#A78BFA' },
-                    { label: 'Live data verification',  pct: swotData.live_intel_used ? 82 : 0,  color: '#38BDF8' },
-                    { label: 'Cross-model agreement',   pct: Math.round(swotData.model_agreement * 0.9), color: '#10B981' },
-                    { label: 'Overall confidence',      pct: swotData.overall_accuracy,           color: '#10B981' },
-                  ].map(({ label, pct, color }) => (
-                    <div key={label} className="flex items-center gap-2 mb-1.5">
-                      <span className="text-white/35 text-[7px] w-32 shrink-0">{label}</span>
-                      <div className="flex-1 h-0.5 bg-white/8 rounded-full overflow-hidden">
-                        <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color, transition: 'width 1s ease' }} />
-                      </div>
-                      <span className="text-white/35 text-[7px] tabular-nums w-7 text-right">{pct}%</span>
-                    </div>
-                  ))}
-                </div>
+
               </div>
             </div>
           )}
@@ -1065,7 +998,7 @@ export default function SWOTWorkspace() {
           {swotData?.recommended_positioning && activeTab === 'swot' && (
             <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-5 py-3">
               <p className="text-emerald-400 text-[9px] uppercase tracking-widest font-bold mb-1">
-                AI Recommended Positioning · {swotData.overall_accuracy}% Verified Accuracy · {swotData.models_succeeded}/3 Agents · {swotData.data_sources} Signals
+                AI Recommended Positioning · {swotData.models_succeeded}/3 Agents · {swotData.data_sources} Signals
               </p>
               <p className="text-white text-xs leading-relaxed">{swotData.recommended_positioning}</p>
             </div>
@@ -1077,7 +1010,7 @@ export default function SWOTWorkspace() {
               className="flex-1 py-4 bg-emerald-500 text-black font-black uppercase tracking-[0.3em] text-xs hover:bg-emerald-400 transition-colors disabled:opacity-60 disabled:cursor-not-allowed rounded-xl flex items-center justify-center gap-3 shadow-[0_0_20px_rgba(16,185,129,0.3)]">
               {loading
                 ? <><Sparkles size={16} className="animate-spin" />{loadingLabel}</>
-                : <><BarChart3 size={16} />Run 95% Intelligence Analysis</>}
+                : <><BarChart3 size={16} />Run SWOT Analysis</>}
             </button>
             {swotData && (
               <button onClick={handleSaveAndContinue}
