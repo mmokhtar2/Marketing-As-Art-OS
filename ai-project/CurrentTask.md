@@ -1,6 +1,14 @@
 # CURRENT TASK
 
-Implement ML Layer 1 safely.
+Zone 10 + Zone 11 (Lead Gen + CRM) — Phases 2–8 COMPLETE (June 2026)
+See: MAA_Zone10_11_Implementation_Report.md for full details.
+
+Next: Wire WHATSAPP_TOKEN + RESEND_API_KEY in .env to activate Phase 4 nurture.
+Then: ML Layer 1 integration (below).
+
+---
+
+Previously scheduled — ML Layer 1 (still pending):
 
 Completed:
 - All Supabase ML tables already exist and are live

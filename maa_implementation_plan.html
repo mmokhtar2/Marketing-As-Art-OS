@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAA OS — Lead Gen & CRM: Full Implementation Plan + SQL</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=JetBrains+Mono:wght@400;500;700&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#000308;--bg2:#050e1c;--bg3:#081628;
+  --orange:#E8691A;--od:rgba(232,105,26,.1);--ob:rgba(232,105,26,.3);
+  --cyan:#0DA5C0;--cd:rgba(13,165,192,.09);--cb:rgba(13,165,192,.28);
+  --green:#1A8C50;--gd:rgba(26,140,80,.1);--gb:rgba(26,140,80,.3);
+  --purple:#7C3AED;--pd:rgba(124,58,237,.09);--pb:rgba(124,58,237,.26);
+  --amber:#B07515;--ad:rgba(176,117,21,.09);--ab:rgba(176,117,21,.26);
+  --rose:#BE185D;--rd:rgba(190,24,93,.09);--rb:rgba(190,24,93,.26);
+  --blue:#185FA5;--bd:rgba(24,95,165,.09);--bb:rgba(24,95,165,.28);
+  --txt:#C8DCF0;--txt2:#607080;--txt3:#2A4060;--txt4:#182840;
+  --orb:'Orbitron',monospace;--mono:'JetBrains Mono',monospace;--body:'Exo 2',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--txt);font-family:var(--body);overflow-x:hidden;}
+::-webkit-scrollbar{width:3px;background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--txt3);}
+nav{position:sticky;top:0;z-index:99;background:rgba(0,3,8,.98);border-bottom:1px solid var(--cb);padding:8px 28px;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(12px);}
+.nb{font-family:var(--orb);font-size:9px;color:#EEF8FF;letter-spacing:.18em;}
+.ns{font-family:var(--mono);font-size:8px;color:var(--green);display:flex;align-items:center;gap:5px;letter-spacing:.15em;}
+.ns::before{content:'';width:5px;height:5px;background:var(--green);border-radius:50%;animation:blink 1.4s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+.nav-links{display:flex;gap:14px;flex-wrap:wrap;}
+.nav-links a{font-family:var(--mono);font-size:8px;color:var(--txt3);text-decoration:none;letter-spacing:.15em;text-transform:uppercase;transition:color .2s;}
+.nav-links a:hover{color:var(--cyan);}
+.hero{padding:48px 36px 36px;border-bottom:1px solid var(--txt4);position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 60% 100%,rgba(13,165,192,.05) 0%,transparent 65%);pointer-events:none;}
+.h-tag{font-family:var(--mono);font-size:9px;letter-spacing:.4em;color:var(--cyan);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px;}
+.h-tag::before,.h-tag::after{content:'';width:24px;height:1px;background:var(--cyan);opacity:.5;}
+.h-title{font-family:var(--orb);font-size:clamp(22px,3.5vw,44px);line-height:.92;color:#EEF8FF;margin-bottom:12px;}
+.h-title .o{color:var(--orange);}
+.h-title .c{color:var(--cyan);}
+.h-sub{font-size:13px;color:var(--txt2);line-height:1.8;max-width:720px;margin-bottom:20px;font-weight:300;}
+.h-pills{display:flex;gap:6px;flex-wrap:wrap;}
+.pill{font-family:var(--mono);font-size:8px;letter-spacing:.12em;padding:4px 12px;border:1px solid;text-transform:uppercase;}
+.po{border-color:var(--ob);color:var(--orange);background:var(--od);}
+.pc{border-color:var(--cb);color:var(--cyan);background:var(--cd);}
+.pg{border-color:var(--gb);color:var(--green);background:var(--gd);}
+.pp{border-color:var(--pb);color:var(--purple);background:var(--pd);}
+.pa{border-color:var(--ab);color:var(--amber);background:var(--ad);}
+.pr{border-color:var(--rb);color:var(--rose);background:var(--rd);}
+.w{max-width:1160px;margin:0 auto;padding:44px 28px;}
+.eyebrow{font-family:var(--mono);font-size:8px;letter-spacing:.35em;color:var(--cyan);text-transform:uppercase;display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.eyebrow::before{content:'';width:16px;height:1px;background:var(--cyan);}
+.sec-h{font-family:var(--orb);font-size:clamp(16px,2.5vw,28px);color:#EEF8FF;margin-bottom:8px;line-height:1;}
+.sec-h .o{color:var(--orange);}
+.sec-h .c{color:var(--cyan);}
+.sec-h .g{color:var(--green);}
+.lead-txt{font-size:13px;color:var(--txt2);line-height:1.75;max-width:860px;margin-bottom:28px;font-weight:300;}
+.divider{width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--cb),transparent);margin:48px 0;}
+/* TIMELINE OVERVIEW */
+.tl-overview{display:grid;grid-template-columns:repeat(8,1fr);gap:1px;background:var(--txt4);border:1px solid var(--txt3);margin:20px 0;overflow:hidden;}
+.tlo-cell{background:var(--bg2);padding:10px 6px;text-align:center;}
+.tlo-phase{font-family:var(--mono);font-size:7px;color:var(--txt3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px;}
+.tlo-period{font-family:var(--orb);font-size:10px;margin-bottom:2px;}
+.tlo-name{font-size:9px;color:var(--txt2);line-height:1.3;}
+.tlo-cell.t1{border-top:2px solid var(--orange);}.t1 .tlo-period{color:var(--orange);}
+.tlo-cell.t2{border-top:2px solid var(--cyan);}.t2 .tlo-period{color:var(--cyan);}
+.tlo-cell.t3{border-top:2px solid var(--amber);}.t3 .tlo-period{color:var(--amber);}
+.tlo-cell.t4{border-top:2px solid var(--green);}.t4 .tlo-period{color:var(--green);}
+.tlo-cell.t5{border-top:2px solid var(--purple);}.t5 .tlo-period{color:var(--purple);}
+.tlo-cell.t6{border-top:2px solid #6699ff;}.t6 .tlo-period{color:#6699ff;}
+.tlo-cell.t7{border-top:2px solid var(--rose);}.t7 .tlo-period{color:var(--rose);}
+.tlo-cell.t8{border-top:3px solid var(--green);}.t8 .tlo-period{color:var(--green);}
+/* TABLE AUDIT */
+.table-audit{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:20px 0;}
+.ta-card{border:1px solid;padding:13px;}
+.ta-card.ex{border-color:var(--gb);background:var(--gd);}
+.ta-card.nw{border-color:var(--ob);background:var(--od);}
+.ta-card.ext{border-color:var(--cb);background:var(--cd);}
+.ta-status{font-family:var(--mono);font-size:7px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:4px;}
+.ex .ta-status{color:var(--green);}
+.nw .ta-status{color:var(--orange);}
+.ext .ta-status{color:var(--cyan);}
+.ta-name{font-family:var(--mono);font-size:11px;color:#EEF8FF;margin-bottom:3px;}
+.ta-desc{font-size:10px;color:var(--txt2);line-height:1.5;}
+/* PHASE ACCORDION */
+.phase{border:1px solid var(--txt3);margin-bottom:2px;background:var(--bg2);}
+.phase-hdr{padding:14px 18px;display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none;transition:background .2s;}
+.phase-hdr:hover{background:rgba(255,255,255,.015);}
+.ph-num{font-family:var(--orb);font-size:20px;flex-shrink:0;line-height:1;}
+.ph-meta{flex:1;min-width:0;}
+.ph-period{font-family:var(--mono);font-size:8px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:2px;}
+.ph-title{font-family:var(--orb);font-size:13px;color:#EEF8FF;line-height:1.2;}
+.ph-sub{font-size:11px;color:var(--txt2);margin-top:2px;font-weight:300;}
+.ph-badges{display:flex;gap:5px;flex-shrink:0;flex-wrap:wrap;}
+.chev{font-size:10px;color:var(--txt3);transition:transform .3s;flex-shrink:0;}
+.phase.open .chev{transform:rotate(180deg);}
+.phase-body{display:none;padding:0 18px 18px;border-top:1px solid var(--txt3);}
+.phase.open .phase-body{display:block;animation:fd .25s ease;}
+@keyframes fd{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}
+/* Phase colors */
+.ph-1{border-color:var(--ob);}.ph-1 .ph-num{color:var(--orange);}
+.ph-2{border-color:var(--cb);}.ph-2 .ph-num{color:var(--cyan);}
+.ph-3{border-color:var(--ab);}.ph-3 .ph-num{color:var(--amber);}
+.ph-4{border-color:var(--gb);}.ph-4 .ph-num{color:var(--green);}
+.ph-5{border-color:var(--pb);}.ph-5 .ph-num{color:var(--purple);}
+.ph-6{border-color:var(--bb);}.ph-6 .ph-num{color:#6699ff;}
+.ph-7{border-color:var(--rb);}.ph-7 .ph-num{color:var(--rose);}
+.ph-8{border-color:var(--gb);border-width:2px;}.ph-8 .ph-num{color:var(--green);}
+/* SQL blocks */
+.sql-wrap{margin:14px 0;}
+.sql-hdr{background:var(--bg3);border:1px solid var(--txt3);border-bottom:none;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.sql-tag{font-family:var(--mono);font-size:8px;letter-spacing:.2em;color:var(--cyan);text-transform:uppercase;}
+.sql-lbl{font-family:var(--mono);font-size:9px;color:var(--txt2);}
+.sql-dec{font-family:var(--mono);font-size:7px;letter-spacing:.12em;padding:3px 8px;border:1px solid;text-transform:uppercase;}
+.sd-n{color:var(--orange);border-color:var(--ob);background:var(--od);}
+.sd-e{color:var(--green);border-color:var(--gb);background:var(--gd);}
+.sd-x{color:var(--cyan);border-color:var(--cb);background:var(--cd);}
+pre.sql{background:rgba(5,14,28,.97);border:1px solid var(--txt3);padding:18px;overflow-x:auto;font-family:var(--mono);font-size:11px;line-height:1.85;tab-size:2;margin:0;}
+.kw{color:#569cd6;}.tn{color:#4ec9b0;}.cn{color:#9cdcfe;}.tp{color:#c586c0;}
+.cm{color:#6a9955;font-style:italic;}.st{color:#ce9178;}.nu{color:#b5cea8;}
+.op{color:var(--cyan);}.fn{color:#dcdcaa;}
+.hl-n{background:rgba(232,105,26,.07);border-left:2px solid var(--orange);display:block;margin-left:-18px;padding-left:16px;}
+.hl-x{background:rgba(13,165,192,.05);border-left:2px solid var(--cyan);display:block;margin-left:-18px;padding-left:16px;}
+/* Task grid */
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;}
+.tb{background:rgba(0,3,8,.6);border:1px solid var(--txt3);padding:12px;}
+.tb-title{font-family:var(--mono);font-size:8px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:7px;}
+.tl-list{display:flex;flex-direction:column;gap:3px;}
+.ti{font-size:11px;color:var(--txt);line-height:1.5;padding-left:13px;position:relative;font-weight:300;}
+.ti::before{content:'→';position:absolute;left:0;font-size:9px;color:var(--cyan);}
+.ti.key{color:#EEF8FF;font-weight:500;}
+.ti.warn{color:var(--amber);}
+.ti.warn::before{color:var(--amber);}
+.pnote{background:rgba(0,3,8,.5);border-left:2px solid;padding:9px 13px;font-size:11px;color:var(--txt);line-height:1.6;margin:10px 0;font-style:italic;font-weight:300;}
+.pnote.pno{border-color:var(--orange);}
+.pnote.pnc{border-color:var(--cyan);}
+.pnote.png{border-color:var(--green);}
+.pnote.pna{border-color:var(--amber);}
+.mrow{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;}
+.mt{font-family:var(--mono);font-size:8px;padding:2px 8px;border:1px solid var(--txt3);color:var(--txt2);}
+.mt.primary{border-color:var(--cb);color:var(--cyan);background:var(--cd);}
+.dbar{background:var(--gd);border:1px solid var(--gb);padding:9px 13px;font-family:var(--mono);font-size:9px;color:var(--green);letter-spacing:.12em;text-transform:uppercase;margin-top:10px;}
+.alist{display:flex;flex-direction:column;gap:2px;margin-top:3px;}
+.ai{font-size:10px;color:var(--txt2);padding-left:13px;position:relative;font-family:var(--mono);}
+.ai::before{content:'✓';position:absolute;left:0;color:var(--green);font-size:9px;}
+/* integration table */
+.int-table{width:100%;border-collapse:collapse;font-size:11px;margin:14px 0;}
+.int-table th{font-family:var(--mono);font-size:7px;letter-spacing:.16em;color:var(--cyan);padding:8px 10px;background:rgba(13,165,192,.07);border:1px solid var(--txt3);text-align:left;text-transform:uppercase;}
+.int-table td{padding:8px 10px;border:1px solid var(--txt3);color:var(--txt2);vertical-align:top;line-height:1.45;}
+.int-table td.b{color:#EEF8FF;font-weight:500;font-family:var(--mono);font-size:10px;}
+.int-table td.g{color:var(--green);}
+.int-table td.o{color:var(--orange);}
+.int-table tr:hover td{background:rgba(255,255,255,.01);}
+/* verdict */
+.verdict{border:2px solid var(--gb);background:var(--gd);padding:24px;text-align:center;position:relative;overflow:hidden;margin-top:40px;}
+.verdict::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green),transparent);}
+.v-tag{font-family:var(--mono);font-size:8px;letter-spacing:.3em;color:var(--green);text-transform:uppercase;margin-bottom:9px;}
+.v-title{font-family:var(--orb);font-size:clamp(16px,2.5vw,28px);color:#EEF8FF;margin-bottom:9px;line-height:1.1;}
+.v-body{font-size:12px;color:var(--txt2);max-width:680px;margin:0 auto 14px;line-height:1.8;font-weight:300;}
+@media(max-width:720px){.tg{grid-template-columns:1fr;}.tl-overview{grid-template-columns:repeat(4,1fr);}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nb">MAA OS · Zone 10+11 · Implementation Plan + SQL</div>
+  <div class="nav-links">
+    <a href="#audit">DB Audit</a><a href="#p1">Wk1-2</a><a href="#p2">Wk3-4</a>
+    <a href="#p3">Wk5-6</a><a href="#p4">Wk7-8</a><a href="#p5">Wk9-10</a>
+    <a href="#p6">Wk11-12</a><a href="#p7">Mo4-6</a><a href="#p8">Mo7-9</a>
+  </div>
+  <div class="ns">SQL Ready to Run</div>
+</nav>
+<div class="hero">
+  <div class="h-tag">Zone 10 + Zone 11 · Full Implementation Blueprint</div>
+  <h1 class="h-title"><span class="o">DETAILED</span><br><span class="c">IMPLEMENTATION PLAN + SQL</span></h1>
+  <p class="h-sub">Complete 8-phase build plan for Lead Generation (Zone 10) + CRM (Zone 11). Every table in your existing Supabase is audited — reused where possible, extended with ALTER where needed. Only 5 genuinely new tables. All SQL is ready to copy-paste into your Supabase SQL editor. Every phase has deliverables and acceptance criteria.</p>
+  <div class="h-pills">
+    <div class="pill pg">✓ 12 Existing Tables Reused</div>
+    <div class="pill po">5 New Tables — SQL Ready</div>
+    <div class="pill pc">3 Tables Extended — ALTER Scripts Included</div>
+    <div class="pill pp">8 Phases · Week-by-Week</div>
+    <div class="pill pa">Start WhatsApp Verification Today</div>
+  </div>
+</div>
+<!-- TIMELINE OVERVIEW -->
+<div class="w">
+  <div class="eyebrow">Full Timeline at a Glance</div>
+  <h2 class="sec-h">8-PHASE <span class="c">OVERVIEW</span></h2>
+  <div class="tl-overview">
+    <div class="tlo-cell t1"><div class="tlo-phase">Phase 1</div><div class="tlo-period">Wk 1–2</div><div class="tlo-name">DB Schema + WhatsApp Verify</div></div>
+    <div class="tlo-cell t2"><div class="tlo-phase">Phase 2</div><div class="tlo-period">Wk 3–4</div><div class="tlo-name">AI Landing Page Builder</div></div>
+    <div class="tlo-cell t3"><div class="tlo-phase">Phase 3</div><div class="tlo-period">Wk 5–6</div><div class="tlo-name">Lead Scoring Engine</div></div>
+    <div class="tlo-cell t4"><div class="tlo-phase">Phase 4</div><div class="tlo-period">Wk 7–8</div><div class="tlo-name">WhatsApp + Nurture</div></div>
+    <div class="tlo-cell t5"><div class="tlo-phase">Phase 5</div><div class="tlo-period">Wk 9–10</div><div class="tlo-name">CRM Lite Build</div></div>
+    <div class="tlo-cell t6"><div class="tlo-phase">Phase 6</div><div class="tlo-period">Wk 11–12</div><div class="tlo-name">HubSpot + Zoho Sync</div></div>
+    <div class="tlo-cell t7"><div class="tlo-phase">Phase 7</div><div class="tlo-period">Mo 4–6</div><div class="tlo-name">LinkedIn + Google Lead Pull</div></div>
+    <div class="tlo-cell t8"><div class="tlo-phase">Phase 8</div><div class="tlo-period">Mo 7–9</div><div class="tlo-name">Revenue RLHF Loop Closed</div></div>
+  </div>
+</div>
+
+<!-- DB AUDIT -->
+<div style="background:var(--bg2);border-top:1px solid var(--txt4);border-bottom:1px solid var(--txt4);">
+<div class="w" id="audit">
+  <div class="eyebrow">Before Writing a Single Line of Code</div>
+  <h2 class="sec-h">YOUR EXISTING TABLES <span class="g">AUDITED</span></h2>
+  <p class="lead-txt">Every table in your Supabase is mapped to Zone 10/11 requirements. Green = reuse as-is. Blue = extend with ALTER (no data loss). Orange = genuinely new. Result: only 5 new tables needed — everything else is already there.</p>
+  <div class="table-audit">
+    <div class="ta-card ex"><div class="ta-status">✓ Reuse — No Changes</div><div class="ta-name">campaigns</div><div class="ta-desc">source_campaign_id FK in leads table points here. ALTER adds revenue attribution columns.</div></div>
+    <div class="ta-card ex"><div class="ta-status">✓ Reuse — No Changes</div><div class="ta-name">brand_dna</div><div class="ta-desc">All landing page + nurture AI generation uses brand_id to inject brand voice. Zero changes.</div></div>
+    <div class="ta-card ex"><div class="ta-status">✓ Reuse — No Changes</div><div class="ta-name">content_performance</div><div class="ta-desc">source_content_id FK in leads links here. ALTER adds leads_generated + revenue columns.</div></div>
+    <div class="ta-card ex"><div class="ta-status">✓ Reuse — No Changes</div><div class="ta-name">strategy_outcomes</div><div class="ta-desc">on_deal_won() trigger INSERTs positive RLHF reward signals here. Already exists — just new data.</div></div>
+    <div class="ta-card ex"><div class="ta-status">✓ Reuse — No Changes</div><div class="ta-name">webhook_deliveries</div><div class="ta-desc">All WhatsApp sends + CRM syncs logged here. Architecture already handles this.</div></div>
+    <div class="ta-card ex"><div class="ta-status">✓ Reuse — No Changes</div><div class="ta-name">webhook_dlq</div><div class="ta-desc">Failed WhatsApp + CRM sync failures caught here for retry. Zero changes needed.</div></div>
+    <div class="ta-card ex"><div class="ta-status">✓ Reuse — No Changes</div><div class="ta-name">neural_logs</div><div class="ta-desc">Lead scoring reasoning + deal win probability inference steps logged here.</div></div>
+    <div class="ta-card ex"><div class="ta-status">✓ Reuse — No Changes</div><div class="ta-name">output_logs / logs</div><div class="ta-desc">All AI outputs for lead scoring, page generation, nurture messages logged here.</div></div>
+    <div class="ta-card ex"><div class="ta-status">✓ Reuse — No Changes</div><div class="ta-name">user_feedback</div><div class="ta-desc">Sales team overrides on AI lead scores captured here for RLHF calibration.</div></div>
+    <div class="ta-card ex"><div class="ta-status">✓ Reuse — No Changes</div><div class="ta-name">industry_insights</div><div class="ta-desc">MENA sector benchmarks used by lead scoring for B2B qualification. Phase 8 adds revenue data.</div></div>
+    <div class="ta-card ex"><div class="ta-status">✓ Reuse — No Changes</div><div class="ta-name">model_performance</div><div class="ta-desc">Lead scoring model latency + accuracy tracked here. No changes.</div></div>
+    <div class="ta-card ex"><div class="ta-status">✓ Reuse — No Changes</div><div class="ta-name">Competitors / Dashboards / Content_calendar</div><div class="ta-desc">No direct dependency. Available for future CRM intelligence cross-referencing.</div></div>
+    <div class="ta-card ext"><div class="ta-status">↑ Extend — ALTER Only</div><div class="ta-name">campaigns</div><div class="ta-desc">Add: revenue_attributed, leads_count, cost_per_lead, attributed_deals, attributed_revenue_aed.</div></div>
+    <div class="ta-card ext"><div class="ta-status">↑ Extend — ALTER Only</div><div class="ta-name">content_performance</div><div class="ta-desc">Add: leads_generated, lead_to_deal_rate, revenue_from_content, cost_per_lead_content.</div></div>
+    <div class="ta-card ext"><div class="ta-status">↑ Extend — ALTER Only</div><div class="ta-name">prediction_calibration</div><div class="ta-desc">Add: lead_score_accuracy, revenue_pred_accuracy, nurture_open_rate, whatsapp_reply_rate.</div></div>
+    <div class="ta-card nw"><div class="ta-status">+ NEW TABLE</div><div class="ta-name">leads</div><div class="ta-desc">Core lead capture. All inbound leads from forms, LinkedIn, Google, WhatsApp.</div></div>
+    <div class="ta-card nw"><div class="ta-status">+ NEW TABLE</div><div class="ta-name">landing_pages</div><div class="ta-desc">AI-generated pages with A/B variants, form config, conversion tracking.</div></div>
+    <div class="ta-card nw"><div class="ta-status">+ NEW TABLE</div><div class="ta-name">nurture_sequences</div><div class="ta-desc">Per-lead WhatsApp + email + retargeting steps with pg_cron scheduling.</div></div>
+    <div class="ta-card nw"><div class="ta-status">+ NEW TABLES</div><div class="ta-name">contacts + deals + activities</div><div class="ta-desc">CRM Lite — Arabic-first contacts, AED deal pipeline, full activity log.</div></div>
+    <div class="ta-card nw"><div class="ta-status">+ NEW TABLE</div><div class="ta-name">crm_integrations</div><div class="ta-desc">OAuth tokens + field mappings for HubSpot, Zoho, Salesforce per brand.</div></div>
+  </div>
+</div>
+</div>
+<!-- PHASES -->
+<div class="w">
+  <div class="eyebrow">8-Phase Build Plan</div>
+  <h2 class="sec-h">IMPLEMENTATION <span class="o">PHASES</span></h2>
+  <p class="lead-txt">Click any phase to expand. SQL blocks are copy-paste ready for your Supabase SQL editor. Run Phase 1 SQL first — all other phases depend on it.</p>
+
+  <!-- PHASE 1 -->
+  <div class="phase ph-1 open" id="p1">
+    <div class="phase-hdr" onclick="tog('p1')">
+      <div class="ph-num">01</div>
+      <div class="ph-meta">
+        <div class="ph-period" style="color:var(--orange);">Weeks 1–2 · Days 1–14</div>
+        <div class="ph-title">DB Schema + WhatsApp Business Verification</div>
+        <div class="ph-sub">5 new tables · 3 ALTER statements · RLS policies · pg_cron setup · Meta WA verification (parallel)</div>
+      </div>
+      <div class="ph-badges"><div class="pill po">Foundation</div><div class="pill pg">Run SQL First</div></div>
+      <div class="chev">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="pnote pno"><strong>Order matters:</strong> Run ALTER statements on existing tables BEFORE creating new ones (FK dependencies). Enable extensions first. Apply RLS immediately after each CREATE TABLE. The on_deal_won() trigger at the end of this phase is the revenue attribution engine — it must exist before Phase 5 CRM goes live.</div>
+
+      <div class="sql-wrap">
+        <div class="sql-hdr"><div><div class="sql-tag">Step 1 / 9</div><div class="sql-lbl">Enable Extensions</div></div><div class="sql-dec sd-e">Run Once</div></div>
+<pre class="sql"><span class="cm">-- Enable UUID generation and pg_cron for nurture scheduling</span>
+<span class="kw">CREATE EXTENSION IF NOT EXISTS</span> <span class="st">"uuid-ossp"</span><span class="op">;</span>
+<span class="kw">CREATE EXTENSION IF NOT EXISTS</span> <span class="st">"pgcrypto"</span><span class="op">;</span>
+<span class="kw">CREATE EXTENSION IF NOT EXISTS</span> <span class="st">"pg_cron"</span><span class="op">;</span>
+<span class="cm">-- Verify</span>
+<span class="kw">SELECT</span> <span class="cn">extname</span><span class="op">,</span> <span class="cn">extversion</span> <span class="kw">FROM</span> <span class="tn">pg_extension</span>
+<span class="kw">WHERE</span> <span class="cn">extname</span> <span class="kw">IN</span> <span class="op">(</span><span class="st">'uuid-ossp'</span><span class="op">,</span><span class="st">'pgcrypto'</span><span class="op">,</span><span class="st">'pg_cron'</span><span class="op">);</span></pre>
+      </div>
+
+      <div class="sql-wrap">
+        <div class="sql-hdr"><div><div class="sql-tag">Step 2 / 9</div><div class="sql-lbl">ALTER Existing Tables — campaigns, content_performance, prediction_calibration</div></div><div class="sql-dec sd-x">Extend Existing</div></div>
+<pre class="sql"><span class="cm">-- ── Extend: campaigns (already exists) ──────────────────────</span>
+<span class="hl-x"><span class="kw">ALTER TABLE</span> <span class="tn">campaigns</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">revenue_attributed</span>     <span class="tp">DECIMAL(12,2)</span> <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">leads_count</span>            <span class="tp">INTEGER</span>       <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">cost_per_lead</span>          <span class="tp">DECIMAL(10,2)</span> <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">attributed_deals</span>       <span class="tp">INTEGER</span>       <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">attributed_revenue_aed</span>  <span class="tp">DECIMAL(12,2)</span> <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">lead_to_deal_rate</span>       <span class="tp">DECIMAL(5,2)</span>  <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">;</span>
+</span>
+<span class="cm">-- ── Extend: content_performance (already exists) ─────────────</span>
+<span class="hl-x"><span class="kw">ALTER TABLE</span> <span class="tn">content_performance</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">leads_generated</span>        <span class="tp">INTEGER</span>       <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">lead_to_deal_rate</span>       <span class="tp">DECIMAL(5,2)</span>  <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">revenue_from_content</span>    <span class="tp">DECIMAL(12,2)</span> <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">cost_per_lead_content</span>   <span class="tp">DECIMAL(10,2)</span> <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">;</span>
+</span>
+<span class="cm">-- ── Extend: prediction_calibration (already exists) ──────────</span>
+<span class="hl-x"><span class="kw">ALTER TABLE</span> <span class="tn">prediction_calibration</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">lead_score_accuracy</span>     <span class="tp">DECIMAL(5,2)</span>  <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">revenue_pred_accuracy</span>   <span class="tp">DECIMAL(5,2)</span>  <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">nurture_open_rate</span>       <span class="tp">DECIMAL(5,2)</span>  <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="kw">ADD COLUMN IF NOT EXISTS</span> <span class="cn">whatsapp_reply_rate</span>     <span class="tp">DECIMAL(5,2)</span>  <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">;</span>
+</span></pre>
+      </div>
+
+      <div class="sql-wrap">
+        <div class="sql-hdr"><div><div class="sql-tag">Step 3 / 9</div><div class="sql-lbl">NEW TABLE: leads — Core Lead Capture (links to your existing campaigns + brand_dna)</div></div><div class="sql-dec sd-n">New Table</div></div>
+<pre class="sql"><span class="hl-n"><span class="kw">CREATE TABLE</span> <span class="tn">leads</span> <span class="op">(</span>
+  <span class="cn">id</span>                    <span class="tp">UUID</span>          <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span><span class="op">(),</span>
+  <span class="cn">brand_id</span>              <span class="tp">UUID</span>          <span class="kw">NOT NULL</span><span class="op">,</span>   <span class="cm">-- FK → brand_dna.id</span>
+  <span class="cn">user_email</span>            <span class="tp">TEXT</span>          <span class="kw">NOT NULL</span><span class="op">,</span>   <span class="cm">-- matches campaigns.User_email pattern</span>
+
+  <span class="cm">-- Contact details</span>
+  <span class="cn">name_en</span>               <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">name_ar</span>               <span class="tp">TEXT</span><span class="op">,</span>                      <span class="cm">-- Arabic name if provided</span>
+  <span class="cn">email</span>                 <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">phone</span>                 <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">whatsapp</span>              <span class="tp">TEXT</span><span class="op">,</span>                      <span class="cm">-- CRITICAL for MENA — required on form</span>
+  <span class="cn">company</span>               <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">job_title</span>             <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">industry</span>              <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">language_preference</span>   <span class="tp">TEXT</span>          <span class="kw">DEFAULT</span> <span class="st">'ar'</span><span class="op">,</span> <span class="cm">-- 'ar' | 'en'</span>
+  <span class="cn">country</span>               <span class="tp">TEXT</span>          <span class="kw">DEFAULT</span> <span class="st">'AE'</span><span class="op">,</span>
+
+  <span class="cm">-- Attribution — links to YOUR EXISTING tables</span>
+  <span class="cn">source_campaign_id</span>    <span class="tp">UUID</span><span class="op">,</span>                      <span class="cm">-- FK → campaigns.id</span>
+  <span class="cn">source_platform</span>       <span class="tp">TEXT</span><span class="op">,</span>                      <span class="cm">-- 'instagram'|'meta'|'linkedin'|'google'|'organic'</span>
+  <span class="cn">source_content_id</span>     <span class="tp">UUID</span><span class="op">,</span>                      <span class="cm">-- FK → content_performance.id</span>
+  <span class="cn">landing_page_id</span>       <span class="tp">UUID</span><span class="op">,</span>                      <span class="cm">-- FK → landing_pages.id</span>
+  <span class="cn">utm_source</span>            <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">utm_campaign</span>          <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">utm_medium</span>            <span class="tp">TEXT</span><span class="op">,</span>
+
+  <span class="cm">-- AI scoring (populated async after insert)</span>
+  <span class="cn">score</span>                 <span class="tp">INTEGER</span>       <span class="kw">DEFAULT</span> <span class="nu">0</span>    <span class="kw">CHECK</span> <span class="op">(</span><span class="cn">score</span> <span class="kw">BETWEEN</span> <span class="nu">0</span> <span class="kw">AND</span> <span class="nu">100</span><span class="op">),</span>
+  <span class="cn">segment</span>               <span class="tp">TEXT</span>          <span class="kw">DEFAULT</span> <span class="st">'unscored'</span><span class="op">,</span> <span class="cm">-- 'hot'|'warm'|'cold'|'unscored'</span>
+  <span class="cn">score_breakdown</span>       <span class="tp">JSONB</span><span class="op">,</span>                     <span class="cm">-- {intent:85, company_fit:70, urgency:90, ...}</span>
+  <span class="cn">ai_summary</span>            <span class="tp">TEXT</span><span class="op">,</span>                      <span class="cm">-- GPT-OSS 120B 3-line summary</span>
+  <span class="cn">ai_first_message</span>      <span class="tp">TEXT</span><span class="op">,</span>                      <span class="cm">-- Suggested first WhatsApp message</span>
+  <span class="cn">arabic_intent_signals</span> <span class="tp">JSONB</span><span class="op">,</span>                     <span class="cm">-- GLM4.7 extracted Arabic signals</span>
+  <span class="cn">enrichment_data</span>       <span class="tp">JSONB</span><span class="op">,</span>                     <span class="cm">-- Clearbit/Hunter enrichment (optional)</span>
+
+  <span class="cm">-- Status tracking</span>
+  <span class="cn">nurture_status</span>        <span class="tp">TEXT</span>          <span class="kw">DEFAULT</span> <span class="st">'pending'</span><span class="op">,</span>
+  <span class="cn">nurture_step</span>          <span class="tp">INTEGER</span>       <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="cn">last_contact_at</span>       <span class="tp">TIMESTAMPTZ</span><span class="op">,</span>
+  <span class="cn">converted_to_contact</span>  <span class="tp">BOOLEAN</span>       <span class="kw">DEFAULT FALSE</span><span class="op">,</span>
+  <span class="cn">hot_alert_sent</span>        <span class="tp">BOOLEAN</span>       <span class="kw">DEFAULT FALSE</span><span class="op">,</span>  <span class="cm">-- 60-second hot lead alert flag</span>
+
+  <span class="cm">-- External CRM sync IDs</span>
+  <span class="cn">hubspot_contact_id</span>    <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">salesforce_lead_id</span>    <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">zoho_lead_id</span>          <span class="tp">TEXT</span><span class="op">,</span>
+
+  <span class="cn">created_at</span>            <span class="tp">TIMESTAMPTZ</span>   <span class="kw">DEFAULT NOW</span><span class="op">(),</span>
+  <span class="cn">updated_at</span>            <span class="tp">TIMESTAMPTZ</span>   <span class="kw">DEFAULT NOW</span><span class="op">()</span>
+<span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_leads_brand_id</span>         <span class="kw">ON</span> <span class="tn">leads</span><span class="op">(</span><span class="cn">brand_id</span><span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_leads_score</span>            <span class="kw">ON</span> <span class="tn">leads</span><span class="op">(</span><span class="cn">score</span> <span class="kw">DESC</span><span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_leads_segment</span>          <span class="kw">ON</span> <span class="tn">leads</span><span class="op">(</span><span class="cn">segment</span><span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_leads_campaign</span>         <span class="kw">ON</span> <span class="tn">leads</span><span class="op">(</span><span class="cn">source_campaign_id</span><span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_leads_created</span>          <span class="kw">ON</span> <span class="tn">leads</span><span class="op">(</span><span class="cn">created_at</span> <span class="kw">DESC</span><span class="op">);</span>
+<span class="kw">ALTER TABLE</span> <span class="tn">leads</span> <span class="kw">ENABLE ROW LEVEL SECURITY</span><span class="op">;</span>
+<span class="kw">CREATE POLICY</span> <span class="st">"Users access their leads"</span> <span class="kw">ON</span> <span class="tn">leads</span> <span class="kw">FOR ALL</span>
+  <span class="kw">USING</span> <span class="op">(</span><span class="cn">user_email</span> <span class="op">=</span> <span class="fn">auth.jwt</span><span class="op">() ->> </span><span class="st">'email'</span><span class="op">);</span>
+<span class="cm">-- Auto-update updated_at</span>
+<span class="kw">CREATE OR REPLACE FUNCTION</span> <span class="fn">update_updated_at</span><span class="op">()</span> <span class="kw">RETURNS TRIGGER AS</span> <span class="op">$$</span>
+<span class="kw">BEGIN NEW</span><span class="op">.</span><span class="cn">updated_at</span> <span class="op">=</span> <span class="fn">NOW</span><span class="op">();</span> <span class="kw">RETURN NEW</span><span class="op">;</span> <span class="kw">END</span><span class="op">;</span> <span class="op">$$</span> <span class="kw">LANGUAGE</span> plpgsql<span class="op">;</span>
+<span class="kw">CREATE TRIGGER</span> <span class="cn">leads_updated_at</span> <span class="kw">BEFORE UPDATE ON</span> <span class="tn">leads</span>
+  <span class="kw">FOR EACH ROW EXECUTE FUNCTION</span> <span class="fn">update_updated_at</span><span class="op">();</span>
+</span></pre>
+      </div>
+
+      <div class="sql-wrap">
+        <div class="sql-hdr"><div><div class="sql-tag">Step 4 / 9</div><div class="sql-lbl">NEW TABLE: landing_pages</div></div><div class="sql-dec sd-n">New Table</div></div>
+<pre class="sql"><span class="hl-n"><span class="kw">CREATE TABLE</span> <span class="tn">landing_pages</span> <span class="op">(</span>
+  <span class="cn">id</span>               <span class="tp">UUID</span>          <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span><span class="op">(),</span>
+  <span class="cn">brand_id</span>         <span class="tp">UUID</span>          <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">campaign_id</span>      <span class="tp">UUID</span><span class="op">,</span>                      <span class="cm">-- FK → campaigns.id</span>
+  <span class="cn">user_email</span>       <span class="tp">TEXT</span>          <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">slug</span>             <span class="tp">TEXT</span>          <span class="kw">UNIQUE NOT NULL</span><span class="op">,</span> <span class="cm">-- brand.maaos.io/[slug]</span>
+  <span class="cn">custom_domain</span>    <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">status</span>           <span class="tp">TEXT</span>          <span class="kw">DEFAULT</span> <span class="st">'draft'</span><span class="op">,</span> <span class="cm">-- 'draft'|'live'|'paused'</span>
+  <span class="cm">-- AI-generated content</span>
+  <span class="cn">content_ar</span>       <span class="tp">JSONB</span>         <span class="kw">NOT NULL</span><span class="op">,</span>   <span class="cm">-- {headline,subheadline,body,cta,meta_title}</span>
+  <span class="cn">content_en</span>       <span class="tp">JSONB</span>         <span class="kw">NOT NULL</span><span class="op">,</span>   <span class="cm">-- same structure English</span>
+  <span class="cn">visual_url</span>       <span class="tp">TEXT</span><span class="op">,</span>                      <span class="cm">-- Picasso hero image URL</span>
+  <span class="cm">-- Form + A/B</span>
+  <span class="cn">form_fields</span>      <span class="tp">JSONB</span>         <span class="kw">NOT NULL</span><span class="op">,</span>   <span class="cm">-- [{name,type,required,label_ar,label_en}]</span>
+  <span class="cn">ab_variants</span>      <span class="tp">JSONB</span><span class="op">,</span>                     <span class="cm">-- [{headline_ar,headline_en,score,variant_id}]</span>
+  <span class="cn">active_variant</span>   <span class="tp">TEXT</span>          <span class="kw">DEFAULT</span> <span class="st">'A'</span><span class="op">,</span>
+  <span class="cm">-- Tracking pixels</span>
+  <span class="cn">pixel_ids</span>        <span class="tp">JSONB</span><span class="op">,</span>                     <span class="cm">-- {meta_pixel,gtm_id,linkedin_insight}</span>
+  <span class="cm">-- Stats</span>
+  <span class="cn">page_views</span>       <span class="tp">INTEGER</span>       <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="cn">leads_count</span>      <span class="tp">INTEGER</span>       <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="cn">conversion_rate</span>  <span class="tp">DECIMAL(5,2)</span>  <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="cn">nemotron_score</span>   <span class="tp">DECIMAL(5,2)</span><span class="op">,</span>              <span class="cm">-- predicted conversion score 0-10</span>
+  <span class="cn">created_at</span>       <span class="tp">TIMESTAMPTZ</span>   <span class="kw">DEFAULT NOW</span><span class="op">(),</span>
+  <span class="cn">updated_at</span>       <span class="tp">TIMESTAMPTZ</span>   <span class="kw">DEFAULT NOW</span><span class="op">()</span>
+<span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_lp_brand</span> <span class="kw">ON</span> <span class="tn">landing_pages</span><span class="op">(</span><span class="cn">brand_id</span><span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_lp_campaign</span> <span class="kw">ON</span> <span class="tn">landing_pages</span><span class="op">(</span><span class="cn">campaign_id</span><span class="op">);</span>
+<span class="kw">ALTER TABLE</span> <span class="tn">landing_pages</span> <span class="kw">ENABLE ROW LEVEL SECURITY</span><span class="op">;</span>
+<span class="kw">CREATE POLICY</span> <span class="st">"Users access their pages"</span> <span class="kw">ON</span> <span class="tn">landing_pages</span> <span class="kw">FOR ALL</span>
+  <span class="kw">USING</span> <span class="op">(</span><span class="cn">user_email</span> <span class="op">=</span> <span class="fn">auth.jwt</span><span class="op">() ->> </span><span class="st">'email'</span><span class="op">);</span>
+</span></pre>
+      </div>
+
+      <div class="sql-wrap">
+        <div class="sql-hdr"><div><div class="sql-tag">Step 5 / 9</div><div class="sql-lbl">NEW TABLE: nurture_sequences — pg_cron scheduled WhatsApp + Email + Retargeting</div></div><div class="sql-dec sd-n">New Table</div></div>
+<pre class="sql"><span class="hl-n"><span class="kw">CREATE TABLE</span> <span class="tn">nurture_sequences</span> <span class="op">(</span>
+  <span class="cn">id</span>                  <span class="tp">UUID</span>         <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span><span class="op">(),</span>
+  <span class="cn">lead_id</span>             <span class="tp">UUID</span>         <span class="kw">NOT NULL REFERENCES</span> <span class="tn">leads</span><span class="op">(</span><span class="cn">id</span><span class="op">)</span> <span class="kw">ON DELETE CASCADE</span><span class="op">,</span>
+  <span class="cn">brand_id</span>            <span class="tp">UUID</span>         <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">step_number</span>         <span class="tp">INTEGER</span>      <span class="kw">NOT NULL</span><span class="op">,</span>     <span class="cm">-- 1=5min WA, 2=Day1 email, 3=Day3, 4=Day7, 5=Day14</span>
+  <span class="cn">sequence_type</span>       <span class="tp">TEXT</span>         <span class="kw">NOT NULL</span><span class="op">,</span>     <span class="cm">-- 'whatsapp'|'email'|'retargeting_ad'</span>
+  <span class="cn">channel</span>             <span class="tp">TEXT</span>         <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cm">-- AI-generated content</span>
+  <span class="cn">content_ar</span>          <span class="tp">TEXT</span><span class="op">,</span>                       <span class="cm">-- GLM4.7 Arabic message</span>
+  <span class="cn">content_en</span>          <span class="tp">TEXT</span><span class="op">,</span>                       <span class="cm">-- English version</span>
+  <span class="cn">content_used</span>        <span class="tp">TEXT</span><span class="op">,</span>                       <span class="cm">-- which was actually sent</span>
+  <span class="cn">subject_line</span>        <span class="tp">TEXT</span><span class="op">,</span>                       <span class="cm">-- email only</span>
+  <span class="cm">-- Scheduling (pg_cron fires on scheduled_at)</span>
+  <span class="cn">scheduled_at</span>        <span class="tp">TIMESTAMPTZ</span>  <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">sent_at</span>             <span class="tp">TIMESTAMPTZ</span><span class="op">,</span>
+  <span class="cn">status</span>              <span class="tp">TEXT</span>         <span class="kw">DEFAULT</span> <span class="st">'pending'</span><span class="op">,</span> <span class="cm">-- 'pending'|'sent'|'opened'|'responded'|'failed'|'skipped'</span>
+  <span class="cm">-- Engagement tracking</span>
+  <span class="cn">opened_at</span>           <span class="tp">TIMESTAMPTZ</span><span class="op">,</span>
+  <span class="cn">response</span>            <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">response_sentiment</span>  <span class="tp">TEXT</span><span class="op">,</span>                       <span class="cm">-- 'positive'|'neutral'|'negative'|'opt_out'</span>
+  <span class="cn">response_at</span>         <span class="tp">TIMESTAMPTZ</span><span class="op">,</span>
+  <span class="cn">whatsapp_message_id</span> <span class="tp">TEXT</span><span class="op">,</span>                       <span class="cm">-- Meta WA message ID</span>
+  <span class="cn">email_message_id</span>    <span class="tp">TEXT</span><span class="op">,</span>                       <span class="cm">-- Resend message ID</span>
+  <span class="cn">created_at</span>          <span class="tp">TIMESTAMPTZ</span>  <span class="kw">DEFAULT NOW</span><span class="op">()</span>
+<span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_nurture_lead</span>      <span class="kw">ON</span> <span class="tn">nurture_sequences</span><span class="op">(</span><span class="cn">lead_id</span><span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_nurture_pending</span>   <span class="kw">ON</span> <span class="tn">nurture_sequences</span><span class="op">(</span><span class="cn">scheduled_at</span><span class="op">)</span> <span class="kw">WHERE</span> <span class="cn">status</span> <span class="op">=</span> <span class="st">'pending'</span><span class="op">;</span>
+<span class="kw">ALTER TABLE</span> <span class="tn">nurture_sequences</span> <span class="kw">ENABLE ROW LEVEL SECURITY</span><span class="op">;</span>
+<span class="kw">CREATE POLICY</span> <span class="st">"Access via brand"</span> <span class="kw">ON</span> <span class="tn">nurture_sequences</span> <span class="kw">FOR ALL</span>
+  <span class="kw">USING</span> <span class="op">(</span><span class="cn">brand_id</span> <span class="kw">IN</span> <span class="op">(</span><span class="kw">SELECT</span> <span class="cn">brand_id</span> <span class="kw">FROM</span> <span class="tn">leads</span> <span class="kw">WHERE</span> <span class="cn">user_email</span> <span class="op">=</span> <span class="fn">auth.jwt</span><span class="op">() ->> </span><span class="st">'email'</span><span class="op">));</span>
+<span class="cm">-- pg_cron: every minute check pending nurture steps to dispatch</span>
+<span class="kw">SELECT</span> <span class="fn">cron.schedule</span><span class="op">(</span><span class="st">'nurture-dispatcher'</span><span class="op">,</span> <span class="st">'* * * * *'</span><span class="op">,</span> <span class="op">$$</span>
+  <span class="kw">SELECT</span> <span class="cn">id</span><span class="op">,</span> <span class="cn">lead_id</span><span class="op">,</span> <span class="cn">sequence_type</span><span class="op">,</span> <span class="cn">channel</span><span class="op">,</span> <span class="cn">content_used</span>
+  <span class="kw">FROM</span> <span class="tn">nurture_sequences</span>
+  <span class="kw">WHERE</span> <span class="cn">status</span> <span class="op">=</span> <span class="st">'pending'</span> <span class="kw">AND</span> <span class="cn">scheduled_at</span> <span class="op">&lt;=</span> <span class="fn">NOW</span><span class="op">()</span> <span class="kw">LIMIT</span> <span class="nu">50</span><span class="op">;</span>
+<span class="op">$$);</span>
+</span></pre>
+      </div>
+      <div class="sql-wrap">
+        <div class="sql-hdr"><div><div class="sql-tag">Steps 6–8 / 9</div><div class="sql-lbl">NEW TABLES: contacts + deals + activities — CRM Lite Core</div></div><div class="sql-dec sd-n">New Tables</div></div>
+<pre class="sql"><span class="hl-n"><span class="cm">-- ── contacts ────────────────────────────────────────────────</span>
+<span class="kw">CREATE TABLE</span> <span class="tn">contacts</span> <span class="op">(</span>
+  <span class="cn">id</span>                    <span class="tp">UUID</span>          <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span><span class="op">(),</span>
+  <span class="cn">brand_id</span>              <span class="tp">UUID</span>          <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">user_email</span>            <span class="tp">TEXT</span>          <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">lead_id</span>               <span class="tp">UUID</span>          <span class="kw">REFERENCES</span> <span class="tn">leads</span><span class="op">(</span><span class="cn">id</span><span class="op">),</span>  <span class="cm">-- origin lead</span>
+  <span class="cn">name_ar</span>               <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">name_en</span>               <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">email</span>                 <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">phone</span>                 <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">whatsapp</span>              <span class="tp">TEXT</span><span class="op">,</span>                      <span class="cm">-- primary MENA contact channel</span>
+  <span class="cn">company</span>               <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">job_title</span>             <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">industry</span>              <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">language_pref</span>         <span class="tp">TEXT</span>          <span class="kw">DEFAULT</span> <span class="st">'ar'</span><span class="op">,</span>
+  <span class="cn">country</span>               <span class="tp">TEXT</span>          <span class="kw">DEFAULT</span> <span class="st">'AE'</span><span class="op">,</span>
+  <span class="cn">tags</span>                  <span class="tp">TEXT[]</span>        <span class="kw">DEFAULT</span> <span class="st">'{}'</span><span class="op">,</span>
+  <span class="cn">notes</span>                 <span class="tp">JSONB</span>         <span class="kw">DEFAULT</span> <span class="st">'[]'</span><span class="op">,</span>  <span class="cm">-- [{text,created_at,author}]</span>
+  <span class="cn">ai_notes_summary</span>      <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">source_campaign_id</span>    <span class="tp">UUID</span><span class="op">,</span>                      <span class="cm">-- attribution FK → campaigns.id</span>
+  <span class="cn">hubspot_contact_id</span>    <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">salesforce_contact_id</span> <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">zoho_contact_id</span>       <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">last_synced_at</span>        <span class="tp">TIMESTAMPTZ</span><span class="op">,</span>
+  <span class="cn">created_at</span>            <span class="tp">TIMESTAMPTZ</span>   <span class="kw">DEFAULT NOW</span><span class="op">(),</span>
+  <span class="cn">updated_at</span>            <span class="tp">TIMESTAMPTZ</span>   <span class="kw">DEFAULT NOW</span><span class="op">()</span>
+<span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_contacts_brand</span>  <span class="kw">ON</span> <span class="tn">contacts</span><span class="op">(</span><span class="cn">brand_id</span><span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_contacts_lead</span>   <span class="kw">ON</span> <span class="tn">contacts</span><span class="op">(</span><span class="cn">lead_id</span><span class="op">);</span>
+<span class="kw">ALTER TABLE</span> <span class="tn">contacts</span> <span class="kw">ENABLE ROW LEVEL SECURITY</span><span class="op">;</span>
+<span class="kw">CREATE POLICY</span> <span class="st">"Users access contacts"</span> <span class="kw">ON</span> <span class="tn">contacts</span> <span class="kw">FOR ALL</span>
+  <span class="kw">USING</span><span class="op">(</span><span class="cn">user_email</span> <span class="op">=</span> <span class="fn">auth.jwt</span><span class="op">() ->> </span><span class="st">'email'</span><span class="op">);</span>
+
+<span class="cm">-- ── deals ────────────────────────────────────────────────────</span>
+<span class="kw">CREATE TABLE</span> <span class="tn">deals</span> <span class="op">(</span>
+  <span class="cn">id</span>                    <span class="tp">UUID</span>          <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span><span class="op">(),</span>
+  <span class="cn">brand_id</span>              <span class="tp">UUID</span>          <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">user_email</span>            <span class="tp">TEXT</span>          <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">contact_id</span>            <span class="tp">UUID</span>          <span class="kw">NOT NULL REFERENCES</span> <span class="tn">contacts</span><span class="op">(</span><span class="cn">id</span><span class="op">),</span>
+  <span class="cn">title</span>                 <span class="tp">TEXT</span>          <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">value_aed</span>             <span class="tp">DECIMAL(14,2)</span> <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>   <span class="cm">-- primary currency</span>
+  <span class="cn">value_usd</span>             <span class="tp">DECIMAL(14,2)</span> <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="cn">value_sar</span>             <span class="tp">DECIMAL(14,2)</span> <span class="kw">DEFAULT</span> <span class="nu">0</span><span class="op">,</span>
+  <span class="cm">-- Pipeline stages: 'new_lead'|'contacted'|'qualified'|'proposal'|'negotiation'|'won'|'lost'</span>
+  <span class="cn">stage</span>                 <span class="tp">TEXT</span>          <span class="kw">DEFAULT</span> <span class="st">'new_lead'</span><span class="op">,</span>
+  <span class="cn">stage_updated_at</span>      <span class="tp">TIMESTAMPTZ</span>   <span class="kw">DEFAULT NOW</span><span class="op">(),</span>
+  <span class="cm">-- AI intelligence</span>
+  <span class="cn">win_probability</span>       <span class="tp">INTEGER</span>       <span class="kw">DEFAULT</span> <span class="nu">50</span>   <span class="kw">CHECK</span><span class="op">(</span><span class="cn">win_probability</span> <span class="kw">BETWEEN</span> <span class="nu">0</span> <span class="kw">AND</span> <span class="nu">100</span><span class="op">),</span>
+  <span class="cn">ai_recommendation</span>     <span class="tp">TEXT</span><span class="op">,</span>                      <span class="cm">-- GPT-OSS next best action</span>
+  <span class="cn">stall_detected</span>        <span class="tp">BOOLEAN</span>       <span class="kw">DEFAULT FALSE</span><span class="op">,</span>
+  <span class="cm">-- Revenue attribution — FK to YOUR existing tables</span>
+  <span class="cn">source_campaign_id</span>    <span class="tp">UUID</span><span class="op">,</span>                      <span class="cm">-- FK → campaigns.id</span>
+  <span class="cn">source_content_id</span>     <span class="tp">UUID</span><span class="op">,</span>                      <span class="cm">-- FK → content_performance.id</span>
+  <span class="cn">source_platform</span>       <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">attribution_model</span>     <span class="tp">TEXT</span>          <span class="kw">DEFAULT</span> <span class="st">'last_touch'</span><span class="op">,</span>
+  <span class="cm">-- External CRM</span>
+  <span class="cn">hubspot_deal_id</span>       <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">salesforce_opp_id</span>     <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">zoho_deal_id</span>          <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">close_date</span>            <span class="tp">DATE</span><span class="op">,</span>
+  <span class="cn">closed_at</span>             <span class="tp">TIMESTAMPTZ</span><span class="op">,</span>
+  <span class="cn">won_at</span>                <span class="tp">TIMESTAMPTZ</span><span class="op">,</span>
+  <span class="cn">lost_reason</span>           <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">created_at</span>            <span class="tp">TIMESTAMPTZ</span>   <span class="kw">DEFAULT NOW</span><span class="op">(),</span>
+  <span class="cn">updated_at</span>            <span class="tp">TIMESTAMPTZ</span>   <span class="kw">DEFAULT NOW</span><span class="op">()</span>
+<span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_deals_brand</span>     <span class="kw">ON</span> <span class="tn">deals</span><span class="op">(</span><span class="cn">brand_id</span><span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_deals_stage</span>     <span class="kw">ON</span> <span class="tn">deals</span><span class="op">(</span><span class="cn">stage</span><span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_deals_campaign</span>  <span class="kw">ON</span> <span class="tn">deals</span><span class="op">(</span><span class="cn">source_campaign_id</span><span class="op">);</span>
+<span class="kw">ALTER TABLE</span> <span class="tn">deals</span> <span class="kw">ENABLE ROW LEVEL SECURITY</span><span class="op">;</span>
+<span class="kw">CREATE POLICY</span> <span class="st">"Users access deals"</span> <span class="kw">ON</span> <span class="tn">deals</span> <span class="kw">FOR ALL</span>
+  <span class="kw">USING</span><span class="op">(</span><span class="cn">user_email</span> <span class="op">=</span> <span class="fn">auth.jwt</span><span class="op">() ->> </span><span class="st">'email'</span><span class="op">);</span>
+
+<span class="cm">-- pg_cron: detect stalled deals daily 08:00 UAE (04:00 UTC)</span>
+<span class="kw">SELECT</span> <span class="fn">cron.schedule</span><span class="op">(</span><span class="st">'deal-stall-detector'</span><span class="op">,</span> <span class="st">'0 4 * * *'</span><span class="op">,</span> <span class="op">$$</span>
+  <span class="kw">UPDATE</span> <span class="tn">deals</span> <span class="kw">SET</span> <span class="cn">stall_detected</span> <span class="op">=</span> <span class="kw">TRUE</span>
+  <span class="kw">WHERE</span> <span class="cn">stage_updated_at</span> <span class="op">&lt;</span> <span class="fn">NOW</span><span class="op">() -</span> <span class="kw">INTERVAL</span> <span class="st">'7 days'</span>
+    <span class="kw">AND</span> <span class="cn">stage</span> <span class="kw">NOT IN</span> <span class="op">(</span><span class="st">'won'</span><span class="op">,</span><span class="st">'lost'</span><span class="op">)</span> <span class="kw">AND</span> <span class="cn">stall_detected</span> <span class="op">=</span> <span class="kw">FALSE</span><span class="op">;</span>
+<span class="op">$$);</span>
+
+<span class="cm">-- ── activities ───────────────────────────────────────────────</span>
+<span class="kw">CREATE TABLE</span> <span class="tn">activities</span> <span class="op">(</span>
+  <span class="cn">id</span>           <span class="tp">UUID</span>         <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span><span class="op">(),</span>
+  <span class="cn">brand_id</span>     <span class="tp">UUID</span>         <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">user_email</span>   <span class="tp">TEXT</span>         <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">contact_id</span>   <span class="tp">UUID</span>         <span class="kw">REFERENCES</span> <span class="tn">contacts</span><span class="op">(</span><span class="cn">id</span><span class="op">),</span>
+  <span class="cn">deal_id</span>      <span class="tp">UUID</span>         <span class="kw">REFERENCES</span> <span class="tn">deals</span><span class="op">(</span><span class="cn">id</span><span class="op">),</span>
+  <span class="cm">-- 'whatsapp_sent'|'whatsapp_received'|'email_sent'|'email_opened'|'call'|'meeting'|'note'|'stage_change'</span>
+  <span class="cn">type</span>         <span class="tp">TEXT</span>         <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">content</span>      <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">content_ar</span>   <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">direction</span>    <span class="tp">TEXT</span>         <span class="kw">DEFAULT</span> <span class="st">'outbound'</span><span class="op">,</span>
+  <span class="cn">channel</span>      <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">outcome</span>      <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">ai_extracted</span> <span class="tp">JSONB</span><span class="op">,</span>                              <span class="cm">-- GLM4.7 commitments/objections/next steps</span>
+  <span class="cn">created_at</span>   <span class="tp">TIMESTAMPTZ</span>  <span class="kw">DEFAULT NOW</span><span class="op">()</span>
+<span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_act_contact</span> <span class="kw">ON</span> <span class="tn">activities</span><span class="op">(</span><span class="cn">contact_id</span><span class="op">);</span>
+<span class="kw">CREATE INDEX</span> <span class="cn">idx_act_deal</span>    <span class="kw">ON</span> <span class="tn">activities</span><span class="op">(</span><span class="cn">deal_id</span><span class="op">);</span>
+<span class="kw">ALTER TABLE</span> <span class="tn">activities</span> <span class="kw">ENABLE ROW LEVEL SECURITY</span><span class="op">;</span>
+<span class="kw">CREATE POLICY</span> <span class="st">"Users access activities"</span> <span class="kw">ON</span> <span class="tn">activities</span> <span class="kw">FOR ALL</span>
+  <span class="kw">USING</span><span class="op">(</span><span class="cn">user_email</span> <span class="op">=</span> <span class="fn">auth.jwt</span><span class="op">() ->> </span><span class="st">'email'</span><span class="op">);</span>
+</span></pre>
+      </div>
+
+      <div class="sql-wrap">
+        <div class="sql-hdr"><div><div class="sql-tag">Step 9 / 9</div><div class="sql-lbl">NEW TABLE: crm_integrations + Revenue Attribution Trigger (on_deal_won)</div></div><div class="sql-dec sd-n">New Table + Trigger</div></div>
+<pre class="sql"><span class="hl-n"><span class="kw">CREATE TABLE</span> <span class="tn">crm_integrations</span> <span class="op">(</span>
+  <span class="cn">id</span>                <span class="tp">UUID</span>         <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">uuid_generate_v4</span><span class="op">(),</span>
+  <span class="cn">brand_id</span>          <span class="tp">UUID</span>         <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">user_email</span>        <span class="tp">TEXT</span>         <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cm">-- 'hubspot'|'salesforce'|'zoho'|'pipedrive'|'dynamics'</span>
+  <span class="cn">platform</span>          <span class="tp">TEXT</span>         <span class="kw">NOT NULL</span><span class="op">,</span>
+  <span class="cn">access_token</span>      <span class="tp">TEXT</span><span class="op">,</span>                       <span class="cm">-- encrypted OAuth token</span>
+  <span class="cn">refresh_token</span>     <span class="tp">TEXT</span><span class="op">,</span>
+  <span class="cn">token_expires_at</span>  <span class="tp">TIMESTAMPTZ</span><span class="op">,</span>
+  <span class="cn">field_mapping</span>     <span class="tp">JSONB</span><span class="op">,</span>                       <span class="cm">-- {maa_field: crm_field} user-configured</span>
+  <span class="cn">sync_enabled</span>      <span class="tp">BOOLEAN</span>      <span class="kw">DEFAULT TRUE</span><span class="op">,</span>
+  <span class="cn">last_sync_at</span>      <span class="tp">TIMESTAMPTZ</span><span class="op">,</span>
+  <span class="cn">sync_log</span>          <span class="tp">JSONB</span>        <span class="kw">DEFAULT</span> <span class="st">'[]'</span><span class="op">,</span>   <span class="cm">-- last 100 sync operations</span>
+  <span class="cn">created_at</span>        <span class="tp">TIMESTAMPTZ</span>  <span class="kw">DEFAULT NOW</span><span class="op">()</span>
+<span class="op">);</span>
+<span class="kw">ALTER TABLE</span> <span class="tn">crm_integrations</span> <span class="kw">ENABLE ROW LEVEL SECURITY</span><span class="op">;</span>
+<span class="kw">CREATE POLICY</span> <span class="st">"Users manage CRM integrations"</span> <span class="kw">ON</span> <span class="tn">crm_integrations</span> <span class="kw">FOR ALL</span>
+  <span class="kw">USING</span><span class="op">(</span><span class="cn">user_email</span> <span class="op">=</span> <span class="fn">auth.jwt</span><span class="op">() ->> </span><span class="st">'email'</span><span class="op">);</span>
+</span>
+<span class="cm">-- ═══════════════════════════════════════════════════════════
+-- TRIGGER: on_deal_won
+-- Fires when deal.stage changes to 'won'
+-- Updates campaign revenue attribution + inserts RLHF reward signal
+-- into YOUR EXISTING strategy_outcomes table
+-- This closes the full revenue loop — exists from day 1 of Phase 5
+-- ═══════════════════════════════════════════════════════════</span>
+<span class="kw">CREATE OR REPLACE FUNCTION</span> <span class="fn">on_deal_won</span><span class="op">()</span> <span class="kw">RETURNS TRIGGER AS</span> <span class="op">$$</span>
+<span class="kw">BEGIN</span>
+  <span class="kw">IF NEW</span><span class="op">.</span><span class="cn">stage</span> <span class="op">=</span> <span class="st">'won'</span> <span class="kw">AND</span> <span class="op">(</span><span class="kw">OLD</span><span class="op">.</span><span class="cn">stage</span> <span class="op">!=</span> <span class="st">'won'</span> <span class="kw">OR OLD</span><span class="op">.</span><span class="cn">stage</span> <span class="kw">IS NULL</span><span class="op">)</span> <span class="kw">THEN</span>
+    <span class="cm">-- 1. Update campaign revenue attribution (existing table)</span>
+    <span class="kw">UPDATE</span> <span class="tn">campaigns</span>
+    <span class="kw">SET</span> <span class="cn">attributed_revenue_aed</span> <span class="op">=</span> <span class="cn">attributed_revenue_aed</span> <span class="op">+</span> <span class="kw">NEW</span><span class="op">.</span><span class="cn">value_aed</span><span class="op">,</span>
+        <span class="cn">attributed_deals</span> <span class="op">=</span> <span class="cn">attributed_deals</span> <span class="op">+</span> <span class="nu">1</span>
+    <span class="kw">WHERE</span> <span class="cn">id</span> <span class="op">=</span> <span class="kw">NEW</span><span class="op">.</span><span class="cn">source_campaign_id</span><span class="op">;</span>
+    <span class="cm">-- 2. Update content revenue attribution (existing table)</span>
+    <span class="kw">UPDATE</span> <span class="tn">content_performance</span>
+    <span class="kw">SET</span> <span class="cn">revenue_from_content</span> <span class="op">=</span> <span class="cn">revenue_from_content</span> <span class="op">+</span> <span class="kw">NEW</span><span class="op">.</span><span class="cn">value_aed</span>
+    <span class="kw">WHERE</span> <span class="cn">id</span> <span class="op">=</span> <span class="kw">NEW</span><span class="op">.</span><span class="cn">source_content_id</span><span class="op">;</span>
+    <span class="cm">-- 3. Insert positive RLHF reward signal (existing strategy_outcomes table)</span>
+    <span class="kw">INSERT INTO</span> <span class="tn">strategy_outcomes</span>
+      <span class="op">(</span><span class="cn">campaign_id</span><span class="op">,</span> <span class="cn">outcome_type</span><span class="op">,</span> <span class="cn">outcome_value</span><span class="op">,</span> <span class="cn">reward_signal</span><span class="op">,</span> <span class="cn">metadata</span><span class="op">)</span>
+    <span class="kw">VALUES</span> <span class="op">(</span>
+      <span class="kw">NEW</span><span class="op">.</span><span class="cn">source_campaign_id</span><span class="op">,</span> <span class="st">'deal_won'</span><span class="op">,</span> <span class="kw">NEW</span><span class="op">.</span><span class="cn">value_aed</span><span class="op">,</span> <span class="nu">1.0</span><span class="op">,</span>
+      <span class="fn">jsonb_build_object</span><span class="op">(</span><span class="st">'deal_id'</span><span class="op">,</span><span class="kw">NEW</span><span class="op">.</span><span class="cn">id</span><span class="op">,</span><span class="st">'platform'</span><span class="op">,</span><span class="kw">NEW</span><span class="op">.</span><span class="cn">source_platform</span><span class="op">)</span>
+    <span class="op">);</span>
+    <span class="kw">NEW</span><span class="op">.</span><span class="cn">won_at</span> <span class="op">=</span> <span class="fn">NOW</span><span class="op">();</span>
+    <span class="kw">NEW</span><span class="op">.</span><span class="cn">closed_at</span> <span class="op">=</span> <span class="fn">NOW</span><span class="op">();</span>
+  <span class="kw">END IF</span><span class="op">;</span>
+  <span class="kw">RETURN NEW</span><span class="op">;</span>
+<span class="kw">END</span><span class="op">;</span> <span class="op">$$</span> <span class="kw">LANGUAGE</span> plpgsql<span class="op">;</span>
+<span class="kw">CREATE TRIGGER</span> <span class="cn">deal_won_trigger</span> <span class="kw">BEFORE UPDATE ON</span> <span class="tn">deals</span>
+  <span class="kw">FOR EACH ROW EXECUTE FUNCTION</span> <span class="fn">on_deal_won</span><span class="op">();</span></pre>
+      </div>
+
+      <div class="dbar">✓ Phase 1 Deliverable — Database Foundation Complete
+        <div class="alist">
+          <div class="ai">All 5 new tables created with RLS policies active</div>
+          <div class="ai">3 ALTER statements applied — existing data untouched</div>
+          <div class="ai">pg_cron jobs scheduled: nurture-dispatcher (every min) + deal-stall-detector (daily 08:00 UAE)</div>
+          <div class="ai">on_deal_won() trigger tested: UPDATE deals SET stage='won' → campaigns.attributed_revenue_aed increases</div>
+          <div class="ai">Meta WhatsApp Business API verification SUBMITTED (parallel track)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 2 -->
+  <div class="phase ph-2" id="p2">
+    <div class="phase-hdr" onclick="tog('p2')">
+      <div class="ph-num">02</div>
+      <div class="ph-meta">
+        <div class="ph-period" style="color:var(--cyan);">Weeks 3–4 · Days 15–28</div>
+        <div class="ph-title">AI Landing Page Builder</div>
+        <div class="ph-sub">GLM4.7 Arabic copy · GPT-OSS 120B English · Picasso hero image · Nemotron A/B scoring · WhatsApp required field</div>
+      </div>
+      <div class="ph-badges"><div class="pill pc">Zone 10 — Feature 01</div></div>
+      <div class="chev">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="pnote pnc"><strong>Dependency:</strong> Phase 1 complete. landing_pages + leads tables live. brand_dna used for brand voice injection (existing table, zero changes).</div>
+      <div class="mrow">
+        <span class="mt primary">GLM4.7 — Arabic copy</span>
+        <span class="mt primary">GPT-OSS 120B — English</span>
+        <span class="mt primary">NVIDIA Picasso — hero image</span>
+        <span class="mt primary">Nemotron 70B — A/B scoring</span>
+        <span class="mt">brand_dna (existing)</span>
+        <span class="mt">campaigns (existing)</span>
+      </div>
+      <div class="tg">
+        <div class="tb">
+          <div class="tb-title" style="color:var(--cyan);">Backend — Page Generation Edge Function</div>
+          <div class="tl-list">
+            <div class="ti key">POST /generate-landing-page → Supabase Edge Function</div>
+            <div class="ti">Input: {brand_id, campaign_id, goal, language_primary}</div>
+            <div class="ti">Step 1: Fetch brand_dna by brand_id → inject as system context into all AI calls</div>
+            <div class="ti">Step 2: GLM4.7 → generates Arabic {headline, subheadline, body, cta} — culturally calibrated, not translated</div>
+            <div class="ti">Step 3: GPT-OSS 120B → generates English conversion-optimised version</div>
+            <div class="ti">Step 4: Picasso API → hero image from brand + campaign brief</div>
+            <div class="ti">Step 5: Nemotron 70B → scores 3 Arabic + 3 English headline variants (0–10)</div>
+            <div class="ti key">Step 6: INSERT to landing_pages — status='draft', active_variant='A' (highest scored)</div>
+          </div>
+        </div>
+        <div class="tb">
+          <div class="tb-title" style="color:var(--cyan);">Form Submission Handler</div>
+          <div class="tl-list">
+            <div class="ti key">POST /submit-lead-form → Edge Function (public, no auth)</div>
+            <div class="ti">Validates: whatsapp is non-nullable — form cannot submit without it</div>
+            <div class="ti">Detects language_preference from Arabic character detection in form fields</div>
+            <div class="ti">Extracts UTM params from URL → utm_source, utm_campaign, utm_medium</div>
+            <div class="ti key">INSERTs to leads table with source_campaign_id + landing_page_id</div>
+            <div class="ti">Fires async webhook to scoring pipeline (Phase 3) — non-blocking</div>
+            <div class="ti">Returns 200 + thank-you page in under 300ms</div>
+            <div class="ti">UPDATE landing_pages SET leads_count+1, recalculate conversion_rate</div>
+            <div class="ti">UPDATE campaigns SET leads_count+1, cost_per_lead = Budget/leads_count</div>
+          </div>
+        </div>
+        <div class="tb">
+          <div class="tb-title" style="color:var(--cyan);">Frontend — Page Builder UI</div>
+          <div class="tl-list">
+            <div class="ti key">Arabic RTL + English LTR dual preview — side by side</div>
+            <div class="ti">Form builder: drag-drop fields. WhatsApp hardcoded as required</div>
+            <div class="ti">A/B variant selector: 3 scored variants shown, user accepts AI winner or overrides</div>
+            <div class="ti">Domain config: brand.maaos.io/[slug] default + custom CNAME support</div>
+            <div class="ti">Pixel embed panel: Meta Pixel ID, GTM ID, LinkedIn Insight Tag — paste and go</div>
+            <div class="ti">Publish toggle: draft → live (updates landing_pages.status)</div>
+            <div class="ti">Mobile preview: test RTL Arabic layout before publish</div>
+          </div>
+        </div>
+        <div class="tb">
+          <div class="tb-title" style="color:var(--cyan);">Acceptance Criteria</div>
+          <div class="tl-list">
+            <div class="ti key">Generate branded Arabic + English landing page from campaign brief in under 30 seconds</div>
+            <div class="ti">Form submissions appear in leads table in real time via Supabase Realtime</div>
+            <div class="ti">WhatsApp field is required — form submission blocked without it</div>
+            <div class="ti">Nemotron A/B scores visible on variant selector</div>
+            <div class="ti">Conversion rate auto-calculated after 10+ submissions</div>
+            <div class="ti warn">Test: submit form with Arabic name + Arabic message text → verify language_preference='ar' set correctly</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 3 -->
+  <div class="phase ph-3" id="p3">
+    <div class="phase-hdr" onclick="tog('p3')">
+      <div class="ph-num">03</div>
+      <div class="ph-meta">
+        <div class="ph-period" style="color:var(--amber);">Weeks 5–6 · Days 29–42</div>
+        <div class="ph-title">AI Lead Scoring Engine — 60-Second Hot Lead Alert</div>
+        <div class="ph-sub">Arabic intent detection (GLM4.7) · Nemotron 70B scoring · Real-time dashboard · Hot lead WhatsApp alert ≤60s</div>
+      </div>
+      <div class="ph-badges"><div class="pill pa">Zone 10 — Feature 02</div></div>
+      <div class="chev">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="pnote pna"><strong>Architecture:</strong> Scoring is async — the form submission returns 200 instantly. Scoring runs as a Supabase Edge Function triggered by INSERT on leads. Target: scoring complete in under 8 seconds. Hot alert (score ≥ 75) delivered to brand owner WhatsApp in under 60 seconds from form submit.</div>
+      <div class="mrow">
+        <span class="mt primary">GLM4.7 — Arabic intent NLU</span>
+        <span class="mt primary">Nemotron 70B — 5-dimension scoring</span>
+        <span class="mt primary">GPT-OSS 120B — AI summary + first message</span>
+        <span class="mt">DeepSeek V3.2 — company B2B analysis</span>
+        <span class="mt">neural_logs (existing) — inference logging</span>
+        <span class="mt">webhook_deliveries (existing) — alert tracking</span>
+        <span class="mt">webhook_dlq (existing) — failed alert retry</span>
+      </div>
+      <div class="tg">
+        <div class="tb">
+          <div class="tb-title" style="color:var(--amber);">Scoring Pipeline — Edge Function trigger</div>
+          <div class="tl-list">
+            <div class="ti key">Trigger: AFTER INSERT ON leads → score_lead() Edge Function (async)</div>
+            <div class="ti">Step 1: Detect language from name_ar field + form text Arabic char check</div>
+            <div class="ti key">Step 2: GLM4.7 reads ALL text fields — extracts 5 Arabic intent signals:</div>
+            <div class="ti">→ urgency_language (نحن نبحث عن حل عاجل = 9/10 urgency)</div>
+            <div class="ti">→ decision_maker_indicators (المدير / CEO / صاحب العمل)</div>
+            <div class="ti">→ budget_signals (ميزانية / budget / AED / مليون)</div>
+            <div class="ti">→ timeline_language (هذا الأسبوع / فوراً / urgent)</div>
+            <div class="ti">→ company_size_clues (فريق / team / موظف / employees)</div>
+            <div class="ti">Step 3: DeepSeek V3.2 — company industry analysis + B2B qualification check</div>
+            <div class="ti key">Step 4: Nemotron 70B — scores 5 dimensions (0–100 each):</div>
+            <div class="ti">intent 30% + company_fit 25% + urgency 20% + decision_maker 15% + contact_quality 10%</div>
+            <div class="ti">Step 5: GPT-OSS 120B — generates 3-line English AI summary + recommended first WhatsApp message</div>
+            <div class="ti key">Step 6: UPDATE leads SET score, segment, ai_summary, ai_first_message, score_breakdown, arabic_intent_signals</div>
+          </div>
+        </div>
+        <div class="tb">
+          <div class="tb-title" style="color:var(--amber);">Hot Lead Alert + Dashboard</div>
+          <div class="tl-list">
+            <div class="ti key">After score UPDATE: if score ≥ 75 → fire hot_lead_alert() Edge Function</div>
+            <div class="ti">Alert format: WhatsApp to brand owner — "🔥 [name] · [company] · Score: [score]/100 · [ai_summary]"</div>
+            <div class="ti">Includes ai_first_message as suggested reply — one tap to copy and send</div>
+            <div class="ti">Log to webhook_deliveries (existing table) — zero new work</div>
+            <div class="ti">Failed alert → webhook_dlq (existing) → retry in 5 min</div>
+            <div class="ti">UPDATE leads.hot_alert_sent = true after successful delivery</div>
+            <div class="ti warn">SLA target: ≤60 seconds from form submit to WhatsApp alert received on phone</div>
+            <div class="ti key">Lead inbox dashboard: Supabase Realtime subscription on leads table</div>
+            <div class="ti">Live feed: new leads appear with Hot/Warm/Cold badge as score arrives</div>
+            <div class="ti">Source attribution: chart of leads by campaign (JOIN campaigns on source_campaign_id)</div>
+            <div class="ti">Cost per lead: auto-calculated from campaigns.Budget / leads_count</div>
+            <div class="ti">Weekly insight: GPT-OSS — "LinkedIn generating 3× better leads than Meta this week"</div>
+          </div>
+        </div>
+      </div>
+      <div class="dbar">✓ Phase 3 Deliverable — Scoring Live
+        <div class="alist">
+          <div class="ai">Arabic urgency text ("نحن نبحث عن حل عاجل") scores ≥80 and triggers hot alert</div>
+          <div class="ai">Full scoring pipeline completes in under 8 seconds from INSERT</div>
+          <div class="ai">Hot lead WhatsApp alert received by brand owner within 60 seconds</div>
+          <div class="ai">Lead dashboard shows real-time feed with scores, funnel, source attribution</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 4 -->
+  <div class="phase ph-4" id="p4">
+    <div class="phase-hdr" onclick="tog('p4')">
+      <div class="ph-num">04</div>
+      <div class="ph-meta">
+        <div class="ph-period" style="color:var(--green);">Weeks 7–8 · Days 43–56</div>
+        <div class="ph-title">WhatsApp Business API + Autonomous Nurture Sequences</div>
+        <div class="ph-sub">Meta WA API · Resend email · 5-touch sequence · Arabic/English language routing · pg_cron dispatch · opt-out compliance</div>
+      </div>
+      <div class="ph-badges"><div class="pill pg">Zone 10 — Feature 03</div><div class="pill pa">WA Verify started Wk1</div></div>
+      <div class="chev">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="pnote png"><strong>Critical path:</strong> WhatsApp Business API verification was started in Week 1 (parallel). It should be approved by now (7–14 days typical). If not yet approved, email-only sequence runs as fallback — do NOT block landing page or scoring work on WA approval.</div>
+      <div class="tg">
+        <div class="tb">
+          <div class="tb-title" style="color:var(--green);">Nurture Sequence Generation</div>
+          <div class="tl-list">
+            <div class="ti key">Trigger: AFTER INSERT ON leads → generate_nurture_sequence() Edge Function</div>
+            <div class="ti">GPT-OSS 120B: plans 5-step sequence (channel, angle, timing) based on lead score + brand</div>
+            <div class="ti key">GLM4.7: generates Arabic message for each step</div>
+            <div class="ti">Llama 3.3 70B: generates English version with brand DNA context</div>
+            <div class="ti">Nemotron 70B: scores message variants — selects best per step</div>
+            <div class="ti key">INSERTs 5 rows to nurture_sequences with scheduled_at timestamps:</div>
+            <div class="ti">Step 1: NOW() + 5 min — WhatsApp first touch</div>
+            <div class="ti">Step 2: NOW() + 1 day — Email (Day 1)</div>
+            <div class="ti">Step 3: NOW() + 3 days — WhatsApp or email (Day 3)</div>
+            <div class="ti">Step 4: NOW() + 7 days — Retargeting ad via Meta Ads API (existing Zone 6 connection)</div>
+            <div class="ti">Step 5: NOW() + 14 days — WhatsApp check-in (Day 14)</div>
+          </div>
+        </div>
+        <div class="tb">
+          <div class="tb-title" style="color:var(--green);">Dispatch Engine + Engagement Tracking</div>
+          <div class="tl-list">
+            <div class="ti key">pg_cron every minute → queries pending nurture_sequences WHERE scheduled_at ≤ NOW()</div>
+            <div class="ti">Calls dispatch_nurture() Edge Function for each pending step</div>
+            <div class="ti key">Language routing: lead.language_preference='ar' → send content_ar, else content_en</div>
+            <div class="ti">WhatsApp: Meta Business API send → store whatsapp_message_id → UPDATE status='sent'</div>
+            <div class="ti">Email: Resend API → store email_message_id → UPDATE status='sent'</div>
+            <div class="ti">Retargeting: use existing Meta Ads API (Zone 6) → Custom Audience from lead email/phone</div>
+            <div class="ti">Failed sends → webhook_dlq (existing) → auto-retry in 5 min</div>
+            <div class="ti key">Resend webhook → UPDATE status='opened' on email open</div>
+            <div class="ti">Meta WA webhook → UPDATE status='responded' + store response + response_sentiment</div>
+            <div class="ti key">GLM4.7 reads Arabic reply → classify sentiment → update lead score if intent changed</div>
+            <div class="ti warn">Opt-out: "لا أريد" / "unsubscribe" → UPDATE all remaining steps status='skipped' immediately — UAE PDPL compliant</div>
+            <div class="ti">Positive response → advance leads.nurture_status + notify brand owner</div>
+          </div>
+        </div>
+      </div>
+      <div class="dbar">✓ Phase 4 Deliverable — Nurture Live
+        <div class="alist">
+          <div class="ai">New lead receives WhatsApp first-touch within 5 minutes of form submission</div>
+          <div class="ai">Arabic lead gets Arabic message; English lead gets English — detected automatically</div>
+          <div class="ai">Full 5-step sequence visible in nurture_sequences table with correct scheduled_at timestamps</div>
+          <div class="ai">Opt-out reply correctly sets all remaining steps to 'skipped' within 60 seconds</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 5 -->
+  <div class="phase ph-5" id="p5">
+    <div class="phase-hdr" onclick="tog('p5')">
+      <div class="ph-num">05</div>
+      <div class="ph-meta">
+        <div class="ph-period" style="color:var(--purple);">Weeks 9–10 · Days 57–70</div>
+        <div class="ph-title">CRM Lite — Contacts, Pipeline, AI Win Probability, AED Revenue Attribution</div>
+        <div class="ph-sub">Kanban pipeline · Nemotron deal scoring · GPT-OSS next action · AED revenue dashboard · stall detection · on_deal_won trigger active</div>
+      </div>
+      <div class="ph-badges"><div class="pill pp">Zone 11 — CRM</div></div>
+      <div class="chev">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="pnote pnc"><strong>Note:</strong> contacts, deals, activities, and the on_deal_won() trigger were all created in Phase 1. This phase builds the UI and AI intelligence layer on top of them. The revenue attribution chain (lead → deal → campaign revenue) is already wired — this phase makes it visible.</div>
+      <div class="tg">
+        <div class="tb">
+          <div class="tb-title" style="color:var(--purple);">Contact Management</div>
+          <div class="tl-list">
+            <div class="ti key">Lead → Contact promotion: one click on lead card (or auto on score ≥ 75)</div>
+            <div class="ti">Arabic name RTL + English name LTR displayed correctly in same UI</div>
+            <div class="ti">GCC phone validation: +971 UAE, +966 KSA, +974 Qatar</div>
+            <div class="ti">Activity log timeline: all WhatsApp, email, calls in chronological order from activities table</div>
+            <div class="ti">Notes editor: Arabic + English. AI Summarise button → GPT-OSS 120B summarises all notes</div>
+            <div class="ti">Quick actions: Send WhatsApp · Send Email · Log Call · Create Deal</div>
+            <div class="ti">GPT-OSS: pastes a WhatsApp conversation → GLM4.7 extracts commitments, objections, next steps → stored in activities.ai_extracted</div>
+          </div>
+        </div>
+        <div class="tb">
+          <div class="tb-title" style="color:var(--purple);">Deal Pipeline + AI Intelligence</div>
+          <div class="tl-list">
+            <div class="ti key">Kanban: New Lead → Contacted → Qualified → Proposal → Negotiation → Won / Lost</div>
+            <div class="ti">Each card: Arabic contact name, company, value AED, win_probability %, days in stage</div>
+            <div class="ti">Stage drag → logs to activities table automatically (type='stage_change')</div>
+            <div class="ti key">Nemotron 70B: recalculates win_probability on every stage change + new activity</div>
+            <div class="ti">GPT-OSS 120B: generates ai_recommendation on each win_probability update</div>
+            <div class="ti">Example: "Contact has not responded in 8 days. Send personalised Arabic WhatsApp with updated proposal."</div>
+            <div class="ti warn">Stall alert: red border on deals where stage_updated_at &lt; NOW() - 7 days (pg_cron runs daily)</div>
+            <div class="ti key">Deal Won → on_deal_won() trigger fires: campaigns.attributed_revenue_aed updated + RLHF signal inserted</div>
+          </div>
+        </div>
+        <div class="tb">
+          <div class="tb-title" style="color:var(--purple);">Revenue Attribution Dashboard</div>
+          <div class="tl-list">
+            <div class="ti key">Revenue by campaign: JOIN deals + campaigns ON source_campaign_id — shows AED per campaign</div>
+            <div class="ti">Revenue by content: JOIN deals + content_performance ON source_content_id</div>
+            <div class="ti">Revenue by platform: GROUP BY source_platform, SUM value_aed</div>
+            <div class="ti">True ROAS: attributed_revenue_aed / campaigns.Budget — real closed revenue vs ad spend</div>
+            <div class="ti">Open pipeline: SUM value_aed WHERE stage NOT IN ('won','lost')</div>
+            <div class="ti">Forecast: pipeline × average win_probability = expected revenue</div>
+            <div class="ti warn">All values in AED primary — this answers the CFO question in their currency</div>
+          </div>
+        </div>
+        <div class="tb">
+          <div class="tb-title" style="color:var(--purple);">Acceptance Criteria</div>
+          <div class="tl-list">
+            <div class="ti key">Promote lead to contact → full attribution chain visible on contact profile (campaign → content → platform)</div>
+            <div class="ti">Create deal → drag to Won → revenue appears in attribution dashboard within 5 seconds</div>
+            <div class="ti">on_deal_won() trigger fires: campaigns.attributed_revenue_aed updated, strategy_outcomes row inserted</div>
+            <div class="ti">Stall detection flags deal after 7 days in same stage (check pg_cron ran)</div>
+            <div class="ti">Arabic contact names display correctly RTL in Kanban card</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 6 -->
+  <div class="phase ph-6" id="p6">
+    <div class="phase-hdr" onclick="tog('p6')">
+      <div class="ph-num">06</div>
+      <div class="ph-meta">
+        <div class="ph-period" style="color:#6699ff;">Weeks 11–12 · Days 71–84</div>
+        <div class="ph-title">HubSpot + Zoho Two-Way Sync</div>
+        <div class="ph-sub">OAuth 2.0 · CRM adapter pattern · Real-time lead push · Deal stage pull-back · Failed syncs → webhook_dlq</div>
+      </div>
+      <div class="ph-badges"><div class="pill" style="border-color:var(--bb);color:#6699ff;background:var(--bd);">Zone 11 — Integrations</div></div>
+      <div class="chev">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="pnote pnc"><strong>Architecture decision:</strong> Build one CRM adapter interface. HubSpot and Zoho are two implementations. Salesforce (Phase 7) is a third. 80% of code written once. All sync operations log to webhook_deliveries (existing table). All failures go to webhook_dlq (existing table).</div>
+      <div class="tg">
+        <div class="tb">
+          <div class="tb-title" style="color:#6699ff;">CRM Adapter Interface (Write Once)</div>
+          <div class="tl-list">
+            <div class="ti key">Interface methods: pushContact(contact, fieldMap) · pushLead(lead, fieldMap) · pullDealUpdates(since) · getFieldList()</div>
+            <div class="ti">HubSpotAdapter: implements interface using HubSpot API v3</div>
+            <div class="ti">ZohoAdapter: implements interface using Zoho CRM API v2</div>
+            <div class="ti">crm_integrations table: stores OAuth tokens + field_mapping per brand per platform</div>
+            <div class="ti warn">Tokens stored encrypted — never in plain text in Supabase</div>
+          </div>
+        </div>
+        <div class="tb">
+          <div class="tb-title" style="color:#6699ff;">Lead Push (Real-Time)</div>
+          <div class="tl-list">
+            <div class="ti key">Trigger: AFTER INSERT ON leads → if crm_integrations exists for brand → push_to_crm()</div>
+            <div class="ti">Maps MAA OS lead fields to CRM fields using crm_integrations.field_mapping JSONB</div>
+            <div class="ti">Pushes AI score + ai_summary as custom CRM properties</div>
+            <div class="ti">Stores returned CRM contact ID in leads.hubspot_contact_id or leads.zoho_lead_id</div>
+            <div class="ti">Contact updates sync back on UPDATE to contacts table</div>
+          </div>
+        </div>
+        <div class="tb">
+          <div class="tb-title" style="color:#6699ff;">Deal Stage Pull-Back</div>
+          <div class="tl-list">
+            <div class="ti key">pg_cron every 15 min → pull_crm_deal_updates() → queries CRM for deals updated since last_sync_at</div>
+            <div class="ti">Maps CRM stage names → MAA OS stage names via field_mapping config</div>
+            <div class="ti key">Deal won in HubSpot/Zoho → UPDATE deals.stage='won' → on_deal_won() trigger fires automatically</div>
+            <div class="ti">Revenue attribution fires even when deal closed in external CRM</div>
+            <div class="ti">Updates crm_integrations.last_sync_at after each successful pull</div>
+          </div>
+        </div>
+        <div class="tb">
+          <div class="tb-title" style="color:#6699ff;">Field Mapping UI + Acceptance</div>
+          <div class="tl-list">
+            <div class="ti key">Settings page: OAuth connect button → HubSpot/Zoho auth → tokens stored in crm_integrations</div>
+            <div class="ti">getFieldList() → shows CRM fields in dropdown for mapping</div>
+            <div class="ti">Required defaults: name, email, company pre-mapped automatically</div>
+            <div class="ti">Test sync button: pushes sample contact and shows result in CRM</div>
+            <div class="ti key">AC: New lead appears in HubSpot within 30 seconds of MAA OS form submission — with score + AI summary</div>
+            <div class="ti key">AC: Deal closed in HubSpot → won in MAA OS within 15 min → revenue attribution fires</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 7 -->
+  <div class="phase ph-7" id="p7">
+    <div class="phase-hdr" onclick="tog('p7')">
+      <div class="ph-num">07</div>
+      <div class="ph-meta">
+        <div class="ph-period" style="color:var(--rose);">Month 4–6 · Days 85–168</div>
+        <div class="ph-title">LinkedIn Lead Gen Forms + Google Lead Forms Pull + Salesforce</div>
+        <div class="ph-sub">2 days LinkedIn · 1 day Google · Both extend existing Zone 6 API connections · Salesforce for first enterprise customer</div>
+      </div>
+      <div class="ph-badges"><div class="pill pr">Low Effort / High ROI</div></div>
+      <div class="chev">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="pnote pnc"><strong>Key fact:</strong> MAA OS already has live LinkedIn and Google Ads API connections from Zone 6. Lead form pull is an extension of existing connections — not a new integration. LinkedIn: ~2 days engineering. Google: ~1 day.</div>
+      <div class="tg">
+        <div class="tb">
+          <div class="tb-title" style="color:var(--rose);">LinkedIn Lead Gen Forms Pull</div>
+          <div class="tl-list">
+            <div class="ti key">Existing: LinkedIn Marketing API live for campaign execution (Zone 6)</div>
+            <div class="ti">Add: GET /adLeadGenerationForms/{formUrn}/responses endpoint</div>
+            <div class="ti">pg_cron: pull LinkedIn lead form responses every 15 minutes</div>
+            <div class="ti">Map to leads table: source_platform='linkedin', source_campaign_id from LinkedIn campaign lookup</div>
+            <div class="ti key">INSERT to leads → scoring pipeline fires automatically (Phase 3 already live)</div>
+            <div class="ti warn">LinkedIn gives email but not WhatsApp — collect WhatsApp on thank-you page or Day 1 nurture message</div>
+          </div>
+        </div>
+        <div class="tb">
+          <div class="tb-title" style="color:var(--rose);">Google Lead Forms + Salesforce</div>
+          <div class="tl-list">
+            <div class="ti key">Existing: Google Ads API live for campaign execution (Zone 6)</div>
+            <div class="ti">Add: LeadFormSubmissionData report via Google Ads API</div>
+            <div class="ti">pg_cron: pull every 15 minutes → INSERT to leads → auto-scored</div>
+            <div class="ti">Eliminates manual CSV exports from Google Ads dashboard entirely</div>
+            <div class="ti key">Salesforce: build SalesforceAdapter implementing same CRM interface from Phase 6</div>
+            <div class="ti">Build for first enterprise customer requiring it — use as case study + press story</div>
+            <div class="ti">Custom fields in Salesforce: MAA_OS_Score__c, MAA_OS_AI_Summary__c on Lead object</div>
+          </div>
+        </div>
+      </div>
+      <div class="dbar">✓ Phase 7 Deliverable
+        <div class="alist">
+          <div class="ai">LinkedIn campaign lead form response appears in MAA OS leads within 15 minutes — auto-scored</div>
+          <div class="ai">Google Ads lead form response appears within 15 minutes</div>
+          <div class="ai">Salesforce integration demonstrated to first enterprise customer with AI score visible in CRM</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 8 -->
+  <div class="phase ph-8" id="p8">
+    <div class="phase-hdr" onclick="tog('p8')">
+      <div class="ph-num">08</div>
+      <div class="ph-meta">
+        <div class="ph-period" style="color:var(--green);">Month 7–9 · Days 169–252</div>
+        <div class="ph-title">Revenue-Signal RLHF Loop Closed — Campaigns Optimise for Deals, Not Clicks</div>
+        <div class="ph-sub">Nemotron fine-tuned on won deal data · NeMo brand models trained on revenue signals · Full loop: strategy → lead → won deal → smarter next campaign</div>
+      </div>
+      <div class="ph-badges"><div class="pill pg">Zone 9 Extension</div><div class="pill pg">The Flywheel</div></div>
+      <div class="chev">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="pnote png"><strong>This phase does not build new product — it closes the intelligence loop.</strong> The on_deal_won() trigger (Phase 1) has been inserting reward signals into your existing strategy_outcomes table since Phase 5. By Month 7, there are 50+ won deal signals across customers — enough for the first RLHF fine-tuning cycle.</div>
+      <div class="tg">
+        <div class="tb">
+          <div class="tb-title" style="color:var(--green);">Revenue-Signal RLHF Pipeline</div>
+          <div class="tl-list">
+            <div class="ti key">Data prep: extract all strategy_outcomes WHERE outcome_type='deal_won' since Phase 5 launch</div>
+            <div class="ti">Build training pairs: (campaign_strategy_input, content_output) → reward = value_aed won</div>
+            <div class="ti">High-value deals (AED 50K+): reward signal multiplier 2× in training data</div>
+            <div class="ti">Lost deals: negative reward signals (reward_signal = -0.3) for zero-conversion campaigns</div>
+            <div class="ti key">NeMo fine-tuning: run on NVIDIA compute — same pipeline as existing brand fine-tuning (Zone 9)</div>
+            <div class="ti key">Result: Nemotron reward model now scores campaign strategies on revenue likelihood, not just engagement</div>
+            <div class="ti">Deploy updated checkpoint → Strategy Engine (Zone 3) recommends campaigns based on revenue outcomes</div>
+          </div>
+        </div>
+        <div class="tb">
+          <div class="tb-title" style="color:var(--green);">Sector Intelligence + Series A Data</div>
+          <div class="tl-list">
+            <div class="ti key">Group won deals by industry + platform → calculate: avg_deal_value, avg_lead_to_close_days, top_converting_content_type per sector</div>
+            <div class="ti">Store in industry_insights table (existing — just new MENA revenue data added)</div>
+            <div class="ti">Strategy Engine insight: "UAE real estate — Arabic Instagram video generates deals 2.4× faster than LinkedIn text"</div>
+            <div class="ti warn">This is the data moat: no Western platform has MENA sector revenue data at this granularity</div>
+            <div class="ti key">Update prediction_calibration: compare predicted ROAS to actual attributed_revenue_aed / campaigns.Budget</div>
+            <div class="ti">Monthly calibration pg_cron job: first day of each month</div>
+            <div class="ti key">Series A data room: 6+ months of MENA revenue signal data — investor narrative: "Our AI optimises for AED revenue, not impressions"</div>
+          </div>
+        </div>
+      </div>
+      <div class="dbar">✓ Phase 8 Deliverable — The Full Loop is Closed
+        <div class="alist">
+          <div class="ai">Strategy Engine recommends campaigns citing historical MENA revenue outcomes</div>
+          <div class="ai">First Nemotron revenue-signal RLHF fine-tuning completed and deployed</div>
+          <div class="ai">Revenue prediction accuracy measurably improved vs Phase 3 baseline (tracked in prediction_calibration)</div>
+          <div class="ai">Series A data room documents: campaign → lead → score → nurture → deal → AED revenue → RLHF signal chain</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTEGRATION REGISTRY -->
+  <div class="divider"></div>
+  <div class="eyebrow">All Integrations at a Glance</div>
+  <h2 class="sec-h">INTEGRATION <span class="c">REGISTRY</span></h2>
+  <table class="int-table">
+    <thead>
+      <tr><th>Service</th><th>Purpose</th><th>Phase</th><th>Effort</th><th>Existing Connection?</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="b">Meta WhatsApp Business API</td><td>First-touch + nurture + hot lead alerts</td><td class="o">Start Week 1 (verify now)</td><td>Medium — 3–4 days</td><td class="o">New — submit verification today</td></tr>
+      <tr><td class="b">Resend Email API</td><td>Email nurture sequences</td><td>Phase 4 Wk 7–8</td><td>Low — 0.5 days</td><td class="o">New — $20/mo</td></tr>
+      <tr><td class="b">HubSpot API v3</td><td>Two-way contact + deal sync</td><td>Phase 6 Wk 11–12</td><td>Medium — 4–5 days</td><td class="o">New OAuth connection</td></tr>
+      <tr><td class="b">Zoho CRM API v2</td><td>Two-way contact + deal sync</td><td>Phase 6 Wk 11–12</td><td>Low — 2 days (same adapter)</td><td class="o">New OAuth connection</td></tr>
+      <tr><td class="b">LinkedIn Marketing API</td><td>Lead Gen Form responses pull</td><td>Phase 7 Mo 4–6</td><td>Low — 2 days</td><td class="g">Already connected (Zone 6)</td></tr>
+      <tr><td class="b">Google Ads API</td><td>Lead Form Extensions pull</td><td>Phase 7 Mo 4–6</td><td>Very low — 1 day</td><td class="g">Already connected (Zone 6)</td></tr>
+      <tr><td class="b">Salesforce REST API</td><td>Enterprise lead + opportunity sync</td><td>Phase 7 Mo 4–6</td><td>High — 6–8 days</td><td class="o">New — enterprise tier only</td></tr>
+      <tr><td class="b">Clearbit / Hunter.io</td><td>Lead enrichment (optional)</td><td>Phase 3 Wk 6</td><td>Low — 0.5 days</td><td class="o">New — optional add-on</td></tr>
+    </tbody>
+  </table>
+
+  <!-- FINAL VERDICT -->
+  <div class="verdict">
+    <div class="v-tag">Implementation Blueprint Complete — SQL Ready to Run</div>
+    <div class="v-title">12 WEEKS TO FULL LEAD GEN + CRM.<br>RUN PHASE 1 SQL TODAY.</div>
+    <div class="v-body">Your existing Supabase schema handles 12 of the 18 data requirements with zero changes. Only 5 genuinely new tables. 3 ALTER statements. The on_deal_won() trigger closes the full revenue attribution loop on day one of Phase 5. Start WhatsApp Business API verification today — it is on the critical path for Phase 4. By Month 9, Nemotron is training on actual MENA AED revenue outcomes. The flywheel runs.</div>
+    <div class="h-pills">
+      <div class="pill pg">Run Phase 1 SQL Today</div>
+      <div class="pill po">Submit WhatsApp Verification Today</div>
+      <div class="pill pc">Landing Pages Live — Week 4</div>
+      <div class="pill pp">CRM + Revenue Attribution — Week 10</div>
+      <div class="pill pg">Revenue RLHF Loop — Month 9</div>
+    </div>
+  </div>
+
+  <div style="text-align:center;padding:18px 0 8px;font-family:var(--mono);font-size:8px;color:var(--txt3);letter-spacing:.16em;">
+    MAA OS · Marketing As Art · Dubai UAE · Zone 10 + Zone 11 Implementation Plan · June 2026 · Confidential
+  </div>
+</div>
+
+<script>
+function tog(id){
+  const el=document.getElementById(id);
+  el.classList.toggle('open');
+}
+</script>
+</body>
+</html>
