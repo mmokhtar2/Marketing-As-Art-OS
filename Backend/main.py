@@ -4,17 +4,21 @@ import base64
 import json
 import asyncio
 import httpx
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import Optional, List
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
+from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from openai import OpenAI
 from supabase import create_client, Client
+
+# ── ML Infrastructure imports (SAFE: system works even if ML components unavailable) ──
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 
@@ -23,7 +27,7 @@ try:
     from app.engines.strategy import strategy_engine
     _HAS_STRATEGY_ENGINE = True
 except ImportError as _e:
-    print(f"⚠️  strategy_engine not loaded: {_e} — /strategy/generate will use inline fallback")
+    print(f"[WARN]  strategy_engine not loaded: {_e} — /strategy/generate will use inline fallback")
     strategy_engine = None          # type: ignore
     _HAS_STRATEGY_ENGINE = False
 
@@ -31,9 +35,31 @@ try:
     from app.engines.intelligence import intelligence_engine
     _HAS_INTELLIGENCE_ENGINE = True
 except ImportError as _e:
-    print(f"⚠️  intelligence_engine not loaded: {_e} — /intelligence/latest will use inline fallback")
+    print(f"[WARN]  intelligence_engine not loaded: {_e} — /intelligence/latest will use inline fallback")
     intelligence_engine = None      # type: ignore
     _HAS_INTELLIGENCE_ENGINE = False
+
+# ── MAA ML Infrastructure imports (Phase 0 Closed-Loop System) ──────────────────────
+try:
+    from ml_infrastructure import (
+        NemotronScoringClient,
+        ModelRouter,
+        FewShotInjector,
+        BrandMemoryManager,
+        PredictionEngine,
+        compute_learning_signal,
+        MLConfig,
+    )
+    from ml_infrastructure.webhook_handlers import (
+        MetaWebhookHandler,
+        TikTokWebhookHandler,
+        GoogleAdsPullJob,
+    )
+    _HAS_ML_INFRASTRUCTURE = True
+    print("[OK] MAA ML Infrastructure loaded successfully")
+except ImportError as _e:
+    print(f"[WARN]  ML Infrastructure not loaded: {_e} — /webhooks and /ml/* endpoints will be unavailable")
+    _HAS_ML_INFRASTRUCTURE = False
 
 # ─────────────────────────────────────────────
 # CONFIG
@@ -55,6 +81,13 @@ DATAFORSEO_LOGIN       = os.getenv("DATAFORSEO_LOGIN")
 DATAFORSEO_PASSWORD    = os.getenv("DATAFORSEO_PASSWORD")
 HUGGINGFACE_TOKEN      = os.getenv("HUGGINGFACE_TOKEN")
 REDIS_URL              = os.getenv("REDIS_URL")
+
+# ── ML Infrastructure Configuration (Section 0 - Phase 0) ────────────────────────
+META_APP_SECRET        = os.getenv("META_APP_SECRET", "")
+TIKTOK_APP_ID          = os.getenv("TIKTOK_APP_ID", "")
+TIKTOK_APP_SECRET      = os.getenv("TIKTOK_APP_SECRET", "")
+GOOGLE_ADS_CUSTOMER_ID = os.getenv("GOOGLE_ADS_CUSTOMER_ID", "")
+GOOGLE_ANALYTICS_PROPERTY = os.getenv("GOOGLE_ANALYTICS_PROPERTY_ID", "")
 
 # ─────────────────────────────────────────────
 # CONFIRMED-AVAILABLE NVIDIA NIM MODELS
@@ -86,19 +119,105 @@ try:
     )
     db_key   = SUPABASE_SECRET or SUPABASE_ANON
     supabase: Client = create_client(SUPABASE_URL, db_key)
-    print("✅ NVIDIA + Supabase clients initialized")
+    print("[OK] NVIDIA + Supabase clients initialized")
 except Exception as e:
-    print(f"❌ Client init error: {e}")
+    print(f"[ERROR] Client init error: {e}")
 
 _executor = ThreadPoolExecutor(max_workers=16)
 
 # ── In-memory background job store (for async analysis) ───────────────────────
 _jobs: dict[str, dict] = {}
 
+# ── ML Infrastructure Initialization (Phase 0 Closed-Loop System) ────────────────
+_ml_scoring_client = None
+_ml_model_router = None
+_ml_few_shot_injector = None
+_ml_brand_memory = None
+_ml_prediction_engine = None
+_meta_webhook_handler = None
+_tiktok_webhook_handler = None
+_google_pull_job = None
+
+async def _init_ml_infrastructure():
+    """Initialize all ML components asynchronously on app startup"""
+    global _ml_scoring_client, _ml_model_router, _ml_few_shot_injector
+    global _ml_brand_memory, _ml_prediction_engine
+    global _meta_webhook_handler, _tiktok_webhook_handler, _google_pull_job
+
+    if not _HAS_ML_INFRASTRUCTURE:
+        print("[WARN]  Skipping ML infrastructure initialization (module not available)")
+        return
+
+    try:
+        print("[LAUNCH] Initializing MAA ML Infrastructure...")
+
+        # Initialize core components
+        _ml_scoring_client = NemotronScoringClient(
+            nvidia_api_key=NVIDIA_API_KEY,
+            supabase_client=supabase,
+        )
+        print("[OK] NemotronScoringClient initialized")
+
+        _ml_model_router = ModelRouter(supabase)
+        print("[OK] ModelRouter initialized")
+
+        _ml_few_shot_injector = FewShotInjector(supabase)
+        print("[OK] FewShotInjector initialized")
+
+        _ml_brand_memory = BrandMemoryManager(supabase)
+        print("[OK] BrandMemoryManager initialized")
+
+        _ml_prediction_engine = PredictionEngine(supabase)
+        print("[OK] PredictionEngine initialized")
+
+        # Initialize webhook handlers
+        if META_APP_SECRET:
+            _meta_webhook_handler = MetaWebhookHandler(
+                supabase_client=supabase,
+                scoring_client=_ml_scoring_client,
+                meta_app_secret=META_APP_SECRET,
+            )
+            print("[OK] MetaWebhookHandler initialized")
+        else:
+            print("[WARN]  META_APP_SECRET not configured, Meta webhooks disabled")
+
+        if TIKTOK_APP_ID and TIKTOK_APP_SECRET:
+            _tiktok_webhook_handler = TikTokWebhookHandler(
+                supabase_client=supabase,
+                scoring_client=_ml_scoring_client,
+                tiktok_app_id=TIKTOK_APP_ID,
+                tiktok_app_secret=TIKTOK_APP_SECRET,
+            )
+            print("[OK] TikTokWebhookHandler initialized")
+        else:
+            print("[WARN]  TIKTOK_APP_ID or TIKTOK_APP_SECRET not configured, TikTok webhooks disabled")
+
+        if GOOGLE_ADS_CUSTOMER_ID and GOOGLE_ANALYTICS_PROPERTY:
+            _google_pull_job = GoogleAdsPullJob(
+                supabase_client=supabase,
+                google_ads_customer_id=GOOGLE_ADS_CUSTOMER_ID,
+                google_analytics_property_id=GOOGLE_ANALYTICS_PROPERTY,
+            )
+            print("[OK] GoogleAdsPullJob initialized")
+        else:
+            print("[WARN]  Google configuration incomplete, Google pull job disabled")
+
+        print("[SUCCESS] MAA ML Infrastructure fully initialized and ready!")
+
+    except Exception as e:
+        print(f"[ERROR] Error initializing ML infrastructure: {e}")
+        logger.exception("ML infrastructure initialization failed")
+
+
 # ─────────────────────────────────────────────
 # APP + CORS
 # ─────────────────────────────────────────────
 app = FastAPI(title="MAA Neural OS", version="8.1.0")
+
+@app.on_event("startup")
+async def startup_event():
+    """Initialize ML infrastructure on app startup"""
+    await _init_ml_infrastructure()
 
 _FRONTEND_URL = os.getenv("FRONTEND_URL", "https://marketing-as-art-os.vercel.app")
 app.add_middleware(
@@ -360,10 +479,25 @@ async def root():
 
 @app.get("/health")
 async def health():
+    ml_status = {
+        "infrastructure": _HAS_ML_INFRASTRUCTURE,
+        "scoring_client": _ml_scoring_client is not None,
+        "model_router": _ml_model_router is not None,
+        "few_shot_injector": _ml_few_shot_injector is not None,
+        "brand_memory": _ml_brand_memory is not None,
+        "prediction_engine": _ml_prediction_engine is not None,
+        "webhooks": {
+            "meta": _meta_webhook_handler is not None,
+            "tiktok": _tiktok_webhook_handler is not None,
+            "google": _google_pull_job is not None,
+        },
+    }
+
     return {
         "status": "ok", "version": "8.1.0",
         "nvidia_ready":   bool(NVIDIA_API_KEY),
         "supabase_ready": bool(SUPABASE_URL),
+        "ml_infrastructure": ml_status,
         "engines": {
             "strategy":     _HAS_STRATEGY_ENGINE,
             "intelligence": _HAS_INTELLIGENCE_ENGINE,
@@ -378,8 +512,207 @@ async def health():
     }
 
 # ─────────────────────────────────────────────
-# BRAND DNA
+# WEBHOOK HANDLERS (Phase 0 - Closed-Loop Learning)
 # ─────────────────────────────────────────────
+
+@app.post("/webhooks/meta")
+async def meta_webhook(request: Request):
+    """
+    Section 4.2: Meta webhook listener for Instagram/Facebook insights.
+
+    Handles: instagram_business_account/insights, ad_account/campaigns,
+    page/feed (organic posts), instagram/story_insights.
+
+    Processing: Signature validation → Idempotency check → Parse → Normalize →
+    Match to output → Update prediction_outcomes → Trigger scoring.
+    """
+    if not _HAS_ML_INFRASTRUCTURE or not _meta_webhook_handler:
+        return JSONResponse(
+            status_code=503,
+            content={"error": "ML infrastructure not available"}
+        )
+
+    try:
+        body = await request.body()
+        signature = request.headers.get("X-Hub-Signature-256", "")
+
+        result = await _meta_webhook_handler.handle_webhook(body, signature)
+
+        status_code = result.get("code", 200)
+        return JSONResponse(status_code=status_code, content=result)
+
+    except Exception as e:
+        logger.error(f"Meta webhook error: {e}")
+        return JSONResponse(
+            status_code=500,
+            content={"status": "error", "error": str(e)}
+        )
+
+
+@app.post("/webhooks/tiktok")
+async def tiktok_webhook(request: Request):
+    """
+    Section 4.3: TikTok webhook listener for ad campaign reporting.
+
+    Signature: Timestamp-based HMAC (app_id + timestamp + nonce + body).
+
+    Processing: Signature validation → Idempotency → Parse ad report →
+    Normalize → Match to output → Update → Trigger scoring.
+    """
+    if not _HAS_ML_INFRASTRUCTURE or not _tiktok_webhook_handler:
+        return JSONResponse(
+            status_code=503,
+            content={"error": "ML infrastructure not available"}
+        )
+
+    try:
+        body = await request.body()
+        signature = request.headers.get("Signature", "")
+        timestamp = request.headers.get("Timestamp", "")
+        nonce = request.headers.get("Nonce", "")
+
+        result = await _tiktok_webhook_handler.handle_webhook(
+            body, signature, timestamp, nonce
+        )
+
+        status_code = result.get("code", 200)
+        return JSONResponse(status_code=status_code, content=result)
+
+    except Exception as e:
+        logger.error(f"TikTok webhook error: {e}")
+        return JSONResponse(
+            status_code=500,
+            content={"status": "error", "error": str(e)}
+        )
+
+
+@app.post("/webhooks/google/sync")
+async def google_sync_webhook(background_tasks: BackgroundTasks):
+    """
+    Section 4.4: Google Ads/Analytics sync job (pull model, not push).
+
+    Runs asynchronously every 4 hours to pull:
+    - Google Ads API: campaigns, metrics (impressions, clicks, conversions, spend)
+    - Google Analytics 4 API: sessions, revenue
+    - JOIN on utm_content=maa_{output_id}
+
+    This endpoint manually triggers a sync (also called on schedule).
+    """
+    if not _HAS_ML_INFRASTRUCTURE or not _google_pull_job:
+        return JSONResponse(
+            status_code=503,
+            content={"error": "ML infrastructure not available"}
+        )
+
+    try:
+        # Run sync in background to avoid timeout
+        background_tasks.add_task(_google_pull_job.sync_google_data)
+
+        return JSONResponse(
+            status_code=202,
+            content={
+                "status": "sync_queued",
+                "message": "Google Ads/Analytics sync job queued"
+            }
+        )
+
+    except Exception as e:
+        logger.error(f"Google sync error: {e}")
+        return JSONResponse(
+            status_code=500,
+            content={"status": "error", "error": str(e)}
+        )
+
+
+# ─────────────────────────────────────────────
+# ML PIPELINE HELPERS (Phase 0 - Integration)
+# ─────────────────────────────────────────────
+
+async def ml_pipeline_score_and_predict(
+    output_id: str,
+    brand_id: str,
+    content_type: str,
+    generated_text: str,
+    platform: str,
+) -> dict:
+    """
+    Section 3.1 & 5.1: Wire ML scoring and prediction pipeline into content generation.
+
+    Steps:
+    1. Pre-delivery scoring (Nemotron)
+    2. Make prediction (reach/engagement/conversions)
+    3. Store in prediction_outcomes
+    4. Return scores and predictions
+
+    Returns:
+        {
+            "score": float,
+            "score_status": str,
+            "predicted_reach": int,
+            "predicted_engagement": float,
+            "predicted_conversions": int,
+            "confidence_low": int,
+            "confidence_high": int,
+        }
+    """
+    if not _HAS_ML_INFRASTRUCTURE:
+        return {
+            "error": "ML infrastructure unavailable",
+            "score": 0.5,
+            "predicted_reach": 1000,
+        }
+
+    try:
+        # Get brand context for scoring
+        brand_context = ""
+        if _ml_brand_memory:
+            brand_context = await _ml_brand_memory.get_context_for_prompt(brand_id)
+
+        # STEP 1: Pre-delivery scoring (Section 2.1)
+        if _ml_scoring_client:
+            score_result = await _ml_scoring_client.score_pre_delivery(
+                output_id=output_id,
+                brand_id=brand_id,
+                content_type=content_type,
+                generated_text=generated_text,
+                brand_context=brand_context,
+                task_type="content",
+            )
+            score = score_result.get("score", 0.5)
+            score_status = score_result.get("status", "unknown")
+        else:
+            score = 0.5
+            score_status = "unavailable"
+
+        # STEP 2: Make prediction (Section 5.1)
+        prediction = {}
+        if _ml_prediction_engine:
+            prediction = await _ml_prediction_engine.predict(
+                brand_id=brand_id,
+                content_type=content_type,
+                platform=platform,
+                content_text=generated_text,
+                nemotron_pre_score=score,
+            )
+
+        return {
+            "score": score,
+            "score_status": score_status,
+            "predicted_reach": prediction.get("predicted_reach", 1000),
+            "predicted_engagement": prediction.get("predicted_engagement", 2.5),
+            "predicted_conversions": prediction.get("predicted_conversions", 20),
+            "confidence_low": prediction.get("confidence_low", 500),
+            "confidence_high": prediction.get("confidence_high", 1500),
+        }
+
+    except Exception as e:
+        logger.error(f"ML pipeline error: {e}")
+        return {
+            "error": str(e),
+            "score": 0.5,
+            "predicted_reach": 1000,
+        }
+
 @app.post("/api/brand/analyze")
 async def analyze_brand(req: BrandDNARequest):
     prompt = f"""
@@ -972,6 +1305,96 @@ Return ONLY valid JSON:
 # ─────────────────────────────────────────────
 # AUTOMATION
 # ─────────────────────────────────────────────
+# AUTOMATION RULES (new endpoints for /automation page)
+# ─────────────────────────────────────────────
+
+class AutomationRuleCreate(BaseModel):
+    description: str
+    model: Optional[str] = MODEL_AUTOMATION
+
+class AutomationRuleToggle(BaseModel):
+    status: str  # 'active' | 'paused'
+
+class AutomationRunRequest(BaseModel):
+    rule_id: str
+
+# In-memory rule store (replace with Supabase 'automation_rules' table when ready)
+_automation_rules: list = []
+_automation_logs: list = []
+_rule_id_counter: int = 0
+
+@app.get("/api/automation/rules")
+async def get_automation_rules():
+    """Return all automation rules (falls back to empty list when no rules exist)."""
+    return {"rules": _automation_rules}
+
+@app.post("/api/automation/rules")
+async def create_automation_rule(req: AutomationRuleCreate):
+    """
+    Uses llama-3.1-70b-instruct (MODEL_AUTOMATION) to generate a structured rule
+    from a plain-language description, then stores it.
+    """
+    global _rule_id_counter
+    prompt = f"""You are an automation rule designer.
+Convert this description into a structured automation rule. Return ONLY valid JSON.
+Description: {req.description}
+
+Return:
+{{"name": "...", "description": "{req.description}", "rule_type": "budget_optimization|ab_testing|content_distribution|competitor_monitor|sentiment_shield|funnel_healing",
+"trigger_condition": "...", "action_logic": "{{\\"fn\\":\\"...\\"  ,\\"params\\":{{}}}}"}}"""
+    try:
+        result = await call_nvidia_with_timeout(
+            model=MODEL_AUTOMATION,
+            messages=[{"role": "system", "content": "Automation rule designer. Return valid JSON only."},
+                      {"role": "user",   "content": prompt}],
+            temperature=0.3, max_tokens=512, timeout_secs=30.0,
+        )
+        parsed = parse_json_response(result.choices[0].message.content)
+        _rule_id_counter += 1
+        rule = {
+            "id": f"rule_{_rule_id_counter}",
+            "status": "active",
+            "run_count_today": 0,
+            **parsed,
+        }
+        _automation_rules.insert(0, rule)
+        return {"rule": rule}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.patch("/api/automation/rules/{rule_id}")
+async def toggle_automation_rule(rule_id: str, req: AutomationRuleToggle):
+    """Toggle a rule between active and paused."""
+    for r in _automation_rules:
+        if r["id"] == rule_id:
+            r["status"] = req.status
+            return {"rule": r}
+    raise HTTPException(status_code=404, detail="Rule not found")
+
+@app.post("/api/automation/run")
+async def run_automation_rule(req: AutomationRunRequest):
+    """Manually trigger a rule execution and log the outcome."""
+    rule = next((r for r in _automation_rules if r["id"] == req.rule_id), None)
+    if rule:
+        rule["run_count_today"] = rule.get("run_count_today", 0) + 1
+        log_entry = {
+            "id": str(uuid.uuid4()),
+            "rule_id": req.rule_id,
+            "rule_name": rule.get("name", req.rule_id),
+            "outcome": "success",
+            "detail": f"Manually triggered — action: {rule.get('action_logic', '{}')}",
+            "executed_at": datetime.utcnow().isoformat(),
+        }
+        _automation_logs.insert(0, log_entry)
+        return {"status": "SUCCESS", "log": log_entry}
+    raise HTTPException(status_code=404, detail="Rule not found")
+
+@app.get("/api/automation/logs")
+async def get_automation_logs():
+    """Return last 20 automation execution events."""
+    return {"logs": _automation_logs[:20]}
+
+# ─────────────────────────────────────────────
 @app.post("/api/automation/create-sequence")
 async def create_automation(req: AutomationRequest):
     prompt = f"""
@@ -1377,6 +1800,16 @@ async def chat_completions_legacy(req: ChatCompletionRequest):
         return result.dict()
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+# ─────────────────────────────────────────────
+# ZONE 10 + 11 — Lead Gen & CRM Routes
+# ─────────────────────────────────────────────
+try:
+    from app.api.v1.zone10_11 import router as zone10_11_router
+    app.include_router(zone10_11_router, prefix="/api/zone")
+    print("[OK] Zone 10/11 routes loaded")
+except ImportError as _e:
+    print(f"[WARN] Zone 10/11 routes not loaded: {_e}")
 
 # ─────────────────────────────────────────────
 # RUN

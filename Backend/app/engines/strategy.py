@@ -52,22 +52,29 @@ def _nim_chat(
 
 
 def _parse_json(text: str) -> dict:
-    """Strip markdown fences and parse JSON; raises ValueError on failure."""
+    """Strip markdown fences and parse JSON; falls back to {..} extraction."""
     clean = text.strip()
     if "```json" in clean:
         clean = clean.split("```json")[1].split("```")[0]
     elif "```" in clean:
         clean = clean.split("```")[1].split("```")[0]
-    return json.loads(clean.strip())
+    clean = clean.strip()
+    # Find first { and last } to handle preamble/postamble
+    start = clean.find('{')
+    end = clean.rfind('}')
+    if start != -1 and end != -1 and end > start:
+        clean = clean[start:end + 1]
+    return json.loads(clean)
 
 
 class StrategyEngine:
 
     # ── model roster ──────────────────────────────────────────────────────────
-    MODEL_PRIMARY  = "meta/llama-3.3-70b-instruct"
-    MODEL_STRATEGY = "nvidia/llama-3.1-nemotron-70b-instruct"   # gpt-oss stand-in on NIM
-    MODEL_SCORE    = "nvidia/nemotron-4-340b-reward"             # actual reward model
-    MODEL_FALLBACK = "meta/llama3-8b-instruct"
+    # Verified against API Codes.docx (June 2026)
+    MODEL_PRIMARY  = "meta/llama-3.3-70b-instruct"               # primary brain
+    MODEL_STRATEGY = "openai/gpt-oss-120b"                       # strategy — confirmed working
+    MODEL_SCORE    = "nvidia/nemotron-3-super-120b-a12b"          # scoring — confirmed working
+    MODEL_FALLBACK = "meta/llama3-8b-instruct"                   # fast fallback
 
     # ── generate_strategy ─────────────────────────────────────────────────────
     def generate_strategy(self, data: dict) -> dict:

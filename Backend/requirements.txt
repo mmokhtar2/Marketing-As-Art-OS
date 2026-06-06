@@ -4,10 +4,16 @@ pydantic
 openai
 supabase
 requests
-httpx
+httpx[socks]
 python-dotenv
 python-multipart
 # Required for Dodo Payments webhook HMAC verification
 cryptography
 # Required for async background tasks in FastAPI
 anyio
+# Required for SOCKS proxy support (Supabase in some environments)
+socksio
+# Required for Zone 10/11 async HTTP calls
+aiohttp
+# Required for NVIDIA Riva ASR/TTS (parakeet + magpie models)
+nvidia-riva-client
