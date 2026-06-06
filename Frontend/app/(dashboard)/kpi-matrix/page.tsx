@@ -24,7 +24,8 @@ interface KPIResponse {
   matrix: MatrixRow[];
 }
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+import { MAA_CONSTANTS } from '@/lib/supabase';
+const BACKEND_URL = MAA_CONSTANTS.BACKEND_URL;
 
 async function fetchWithRetry(url: string, options: RequestInit, retries = 3, delay = 1000): Promise<Response> {
   for (let i = 0; i < retries; i++) {
@@ -72,7 +73,7 @@ export default function KPIMatrix() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetchWithRetry(`${BACKEND_URL}/api/kpi/matrix?timeframe=${selectedTimeframe.toLowerCase()}`, {
+      const response = await fetchWithRetry(`${BACKEND_URL}/api/kpi-matrix?timeframe=${selectedTimeframe.toLowerCase()}`, {
         method: 'GET',
         headers: { 'Content-Type': 'application/json' }
       });

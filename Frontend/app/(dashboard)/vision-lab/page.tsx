@@ -2,8 +2,9 @@
 
 import React, { useState, useRef, useCallback } from 'react';
 import { Eye, Image as ImageIcon, Sparkles, SlidersHorizontal, CheckCircle2, Star } from 'lucide-react';
+import { MAA_CONSTANTS } from '@/lib/supabase';
 
-const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types

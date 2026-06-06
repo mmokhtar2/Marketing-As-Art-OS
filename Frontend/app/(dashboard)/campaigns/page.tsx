@@ -37,10 +37,8 @@ import {
 } from 'lucide-react';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-// FIX 1: Robust URL resolution — remove trailing slash and provide full fallback
-const BACKEND = (process.env.NEXT_PUBLIC_BACKEND_URL
-  ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, '')
-  : 'https://marketing-as-art-backend.onrender.com');
+import { MAA_CONSTANTS } from '@/lib/supabase';
+const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 // ── Placeholder auth helper — TODO: replace with project's real auth util ──
 function getAuthHeaders(): Record<string, string> {

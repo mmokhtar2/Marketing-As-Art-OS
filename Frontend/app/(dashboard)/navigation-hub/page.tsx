@@ -5,7 +5,7 @@ import { Compass, Target, Brain, Rocket, Activity, Database, Settings, MessageSq
 
 export default function NavigationHub() {
   const routes = [
-    { name: 'War Room', icon: Target, desc: 'Primary Real-time Tactical UI', path: '/war-room', color: 'text-[#38BDF8]' },
+    { name: 'War Room', icon: Target, desc: 'Primary Real-time Tactical UI', path: '/the-war-room', color: 'text-[#38BDF8]' },
     { name: 'Intelligence', icon: Brain, desc: 'AI-Driven Market Insights', path: '/intelligence', color: 'text-[#38BDF8]' },
     { name: 'Execution', icon: Rocket, desc: 'Active Ad Sets & Campaigns', path: '/campaigns', color: 'text-[#38BDF8]' },
     { name: 'Analysis', icon: Activity, desc: 'Performance Metric Grid', path: '/analysis', color: 'text-[#38BDF8]' },

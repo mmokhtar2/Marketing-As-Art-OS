@@ -6,8 +6,9 @@ import {
   Users, TrendingUp, Database, ArrowRight, Shield, Star, FileDown,
   Globe, Clock, Award, MapPin, Languages, Lightbulb, Flag,
 } from 'lucide-react';
+import { MAA_CONSTANTS } from '@/lib/supabase';
 
-const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+const BACKEND   = MAA_CONSTANTS.BACKEND_URL;
 const MAA_LOGO  = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo99.jpg';
 const MAA_COLOR = '#F97316';
 

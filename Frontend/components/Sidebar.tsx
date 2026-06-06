@@ -9,7 +9,8 @@ import {
   Rocket, Calendar, Play, Zap,
   BarChart3, TrendingUp, Filter,
   Database, ScrollText,
-  Settings, UserCog, ArrowUpRight
+  Settings, UserCog, ArrowUpRight,
+  Users, FileText, Briefcase, PieChart
 } from 'lucide-react';
 
 const logoImages = [
@@ -46,14 +47,18 @@ const logoImages = [
 ];
 
 const sloganMap: Record<string, string> = {
+  "/war-room": "Where Strategy Becomes Action.",
   "/the-war-room": "Where Strategy Becomes Action.",
   "/chat": "Intelligence, On Demand.",
   "/intelligence": "Intelligence Leads. Data Decides. You Win.",
   "/strategy-engine": "We Don't Grow. We Design Growth.",
   "/vision-lab": "Where Data Meets Design.",
   "/campaigns": "Every Move, Measured.",
+  "/landing-pages": "Convert Attention Into Revenue.",
   "/automation": "Execution Without Friction.",
   "/live-stream": "See Performance as It Happens.",
+  "/leads": "Hot Leads. Instant Action.",
+  "/crm": "Pipeline Clarity. Revenue Certainty.",
   "/kpi-matrix": "What Gets Measured Gets Mastered.",
   "/forecast": "See What's Next. Act First.",
   "/evolution": "Growth, Engineered Over Time.",
@@ -64,14 +69,14 @@ const sloganMap: Record<string, string> = {
   "/upgrade": "Scale Your Intelligence.",
 };
 
-// ── Updated structure matching the new page map ──
+// ── Navigation structure — matches FINAL PAGE MISSIONS MAP ──
 const menuSections = [
   {
     name: "🛡️ COMMAND HUB",
     links: [
       {
         name: "War Room",
-        href: "/the-war-room",
+        href: "/war-room",
         icon: ShieldAlert,
         tabs: ["Executive", "Tactical"],
       },
@@ -105,8 +110,26 @@ const menuSections = [
         icon: Rocket,
         tabs: ["Create", "Calendar"],
       },
+      { name: "Landing Pages", href: "/landing-pages", icon: FileText },
       { name: "Automation", href: "/automation", icon: Zap },
       { name: "Live Stream", href: "/live-stream", icon: Play },
+    ],
+  },
+  {
+    name: "💼 PIPELINE SYSTEM",
+    links: [
+      {
+        name: "Leads",
+        href: "/leads",
+        icon: Users,
+        tabs: ["Hot", "Warm", "Cold"],
+      },
+      {
+        name: "CRM",
+        href: "/crm",
+        icon: Briefcase,
+        tabs: ["Pipeline", "Revenue"],
+      },
     ],
   },
   {

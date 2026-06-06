@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { BarChart3, TrendingUp, BrainCircuit, Calendar, DollarSign, Activity, Menu } from 'lucide-react';
+import { MAA_CONSTANTS } from '@/lib/supabase';
 
 interface ForecastProjection {
   year: string;
@@ -20,7 +21,7 @@ interface ForecastResponse {
   variables: DynamicVariable[];
 }
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+const BACKEND_URL = MAA_CONSTANTS.BACKEND_URL;
 
 async function fetchWithRetry(url: string, options: RequestInit, retries = 3, delay = 1000): Promise<Response> {
   for (let i = 0; i < retries; i++) {

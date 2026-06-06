@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { Milestone, ShieldCheck, Zap, History, ChevronRight, Menu, Sparkles, TrendingUp, AlertCircle, RefreshCw } from 'lucide-react';
+import { MAA_CONSTANTS } from '@/lib/supabase';
 
-const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+const BACKEND       = MAA_CONSTANTS.BACKEND_URL;
 const SUPABASE_URL  = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SUPABASE_ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 

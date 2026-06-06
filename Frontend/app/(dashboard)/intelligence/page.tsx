@@ -5,11 +5,10 @@ import {
   AlertCircle, CheckCircle, RefreshCw, Target, ArrowRight,
   Globe, LineChart, Shield, Database, BarChart3, Eye,
 } from 'lucide-react';
+import { MAA_CONSTANTS } from '@/lib/supabase';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const BACKEND =
-  process.env.NEXT_PUBLIC_BACKEND_URL ||
-  'https://marketing-as-art-backend.onrender.com';
+const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 // ─── Type Definitions ─────────────────────────────────────────────────────────
 interface TrendItem {
