@@ -1,339 +1,255 @@
-import Link from "next/link";
+"use client";
 
-export default function PrivacyPolicyPage() {
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+const LAST_UPDATED = "June 7, 2026";
+const COMPANY_NAME = "Marketing As Art OS";
+const COMPANY_SHORT = "MAA OS";
+const COMPANY_EMAIL = "contact@marketingasart.online";
+const COMPANY_PHONE = "+971 58 585 5297";
+const COMPANY_WEBSITE = "https://marketing-as-art-os.vercel.app";
+const JURISDICTION = "Dubai, United Arab Emirates";
+
+const sections = [
+  {
+    id: "introduction",
+    title: "1. Introduction & Scope",
+    content: `Welcome to ${COMPANY_NAME} ("${COMPANY_SHORT}", "we", "our", or "us"). We are committed to protecting your privacy and ensuring the security of your personal data and corporate assets. 
+
+This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit and utilize our autonomous marketing operating system at ${COMPANY_WEBSITE} (the "Platform"). This policy applies to all visitors, registered users, enterprise clients, and data processed via our infrastructure.`,
+  },
+  {
+    id: "compliance",
+    title: "2. Regulatory Compliance (UAE PDPL & GDPR)",
+    content: `As a company headquartered in ${JURISDICTION}, we process personal data in strict compliance with:
+    
+    (a) UAE Federal Decree-Law No. 45 of 2021 on Personal Data Protection (PDPL);
+    (b) General Data Protection Regulation (GDPR) rules for international users utilizing our proprietary 17-model NVIDIA AI stack.
+
+For the purpose of these regulations, ${COMPANY_NAME} acts as a Data Processor regarding the information uploaded by our enterprise clients ("User Content"), and a Data Controller regarding registration, billing, and system logs.`,
+  },
+  {
+    id: "data_collection",
+    title: "3. Information We Collect",
+    content: `We collect information that you directly provide to us, as well as data automatically generated through your platform operations:
+
+3.1 Account & Identity Data: Full name, business email address, corporate phone number, company name, billing address, and account passwords.
+
+3.2 Operational Content & Inputs: Marketing copy, brand assets, target audience datasets, CRM schemas, and any text inputs routed to our ModelRouter or BrandMemoryManager for content orchestration.
+
+3.3 Telemetry & Machine Learning Logs: IP addresses, browser types, interaction logs with our AI agents, and diagnostic data processed via the NemotronScoringClient to track platform optimizations.`,
+  },
+  {
+    id: "data_usage",
+    title: "4. How We Use Your Data",
+    content: `We use your data strictly to power our Arabic-native autonomous marketing workflows and maintain system stability:
+
+    - To deliver, manage, and optimize automated marketing outputs and lead generation funnels.
+    - To power contextual machine learning pipelines via the BrandMemoryManager (ensuring your brand voice remains consistent without bleeding into other client ecosystems).
+    - To process payments, handle subscriptions, and prevent platform exploitation.
+    - To comply with local UAE financial, export control, and cybersecurity laws.
+    
+We do not sell, rent, or trade your corporate information or brand assets to any third-party data brokers.`,
+  },
+  {
+    id: "ai_processing",
+    title: "5. AI Pipelines & Brand Isolation",
+    content: `5.1 Processing Boundaries: Inputs processed through our five-layer ML architecture are strictly segregated. Your enterprise brand assets and localized datasets are completely isolated.
+
+5.2 Model Training Disclosures: We do not utilize your proprietary raw business inputs or personal data to train public models. Anonymized, aggregated system telemetry may be used solely to balance model routing parameters across our infrastructure cluster.`,
+  },
+  {
+    id: "data_sharing",
+    title: "6. Data Sharing & Third Parties",
+    content: `We only share personal data or system data with external entities under the following clear conditions:
+
+6.1 Essential Sub-processors: Specialized cloud hosting layers, secure billing channels (VAT-compliant aggregators), and foundational infrastructure nodes running our AI workloads.
+6.2 Legal Requirements: When compelled by the regulatory authorities or courts of Dubai, United Arab Emirates, or applicable international data privacy mandates.
+6.3 Corporate Transitions: In connection with any merger, sale of company assets, or financing acquisitions where user data is transferred as a fundamental business asset.`,
+  },
+  {
+    id: "security",
+    title: "7. Data Security & Encryption",
+    content: `7.1 We employ industry-standard logical and physical security protocols tailored to enterprise software architectures. All transit layers are wrapped in advanced encryption protocols, and storage spaces feature isolated access permissions.
+
+7.2 While we enforce comprehensive guardrails across our systems, no digital transmission or dynamic storage environment can provide a absolute guarantee of security. You are directly responsible for keeping your structural account passwords and API keys secure.`,
+  },
+  {
+    id: "retention",
+    title: "8. Data Retention & Deletion",
+    content: `8.1 Account Lifecycles: We retain your account data and configurations for as long as your enterprise subscription is active, or as long as necessary to fulfill the specific operational targets highlighted in this policy.
+
+8.2 Purge Timelines: If you terminate your account, cached files and operational configurations within our BrandMemoryManager systems are marked for deletion and purged securely within 30 days, save for transaction summaries required by UAE tax frameworks.`,
+  },
+  {
+    id: "user_rights",
+    title: "9. Your Data Rights",
+    content: `Depending on your geographic location or legal entity status under the UAE PDPL or GDPR, you possess the following rights regarding your personal data:
+
+    - Right of Access: The right to request copies of your stored data records.
+    - Right to Correction: The right to amend incorrect or incomplete personal elements.
+    - Right to Erasure: The right to demand deletion of specific processing logs.
+    - Right to Restriction: The right to request that we freeze certain handling actions.
+    - Right to Data Portability: The right to export structural account information in standard formats.
+
+To execute any of these operational controls, please initiate contact with our legal inbox at ${COMPANY_EMAIL}.`,
+  },
+  {
+    id: "cookies",
+    title: "10. Cookies & Tracking Technologies",
+    content: `We use cookies and active local tokens to handle authorization sessions, preserve user theme adjustments, and review general platform metrics. You can choose to reject non-essential functional tokens via your local web browser adjustments, though doing so might disrupt certain automated actions on your dashboard.`,
+  },
+  {
+    id: "policy_changes",
+    title: "11. Changes to This Privacy Policy",
+    content: `${COMPANY_SHORT} preserves the authority to adjust or restructure this Privacy Policy at any point. When material changes are made, we will notify you by updating the timestamp at the top of this document or via a localized platform alert 14 days prior to implementation. Ongoing use of our platform post updates stands as structural consent to the revised terms.`,
+  },
+  {
+    id: "contact_privacy",
+    title: "12. Privacy Contact Information",
+    content: `For any privacy-centric concerns, data requests, or compliance inquiries, please coordinate with our local compliance team:
+
+    ${COMPANY_NAME}
+    Attention: Privacy & Compliance Desk
+    Email: ${COMPANY_EMAIL}
+    Phone: ${COMPANY_PHONE}
+    Address: ${JURISDICTION}
+    Website: ${COMPANY_WEBSITE}`,
+  },
+];
+
+export default function PrivacyPolicy() {
+  const router = useRouter();
+  const [activeSection, setActiveSection] = useState<string>("");
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const total = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(total > 0 ? (window.scrollY / total) * 100 : 0);
+
+      // Highlight active TOC item
+      const offsets = sections.map((s) => {
+        const el = document.getElementById(s.id);
+        return { id: s.id, top: el ? el.getBoundingClientRect().top : Infinity };
+      });
+      const visible = offsets.filter((o) => o.top <= 120);
+      if (visible.length > 0) {
+        setActiveSection(visible[visible.length - 1].id);
+      }
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   return (
-    <main className="min-h-screen bg-white text-slate-900">
-      <section className="mx-auto max-w-5xl px-6 py-16 sm:py-24">
-        <div className="mb-10">
-          <p className="text-sm font-medium tracking-wider text-slate-500 uppercase">
-            Privacy Policy
-          </p>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">
-            Privacy Policy
-          </h1>
-          <p className="mt-4 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg">
-            This Privacy Policy explains how we collect, use, disclose, store,
-            and protect personal data when you visit our website, contact us,
-            use our services, or interact with our brand in the United Arab
-            Emirates, the GCC, and elsewhere.
-          </p>
-          <p className="mt-3 text-sm text-slate-500">
-            Last updated: April 22, 2026
-          </p>
+    <div className="min-h-screen bg-[#0A0A0A] text-gray-200 font-sans">
+      {/* Scroll progress bar */}
+      <div 
+        className="fixed top-0 left-0 z-50 h-[2px] bg-gradient-to-r from-[#C8A96E] to-[#E8C97E] transition-all duration-150"
+        style={{ width: `${scrollProgress}%` }} 
+      />
+
+      {/* Header */}
+      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#0A0A0A]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+          <button
+            onClick={() => router.push("/")}
+            className="flex items-center gap-2 text-sm text-gray-400 hover:text-[#C8A96E] transition-colors"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M10 3L5 8L10 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            Back to Home
+          </button>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C8A96E]">MAA OS</span>
+            <span className="text-gray-600">|</span>
+            <span className="text-xs text-gray-500">Privacy Policy</span>
+          </div>
         </div>
+      </header>
 
-        <div className="space-y-10 text-slate-700">
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              1. Who we are
-            </h2>
-            <p className="mt-4 leading-7">
-              This website is operated by <strong>Marketing as Art</strong>{" "}
-              (“we”, “us”, “our”). We provide creative, branding, marketing, and
-              related digital services. For the purposes of applicable data
-              protection laws, we are generally the controller of personal data
-              collected through this website and our direct communications.
-            </p>
-          </section>
+      <div className="mx-auto max-w-7xl px-6 py-16">
+        <div className="lg:grid lg:grid-cols-[280px_1fr] lg:gap-16">
 
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              2. Scope of this policy
-            </h2>
-            <p className="mt-4 leading-7">
-              This Policy applies to personal data collected through our website,
-              contact forms, email, calls, messages, social channels, lead
-              generation campaigns, client onboarding, support interactions, and
-              any other online or offline interaction where we process personal
-              data in connection with our business.
-            </p>
-            <p className="mt-4 leading-7">
-              It is designed to align with the UAE Personal Data Protection Law
-              (Federal Decree-Law No. 45 of 2021) and related privacy practices
-              commonly expected across the GCC, including transparency, lawful
-              processing, data minimization, and user rights.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              3. Personal data we collect
-            </h2>
-            <p className="mt-4 leading-7">
-              We may collect the following categories of personal data:
-            </p>
-            <ul className="mt-4 list-disc space-y-2 pl-6 leading-7">
-              <li>Identity data such as name, company name, and job title.</li>
-              <li>Contact data such as email address, phone number, and country.</li>
-              <li>Communication data such as messages, enquiries, and feedback.</li>
-              <li>Account or project data if you become a client or partner.</li>
-              <li>Technical data such as IP address, browser type, device type, and log data.</li>
-              <li>Usage data such as pages visited, time spent, and interaction patterns.</li>
-              <li>Marketing data such as preferences, newsletter subscriptions, and campaign responses.</li>
-              <li>Billing and transaction data where applicable for contracted services.</li>
-            </ul>
-            <p className="mt-4 leading-7">
-              We do not intentionally collect sensitive personal data unless it is
-              necessary for a specific service, you choose to provide it, or we
-              are required to process it under law.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              4. How we collect data
-            </h2>
-            <p className="mt-4 leading-7">
-              We collect personal data directly from you when you fill out forms,
-              contact us, request services, subscribe to communications, or enter
-              into a contract with us. We may also collect information
-              automatically through cookies, analytics tools, security logs, and
-              similar technologies.
-            </p>
-            <p className="mt-4 leading-7">
-              In some cases, we may receive data from third parties such as
-              business partners, referral sources, advertising platforms,
-              analytics providers, or publicly available professional sources,
-              where permitted by law.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              5. Why we use your data
-            </h2>
-            <p className="mt-4 leading-7">
-              We process personal data for the following purposes:
-            </p>
-            <ul className="mt-4 list-disc space-y-2 pl-6 leading-7">
-              <li>To respond to enquiries and provide support.</li>
-              <li>To deliver proposals, services, and project communications.</li>
-              <li>To onboard and manage client relationships.</li>
-              <li>To send administrative messages, service updates, and invoices.</li>
-              <li>To improve our website, services, and user experience.</li>
-              <li>To run marketing campaigns, newsletters, and promotions where allowed.</li>
-              <li>To maintain security, prevent fraud, and protect our systems.</li>
-              <li>To comply with legal, regulatory, accounting, and tax obligations.</li>
-            </ul>
-            <p className="mt-4 leading-7">
-              We only process personal data where we have a lawful basis to do
-              so, such as your consent, the need to perform a contract, a legal
-              obligation, legitimate interests, or another basis recognized under
-              applicable law.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              6. Legal bases for processing
-            </h2>
-            <p className="mt-4 leading-7">
-              Depending on the activity, we may process your personal data based
-              on one or more of the following:
-            </p>
-            <ul className="mt-4 list-disc space-y-2 pl-6 leading-7">
-              <li>Your consent, where required and freely given.</li>
-              <li>Performance of a contract or steps before entering into a contract.</li>
-              <li>Compliance with legal obligations.</li>
-              <li>Legitimate interests, such as operating, securing, and improving our business.</li>
-              <li>Protection of vital interests or public interest where applicable.</li>
-            </ul>
-            <p className="mt-4 leading-7">
-              If we rely on consent, you may withdraw it at any time without
-              affecting the lawfulness of processing carried out before the
-              withdrawal.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              7. Cookies and analytics
-            </h2>
-            <p className="mt-4 leading-7">
-              We use cookies and similar technologies to operate the website,
-              remember preferences, analyze traffic, and improve performance.
-              Some cookies are essential, while others help us understand how the
-              site is used and how our campaigns perform.
-            </p>
-            <p className="mt-4 leading-7">
-              You can control cookies through your browser settings and, where
-              available, through any cookie banner or preference tool on the
-              website. Disabling certain cookies may affect website functionality.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              8. Sharing your data
-            </h2>
-            <p className="mt-4 leading-7">
-              We may share personal data with trusted third parties only when
-              necessary for the purposes described in this Policy. These may
-              include hosting providers, cloud infrastructure providers,
-              analytics services, email delivery services, customer support tools,
-              professional advisers, and payment or invoicing partners.
-            </p>
-            <p className="mt-4 leading-7">
-              We may also disclose personal data where required by law,
-              regulation, court order, or to protect our rights, users, clients,
-              systems, or property. We do not sell personal data.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              9. International transfers
-            </h2>
-            <p className="mt-4 leading-7">
-              Because our tools, hosting, and service providers may operate
-              outside the UAE or GCC, your personal data may be transferred and
-              processed in other countries. Where required, we take reasonable
-              measures to ensure appropriate safeguards for those transfers.
-            </p>
-            <p className="mt-4 leading-7">
-              These safeguards may include contractual protections, restricted
-              access, security controls, and reliance on recognized lawful
-              transfer mechanisms. By using our services, you acknowledge that
-              cross-border processing may occur where needed to deliver the
-              website and our services.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              10. Data retention
-            </h2>
-            <p className="mt-4 leading-7">
-              We keep personal data only for as long as necessary to fulfill the
-              purposes described in this Policy, to provide services, to comply
-              with legal obligations, to resolve disputes, and to enforce our
-              agreements.
-            </p>
-            <p className="mt-4 leading-7">
-              Retention periods vary depending on the type of data and the reason
-              it was collected. When data is no longer needed, we delete it or
-              anonymize it securely.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              11. Data security
-            </h2>
-            <p className="mt-4 leading-7">
-              We use appropriate technical and organizational safeguards to help
-              protect personal data against unauthorized access, loss, misuse,
-              alteration, or disclosure. These measures may include access
-              controls, encryption where appropriate, secure hosting, logging,
-              and internal policies.
-            </p>
-            <p className="mt-4 leading-7">
-              No method of transmission or storage is completely secure, so we
-              cannot guarantee absolute security. However, we continuously review
-              our controls and adjust them based on risk and business needs.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              12. Your rights
-            </h2>
-            <p className="mt-4 leading-7">
-              Subject to applicable law, you may have rights to access your data,
-              correct inaccurate information, request deletion, object to or
-              restrict certain processing, withdraw consent, and request a copy
-              of your data in a portable format where applicable.
-            </p>
-            <p className="mt-4 leading-7">
-              You may also have the right to complain to the relevant data
-              protection authority if you believe your rights have been
-              infringed. We will respond to verified requests within a reasonable
-              timeframe and may ask for information to confirm your identity.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              13. Marketing communications
-            </h2>
-            <p className="mt-4 leading-7">
-              We may send you marketing communications where permitted by law or
-              where you have opted in. You can unsubscribe at any time by using
-              the link in the message or by contacting us directly.
-            </p>
-            <p className="mt-4 leading-7">
-              Even if you opt out of marketing messages, we may still send you
-              important service, contractual, or legal notices when necessary.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              14. Children’s privacy
-            </h2>
-            <p className="mt-4 leading-7">
-              Our website and services are not intended for children, and we do
-              not knowingly collect personal data from children without
-              appropriate authorization where required by law. If you believe a
-              child has provided us with personal data, please contact us so we
-              can review and delete it where appropriate.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              15. Third-party links
-            </h2>
-            <p className="mt-4 leading-7">
-              Our website may contain links to third-party websites, platforms,
-              or services. We are not responsible for the privacy practices or
-              content of those third parties, and we encourage you to review
-              their privacy policies before using them.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              16. Updates to this policy
-            </h2>
-            <p className="mt-4 leading-7">
-              We may update this Privacy Policy from time to time to reflect
-              operational, legal, technical, or regulatory changes. The revised
-              version will be posted on this page with an updated “Last updated”
-              date.
-            </p>
-            <p className="mt-4 leading-7">
-              Your continued use of the website after changes are posted
-              indicates acceptance of the updated Policy to the extent permitted
-              by law.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-slate-900">
-              17. Contact us
-            </h2>
-            <p className="mt-4 leading-7">
-              If you have questions about this Privacy Policy or how we handle
-              personal data, contact us at:
-            </p>
-            <div className="mt-4 rounded-2xl bg-slate-50 p-5 leading-7">
-              <p>
-                <strong>Email:</strong>{" "}
-                <Link
-                  href="mailto:privacy@marketingasart.com"
-                  className="text-slate-900 underline decoration-slate-300 underline-offset-4"
-                >
-                  privacy@marketingasart.com
-                </Link>
+          {/* Sidebar TOC */}
+          <aside className="hidden lg:block">
+            <div className="sticky top-24">
+              <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-[#C8A96E]">
+                Privacy Content
               </p>
-              <p>
-                <strong>Region:</strong> United Arab Emirates / GCC
+              <nav className="space-y-1">
+                {sections.map((s) => (
+                  <a
+                    key={s.id}
+                    href={`#${s.id}`}
+                    className={`block rounded-md px-3 py-1.5 text-xs transition-all duration-200 ${
+                      activeSection === s.id
+                        ? "bg-[#C8A96E]/10 text-[#C8A96E] font-medium"
+                        : "text-gray-500 hover:text-gray-300"
+                    }`}
+                  >
+                    {s.title}
+                  </a>
+                ))}
+              </nav>
+            </div>
+          </aside>
+
+          {/* Main content */}
+          <main>
+            {/* Hero */}
+            <div className="mb-14 border-b border-white/[0.06] pb-12">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#C8A96E]/20 bg-[#C8A96E]/5 px-3 py-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C8A96E]" />
+                <span className="text-xs text-[#C8A96E]">Data Protection</span>
+              </div>
+              <h1 className="mb-3 text-4xl font-bold tracking-tight text-white">
+                Privacy Policy
+              </h1>
+              <p className="text-sm text-gray-500">
+                Last updated: <span className="text-gray-400">{LAST_UPDATED}</span>
+              </p>
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-400">
+                This Privacy Policy establishes clear definitions regarding data collection, isolation safeguards, and processing compliance variables across the{" "}
+                <span className="text-[#C8A96E]">Marketing As Art OS</span> infrastructure.
               </p>
             </div>
-          </section>
+
+            {/* Sections */}
+            <div className="space-y-12">
+              {sections.map((s) => (
+                <section key={s.id} id={s.id} className="scroll-mt-28">
+                  <h2 className="mb-4 flex items-center gap-3 text-lg font-semibold text-white">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#C8A96E]/10 text-xs font-bold text-[#C8A96E]">
+                      {s.title.split(".")[0]}
+                    </span>
+                    <span>{s.title.split(". ").slice(1).join(". ")}</span>
+                  </h2>
+                  <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-6">
+                    <p className="whitespace-pre-line text-sm leading-relaxed text-gray-400">
+                      {s.content}
+                    </p>
+                  </div>
+                </section>
+              ))}
+            </div>
+
+            {/* Footer note */}
+            <div className="mt-16 rounded-xl border border-[#C8A96E]/10 bg-[#C8A96E]/5 p-6 text-center">
+              <p className="text-sm text-gray-400">
+                By interacting with <span className="text-[#C8A96E] font-medium">Marketing As Art OS</span>, you affirm 
+                that you acknowledge and agree to the data handling methodologies detailed in this Privacy Policy.
+              </p>
+              <p className="mt-2 text-xs text-gray-600">
+                © {new Date().getFullYear()} Marketing As Art OS. All rights reserved. Dubai, UAE.
+              </p>
+            </div>
+          </main>
         </div>
-      </section>
-    </main>
+      </div>
+    </div>
   );
 }
