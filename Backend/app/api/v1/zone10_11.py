@@ -1,21 +1,24 @@
 """
-Zone 10 (Lead Gen) + Zone 11 (CRM) — FastAPI Router
+Zone 10 (Lead Gen) + Zone 11 (CRM) -- FastAPI Router
 All new endpoints. Does NOT modify any existing routes in main.py.
 Include via: app.include_router(zone10_11_router, prefix="/api/zone")
 """
 from __future__ import annotations
 from typing import Optional, List
 from datetime import datetime
+import os
+import urllib.parse
 
+import httpx
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel
 
-router = APIRouter(tags=["Zone 10/11 — Lead Gen + CRM"])
+router = APIRouter(tags=["Zone 10/11 -- Lead Gen + CRM"])
 
 
-# ─────────────────────────────────────────────
+# -------------------------------------------------
 # REQUEST MODELS
-# ─────────────────────────────────────────────
+# -------------------------------------------------
 
 class BuildPageRequest(BaseModel):
     brand_id: str
@@ -77,9 +80,9 @@ class PageViewRequest(BaseModel):
     page_id: str
 
 
-# ─────────────────────────────────────────────
-# ZONE 10 — LANDING PAGES (Phase 2)
-# ─────────────────────────────────────────────
+# -------------------------------------------------
+# ZONE 10 -- LANDING PAGES (Phase 2)
+# -------------------------------------------------
 
 @router.post("/landing-pages/build")
 async def build_landing_page(req: BuildPageRequest, background_tasks: BackgroundTasks):
@@ -128,9 +131,9 @@ async def track_page_view(req: PageViewRequest, background_tasks: BackgroundTask
     return {"status": "tracked"}
 
 
-# ─────────────────────────────────────────────
-# ZONE 10 — LEADS (Phase 3 + 4)
-# ─────────────────────────────────────────────
+# -------------------------------------------------
+# ZONE 10 -- LEADS (Phase 3 + 4)
+# -------------------------------------------------
 
 @router.post("/leads/submit")
 async def submit_lead(req: SubmitLeadRequest, background_tasks: BackgroundTasks):
@@ -162,7 +165,7 @@ async def submit_lead(req: SubmitLeadRequest, background_tasks: BackgroundTasks)
 
 
 async def _score_and_nurture_lead(lead_id: str, brand_id: str):
-    """Background task: score lead → fire hot alert if hot → generate nurture sequence → CRM sync."""
+    """Background task: score lead -> fire hot alert if hot -> generate nurture sequence -> CRM sync."""
     from app.engines.lead_scoring_engine import score_lead, trigger_hot_alert
     from app.services.nurture_service import generate_nurture_sequence
     from app.services.crm_adapters import sync_lead_to_crm
@@ -172,7 +175,6 @@ async def _score_and_nurture_lead(lead_id: str, brand_id: str):
     # Hot lead alert
     if score_result.get("score", 0) >= 75:
         from app.services.supabase_client import db
-        # Get brand owner's WhatsApp from brand_dna
         brand_res = db.table("brand_dna").select("owner_whatsapp").eq("id", brand_id).single().execute()
         owner_wa = (brand_res.data or {}).get("owner_whatsapp")
         if owner_wa:
@@ -253,15 +255,15 @@ async def dispatch_nurture(brand_id: Optional[str] = None):
 
 @router.post("/leads/{lead_id}/whatsapp-reply")
 async def handle_whatsapp_reply(lead_id: str, message_text: str, wa_message_id: str, from_number: str):
-    """Meta WA webhook handler — process incoming WhatsApp reply from lead."""
+    """Meta WA webhook handler -- process incoming WhatsApp reply from lead."""
     from app.services.whatsapp_service import handle_whatsapp_reply
     result = await handle_whatsapp_reply(lead_id, message_text, wa_message_id, from_number)
     return result
 
 
-# ─────────────────────────────────────────────
-# ZONE 11 — CONTACTS (Phase 5)
-# ─────────────────────────────────────────────
+# -------------------------------------------------
+# ZONE 11 -- CONTACTS (Phase 5)
+# -------------------------------------------------
 
 @router.post("/leads/{lead_id}/promote")
 async def promote_to_contact(lead_id: str, req: PromoteLeadRequest):
@@ -279,9 +281,9 @@ async def list_contacts(brand_id: str, user_email: str, limit: int = 50):
     return {"contacts": contacts, "count": len(contacts)}
 
 
-# ─────────────────────────────────────────────
-# ZONE 11 — DEALS + PIPELINE (Phase 5)
-# ─────────────────────────────────────────────
+# -------------------------------------------------
+# ZONE 11 -- DEALS + PIPELINE (Phase 5)
+# -------------------------------------------------
 
 @router.post("/deals")
 async def create_deal(req: CreateDealRequest):
@@ -323,9 +325,9 @@ async def get_revenue_attribution(brand_id: str, user_email: str):
     return result
 
 
-# ─────────────────────────────────────────────
-# ZONE 11 — CRM INTEGRATIONS (Phase 6)
-# ─────────────────────────────────────────────
+# -------------------------------------------------
+# ZONE 11 -- CRM INTEGRATIONS (Phase 6)
+# -------------------------------------------------
 
 @router.post("/crm/connect")
 async def connect_crm(req: CRMIntegrationRequest):
@@ -348,7 +350,6 @@ async def connect_crm(req: CRMIntegrationRequest):
         "created_at": datetime.utcnow().isoformat(),
     }
 
-    from app.services.supabase_client import db
     res = db.table("crm_integrations").upsert(row, on_conflict="brand_id,platform").execute()
     return {"status": "connected", "platform": req.platform}
 
@@ -380,9 +381,212 @@ async def pull_crm_deals(brand_id: str, background_tasks: BackgroundTasks):
     return {"status": "pull_queued"}
 
 
-# ─────────────────────────────────────────────
-# ZONE 10/11 — RLHF + INTELLIGENCE (Phase 8)
-# ─────────────────────────────────────────────
+# -------------------------------------------------
+# ZONE 11 -- CRM OAUTH 2.0 FLOW (Phase 6)
+# -------------------------------------------------
+
+_OAUTH_CONFIGS = {
+    "hubspot": {
+        "auth_url":  "https://app.hubspot.com/oauth/authorize",
+        "token_url": "https://api.hubapi.com/oauth/v1/token",
+        "scopes":    "crm.objects.contacts.write crm.objects.contacts.read crm.objects.deals.read crm.objects.deals.write",
+    },
+    "zoho": {
+        "auth_url":  "https://accounts.zoho.{dc}/oauth/v2/auth",
+        "token_url": "https://accounts.zoho.{dc}/oauth/v2/token",
+        "scopes":    "ZohoCRM.modules.ALL ZohoCRM.settings.ALL",
+    },
+    "salesforce": {
+        "auth_url":  "https://login.salesforce.com/services/oauth2/authorize",
+        "token_url": "https://login.salesforce.com/services/oauth2/token",
+        "scopes":    "api refresh_token offline_access",
+    },
+}
+
+
+class CRMOAuthInitiateRequest(BaseModel):
+    platform: str
+    brand_id: str
+    data_center: Optional[str] = "com"
+
+
+class CRMOAuthExchangeRequest(BaseModel):
+    platform: str
+    code: str
+    brand_id: str
+    data_center: Optional[str] = "com"
+    state: Optional[str] = None
+
+
+@router.post("/crm/connect/initiate")
+async def initiate_crm_oauth(req: CRMOAuthInitiateRequest):
+    """
+    Step 1 of CRM OAuth.
+    HubSpot PAT (pat-eu1-... format): connects instantly without a redirect.
+    Zoho / Salesforce: returns OAuth authorization URL for the frontend to redirect to.
+    """
+    platform = req.platform.lower()
+    if platform not in _OAUTH_CONFIGS:
+        raise HTTPException(status_code=400, detail=f"Unsupported platform: {platform}")
+
+    if platform == "hubspot":
+        pat = os.getenv("HUBSPOT_CLIENT_ID", "")
+        if pat.startswith("pat-"):
+            # Private App Token -- store directly, no OAuth redirect needed
+            from app.services.supabase_client import db
+            row = {
+                "brand_id": req.brand_id,
+                "platform": "hubspot",
+                "oauth_tokens": {"access_token": pat},
+                "field_mapping": {},
+                "stage_mapping": {},
+                "enabled": True,
+                "last_sync_at": None,
+                "created_at": datetime.utcnow().isoformat(),
+            }
+            db.table("crm_integrations").upsert(row, on_conflict="brand_id,platform").execute()
+            return {"status": "connected", "platform": "hubspot", "method": "pat", "redirect_url": None}
+        # Standard OAuth app (CLIENT_ID is a real app ID, not a PAT)
+        client_id    = pat
+        redirect_uri = os.getenv("HUBSPOT_REDIRECT_URI", "")
+        state        = f"hubspot:{req.brand_id}"
+        params       = {
+            "client_id": client_id,
+            "redirect_uri": redirect_uri,
+            "scope": _OAUTH_CONFIGS["hubspot"]["scopes"],
+            "state": state,
+        }
+        auth_url = f"{_OAUTH_CONFIGS['hubspot']['auth_url']}?{urllib.parse.urlencode(params)}"
+        return {"status": "oauth_required", "platform": "hubspot", "redirect_url": auth_url}
+
+    elif platform == "zoho":
+        dc           = req.data_center or "com"
+        client_id    = os.getenv("ZOHO_CLIENT_ID", "")
+        redirect_uri = os.getenv("ZOHO_REDIRECT_URI", "")
+        state        = f"zoho:{req.brand_id}:{dc}"
+        auth_base    = _OAUTH_CONFIGS["zoho"]["auth_url"].replace("{dc}", dc)
+        params       = {
+            "client_id": client_id,
+            "response_type": "code",
+            "redirect_uri": redirect_uri,
+            "scope": _OAUTH_CONFIGS["zoho"]["scopes"],
+            "state": state,
+            "access_type": "offline",
+        }
+        auth_url = f"{auth_base}?{urllib.parse.urlencode(params)}"
+        return {"status": "oauth_required", "platform": "zoho", "redirect_url": auth_url}
+
+    elif platform == "salesforce":
+        client_id    = os.getenv("SALESFORCE_CLIENT_ID", "")
+        redirect_uri = os.getenv("SALESFORCE_REDIRECT_URI", "")
+        state        = f"salesforce:{req.brand_id}"
+        params       = {
+            "client_id": client_id,
+            "response_type": "code",
+            "redirect_uri": redirect_uri,
+            "scope": _OAUTH_CONFIGS["salesforce"]["scopes"],
+            "state": state,
+        }
+        auth_url = f"{_OAUTH_CONFIGS['salesforce']['auth_url']}?{urllib.parse.urlencode(params)}"
+        return {"status": "oauth_required", "platform": "salesforce", "redirect_url": auth_url}
+
+
+@router.post("/crm/connect/exchange")
+async def exchange_crm_oauth_code(req: CRMOAuthExchangeRequest):
+    """
+    Step 2 of CRM OAuth.
+    Exchanges the authorization code for access/refresh tokens using .env CLIENT_SECRET,
+    then stores tokens in crm_integrations (upsert by brand_id+platform).
+    Called by the Next.js callback route: /api/zone/crm/connect/callback
+    """
+    platform = req.platform.lower()
+
+    if platform == "hubspot":
+        token_url = _OAUTH_CONFIGS["hubspot"]["token_url"]
+        payload   = {
+            "grant_type":    "authorization_code",
+            "client_id":     os.getenv("HUBSPOT_CLIENT_ID", ""),
+            "client_secret": os.getenv("HUBSPOT_CLIENT_SECRET", ""),
+            "redirect_uri":  os.getenv("HUBSPOT_REDIRECT_URI", ""),
+            "code":          req.code,
+        }
+    elif platform == "zoho":
+        dc        = req.data_center or "com"
+        token_url = _OAUTH_CONFIGS["zoho"]["token_url"].replace("{dc}", dc)
+        payload   = {
+            "grant_type":    "authorization_code",
+            "client_id":     os.getenv("ZOHO_CLIENT_ID", ""),
+            "client_secret": os.getenv("ZOHO_CLIENT_SECRET", ""),
+            "redirect_uri":  os.getenv("ZOHO_REDIRECT_URI", ""),
+            "code":          req.code,
+        }
+    elif platform == "salesforce":
+        token_url = _OAUTH_CONFIGS["salesforce"]["token_url"]
+        payload   = {
+            "grant_type":    "authorization_code",
+            "client_id":     os.getenv("SALESFORCE_CLIENT_ID", ""),
+            "client_secret": os.getenv("SALESFORCE_CLIENT_SECRET", ""),
+            "redirect_uri":  os.getenv("SALESFORCE_REDIRECT_URI", ""),
+            "code":          req.code,
+        }
+    else:
+        raise HTTPException(status_code=400, detail=f"Unsupported platform: {platform}")
+
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        resp = await client.post(
+            token_url,
+            data=payload,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+    if resp.status_code not in (200, 201):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Token exchange failed ({resp.status_code}): {resp.text}",
+        )
+
+    token_data = resp.json()
+    tokens: dict = {
+        "access_token":  token_data.get("access_token"),
+        "refresh_token": token_data.get("refresh_token"),
+        "expires_in":    token_data.get("expires_in"),
+    }
+    if platform == "salesforce":
+        tokens["instance_url"] = token_data.get("instance_url", "")
+    if platform == "zoho":
+        tokens["data_center"] = req.data_center or "com"
+
+    from app.services.supabase_client import db
+    row = {
+        "brand_id": req.brand_id,
+        "platform": platform,
+        "oauth_tokens": tokens,
+        "field_mapping": {},
+        "stage_mapping": {},
+        "enabled": True,
+        "last_sync_at": None,
+        "created_at": datetime.utcnow().isoformat(),
+    }
+    db.table("crm_integrations").upsert(row, on_conflict="brand_id,platform").execute()
+    return {"status": "connected", "platform": platform}
+
+
+@router.get("/crm/integrations")
+async def get_crm_integrations(brand_id: str):
+    """Return which CRMs are currently connected for a brand."""
+    from app.services.supabase_client import db
+    res = (
+        db.table("crm_integrations")
+        .select("platform,enabled,last_sync_at,created_at")
+        .eq("brand_id", brand_id)
+        .eq("enabled", True)
+        .execute()
+    )
+    return {"integrations": res.data or []}
+
+
+# -------------------------------------------------
+# ZONE 10/11 -- RLHF + INTELLIGENCE (Phase 8)
+# -------------------------------------------------
 
 @router.post("/rlhf/training-pairs")
 async def get_rlhf_training_pairs(brand_id: Optional[str] = None):
@@ -416,16 +620,16 @@ async def get_strategy_insight(brand_id: str):
     return result
 
 
-# ─────────────────────────────────────────────
+# -------------------------------------------------
 # HEALTH
-# ─────────────────────────────────────────────
+# -------------------------------------------------
 
 @router.get("/health")
 async def zone_health():
     """Zone 10/11 health check."""
     return {
         "status": "operational",
-        "zones": ["Zone 10 — Lead Gen", "Zone 11 — CRM"],
+        "zones": ["Zone 10 -- Lead Gen", "Zone 11 -- CRM"],
         "phases_implemented": [2, 3, 4, 5, 6, 7, 8],
         "timestamp": datetime.utcnow().isoformat(),
     }
