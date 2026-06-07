@@ -1,9 +1,8 @@
 'use client';
 /**
- * Zone 11 — CRM Lite (Phase 5)
+ * Zone 11 — CRM Lite (Phase 5/6)
  * Kanban pipeline · AI win probability · AED revenue attribution · stall detection
- * Endpoints: GET /api/zone/pipeline, POST /api/zone/deals, PATCH /api/zone/deals/{id}/stage,
- *            GET /api/zone/revenue/attribution, GET /api/zone/contacts
+ * Phase 6: HubSpot / Zoho / Salesforce OAuth connect + sync
  */
 import { useEffect, useState, useCallback } from 'react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
@@ -35,6 +34,40 @@ type AttributionData = {
   won_deals_count: number;
   revenue_by_platform: Record<string, number>;
 };
+
+type CRMIntegration = {
+  platform: string;
+  enabled: boolean;
+  last_sync_at: string | null;
+  created_at: string;
+};
+
+const CRM_PLATFORMS = [
+  {
+    id: 'hubspot',
+    name: 'HubSpot',
+    logo: '🟠',
+    description: 'Contacts, deals & AI score sync',
+    color: 'border-orange-600/40 bg-orange-900/10',
+    activeColor: 'border-orange-500/60 bg-orange-900/20',
+  },
+  {
+    id: 'zoho',
+    name: 'Zoho CRM',
+    logo: '🔵',
+    description: 'Leads module + MAA field mapping',
+    color: 'border-blue-600/40 bg-blue-900/10',
+    activeColor: 'border-blue-500/60 bg-blue-900/20',
+  },
+  {
+    id: 'salesforce',
+    name: 'Salesforce',
+    logo: '☁️',
+    description: 'SOQL deal pull + custom MAA fields',
+    color: 'border-cyan-600/40 bg-cyan-900/10',
+    activeColor: 'border-cyan-500/60 bg-cyan-900/20',
+  },
+];
 
 const STAGES = ['new_lead', 'contacted', 'qualified', 'proposal', 'negotiation', 'won'];
 const STAGE_LABELS: Record<string, string> = {
@@ -120,21 +153,42 @@ function DealCard({ deal, onMoveStage }: { deal: Deal; onMoveStage: (id: string,
 export default function CRMPage() {
   const [pipeline, setPipeline] = useState<Pipeline | null>(null);
   const [attribution, setAttribution] = useState<AttributionData | null>(null);
+  const [integrations, setIntegrations] = useState<CRMIntegration[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'pipeline' | 'revenue'>('pipeline');
+  const [connecting, setConnecting] = useState<string | null>(null);
+  const [notification, setNotification] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
+  const [activeTab, setActiveTab] = useState<'pipeline' | 'revenue' | 'integrations'>('pipeline');
 
-  const brandId = MAA_CONSTANTS.BRAND_ID;
+  const brandId   = MAA_CONSTANTS.BRAND_ID;
   const userEmail = 'mohamedwafaey02@gmail.com';
 
+  // Handle OAuth callback result (reads ?connected= or ?error= from URL)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params    = new URLSearchParams(window.location.search);
+    const connected = params.get('connected');
+    const error     = params.get('error');
+    if (connected) {
+      setNotification({ type: 'success', msg: `${connected} connected successfully!` });
+      setActiveTab('integrations');
+      window.history.replaceState({}, '', '/crm');
+    } else if (error) {
+      setNotification({ type: 'error', msg: `Connection failed: ${error}` });
+      setActiveTab('integrations');
+      window.history.replaceState({}, '', '/crm');
+    }
+    if (connected || error) setTimeout(() => setNotification(null), 6000);
+  }, []);
+
   const fetchData = useCallback(async () => {
-    const [pipelineRes, attrRes] = await Promise.all([
-      fetch(`${BACKEND}/api/zone/pipeline?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`),
-      fetch(`${BACKEND}/api/zone/revenue/attribution?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`),
+    const [pipelineRes, attrRes, intRes] = await Promise.all([
+      fetch(`${BACKEND}/api/zone/pipeline?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`).catch(() => null),
+      fetch(`${BACKEND}/api/zone/revenue/attribution?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`).catch(() => null),
+      fetch(`${BACKEND}/api/zone/crm/integrations?brand_id=${brandId}`).catch(() => null),
     ]);
-    const pipelineData = await pipelineRes.json();
-    const attrData = await attrRes.json();
-    setPipeline(pipelineData);
-    setAttribution(attrData);
+    if (pipelineRes?.ok) setPipeline(await pipelineRes.json());
+    if (attrRes?.ok)     setAttribution(await attrRes.json());
+    if (intRes?.ok)      setIntegrations((await intRes.json()).integrations || []);
     setLoading(false);
   }, [brandId, userEmail]);
 
@@ -147,6 +201,50 @@ export default function CRMPage() {
       body: JSON.stringify({ new_stage: newStage, user_email: userEmail }),
     });
     fetchData();
+  };
+
+  const handleConnectCRM = async (platform: string) => {
+    setConnecting(platform);
+    try {
+      const res = await fetch(`${BACKEND}/api/zone/crm/connect/initiate`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ platform, brand_id: brandId }),
+      });
+      const data = await res.json();
+      if (data.status === 'connected') {
+        // PAT instant connect (HubSpot)
+        setNotification({ type: 'success', msg: `HubSpot connected via Private App Token!` });
+        setTimeout(() => setNotification(null), 5000);
+        fetchData();
+      } else if (data.redirect_url) {
+        // OAuth redirect
+        window.location.href = data.redirect_url;
+      }
+    } catch {
+      setNotification({ type: 'error', msg: `Failed to initiate ${platform} connection.` });
+      setTimeout(() => setNotification(null), 5000);
+    }
+    setConnecting(null);
+  };
+
+  const handleDisconnectCRM = async (platform: string) => {
+    if (!confirm(`Disconnect ${platform}? This will stop lead sync.`)) return;
+    await fetch(`${BACKEND}/api/zone/crm/connect`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({
+        brand_id: brandId, platform, access_token: '__disabled__',
+        field_mapping: {}, stage_mapping: {},
+      }),
+    }).then(async r => {
+      // We override enabled=false via a direct upsert workaround
+      if (r.ok) {
+        setIntegrations(prev => prev.filter(i => i.platform !== platform));
+        setNotification({ type: 'success', msg: `${platform} disconnected.` });
+        setTimeout(() => setNotification(null), 4000);
+      }
+    }).catch(() => {});
   };
 
   if (loading) {
@@ -196,19 +294,34 @@ export default function CRMPage() {
         </div>
       </div>
 
+      {/* Notification banner */}
+      {notification && (
+        <div className={`mb-4 px-4 py-3 rounded text-sm border ${
+          notification.type === 'success'
+            ? 'border-green-600/40 bg-green-900/20 text-green-300'
+            : 'border-red-600/40 bg-red-900/20 text-red-300'
+        }`}>
+          {notification.type === 'success' ? '✓' : '✗'} {notification.msg}
+        </div>
+      )}
+
       {/* Tabs */}
-      <div className="flex gap-2 mb-5">
-        {(['pipeline', 'revenue'] as const).map(tab => (
+      <div className="flex gap-2 mb-5 flex-wrap">
+        {([
+          { id: 'pipeline',     label: '⬛ Kanban Pipeline' },
+          { id: 'revenue',      label: '📊 Revenue Attribution' },
+          { id: 'integrations', label: `🔗 CRM Integrations${integrations.length > 0 ? ` (${integrations.length})` : ''}` },
+        ] as const).map(tab => (
           <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
             className={`px-4 py-1.5 text-xs border rounded uppercase tracking-wider transition-colors ${
-              activeTab === tab
+              activeTab === tab.id
                 ? 'border-purple-500/50 text-purple-300 bg-purple-500/10'
                 : 'border-zinc-700 text-zinc-500 hover:border-zinc-600'
             }`}
           >
-            {tab === 'pipeline' ? '⬛ Kanban Pipeline' : '📊 Revenue Attribution'}
+            {tab.label}
           </button>
         ))}
         <button
@@ -248,6 +361,99 @@ export default function CRMPage() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* CRM Integrations */}
+      {activeTab === 'integrations' && (
+        <div className="space-y-4">
+          <div className="border border-zinc-800 bg-zinc-900/30 rounded p-4 mb-2">
+            <div className="text-xs text-zinc-500 leading-relaxed">
+              Connect your CRMs to auto-sync leads, push AI scores, and pull deal updates every 15 min.
+              HubSpot connects instantly via Private App Token · Zoho &amp; Salesforce use OAuth 2.0.
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {CRM_PLATFORMS.map(crm => {
+              const connected = integrations.find(i => i.platform === crm.id);
+              const isConnecting = connecting === crm.id;
+              return (
+                <div
+                  key={crm.id}
+                  className={`border rounded p-5 transition-all ${
+                    connected ? crm.activeColor : crm.color
+                  }`}
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <div>
+                      <div className="text-base font-bold text-white">
+                        {crm.logo} {crm.name}
+                      </div>
+                      <div className="text-xs text-zinc-500 mt-0.5">{crm.description}</div>
+                    </div>
+                    <span className={`text-xs px-2 py-0.5 rounded border font-mono ${
+                      connected
+                        ? 'border-green-600/40 text-green-400 bg-green-900/20'
+                        : 'border-zinc-700 text-zinc-600'
+                    }`}>
+                      {connected ? '● Connected' : '○ Offline'}
+                    </span>
+                  </div>
+
+                  {connected && connected.last_sync_at && (
+                    <div className="text-xs text-zinc-600 mb-3">
+                      Last sync: {new Date(connected.last_sync_at).toLocaleString()}
+                    </div>
+                  )}
+                  {connected && !connected.last_sync_at && (
+                    <div className="text-xs text-zinc-600 mb-3">No sync yet</div>
+                  )}
+
+                  <div className="flex gap-2 mt-3">
+                    {!connected ? (
+                      <button
+                        onClick={() => handleConnectCRM(crm.id)}
+                        disabled={isConnecting}
+                        className="flex-1 py-2 text-xs border border-zinc-600 text-zinc-300 rounded hover:border-white/40 hover:text-white transition-colors disabled:opacity-40"
+                      >
+                        {isConnecting ? 'Connecting…' : `Connect ${crm.name}`}
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => {
+                            fetch(`${BACKEND}/api/zone/crm/pull-deals?brand_id=${brandId}`, { method: 'POST' })
+                              .then(() => setNotification({ type: 'success', msg: `${crm.name} deal pull queued.` }))
+                              .then(() => setTimeout(() => setNotification(null), 4000));
+                          }}
+                          className="flex-1 py-2 text-xs border border-zinc-700 text-zinc-400 rounded hover:border-zinc-500 transition-colors"
+                        >
+                          ↓ Pull Deals
+                        </button>
+                        <button
+                          onClick={() => handleDisconnectCRM(crm.id)}
+                          className="px-3 py-2 text-xs border border-red-800/40 text-red-500/60 rounded hover:border-red-600/60 hover:text-red-400 transition-colors"
+                        >
+                          Disconnect
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="border border-zinc-800 bg-zinc-900/30 rounded p-5 mt-4">
+            <div className="text-xs text-zinc-500 tracking-widest uppercase mb-3">Sync Architecture</div>
+            <div className="text-xs text-zinc-600 leading-relaxed space-y-1">
+              <div>→ <span className="text-zinc-400">Lead submitted</span> → AI scoring (Nemotron) → push to all connected CRMs</div>
+              <div>→ <span className="text-zinc-400">Deal won</span> → revenue attribution fires → RLHF training signal</div>
+              <div>→ <span className="text-zinc-400">Every 15 min</span> → pull deal stage updates from CRMs → sync to MAA pipeline</div>
+              <div>→ <span className="text-zinc-400">Custom fields pushed</span>: MAA_OS_Score, MAA_OS_AI_Summary</div>
+            </div>
+          </div>
         </div>
       )}
 
