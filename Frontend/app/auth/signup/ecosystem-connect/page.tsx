@@ -19,7 +19,7 @@
         {
           id: 'google_ads', name: 'Google Ads', sub: 'Search & Display', icon: '🔍',
           color: '#4285F4', authType: 'oauth',
-          authUrl: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/google' : '')}&response_type=code&scope=https://www.googleapis.com/auth/adwords&access_type=offline`
+          authUrl: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${process.env.NEXT_PUBLIC_GOOGLE_ADS_CLIENT_ID || ''}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/google' : '')}&response_type=code&scope=https://www.googleapis.com/auth/adwords&access_type=offline`
         },
         { id: 'tiktok_ads',   name: 'TikTok Ads',      sub: 'Short-form Video Ads',    icon: '🎵', color: '#010101', authType: 'coming_soon' },
         { id: 'snapchat_ads', name: 'Snapchat Ads',     sub: 'Story & Discover Ads',    icon: '👻', color: '#FFFC00', authType: 'coming_soon' },
@@ -70,7 +70,7 @@
         {
           id: 'ga4', name: 'Google Analytics 4', sub: 'Website Traffic', icon: '📊',
           color: '#E37400', authType: 'oauth',
-          authUrl: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/google' : '')}&response_type=code&scope=https://www.googleapis.com/auth/analytics.readonly&access_type=offline`
+          authUrl: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${process.env.NEXT_PUBLIC_GOOGLE_ADS_CLIENT_ID || ''}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/google' : '')}&response_type=code&scope=https://www.googleapis.com/auth/analytics.readonly&access_type=offline`
         },
         { id: 'semrush',       name: 'SEMrush',              sub: 'SEO & Keywords',        icon: '🔎', color: '#FF642D', authType: 'api_key' },
         { id: 'meta_pixel',    name: 'Meta Pixel',            sub: 'Conversion Tracking',   icon: '🎯', color: '#1877F2', authType: 'api_key' },
