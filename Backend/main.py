@@ -515,6 +515,111 @@ async def health():
 # WEBHOOK HANDLERS (Phase 0 - Closed-Loop Learning)
 # ─────────────────────────────────────────────
 
+WHATSAPP_VERIFY_TOKEN = os.getenv("WHATSAPP_VERIFY_TOKEN", "maa_whatsapp_verify_2026")
+
+@app.get("/webhooks/meta")
+async def meta_webhook_verify(request: Request):
+    """
+    Meta webhook verification handshake (GET).
+    Meta sends this once when you register the webhook URL.
+    Must respond with hub.challenge to activate the webhook.
+    """
+    params = dict(request.query_params)
+    mode = params.get("hub.mode")
+    token = params.get("hub.verify_token")
+    challenge = params.get("hub.challenge")
+
+    if mode == "subscribe" and token == WHATSAPP_VERIFY_TOKEN:
+        logger.info("[Webhook] Meta webhook verification succeeded")
+        return int(challenge) if challenge and challenge.isdigit() else challenge
+    logger.warning(f"[Webhook] Meta webhook verification failed — token mismatch or bad mode: {params}")
+    return JSONResponse(status_code=403, content={"error": "Verification failed"})
+
+
+@app.get("/webhooks/whatsapp")
+async def whatsapp_webhook_verify(request: Request):
+    """
+    WhatsApp-specific webhook verification handshake (GET).
+    Identical to Meta verify — supports separate WhatsApp webhook URL.
+    """
+    params = dict(request.query_params)
+    mode = params.get("hub.mode")
+    token = params.get("hub.verify_token")
+    challenge = params.get("hub.challenge")
+
+    if mode == "subscribe" and token == WHATSAPP_VERIFY_TOKEN:
+        logger.info("[Webhook] WhatsApp webhook verification succeeded")
+        return int(challenge) if challenge and challenge.isdigit() else challenge
+    return JSONResponse(status_code=403, content={"error": "Verification failed"})
+
+
+@app.post("/webhooks/whatsapp")
+async def whatsapp_webhook(request: Request):
+    """
+    WhatsApp Business API incoming message webhook (POST).
+    Receives inbound messages, status updates, and delivery receipts.
+    Works independently of ML infrastructure.
+    """
+    try:
+        body = await request.json()
+        logger.info(f"[WhatsApp] Incoming webhook: {body}")
+
+        entry = body.get("entry", [])
+        for e in entry:
+            for change in e.get("changes", []):
+                value = change.get("value", {})
+                messages = value.get("messages", [])
+                for msg in messages:
+                    from_number = msg.get("from", "")
+                    msg_id = msg.get("id", "")
+                    msg_type = msg.get("type", "text")
+                    text = ""
+                    if msg_type == "text":
+                        text = msg.get("text", {}).get("body", "")
+                    elif msg_type == "interactive":
+                        interactive = msg.get("interactive", {})
+                        if interactive.get("type") == "button_reply":
+                            text = interactive.get("button_reply", {}).get("title", "")
+                        elif interactive.get("type") == "list_reply":
+                            text = interactive.get("list_reply", {}).get("title", "")
+
+                    logger.info(f"[WhatsApp] Message from {from_number}: {text[:100]}")
+
+                    # Process via whatsapp_service if available
+                    try:
+                        from app.services.whatsapp_service import handle_whatsapp_reply
+                        # Look up lead by phone number
+                        wa_import = supabase.table("leads").select("id").eq("phone", from_number).execute()
+                        if wa_import.data:
+                            lead_id = wa_import.data[0]["id"]
+                            await handle_whatsapp_reply(
+                                lead_id=lead_id,
+                                message_text=text,
+                                wa_message_id=msg_id,
+                                from_number=from_number,
+                            )
+                    except Exception as inner_e:
+                        logger.warning(f"[WhatsApp] handle_whatsapp_reply failed: {inner_e}")
+
+                    # Log raw message to supabase regardless
+                    try:
+                        supabase.table("whatsapp_messages").insert({
+                            "from_number": from_number,
+                            "message_id": msg_id,
+                            "message_type": msg_type,
+                            "text": text,
+                            "raw_payload": body,
+                            "received_at": datetime.utcnow().isoformat(),
+                        }).execute()
+                    except Exception as db_e:
+                        logger.warning(f"[WhatsApp] DB log failed: {db_e}")
+
+        return {"status": "ok"}
+    except Exception as e:
+        logger.error(f"[WhatsApp] Webhook processing error: {e}")
+        return JSONResponse(status_code=500, content={"error": str(e)})
+
+
 @app.post("/webhooks/meta")
 async def meta_webhook(request: Request):
     """
@@ -1714,107 +1819,3 @@ async def get_mission_logs(limit: int = 100, user_id: Optional[str] = None):
         if user_id: q = q.eq("user_id", user_id)
         return {"status": "SUCCESS", "logs": q.execute().data}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/api/campaign/live")
-async def get_live_campaigns(user_id: Optional[str] = None):
-    try:
-        q = supabase.table("campaigns").select("*").eq("status","active")\
-            .order("created_at", desc=True).limit(20)
-        if user_id: q = q.eq("user_id", user_id)
-        return q.execute().data or []
-    except Exception:
-        return []
-
-# ─────────────────────────────────────────────
-# BRAND LOGO VISION  (NVIDIA Llama-3.2-90b-Vision — vision analysis)
-# ─────────────────────────────────────────────
-@app.post("/api/brand/vision")
-async def brand_vision(req: BrandVisionRequest):
-    """
-    Analyzes a brand logo / image uploaded from the Brand DNA page.
-    Uses NVIDIA Llama-3.2-90b Vision model with base64 images.
-    """
-    if not req.base64:
-        raise HTTPException(status_code=400, detail="No image data provided")
-
-    mime = req.media_type if (req.media_type or "").startswith("image/") else "image/jpeg"
-    
-    # Build message with vision content for NVIDIA
-    vision_prompt = (
-        "This is a brand asset, logo, or product image. "
-        "Extract: brand colors visible, design style (luxury/modern/playful etc), "
-        "any text or slogans, overall brand feel and personality. "
-        "Return a concise plain-text summary (2-3 sentences) of brand identity signals only. "
-        "No bullet points or markdown."
-    )
-    
-    messages = [
-        {
-            "role": "user",
-            "content": [
-                {"type": "text", "text": vision_prompt},
-                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{req.base64}"}}
-            ]
-        }
-    ]
-    
-    try:
-        result = await call_nvidia_with_timeout(
-            model="meta/llama-3.2-90b-vision-instruct",
-            messages=messages,
-            temperature=0.4,
-            max_tokens=512,
-            timeout_secs=30.0,
-        )
-        text = result.choices[0].message.content
-        log_event("brand_vision", f"Vision analyzed for user {req.user_id}", "SUCCESS", req.user_id)
-        return {"status": "SUCCESS", "analysis": text or "Brand visual analysis complete."}
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"NVIDIA vision error: {str(e)}")
-
-
-# ─────────────────────────────────────────────
-# LEGACY ENDPOINTS
-# ─────────────────────────────────────────────
-@app.post("/api/v1/neural/generate")
-async def generate_legacy(req: MissionRequest):
-    try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "MAA Neural Engine. Strategic, concise."},
-                      {"role": "user",   "content": req.objective}],
-            temperature=0.2, max_tokens=1024, timeout_secs=45.0,
-        )
-        return {"status": "SUCCESS", "content": result.choices[0].message.content}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.post("/v1/chat/completions")
-async def chat_completions_legacy(req: ChatCompletionRequest):
-    try:
-        result = await call_nvidia_with_timeout(
-            model=req.model, messages=req.messages,
-            temperature=req.temperature, max_tokens=req.max_tokens, timeout_secs=45.0,
-        )
-        return result.dict()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-# ─────────────────────────────────────────────
-# ZONE 10 + 11 — Lead Gen & CRM Routes
-# ─────────────────────────────────────────────
-try:
-    from app.api.v1.zone10_11 import router as zone10_11_router
-    app.include_router(zone10_11_router, prefix="/api/zone")
-    print("[OK] Zone 10/11 routes loaded")
-except ImportError as _e:
-    print(f"[WARN] Zone 10/11 routes not loaded: {_e}")
-
-# ─────────────────────────────────────────────
-# RUN
-# ─────────────────────────────────────────────
-if __name__ == "__main__":
-    import uvicorn
-    port = int(os.environ.get("PORT", 8000))
-    uvicorn.run(app, host="0.0.0.0", port=port)
