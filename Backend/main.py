@@ -515,6 +515,87 @@ async def health():
 # WEBHOOK HANDLERS (Phase 0 - Closed-Loop Learning)
 # ─────────────────────────────────────────────
 
+# ─────────────────────────────────────────────
+# WHATSAPP WEBHOOK HANDLERS
+# ─────────────────────────────────────────────
+
+WHATSAPP_VERIFY_TOKEN = os.getenv("WHATSAPP_VERIFY_TOKEN", "maa_whatsapp_verify_2026")
+
+
+@app.get("/webhooks/meta")
+async def meta_webhook_verify(request: Request):
+    """Meta webhook verification handshake (GET)."""
+    params = dict(request.query_params)
+    mode = params.get("hub.mode")
+    token = params.get("hub.verify_token")
+    challenge = params.get("hub.challenge")
+    if mode == "subscribe" and token == WHATSAPP_VERIFY_TOKEN:
+        logger.info("[Webhook] Meta webhook verification succeeded")
+        return int(challenge) if challenge and challenge.isdigit() else challenge
+    logger.warning(f"[Webhook] Meta webhook verification failed: {params}")
+    return JSONResponse(status_code=403, content={"error": "Verification failed"})
+
+
+@app.get("/webhooks/whatsapp")
+async def whatsapp_webhook_verify(request: Request):
+    """WhatsApp webhook verification handshake (GET)."""
+    params = dict(request.query_params)
+    mode = params.get("hub.mode")
+    token = params.get("hub.verify_token")
+    challenge = params.get("hub.challenge")
+    if mode == "subscribe" and token == WHATSAPP_VERIFY_TOKEN:
+        logger.info("[Webhook] WhatsApp webhook verification succeeded")
+        return int(challenge) if challenge and challenge.isdigit() else challenge
+    return JSONResponse(status_code=403, content={"error": "Verification failed"})
+
+
+@app.post("/webhooks/whatsapp")
+async def whatsapp_webhook(request: Request):
+    """WhatsApp Business API incoming message webhook (POST)."""
+    try:
+        body = await request.json()
+        logger.info(f"[WhatsApp] Incoming webhook: {body}")
+        entry = body.get("entry", [])
+        for e in entry:
+            for change in e.get("changes", []):
+                value = change.get("value", {})
+                messages = value.get("messages", [])
+                for msg in messages:
+                    from_number = msg.get("from", "")
+                    msg_id = msg.get("id", "")
+                    msg_type = msg.get("type", "text")
+                    text = ""
+                    if msg_type == "text":
+                        text = msg.get("text", {}).get("body", "")
+                    elif msg_type == "interactive":
+                        interactive = msg.get("interactive", {})
+                        if interactive.get("type") == "button_reply":
+                            text = interactive.get("button_reply", {}).get("title", "")
+                        elif interactive.get("type") == "list_reply":
+                            text = interactive.get("list_reply", {}).get("title", "")
+                    logger.info(f"[WhatsApp] Message from {from_number}: {text[:100]}")
+                    try:
+                        from app.services.whatsapp_service import handle_whatsapp_reply
+                        wa_result = supabase.table("leads").select("id").eq("phone", from_number).execute()
+                        if wa_result.data:
+                            lead_id = wa_result.data[0]["id"]
+                            await handle_whatsapp_reply(lead_id=lead_id, message_text=text, wa_message_id=msg_id, from_number=from_number)
+                    except Exception as inner_e:
+                        logger.warning(f"[WhatsApp] handle_whatsapp_reply failed: {inner_e}")
+                    try:
+                        supabase.table("whatsapp_messages").insert({
+                            "from_number": from_number, "message_id": msg_id,
+                            "message_type": msg_type, "text": text,
+                            "raw_payload": body, "received_at": datetime.utcnow().isoformat(),
+                        }).execute()
+                    except Exception as db_e:
+                        logger.warning(f"[WhatsApp] DB log failed: {db_e}")
+        return {"status": "ok"}
+    except Exception as e:
+        logger.error(f"[WhatsApp] Webhook error: {e}")
+        return JSONResponse(status_code=500, content={"error": str(e)})
+
+
 @app.post("/webhooks/meta")
 async def meta_webhook(request: Request):
     """
