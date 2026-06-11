@@ -519,6 +519,14 @@ async def health():
 # WHATSAPP WEBHOOK HANDLERS
 # ─────────────────────────────────────────────
 
+# DodoPay webhook router (Task 6)
+try:
+    from app.api.webhooks.dodo import router as dodo_webhook_router
+    app.include_router(dodo_webhook_router, prefix="/api/webhooks", tags=["webhooks"])
+    print("[OK] DodoPay webhook handler loaded at /api/webhooks/dodo")
+except ImportError as _e:
+    print(f"[WARN] DodoPay webhook handler not loaded: {_e}")
+
 WHATSAPP_VERIFY_TOKEN = os.getenv("WHATSAPP_VERIFY_TOKEN", "maa_whatsapp_verify_2026")
 
 
