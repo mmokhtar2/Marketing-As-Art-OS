@@ -1,0 +1,652 @@
+{
+  "STR-001": {
+    "target_id": "T1",
+    "target_name": "Building Mental Availability",
+    "horizon": "short_term",
+    "strategy_title": "Rapid Memory Structure Activation and Category Entry Point Seeding",
+    "executive_summary": "Deploy a high-frequency, emotionally-consistent, reach-maximizing brand communications program designed to rapidly build and reinforce Category Entry Points (CEPs) and Distinctive Brand Assets (DBAs) across all relevant touchpoints. The short-term objective is not to change attitudes — it is to build cognitive structures in as many category buyers as possible. This strategy is grounded in Byron Sharp's empirical evidence that mental availability is the primary driver of brand choice and is built through broad reach, consistent assets, and CEP-relevant messaging — not narrow targeting of high-i",
+    "foundations": [
+      {
+        "institution": "EB",
+        "principle": "Mental Availability Law",
+        "empirical_standard": "Sharp (2010): brands are chosen because they come to mind in buying situations, not because buyers have strong preferences. Mental availability predic",
+        "citation": "Sharp, B. (2010). How Brands Grow. Oxford University Press. Chapter 3: Mental Market Share."
+      },
+      {
+        "institution": "EB",
+        "principle": "Distinctive Brand Assets",
+        "empirical_standard": "Romaniuk, J. (2018): DBAs are the memory cues that trigger brand retrieval. Color, logo, tagline, sonic branding, and character must be used with maxi",
+        "citation": "Romaniuk, J. & Sharp, B. (2022). How Brands Grow Part 2. Oxford University Press."
+      },
+      {
+        "institution": "WARC",
+        "principle": "Reach over Frequency",
+        "empirical_standard": "WARC Effectiveness Database (2023): campaigns optimized for reach outperform frequency-optimized campaigns by 2.3× on unaided brand recall within 90 d",
+        "citation": "WARC. (2023). The Effectiveness Code: What Drives Marketing Effectiveness. WARC Toolkit Report."
+      },
+      {
+        "institution": "KELLOGG",
+        "principle": "Emotional Encoding for Memory Formation",
+        "empirical_standard": "Rucker & Galinsky (Kellogg, 2021): emotionally valenced content activates the amygdala during encoding, creating memory traces 2.1-2.8× more durable t",
+        "citation": "Rucker, D.D. & Galinsky, A.D. (2021). Ignited: Lessons in Powerful Attention. Kellogg Insight."
+      },
+      {
+        "institution": "WHARTON",
+        "principle": "Social Transmission and Contagion",
+        "empirical_standard": "Berger, J. (2013): content that triggers emotion, social currency, practical value, or storytelling is shared at 2.4-4.1× the rate of non-triggering c",
+        "citation": "Berger, J. (2013). Contagious: Why Things Catch On. Simon & Schuster."
+      }
+    ],
+    "pillar_kpis": [
+      {
+        "pillar": "Category Entry Point Architecture",
+        "kpi_target": "Identify, map, and systematically activate a minimum of 8 Category Entry Points — the specific buyin"
+      },
+      {
+        "pillar": "Distinctive Brand Asset Saturation Protocol",
+        "kpi_target": ""
+      },
+      {
+        "pillar": "Reach-Maximizing Media Investment Architecture",
+        "kpi_target": "Mental availability is built through light-touch, broad-reach exposure — not through heavy targeting"
+      },
+      {
+        "pillar": "Emotional Content Architecture for Memory Encoding",
+        "kpi_target": ""
+      },
+      {
+        "pillar": "Share of Voice above Share of Market Principle",
+        "kpi_target": "5% market share growth per year, compounding over time"
+      }
+    ],
+    "risk_factors": [
+      {
+        "risk": "DBA dilution through creative fatigue management",
+        "mitigation": "Rotate creative CONTENT while keeping DBAs 100% constant. The creative idea changes; the brand assets never do."
+      },
+      {
+        "risk": "Over-investment in retargeting at the expense of reach",
+        "mitigation": "Enforce the 60/40 brand-reach/activation split with hard budget locks. Retargeting campaigns must be classified as 'activation' and budgeted separatel"
+      },
+      {
+        "risk": "Arabic content that is grammatically correct but emotionally foreign",
+        "mitigation": "Apply the MENA emotional trigger framework and dialect-appropriate content validation before every Arabic language publication. Use native Arabic-spea"
+      }
+    ],
+    "training_directive": "When any MAA OS user requests a marketing strategy, the system must: (1) Identify which of the 6 marketing targets the request maps to, (2) Determine whether the horizon is short-term (0-12 months) or long-term (1-5 years) based on user context, (3) Load the corresponding strategy object from this corpus, (4) Adapt the institutional frameworks to the user's specific industry, market, company size, and competitive context, (5) Generate a strategy recommendation that preserves the scientific rigor and empirical standards of the source institutions while being operationally specific to the user's"
+  },
+  "STR-002": {
+    "target_id": "T1",
+    "target_name": "Building Mental Availability",
+    "horizon": "long_term",
+    "strategy_title": "Sustained Mental Availability Compounding and Cultural Memory Embedding",
+    "executive_summary": "Build a self-reinforcing mental availability flywheel through consistent multi-year investment in distinctive assets, continuous CEP expansion, sustained Share of Voice above Share of Market, and deep cultural memory embedding in the MENA market. The long-term strategy is not to maintain the mental availability built in year 1 — it is to compound it. Kellogg research confirms that brands maintaining top-3 mental availability for 5+ years capture a disproportionate 60%+ of category growth during that period, even when outspent by competitors, because mental availability generates purchase proba",
+    "foundations": [
+      {
+        "institution": "EB",
+        "principle": "Double Jeopardy Law and Long-term Penetration",
+        "empirical_standard": "Sharp (2010): the Double Jeopardy Law states that brands with lower market penetration have both fewer buyers AND lower loyalty — not as separate prob",
+        "citation": "Sharp, B. (2010). How Brands Grow. Oxford University Press. Appendix B: Double Jeopardy in Digital Markets."
+      },
+      {
+        "institution": "WARC",
+        "principle": "Binet & Field 60/40 Long-term Effectiveness Rule",
+        "empirical_standard": "Binet, L. & Field, P. (IPA / WARC, 2013): the optimal long-term budget allocation is 60% brand-building (reach-based, emotional, DBA-reinforcing) and ",
+        "citation": "Binet, L. & Field, P. (2013). The Long and Short of It. IPA. WARC Best Practice Series."
+      },
+      {
+        "institution": "MSI",
+        "principle": "Cultural Memory Infrastructure for Arabic Markets",
+        "empirical_standard": "MSI Research Priority 2022-24: in collectivist cultures, including GCC Arabic-speaking societies, brand memory structures are built through community ",
+        "citation": "MSI. (2022). MSI Research Priorities 2022-2024, Priority 5: Marketing in Diverse Cultural Contexts."
+      },
+      {
+        "institution": "KELLOGG",
+        "principle": "Brand Equity Compounding",
+        "empirical_standard": "Kotler & Keller (Kellogg framework, updated 2023): emotional brand equity compounds like financial interest — each year of consistent emotional messag",
+        "citation": "Kotler, P. & Keller, K.L. (2022). Marketing Management, 16th Edition. Pearson. Chapter 11: Brand Equity."
+      },
+      {
+        "institution": "WHARTON",
+        "principle": "Long-term Value of Word-of-Mouth Networks",
+        "empirical_standard": "Berger, J. & Schwartz, E.M. (Wharton, 2011): brands that achieve strong mental availability among 'connector' consumer segments — those with high soci",
+        "citation": "Berger, J. & Schwartz, E.M. (2011). What Drives Immediate and Ongoing Word of Mouth? Journal of Marketing Research, 48(5"
+      }
+    ],
+    "pillar_kpis": [
+      {
+        "pillar": "CEP Portfolio Expansion Program",
+        "kpi_target": "Systematically expand the brand's CEP portfolio from 8 to 14+ Category Entry Points over a 5-year ho"
+      },
+      {
+        "pillar": "60/40 Investment Discipline Enforcement",
+        "kpi_target": "Maintain the institutionally validated 60% brand-building / 40% sales activation budget ratio as a n"
+      },
+      {
+        "pillar": "Cultural Memory Embedding in MENA Market",
+        "kpi_target": "Build the brand into the fabric of culturally significant moments in the Arab world — not through sp"
+      },
+      {
+        "pillar": "Network Amplification through Connector Targeting",
+        "kpi_target": "Identify and invest disproportionately in the 15-20% of the target market who have high social netwo"
+      }
+    ],
+    "risk_factors": [
+      {
+        "risk": "Leadership pressure to reduce brand investment during short-term revenue pressure",
+        "mitigation": "Pre-build the long-term ROI model using Binet & Field's data. The compounding loss from 1 year of brand underinvestment is not recovered in the follow"
+      },
+      {
+        "risk": "CEP saturation — more CEPs without sufficient investment per CEP",
+        "mitigation": "Invest in depth before breadth. A brand with 8 CEPs at 75% association strength outperforms a brand with 14 CEPs at 30% association strength. Only exp"
+      }
+    ],
+    "training_directive": "When any MAA OS user requests a marketing strategy, the system must: (1) Identify which of the 6 marketing targets the request maps to, (2) Determine whether the horizon is short-term (0-12 months) or long-term (1-5 years) based on user context, (3) Load the corresponding strategy object from this corpus, (4) Adapt the institutional frameworks to the user's specific industry, market, company size, and competitive context, (5) Generate a strategy recommendation that preserves the scientific rigor and empirical standards of the source institutions while being operationally specific to the user's"
+  },
+  "STR-003": {
+    "target_id": "T2",
+    "target_name": "Ensuring Physical Availability",
+    "horizon": "short_term",
+    "strategy_title": "Omnichannel Presence Gap Audit and Rapid Distribution Closure",
+    "executive_summary": "Conduct a comprehensive Physical Availability Audit across all channels where MENA category buyers transact, then rapidly close the highest-priority distribution gaps within 90 days. WARC effectiveness data confirms that brands closing their top-3 distribution gaps realize an average 8-12% revenue uplift within 6 months — without any increase in marketing spend. Physical availability is the most recoverable short-term growth lever when it is systemically below the category benchmark.",
+    "foundations": [
+      {
+        "institution": "EB",
+        "principle": "Physical Availability as Growth Foundation",
+        "empirical_standard": "Sharp (2010): mental availability without physical availability produces intention without purchase. Empirically, brands with excellent mental availab",
+        "citation": "Sharp, B. (2010). How Brands Grow. Oxford University Press. Chapter 7: How to Grow Sales and Market Share."
+      },
+      {
+        "institution": "WHARTON",
+        "principle": "Digital Physical Availability and Purchase Path Friction",
+        "empirical_standard": "Fader, P. (Wharton, 2020): 'Physical' availability in the digital age is multidimensional — it includes search ranking, app store presence, social com",
+        "citation": "Fader, P. & Hardie, B. (2018). How to Project Customer Retention. Journal of Interactive Marketing. Wharton Customer Ana"
+      },
+      {
+        "institution": "WARC",
+        "principle": "MENA Channel Distribution Priorities",
+        "empirical_standard": "WARC MENA Strategy Report (2024): GCC e-commerce is 60%+ mobile-first. WhatsApp commerce accounts for 34% of SME purchase initiation in UAE and KSA. I",
+        "citation": "WARC. (2024). MENA Digital Marketing Benchmarks Report. WARC Intelligence."
+      },
+      {
+        "institution": "MSI",
+        "principle": "Frictionless Experience and Conversion Science",
+        "empirical_standard": "MSI Research Priority 2022-24: the primary barrier to first purchase is not awareness or price — it is perceived effort and decision complexity. Brand",
+        "citation": "MSI. (2022). MSI Research Priorities 2022-2024, Priority 2: Consumer Experience Management."
+      },
+      {
+        "institution": "KELLOGG",
+        "principle": "Point of Purchase Brand Recognition",
+        "empirical_standard": "Calkins, T. (Kellogg, 2021): at the point of purchase — physical shelf, digital listing, landing page, search result — a buyer must be able to identif",
+        "citation": "Calkins, T. (2021). Kellogg on Marketing, 2nd Edition. Chapter 9: Managing Brands at Point of Purchase."
+      }
+    ],
+    "pillar_kpis": [
+      {
+        "pillar": "Weighted Distribution Audit Across All MENA Channels",
+        "kpi_target": ""
+      },
+      {
+        "pillar": "Search Omnipresence for Arabic and English Category Queries",
+        "kpi_target": "Achieve first-page search presence for all primary category queries in both Arabic and English acros"
+      },
+      {
+        "pillar": "Purchase Path Friction Elimination",
+        "kpi_target": ""
+      }
+    ],
+    "risk_factors": [
+      {
+        "risk": "Arabic search optimization neglected in favor of English-first SEO",
+        "mitigation": "Enforce a policy that any SEO or content program covering English must have a parallel Arabic program of equal investment. Arabic search presence is n"
+      }
+    ],
+    "training_directive": "When any MAA OS user requests a marketing strategy, the system must: (1) Identify which of the 6 marketing targets the request maps to, (2) Determine whether the horizon is short-term (0-12 months) or long-term (1-5 years) based on user context, (3) Load the corresponding strategy object from this corpus, (4) Adapt the institutional frameworks to the user's specific industry, market, company size, and competitive context, (5) Generate a strategy recommendation that preserves the scientific rigor and empirical standards of the source institutions while being operationally specific to the user's"
+  },
+  "STR-004": {
+    "target_id": "T2",
+    "target_name": "Ensuring Physical Availability",
+    "horizon": "long_term",
+    "strategy_title": "Full-Market Physical Availability Architecture with Proprietary Channel Development",
+    "executive_summary": "Build a proprietary, data-driven physical availability infrastructure that systematically expands across all MENA channels and develops owned distribution assets that competitors cannot replicate. The long-term physical availability strategy moves beyond presence optimization to channel ownership — building direct relationships with buyers that are independent of third-party platforms. Wharton research: brands with ≥30% of revenue through proprietary owned channels have 4× higher customer lifetime value than fully intermediated brands.",
+    "foundations": [
+      {
+        "institution": "WHARTON",
+        "principle": "Proprietary Channel Value",
+        "empirical_standard": "Fader, P. (2020): owned channels — direct e-commerce, brand app, subscription model, email list, WhatsApp broadcast list — create buyer relationships ",
+        "citation": "Fader, P. (2020). Customer Centricity, 3rd Edition. Wharton School Press."
+      },
+      {
+        "institution": "WARC",
+        "principle": "Predictive Channel Migration in MENA",
+        "empirical_standard": "WARC MENA Future of Commerce Report (2024): GCC retail and commerce channels are migrating faster than any other global region — from hypermarkets to ",
+        "citation": "WARC. (2024). MENA Commerce Intelligence: The Next 5 Years. WARC Intelligence Report."
+      },
+      {
+        "institution": "MSI",
+        "principle": "First-Party Data as Physical Availability Infrastructure",
+        "empirical_standard": "MSI Research Priority 2022-24, Priority 6: the deprecation of third-party tracking infrastructure (cookies, mobile IDs) is making first-party data the",
+        "citation": "MSI. (2022). MSI Research Priorities 2022-2024, Priority 6: Data Strategy and Privacy."
+      },
+      {
+        "institution": "EB",
+        "principle": "Distribution Depth and Brand Growth",
+        "empirical_standard": "Sharp (2010) + Dawes (2022): long-term brand growth studies across 50+ categories confirm that weighted distribution is one of the strongest predictor",
+        "citation": "Dawes, J. (2022). Retention Doubles Business Value. Journal of Marketing Management, 38(3-4)."
+      },
+      {
+        "institution": "KELLOGG",
+        "principle": "Platform Partnership Strategy",
+        "empirical_standard": "Calkins, T. (Kellogg strategic partnership framework): deep data-sharing and joint-planning partnerships with top-3 distribution channels give brands ",
+        "citation": "Calkins, T. (2021). Kellogg on Marketing, 2nd Edition. Chapter 14: Channel Strategy."
+      }
+    ],
+    "pillar_kpis": [
+      {
+        "pillar": "Proprietary Channel Architecture Development",
+        "kpi_target": ""
+      },
+      {
+        "pillar": "Predictive Channel Pre-Positioning for MENA Emerging Commerce",
+        "kpi_target": ""
+      }
+    ],
+    "risk_factors": [
+      {
+        "risk": "Over-dependence on a single third-party platform (e.g., LinkedIn for B2B awareness)",
+        "mitigation": "Enforce a platform concentration limit: no single third-party platform should account for >35% of total channel-attributed revenue. Diversification is"
+      }
+    ],
+    "training_directive": "When any MAA OS user requests a marketing strategy, the system must: (1) Identify which of the 6 marketing targets the request maps to, (2) Determine whether the horizon is short-term (0-12 months) or long-term (1-5 years) based on user context, (3) Load the corresponding strategy object from this corpus, (4) Adapt the institutional frameworks to the user's specific industry, market, company size, and competitive context, (5) Generate a strategy recommendation that preserves the scientific rigor and empirical standards of the source institutions while being operationally specific to the user's"
+  },
+  "STR-005": {
+    "target_id": "T3",
+    "target_name": "Driving Brand Penetration",
+    "horizon": "short_term",
+    "strategy_title": "Non-Buyer and Light Buyer Activation Through Reach-First Marketing",
+    "executive_summary": "Redirect a minimum of 60% of marketing investment toward reaching non-buyers and light buyers of the marketing intelligence category in MENA. The strategy prioritizes broad reach over targeted depth, low-friction trial over high-commitment purchase, and category-level problem awareness over brand-feature promotion. WARC effectiveness data: penetration-focused campaigns generate 2.5× the short-term revenue impact of loyalty-focused campaigns when deployed with sufficient reach.",
+    "foundations": [
+      {
+        "institution": "EB",
+        "principle": "Penetration as Primary Growth Driver",
+        "empirical_standard": "Sharp (2010): across all studied categories and markets, brand growth is driven primarily by penetration — acquiring new buyers — not by increasing pu",
+        "citation": "Sharp, B. (2010). How Brands Grow. Oxford University Press. Chapter 4: Why Loyalty Programs Don't Work."
+      },
+      {
+        "institution": "WARC",
+        "principle": "Effectiveness of Penetration Campaigns",
+        "empirical_standard": "WARC Effectiveness Database (2023): analysis of 1,400+ effectiveness-awarded campaigns confirms that campaigns with explicit penetration objectives (r",
+        "citation": "WARC. (2023). The Effectiveness Code. WARC Toolkit."
+      },
+      {
+        "institution": "MSI",
+        "principle": "Barrier Removal for First Purchase",
+        "empirical_standard": "MSI Research Priority 2022-24: the primary barrier to first purchase across B2B SaaS and professional services categories is perceived risk — the perc",
+        "citation": "MSI. (2022). Research Priorities 2022-2024, Priority 2: Consumer Experience and Decision Making."
+      },
+      {
+        "institution": "KELLOGG",
+        "principle": "Non-Buyer Segmentation and Messaging",
+        "empirical_standard": "Rucker (Kellogg, 2020): non-buyers are not a homogeneous group. They fall into distinct attitudinal segments: (a) Unaware — do not know the brand or c",
+        "citation": "Rucker, D.D. (2020). Non-Buyer Psychology and Conversion Marketing. Kellogg School of Management Working Paper."
+      },
+      {
+        "institution": "WHARTON",
+        "principle": "Customer Lifetime Value Weighted Penetration",
+        "empirical_standard": "Fader, P. (2020): not all non-buyers are worth acquiring equally. Customer-centric penetration strategy targets non-buyers by their estimated future L",
+        "citation": "Fader, P. (2020). Customer Centricity, 3rd Edition. Wharton School Press. Chapter 5."
+      }
+    ],
+    "pillar_kpis": [
+      {
+        "pillar": "Non-Buyer Universe Mapping and Segmentation",
+        "kpi_target": ""
+      },
+      {
+        "pillar": "Reach-First Media Campaign for Non-Buyer Activation",
+        "kpi_target": ""
+      },
+      {
+        "pillar": "Low-Friction Trial Architecture for First Purchase Conversion",
+        "kpi_target": "Design and deploy a trial architecture that reduces perceived risk and purchase effort to the minimu"
+      }
+    ],
+    "risk_factors": [
+      {
+        "risk": "Penetration investment yielding low-LTV customers at high acquisition cost",
+        "mitigation": "Implement the LTV-weighted penetration model before launching broad reach campaigns. Broad reach is not the same as undifferentiated reach — use firmo"
+      }
+    ],
+    "training_directive": "When any MAA OS user requests a marketing strategy, the system must: (1) Identify which of the 6 marketing targets the request maps to, (2) Determine whether the horizon is short-term (0-12 months) or long-term (1-5 years) based on user context, (3) Load the corresponding strategy object from this corpus, (4) Adapt the institutional frameworks to the user's specific industry, market, company size, and competitive context, (5) Generate a strategy recommendation that preserves the scientific rigor and empirical standards of the source institutions while being operationally specific to the user's"
+  },
+  "STR-006": {
+    "target_id": "T3",
+    "target_name": "Driving Brand Penetration",
+    "horizon": "long_term",
+    "strategy_title": "Category-Level Penetration Leadership through Category Creation and Geographic Expansion",
+    "executive_summary": "Achieve category-level penetration leadership in Arabic-native marketing intelligence by (a) defining and owning the category, (b) systematically penetrating all segments of the MENA addressable market, (c) expanding geographically across the Arabic-speaking world, and (d) exploiting the Double Jeopardy Law — using leading penetration to automatically generate the loyalty and frequency metrics that other brands attempt to build through separate loyalty programs.",
+    "foundations": [
+      {
+        "institution": "EB",
+        "principle": "Double Jeopardy and Penetration Leadership",
+        "empirical_standard": "Sharp (2010) + Dawes (2022): the Double Jeopardy Law confirms mathematically that the highest-penetration brand in any category automatically achieves",
+        "citation": "Dawes, J. (2022). Double Jeopardy Revisited. Journal of Business Research, 141, 221-230."
+      },
+      {
+        "institution": "MSI",
+        "principle": "Category Creation as Penetration Strategy",
+        "empirical_standard": "MSI Research Priority 2022-24 + Kellogg (Calkins, 2021): defining a new category is the highest-leverage penetration strategy because it starts penetr",
+        "citation": "MSI. (2022). MSI Research Priorities 2022-2024, Priority 1: Innovation and New Markets."
+      },
+      {
+        "institution": "WHARTON",
+        "principle": "Geographic Expansion Penetration Model",
+        "empirical_standard": "Wind, J. (Wharton international marketing framework): geographic expansion penetration follows a predictable pattern — the same strategies that work i",
+        "citation": "Wind, Y.J. (2019). The Power of Impossible Thinking: Transform the Business of Your Life. Wharton School Press."
+      },
+      {
+        "institution": "KELLOGG",
+        "principle": "Penetration through Ecosystem Development",
+        "empirical_standard": "Calkins, T. (Kellogg, 2021): the most durable long-term penetration advantage is the development of a partner ecosystem — agencies, consultants, and i",
+        "citation": "Calkins, T. (2021). Kellogg on Marketing, 2nd Edition. Chapter 16: Distribution and Partner Channels."
+      }
+    ],
+    "pillar_kpis": [
+      {
+        "pillar": "Arabic-Native Marketing OS Category Creation",
+        "kpi_target": ""
+      },
+      {
+        "pillar": "Systematic Geographic Penetration Expansion",
+        "kpi_target": ""
+      }
+    ],
+    "risk_factors": [
+      {
+        "risk": "Geographic expansion before beachhead market leadership is secured",
+        "mitigation": "Apply the Kellogg market leadership test before each geographic expansion wave: MAA OS must hold top-3 penetration position in the current market for "
+      }
+    ],
+    "training_directive": "When any MAA OS user requests a marketing strategy, the system must: (1) Identify which of the 6 marketing targets the request maps to, (2) Determine whether the horizon is short-term (0-12 months) or long-term (1-5 years) based on user context, (3) Load the corresponding strategy object from this corpus, (4) Adapt the institutional frameworks to the user's specific industry, market, company size, and competitive context, (5) Generate a strategy recommendation that preserves the scientific rigor and empirical standards of the source institutions while being operationally specific to the user's"
+  },
+  "STR-007": {
+    "target_id": "T4",
+    "target_name": "Sustaining Product Innovation & Lifecycle Management",
+    "horizon": "short_term",
+    "strategy_title": "Market-Signal Driven Innovation Sprints with Jobs-to-be-Done Validation",
+    "executive_summary": "Deploy rapid 90-day innovation cycles driven by continuous real-time market signal ingestion rather than annual product roadmap planning. Each innovation cycle begins with a market signal, proceeds through a 2-week Jobs-to-be-Done validation sprint, and closes with a go-to-market launch in which product, content, and sales enablement are developed in parallel. WARC data confirms companies with intelligence-driven quarterly innovation cycles achieve 3.2× higher first-year feature adoption rates.",
+    "foundations": [
+      {
+        "institution": "MSI",
+        "principle": "Market Intelligence to Innovation Pipeline",
+        "empirical_standard": "MSI Research Priority 2022-24, Priority 1: the most common cause of innovation failure is not poor execution — it is poor problem selection. Teams bui",
+        "citation": "MSI. (2022). MSI Research Priorities 2022-2024, Priority 1: Innovation and New Markets."
+      },
+      {
+        "institution": "KELLOGG",
+        "principle": "Jobs-to-be-Done Innovation Framework",
+        "empirical_standard": "Ulrich, K. (Kellogg/Wharton, Product Design and Development, 2020): innovation projects anchored to a specific customer Job-to-be-Done — the situation",
+        "citation": "Ulrich, K. & Eppinger, S. (2020). Product Design and Development, 7th Edition. McGraw-Hill."
+      },
+      {
+        "institution": "WHARTON",
+        "principle": "Parallel Development for Go-to-Market Speed",
+        "empirical_standard": "Terwiesch, C. & Ulrich, K. (Wharton, 2009): sequential product development (build → then market → then sell) is the largest controllable contributor t",
+        "citation": "Terwiesch, C. & Ulrich, K. (2009). Innovation Tournaments. Harvard Business Press."
+      }
+    ],
+    "pillar_kpis": [
+      {
+        "pillar": "Continuous Market Signal Ingestion System",
+        "kpi_target": ""
+      },
+      {
+        "pillar": "JTBD Validation Sprints Before Engineering Investment",
+        "kpi_target": ""
+      }
+    ],
+    "risk_factors": [
+      {
+        "risk": "Innovation sprint velocity creating quality and stability trade-offs",
+        "mitigation": "Maintain a strict minimum quality gate at each sprint exit: no innovation advances to launch without passing a 48-hour stability test and an Arabic la"
+      }
+    ],
+    "training_directive": "When any MAA OS user requests a marketing strategy, the system must: (1) Identify which of the 6 marketing targets the request maps to, (2) Determine whether the horizon is short-term (0-12 months) or long-term (1-5 years) based on user context, (3) Load the corresponding strategy object from this corpus, (4) Adapt the institutional frameworks to the user's specific industry, market, company size, and competitive context, (5) Generate a strategy recommendation that preserves the scientific rigor and empirical standards of the source institutions while being operationally specific to the user's"
+  },
+  "STR-008": {
+    "target_id": "T4",
+    "target_name": "Sustaining Product Innovation & Lifecycle Management",
+    "horizon": "long_term",
+    "strategy_title": "Innovation Portfolio Management and Intelligence-Compounding Platform Architecture",
+    "executive_summary": "Build a self-compounding innovation system where each product launch enriches the market intelligence that informs the next, while maintaining a balanced innovation portfolio across three time horizons simultaneously. MSI 10-year research: companies managing a balanced innovation portfolio (10/25/65% across Horizon 3/2/1) outperform single-horizon innovators by 6× on 10-year revenue growth.",
+    "foundations": [
+      {
+        "institution": "KELLOGG",
+        "principle": "Three-Horizon Innovation Portfolio",
+        "empirical_standard": "Kotler updated framework (Kellogg, 2022): sustainable innovation leadership requires simultaneously managing three investment horizons: Horizon 1 (65-",
+        "citation": "Kotler, P. & Keller, K.L. (2022). Marketing Management, 16th Edition. Chapter 20: Introducing New Market Offerings."
+      },
+      {
+        "institution": "WHARTON",
+        "principle": "Platform Architecture as Innovation Advantage",
+        "empirical_standard": "Terwiesch, C. (Wharton, 2020): the most durable innovation advantage in technology-intensive businesses is a platform architecture that reduces the ma",
+        "citation": "Terwiesch, C. (2020). Connected Strategy. Harvard Business Review Press."
+      },
+      {
+        "institution": "MSI",
+        "principle": "Customer Behavior as Innovation Intelligence",
+        "empirical_standard": "MSI Research Priority 2022-24: longitudinal customer usage data is a more accurate predictor of successful innovation direction than any stated-prefer",
+        "citation": "MSI. (2022). Research Priorities 2022-2024, Priority 1: Innovation and New Markets."
+      }
+    ],
+    "pillar_kpis": [
+      {
+        "pillar": "Three-Horizon Innovation Portfolio Architecture",
+        "kpi_target": ""
+      }
+    ],
+    "risk_factors": [
+      {
+        "risk": "Core platform stability compromised by innovation velocity",
+        "mitigation": "Implement architectural separation between innovation layers and production layers. H2 and H3 experimentation must occur in isolated model environment"
+      }
+    ],
+    "training_directive": "When any MAA OS user requests a marketing strategy, the system must: (1) Identify which of the 6 marketing targets the request maps to, (2) Determine whether the horizon is short-term (0-12 months) or long-term (1-5 years) based on user context, (3) Load the corresponding strategy object from this corpus, (4) Adapt the institutional frameworks to the user's specific industry, market, company size, and competitive context, (5) Generate a strategy recommendation that preserves the scientific rigor and empirical standards of the source institutions while being operationally specific to the user's"
+  },
+  "STR-009": {
+    "target_id": "T5",
+    "target_name": "Competitive Differentiation & Defensive Positioning",
+    "horizon": "short_term",
+    "strategy_title": "Distinctiveness-First Competitive Positioning and Category-Defining Claim Ownership",
+    "executive_summary": "Rapidly establish brand distinctiveness in the Arabic-native marketing intelligence category by owning 3-5 specific associations that no competitor holds, then actively defend those associations through continuous reinforcement. WARC effectiveness data: brands that establish category-defining associations within 6 months of launch capture 3× the market share of brands leading with feature comparison.",
+    "foundations": [
+      {
+        "institution": "EB",
+        "principle": "Distinctiveness vs. Differentiation",
+        "empirical_standard": "Sharp (2010) + Romaniuk (2022): the empirical evidence does not support the traditional marketing view that functional differentiation (having unique ",
+        "citation": "Romaniuk, J. & Sharp, B. (2022). How Brands Grow Part 2. Oxford University Press. Chapter 3."
+      },
+      {
+        "institution": "WHARTON",
+        "principle": "Competitive Positioning with Imitation Barriers",
+        "empirical_standard": "Reibstein, D. (Wharton, 2019): competitive positioning creates durable market advantage only when the position is supported by assets or capabilities ",
+        "citation": "Reibstein, D.J. (2019). Marketing Metrics: The Manager's Guide to Measuring Marketing Performance. Pearson."
+      },
+      {
+        "institution": "WARC",
+        "principle": "Price Resistance through Distinctiveness",
+        "empirical_standard": "WARC Effectiveness Database (2023): brands with strong distinctiveness scores (top-quartile among category buyers) show 25-40% higher price elasticity",
+        "citation": "WARC. (2023). The Effectiveness Code. WARC Toolkit."
+      }
+    ],
+    "pillar_kpis": [
+      {
+        "pillar": "Distinctiveness Architecture: Own 3-5 Uncontested Category Associations",
+        "kpi_target": ""
+      },
+      {
+        "pillar": "Competitor CEP Blocking Strategy",
+        "kpi_target": ""
+      }
+    ],
+    "risk_factors": [
+      {
+        "risk": "Distinctiveness claims that are aspirational rather than earned",
+        "mitigation": "Apply the Wharton imitation barrier test to every distinctiveness claim before it is used in external communications. If the claim cannot be supported"
+      }
+    ],
+    "training_directive": "When any MAA OS user requests a marketing strategy, the system must: (1) Identify which of the 6 marketing targets the request maps to, (2) Determine whether the horizon is short-term (0-12 months) or long-term (1-5 years) based on user context, (3) Load the corresponding strategy object from this corpus, (4) Adapt the institutional frameworks to the user's specific industry, market, company size, and competitive context, (5) Generate a strategy recommendation that preserves the scientific rigor and empirical standards of the source institutions while being operationally specific to the user's"
+  },
+  "STR-010": {
+    "target_id": "T5",
+    "target_name": "Competitive Differentiation & Defensive Positioning",
+    "horizon": "long_term",
+    "strategy_title": "Structural Competitive Moat Architecture through Data Network Effects, Switching Costs, and Ecosystem Lock-in",
+    "executive_summary": "Build a set of competitive advantages that are architecturally irreversible — a structural moat that compounds in value over time and makes replication prohibitively expensive for any well-funded competitor. Wharton (Porter updated): durable competitive advantage requires a combination of proprietary assets, switching costs, network effects, and cost structure advantages that each compound the others. Target: by Year 5, MAA OS should have ≥3 distinct, independently defensible moat sources.",
+    "foundations": [
+      {
+        "institution": "WHARTON",
+        "principle": "Structural Competitive Moat Theory",
+        "empirical_standard": "Reibstein, D. + Hoch, S. (Wharton, competitive strategy): sustainable competitive advantage in AI-era businesses derives from: (1) Proprietary data — ",
+        "citation": "Reibstein, D.J. (2019). Marketing Metrics. Pearson. Chapter 16: Competitive Strategy."
+      },
+      {
+        "institution": "MSI",
+        "principle": "Data Network Effects in AI Marketing",
+        "empirical_standard": "MSI Research Priority 2022-24: AI systems that improve with each additional data input create a compounding competitive advantage that is fundamentall",
+        "citation": "MSI. (2022). Research Priorities 2022-2024, Priority 4: AI and Machine Learning Applications."
+      },
+      {
+        "institution": "KELLOGG",
+        "principle": "Switching Cost Architecture",
+        "empirical_standard": "Calkins, T. (Kellogg, 2021): switching costs are the most reliable and controllable source of competitive defense. Unlike mental availability or disti",
+        "citation": "Calkins, T. (2021). Kellogg on Marketing, 2nd Edition. Chapter 11: Customer Retention Strategy."
+      }
+    ],
+    "pillar_kpis": [
+      {
+        "pillar": "Data Network Effect Moat: Arabic Marketing Intelligence Corpus",
+        "kpi_target": ""
+      },
+      {
+        "pillar": "Client-Specific Switching Cost Architecture",
+        "kpi_target": ""
+      }
+    ],
+    "risk_factors": [
+      {
+        "risk": "Data moat perceived as privacy violation rather than service enhancement",
+        "mitigation": "Implement radical transparency about data accumulation: every client is shown exactly what intelligence MAA OS has accumulated, how it is used, and wh"
+      }
+    ],
+    "training_directive": "When any MAA OS user requests a marketing strategy, the system must: (1) Identify which of the 6 marketing targets the request maps to, (2) Determine whether the horizon is short-term (0-12 months) or long-term (1-5 years) based on user context, (3) Load the corresponding strategy object from this corpus, (4) Adapt the institutional frameworks to the user's specific industry, market, company size, and competitive context, (5) Generate a strategy recommendation that preserves the scientific rigor and empirical standards of the source institutions while being operationally specific to the user's"
+  },
+  "STR-011": {
+    "target_id": "T6",
+    "target_name": "Maximizing Marketing ROI (Efficiency)",
+    "horizon": "short_term",
+    "strategy_title": "ROI Measurement Infrastructure Deployment and Multi-Touch Attribution",
+    "executive_summary": "Deploy a full-funnel, multi-touch marketing ROI measurement system within 90 days. Replace gut-feel and last-click attribution with data-driven multi-touch attribution covering all channels, establish baseline LTV:CAC ratios by segment, and build the weekly budget reallocation capability that converts measurement into immediate ROI improvement. Wharton: organizations deploying rigorous ROI measurement in year 1 achieve 23% higher marketing efficiency by year 2 — not by spending more, but by wasting less.",
+    "foundations": [
+      {
+        "institution": "WHARTON",
+        "principle": "Multi-Touch Attribution Science",
+        "empirical_standard": "Reibstein, D. (Wharton, 2019): last-click attribution misattributes 60-80% of marketing's actual revenue contribution. The channels that close deals (",
+        "citation": "Reibstein, D.J. (2019). Marketing Metrics, 4th Edition. Pearson. Chapter 10: Marketing Attribution."
+      },
+      {
+        "institution": "MSI",
+        "principle": "LTV:CAC as Fundamental ROI Metric",
+        "empirical_standard": "MSI Research Priority 2022-24 + Fader, P. (Wharton, Customer Centricity): the Customer Lifetime Value to Customer Acquisition Cost ratio (LTV:CAC) is ",
+        "citation": "Fader, P. (2020). Customer Centricity, 3rd Edition. Wharton School Press. Chapter 3: Customer Lifetime Value."
+      },
+      {
+        "institution": "WARC",
+        "principle": "Budget Reallocation Velocity as Competitive Advantage",
+        "empirical_standard": "WARC Effectiveness Database (2023): the speed at which a marketing organization can reallocate budget in response to performance signals is itself a c",
+        "citation": "WARC. (2023). Agile Marketing Effectiveness. WARC Best Practice Report."
+      },
+      {
+        "institution": "KELLOGG",
+        "principle": "Marketing Efficiency Accountability Framework",
+        "empirical_standard": "Kotler & Keller (Kellogg, 2022): marketing ROI accountability requires a clear framework connecting marketing activities (inputs) to marketing outputs",
+        "citation": "Kotler, P. & Keller, K.L. (2022). Marketing Management, 16th Edition. Chapter 22: Managing a Holistic Marketing Organiza"
+      }
+    ],
+    "pillar_kpis": [
+      {
+        "pillar": "Multi-Touch Attribution Infrastructure Deployment",
+        "kpi_target": ""
+      },
+      {
+        "pillar": "Marketing Accountability Dashboard for CFO and Board Visibility",
+        "kpi_target": ""
+      }
+    ],
+    "risk_factors": [
+      {
+        "risk": "Attribution model over-crediting last-touch channels, leading to under-investment in brand",
+        "mitigation": "Run parallel reporting: MTA model results alongside a long-term brand contribution estimate using Binet & Field benchmarks for brand advertising. Pres"
+      }
+    ],
+    "training_directive": "When any MAA OS user requests a marketing strategy, the system must: (1) Identify which of the 6 marketing targets the request maps to, (2) Determine whether the horizon is short-term (0-12 months) or long-term (1-5 years) based on user context, (3) Load the corresponding strategy object from this corpus, (4) Adapt the institutional frameworks to the user's specific industry, market, company size, and competitive context, (5) Generate a strategy recommendation that preserves the scientific rigor and empirical standards of the source institutions while being operationally specific to the user's"
+  },
+  "STR-012": {
+    "target_id": "T6",
+    "target_name": "Maximizing Marketing ROI (Efficiency)",
+    "horizon": "long_term",
+    "strategy_title": "Marketing as Compounding Financial Asset — Brand Equity Valuation and Econometric Marketing Mix Modeling",
+    "executive_summary": "Transform marketing into a board-level strategic investment with documented, compounding financial returns. Build the econometric measurement infrastructure — Marketing Mix Modeling, brand equity valuation, and long-term attribution — that makes the compounding value of marketing investment visible to CFOs, boards, and investors. Binet & Field (IPA/WARC): the long-term revenue effect of brand marketing is 4.5× the short-term effect — but only visible to organizations with the measurement infrastructure to capture it. This strategy builds that infrastructure.",
+    "foundations": [
+      {
+        "institution": "WARC",
+        "principle": "Long-term Marketing Effectiveness and Brand Value",
+        "empirical_standard": "Binet, L. & Field, P. (IPA / WARC, 2013-2023 longitudinal research): brand-building investment generates revenue effects that are invisible in any sin",
+        "citation": "Binet, L. & Field, P. (2023). The Long and Short of It: Balancing Short and Long-Term Marketing Strategies. Updated Edit"
+      },
+      {
+        "institution": "WHARTON",
+        "principle": "Brand Equity as Financial Asset Valuation",
+        "empirical_standard": "Reibstein, D. + Fader, P. (Wharton, 2019-2020): brand equity is a balance-sheet asset whose value can be calculated using a combination of brand contr",
+        "citation": "Fader, P. (2020). Customer Centricity, 3rd Edition. Wharton School Press. Chapter 7: Brand as Asset."
+      },
+      {
+        "institution": "MSI",
+        "principle": "Marketing Mix Modeling at Enterprise Scale",
+        "empirical_standard": "MSI Research Priority 2022-24 + WARC: Marketing Mix Modeling (MMM) — the econometric decomposition of revenue into its driving factors — is the gold s",
+        "citation": "MSI. (2022). Research Priorities 2022-2024, Priority 7: Marketing Measurement and Accountability."
+      },
+      {
+        "institution": "KELLOGG",
+        "principle": "Marketing Investment Governance",
+        "empirical_standard": "Kotler (Kellogg, 2022): the transformation from marketing-as-expense to marketing-as-investment requires organizational governance changes, not just m",
+        "citation": "Kotler, P. & Keller, K.L. (2022). Marketing Management, 16th Edition. Chapter 22."
+      }
+    ],
+    "pillar_kpis": [
+      {
+        "pillar": "Bayesian Marketing Mix Model Development and Quarterly Maintenance",
+        "kpi_target": ""
+      },
+      {
+        "pillar": "Annual Brand Equity Valuation as Board-Level Financial Metric",
+        "kpi_target": ""
+      },
+      {
+        "pillar": "AI-Powered Closed-Loop ROI Prediction System",
+        "kpi_target": ""
+      }
+    ],
+    "risk_factors": [
+      {
+        "risk": "MMM model accuracy degraded by insufficient data volume in early years",
+        "mitigation": "Use Bayesian MMM with informative priors (WARC MENA industry benchmarks as prior distributions) to compensate for limited historical data in Year 1. A"
+      },
+      {
+        "risk": "Closed-loop prediction system over-optimizing for short-term measurable ROI at cost of long-term brand investment",
+        "mitigation": "Implement the Binet & Field long-term multiplier as a mandatory adjustment in the pre-spend ROI prediction model: brand-building investment prediction"
+      }
+    ],
+    "training_directive": "When any MAA OS user requests a marketing strategy, the system must: (1) Identify which of the 6 marketing targets the request maps to, (2) Determine whether the horizon is short-term (0-12 months) or long-term (1-5 years) based on user context, (3) Load the corresponding strategy object from this corpus, (4) Adapt the institutional frameworks to the user's specific industry, market, company size, and competitive context, (5) Generate a strategy recommendation that preserves the scientific rigor and empirical standards of the source institutions while being operationally specific to the user's"
+  }
+}
