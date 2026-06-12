@@ -3,10 +3,11 @@ import React, { useState, useCallback } from 'react';
 import {
   ShieldCheck, Fingerprint, Zap, UploadCloud,
   ChevronRight, Target, Camera, Sparkles,
-  CheckCircle, AlertCircle, Palette, RefreshCw
+  CheckCircle, AlertCircle, Palette, RefreshCw, Globe
 } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
 
 function extractBrandDNA(raw: string): Record<string, unknown> {
   const tries = [
@@ -94,6 +95,19 @@ export default function BrandDNAPage() {
   const [colors, setColors] = useState(['#F97316', '#FFEDD5', '#7C2D12', '#FFF7ED']);
   const updateColor = (i: number, v: string) =>
     setColors(prev => prev.map((c, idx) => idx === i ? v : c));
+
+  // ── Social media URLs ──
+  const [socialMedia, setSocialMedia] = useState({
+    facebook:  '',
+    instagram: '',
+    linkedin:  '',
+    twitter:   '',
+    tiktok:    '',
+    snapchat:  '',
+    youtube:   '',
+  });
+  const setSocial = (k: string, v: string) =>
+    setSocialMedia(prev => ({ ...prev, [k]: v }));
 
   // ── File / Vision ──
   const [fileName, setFileName]           = useState<string | null>(null);
@@ -196,6 +210,11 @@ export default function BrandDNAPage() {
           colors: colors.join(', '),
           product_service: productService,
           target_market: targetMarket || slogan,
+          social_media_links: Object.fromEntries(
+            Object.entries(socialMedia).filter(([, v]) => v.trim())
+          ),
+          creator_type: creatorType,
+          platform,
         }),
       });
       if (!res.ok) {
@@ -208,6 +227,42 @@ export default function BrandDNAPage() {
         throw new Error('Brand DNA response is missing data.');
       }
       setAiResult(brandDNA); setSaved(true);
+
+      // ── Save to Supabase user_profiles + brand_profiles ──────────────────
+      // This is what makes Intelligence Hub and Strategy Engine auto-load data
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const socialLinks = Object.fromEntries(
+            Object.entries(socialMedia).filter(([, v]) => v.trim())
+          );
+          const profileData = {
+            user_id:            user.id,
+            email:              user.email,
+            brand_name:         brandName,
+            industry,
+            plan_tier:          'free_trial' as const,
+            monthly_budget:     '',
+            target_market:      targetMarket,
+            social_media_links: socialLinks,
+            product_service:    productService,
+            tone,
+            slogan,
+            updated_at:         new Date().toISOString(),
+          };
+          // Save to user_profiles (primary source for useUserProfile hook)
+          await supabase.from('user_profiles').upsert(profileData, { onConflict: 'user_id' });
+          // Save to brand_profiles (fallback)
+          await supabase.from('brand_profiles').insert({
+            ...profileData,
+            creator_type: creatorType,
+            platform,
+            vision:       (brandDNA as Record<string, unknown>).positioning_statement as string || '',
+          });
+        }
+      } catch {
+        // Non-fatal — AI result already saved, profile sync failed silently
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Connection failed');
     } finally { setLoading(false); }
@@ -307,6 +362,37 @@ export default function BrandDNAPage() {
                     rows={4}
                     className="w-full bg-white/5 border border-white/15 text-[#FFF7ED] rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-[#F97316]/60 resize-none placeholder-white/20" />
                 </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ═══ SOCIAL MEDIA PAGES (Center strip) ═══ */}
+          <div className="absolute top-[430px] left-1/2 -translate-x-1/2 w-[820px]">
+            <div className="bg-black/40 backdrop-blur-2xl border border-[#F97316]/20 rounded-3xl p-6">
+              <h3 className="flex items-center gap-3 text-[#FFEDD5]/70 text-sm font-bold uppercase tracking-[3px] mb-4">
+                <Globe size={16} /> Social Media Pages <span className="text-[#FFEDD5]/30 text-[9px] font-normal normal-case tracking-normal">Optional — public links used to analyze your brand presence</span>
+              </h3>
+              <div className="grid grid-cols-4 gap-3">
+                {[
+                  { k: 'facebook',  label: 'Facebook Page URL',       placeholder: 'https://facebook.com/yourpage' },
+                  { k: 'instagram', label: 'Instagram Profile URL',    placeholder: 'https://instagram.com/yourhandle' },
+                  { k: 'linkedin',  label: 'LinkedIn Company URL',     placeholder: 'https://linkedin.com/company/...' },
+                  { k: 'twitter',   label: 'Twitter / X URL',          placeholder: 'https://x.com/yourhandle' },
+                  { k: 'tiktok',   label: 'TikTok URL',               placeholder: 'https://tiktok.com/@yourhandle' },
+                  { k: 'snapchat', label: 'Snapchat URL',              placeholder: 'https://snapchat.com/add/...' },
+                  { k: 'youtube',  label: 'YouTube Channel URL',       placeholder: 'https://youtube.com/@yourchannel' },
+                ].map(({ k, label, placeholder }) => (
+                  <div key={k}>
+                    <p className="text-[#FFEDD5]/40 text-[9px] uppercase tracking-widest mb-1">{label}</p>
+                    <input
+                      type="url"
+                      value={(socialMedia as Record<string, string>)[k]}
+                      onChange={e => setSocial(k, e.target.value)}
+                      placeholder={placeholder}
+                      className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-[#FFF7ED] text-[11px] focus:outline-none focus:border-[#F97316]/40 placeholder-white/15 transition-colors"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           </div>

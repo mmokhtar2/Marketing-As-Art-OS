@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useCallback } from 'react';
-import { Eye, Image as ImageIcon, Sparkles, SlidersHorizontal, CheckCircle2, Star } from 'lucide-react';
+import { Eye, Image as ImageIcon, Sparkles, SlidersHorizontal, CheckCircle2, Star, TrendingUp, AlertTriangle, ChevronRight } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
@@ -186,7 +186,10 @@ export default function VisionLab() {
 
       const res = await fetchWithRetry(`${BACKEND}/api/vision/analyze`, {
         method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY,
+        },
         body: JSON.stringify({ image_base64: base64, context: 'marketing creative' }),
       });
 
@@ -222,7 +225,10 @@ export default function VisionLab() {
 
       const res = await fetchWithRetry(`${BACKEND}/api/image/generate`, {
         method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY,
+        },
         body: JSON.stringify({
           prompt: finalPrompt, brand_name: '',
           style: 'professional marketing ad', width: 1024, height: 1024,
@@ -477,6 +483,74 @@ export default function VisionLab() {
                 </div>
               )}
             </div>
+
+            {/* Detailed dimension feedback — how to reach 100% per metric */}
+            {analysis && scores.length > 0 && !isAnalyzing && (
+              <div className="bg-transparent border border-white/10 rounded-3xl p-5 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
+                <h3 className="text-xs font-bold uppercase tracking-widest text-white/50 mb-3 flex items-center gap-2">
+                  <TrendingUp size={13} className="text-pink-400" /> How to Reach 100%
+                </h3>
+                <div className="space-y-3">
+                  {[
+                    {
+                      label: 'Attention Capture',
+                      score: scores[0]?.score ?? 0,
+                      actions: [
+                        'Add a bold hero element in the top-left quadrant.',
+                        'Use contrasting colors to create an instant focal point.',
+                        'Place your key message in the top 30% of the frame.',
+                      ],
+                    },
+                    {
+                      label: 'Brand Consistency',
+                      score: scores[1]?.score ?? 0,
+                      actions: [
+                        'Ensure brand colors appear in at least 40% of the visual.',
+                        'Add a logo watermark at 10–15% opacity as a secondary touchpoint.',
+                        'Use consistent typography aligned with your brand guidelines.',
+                      ],
+                    },
+                    {
+                      label: 'Text Readability',
+                      score: scores[2]?.score ?? 0,
+                      actions: [
+                        'Minimum font size: 28px for headlines, 16px for body copy.',
+                        'Add a semi-transparent overlay behind text on busy backgrounds.',
+                        'Use max 7 words in the primary CTA for instant comprehension.',
+                      ],
+                    },
+                    {
+                      label: 'CTA Effectiveness',
+                      score: analysis.cta_effectiveness?.toLowerCase().includes('strong') ? 85 : analysis.cta_effectiveness?.toLowerCase().includes('moderate') ? 65 : 40,
+                      actions: [
+                        'Place CTA button with at least 48px padding for mobile tap targets.',
+                        'Use action verbs: "Get", "Start", "Unlock" — not "Click here".',
+                        'Surround CTA with negative space to draw the eye.',
+                      ],
+                    },
+                  ].map(({ label, score, actions }) => (
+                    <div key={label} className="bg-white/5 rounded-xl p-3 border border-white/8">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-bold text-pink-300 uppercase tracking-wider">{label}</span>
+                        <span className={`text-[10px] font-mono ${score >= 80 ? 'text-emerald-400' : score >= 60 ? 'text-amber-400' : 'text-red-400'}`}>{score}/100</span>
+                      </div>
+                      {score < 100 && (
+                        <div className="mt-1.5 space-y-1">
+                          {actions.slice(0, score < 60 ? 3 : 2).map((a, i) => (
+                            <div key={i} className="flex items-start gap-1.5 text-[10px] text-white/50 leading-relaxed">
+                              <ChevronRight size={10} className="text-pink-400 shrink-0 mt-0.5" />{a}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {score >= 100 && (
+                        <p className="text-[10px] text-emerald-400 mt-1">✓ Optimal — no action needed</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* AI Recommendations */}
             <div className="flex-1 bg-transparent border border-white/10 rounded-3xl p-6 flex flex-col shadow-[0_0_20px_rgba(0,0,0,0.2)]">

@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   Cpu, Zap, Target, BrainCircuit, BarChart3, ChevronRight, Menu,
   Sparkles, AlertCircle, CheckCircle, RefreshCw, Calendar, DollarSign,
@@ -7,6 +7,7 @@ import {
   Globe, Clock, Award, MapPin, Languages, Lightbulb, Flag,
 } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
+import { useUserProfile } from '@/hooks/useUserProfile';
 
 const BACKEND   = MAA_CONSTANTS.BACKEND_URL;
 const MAA_LOGO  = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo99.jpg';
@@ -71,7 +72,12 @@ async function apiFetch<T>(endpoint: string, payload: object, retries = 2): Prom
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const res = await fetch(`${BACKEND}${endpoint}`, {
-        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload),
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+          'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY,
+        },
+        body:JSON.stringify(payload),
       });
       if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error((e as {detail?:string}).detail ?? `Error ${res.status}`); }
       return (await res.json()) as T;
@@ -478,12 +484,25 @@ Return ONLY valid JSON. Start with { end with }. Write ALL text in ${lang}:
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function StrategyEngine() {
+  const { profile, loading: profileLoading } = useUserProfile();
+
   const [form, setForm] = useState({
     brand_name:'', industry:'', budget:'', goals:'',
     channels:'Instagram, TikTok, LinkedIn',
     timeframe:'90 days', target_market:'', current_challenges:'', language:'en',
   });
   const set = (k: string, v: string) => setForm(prev => ({ ...prev, [k]: v }));
+
+  // Pre-fill from Supabase profile — locked fields cannot be changed via strategy inputs
+  useEffect(() => {
+    setForm(prev => ({
+      ...prev,
+      brand_name:    prev.brand_name    || profile.brand_name,
+      industry:      prev.industry      || profile.industry,
+      budget:        prev.budget        || profile.monthly_budget,
+      target_market: prev.target_market || profile.target_market,
+    }));
+  }, [profile.brand_name, profile.industry, profile.monthly_budget, profile.target_market]);
 
   const [loading, setLoading]                     = useState(false);
   const [strategy, setStrategy]                   = useState<StrategyData | null>(null);
@@ -675,21 +694,28 @@ export default function StrategyEngine() {
               </div>
             </div>
 
+            {profileLoading && (
+              <p className="text-[#2DD4BF]/50 text-[10px] font-mono mb-3">Loading your brand profile…</p>
+            )}
             <div className="grid grid-cols-3 gap-4 mb-4">
               {[
-                {k:'brand_name',  label:isArabic?'اسم العلامة التجارية *':'Brand Name *',    placeholder:isArabic?'اسم علامتك':'Your brand name'},
-                {k:'industry',    label:isArabic?'الصناعة':'Industry / Niche',                placeholder:isArabic?'مثال: تقنية، فاشون':'e.g. SaaS, Fashion...'},
-                {k:'budget',      label:isArabic?'الميزانية الشهرية':'Monthly Budget',        placeholder:isArabic?'مثال: 50,000 درهم':'e.g. 50,000 AED'},
-                {k:'target_market',label:isArabic?'السوق المستهدف':'Target Market',           placeholder:isArabic?'نساء الإمارات 25-40':'UAE women 25-40...', wide:true},
-                {k:'goals',       label:isArabic?'الأهداف المحددة *':'Specific Goals *',       placeholder:isArabic?'مثال: 200 عميل جديد':'200 new clients, 40% revenue growth...', wide:true},
-                {k:'channels',    label:isArabic?'قنوات التسويق':'Marketing Channels',        placeholder:'Instagram, TikTok, LinkedIn, Snapchat...'},
-              ].map(({k,label,placeholder,wide})=>(
+                {k:'brand_name',  label:isArabic?'اسم العلامة التجارية':'Brand Name',        placeholder:isArabic?'اسم علامتك':'Your brand name',              locked: !!profile.brand_name},
+                {k:'industry',    label:isArabic?'الصناعة':'Industry / Niche',                placeholder:isArabic?'مثال: تقنية، فاشون':'e.g. SaaS, Fashion…',   locked: !!profile.industry},
+                {k:'budget',      label:isArabic?'الميزانية الشهرية':'Monthly Budget',        placeholder:isArabic?'مثال: 50,000 درهم':'e.g. 50,000 AED',         locked: !!profile.monthly_budget},
+                {k:'target_market',label:isArabic?'السوق المستهدف':'Target Market',           placeholder:isArabic?'نساء الإمارات 25-40':'UAE women 25-40…',      wide:true, locked: !!profile.target_market},
+                {k:'goals',       label:isArabic?'الأهداف المحددة *':'Specific Goals *',       placeholder:isArabic?'مثال: 200 عميل جديد':'200 new clients, 40% revenue growth…', wide:true, locked:false},
+                {k:'channels',    label:isArabic?'قنوات التسويق':'Marketing Channels',        placeholder:'Instagram, TikTok, LinkedIn, Snapchat…', locked:false},
+              ].map(({k,label,placeholder,wide,locked})=>(
                 <div key={k} className={wide?'col-span-2':''}>
-                  <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">{label}</p>
+                  <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">
+                    {label}
+                    {locked && <span className="ml-2 text-[#2DD4BF]/50 normal-case tracking-normal font-normal">auto-loaded</span>}
+                  </p>
                   <input value={(form as Record<string,string>)[k]} onChange={e=>set(k,e.target.value)}
                     placeholder={placeholder}
+                    readOnly={locked && !!(form as Record<string,string>)[k]}
                     dir={isArabic&&k!=='channels'&&k!=='budget'?'rtl':'ltr'}
-                    className={inputCls} />
+                    className={`${inputCls} ${locked && (form as Record<string,string>)[k] ? 'border-[#2DD4BF]/30 cursor-default' : ''}`} />
                 </div>
               ))}
             </div>

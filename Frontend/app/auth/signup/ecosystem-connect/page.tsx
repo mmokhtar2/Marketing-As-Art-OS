@@ -304,7 +304,7 @@
 
                 {/* Actions */}
                 <div className="flex flex-col gap-3">
-                  <button onClick={() => router.push('/dashboard')}
+                  <button onClick={() => router.push('/pending-review')}
                     disabled={connected.size === 0}
                     className={`w-full p-4 font-black uppercase text-[11px] tracking-[0.3em] flex items-center justify-between rounded-xl transition-all ${
                       connected.size > 0
@@ -314,7 +314,7 @@
                     <span>Launch War Room</span>
                     <ArrowRight size={16} />
                   </button>
-                  <button onClick={() => router.push('/dashboard')}
+                  <button onClick={() => router.push('/pending-review')}
                     className="w-full p-3 border border-white/20 text-[#C4B5FD]/60 font-black uppercase text-[10px] tracking-[0.3em] rounded-xl hover:text-white hover:border-white/40 transition-all text-center">
                     Skip for now
                   </button>

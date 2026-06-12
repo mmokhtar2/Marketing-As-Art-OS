@@ -17,6 +17,9 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Cpu, Zap, Pause, Play, Settings2, Shield, RefreshCcw, Menu, Plus, AlertCircle, CheckCircle, Loader } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 
+// Ensure MAA_ACCESS_KEY is accessible in this module
+const { MAA_ACCESS_KEY } = MAA_CONSTANTS;
+
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -78,7 +81,7 @@ export default function AutomationEngine() {
   // ── Fetch rules from backend ───────────────────────────────────────────────
   const fetchRules = useCallback(async () => {
     try {
-      const res = await fetch(`${BACKEND}/api/automation/rules`, { headers: { 'Content-Type': 'application/json' } });
+      const res = await fetch(`${BACKEND}/api/automation/rules`, { headers: { 'Content-Type': 'application/json', 'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY } });
       if (res.ok) { const d = await res.json(); if (d.rules?.length) setRules(d.rules); }
     } catch { /* backend unavailable — keep fallback */ }
     setLoading(false);
@@ -86,7 +89,7 @@ export default function AutomationEngine() {
 
   const fetchLogs = useCallback(async () => {
     try {
-      const res = await fetch(`${BACKEND}/api/automation/logs`);
+      const res = await fetch(`${BACKEND}/api/automation/logs`, { headers: { 'x-maa-access-key': MAA_ACCESS_KEY } });
       if (res.ok) { const d = await res.json(); setLogs(d.logs || []); }
     } catch { /* silent */ }
   }, []);

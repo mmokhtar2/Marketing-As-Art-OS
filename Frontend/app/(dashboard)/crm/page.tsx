@@ -260,7 +260,13 @@ export default function CRMPage() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-black text-white font-mono p-6">
+    <div className="relative min-h-screen text-white font-mono p-6">
+      {/* Background */}
+      <div
+        className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/20.jpg')" }}
+      />
+      <div className="fixed inset-0 -z-10 bg-black/65" />
       {/* Header */}
       <div className="mb-6">
         <div className="text-xs text-purple-400 tracking-widest uppercase mb-1">Zone 11 — CRM Lite</div>

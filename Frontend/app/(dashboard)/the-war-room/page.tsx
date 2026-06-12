@@ -27,6 +27,7 @@ import {
   RefreshCw, BarChart2, Users, DollarSign, Eye, Target, Loader, Brain,
   Bell, BellOff, Menu, Radio,
 } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 const POLL_INTERVAL_MS   = 30_000;  // KPI polling interval — configurable
@@ -225,6 +226,40 @@ export default function WarRoom() {
 
   const wsRef   = useRef<WebSocket | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // ── Load REAL counts from Supabase ──────────────────────────────────────────
+  useEffect(() => {
+    async function loadRealCounts() {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        const uid = user.id;
+
+        const [stratRes, contentRes, leadsRes] = await Promise.allSettled([
+          supabase.from('strategies').select('id', { count: 'exact', head: true }).eq('user_id', uid),
+          supabase.from('content_posts').select('id', { count: 'exact', head: true }).eq('user_id', uid),
+          supabase.from('leads').select('id', { count: 'exact', head: true }).eq('user_id', uid),
+        ]);
+
+        const strategies = stratRes.status === 'fulfilled' ? (stratRes.value.count ?? 0) : 0;
+        const content    = contentRes.status === 'fulfilled' ? (contentRes.value.count ?? 0) : 0;
+        const leads      = leadsRes.status === 'fulfilled' ? (leadsRes.value.count ?? 0) : 0;
+
+        // Overlay real Supabase counts onto the KPI state
+        setKpis(prev => ({
+          ...prev,
+          conversions: { ...prev.conversions, value: leads },
+        }));
+        setLastGood(new Date().toLocaleTimeString('en-US', { hour12: false }));
+
+        // Expose counts for the executive header numbers
+        setRealCounts({ strategies, content, leads });
+      } catch { /* silently fall back */ }
+    }
+    loadRealCounts();
+  }, []);
+
+  const [realCounts, setRealCounts] = useState({ strategies: 0, content: 0, leads: 0 });
 
   // ── Score alerts (tries backend, falls back to local) ─────────────────────
   const scoreAlerts = useCallback(async (data: KPIData) => {
@@ -518,6 +553,23 @@ export default function WarRoom() {
             <div className="flex-1 flex gap-5 overflow-hidden min-h-0" role="tabpanel" aria-label="Executive overview">
               {/* Left column */}
               <div className="flex-1 flex flex-col gap-5 overflow-y-auto min-w-0">
+
+                {/* ── Real Supabase Activity Counts ── */}
+                <section aria-label="Activity counts from your account" className="grid grid-cols-3 gap-3 shrink-0">
+                  {[
+                    { label: 'Strategies Generated', value: realCounts.strategies, icon: <BarChart2 size={13} /> },
+                    { label: 'Content Pieces',       value: realCounts.content,    icon: <Zap size={13} /> },
+                    { label: 'Leads in CRM',         value: realCounts.leads,      icon: <Users size={13} /> },
+                  ].map(({ label, value, icon }) => (
+                    <div key={label} className="bg-[#6366F1]/10 border border-[#6366F1]/25 rounded-xl px-4 py-3 flex items-center gap-3">
+                      <span className="text-[#6366F1]">{icon}</span>
+                      <div>
+                        <p className="text-[9px] text-white/40 uppercase tracking-widest">{label}</p>
+                        <p className="text-xl font-black text-[#F1F5F9]">{value.toLocaleString()}</p>
+                      </div>
+                    </div>
+                  ))}
+                </section>
 
                 {/* KPI command cards */}
                 <section aria-label="KPI metrics" className="grid grid-cols-4 gap-3 shrink-0">

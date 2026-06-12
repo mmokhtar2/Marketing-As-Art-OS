@@ -1,11 +1,12 @@
 'use client';
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   BrainCircuit, TrendingUp, Activity, Zap, Menu, Sparkles,
   AlertCircle, CheckCircle, RefreshCw, Target, ArrowRight,
   Globe, LineChart, Shield, Database, BarChart3, Eye,
 } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
+import { useUserProfile } from '@/hooks/useUserProfile';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
@@ -62,7 +63,7 @@ interface AnalysisResult {
   market_opportunities: string[];
 }
 
-// ─── Fetch Helper (with retries) ──────────────────────────────────────────────
+// ─── Fetch Helper (with retries + auth header) ───────────────────────────────
 async function apiFetch<T>(
   endpoint: string,
   payload: object,
@@ -73,7 +74,10 @@ async function apiFetch<T>(
     try {
       const res = await fetch(`${BACKEND}${endpoint}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY,
+        },
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
@@ -105,6 +109,9 @@ function gradeColor(grade: string) {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function IntelligencePage() {
+  // Auto-load brand profile — user should NOT re-enter info from signup
+  const { profile, loading: profileLoading } = useUserProfile();
+
   // --- Form state ---
   const [form, setForm] = useState({
     brand_name: '',
@@ -114,6 +121,17 @@ export default function IntelligencePage() {
     keywords: '',
   });
   const set = (k: string, v: string) => setForm(prev => ({ ...prev, [k]: v }));
+
+  // Pre-fill from Supabase profile once loaded
+  useEffect(() => {
+    if (profile.brand_name || profile.industry) {
+      setForm(prev => ({
+        ...prev,
+        brand_name: prev.brand_name || profile.brand_name,
+        industry:   prev.industry   || profile.industry,
+      }));
+    }
+  }, [profile.brand_name, profile.industry]);
 
   // --- Module loading states ---
   const [loadingAnalysis,    setLoadingAnalysis]    = useState(false);
@@ -287,19 +305,25 @@ export default function IntelligencePage() {
               <h3 className="text-[11px] font-black text-[#2DD4BF] uppercase tracking-widest mb-5">
                 Intelligence Parameters — Brand + Market + Competitors
               </h3>
+              {profileLoading && (
+                <p className="text-[#2DD4BF]/50 text-[10px] font-mono mb-3">Loading your brand profile…</p>
+              )}
               <div className="grid grid-cols-3 gap-4 mb-4">
                 {[
-                  { k: 'brand_name',     label: 'Brand Name *',      placeholder: 'Your brand name' },
-                  { k: 'industry',       label: 'Industry / Niche *', placeholder: 'e.g. Luxury Fashion, SaaS, F&B...' },
-                  { k: 'market_segment', label: 'Market Segment',     placeholder: 'e.g. UAE premium consumers, SMEs...' },
-                ].map(({ k, label, placeholder }) => (
+                  { k: 'brand_name',     label: 'Brand Name',        placeholder: 'Your brand name',                  fromProfile: !!profile.brand_name },
+                  { k: 'industry',       label: 'Industry / Niche',   placeholder: 'e.g. Luxury Fashion, SaaS, F&B…', fromProfile: !!profile.industry },
+                  { k: 'market_segment', label: 'Market Segment',     placeholder: 'e.g. UAE premium consumers, SMEs…', fromProfile: false },
+                ].map(({ k, label, placeholder, fromProfile }) => (
                   <div key={k}>
-                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">{label}</p>
+                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">
+                      {label}
+                      {fromProfile && <span className="ml-2 text-[#2DD4BF]/60 normal-case tracking-normal font-normal">auto-loaded</span>}
+                    </p>
                     <input
                       value={(form as Record<string, string>)[k]}
                       onChange={e => set(k, e.target.value)}
                       placeholder={placeholder}
-                      className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#2DD4BF]/50 transition-colors"
+                      className={`w-full bg-white/5 border rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#2DD4BF]/50 transition-colors ${fromProfile ? 'border-[#2DD4BF]/30' : 'border-white/15'}`}
                     />
                   </div>
                 ))}

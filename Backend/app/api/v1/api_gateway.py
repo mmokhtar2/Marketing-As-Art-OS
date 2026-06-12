@@ -24,6 +24,20 @@ class PredictionRequest(BaseModel):
 class ContentRequest(BaseModel):
     platform: str
     prompt: str
+    # v2 optional fields
+    brand_name: Optional[str] = "MAA OS"
+    campaign_context: Optional[str] = None
+
+class CampaignRequest(BaseModel):
+    brand_name: str
+    campaign_brief: str
+    platforms: Optional[List[str]] = None          # default: all 4
+    posts_per_platform: Optional[int] = 5
+
+class LetterheadRequest(BaseModel):
+    brand_name: str
+    document_title: str
+    sections: List[dict]                            # [{"heading": str, "body": str}]
 
 # FIX: CompetitorEntry matches what the SWOT frontend sends
 class CompetitorEntry(BaseModel):
@@ -74,6 +88,35 @@ async def generate_content(
 ):
     verify_access(x_maa_access_key)
     result = content_engine.generate_copy(request.platform, request.prompt)
+    return {"status": "SUCCESS", "data": result}
+
+@router.post("/content/campaign")
+async def generate_campaign(
+    request: CampaignRequest,
+    x_maa_access_key: str = Header(None)
+):
+    """Generate a full multi-platform content campaign."""
+    verify_access(x_maa_access_key)
+    result = content_engine.generate_campaign(
+        brand_name=request.brand_name,
+        campaign_brief=request.campaign_brief,
+        platforms=request.platforms,
+        posts_per_platform=request.posts_per_platform or 5,
+    )
+    return {"status": "SUCCESS", "data": result}
+
+@router.post("/content/letterhead")
+async def generate_letterhead(
+    request: LetterheadRequest,
+    x_maa_access_key: str = Header(None)
+):
+    """Generate a branded MAA OS letterhead PDF/HTML document."""
+    verify_access(x_maa_access_key)
+    result = content_engine.generate_letterhead_pdf(
+        brand_name=request.brand_name,
+        document_title=request.document_title,
+        content_sections=request.sections,
+    )
     return {"status": "SUCCESS", "data": result}
 
 @router.post("/intelligence/swot")

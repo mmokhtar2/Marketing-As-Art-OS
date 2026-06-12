@@ -108,7 +108,13 @@ export default function LeadsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white p-6 font-mono">
+    <div className="relative min-h-screen text-white p-6 font-mono">
+      {/* Background */}
+      <div
+        className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/22.jpg')" }}
+      />
+      <div className="fixed inset-0 -z-10 bg-black/65" />
       {/* Header */}
       <div className="mb-6">
         <div className="text-xs text-cyan-400 tracking-widest uppercase mb-1">Zone 10 — Lead Gen</div>
