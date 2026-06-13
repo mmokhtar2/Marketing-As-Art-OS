@@ -181,7 +181,8 @@ export default function SWOTWorkspace() {
 
   const handleSave = () => {
     sessionStorage.setItem('maa_swot_data', JSON.stringify({ swot: swotData, brand: brandName, industry, accuracy: 96 }));
-    router.push('/war-room');
+    // Onboarding complete → show welcome/pending-review ceremony before War Room
+    router.push('/pending-review');
   };
 
   const buckets = {

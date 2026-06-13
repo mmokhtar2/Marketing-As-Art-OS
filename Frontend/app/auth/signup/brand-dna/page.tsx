@@ -162,6 +162,11 @@ export default function BrandDNAPage() {
 
       const base64 = await compressImage(file);
 
+      // ── Persist logo preview for the welcome/pending-review page ──
+      try {
+        sessionStorage.setItem('maa_brand_logo_preview', `data:image/jpeg;base64,${base64}`);
+      } catch { /* non-fatal — sessionStorage unavailable */ }
+
       // Call backend /api/brand/vision — uses NVIDIA vision
       const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
       const visionRes = await fetch(`${BACKEND}/api/brand/vision`, {
@@ -250,6 +255,16 @@ export default function BrandDNAPage() {
             slogan,
             updated_at:         new Date().toISOString(),
           };
+          // Persist brand identity for welcome page (sessionStorage fallback)
+          try {
+            sessionStorage.setItem('maa_brand_data', JSON.stringify({
+              brand_name: brandName,
+              industry,
+              tone,
+              slogan,
+            }));
+          } catch { /* non-fatal */ }
+
           // Save to user_profiles (primary source for useUserProfile hook)
           await supabase.from('user_profiles').upsert(profileData, { onConflict: 'user_id' });
           // Save to brand_profiles (fallback)
