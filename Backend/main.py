@@ -619,12 +619,11 @@ async def whatsapp_webhook(request: Request):
                     # Log raw message to supabase regardless
                     try:
                         supabase.table("whatsapp_messages").insert({
-                            "from_number": from_number,
-                            "message_id": msg_id,
-                            "message_type": msg_type,
-                            "text": text,
-                            "raw_payload": body,
-                            "received_at": datetime.utcnow().isoformat(),
+                            "phone": from_number,
+                            "body": text,
+                            "direction": "inbound",
+                            "status": "received",
+                            "sent_at": datetime.utcnow().isoformat(),
                         }).execute()
                     except Exception as db_e:
                         logger.warning(f"[WhatsApp] DB log failed: {db_e}")
@@ -754,24 +753,23 @@ async def list_wa_conversations():
     """Return unique WhatsApp conversations grouped by phone number."""
     try:
         result = supabase.table("whatsapp_messages")\
-            .select("from_number,to_number,text,received_at,direction")\
-            .order("received_at", desc=True)\
+            .select("phone,body,direction,sent_at")\
+            .order("sent_at", desc=True)\
             .limit(500)\
             .execute()
 
         convs: dict = {}
         for msg in (result.data or []):
-            direction = msg.get("direction", "inbound")
-            phone = msg.get("from_number") if direction == "inbound" else msg.get("to_number", "")
-            if not phone or phone == _WA_PHONE_ID:
+            phone = msg.get("phone", "")
+            if not phone:
                 continue
             if phone not in convs:
                 convs[phone] = {
                     "id": phone,
                     "phone": phone,
                     "name": phone,
-                    "last_message": msg.get("text", ""),
-                    "last_message_at": msg.get("received_at", ""),
+                    "last_message": msg.get("body", ""),
+                    "last_message_at": msg.get("sent_at", ""),
                     "unread": 0,
                     "status": "open",
                 }
@@ -798,39 +796,22 @@ async def get_wa_conversation(phone_number: str):
     try:
         messages = []
 
-        # Inbound messages (from customer)
-        inbound = supabase.table("whatsapp_messages")\
-            .select("message_id,text,received_at")\
-            .eq("from_number", phone_number)\
-            .order("received_at", desc=False)\
-            .limit(100)\
+        # All messages for this phone (inbound + outbound both stored with phone = customer number)
+        all_msgs = supabase.table("whatsapp_messages")\
+            .select("id,body,direction,sent_at,status")\
+            .eq("phone", phone_number)\
+            .order("sent_at", desc=False)\
+            .limit(200)\
             .execute()
-        for msg in (inbound.data or []):
+        for msg in (all_msgs.data or []):
+            direction = msg.get("direction", "inbound")
             messages.append({
-                "id": msg.get("message_id") or str(uuid.uuid4()),
-                "direction": "inbound",
-                "body": msg.get("text", ""),
-                "sent_at": msg.get("received_at", ""),
+                "id": msg.get("id") or str(uuid.uuid4()),
+                "direction": direction,
+                "body": msg.get("body", ""),
+                "sent_at": msg.get("sent_at", ""),
+                "status": msg.get("status", "sent") if direction == "outbound" else None,
             })
-
-        # Outbound messages (to customer, if to_number column exists)
-        try:
-            outbound = supabase.table("whatsapp_messages")\
-                .select("message_id,text,received_at")\
-                .eq("to_number", phone_number)\
-                .order("received_at", desc=False)\
-                .limit(100)\
-                .execute()
-            for msg in (outbound.data or []):
-                messages.append({
-                    "id": msg.get("message_id") or str(uuid.uuid4()),
-                    "direction": "outbound",
-                    "body": msg.get("text", ""),
-                    "sent_at": msg.get("received_at", ""),
-                    "status": "sent",
-                })
-        except Exception:
-            pass
 
         messages.sort(key=lambda x: x.get("sent_at", ""))
         return {"messages": messages}
@@ -845,20 +826,17 @@ async def api_send_wa_message(req: WaSendMessageRequest):
     from app.services.whatsapp_service import send_whatsapp_message
     result = await send_whatsapp_message(to=req.to, text=req.body, phone_number_id=req.phone_number_id)
 
-    # Store outbound message (best-effort — silently fails if columns missing)
+    # Store outbound message (best-effort)
     try:
         supabase.table("whatsapp_messages").insert({
-            "from_number": _WA_PHONE_ID,
-            "to_number": req.to,
-            "message_id": result.get("message_id", str(uuid.uuid4())),
-            "message_type": "text",
-            "text": req.body,
+            "phone": req.to,
+            "body": req.body,
             "direction": "outbound",
-            "raw_payload": {"to": req.to, "body": req.body},
-            "received_at": datetime.utcnow().isoformat(),
+            "status": "sent",
+            "sent_at": datetime.utcnow().isoformat(),
         }).execute()
     except Exception as db_e:
-        logger.warning(f"[WhatsApp] Outbound log failed (columns may not exist): {db_e}")
+        logger.warning(f"[WhatsApp] Outbound log failed: {db_e}")
 
     return result
 
@@ -869,20 +847,19 @@ async def get_wa_stats():
     try:
         today = datetime.utcnow().date().isoformat()
         result = supabase.table("whatsapp_messages")\
-            .select("from_number,to_number,received_at,direction")\
-            .order("received_at", desc=True)\
+            .select("phone,direction,sent_at")\
+            .order("sent_at", desc=True)\
             .limit(1000)\
             .execute()
 
         msgs = result.data or []
         phones = set()
         for m in msgs:
-            direction = m.get("direction", "inbound")
-            phone = m.get("from_number") if direction == "inbound" else m.get("to_number", "")
-            if phone and phone != _WA_PHONE_ID:
+            phone = m.get("phone", "")
+            if phone:
                 phones.add(phone)
 
-        today_msgs = [m for m in msgs if (m.get("received_at") or "").startswith(today)]
+        today_msgs = [m for m in msgs if (m.get("sent_at") or "").startswith(today)]
 
         return {
             "total_conversations": len(phones),
