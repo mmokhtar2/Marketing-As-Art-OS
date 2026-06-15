@@ -1,9 +1,72 @@
 'use client';
 
-import React from 'react';
-import { User, Shield, Zap, Bell, Globe, ChevronRight, Fingerprint, Cpu, Share2, Menu } from 'lucide-react';
+import React, { useState } from 'react';
+import { User, Shield, Zap, Bell, Globe, ChevronRight, Fingerprint, Cpu, Share2, Menu, Download, Trash2 } from 'lucide-react';
+
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
 export default function SettingsOverviewPage() {
+  const [pdplStatus, setPdplStatus] = useState<'idle'|'exporting'|'exported'|'deleting'|'deleted'|'error'>('idle');
+  const [pdplMsg, setPdplMsg]       = useState<string | null>(null);
+
+  const handleExportData = async () => {
+    setPdplStatus('exporting');
+    setPdplMsg(null);
+    try {
+      const userId = typeof window !== 'undefined'
+        ? (localStorage.getItem('maa_user_id') || 'anonymous')
+        : 'anonymous';
+      const res = await fetch(`${BACKEND_URL}/api/user/export-data?user_id=${userId}`);
+      if (!res.ok) throw new Error(`Export failed: ${res.status}`);
+      const data = await res.json();
+      // Trigger download in browser
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = `maa-data-export-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setPdplStatus('exported');
+      setPdplMsg('✓ Data exported. Check your downloads folder.');
+    } catch (e: unknown) {
+      setPdplStatus('error');
+      setPdplMsg(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    const confirmed = typeof window !== 'undefined'
+      && window.confirm(
+          'Are you sure you want to delete your account?\n\n' +
+          'This will anonymize all your personal data (soft-delete).\n' +
+          'Aggregate data is retained. This cannot be undone.'
+        );
+    if (!confirmed) return;
+    setPdplStatus('deleting');
+    setPdplMsg(null);
+    try {
+      const userId = typeof window !== 'undefined'
+        ? (localStorage.getItem('maa_user_id') || 'anonymous')
+        : 'anonymous';
+      const res = await fetch(`${BACKEND_URL}/api/user/delete-account`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: userId, confirm: true, soft_delete: true }),
+      });
+      if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
+      setPdplStatus('deleted');
+      setPdplMsg('Account deleted. You will be signed out shortly.');
+      // Sign out after 3 seconds
+      setTimeout(() => {
+        if (typeof window !== 'undefined') window.location.href = '/';
+      }, 3000);
+    } catch (e: unknown) {
+      setPdplStatus('error');
+      setPdplMsg(`Delete failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"

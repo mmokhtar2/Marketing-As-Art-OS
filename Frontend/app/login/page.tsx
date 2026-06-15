@@ -215,7 +215,7 @@ export default function LoginPage() {
                       <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon-slack-.jpg" className="w-8 h-8 opacity-80 hover:opacity-100 hover:scale-110 transition-all" alt="Slack" />
                     </OAuthButton>
                     <OAuthButton provider="azure" redirectTo="/dashboard" disabled={loginPending}>
-                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icons8-azure-48.jpg" className="w-8 h-8 opacity-80 hover:opacity-100 hover:scale-110 transition-all" alt="Azure" />
+                      <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/azure-color.png" className="w-8 h-8 opacity-80 hover:opacity-100 hover:scale-110 transition-all" alt="Azure" />
                     </OAuthButton>
                   </div>
                 </form>

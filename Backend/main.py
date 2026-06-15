@@ -3110,8 +3110,14 @@ async def list_storage_files(folder: str = Query("", description="Folder prefix 
 
 # ═════════════════════════════════════════════════════════════════════════════
 # EMAIL API — Send from custom domain via Resend
-# Addresses: mmokhtar@marketingasart.art, contact@marketingasart.art
+# Addresses: mmokhtar@marketingasart.art, onboarding@marketingasart.art, contact@marketingasart.art
 # ═════════════════════════════════════════════════════════════════════════════
+
+ALLOWED_FROM_ADDRESSES = {
+    "mmokhtar@marketingasart.art",
+    "onboarding@marketingasart.art",
+    "contact@marketingasart.art",
+}
 
 class EmailSendRequest(BaseModel):
     to: str                                          # recipient email
@@ -3131,6 +3137,9 @@ async def send_email(req: EmailSendRequest):
     """
     if not RESEND_API_KEY:
         raise HTTPException(500, "RESEND_API_KEY not configured")
+
+    if req.from_address not in ALLOWED_FROM_ADDRESSES:
+        raise HTTPException(400, f"from_address must be one of: {', '.join(sorted(ALLOWED_FROM_ADDRESSES))}")
 
     from_field = f"{req.from_name} <{req.from_address}>"
     payload = {

@@ -17,3 +17,10 @@ socksio
 aiohttp
 # Required for NVIDIA Riva ASR/TTS (parakeet + magpie models)
 nvidia-riva-client
+# Required for periodic background scheduling (Task 3 - replaces pg_cron)
+apscheduler
+# Required for Google OAuth2 / GA4 service account auth (Task 2 / Task 6)
+google-auth
+google-auth-httplib2
+# Required for Supabase Storage uploads (Task 4)
+storage3

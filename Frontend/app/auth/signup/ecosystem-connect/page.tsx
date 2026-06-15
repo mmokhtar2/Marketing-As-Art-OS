@@ -1,8 +1,10 @@
   'use client';
-  import React, { useState } from 'react';
+  import React, { useState, useEffect, useCallback } from 'react';
   import { CheckCircle, ArrowRight, Activity, ExternalLink, Lock, Unlock, Info } from 'lucide-react';
-  import { useRouter } from 'next/navigation';
+  import { useRouter, useSearchParams } from 'next/navigation';
   import Image from 'next/image';
+
+  const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
   // ── Platform definitions with OAuth URLs ──
   // REAL OAuth connections = direct to the provider's OAuth page
@@ -105,23 +107,83 @@
 
   export default function EcosystemConnectPage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const [connected, setConnected]           = useState<Set<string>>(new Set(['facebook','linkedin'])); // pre-connected from .env tokens
     const [activeCategory, setActiveCategory] = useState('Advertising');
     const [apiKeys, setApiKeys]               = useState<Record<string, string>>({});
     const [showApiInput, setShowApiInput]     = useState<string | null>(null);
+    const [googleOAuthStatus, setGoogleOAuthStatus] = useState<'loading'|'connected'|'disconnected'>('loading');
+    const [oauthMessage, setOauthMessage]     = useState<string | null>(null);
+
+    // ── Load Google OAuth status from backend on mount ────────────────────
+    const loadGoogleOAuthStatus = useCallback(async () => {
+      try {
+        const userId = typeof window !== 'undefined'
+          ? (localStorage.getItem('maa_user_id') || 'anonymous')
+          : 'anonymous';
+        const res = await fetch(`${BACKEND_URL}/api/oauth/google/status?user_id=${userId}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.connected) {
+            setGoogleOAuthStatus('connected');
+            setConnected(prev => new Set([...prev, 'ga4', 'google_ads']));
+          } else {
+            setGoogleOAuthStatus('disconnected');
+          }
+        }
+      } catch {
+        setGoogleOAuthStatus('disconnected');
+      }
+    }, []);
+
+    // ── Handle OAuth callback result via URL params ────────────────────────
+    useEffect(() => {
+      const oauthSuccess = searchParams?.get('oauth_success');
+      const oauthError   = searchParams?.get('oauth_error');
+
+      if (oauthSuccess === 'google') {
+        setGoogleOAuthStatus('connected');
+        setConnected(prev => new Set([...prev, 'ga4', 'google_ads']));
+        setOauthMessage('✓ Google account connected successfully');
+      } else if (oauthError) {
+        setOauthMessage(`OAuth error: ${oauthError}`);
+      }
+
+      loadGoogleOAuthStatus();
+    }, [searchParams, loadGoogleOAuthStatus]);
 
     const currentCategory = PLATFORMS.find(p => p.category === activeCategory);
 
-    const handleConnect = (platform: Platform) => {
+    const handleConnect = async (platform: Platform) => {
       if (platform.authType === 'connected') return; // already connected
       if (platform.authType === 'coming_soon') return;
 
-      if (platform.authType === 'oauth' && platform.authUrl) {
-        // Real OAuth redirect
-        window.open(platform.authUrl, '_blank', 'width=600,height=700,scrollbars=yes');
-        // Optimistically mark as pending — in production, callback route sets this
-        setConnected(prev => new Set([...prev, platform.id]));
-        return;
+      if (platform.authType === 'oauth') {
+        // For Google platforms: use backend OAuth endpoint to get the auth URL
+        const isGooglePlatform = ['ga4', 'google_ads'].includes(platform.id);
+        if (isGooglePlatform) {
+          try {
+            const userId = typeof window !== 'undefined'
+              ? (localStorage.getItem('maa_user_id') || 'anonymous')
+              : 'anonymous';
+            const res = await fetch(`${BACKEND_URL}/api/oauth/google/auth-url?user_id=${userId}`);
+            if (res.ok) {
+              const data = await res.json();
+              window.location.href = data.auth_url; // Full page redirect (not popup)
+              return;
+            }
+          } catch {
+            // fallback to direct authUrl below
+          }
+        }
+
+        if (platform.authUrl) {
+          // Non-Google OAuth or fallback: open popup
+          window.open(platform.authUrl, '_blank', 'width=600,height=700,scrollbars=yes');
+          // Optimistically mark as pending — in production, callback route sets this
+          setConnected(prev => new Set([...prev, platform.id]));
+          return;
+        }
       }
 
       if (platform.authType === 'api_key') {
@@ -172,6 +234,25 @@
             <div className="text-center">
               <h1 className="text-5xl font-black tracking-[0.3em] text-[#F8FAFC]">ECOSYSTEM</h1>
               <p className="text-[#8B5CF6] text-xs tracking-[0.4em] mt-2 font-mono">CONNECT YOUR MARKETING TOOLS // STAGE 04</p>
+
+              {/* OAuth status message */}
+              {oauthMessage && (
+                <div className={`mt-3 mx-auto max-w-md px-4 py-2 rounded-lg text-xs font-mono border ${
+                  oauthMessage.startsWith('✓')
+                    ? 'bg-green-400/10 border-green-400/30 text-green-400'
+                    : 'bg-red-400/10 border-red-400/30 text-red-400'
+                }`}>
+                  {oauthMessage}
+                </div>
+              )}
+
+              {/* Google OAuth status indicator */}
+              {googleOAuthStatus === 'connected' && (
+                <div className="mt-2 mx-auto max-w-xs px-3 py-1.5 rounded-lg bg-green-400/10 border border-green-400/30 text-green-400 text-[10px] font-mono flex items-center justify-center gap-2">
+                  <CheckCircle size={10} /> Google Account Connected (Gmail · Sheets · Analytics · Calendar)
+                </div>
+              )}
+
               <div className="flex items-center justify-center gap-6 mt-3">
                 <span className="flex items-center gap-1.5 text-[10px] text-green-400 font-mono"><CheckCircle size={11}/> {connected.size} connected</span>
                 <span className="flex items-center gap-1.5 text-[10px] text-[#8B5CF6] font-mono"><Unlock size={11}/> OAuth = real account link</span>
