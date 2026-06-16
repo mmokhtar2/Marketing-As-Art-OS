@@ -27,4 +27,4 @@ const nextConfig = {
   reactStrictMode: true,
 };
 
-export
+export default nextConfig;
