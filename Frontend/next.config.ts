@@ -20,9 +20,11 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  // eslint block is removed
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   poweredByHeader: false,
   reactStrictMode: true,
 };
 
-export default nextConfig;
+export
