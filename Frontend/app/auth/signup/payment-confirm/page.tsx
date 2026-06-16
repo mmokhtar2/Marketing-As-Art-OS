@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircle, Loader2, XCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
-export default function PaymentConfirmPage() {
+function PaymentConfirmContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
@@ -89,6 +89,38 @@ export default function PaymentConfirmPage() {
   }, [searchParams, router]);
 
   return (
+    <div className="text-center space-y-6 px-8 max-w-md">
+      {status === 'loading' && (
+        <>
+          <Loader2 className="w-16 h-16 text-[#00d4ff] animate-spin mx-auto" />
+          <p className="text-[#00d4ff] text-lg tracking-widest uppercase">{message}</p>
+        </>
+      )}
+      {status === 'success' && (
+        <>
+          <CheckCircle className="w-16 h-16 text-[#00ffb3] mx-auto" />
+          <h1 className="text-white text-2xl font-bold">{message}</h1>
+          <p className="text-white/50 text-sm">Redirecting to your dashboard…</p>
+        </>
+      )}
+      {status === 'error' && (
+        <>
+          <XCircle className="w-16 h-16 text-[#ff4d6a] mx-auto" />
+          <h1 className="text-white text-xl font-bold">{message}</h1>
+          <button
+            onClick={() => router.push('/auth/signup/plan-selection')}
+            className="mt-4 px-6 py-3 bg-[#00d4ff] text-black rounded-xl font-bold text-sm"
+          >
+            Back to Plans
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function PaymentConfirmPage() {
+  return (
     <div
       className="min-h-screen flex items-center justify-center"
       style={{
@@ -96,33 +128,9 @@ export default function PaymentConfirmPage() {
         fontFamily: "'Syne', sans-serif",
       }}
     >
-      <div className="text-center space-y-6 px-8 max-w-md">
-        {status === 'loading' && (
-          <>
-            <Loader2 className="w-16 h-16 text-[#00d4ff] animate-spin mx-auto" />
-            <p className="text-[#00d4ff] text-lg tracking-widest uppercase">{message}</p>
-          </>
-        )}
-        {status === 'success' && (
-          <>
-            <CheckCircle className="w-16 h-16 text-[#00ffb3] mx-auto" />
-            <h1 className="text-white text-2xl font-bold">{message}</h1>
-            <p className="text-white/50 text-sm">Redirecting to your dashboard…</p>
-          </>
-        )}
-        {status === 'error' && (
-          <>
-            <XCircle className="w-16 h-16 text-[#ff4d6a] mx-auto" />
-            <h1 className="text-white text-xl font-bold">{message}</h1>
-            <button
-              onClick={() => router.push('/auth/signup/plan-selection')}
-              className="mt-4 px-6 py-3 bg-[#00d4ff] text-black rounded-xl font-bold text-sm"
-            >
-              Back to Plans
-            </button>
-          </>
-        )}
-      </div>
+      <Suspense fallback={<Loader2 className="w-16 h-16 text-[#00d4ff] animate-spin mx-auto" />}>
+        <PaymentConfirmContent />
+      </Suspense>
     </div>
   );
 }
