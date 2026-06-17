@@ -1777,6 +1777,12 @@ Return ONLY valid JSON:
 async def predict_forecast(req: IntelligencePredictRequest):
     return await predict_intelligence(req)
 
+@app.get("/api/forecast/predict")
+async def predict_forecast_get():
+    """GET handler for forecast — calls predict with default params (used by Forecast page on load)."""
+    req = IntelligencePredictRequest()
+    return await predict_intelligence(req)
+
 # ─────────────────────────────────────────────
 # VISION LAB
 # ─────────────────────────────────────────────
@@ -3253,8 +3259,4 @@ async def verify_email_domain(domain: str = "marketingasart.art"):
 
 # ─────────────────────────────────────────────
 # RUN
-# ─────────────────────────────────────────────
-if __name__ == "__main__":
-    import uvicorn
-    port = int(os.environ.get("PORT", 8000))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+# ──────

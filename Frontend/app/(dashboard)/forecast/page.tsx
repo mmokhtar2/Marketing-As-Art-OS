@@ -59,8 +59,9 @@ export default function GrowthForecast() {
     setError(null);
     try {
       const response = await fetchWithRetry(`${BACKEND_URL}/api/forecast/predict`, {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' }
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
       });
       const data: ForecastResponse = await response.json();
       
@@ -170,8 +171,4 @@ export default function GrowthForecast() {
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+        </div

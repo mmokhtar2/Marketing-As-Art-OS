@@ -1,22 +1,39 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { User, Shield, Zap, Bell, Globe, ChevronRight, Fingerprint, Cpu, Share2, Menu, Download, Trash2 } from 'lucide-react';
+import { createBrowserClient } from '@supabase/ssr';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
 export default function SettingsOverviewPage() {
   const [pdplStatus, setPdplStatus] = useState<'idle'|'exporting'|'exported'|'deleting'|'deleted'|'error'>('idle');
   const [pdplMsg, setPdplMsg]       = useState<string | null>(null);
+  const [userEmail, setUserEmail]   = useState<string>('');
+  const [userId, setUserId]         = useState<string>('');
+  const [userDisplay, setUserDisplay] = useState<string>('');
+
+  useEffect(() => {
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user) {
+        setUserId(data.user.id);
+        setUserEmail(data.user.email || '');
+        const meta = data.user.user_metadata;
+        setUserDisplay(meta?.full_name || meta?.name || data.user.email?.split('@')[0] || 'Commander');
+      }
+    });
+  }, []);
 
   const handleExportData = async () => {
     setPdplStatus('exporting');
     setPdplMsg(null);
     try {
-      const userId = typeof window !== 'undefined'
-        ? (localStorage.getItem('maa_user_id') || 'anonymous')
-        : 'anonymous';
-      const res = await fetch(`${BACKEND_URL}/api/user/export-data?user_id=${userId}`);
+      const uid = userId || (typeof window !== 'undefined' ? (localStorage.getItem('maa_user_id') || 'anonymous') : 'anonymous');
+      const res = await fetch(`${BACKEND_URL}/api/user/export-data?user_id=${uid}`);
       if (!res.ok) throw new Error(`Export failed: ${res.status}`);
       const data = await res.json();
       // Trigger download in browser
@@ -46,13 +63,11 @@ export default function SettingsOverviewPage() {
     setPdplStatus('deleting');
     setPdplMsg(null);
     try {
-      const userId = typeof window !== 'undefined'
-        ? (localStorage.getItem('maa_user_id') || 'anonymous')
-        : 'anonymous';
+      const uid = userId || (typeof window !== 'undefined' ? (localStorage.getItem('maa_user_id') || 'anonymous') : 'anonymous');
       const res = await fetch(`${BACKEND_URL}/api/user/delete-account`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: userId, confirm: true, soft_delete: true }),
+        body: JSON.stringify({ user_id: uid, confirm: true, soft_delete: true }),
       });
       if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
       setPdplStatus('deleted');
@@ -123,8 +138,8 @@ export default function SettingsOverviewPage() {
                         />
                       </div>
                       <div>
-                        <h4 className="font-bold text-md tracking-wide text-[#F8FAFC]">Mohamed Mokhtar</h4>
-                        <p className="text-[10px] text-[#EEF2FF]/50 font-mono">ID: MAA-001-ALPHA</p>
+                        <h4 className="font-bold text-md tracking-wide text-[#F8FAFC]">{userDisplay || 'Commander'}</h4>
+                        <p className="text-[10px] text-[#EEF2FF]/50 font-mono">{userEmail || 'Loading...'}</p>
                       </div>
                     </div>
                     <div className="flex justify-between items-center mt-6">
@@ -260,20 +275,4 @@ export default function SettingsOverviewPage() {
                     </div>
                   </div>
 
-                  <div className="mt-8 pt-6 border-t border-white/10 space-y-3">
-                    <button className="w-full py-3 bg-white/10 border border-white/20 rounded text-[10px] uppercase font-bold tracking-[.2em] hover:bg-white/20 transition-all text-[#EEF2FF]/80">
-                      Audit Access Logs
-                    </button>
-                    <button className="w-full py-3 bg-[#6366F1]/10 border border-[#6366F1]/30 rounded text-[10px] uppercase font-bold tracking-[.2em] hover:bg-[#6366F1]/20 transition-all text-[#6366F1]">
-                      Terminate All Sessions
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+                  <div className="mt
