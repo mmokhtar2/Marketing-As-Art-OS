@@ -45,7 +45,7 @@ export default function SettingsOverviewPage() {
       a.click();
       URL.revokeObjectURL(url);
       setPdplStatus('exported');
-      setPdplMsg('✓ Data exported. Check your downloads folder.');
+      setPdplMsg('Â£ Data exported. Check your downloads folder.');
     } catch (e: unknown) {
       setPdplStatus('error');
       setPdplMsg(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -85,7 +85,7 @@ export default function SettingsOverviewPage() {
   return (
     <div
       className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
-      style={{ 
+      style={{
         fontFamily: "'Night-Vision', sans-serif",
         transform: 'scale(0.78)',
         transformOrigin: 'top left',
@@ -97,7 +97,7 @@ export default function SettingsOverviewPage() {
       <div
         className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
         style={{
-          backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/22.jpg')",
+          backgroundImage: "url('https://ftqbsvzwewnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/22.jpg')",
           backgroundSize: 'cover',
         }}
       />
@@ -266,7 +266,7 @@ export default function SettingsOverviewPage() {
                         <div className="flex items-center gap-3">
                           <Zap className="w-4 h-4 text-[#6366F1]/50" />
                           <div className="flex flex-col">
-                            <span className="text-[10px] text-[#F8FAFC]">Riyadh, KSA</span>
+                            <span className="text-[10px] text-[#F8FAFC]">Riyadh, KSA<span>
                             <span className="text-[9px] text-[#EEF2FF]/50 font-mono">Mobile App / iOS</span>
                           </div>
                         </div>
@@ -291,4 +291,8 @@ export default function SettingsOverviewPage() {
       </div>
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+                        }
+>>>>>>> 290c57d675409712f3e3822bf6ecab5f2cc002a5
