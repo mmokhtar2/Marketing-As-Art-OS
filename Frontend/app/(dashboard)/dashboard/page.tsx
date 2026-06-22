@@ -167,4 +167,43 @@ export default function Dashboard() {
               {/* QUICK DIAGNOSTICS - Minimum Blur */}
               <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6 relative overflow-hidden">
                 <div className="absolute -right-10 -top-10 w-40 h-40 bg-[#22D3EE]/5 rounded-full pointer-events-none border border-[#22D3EE]/20" />
-                <h
+                <h3 className="text-sm font-bold text-[#22D3EE] flex items-center gap-2 mb-6 uppercase tracking-widest">
+                  System Diagnostics
+                </h3>
+                <div className="space-y-6 relative z-10">
+                  <div>
+                    <div className="flex justify-between text-xs mb-2">
+                      <span className="text-[#A5F3FC]/60">Neural Network Load</span>
+                      <span className="text-[#22D3EE]">42%</span>
+                    </div>
+                    <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                      <div className="h-full bg-[#22D3EE] w-[42%] rounded-full" />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs mb-2">
+                      <span className="text-[#A5F3FC]/60">Data Pipeline Sync</span>
+                      <span className="text-[#A5F3FC]">98%</span>
+                    </div>
+                    <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                      <div className="h-full bg-[#A5F3FC] w-[98%] rounded-full" />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs mb-2">
+                      <span className="text-[#A5F3FC]/60">Threat/Anomaly Detection</span>
+                      <span className="text-[#A5F3FC]">Clear</span>
+                    </div>
+                    <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                      <div className="h-full bg-[#A5F3FC] w-full opacity-50 rounded-full" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -275,4 +275,20 @@ export default function SettingsOverviewPage() {
                     </div>
                   </div>
 
-                  <div className="mt
+                  <div className="mt-8 pt-6 border-t border-white/10 space-y-3">
+                    <button className="w-full py-3 bg-white/10 border border-white/20 rounded text-[10px] uppercase font-bold tracking-[.2em] hover:bg-white/20 transition-all text-[#EEF2FF]/80">
+                      Audit Access Logs
+                    </button>
+                    <button className="w-full py-3 bg-[#6366F1]/10 border border-[#6366F1]/30 rounded text-[10px] uppercase font-bold tracking-[.2em] hover:bg-[#6366F1]/20 transition-all text-[#6366F1]">
+                      Terminate All Sessions
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

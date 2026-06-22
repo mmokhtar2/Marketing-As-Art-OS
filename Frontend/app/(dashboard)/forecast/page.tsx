@@ -171,4 +171,8 @@ export default function GrowthForecast() {
               </div>
             </div>
           </div>
-        </div
+        </div>
+      </div>
+    </div>
+  );
+}
