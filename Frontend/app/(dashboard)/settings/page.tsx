@@ -266,7 +266,7 @@ export default function SettingsOverviewPage() {
                         <div className="flex items-center gap-3">
                           <Zap className="w-4 h-4 text-[#6366F1]/50" />
                           <div className="flex flex-col">
-                            <span className="text-[10px] text-[#F8FAFC]">Riyadh, KSA<span>
+                            <span className="text-[10px] text-[#F8FAFC]">Riyadh, KSA</span>
                             <span className="text-[9px] text-[#EEF2FF]/50 font-mono">Mobile App / iOS</span>
                           </div>
                         </div>
@@ -291,8 +291,4 @@ export default function SettingsOverviewPage() {
       </div>
     </div>
   );
-<<<<<<< HEAD
 }
-=======
-                        }
->>>>>>> 290c57d675409712f3e3822bf6ecab5f2cc002a5
