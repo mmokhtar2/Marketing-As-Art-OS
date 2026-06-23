@@ -1,37 +1,50 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
+// Routes that never require authentication
+const PUBLIC_PATHS = [
+  '/',
+  '/login',
+  '/marketing',
+  '/privacy',
+  '/terms',
+  '/pending-review',
+];
+
+// Prefixes that are always public
+const PUBLIC_PREFIXES = [
+  '/auth/',      // /auth/callback, /auth/signup/**
+  '/api/',       // API routes
+  '/_next/',     // Next.js internals
+  '/favicon',
+  '/public/',
+];
+
+function isPublic(pathname: string): boolean {
+  if (PUBLIC_PATHS.includes(pathname)) return true;
+  if (PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) return true;
+  if (/\.(ico|png|jpg|jpeg|svg|webp|gif|css|js|woff|woff2|ttf|map)$/.test(pathname)) return true;
+  return false;
+}
+
 export default async function proxy(request: NextRequest) {
-  // Always serve the Coming Soon root page — skip all auth logic
-  if (request.nextUrl.pathname === '/') {
-    return NextResponse.next();
-  }
+  const { pathname } = request.nextUrl;
 
-  // =========================
-  // 🔁 BACKEND PROXY (UNCHANGED LOGIC)
-  // =========================
-  if (
-    request.nextUrl.pathname.startsWith('/api/') ||
-    request.nextUrl.pathname.startsWith('/v1/')
-  ) {
-    const backendUrl =
-      process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:8000';
-
-    const targetUrl = new URL(
-      request.nextUrl.pathname + request.nextUrl.search,
-      backendUrl
-    );
-
+  // ── Backend proxy ────────────────────────────────────────────────────────
+  if (pathname.startsWith('/api/') || pathname.startsWith('/v1/')) {
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:8000';
+    const targetUrl = new URL(pathname + request.nextUrl.search, backendUrl);
     return NextResponse.rewrite(targetUrl);
   }
 
-  // =========================
-  // 🔐 SUPABASE SESSION HANDLING
-  // =========================
+  // ── Public paths — skip auth entirely ────────────────────────────────────
+  if (isPublic(pathname)) {
+    return NextResponse.next();
+  }
+
+  // ── All other paths: require a valid Supabase session ───────────────────
   let response = NextResponse.next({
-    request: {
-      headers: request.headers,
-    },
+    request: { headers: request.headers },
   });
 
   const supabase = createServerClient(
@@ -44,6 +57,7 @@ export default async function proxy(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value, options }) => {
+            request.cookies.set(name, value);
             response.cookies.set(name, value, options);
           });
         },
@@ -55,30 +69,10 @@ export default async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Redirect unauthenticated users away from protected routes
-  const PROTECTED_SEGMENTS = [
-    '/dashboard',
-    '/intelligence',
-    '/strategy-engine',
-    '/war-room',
-    '/vision-lab',
-    '/automation',
-    '/live-stream',
-    '/crm',
-    '/leads',
-    '/whatsapp-inbox',
-    '/auth/signup/plan-selection',
-  ];
-  const isProtected = PROTECTED_SEGMENTS.some(
-    (seg) =>
-      request.nextUrl.pathname === seg ||
-      request.nextUrl.pathname.startsWith(seg + '/')
-  );
-
-  if (!user && isProtected) {
+  if (!user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/login';
-    loginUrl.searchParams.set('next', request.nextUrl.pathname);
+    loginUrl.searchParams.set('next', pathname);
     return NextResponse.redirect(loginUrl);
   }
 
