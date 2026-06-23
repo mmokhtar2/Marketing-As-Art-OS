@@ -3393,11 +3393,16 @@ async def campaign_score(campaign_id: str):
 # ═════════════════════════════════════════════════════════════════════════════
 
 # ── New provider credentials (set in Render env vars) ─────────────────────────
-TWITTER_CLIENT_ID     = os.getenv("TWITTER_CLIENT_ID", "")
-TWITTER_CLIENT_SECRET = os.getenv("TWITTER_CLIENT_SECRET", "")
+# Twitter: OAuth 2.0 uses TWITTER_CLIENT_ID/SECRET; OAuth 1.0a uses TWITTER_API_KEY/SECRET
+# The Consumer Key from Twitter dev portal is the API Key (OAuth 1.0a).
+# For OAuth 2.0 PKCE flow the Client ID is a SEPARATE credential in the "Keys and tokens" tab.
+TWITTER_CLIENT_ID     = os.getenv("TWITTER_CLIENT_ID", "SUJSRE1iWTNoOUxMaWRHV05kSUI6MTpjaQ")
+TWITTER_CLIENT_SECRET = os.getenv("TWITTER_CLIENT_SECRET", "ytOvuIjlk9q1nUE3iZWdAXu-DJkgn0xo-ZJLMkV6wjSnTMx9jz")
+TWITTER_BEARER_TOKEN  = os.getenv("TWITTER_BEARER_TOKEN",
+                            "AAAAAAAAAAAAAAAAAAAAAHsp%2BQEAAAAAXbl86KJlvopQlzM8OM0kewrmHxE%3DN7li24hfPjjpqWVnVZ8XdeGIGHB01nhGz6spedrkGCdraYJVul")
 
-PINTEREST_APP_ID      = os.getenv("PINTEREST_APP_ID", "")
-PINTEREST_APP_SECRET  = os.getenv("PINTEREST_APP_SECRET", "")
+PINTEREST_APP_ID      = os.getenv("PINTEREST_APP_ID",     "1583768")
+PINTEREST_APP_SECRET  = os.getenv("PINTEREST_APP_SECRET", "61f060fa008f8f418feeebee6e5dd4afb97a7f8e")
 
 HUBSPOT_OAUTH_CLIENT_ID     = os.getenv("HUBSPOT_CLIENT_ID", "")
 HUBSPOT_OAUTH_CLIENT_SECRET = os.getenv("HUBSPOT_CLIENT_SECRET", "")
@@ -3668,7 +3673,7 @@ async def tiktok_oauth_callback(code: Optional[str] = Query(None),
 async def twitter_oauth_auth_url(user_id: Optional[str] = Query(None)):
     """Generate Twitter/X OAuth 2.0 authorization URL (PKCE)."""
     if not TWITTER_CLIENT_ID:
-        raise HTTPException(503, "TWITTER_CLIENT_ID not configured. Add it in Render → Environment.")
+        raise HTTPException(503, "TWITTER_CLIENT_ID not configured")
     uid      = user_id or "anonymous"
     verifier = secrets.token_urlsafe(43)[:43]
     challenge = base64.urlsafe_b64encode(
@@ -3678,7 +3683,7 @@ async def twitter_oauth_auth_url(user_id: Optional[str] = Query(None)):
     _oauth_pending[state]["verifier"] = verifier
 
     redirect = f"{_BACKEND_BASE}/api/oauth/twitter/callback"
-    scopes   = "tweet.read users.read offline.access"
+    scopes   = "tweet.read tweet.write users.read offline.access"
     auth_url = (
         "https://twitter.com/i/oauth2/authorize"
         f"?response_type=code"
@@ -3740,10 +3745,10 @@ async def twitter_oauth_callback(code: Optional[str] = Query(None),
 async def pinterest_oauth_auth_url(user_id: Optional[str] = Query(None)):
     """Generate Pinterest OAuth authorization URL."""
     if not PINTEREST_APP_ID:
-        raise HTTPException(503, "PINTEREST_APP_ID not configured. Add it in Render → Environment.")
+        raise HTTPException(503, "PINTEREST_APP_ID not configured")
     state    = _oauth_state(user_id or "anonymous", "pinterest")
     redirect = f"{_BACKEND_BASE}/api/oauth/pinterest/callback"
-    scopes   = "boards:read,pins:read,user_accounts:read"
+    scopes   = "boards:read,boards:write,pins:read,pins:write,user_accounts:read,ads:read"
     auth_url = (
         "https://www.pinterest.com/oauth/"
         f"?client_id={PINTEREST_APP_ID}"
@@ -3994,3 +3999,276 @@ async def validate_woocommerce(site_url: str, consumer_key: str, consumer_secret
         raise HTTPException(401, "Invalid WooCommerce credentials")
     except httpx.RequestError as e:
         raise HTTPException(503, f"Could not reach WooCommerce site: {e}")
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# SOCIAL POSTING — Create & Schedule Posts Across Platforms
+# ═════════════════════════════════════════════════════════════════════════════
+
+class PostRequest(BaseModel):
+    user_id: str
+    platforms: List[str]          # ["twitter", "pinterest", "facebook", ...]
+    content: str
+    media_url: Optional[str] = None
+    title: Optional[str] = None   # Pinterest pin title
+    link: Optional[str] = None    # Pinterest pin link
+    board_id: Optional[str] = None
+
+
+class ScheduledPostRequest(BaseModel):
+    user_id: str
+    platforms: List[str]
+    content: str
+    scheduled_at: str             # ISO-8601 datetime string
+    media_url: Optional[str] = None
+    title: Optional[str] = None
+    link: Optional[str] = None
+    board_id: Optional[str] = None
+
+
+async def _post_to_twitter(access_token: str, content: str) -> Dict[str, Any]:
+    async with httpx.AsyncClient(timeout=30) as client:
+        resp = await client.post(
+            "https://api.twitter.com/2/tweets",
+            json={"text": content},
+            headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+        )
+    if resp.status_code in (200, 201):
+        return {"status": "success", "data": resp.json()}
+    return {"status": "error", "message": resp.text, "code": resp.status_code}
+
+
+async def _post_to_pinterest(access_token: str, content: str,
+                              title: Optional[str], link: Optional[str],
+                              board_id: Optional[str], media_url: Optional[str]) -> Dict[str, Any]:
+    if not media_url:
+        return {"status": "error", "message": "Pinterest requires media_url for pin creation"}
+    pin = {
+        "board_id": board_id or "",
+        "title": title or content[:100],
+        "description": content,
+        "link": link or "",
+        "media_source": {"source_type": "image_url", "url": media_url},
+    }
+    async with httpx.AsyncClient(timeout=30) as client:
+        resp = await client.post(
+            "https://api.pinterest.com/v5/pins",
+            json=pin,
+            headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+        )
+    if resp.status_code in (200, 201):
+        return {"status": "success", "data": resp.json()}
+    return {"status": "error", "message": resp.text, "code": resp.status_code}
+
+
+async def _post_to_facebook(access_token: str, content: str, media_url: Optional[str]) -> Dict[str, Any]:
+    """Post to Facebook Page using Graph API."""
+    # Get list of pages the user manages
+    async with httpx.AsyncClient(timeout=20) as client:
+        pages_resp = await client.get(
+            "https://graph.facebook.com/v18.0/me/accounts",
+            params={"access_token": access_token},
+        )
+    pages = pages_resp.json().get("data", [])
+    if not pages:
+        return {"status": "error", "message": "No Facebook Pages found for this account"}
+    page = pages[0]
+    page_token = page.get("access_token", access_token)
+    page_id = page.get("id")
+    post_data: Dict[str, Any] = {"message": content, "access_token": page_token}
+    if media_url:
+        post_data["link"] = media_url
+    async with httpx.AsyncClient(timeout=30) as client:
+        resp = await client.post(f"https://graph.facebook.com/v18.0/{page_id}/feed", data=post_data)
+    if resp.status_code in (200, 201):
+        return {"status": "success", "data": resp.json(), "page": page.get("name")}
+    return {"status": "error", "message": resp.text, "code": resp.status_code}
+
+
+async def _post_to_linkedin(access_token: str, content: str) -> Dict[str, Any]:
+    """Post to LinkedIn as the authenticated user."""
+    # Get user profile first
+    async with httpx.AsyncClient(timeout=20) as client:
+        me = await client.get("https://api.linkedin.com/v2/me",
+                               headers={"Authorization": f"Bearer {access_token}"})
+    author_urn = f"urn:li:person:{me.json().get('id', '')}"
+    payload = {
+        "author": author_urn,
+        "lifecycleState": "PUBLISHED",
+        "specificContent": {
+            "com.linkedin.ugc.ShareContent": {
+                "shareCommentary": {"text": content},
+                "shareMediaCategory": "NONE",
+            }
+        },
+        "visibility": {"com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC"},
+    }
+    async with httpx.AsyncClient(timeout=30) as client:
+        resp = await client.post(
+            "https://api.linkedin.com/v2/ugcPosts",
+            json=payload,
+            headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json",
+                     "X-Restli-Protocol-Version": "2.0.0"},
+        )
+    if resp.status_code in (200, 201):
+        return {"status": "success", "data": resp.json()}
+    return {"status": "error", "message": resp.text, "code": resp.status_code}
+
+
+@app.post("/api/posts/create")
+async def create_post(req: PostRequest):
+    """Immediately publish a post to one or more connected platforms."""
+    results: Dict[str, Any] = {}
+
+    platform_map = {
+        "twitter":   lambda t: _post_to_twitter(t, req.content),
+        "pinterest": lambda t: _post_to_pinterest(t, req.content, req.title, req.link, req.board_id, req.media_url),
+        "facebook":  lambda t: _post_to_facebook(t, req.content, req.media_url),
+        "instagram": lambda t: _post_to_facebook(t, req.content, req.media_url),  # uses same token
+        "linkedin":  lambda t: _post_to_linkedin(t, req.content),
+    }
+
+    for platform in req.platforms:
+        p = platform.lower()
+        try:
+            token_data = await _get_oauth_token(p if p != "instagram" else "facebook", req.user_id)
+            if not token_data:
+                results[platform] = {"status": "error", "message": f"Not connected — please connect {platform} first"}
+                continue
+            access_token = token_data.get("access_token", "")
+            fn = platform_map.get(p)
+            if fn:
+                results[platform] = await fn(access_token)
+            else:
+                results[platform] = {"status": "error", "message": f"Posting for {platform} not yet implemented"}
+        except Exception as e:
+            results[platform] = {"status": "error", "message": str(e)}
+
+    success_count = sum(1 for r in results.values() if r.get("status") == "success")
+    return {"status": "ok", "published": success_count, "total": len(req.platforms), "results": results}
+
+
+@app.post("/api/posts/schedule")
+async def schedule_post(req: ScheduledPostRequest):
+    """Schedule a post for future publishing (stored in Supabase)."""
+    post_id = str(uuid.uuid4())
+    try:
+        if supabase:
+            supabase.table("scheduled_posts").insert({
+                "id": post_id,
+                "user_id": req.user_id,
+                "platforms": req.platforms,
+                "content": req.content,
+                "scheduled_at": req.scheduled_at,
+                "status": "pending",
+                "metadata": {
+                    "media_url": req.media_url,
+                    "title": req.title,
+                    "link": req.link,
+                    "board_id": req.board_id,
+                },
+            }).execute()
+        return {"status": "ok", "post_id": post_id, "scheduled_at": req.scheduled_at,
+                "platforms": req.platforms}
+    except Exception as e:
+        raise HTTPException(500, f"Failed to schedule post: {e}")
+
+
+@app.get("/api/posts/scheduled")
+async def list_scheduled_posts(user_id: str = Query(...)):
+    """List pending scheduled posts for a user."""
+    try:
+        if supabase:
+            result = (supabase.table("scheduled_posts")
+                      .select("*")
+                      .eq("user_id", user_id)
+                      .eq("status", "pending")
+                      .order("scheduled_at")
+                      .execute())
+            return {"status": "ok", "posts": result.data}
+        return {"status": "ok", "posts": []}
+    except Exception as e:
+        raise HTTPException(500, f"Failed to list scheduled posts: {e}")
+
+
+@app.delete("/api/posts/scheduled/{post_id}")
+async def cancel_scheduled_post(post_id: str, user_id: str = Query(...)):
+    """Cancel a pending scheduled post."""
+    try:
+        if supabase:
+            supabase.table("scheduled_posts").update({"status": "cancelled"}).eq("id", post_id).eq("user_id", user_id).execute()
+        return {"status": "ok", "message": "Scheduled post cancelled"}
+    except Exception as e:
+        raise HTTPException(500, f"Failed to cancel post: {e}")
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ANALYTICS — Fetch metrics from connected platforms
+# ═════════════════════════════════════════════════════════════════════════════
+
+@app.get("/api/analytics/{provider}")
+async def get_platform_analytics(provider: str, user_id: str = Query(...)):
+    """
+    Fetch analytics/metrics from a connected platform.
+    Provider: twitter | pinterest | facebook | linkedin | hubspot | zoho | salesforce
+    """
+    p = provider.lower()
+    token_provider = "facebook" if p == "instagram" else ("google" if p in ("ga4", "youtube", "google_search", "google_ads") else p)
+
+    token_data = await _get_oauth_token(token_provider, user_id)
+    if not token_data:
+        raise HTTPException(403, f"{provider} is not connected for this user")
+
+    access_token = token_data.get("access_token", "")
+
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+
+            if p == "twitter":
+                resp = await client.get(
+                    "https://api.twitter.com/2/users/me?user.fields=public_metrics,description",
+                    headers={"Authorization": f"Bearer {access_token}"},
+                )
+                data = resp.json().get("data", {})
+                return {"status": "ok", "provider": "twitter", "metrics": data.get("public_metrics", {}), "profile": data}
+
+            elif p == "pinterest":
+                resp = await client.get(
+                    "https://api.pinterest.com/v5/user_account",
+                    headers={"Authorization": f"Bearer {access_token}"},
+                )
+                return {"status": "ok", "provider": "pinterest", "data": resp.json()}
+
+            elif p in ("facebook", "instagram"):
+                resp = await client.get(
+                    "https://graph.facebook.com/v18.0/me?fields=id,name,followers_count",
+                    params={"access_token": access_token},
+                )
+                return {"status": "ok", "provider": p, "data": resp.json()}
+
+            elif p == "linkedin":
+                resp = await client.get(
+                    "https://api.linkedin.com/v2/me",
+                    headers={"Authorization": f"Bearer {access_token}"},
+                )
+                return {"status": "ok", "provider": "linkedin", "data": resp.json()}
+
+            elif p == "hubspot":
+                resp = await client.get(
+                    "https://api.hubapi.com/crm/v3/objects/contacts?limit=1&properties=email",
+                    headers={"Authorization": f"Bearer {access_token}"},
+                )
+                total = resp.json().get("total", 0)
+                return {"status": "ok", "provider": "hubspot", "total_contacts": total}
+
+            elif p in ("ga4", "google"):
+                # Delegate to existing Google Analytics endpoint
+                return {"status": "ok", "provider": p, "message": "Use /api/google/analytics for GA4 data"}
+
+            else:
+                raise HTTPException(501, f"Analytics for {provider} not yet implemented")
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, f"Analytics fetch failed for {provider}: {e}")
