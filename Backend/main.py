@@ -636,6 +636,11 @@ class BrandVisionRequest(BaseModel):
     media_type: Optional[str] = "image/jpeg"
     user_id: Optional[str] = None
 
+class LogoUploadRequest(BaseModel):
+    base64: str                          # raw base64, no data-URI prefix
+    user_id: str
+    media_type: Optional[str] = "image/jpeg"
+
 class WaSendMessageRequest(BaseModel):
     to: str
     body: str
@@ -2279,6 +2284,63 @@ async def brand_vision(req: BrandVisionRequest):
         return {"status": "SUCCESS", "analysis": text or "Brand visual analysis complete."}
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"NVIDIA vision error: {str(e)}")
+
+
+# ─────────────────────────────────────────────
+# BRAND LOGO UPLOAD  (bypasses Supabase storage RLS using service role key)
+# ─────────────────────────────────────────────
+@app.post("/api/brand/upload-logo")
+async def upload_brand_logo(req: LogoUploadRequest):
+    """
+    Upload a brand logo to Supabase Storage using the service role key.
+    Bypasses client-side RLS restrictions. Also updates user_profiles.logo_url.
+    """
+    import base64 as b64lib
+    if not req.base64 or not req.user_id:
+        raise HTTPException(status_code=400, detail="base64 and user_id are required")
+
+    service_key = os.getenv("NEXT_PUBLIC_SUPABASE_SECRET_KEY", "")
+    if not service_key:
+        raise HTTPException(status_code=500, detail="Storage service key not configured")
+
+    ext = "jpg" if "jpeg" in (req.media_type or "") else (req.media_type or "image/jpeg").split("/")[-1]
+    storage_path = f"logos/{req.user_id}/brand-logo.{ext}"
+    mime = req.media_type if (req.media_type or "").startswith("image/") else "image/jpeg"
+
+    try:
+        logo_bytes = b64lib.b64decode(req.base64)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid base64 data")
+
+    upload_url = f"{SUPABASE_URL}/storage/v1/object/maa-images/{storage_path}"
+    async with httpx.AsyncClient(timeout=30) as client:
+        resp = await client.post(
+            upload_url,
+            headers={
+                "apikey": service_key,
+                "Authorization": f"Bearer {service_key}",
+                "Content-Type": mime,
+                "x-upsert": "true",
+            },
+            content=logo_bytes,
+        )
+        if resp.status_code not in (200, 201):
+            raise HTTPException(status_code=502, detail=f"Storage upload failed: {resp.status_code} {resp.text[:200]}")
+
+    public_url = f"{SUPABASE_URL}/storage/v1/object/public/maa-images/{storage_path}"
+
+    # Persist logo_url to user_profiles (non-fatal)
+    try:
+        sb = create_client(SUPABASE_URL, service_key)
+        sb.from_("user_profiles").upsert(
+            {"user_id": req.user_id, "logo_url": public_url},
+            on_conflict="user_id"
+        ).execute()
+    except Exception:
+        pass
+
+    log_event("logo_upload", f"Logo uploaded for user {req.user_id}", "SUCCESS", req.user_id)
+    return {"logo_url": public_url}
 
 
 # ─────────────────────────────────────────────

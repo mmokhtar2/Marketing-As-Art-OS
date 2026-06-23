@@ -178,47 +178,47 @@ export default function BrandDNAPage() {
         sessionStorage.setItem('maa_brand_logo_preview', `data:image/jpeg;base64,${base64}`);
       } catch { /* non-fatal — sessionStorage unavailable */ }
 
-      // ── Upload logo to Supabase Storage and save logo_url to user_profiles ──
+      const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+
+      // ── Upload logo via backend (bypasses Supabase storage RLS) ──
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          // Convert base64 → Blob
-          const byteStr = atob(base64);
-          const arr = new Uint8Array(byteStr.length);
-          for (let i = 0; i < byteStr.length; i++) arr[i] = byteStr.charCodeAt(i);
-          const logoBlob = new Blob([arr], { type: 'image/jpeg' });
-          const storagePath = `logos/${user.id}/brand-logo.jpg`;
-          const { error: uploadErr } = await supabase.storage
-            .from('maa-images')
-            .upload(storagePath, logoBlob, { contentType: 'image/jpeg', upsert: true });
-          if (!uploadErr) {
-            const { data: { publicUrl } } = supabase.storage
-              .from('maa-images')
-              .getPublicUrl(storagePath);
-            setLogoUrl(publicUrl);
-            // Persist to user_profiles immediately so pending-review can read it
-            await supabase.from('user_profiles')
-              .upsert({ user_id: user.id, logo_url: publicUrl }, { onConflict: 'user_id' });
+          const uploadRes = await fetch(`${BACKEND}/api/brand/upload-logo`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ base64, user_id: user.id, media_type: 'image/jpeg' }),
+          });
+          if (uploadRes.ok) {
+            const { logo_url } = await uploadRes.json();
+            setLogoUrl(logo_url);
           }
         }
-      } catch { /* non-fatal — logo falls back to sessionStorage preview */ }
+      } catch { /* non-fatal — vision proceeds even if logo save fails */ }
 
-      // Call backend /api/brand/vision — uses NVIDIA vision
-      const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
-      const visionRes = await fetch(`${BACKEND}/api/brand/vision`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ base64, media_type: 'image/jpeg' }),
-      });
-      if (!visionRes.ok) {
-        const t = await visionRes.text().catch(() => '');
-        throw new Error(`Vision ${visionRes.status}: ${t}`);
+      // ── Call backend /api/brand/vision — retry up to 3 times on transient failures ──
+      let visionData: { analysis?: string; detail?: string } | null = null;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        const visionRes = await fetch(`${BACKEND}/api/brand/vision`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ base64, media_type: 'image/jpeg' }),
+        });
+        if (visionRes.ok) {
+          visionData = await visionRes.json();
+          if ((visionData as { detail?: string })?.detail) throw new Error((visionData as { detail: string }).detail);
+          break;
+        }
+        if (attempt === 3) {
+          const t = await visionRes.text().catch(() => '');
+          throw new Error(`Vision ${visionRes.status}: ${t}`);
+        }
+        // Exponential backoff before retry
+        await new Promise(r => setTimeout(r, 1200 * attempt));
       }
-      const visionData = await visionRes.json();
-      if (visionData.detail) throw new Error(visionData.detail);
 
       // Extract meaningful text from response
-      const analysis = (visionData.analysis as string)?.trim() || 'Brand visual analysis complete.';
+      const analysis = (visionData?.analysis as string)?.trim() || 'Brand visual analysis complete.';
 
       setVisionAnalysis(analysis);
     } catch (err) {

@@ -11,5 +11,5 @@ git config user.name  "Mohamed Mokhtar"
 # Stage all changes
 git add -A
 
-git commit -m "fix: repair settings/page.tsx broken span tag and missing closing brace"
+git commit -m "fix: logo upload via backend service key + vision retry logic"
 git push origin main
