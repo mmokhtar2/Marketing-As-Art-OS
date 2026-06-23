@@ -2299,7 +2299,11 @@ async def upload_brand_logo(req: LogoUploadRequest):
     if not req.base64 or not req.user_id:
         raise HTTPException(status_code=400, detail="base64 and user_id are required")
 
-    service_key = os.getenv("NEXT_PUBLIC_SUPABASE_SECRET_KEY", "")
+    service_key = (
+        os.getenv("SUPABASE_SECRET_KEY") or
+        os.getenv("NEXT_PUBLIC_SUPABASE_SECRET_KEY") or
+        ""
+    )
     if not service_key:
         raise HTTPException(status_code=500, detail="Storage service key not configured")
 
@@ -2331,7 +2335,8 @@ async def upload_brand_logo(req: LogoUploadRequest):
 
     # Persist logo_url to user_profiles (non-fatal)
     try:
-        sb = create_client(SUPABASE_URL, service_key)
+        _svc_key = service_key or SUPABASE_SECRET or SUPABASE_ANON or ""
+        sb = create_client(SUPABASE_URL, _svc_key)
         sb.from_("user_profiles").upsert(
             {"user_id": req.user_id, "logo_url": public_url},
             on_conflict="user_id"

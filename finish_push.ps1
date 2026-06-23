@@ -11,5 +11,5 @@ git config user.name  "Mohamed Mokhtar"
 # Stage all changes
 git add -A
 
-git commit -m "fix: logo upload via backend service key + vision retry logic"
+git commit -m "fix: use SUPABASE_SECRET_KEY in upload-logo endpoint"
 git push origin main
