@@ -11,5 +11,5 @@ git config user.name  "Mohamed Mokhtar"
 # Stage all changes
 git add -A
 
-git commit -m "fix: use SUPABASE_SECRET_KEY in upload-logo endpoint"
+git commit -m "fix: add custom domain to CORS allow_origins"
 git push origin main

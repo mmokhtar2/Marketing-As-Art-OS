@@ -481,6 +481,8 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         _FRONTEND_URL,
         "https://*.vercel.app",
+        "https://marketingasart.art",
+        "https://www.marketingasart.art",
     ],
     allow_credentials=True,
     allow_methods=["*"],
