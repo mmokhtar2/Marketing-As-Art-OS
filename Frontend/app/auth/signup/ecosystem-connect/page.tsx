@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
-import { CheckCircle, ArrowRight, Activity, ExternalLink, Lock, Unlock, Info } from 'lucide-react';
+import { CheckCircle, ArrowRight, Activity, ExternalLink, Lock, Unlock, Info, Send, Calendar as CalendarIcon, BarChart2, X, Loader } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 
@@ -137,6 +137,14 @@ function EcosystemConnectContent() {
   const [googleOAuthStatus, setGoogleOAuthStatus] = useState<'loading'|'connected'|'disconnected'>('loading');
   const [oauthMessage, setOauthMessage]     = useState<string | null>(null);
 
+  // ── Post / Schedule / Analyze state ──────────────────────────────────────
+  const [actionModal, setActionModal] = useState<{type: 'post'|'schedule'|'analyze'; platform: Platform} | null>(null);
+  const [postContent, setPostContent] = useState('');
+  const [scheduleTime, setScheduleTime] = useState('');
+  const [analyticsData, setAnalyticsData] = useState<Record<string, unknown> | null>(null);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionMessage, setActionMessage] = useState('');
+
   // ── Load Google OAuth status from backend on mount ────────────────────
   const loadGoogleOAuthStatus = useCallback(async () => {
     try {
@@ -193,6 +201,47 @@ function EcosystemConnectContent() {
   }, [searchParams, loadGoogleOAuthStatus]);
 
   const currentCategory = PLATFORMS.find(p => p.category === activeCategory);
+
+  const getUserId = () => typeof window !== 'undefined' ? (localStorage.getItem('maa_user_id') || 'anonymous') : 'anonymous';
+
+  const handlePost = async (platform: Platform) => {
+    if (!postContent.trim()) return;
+    setActionLoading(true); setActionMessage('');
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/posts/create`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: getUserId(), platforms: [platform.id], content: postContent }),
+      });
+      const data = await res.json();
+      setActionMessage(res.ok ? `✓ Posted to ${platform.name}` : `✗ ${data.detail || 'Post failed'}`);
+    } catch { setActionMessage('✗ Network error'); }
+    setActionLoading(false);
+  };
+
+  const handleSchedule = async (platform: Platform) => {
+    if (!postContent.trim() || !scheduleTime) return;
+    setActionLoading(true); setActionMessage('');
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/posts/schedule`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: getUserId(), platforms: [platform.id], content: postContent, scheduled_at: new Date(scheduleTime).toISOString() }),
+      });
+      const data = await res.json();
+      setActionMessage(res.ok ? `✓ Scheduled for ${new Date(scheduleTime).toLocaleString()}` : `✗ ${data.detail || 'Schedule failed'}`);
+    } catch { setActionMessage('✗ Network error'); }
+    setActionLoading(false);
+  };
+
+  const handleAnalyze = async (platform: Platform) => {
+    setActionLoading(true); setAnalyticsData(null); setActionMessage('');
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/analytics/${platform.id}?user_id=${getUserId()}`);
+      const data = await res.json();
+      if (res.ok) setAnalyticsData(data);
+      else setActionMessage(`✗ ${data.detail || 'Analytics unavailable'}`);
+    } catch { setActionMessage('✗ Network error'); }
+    setActionLoading(false);
+  };
 
   const handleConnect = async (platform: Platform) => {
     if (platform.authType === 'connected') return;
@@ -384,6 +433,24 @@ function EcosystemConnectContent() {
                         </div>
                       </div>
 
+                      {/* Action buttons for connected platforms */}
+                      {isConnected && !isComingSoon && (
+                        <div className="flex gap-1 mt-1.5">
+                          <button onClick={e => { e.stopPropagation(); setActionModal({type: 'post', platform}); setPostContent(''); setActionMessage(''); }}
+                            className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#C4B5FD] text-[8px] font-black uppercase hover:bg-[#8B5CF6]/40 transition-all">
+                            <Send size={8} /> Post
+                          </button>
+                          <button onClick={e => { e.stopPropagation(); setActionModal({type: 'schedule', platform}); setPostContent(''); setScheduleTime(''); setActionMessage(''); }}
+                            className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg bg-blue-500/20 border border-blue-500/30 text-blue-300 text-[8px] font-black uppercase hover:bg-blue-500/40 transition-all">
+                            <CalendarIcon size={8} /> Schedule
+                          </button>
+                          <button onClick={e => { e.stopPropagation(); setActionModal({type: 'analyze', platform}); handleAnalyze(platform); }}
+                            className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg bg-green-500/20 border border-green-500/30 text-green-300 text-[8px] font-black uppercase hover:bg-green-500/40 transition-all">
+                            <BarChart2 size={8} /> Analyze
+                          </button>
+                        </div>
+                      )}
+
                       {/* API Key input — expands below tile */}
                       {isApiKey && showInput && (
                         <div className="bg-[#1a0020] border border-[#8B5CF6]/40 rounded-xl p-3 mt-1 flex gap-2">
@@ -465,6 +532,95 @@ function EcosystemConnectContent() {
           </div>
         </div>
       </div>
+
+      {/* ── Post / Schedule / Analyze Modal ─────────────────────────────── */}
+      {actionModal && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setActionModal(null)} />
+          <div className="relative bg-[#0D0118] border border-[#8B5CF6]/40 rounded-2xl p-6 w-[480px] max-w-[90vw] z-10 shadow-[0_0_40px_rgba(139,92,246,0.3)]">
+            <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl">{actionModal.platform.icon}</span>
+                <div>
+                  <p className="text-sm font-black uppercase tracking-wide text-white">{actionModal.platform.name}</p>
+                  <p className="text-[9px] font-mono text-[#8B5CF6] capitalize tracking-widest">{actionModal.type === 'analyze' ? 'Analytics Dashboard' : actionModal.type === 'schedule' ? 'Schedule Post' : 'Create Post'}</p>
+                </div>
+              </div>
+              <button onClick={() => setActionModal(null)} className="text-white/30 hover:text-white transition-colors p-1">
+                <X size={18} />
+              </button>
+            </div>
+
+            {actionModal.type !== 'analyze' ? (
+              <>
+                <textarea
+                  value={postContent}
+                  onChange={e => setPostContent(e.target.value)}
+                  placeholder={`Write your post for ${actionModal.platform.name}...`}
+                  rows={4}
+                  className="w-full bg-white/5 border border-white/20 rounded-xl px-4 py-3 text-white text-xs font-mono outline-none focus:border-[#8B5CF6]/60 resize-none placeholder:text-white/30 transition-colors"
+                />
+                <div className="flex items-center justify-between mt-2 text-[9px] text-white/30 font-mono">
+                  <span>{postContent.length} chars</span>
+                  <span>{actionModal.platform.name} · {actionModal.type}</span>
+                </div>
+                {actionModal.type === 'schedule' && (
+                  <input
+                    type="datetime-local"
+                    value={scheduleTime}
+                    onChange={e => setScheduleTime(e.target.value)}
+                    min={new Date().toISOString().slice(0, 16)}
+                    className="mt-3 w-full bg-white/5 border border-white/20 rounded-xl px-4 py-2.5 text-white text-xs font-mono outline-none focus:border-[#8B5CF6]/60 transition-colors"
+                  />
+                )}
+                {actionMessage && (
+                  <div className={`mt-3 px-3 py-2 rounded-lg text-[10px] font-mono border ${
+                    actionMessage.startsWith('✓')
+                      ? 'bg-green-400/10 text-green-400 border-green-400/20'
+                      : 'bg-red-400/10 text-red-400 border-red-400/20'
+                  }`}>{actionMessage}</div>
+                )}
+                <button
+                  onClick={() => actionModal.type === 'schedule' ? handleSchedule(actionModal.platform) : handlePost(actionModal.platform)}
+                  disabled={actionLoading || !postContent.trim() || (actionModal.type === 'schedule' && !scheduleTime)}
+                  className="mt-4 w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#8B5CF6] text-white text-xs font-black uppercase tracking-wider disabled:opacity-40 hover:bg-[#7C3AED] transition-all">
+                  {actionLoading
+                    ? <><Loader size={14} className="animate-spin" /> Processing...</>
+                    : actionModal.type === 'schedule'
+                      ? <><CalendarIcon size={14} /> Schedule Post</>
+                      : <><Send size={14} /> Publish Now</>
+                  }
+                </button>
+              </>
+            ) : (
+              <div className="min-h-[160px] flex flex-col">
+                {actionLoading ? (
+                  <div className="flex-1 flex items-center justify-center gap-2 text-[#8B5CF6]">
+                    <Loader size={16} className="animate-spin" />
+                    <span className="text-xs font-mono">Fetching analytics...</span>
+                  </div>
+                ) : analyticsData ? (
+                  <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                    {Object.entries(analyticsData).slice(0, 12).map(([k, v]) => (
+                      <div key={k} className="flex justify-between items-center px-3 py-2 rounded-lg bg-white/5 border border-white/10">
+                        <span className="text-[10px] font-mono text-[#C4B5FD] capitalize">{k.replace(/_/g, ' ')}</span>
+                        <span className="text-[10px] font-black text-white">{String(v)}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex-1 flex items-center justify-center text-center">
+                    {actionMessage
+                      ? <p className="text-xs font-mono text-red-400">{actionMessage}</p>
+                      : <p className="text-xs font-mono text-white/30">No analytics data available yet.<br/>Connect your account to start tracking.</p>
+                    }
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
