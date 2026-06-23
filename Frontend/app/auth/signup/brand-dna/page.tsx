@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
+import { createBrowserClient } from '@supabase/ssr';
 
 function extractBrandDNA(raw: string): Record<string, unknown> {
   const tries = [
@@ -77,6 +77,13 @@ function BrandDNAResult({ data }: { data: Record<string, unknown> }) {
     </div>
   );
 }
+
+// Browser client reads session from cookies (not localStorage)
+// safe at module-level since this is a 'use client' component
+const supabase = createBrowserClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
 
 export default function BrandDNAPage() {
   const router = useRouter();
