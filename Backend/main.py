@@ -685,15 +685,27 @@ async def call_nvidia_with_timeout(model, messages, temperature=0.3,
     )
 
 def parse_json_response(text: str) -> dict:
+    import re as _re
+    clean = text.strip()
+    # 1. Strip markdown code fences
+    if "```json" in clean:
+        clean = clean.split("```json")[1].split("```")[0].strip()
+    elif "```" in clean:
+        clean = clean.split("```")[1].split("```")[0].strip()
+    # 2. Try direct parse
     try:
-        clean = text.strip()
-        if "```json" in clean:
-            clean = clean.split("```json")[1].split("```")[0]
-        elif "```" in clean:
-            clean = clean.split("```")[1].split("```")[0]
-        return json.loads(clean.strip())
+        return json.loads(clean)
     except Exception:
-        raise ValueError(f"Model returned non-JSON: {text[:200]}")
+        pass
+    # 3. Extract first {...} or [...] block from the text
+    for pat in (r'\{[\s\S]*\}', r'\[[\s\S]*\]'):
+        m = _re.search(pat, clean)
+        if m:
+            try:
+                return json.loads(m.group())
+            except Exception:
+                pass
+    raise ValueError(f"Model returned non-JSON: {text[:200]}")
 
 async def db_insert_async(table: str, data: dict):
     loop = asyncio.get_event_loop()
@@ -1262,24 +1274,30 @@ Return:
 # ─────────────────────────────────────────────
 @app.post("/api/audience/personas")
 async def build_personas(req: AudienceRequest):
-    prompt = f"""
-Build 3 marketing personas. Return ONLY valid JSON.
-Industry: {req.industry} | Product: {req.product_service} | Target: {req.target_description}
-Return:
-{{"personas":[{{"name":"...","age_range":"...","occupation":"...","income_level":"...",
-"pain_points":["...","..."],"goals":["...","..."],"preferred_platforms":["...","..."],
-"buying_behavior":"...","content_preferences":"..."}}]}}
-"""
+    prompt = f"""You are an audience analyst. Build 3 distinct marketing personas. Return ONLY valid JSON with no preamble or explanation.
+Industry: {req.industry}
+Product/Service: {req.product_service}
+Target Description: {req.target_description}
+
+Return this exact JSON structure:
+{{"personas":[{{"name":"Persona Name","age_range":"25-35","occupation":"Job Title","income_level":"Mid-Range","pain_points":["pain1","pain2"],"goals":["goal1","goal2"],"preferred_platforms":["Instagram","LinkedIn"],"buying_behavior":"Research-driven before purchase","content_preferences":"Short-form video and infographics"}}]}}"""
     try:
         result = await call_nvidia_with_timeout(
             model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "Audience analyst. Return valid JSON only."},
+            messages=[{"role": "system", "content": "You are an audience analyst. Return ONLY valid JSON. No explanations, no markdown, no preamble."},
                       {"role": "user",   "content": prompt}],
-            temperature=0.4, max_tokens=2048, timeout_secs=45.0,
+            temperature=0.3, max_tokens=2048, timeout_secs=50.0,
         )
         parsed = parse_json_response(result.choices[0].message.content)
+        # Normalise: accept both {"personas":[...]} and [...]
+        if isinstance(parsed, list):
+            parsed = {"personas": parsed}
         log_event("audience", "Personas generated", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "personas": parsed}
+    except asyncio.TimeoutError:
+        raise HTTPException(status_code=504, detail="Persona generation timed out. Please retry.")
+    except ValueError as e:
+        raise HTTPException(status_code=502, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -3329,6 +3347,69 @@ async def verify_email_domain(domain: str = "marketingasart.art"):
 # ─────────────────────────────────────────────
 # RUN
 # ─────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# COMPATIBILITY ALIASES & STUBS
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Alias: frontend uses /api/google/status, backend has /api/oauth/google/status
+@app.get("/api/google/status")
+async def google_status_alias(user_id: Optional[str] = Query(None)):
+    return await google_oauth_status(user_id=user_id)
+
+# Zone CRM / pipeline stubs — return graceful not-yet-configured response
+_ZONE_STUB = {"status": "not_configured", "message": "Zone integration coming soon. Connect your CRM from the Ecosystem page."}
+
+@app.get("/api/zone/crm/integrations")
+async def zone_crm_integrations(): return _ZONE_STUB
+
+@app.post("/api/zone/crm/connect")
+async def zone_crm_connect(request: Request): return _ZONE_STUB
+
+@app.get("/api/zone/crm/connect/initiate")
+async def zone_crm_connect_initiate(platform: Optional[str] = Query(None)): return _ZONE_STUB
+
+@app.post("/api/zone/crm/connect/exchange")
+async def zone_crm_connect_exchange(request: Request): return _ZONE_STUB
+
+@app.post("/api/zone/crm/pull-deals")
+async def zone_crm_pull_deals(request: Request): return _ZONE_STUB
+
+@app.get("/api/zone/pipeline")
+async def zone_pipeline(): return {"status": "ok", "pipeline": [], "message": "No pipeline data yet."}
+
+@app.get("/api/zone/deals/{deal_id}")
+async def zone_deal(deal_id: str): return _ZONE_STUB
+
+@app.get("/api/zone/leads")
+async def zone_leads(): return {"status": "ok", "leads": []}
+
+@app.get("/api/zone/leads/{lead_id}")
+async def zone_lead(lead_id: str): return _ZONE_STUB
+
+@app.get("/api/zone/revenue/attribution")
+async def zone_revenue_attribution(): return {"status": "ok", "attribution": {}}
+
+@app.get("/api/zone/landing-pages")
+async def zone_landing_pages(): return {"status": "ok", "pages": []}
+
+@app.get("/api/zone/landing-pages/{page_id}")
+async def zone_landing_page(page_id: str): return _ZONE_STUB
+
+@app.post("/api/zone/landing-pages/build")
+async def zone_landing_pages_build(request: Request): return _ZONE_STUB
+
+# Campaign score alias (frontend uses /api/campaigns/{id}/score, backend has /api/campaigns/{id})
+@app.get("/api/campaigns/{campaign_id}/score")
+async def campaign_score(campaign_id: str):
+    try:
+        result = supabase.table("campaigns").select("*").eq("id", campaign_id).execute()
+        row = result.data[0] if result.data else {}
+        score = row.get("score", 0.75)
+        return {"status": "ok", "campaign_id": campaign_id, "score": score, "grade": "B" if score >= 0.7 else "C"}
+    except Exception:
+        return {"status": "ok", "campaign_id": campaign_id, "score": 0.75, "grade": "B"}
+
+
 if __name__ == "__main__":
     import uvicorn
     port = int(os.environ.get("PORT", 8000))

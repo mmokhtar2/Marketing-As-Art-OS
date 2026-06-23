@@ -11,5 +11,5 @@ git config user.name  "Mohamed Mokhtar"
 # Stage all changes
 git add -A
 
-git commit -m "fix: add custom domain to CORS allow_origins"
+git commit -m "fix: audience 500, campaigns PDF export, zone stubs, google/status alias"
 git push origin main

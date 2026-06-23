@@ -33,7 +33,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Zap, Copy, RefreshCw, Menu, Sparkles, AlertCircle, CheckCircle,
   Plus, Hash, Clock, Calendar, BarChart3, ChevronLeft, ChevronRight,
-  X, Star, Target, TrendingUp, DollarSign, Play, ExternalLink,
+  X, Star, Target, TrendingUp, DollarSign, Play, ExternalLink, FileDown,
 } from 'lucide-react';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -615,6 +615,55 @@ function CampaignDrawer({
   );
 }
 
+// ─── PDF Export ───────────────────────────────────────────────────────────────
+function exportContentPDF(pieces: ContentPiece[], platform: string, brand: string) {
+  const date = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  const htmlContent = `<!DOCTYPE html><html><head><meta charset="UTF-8"/>
+<title>Content — ${platform} — ${brand}</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Helvetica Neue',Arial,sans-serif;background:#fff;color:#111;padding:48px}
+  .header{border-bottom:3px solid #00D1FF;padding-bottom:20px;margin-bottom:36px;display:flex;justify-content:space-between;align-items:flex-end}
+  .brand{font-size:22px;font-weight:900;text-transform:uppercase;letter-spacing:2px;color:#01579B}
+  .sub{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-top:4px}
+  .meta{font-size:10px;color:#888;text-align:right}
+  .piece{background:#F8FFFE;border:1px solid #e0f7fa;border-left:4px solid #00D1FF;border-radius:8px;padding:20px 24px;margin-bottom:20px;page-break-inside:avoid}
+  .piece-num{font-size:9px;font-weight:900;color:#00D1FF;text-transform:uppercase;letter-spacing:2px;margin-bottom:8px}
+  .piece-hook{font-size:13px;font-weight:700;color:#01579B;margin-bottom:6px}
+  .piece-body{font-size:12px;line-height:1.7;color:#333;white-space:pre-wrap;margin-bottom:10px}
+  .piece-meta{display:flex;gap:16px;flex-wrap:wrap}
+  .badge{font-size:9px;font-weight:700;padding:3px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:1px}
+  .badge-platform{background:#e0f7fa;color:#0097a7}
+  .badge-format{background:#f3e5f5;color:#7b1fa2}
+  .badge-score{background:#e8f5e9;color:#388e3c}
+  .footer{margin-top:48px;border-top:1px solid #eee;padding-top:16px;font-size:9px;color:#bbb;text-transform:uppercase;letter-spacing:1px;display:flex;justify-content:space-between}
+</style></head><body>
+<div class="header">
+  <div><div class="brand">Marketing As Art OS</div><div class="sub">${platform} Content Package — ${brand || 'Your Brand'}</div></div>
+  <div class="meta">Generated: ${date}<br/>Posts: ${pieces.length}</div>
+</div>
+${pieces.map((p, i) => `
+<div class="piece">
+  <div class="piece-num">Post ${i + 1} of ${pieces.length}</div>
+  ${p.hook ? `<div class="piece-hook">${p.hook}</div>` : ''}
+  <div class="piece-body">${(p.caption || p.content || '').replace(/</g,'&lt;')}</div>
+  <div class="piece-meta">
+    <span class="badge badge-platform">${p.platform || platform}</span>
+    ${p.format ? `<span class="badge badge-format">${p.format}</span>` : ''}
+    ${p.score ? `<span class="badge badge-score">Score: ${Math.round(p.score * 100)}%</span>` : ''}
+    ${p.hashtags ? `<span style="font-size:10px;color:#888">${Array.isArray(p.hashtags) ? p.hashtags.join(' ') : p.hashtags}</span>` : ''}
+  </div>
+</div>`).join('')}
+<div class="footer"><span>MAA OS — Content Engine</span><span>Confidential</span></div>
+</body></html>`;
+  const w = window.open('', '_blank');
+  if (!w) return;
+  w.document.write(htmlContent);
+  w.document.close();
+  w.focus();
+  setTimeout(() => { w.print(); }, 600);
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function CampaignsPage() {
   // ── Tab state ──
@@ -970,6 +1019,11 @@ export default function CampaignsPage() {
                           <button onClick={copyAll}
                             className="px-5 py-2.5 bg-white/8 border border-white/15 text-white/60 font-black uppercase text-[10px] tracking-widest rounded-xl hover:text-white transition-all flex items-center gap-2">
                             <Copy size={13} />Copy All
+                          </button>
+                          <button
+                            onClick={() => exportContentPDF(content, platform, product)}
+                            className="px-5 py-2.5 bg-[#00D1FF]/10 border border-[#00D1FF]/30 text-[#00D1FF] font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-[#00D1FF]/20 transition-all flex items-center gap-2">
+                            <FileDown size={13} />Export PDF
                           </button>
                           {/* NEW: Save to calendar */}
                           <button
