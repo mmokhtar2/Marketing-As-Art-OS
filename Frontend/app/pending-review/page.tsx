@@ -524,7 +524,7 @@ export default function PendingReviewPage() {
                 href="mailto:hello@marketing-as-art.com"
                 className="text-[#8B5CF6]/70 hover:text-[#C4B5FD] transition-colors underline underline-offset-2"
               >
-                hello@marketing-as-art.com
+                onboarding@marketingasart.art
               </a>
             </p>
             <p className="text-white/10 text-[8px] font-mono mt-4 tracking-[3px] uppercase">

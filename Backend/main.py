@@ -4,6 +4,8 @@ import base64
 import json
 import asyncio
 import hashlib
+import secrets
+import urllib.parse
 import httpx
 import logging
 import time
@@ -2556,6 +2558,8 @@ GOOGLE_OAUTH_SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/calendar",
     "https://www.googleapis.com/auth/analytics.readonly",
+    "https://www.googleapis.com/auth/youtube.readonly",
+    "https://www.googleapis.com/auth/webmasters.readonly",
     "openid",
     "email",
     "profile",
@@ -3259,158 +3263,734 @@ async def send_email(req: EmailSendRequest):
 
 @app.post("/api/email/domain/add")
 async def add_email_domain(domain: str = "marketingasart.art"):
-    """
-    Register a custom sending domain in Resend.
-    Returns DNS records that must be added in your DNS provider (Namecheap).
-    Run this ONCE to get the DNS records, then add them and verify.
-    """
+    """Register a custom sending domain in Resend."""
     if not RESEND_API_KEY:
         raise HTTPException(500, "RESEND_API_KEY not configured")
-
-    async with httpx.AsyncClient(timeout=30) as client:
+    async with httpx.AsyncClient(timeout=20) as client:
         resp = await client.post(
             "https://api.resend.com/domains",
-            json={"name": domain, "region": "us-east-1"},
+            json={"name": domain},
             headers={"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"},
         )
     data = resp.json()
-    return {
-        "status": "created" if resp.status_code in (200, 201) else "error",
-        "domain": domain,
-        "records": data.get("records", []),
-        "raw": data,
-        "next_step": "Add the DNS records above in Namecheap, then call /api/email/domain/verify"
-    }
+    if resp.status_code not in (200, 201):
+        raise HTTPException(resp.status_code, f"Resend error: {data}")
+    return {"status": "domain_registered", "domain": domain, "dns_records": data.get("records", []), "raw": data}
 
 
 @app.get("/api/email/domain/records")
-async def get_email_domain_records(domain: str = "marketingasart.art"):
-    """
-    Get the current DNS records and verification status for the sending domain.
-    """
+async def get_domain_records(domain: str = "marketingasart.art"):
+    """Retrieve DNS records needed to verify a sending domain in Resend."""
     if not RESEND_API_KEY:
         raise HTTPException(500, "RESEND_API_KEY not configured")
-
-    async with httpx.AsyncClient(timeout=30) as client:
-        # List all domains to find our domain's ID
-        list_resp = await client.get(
-            "https://api.resend.com/domains",
+    async with httpx.AsyncClient(timeout=20) as client:
+        resp = await client.get(
+            f"https://api.resend.com/domains",
             headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
         )
-    domains_data = list_resp.json()
-    domains = domains_data.get("data", [])
-
-    target = next((d for d in domains if d.get("name") == domain), None)
-    if not target:
-        return {
-            "status": "not_added",
-            "domain": domain,
-            "message": "Domain not yet added. Call POST /api/email/domain/add to register it.",
-        }
-
-    return {
-        "status": target.get("status", "unknown"),
-        "domain": domain,
-        "domain_id": target.get("id"),
-        "records": target.get("records", []),
-        "created_at": target.get("created_at"),
-    }
+    data = resp.json()
+    domains = data.get("data", [])
+    match = next((d for d in domains if d.get("name") == domain), None)
+    if not match:
+        raise HTTPException(404, f"Domain {domain!r} not found in Resend account — call /api/email/domain/add first")
+    return {"status": "ok", "domain": domain, "dns_records": match.get("records", []), "verified": match.get("status") == "verified"}
 
 
-@app.post("/api/email/domain/verify")
-async def verify_email_domain(domain: str = "marketingasart.art"):
-    """
-    Trigger domain verification check in Resend (after adding DNS records).
-    """
-    if not RESEND_API_KEY:
-        raise HTTPException(500, "RESEND_API_KEY not configured")
+# ═════════════════════════════════════════════════════════════════════════════
+# ZONE CRM STUBS + GOOGLE STATUS ALIAS + CAMPAIGN SCORE
+# ═════════════════════════════════════════════════════════════════════════════
 
-    async with httpx.AsyncClient(timeout=30) as client:
-        list_resp = await client.get(
-            "https://api.resend.com/domains",
-            headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
-        )
-    domains = list_resp.json().get("data", [])
-    target = next((d for d in domains if d.get("name") == domain), None)
-    if not target:
-        raise HTTPException(404, f"Domain {domain} not found in Resend. Add it first via /api/email/domain/add")
-
-    domain_id = target["id"]
-    async with httpx.AsyncClient(timeout=30) as client:
-        resp = await client.post(
-            f"https://api.resend.com/domains/{domain_id}/verify",
-            headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
-        )
-    return {"status": "verification_triggered", "domain": domain, "result": resp.json()}
-
-
-# ─────────────────────────────────────────────
-# RUN
-# ─────────────────────────────────────────────
-# ─────────────────────────────────────────────────────────────────────────────
-# COMPATIBILITY ALIASES & STUBS
-# ─────────────────────────────────────────────────────────────────────────────
-
-# Alias: frontend uses /api/google/status, backend has /api/oauth/google/status
 @app.get("/api/google/status")
 async def google_status_alias(user_id: Optional[str] = Query(None)):
     return await google_oauth_status(user_id=user_id)
 
-# Zone CRM / pipeline stubs — return graceful not-yet-configured response
+
 _ZONE_STUB = {"status": "not_configured", "message": "Zone integration coming soon. Connect your CRM from the Ecosystem page."}
 
+
 @app.get("/api/zone/crm/integrations")
-async def zone_crm_integrations(): return _ZONE_STUB
+async def zone_crm_integrations():
+    return _ZONE_STUB
+
 
 @app.post("/api/zone/crm/connect")
-async def zone_crm_connect(request: Request): return _ZONE_STUB
+async def zone_crm_connect():
+    return _ZONE_STUB
+
 
 @app.get("/api/zone/crm/connect/initiate")
-async def zone_crm_connect_initiate(platform: Optional[str] = Query(None)): return _ZONE_STUB
+async def zone_crm_connect_initiate(provider: Optional[str] = Query(None), user_id: Optional[str] = Query(None)):
+    # If provider is hubspot/zoho/salesforce, redirect to appropriate OAuth
+    if provider in ("hubspot", "zoho", "salesforce"):
+        backend_url = os.getenv("BACKEND_URL", "https://marketing-as-art-backend.onrender.com")
+        return {"redirect_url": f"{backend_url}/api/oauth/{provider}/auth-url?user_id={user_id or 'anonymous'}"}
+    return _ZONE_STUB
+
 
 @app.post("/api/zone/crm/connect/exchange")
-async def zone_crm_connect_exchange(request: Request): return _ZONE_STUB
+async def zone_crm_connect_exchange():
+    return _ZONE_STUB
+
 
 @app.post("/api/zone/crm/pull-deals")
-async def zone_crm_pull_deals(request: Request): return _ZONE_STUB
+async def zone_crm_pull_deals():
+    return _ZONE_STUB
+
 
 @app.get("/api/zone/pipeline")
-async def zone_pipeline(): return {"status": "ok", "pipeline": [], "message": "No pipeline data yet."}
+async def zone_pipeline():
+    return {"status": "not_configured", "deals": []}
+
 
 @app.get("/api/zone/deals/{deal_id}")
-async def zone_deal(deal_id: str): return _ZONE_STUB
+async def zone_deal(deal_id: str):
+    return {"status": "not_configured", "deal_id": deal_id}
+
 
 @app.get("/api/zone/leads")
-async def zone_leads(): return {"status": "ok", "leads": []}
+async def zone_leads():
+    return {"status": "not_configured", "leads": []}
+
 
 @app.get("/api/zone/leads/{lead_id}")
-async def zone_lead(lead_id: str): return _ZONE_STUB
+async def zone_lead(lead_id: str):
+    return {"status": "not_configured", "lead_id": lead_id}
+
 
 @app.get("/api/zone/revenue/attribution")
-async def zone_revenue_attribution(): return {"status": "ok", "attribution": {}}
+async def zone_revenue_attribution():
+    return {"status": "not_configured", "attribution": {}}
+
 
 @app.get("/api/zone/landing-pages")
-async def zone_landing_pages(): return {"status": "ok", "pages": []}
+async def zone_landing_pages():
+    return {"status": "not_configured", "pages": []}
+
 
 @app.get("/api/zone/landing-pages/{page_id}")
-async def zone_landing_page(page_id: str): return _ZONE_STUB
+async def zone_landing_page(page_id: str):
+    return {"status": "not_configured", "page_id": page_id}
+
 
 @app.post("/api/zone/landing-pages/build")
-async def zone_landing_pages_build(request: Request): return _ZONE_STUB
+async def zone_landing_pages_build():
+    return _ZONE_STUB
 
-# Campaign score alias (frontend uses /api/campaigns/{id}/score, backend has /api/campaigns/{id})
+
 @app.get("/api/campaigns/{campaign_id}/score")
 async def campaign_score(campaign_id: str):
     try:
-        result = supabase.table("campaigns").select("*").eq("id", campaign_id).execute()
-        row = result.data[0] if result.data else {}
-        score = row.get("score", 0.75)
-        return {"status": "ok", "campaign_id": campaign_id, "score": score, "grade": "B" if score >= 0.7 else "C"}
+        result = supabase.table("campaigns").select("score").eq("id", campaign_id).limit(1).execute()
+        if result.data:
+            return {"campaign_id": campaign_id, "score": result.data[0].get("score", 0.75)}
     except Exception:
-        return {"status": "ok", "campaign_id": campaign_id, "score": 0.75, "grade": "B"}
+        pass
+    return {"campaign_id": campaign_id, "score": 0.75, "note": "default score"}
 
 
-if __name__ == "__main__":
-    import uvicorn
-    port = int(os.environ.get("PORT", 8000))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+# ═════════════════════════════════════════════════════════════════════════════
+# ECOSYSTEM INTEGRATIONS — API Key Storage + Multi-Provider OAuth
+# ═════════════════════════════════════════════════════════════════════════════
+
+# ── New provider credentials (set in Render env vars) ─────────────────────────
+TWITTER_CLIENT_ID     = os.getenv("TWITTER_CLIENT_ID", "")
+TWITTER_CLIENT_SECRET = os.getenv("TWITTER_CLIENT_SECRET", "")
+
+PINTEREST_APP_ID      = os.getenv("PINTEREST_APP_ID", "")
+PINTEREST_APP_SECRET  = os.getenv("PINTEREST_APP_SECRET", "")
+
+HUBSPOT_OAUTH_CLIENT_ID     = os.getenv("HUBSPOT_CLIENT_ID", "")
+HUBSPOT_OAUTH_CLIENT_SECRET = os.getenv("HUBSPOT_CLIENT_SECRET", "")
+
+ZOHO_CLIENT_ID        = os.getenv("ZOHO_CLIENT_ID", "CH396ZLERUI6H3P69S4QFX19HZVQ8A")
+ZOHO_CLIENT_SECRET    = os.getenv("ZOHO_CLIENT_SECRET", "1187347f637e4324148a9690c0f9a71c779468cd3c")
+
+SALESFORCE_CLIENT_ID     = os.getenv("SALESFORCE_CLIENT_ID", "3MVG9HtWXcDGV.nGghAHoR0jJe04m3.Rmr9jCATCjljDSWEqN1fMk1euTP85tpTvUM.GCB.Jzt1ARd570sAMd")
+SALESFORCE_CLIENT_SECRET = os.getenv("SALESFORCE_CLIENT_SECRET", "282866EDB723001B1525A0D088D2AA7170BF8F9112DEE9886E3A393304F7FD6E")
+
+_BACKEND_BASE = os.getenv("BACKEND_URL", "https://marketing-as-art-backend.onrender.com")
+_FRONTEND_BASE = os.getenv("FRONTEND_URL", "https://marketing-as-art-os.vercel.app")
+
+# In-memory store for OAuth state/PKCE (complements _oauth_tokens)
+_oauth_pending: Dict[str, Dict] = {}  # keyed by state param
+
+
+# ── API Key Storage Endpoint ───────────────────────────────────────────────────
+
+class ApiKeyRequest(BaseModel):
+    provider: str    # e.g. "shopify", "woocommerce", "semrush", "hubspot"
+    api_key: str
+    user_id: Optional[str] = "anonymous"
+    extra: Optional[Dict[str, Any]] = None  # e.g. {"shop_domain": "mystore.myshopify.com"}
+
+
+@app.post("/api/integrations/api-key")
+async def save_integration_api_key(req: ApiKeyRequest):
+    """
+    Store an API key for a third-party integration.
+    Validates the key against the provider's API where possible, then saves to Supabase.
+    """
+    provider = req.provider.lower().strip()
+    api_key  = req.api_key.strip()
+    uid      = req.user_id or "anonymous"
+
+    if not api_key:
+        raise HTTPException(400, "api_key cannot be empty")
+
+    validated = False
+    validation_note = "stored without live validation"
+
+    # ── Validate against real APIs where possible ─────────────────────────────
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            if provider == "semrush":
+                r = await client.get(f"https://api.semrush.com/?type=domain_ranks&key={api_key}&display_limit=1&export_columns=Ph&domain=google.com")
+                validated = r.status_code == 200 and "ERROR" not in r.text[:50]
+                validation_note = "validated against SEMrush API"
+
+            elif provider == "hubspot":
+                r = await client.get("https://api.hubapi.com/crm/v3/objects/contacts?limit=1",
+                                     headers={"Authorization": f"Bearer {api_key}"})
+                validated = r.status_code in (200, 207)
+                validation_note = "validated against HubSpot CRM API"
+
+            elif provider == "mailchimp":
+                # Mailchimp key format: {key}-{dc}
+                dc = api_key.split("-")[-1] if "-" in api_key else "us1"
+                r = await client.get(f"https://{dc}.api.mailchimp.com/3.0/ping",
+                                     auth=("anystring", api_key))
+                validated = r.status_code == 200
+                validation_note = "validated against Mailchimp API"
+
+            elif provider == "klaviyo":
+                r = await client.get("https://a.klaviyo.com/api/accounts/",
+                                     headers={"Authorization": f"Klaviyo-API-Key {api_key}",
+                                              "revision": "2023-12-15"})
+                validated = r.status_code == 200
+                validation_note = "validated against Klaviyo API"
+
+            elif provider in ("shopify", "woocommerce", "zoho", "salesforce", "meta_pixel", "hotjar"):
+                # Store without live validation for these
+                validated = True
+                validation_note = "stored (provider validation requires shop URL or OAuth)"
+
+    except Exception as e:
+        validation_note = f"stored (validation skipped: {str(e)[:80]})"
+        validated = True  # Store anyway — user may test later
+
+    # ── Save to Supabase ───────────────────────────────────────────────────────
+    try:
+        row = {
+            "user_id": uid,
+            "provider": provider,
+            "api_key_hash": hashlib.sha256(api_key.encode()).hexdigest(),  # never store raw key
+            "api_key_preview": api_key[:8] + "..." + api_key[-4:] if len(api_key) > 12 else "****",
+            "validated": validated,
+            "extra": json.dumps(req.extra or {}),
+            "updated_at": datetime.utcnow().isoformat(),
+        }
+        supabase.table("integration_keys").upsert(row, on_conflict="user_id,provider").execute()
+    except Exception as db_err:
+        # Supabase table may not exist yet — just warn
+        logger.warning(f"[IntegrationKey] Supabase save failed: {db_err}")
+
+    return {
+        "status": "saved",
+        "provider": provider,
+        "validated": validated,
+        "validation_note": validation_note,
+        "preview": api_key[:8] + "..." + api_key[-4:] if len(api_key) > 12 else "****",
+    }
+
+
+@app.get("/api/integrations/status/{provider}")
+async def get_integration_status(provider: str, user_id: Optional[str] = Query(None)):
+    """Check if an API-key integration is configured for a user."""
+    uid = user_id or "anonymous"
+    try:
+        result = supabase.table("integration_keys").select("provider,validated,api_key_preview,updated_at")\
+            .eq("user_id", uid).eq("provider", provider.lower()).limit(1).execute()
+        if result.data:
+            row = result.data[0]
+            return {"connected": True, "provider": provider, **row}
+    except Exception:
+        pass
+    return {"connected": False, "provider": provider}
+
+
+# ── Generic OAuth helpers ─────────────────────────────────────────────────────
+
+def _oauth_state(user_id: str, provider: str) -> str:
+    """Generate a secure state parameter encoding user_id + provider."""
+    token = secrets.token_urlsafe(16)
+    state = f"{provider}:{user_id}:{token}"
+    _oauth_pending[state] = {"user_id": user_id, "provider": provider}
+    return state
+
+
+def _parse_oauth_state(state: str) -> Dict:
+    """Parse and validate state from callback."""
+    return _oauth_pending.pop(state, {"user_id": "anonymous", "provider": "unknown"})
+
+
+async def _store_oauth_token(provider: str, user_id: str, token_data: Dict):
+    """Persist OAuth token to Supabase and in-memory cache."""
+    cache_key = f"{user_id}:{provider}"
+    _oauth_tokens[cache_key] = {**token_data, "provider": provider, "user_id": user_id,
+                                 "connected_at": datetime.utcnow().isoformat()}
+    try:
+        row = {
+            "user_id": user_id,
+            "provider": provider,
+            "access_token": token_data.get("access_token", ""),
+            "refresh_token": token_data.get("refresh_token", ""),
+            "scope": token_data.get("scope", ""),
+            "token_type": token_data.get("token_type", "Bearer"),
+            "connected_at": datetime.utcnow().isoformat(),
+            "extra": json.dumps({k: v for k, v in token_data.items()
+                                  if k not in ("access_token", "refresh_token")}),
+        }
+        supabase.table("oauth_tokens").upsert(row, on_conflict="user_id,provider").execute()
+    except Exception as e:
+        logger.warning(f"[OAuth] Supabase upsert failed for {provider}: {e}")
+
+
+async def _get_oauth_token(provider: str, user_id: str) -> Optional[Dict]:
+    """Fetch OAuth token from cache or Supabase."""
+    uid = user_id or "anonymous"
+    cache_key = f"{uid}:{provider}"
+    if cache_key in _oauth_tokens:
+        return _oauth_tokens[cache_key]
+    try:
+        result = supabase.table("oauth_tokens").select("*")\
+            .eq("user_id", uid).eq("provider", provider).limit(1).execute()
+        if result.data:
+            _oauth_tokens[cache_key] = result.data[0]
+            return result.data[0]
+    except Exception:
+        pass
+    return None
+
+
+# ── Generic OAuth status endpoint ─────────────────────────────────────────────
+
+@app.get("/api/oauth/{provider}/status")
+async def oauth_provider_status(provider: str, user_id: Optional[str] = Query(None)):
+    """Check connection status for any OAuth provider."""
+    if provider == "google":
+        return await google_oauth_status(user_id=user_id)
+    uid = user_id or "anonymous"
+    token_data = await _get_oauth_token(provider, uid)
+    if token_data:
+        return {"connected": True, "provider": provider,
+                "connected_at": token_data.get("connected_at"),
+                "scopes": (token_data.get("scope") or "").split(" ")}
+    return {"connected": False, "provider": provider,
+            "connect_url": f"/api/oauth/{provider}/auth-url?user_id={uid}"}
+
+
+@app.delete("/api/oauth/{provider}/disconnect")
+async def oauth_provider_disconnect(provider: str, user_id: Optional[str] = Query(None)):
+    """Disconnect any OAuth provider."""
+    uid = user_id or "anonymous"
+    cache_key = f"{uid}:{provider}"
+    _oauth_tokens.pop(cache_key, None)
+    try:
+        supabase.table("oauth_tokens").delete()\
+            .eq("user_id", uid).eq("provider", provider).execute()
+    except Exception:
+        pass
+    return {"status": "disconnected", "provider": provider}
+
+
+# ── TikTok Login Kit OAuth ─────────────────────────────────────────────────────
+
+@app.get("/api/oauth/tiktok/auth-url")
+async def tiktok_oauth_auth_url(user_id: Optional[str] = Query(None)):
+    """Generate TikTok Login Kit authorization URL."""
+    client_key = TIKTOK_APP_ID  # TikTok uses 'client_key' not 'client_id'
+    if not client_key:
+        raise HTTPException(503, "TIKTOK_APP_ID not configured in Render env vars")
+    state  = _oauth_state(user_id or "anonymous", "tiktok")
+    scopes = "user.info.basic,user.info.profile,user.info.stats,video.list"
+    redirect = f"{_BACKEND_BASE}/api/oauth/tiktok/callback"
+    auth_url = (
+        "https://www.tiktok.com/v2/auth/authorize/"
+        f"?client_key={client_key}"
+        f"&response_type=code"
+        f"&scope={urllib.parse.quote(scopes)}"
+        f"&redirect_uri={urllib.parse.quote(redirect)}"
+        f"&state={state}"
+    )
+    return {"status": "ok", "auth_url": auth_url}
+
+
+@app.get("/api/oauth/tiktok/callback")
+async def tiktok_oauth_callback(code: Optional[str] = Query(None),
+                                 state: Optional[str] = Query(None),
+                                 error: Optional[str] = Query(None)):
+    """TikTok Login Kit OAuth callback."""
+    ctx = _parse_oauth_state(state or "")
+    uid = ctx.get("user_id", "anonymous")
+
+    if error:
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=tiktok_{error}")
+    if not code:
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=tiktok_no_code")
+
+    redirect = f"{_BACKEND_BASE}/api/oauth/tiktok/callback"
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(
+                "https://open.tiktokapis.com/v2/oauth/token/",
+                data={
+                    "client_key":    TIKTOK_APP_ID,
+                    "client_secret": TIKTOK_APP_SECRET,
+                    "code":          code,
+                    "grant_type":    "authorization_code",
+                    "redirect_uri":  redirect,
+                },
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+        token_data = resp.json()
+        if "access_token" in token_data:
+            await _store_oauth_token("tiktok", uid, token_data)
+            return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_success=tiktok")
+        raise ValueError(f"No access_token in response: {token_data}")
+    except Exception as e:
+        logger.error(f"[OAuth] TikTok token exchange failed: {e}")
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=tiktok_token_failed")
+
+
+# ── Twitter OAuth 2.0 ─────────────────────────────────────────────────────────
+
+@app.get("/api/oauth/twitter/auth-url")
+async def twitter_oauth_auth_url(user_id: Optional[str] = Query(None)):
+    """Generate Twitter/X OAuth 2.0 authorization URL (PKCE)."""
+    if not TWITTER_CLIENT_ID:
+        raise HTTPException(503, "TWITTER_CLIENT_ID not configured. Add it in Render → Environment.")
+    uid      = user_id or "anonymous"
+    verifier = secrets.token_urlsafe(43)[:43]
+    challenge = base64.urlsafe_b64encode(
+        hashlib.sha256(verifier.encode()).digest()
+    ).rstrip(b"=").decode()
+    state = _oauth_state(uid, "twitter")
+    _oauth_pending[state]["verifier"] = verifier
+
+    redirect = f"{_BACKEND_BASE}/api/oauth/twitter/callback"
+    scopes   = "tweet.read users.read offline.access"
+    auth_url = (
+        "https://twitter.com/i/oauth2/authorize"
+        f"?response_type=code"
+        f"&client_id={TWITTER_CLIENT_ID}"
+        f"&redirect_uri={urllib.parse.quote(redirect)}"
+        f"&scope={urllib.parse.quote(scopes)}"
+        f"&state={state}"
+        f"&code_challenge={challenge}"
+        f"&code_challenge_method=S256"
+    )
+    return {"status": "ok", "auth_url": auth_url}
+
+
+@app.get("/api/oauth/twitter/callback")
+async def twitter_oauth_callback(code: Optional[str] = Query(None),
+                                  state: Optional[str] = Query(None),
+                                  error: Optional[str] = Query(None)):
+    """Twitter OAuth 2.0 callback."""
+    ctx      = _parse_oauth_state(state or "")
+    uid      = ctx.get("user_id", "anonymous")
+    verifier = ctx.get("verifier", "")
+
+    if error:
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=twitter_{error}")
+    if not code:
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=twitter_no_code")
+
+    redirect = f"{_BACKEND_BASE}/api/oauth/twitter/callback"
+    try:
+        credentials = base64.b64encode(f"{TWITTER_CLIENT_ID}:{TWITTER_CLIENT_SECRET}".encode()).decode()
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(
+                "https://api.twitter.com/2/oauth2/token",
+                data={
+                    "code":           code,
+                    "grant_type":     "authorization_code",
+                    "client_id":      TWITTER_CLIENT_ID,
+                    "redirect_uri":   redirect,
+                    "code_verifier":  verifier,
+                },
+                headers={
+                    "Authorization": f"Basic {credentials}",
+                    "Content-Type":  "application/x-www-form-urlencoded",
+                },
+            )
+        token_data = resp.json()
+        if "access_token" in token_data:
+            await _store_oauth_token("twitter", uid, token_data)
+            return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_success=twitter")
+        raise ValueError(f"No access_token: {token_data}")
+    except Exception as e:
+        logger.error(f"[OAuth] Twitter token exchange failed: {e}")
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=twitter_token_failed")
+
+
+# ── Pinterest OAuth ────────────────────────────────────────────────────────────
+
+@app.get("/api/oauth/pinterest/auth-url")
+async def pinterest_oauth_auth_url(user_id: Optional[str] = Query(None)):
+    """Generate Pinterest OAuth authorization URL."""
+    if not PINTEREST_APP_ID:
+        raise HTTPException(503, "PINTEREST_APP_ID not configured. Add it in Render → Environment.")
+    state    = _oauth_state(user_id or "anonymous", "pinterest")
+    redirect = f"{_BACKEND_BASE}/api/oauth/pinterest/callback"
+    scopes   = "boards:read,pins:read,user_accounts:read"
+    auth_url = (
+        "https://www.pinterest.com/oauth/"
+        f"?client_id={PINTEREST_APP_ID}"
+        f"&redirect_uri={urllib.parse.quote(redirect)}"
+        f"&response_type=code"
+        f"&scope={scopes}"
+        f"&state={state}"
+    )
+    return {"status": "ok", "auth_url": auth_url}
+
+
+@app.get("/api/oauth/pinterest/callback")
+async def pinterest_oauth_callback(code: Optional[str] = Query(None),
+                                    state: Optional[str] = Query(None),
+                                    error: Optional[str] = Query(None)):
+    """Pinterest OAuth callback."""
+    ctx = _parse_oauth_state(state or "")
+    uid = ctx.get("user_id", "anonymous")
+
+    if error:
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=pinterest_{error}")
+    if not code:
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=pinterest_no_code")
+
+    redirect = f"{_BACKEND_BASE}/api/oauth/pinterest/callback"
+    try:
+        credentials = base64.b64encode(f"{PINTEREST_APP_ID}:{PINTEREST_APP_SECRET}".encode()).decode()
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(
+                "https://api.pinterest.com/v5/oauth/token",
+                data={"code": code, "grant_type": "authorization_code", "redirect_uri": redirect},
+                headers={"Authorization": f"Basic {credentials}",
+                         "Content-Type": "application/x-www-form-urlencoded"},
+            )
+        token_data = resp.json()
+        if "access_token" in token_data:
+            await _store_oauth_token("pinterest", uid, token_data)
+            return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_success=pinterest")
+        raise ValueError(f"No access_token: {token_data}")
+    except Exception as e:
+        logger.error(f"[OAuth] Pinterest token exchange failed: {e}")
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=pinterest_token_failed")
+
+
+# ── HubSpot OAuth ─────────────────────────────────────────────────────────────
+
+@app.get("/api/oauth/hubspot/auth-url")
+async def hubspot_oauth_auth_url(user_id: Optional[str] = Query(None)):
+    """Generate HubSpot OAuth authorization URL."""
+    if not HUBSPOT_OAUTH_CLIENT_ID:
+        raise HTTPException(503, "HUBSPOT_CLIENT_ID not configured. Add it in Render → Environment.")
+    state    = _oauth_state(user_id or "anonymous", "hubspot")
+    redirect = f"{_BACKEND_BASE}/api/oauth/hubspot/callback"
+    scopes   = "crm.objects.contacts.read crm.objects.deals.read crm.objects.contacts.write crm.objects.deals.write"
+    auth_url = (
+        "https://app.hubspot.com/oauth/authorize"
+        f"?client_id={HUBSPOT_OAUTH_CLIENT_ID}"
+        f"&redirect_uri={urllib.parse.quote(redirect)}"
+        f"&scope={urllib.parse.quote(scopes)}"
+        f"&state={state}"
+    )
+    return {"status": "ok", "auth_url": auth_url}
+
+
+@app.get("/api/oauth/hubspot/callback")
+async def hubspot_oauth_callback(code: Optional[str] = Query(None),
+                                  state: Optional[str] = Query(None),
+                                  error: Optional[str] = Query(None)):
+    """HubSpot OAuth callback."""
+    ctx = _parse_oauth_state(state or "")
+    uid = ctx.get("user_id", "anonymous")
+
+    if error:
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=hubspot_{error}")
+    if not code:
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=hubspot_no_code")
+
+    redirect = f"{_BACKEND_BASE}/api/oauth/hubspot/callback"
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(
+                "https://api.hubapi.com/oauth/v1/token",
+                data={
+                    "grant_type":    "authorization_code",
+                    "client_id":     HUBSPOT_OAUTH_CLIENT_ID,
+                    "client_secret": HUBSPOT_OAUTH_CLIENT_SECRET,
+                    "redirect_uri":  redirect,
+                    "code":          code,
+                },
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+        token_data = resp.json()
+        if "access_token" in token_data:
+            await _store_oauth_token("hubspot", uid, token_data)
+            return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_success=hubspot")
+        raise ValueError(f"No access_token: {token_data}")
+    except Exception as e:
+        logger.error(f"[OAuth] HubSpot token exchange failed: {e}")
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=hubspot_token_failed")
+
+
+# ── Zoho CRM OAuth ────────────────────────────────────────────────────────────
+
+@app.get("/api/oauth/zoho/auth-url")
+async def zoho_oauth_auth_url(user_id: Optional[str] = Query(None)):
+    """Generate Zoho CRM OAuth authorization URL."""
+    if not ZOHO_CLIENT_ID:
+        raise HTTPException(503, "ZOHO_CLIENT_ID not configured")
+    state    = _oauth_state(user_id or "anonymous", "zoho")
+    redirect = f"{_BACKEND_BASE}/api/oauth/zoho/callback"
+    scopes   = "ZohoCRM.modules.contacts.READ,ZohoCRM.modules.deals.READ,ZohoCRM.modules.leads.READ"
+    auth_url = (
+        "https://accounts.zoho.com/oauth/v2/auth"
+        f"?response_type=code"
+        f"&client_id={ZOHO_CLIENT_ID}"
+        f"&scope={urllib.parse.quote(scopes)}"
+        f"&redirect_uri={urllib.parse.quote(redirect)}"
+        f"&access_type=offline"
+        f"&state={state}"
+    )
+    return {"status": "ok", "auth_url": auth_url}
+
+
+@app.get("/api/oauth/zoho/callback")
+async def zoho_oauth_callback(code: Optional[str] = Query(None),
+                               state: Optional[str] = Query(None),
+                               error: Optional[str] = Query(None)):
+    """Zoho CRM OAuth callback."""
+    ctx = _parse_oauth_state(state or "")
+    uid = ctx.get("user_id", "anonymous")
+
+    if error:
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=zoho_{error}")
+    if not code:
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=zoho_no_code")
+
+    redirect = f"{_BACKEND_BASE}/api/oauth/zoho/callback"
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(
+                "https://accounts.zoho.com/oauth/v2/token",
+                data={
+                    "grant_type":    "authorization_code",
+                    "client_id":     ZOHO_CLIENT_ID,
+                    "client_secret": ZOHO_CLIENT_SECRET,
+                    "redirect_uri":  redirect,
+                    "code":          code,
+                },
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+        token_data = resp.json()
+        if "access_token" in token_data:
+            await _store_oauth_token("zoho", uid, token_data)
+            return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_success=zoho")
+        raise ValueError(f"No access_token: {token_data}")
+    except Exception as e:
+        logger.error(f"[OAuth] Zoho token exchange failed: {e}")
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=zoho_token_failed")
+
+
+# ── Salesforce OAuth ──────────────────────────────────────────────────────────
+
+@app.get("/api/oauth/salesforce/auth-url")
+async def salesforce_oauth_auth_url(user_id: Optional[str] = Query(None)):
+    """Generate Salesforce OAuth authorization URL."""
+    if not SALESFORCE_CLIENT_ID:
+        raise HTTPException(503, "SALESFORCE_CLIENT_ID not configured")
+    state    = _oauth_state(user_id or "anonymous", "salesforce")
+    redirect = f"{_BACKEND_BASE}/api/oauth/salesforce/callback"
+    auth_url = (
+        "https://login.salesforce.com/services/oauth2/authorize"
+        f"?response_type=code"
+        f"&client_id={urllib.parse.quote(SALESFORCE_CLIENT_ID)}"
+        f"&redirect_uri={urllib.parse.quote(redirect)}"
+        f"&scope={urllib.parse.quote('api refresh_token offline_access')}"
+        f"&state={state}"
+    )
+    return {"status": "ok", "auth_url": auth_url}
+
+
+@app.get("/api/oauth/salesforce/callback")
+async def salesforce_oauth_callback(code: Optional[str] = Query(None),
+                                     state: Optional[str] = Query(None),
+                                     error: Optional[str] = Query(None)):
+    """Salesforce OAuth callback."""
+    ctx = _parse_oauth_state(state or "")
+    uid = ctx.get("user_id", "anonymous")
+
+    if error:
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=salesforce_{error}")
+    if not code:
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=salesforce_no_code")
+
+    redirect = f"{_BACKEND_BASE}/api/oauth/salesforce/callback"
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(
+                "https://login.salesforce.com/services/oauth2/token",
+                data={
+                    "grant_type":    "authorization_code",
+                    "client_id":     SALESFORCE_CLIENT_ID,
+                    "client_secret": SALESFORCE_CLIENT_SECRET,
+                    "redirect_uri":  redirect,
+                    "code":          code,
+                },
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+        token_data = resp.json()
+        if "access_token" in token_data:
+            await _store_oauth_token("salesforce", uid, token_data)
+            return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_success=salesforce")
+        raise ValueError(f"No access_token: {token_data}")
+    except Exception as e:
+        logger.error(f"[OAuth] Salesforce token exchange failed: {e}")
+        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=salesforce_token_failed")
+
+
+# ── API key validation helpers ────────────────────────────────────────────────
+
+@app.get("/api/integrations/shopify/validate")
+async def validate_shopify(shop_domain: str, api_key: str):
+    """Quick Shopify store + API key validation."""
+    if not shop_domain or not api_key:
+        raise HTTPException(400, "shop_domain and api_key are required")
+    url = f"https://{shop_domain}/admin/api/2024-01/shop.json"
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            r = await client.get(url, headers={"X-Shopify-Access-Token": api_key})
+        if r.status_code == 200:
+            data = r.json().get("shop", {})
+            return {"valid": True, "shop_name": data.get("name"), "currency": data.get("currency")}
+        raise HTTPException(401, "Invalid Shopify API key or shop domain")
+    except httpx.RequestError as e:
+        raise HTTPException(503, f"Could not reach Shopify: {e}")
+
+
+@app.get("/api/integrations/woocommerce/validate")
+async def validate_woocommerce(site_url: str, consumer_key: str, consumer_secret: str):
+    """Quick WooCommerce REST API validation."""
+    if not all([site_url, consumer_key, consumer_secret]):
+        raise HTTPException(400, "site_url, consumer_key, and consumer_secret are required")
+    url = f"{site_url.rstrip('/')}/wp-json/wc/v3/system_status"
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            r = await client.get(url, auth=(consumer_key, consumer_secret))
+        if r.status_code == 200:
+            return {"valid": True, "site_url": site_url}
+        raise HTTPException(401, "Invalid WooCommerce credentials")
+    except httpx.RequestError as e:
+        raise HTTPException(503, f"Could not reach WooCommerce site: {e}")

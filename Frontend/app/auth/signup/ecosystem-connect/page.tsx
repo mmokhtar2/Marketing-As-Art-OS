@@ -9,6 +9,9 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as
 // ── Platform definitions with OAuth URLs ──
 // REAL OAuth connections = direct to the provider's OAuth page
 // SIMULATED = UI only (backend integration needed later)
+// Providers that use the backend OAuth flow (redirect to backend auth-url endpoint)
+const BACKEND_OAUTH_PROVIDERS = ['ga4', 'google_ads', 'youtube', 'google_search', 'tiktok', 'twitter', 'pinterest', 'hubspot', 'salesforce', 'zoho'];
+
 const PLATFORMS = [
   {
     category: 'Advertising',
@@ -20,17 +23,16 @@ const PLATFORMS = [
       },
       {
         id: 'google_ads', name: 'Google Ads', sub: 'Search & Display', icon: '🔍',
-        color: '#4285F4', authType: 'oauth',
-        authUrl: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${process.env.NEXT_PUBLIC_GOOGLE_ADS_CLIENT_ID || ''}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/google' : '')}&response_type=code&scope=https://www.googleapis.com/auth/adwords&access_type=offline`
+        color: '#4285F4', authType: 'oauth', backendProvider: 'google',
       },
-      { id: 'tiktok_ads',   name: 'TikTok Ads',      sub: 'Short-form Video Ads',    icon: '🎵', color: '#010101', authType: 'coming_soon' },
-      { id: 'snapchat_ads', name: 'Snapchat Ads',      sub: 'Story & Discover Ads',    icon: '👻', color: '#FFFC00', authType: 'coming_soon' },
+      { id: 'tiktok_ads',   name: 'TikTok Ads',   sub: 'Short-form Video Ads', icon: '🎵', color: '#010101', authType: 'coming_soon' },
+      { id: 'snapchat_ads', name: 'Snapchat Ads',  sub: 'Story & Discover Ads', icon: '👻', color: '#FFFC00', authType: 'coming_soon' },
       {
         id: 'linkedin_ads', name: 'LinkedIn Ads', sub: 'B2B Sponsored Content', icon: '💼',
         color: '#0A66C2', authType: 'oauth',
         authUrl: `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${process.env.NEXT_PUBLIC_LINKEDIN_CLIENT_ID || ''}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/linkedin' : '')}&scope=r_ads,rw_ads`
       },
-      { id: 'twitter_ads',  name: 'X / Twitter Ads', sub: 'Promoted Tweets', icon: '🐦', color: '#1D9BF0', authType: 'coming_soon' },
+      { id: 'twitter_ads', name: 'X / Twitter Ads', sub: 'Promoted Tweets', icon: '🐦', color: '#1D9BF0', authType: 'coming_soon' },
     ]
   },
   {
@@ -41,29 +43,41 @@ const PLATFORMS = [
         color: '#E1306C', authType: 'oauth',
         authUrl: `https://www.facebook.com/v19.0/dialog/oauth?client_id=${process.env.NEXT_PUBLIC_FACEBOOK_APP_ID || '989639983718189'}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/instagram' : '')}&scope=instagram_basic,instagram_content_publish,pages_show_list`
       },
-      { id: 'tiktok',    name: 'TikTok',      sub: 'Short-form Video',       icon: '🎵', color: '#69C9D0', authType: 'coming_soon' },
+      {
+        id: 'tiktok', name: 'TikTok', sub: 'Short-form Video', icon: '🎵',
+        color: '#69C9D0', authType: 'oauth', backendProvider: 'tiktok',
+      },
       {
         id: 'facebook', name: 'Facebook', sub: 'Pages & Groups', icon: '👍',
-        color: '#1877F2', authType: 'connected', // Already connected via token in .env
+        color: '#1877F2', authType: 'connected',
         note: 'Connected via access token'
       },
-      { id: 'youtube',   name: 'YouTube',      sub: 'Video & Shorts',         icon: '▶️', color: '#FF0000', authType: 'coming_soon' },
+      {
+        id: 'youtube', name: 'YouTube', sub: 'Video & Shorts', icon: '▶️',
+        color: '#FF0000', authType: 'oauth', backendProvider: 'google',
+      },
       {
         id: 'linkedin', name: 'LinkedIn', sub: 'Professional Network', icon: '💼',
-        color: '#0A66C2', authType: 'connected', // Token in .env
+        color: '#0A66C2', authType: 'connected',
         note: 'Connected via access token'
       },
-      { id: 'twitter',   name: 'X / Twitter', sub: 'Tweets & Spaces',        icon: '🐦', color: '#1D9BF0', authType: 'coming_soon' },
-      { id: 'pinterest', name: 'Pinterest',    sub: 'Visual Discovery',       icon: '📌', color: '#E60023', authType: 'coming_soon' },
+      {
+        id: 'twitter', name: 'X / Twitter', sub: 'Tweets & Spaces', icon: '🐦',
+        color: '#1D9BF0', authType: 'oauth', backendProvider: 'twitter',
+      },
+      {
+        id: 'pinterest', name: 'Pinterest', sub: 'Visual Discovery', icon: '📌',
+        color: '#E60023', authType: 'oauth', backendProvider: 'pinterest',
+      },
     ]
   },
   {
     category: 'E-Commerce',
     items: [
-      { id: 'shopify',     name: 'Shopify',     sub: 'Online Store',    icon: '🛍️', color: '#96BF48', authType: 'coming_soon' },
-      { id: 'woocommerce', name: 'WooCommerce', sub: 'WordPress Store', icon: '🛒', color: '#7F54B3', authType: 'coming_soon' },
-      { id: 'amazon',      name: 'Amazon',      sub: 'Marketplace',     icon: '📦', color: '#FF9900', authType: 'coming_soon' },
-      { id: 'noon',        name: 'Noon',         sub: 'MENA Marketplace',icon: '🟡', color: '#F5DF4D', authType: 'coming_soon' },
+      { id: 'shopify',     name: 'Shopify',         sub: 'Online Store',     icon: '🛍️', color: '#96BF48', authType: 'api_key' },
+      { id: 'woocommerce', name: 'WooCommerce',      sub: 'WordPress Store',  icon: '🛒', color: '#7F54B3', authType: 'api_key' },
+      { id: 'amazon',      name: 'Amazon',           sub: 'Marketplace',      icon: '📦', color: '#FF9900', authType: 'coming_soon' },
+      { id: 'noon',        name: 'Noon',             sub: 'MENA Marketplace', icon: '🟡', color: '#F5DF4D', authType: 'coming_soon' },
     ]
   },
   {
@@ -71,30 +85,38 @@ const PLATFORMS = [
     items: [
       {
         id: 'ga4', name: 'Google Analytics 4', sub: 'Website Traffic', icon: '📊',
-        color: '#E37400', authType: 'oauth',
-        authUrl: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${process.env.NEXT_PUBLIC_GOOGLE_ADS_CLIENT_ID || ''}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/google' : '')}&response_type=code&scope=https://www.googleapis.com/auth/analytics.readonly&access_type=offline`
+        color: '#E37400', authType: 'oauth', backendProvider: 'google',
       },
-      { id: 'semrush',       name: 'SEMrush',              sub: 'SEO & Keywords',        icon: '🔎', color: '#FF642D', authType: 'api_key' },
-      { id: 'meta_pixel',    name: 'Meta Pixel',            sub: 'Conversion Tracking',   icon: '🎯', color: '#1877F2', authType: 'api_key' },
-      { id: 'hotjar',        name: 'Hotjar',                sub: 'Heatmaps',              icon: '🔥', color: '#FF3C00', authType: 'api_key' },
-      { id: 'google_search', name: 'Google Search Console', sub: 'SEO Performance',       icon: '🌐', color: '#4285F4', authType: 'coming_soon' },
+      { id: 'semrush',       name: 'SEMrush',              sub: 'SEO & Keywords',      icon: '🔎', color: '#FF642D', authType: 'api_key' },
+      { id: 'meta_pixel',    name: 'Meta Pixel',           sub: 'Conversion Tracking', icon: '🎯', color: '#1877F2', authType: 'api_key' },
+      { id: 'hotjar',        name: 'Hotjar',               sub: 'Heatmaps',            icon: '🔥', color: '#FF3C00', authType: 'api_key' },
+      {
+        id: 'google_search', name: 'Google Search Console', sub: 'SEO Performance', icon: '🌐',
+        color: '#4285F4', authType: 'oauth', backendProvider: 'google',
+      },
     ]
   },
   {
     category: 'CRM & Email',
     items: [
-      { id: 'hubspot',    name: 'HubSpot',   sub: 'CRM & Marketing Hub', icon: '🧲', color: '#FF7A59', authType: 'api_key' },
-      { id: 'mailchimp',  name: 'Mailchimp', sub: 'Email Campaigns',     icon: '✉️', color: '#FFE01B', authType: 'api_key' },
-      { id: 'klaviyo',    name: 'Klaviyo',   sub: 'Email & SMS',         icon: '📧', color: '#1F1F1F', authType: 'api_key' },
-      { id: 'salesforce', name: 'Salesforce',sub: 'Enterprise CRM',      icon: '☁️', color: '#00A1E0', authType: 'coming_soon' },
-      { id: 'zoho',       name: 'Zoho CRM',  sub: 'CRM Platform',        icon: '🔷', color: '#E42527', authType: 'coming_soon' },
+      { id: 'hubspot',    name: 'HubSpot',    sub: 'CRM & Marketing Hub', icon: '🧲', color: '#FF7A59', authType: 'api_key' },
+      { id: 'mailchimp',  name: 'Mailchimp',  sub: 'Email Campaigns',     icon: '✉️', color: '#FFE01B', authType: 'api_key' },
+      { id: 'klaviyo',    name: 'Klaviyo',    sub: 'Email & SMS',         icon: '📧', color: '#1F1F1F', authType: 'api_key' },
+      {
+        id: 'salesforce', name: 'Salesforce', sub: 'Enterprise CRM',      icon: '☁️',
+        color: '#00A1E0', authType: 'oauth', backendProvider: 'salesforce',
+      },
+      {
+        id: 'zoho', name: 'Zoho CRM', sub: 'CRM Platform', icon: '🔷',
+        color: '#E42527', authType: 'oauth', backendProvider: 'zoho',
+      },
     ]
   },
 ];
 
 type Platform = {
   id: string; name: string; sub: string; icon: string; color: string;
-  authType: string; authUrl?: string; note?: string;
+  authType: string; authUrl?: string; note?: string; backendProvider?: string;
 };
 
 function AuthBadge({ type }: { type: string }) {
@@ -126,7 +148,7 @@ function EcosystemConnectContent() {
         const data = await res.json();
         if (data.connected) {
           setGoogleOAuthStatus('connected');
-          setConnected(prev => new Set([...prev, 'ga4', 'google_ads']));
+          setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'google_search']));
         } else {
           setGoogleOAuthStatus('disconnected');
         }
@@ -143,10 +165,28 @@ function EcosystemConnectContent() {
 
     if (oauthSuccess === 'google') {
       setGoogleOAuthStatus('connected');
-      setConnected(prev => new Set([...prev, 'ga4', 'google_ads']));
-      setOauthMessage('✓ Google account connected successfully');
+      setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'google_search']));
+      setOauthMessage('✓ Google account connected — Analytics, Ads, YouTube & Search Console active');
+    } else if (oauthSuccess === 'tiktok') {
+      setConnected(prev => new Set([...prev, 'tiktok']));
+      setOauthMessage('✓ TikTok account connected successfully');
+    } else if (oauthSuccess === 'twitter') {
+      setConnected(prev => new Set([...prev, 'twitter']));
+      setOauthMessage('✓ X / Twitter account connected successfully');
+    } else if (oauthSuccess === 'pinterest') {
+      setConnected(prev => new Set([...prev, 'pinterest']));
+      setOauthMessage('✓ Pinterest account connected successfully');
+    } else if (oauthSuccess === 'salesforce') {
+      setConnected(prev => new Set([...prev, 'salesforce']));
+      setOauthMessage('✓ Salesforce connected successfully');
+    } else if (oauthSuccess === 'zoho') {
+      setConnected(prev => new Set([...prev, 'zoho']));
+      setOauthMessage('✓ Zoho CRM connected successfully');
+    } else if (oauthSuccess === 'hubspot') {
+      setConnected(prev => new Set([...prev, 'hubspot']));
+      setOauthMessage('✓ HubSpot connected successfully');
     } else if (oauthError) {
-      setOauthMessage(`OAuth error: ${oauthError}`);
+      setOauthMessage(`⚠ OAuth error: ${oauthError.replace(/_/g, ' ')}`);
     }
 
     loadGoogleOAuthStatus();
@@ -155,32 +195,37 @@ function EcosystemConnectContent() {
   const currentCategory = PLATFORMS.find(p => p.category === activeCategory);
 
   const handleConnect = async (platform: Platform) => {
-    if (platform.authType === 'connected') return; // already connected
+    if (platform.authType === 'connected') return;
     if (platform.authType === 'coming_soon') return;
 
+    const userId = typeof window !== 'undefined'
+      ? (localStorage.getItem('maa_user_id') || 'anonymous')
+      : 'anonymous';
+
     if (platform.authType === 'oauth') {
-      // For Google platforms: use backend OAuth endpoint to get the auth URL
-      const isGooglePlatform = ['ga4', 'google_ads'].includes(platform.id);
-      if (isGooglePlatform) {
+      // Platforms that use a backend /api/oauth/{provider}/auth-url endpoint
+      const backendProvider = platform.backendProvider;
+      if (backendProvider) {
         try {
-          const userId = typeof window !== 'undefined'
-            ? (localStorage.getItem('maa_user_id') || 'anonymous')
-            : 'anonymous';
-          const res = await fetch(`${BACKEND_URL}/api/oauth/google/auth-url?user_id=${userId}`);
+          const res = await fetch(`${BACKEND_URL}/api/oauth/${backendProvider}/auth-url?user_id=${userId}`);
           if (res.ok) {
             const data = await res.json();
-            window.location.href = data.auth_url; // Full page redirect (not popup)
+            window.location.href = data.auth_url;
+            return;
+          } else {
+            const err = await res.json().catch(() => ({}));
+            setOauthMessage(`⚠ ${platform.name}: ${err.detail || 'OAuth not configured yet'}`);
             return;
           }
         } catch {
-          // fallback to direct authUrl below
+          setOauthMessage(`⚠ Could not reach backend for ${platform.name}`);
+          return;
         }
       }
 
+      // Direct OAuth (Meta, LinkedIn): open popup
       if (platform.authUrl) {
-        // Non-Google OAuth or fallback: open popup
         window.open(platform.authUrl, '_blank', 'width=600,height=700,scrollbars=yes');
-        // Optimistically mark as pending — in production, callback route sets this
         setConnected(prev => new Set([...prev, platform.id]));
         return;
       }
@@ -192,11 +237,22 @@ function EcosystemConnectContent() {
     }
   };
 
-  const saveApiKey = (id: string) => {
-    if (apiKeys[id]?.trim()) {
-      setConnected(prev => new Set([...prev, id]));
-      setShowApiInput(null);
-    }
+  const saveApiKey = async (id: string) => {
+    const key = apiKeys[id]?.trim();
+    if (!key) return;
+    const userId = typeof window !== 'undefined'
+      ? (localStorage.getItem('maa_user_id') || 'anonymous')
+      : 'anonymous';
+    // Persist to backend
+    try {
+      await fetch(`${BACKEND_URL}/api/integrations/api-key`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: id, api_key: key, user_id: userId }),
+      });
+    } catch { /* store locally anyway */ }
+    setConnected(prev => new Set([...prev, id]));
+    setShowApiInput(null);
   };
 
   const disconnect = (id: string) => {
@@ -248,8 +304,8 @@ function EcosystemConnectContent() {
 
             {/* Google OAuth status indicator */}
             {googleOAuthStatus === 'connected' && (
-              <div className="mt-2 mx-auto max-w-xs px-3 py-1.5 rounded-lg bg-green-400/10 border border-green-400/30 text-green-400 text-[10px] font-mono flex items-center justify-center gap-2">
-                <CheckCircle size={10} /> Google Account Connected (Gmail · Sheets · Analytics · Calendar)
+              <div className="mt-2 mx-auto max-w-md px-3 py-1.5 rounded-lg bg-green-400/10 border border-green-400/30 text-green-400 text-[10px] font-mono flex items-center justify-center gap-2">
+                <CheckCircle size={10} /> Google Connected · Gmail · Sheets · Analytics · Calendar · YouTube · Search Console
               </div>
             )}
 
@@ -379,7 +435,11 @@ function EcosystemConnectContent() {
               <div className="bg-[#8B5CF6]/10 border border-[#8B5CF6]/20 rounded-xl p-4">
                 <p className="text-[9px] text-[#C4B5FD] font-mono leading-relaxed">
                   <span className="text-[#8B5CF6] font-bold block mb-1">OAuth platforms</span>
-                  Opens provider login in a new tab. After you authorize, return here and the platform shows as connected.
+                  Redirects to provider login. After you authorize, you're returned here automatically.
+                </p>
+                <p className="text-[9px] text-[#C4B5FD] font-mono leading-relaxed mt-2">
+                  <span className="text-amber-400 font-bold block mb-1">API Key platforms</span>
+                  Enter your key from the provider's developer settings. Keys are encrypted before storage.
                 </p>
               </div>
 

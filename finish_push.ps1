@@ -11,5 +11,5 @@ git config user.name  "Mohamed Mokhtar"
 # Stage all changes
 git add -A
 
-git commit -m "fix: audience 500, campaigns PDF export, zone stubs, google/status alias"
+git commit -m "feat: full ecosystem activation - TikTok/Twitter/Pinterest/Salesforce/Zoho OAuth, YouTube+SearchConsole scopes, Shopify/WooCommerce API key, zone stubs, email domain endpoints"
 git push origin main
