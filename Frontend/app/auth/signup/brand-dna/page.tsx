@@ -115,6 +115,9 @@ export default function BrandDNAPage() {
   const [visionLoading, setVisionLoading] = useState(false);
   const [visionError, setVisionError]     = useState<string | null>(null);
 
+  // ── Logo upload ──
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
   // ── AI state ──
   const [loading, setLoading]   = useState(false);
   const [aiResult, setAiResult] = useState<Record<string, unknown> | null>(null);
@@ -132,6 +135,7 @@ export default function BrandDNAPage() {
     // Only process images (skip PDF for vision)
     if (!file.type.startsWith('image/')) {
       setVisionAnalysis(`Brand guidelines file loaded: ${file.name}`);
+      e.target.value = ''; // allow re-upload of same file
       return;
     }
 
@@ -166,6 +170,31 @@ export default function BrandDNAPage() {
       try {
         sessionStorage.setItem('maa_brand_logo_preview', `data:image/jpeg;base64,${base64}`);
       } catch { /* non-fatal — sessionStorage unavailable */ }
+
+      // ── Upload logo to Supabase Storage and save logo_url to user_profiles ──
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          // Convert base64 → Blob
+          const byteStr = atob(base64);
+          const arr = new Uint8Array(byteStr.length);
+          for (let i = 0; i < byteStr.length; i++) arr[i] = byteStr.charCodeAt(i);
+          const logoBlob = new Blob([arr], { type: 'image/jpeg' });
+          const storagePath = `logos/${user.id}/brand-logo.jpg`;
+          const { error: uploadErr } = await supabase.storage
+            .from('maa-images')
+            .upload(storagePath, logoBlob, { contentType: 'image/jpeg', upsert: true });
+          if (!uploadErr) {
+            const { data: { publicUrl } } = supabase.storage
+              .from('maa-images')
+              .getPublicUrl(storagePath);
+            setLogoUrl(publicUrl);
+            // Persist to user_profiles immediately so pending-review can read it
+            await supabase.from('user_profiles')
+              .upsert({ user_id: user.id, logo_url: publicUrl }, { onConflict: 'user_id' });
+          }
+        }
+      } catch { /* non-fatal — logo falls back to sessionStorage preview */ }
 
       // Call backend /api/brand/vision — uses NVIDIA vision
       const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
@@ -241,12 +270,12 @@ export default function BrandDNAPage() {
           const socialLinks = Object.fromEntries(
             Object.entries(socialMedia).filter(([, v]) => v.trim())
           );
-          const profileData = {
+          const profileData: Record<string, unknown> = {
             user_id:            user.id,
             email:              user.email,
             brand_name:         brandName,
             industry,
-            plan_tier:          'free_trial' as const,
+            plan_tier:          'free_trial',
             monthly_budget:     '',
             target_market:      targetMarket,
             social_media_links: socialLinks,
@@ -254,6 +283,8 @@ export default function BrandDNAPage() {
             tone,
             slogan,
             updated_at:         new Date().toISOString(),
+            // Include logo_url if a logo was uploaded during this session
+            ...(logoUrl ? { logo_url: logoUrl } : {}),
           };
           // Persist brand identity for welcome page (sessionStorage fallback)
           try {
