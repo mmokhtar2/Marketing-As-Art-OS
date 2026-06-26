@@ -1,7 +1,23 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import { createClient } from '../../lib/api/supabase/server';
+
+async function getSiteUrl(): Promise<string> {
+  try {
+    const hdrs = await headers();
+    const host = hdrs.get('host');
+    const proto = hdrs.get('x-forwarded-proto') ?? 'https';
+    if (host) return `${proto}://${host}`;
+  } catch {}
+  const url =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    process.env.NEXT_PUBLIC_APP_URL ??
+    process.env.NEXT_PUBLIC_VERCEL_URL ??
+    'http://localhost:3000';
+  return url.includes('http') ? url.replace(/\/$/, '') : `https://${url}`;
+}
 
 export async function login(formData: FormData) {
   const supabase = await createClient();
@@ -23,13 +39,7 @@ export async function signup(formData: FormData) {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
 
-  let url =
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    process.env.NEXT_PUBLIC_APP_URL ??
-    process.env.NEXT_PUBLIC_VERCEL_URL ??
-    'http://localhost:3000';
-  url = url.includes('http') ? url : `https://${url}`;
-  url = url.endsWith('/') ? url.slice(0, -1) : url;
+  const url = await getSiteUrl();
 
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -59,13 +69,7 @@ export async function signupEarlyAccess(formData: FormData) {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
 
-  let url =
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    process.env.NEXT_PUBLIC_APP_URL ??
-    process.env.NEXT_PUBLIC_VERCEL_URL ??
-    'http://localhost:3000';
-  url = url.includes('http') ? url : `https://${url}`;
-  url = url.endsWith('/') ? url.slice(0, -1) : url;
+  const url = await getSiteUrl();
 
   const { data, error } = await supabase.auth.signUp({
     email,
