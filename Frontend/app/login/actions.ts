@@ -76,16 +76,36 @@ export async function signupEarlyAccess(formData: FormData) {
     },
   });
 
+  // If the user already exists, sign them in directly instead of failing
+  if (error && (error.message.toLowerCase().includes('already') || error.message.toLowerCase().includes('registered'))) {
+    const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    if (signInError) {
+      redirect(`/login?earlyAccess=1&error=${encodeURIComponent(signInError.message)}`);
+    }
+    if (signInData.session) {
+      revalidatePath('/', 'layout');
+      redirect('/auth/signup/brand-dna');
+    }
+  }
+
   if (error) {
     redirect(`/login?earlyAccess=1&error=${encodeURIComponent(error.message)}`);
   }
 
-  if (!data.session) {
-    redirect(
-      `/login?earlyAccess=1&error=${encodeURIComponent("Check your email to confirm your account, then you'll be taken directly to Brand DNA setup.")}`
-    );
+  // Session exists — email confirmation is OFF (or auto-confirmed). Go straight to Brand DNA.
+  if (data.session) {
+    revalidatePath('/', 'layout');
+    redirect('/auth/signup/brand-dna');
   }
 
-  revalidatePath('/', 'layout');
-  redirect('/auth/signup/brand-dna');
+  // No session — email confirmation is ON. Sign them in now so they don't need to click a link.
+  // This works if they just created the account (password is fresh).
+  const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+  if (!signInError && signInData.session) {
+    revalidatePath('/', 'layout');
+    redirect('/auth/signup/brand-dna');
+  }
+
+  // Fallback — confirmation email was sent, direct them to a clear waiting page
+  redirect(`/auth/verify-email?next=/auth/signup/brand-dna&email=${encodeURIComponent(email)}`);
 }
