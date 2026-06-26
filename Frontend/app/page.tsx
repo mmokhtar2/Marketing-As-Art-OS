@@ -2,6 +2,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { createBrowserClient } from '@supabase/ssr';
 
 const BG = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/social.jpg';
 
@@ -22,8 +24,23 @@ export default function ComingSoonPage() {
   const [mounted, setMounted] = useState(false);
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const router = useRouter();
 
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    setMounted(true);
+    // If a user lands here after OAuth (Supabase redirects to Site URL when
+    // redirectTo isn't in the allowlist), catch them and send them to brand-dna.
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        router.replace('/auth/signup/brand-dna');
+      }
+    });
+  }, [router]);
+
   if (!mounted) return null;
 
   return (
