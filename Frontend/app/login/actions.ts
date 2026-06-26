@@ -89,5 +89,3 @@ export async function signupEarlyAccess(formData: FormData) {
   revalidatePath('/', 'layout');
   redirect('/auth/signup/brand-dna');
 }
-edirect('/auth/signup/brand-dna');
-}
