@@ -49,23 +49,33 @@ export default function ComingSoonPage() {
           />
         ))}
 
-        {/* Early Access -- bottom left */}
-        <a href="/login?earlyAccess=1" style={{
-          position: 'absolute', bottom: '2%', left: '2%',
-          display: 'inline-flex', alignItems: 'center', gap: '8px',
-          padding: '10px 22px',
-          background: 'linear-gradient(135deg, rgba(201,168,76,0.95), rgba(180,140,40,0.95))',
-          backdropFilter: 'blur(8px)',
-          border: '1px solid rgba(201,168,76,0.6)',
-          borderRadius: '12px',
-          color: '#000', fontSize: '11px', fontWeight: 900,
-          textTransform: 'uppercase' as const, letterSpacing: '0.15em',
-          cursor: 'pointer', textDecoration: 'none',
-          boxShadow: '0 4px 24px rgba(201,168,76,0.35)',
-          whiteSpace: 'nowrap' as const,
-        }}>
-          &#10022; Early Access
-        </a>
+        {/* Privacy Policy + Early Access -- bottom left, stacked */}
+        <div style={{ position: 'absolute', bottom: '2%', left: '2%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '6px' }}>
+          <a href="https://www.marketingasart.art/privacy" target="_blank" rel="noopener noreferrer"
+            style={{
+              color: 'rgba(201,168,76,0.5)', fontSize: '9px', fontWeight: 600,
+              letterSpacing: '0.2em', textTransform: 'uppercase' as const,
+              textDecoration: 'none', whiteSpace: 'nowrap' as const,
+              paddingLeft: '4px',
+            }}>
+            Privacy Policy
+          </a>
+          <a href="/login?earlyAccess=1" style={{
+            display: 'inline-flex', alignItems: 'center', gap: '8px',
+            padding: '10px 22px',
+            background: 'linear-gradient(135deg, rgba(201,168,76,0.95), rgba(180,140,40,0.95))',
+            backdropFilter: 'blur(8px)',
+            border: '1px solid rgba(201,168,76,0.6)',
+            borderRadius: '12px',
+            color: '#000', fontSize: '11px', fontWeight: 900,
+            textTransform: 'uppercase' as const, letterSpacing: '0.15em',
+            cursor: 'pointer', textDecoration: 'none',
+            boxShadow: '0 4px 24px rgba(201,168,76,0.35)',
+            whiteSpace: 'nowrap' as const,
+          }}>
+            &#10022; Early Access
+          </a>
+        </div>
 
         {/* Notify Me -- bottom right */}
         <div style={{ position: 'absolute', bottom: '2%', right: '2%' }}>
@@ -101,17 +111,6 @@ export default function ComingSoonPage() {
           )}
         </div>
 
-        {/* Privacy Policy -- bottom center */}
-        <div style={{ position: 'absolute', bottom: '0.5%', left: '50%', transform: 'translateX(-50%)' }}>
-          <a href="https://www.marketingasart.art/privacy" target="_blank" rel="noopener noreferrer"
-            style={{
-              color: 'rgba(201,168,76,0.5)', fontSize: '9px', fontWeight: 600,
-              letterSpacing: '0.2em', textTransform: 'uppercase' as const,
-              textDecoration: 'none', whiteSpace: 'nowrap' as const,
-            }}>
-            Privacy Policy
-          </a>
-        </div>
       </div>
     </div>
   );
