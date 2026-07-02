@@ -83,9 +83,9 @@ export default function LandingPage() {
         {/* Pricing tease */}
         <div className="mt-16 flex items-center gap-8">
           {[
-            { name: 'Creator', price: '$199', icon: <Zap size={14} /> },
-            { name: 'Growth', price: '$499', icon: <Rocket size={14} /> },
-            { name: 'Pro / Agency', price: '$1,299', icon: <Crown size={14} /> },
+            { name: 'Creator', price: '$399', icon: <Zap size={14} /> },
+            { name: 'Growth', price: '$799', icon: <Rocket size={14} /> },
+            { name: 'Pro', price: '$1,899', icon: <Crown size={14} /> },
           ].map(({ name, price, icon }) => (
             <div key={name} className="flex items-center gap-2 text-white/40 text-xs">
               <span className="text-[#A855F7]">{icon}</span>

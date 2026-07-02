@@ -8,7 +8,7 @@ const COMPANY_NAME = "Marketing As Art OS";
 const COMPANY_SHORT = "MAA OS";
 const COMPANY_EMAIL = "contact@marketingasart.online";
 const COMPANY_PHONE = "+971 58 585 5297";
-const COMPANY_WEBSITE = "https://marketing-as-art-os.vercel.app";
+const COMPANY_WEBSITE = "https://www.marketingasart.art";
 const JURISDICTION = "Dubai, United Arab Emirates";
 
 const sections = [

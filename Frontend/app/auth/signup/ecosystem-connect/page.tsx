@@ -19,7 +19,7 @@ const PLATFORMS = [
       {
         id: 'meta_ads', name: 'Meta Ads', sub: 'Facebook & Instagram Ads', icon: '📘',
         color: '#1877F2', authType: 'oauth',
-        authUrl: `https://www.facebook.com/v19.0/dialog/oauth?client_id=${process.env.NEXT_PUBLIC_FACEBOOK_APP_ID || '989639983718189'}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/meta' : '')}&scope=ads_management,ads_read,pages_read_engagement`
+        authUrl: `https://www.facebook.com/v19.0/dialog/oauth?client_id=${process.env.NEXT_PUBLIC_FACEBOOK_APP_ID || '1537446044697971'}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/meta' : '')}&scope=ads_management,ads_read,pages_read_engagement`
       },
       {
         id: 'google_ads', name: 'Google Ads', sub: 'Search & Display', icon: '🔍',
@@ -41,7 +41,7 @@ const PLATFORMS = [
       {
         id: 'instagram', name: 'Instagram', sub: 'Posts, Stories & Reels', icon: '📸',
         color: '#E1306C', authType: 'oauth',
-        authUrl: `https://www.facebook.com/v19.0/dialog/oauth?client_id=${process.env.NEXT_PUBLIC_FACEBOOK_APP_ID || '989639983718189'}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/instagram' : '')}&scope=instagram_basic,instagram_content_publish,pages_show_list`
+        authUrl: `https://www.facebook.com/v19.0/dialog/oauth?client_id=${process.env.NEXT_PUBLIC_FACEBOOK_APP_ID || '1537446044697971'}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/instagram' : '')}&scope=instagram_basic,instagram_content_publish,pages_show_list`
       },
       {
         id: 'tiktok', name: 'TikTok', sub: 'Short-form Video', icon: '🎵',
@@ -112,6 +112,18 @@ const PLATFORMS = [
       },
     ]
   },
+  {
+    category: 'Messaging',
+    items: [
+      {
+        id: 'whatsapp', name: 'WhatsApp Business', sub: 'Customer Conversations & Nurture', icon: '💬',
+        color: '#25D366', authType: 'connected',
+        note: 'Connected via WABA token · WABA 1883731068950523',
+      },
+      { id: 'sms',     name: 'SMS',             sub: 'Text Marketing',  icon: '📱', color: '#6366F1', authType: 'coming_soon' },
+      { id: 'telegram', name: 'Telegram',        sub: 'Bot & Broadcasts', icon: '✈️', color: '#2AABEE', authType: 'coming_soon' },
+    ]
+  },
 ];
 
 type Platform = {
@@ -130,7 +142,7 @@ function AuthBadge({ type }: { type: string }) {
 function EcosystemConnectContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [connected, setConnected]           = useState<Set<string>>(new Set(['facebook','linkedin'])); // pre-connected from .env tokens
+  const [connected, setConnected]           = useState<Set<string>>(new Set(['facebook','linkedin','whatsapp'])); // pre-connected from .env tokens
   const [activeCategory, setActiveCategory] = useState('Advertising');
   const [apiKeys, setApiKeys]               = useState<Record<string, string>>({});
   const [showApiInput, setShowApiInput]     = useState<string | null>(null);
@@ -611,24 +623,3 @@ function EcosystemConnectContent() {
                 ) : (
                   <div className="flex-1 flex items-center justify-center text-center">
                     {actionMessage
-                      ? <p className="text-xs font-mono text-red-400">{actionMessage}</p>
-                      : <p className="text-xs font-mono text-white/30">No analytics data available yet.<br/>Connect your account to start tracking.</p>
-                    }
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export default function EcosystemConnectPage() {
-  return (
-    <React.Suspense fallback={null}>
-      <EcosystemConnectContent />
-    </React.Suspense>
-  );
-}

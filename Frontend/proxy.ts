@@ -1,6 +1,10 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
+// ── TEMP: Set to true to bypass all auth checks (for testing) ────────────────
+const BYPASS_AUTH = true;
+// ─────────────────────────────────────────────────────────────────────────────
+
 // Routes that never require authentication
 const PUBLIC_PATHS = [
   '/',
@@ -41,6 +45,9 @@ export default async function proxy(request: NextRequest) {
   if (isPublic(pathname)) {
     return NextResponse.next();
   }
+
+  // ── TEMP: Skip auth check when BYPASS_AUTH is true ──────────────────────
+  if (BYPASS_AUTH) return NextResponse.next();
 
   // ── All other paths: require a valid Supabase session ───────────────────
   let response = NextResponse.next({

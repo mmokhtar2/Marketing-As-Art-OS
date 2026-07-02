@@ -10,7 +10,7 @@ import {
   BarChart3, TrendingUp, Filter,
   Database, ScrollText,
   Settings, UserCog, ArrowUpRight,
-  Users, FileText, Briefcase, PieChart
+  Users, FileText, Briefcase, PieChart, Sparkles
 } from 'lucide-react';
 
 const logoImages = [
@@ -62,11 +62,13 @@ const sloganMap: Record<string, string> = {
   "/kpi-matrix": "What Gets Measured Gets Mastered.",
   "/forecast": "See What's Next. Act First.",
   "/evolution": "Growth, Engineered Over Time.",
+  "/market-opportunity": "Find the Gap. Own the Market.",
   "/archive": "Nothing is Lost. Everything is Insight.",
   "/logs": "Every Action. Fully Accounted.",
   "/settings": "Your System. Your Identity.",
   "/admin": "Total System Control.",
   "/upgrade": "Scale Your Intelligence.",
+  "/whatsapp-inbox": "Every Conversation. Captured. Converted.",
 };
 
 // ── Navigation structure — matches FINAL PAGE MISSIONS MAP ──
@@ -93,6 +95,7 @@ const menuSections = [
         tabs: ["Market", "Sentiment", "Competitor", "Predict"],
       },
       { name: "Strategy Engine", href: "/strategy-engine", icon: Target },
+      { name: "Market Opportunity", href: "/market-opportunity", icon: Sparkles },
     ],
   },
   {
@@ -130,6 +133,7 @@ const menuSections = [
         icon: Briefcase,
         tabs: ["Pipeline", "Revenue"],
       },
+      { name: "WhatsApp Inbox", href: "/whatsapp-inbox", icon: MessageSquare },
     ],
   },
   {
@@ -309,11 +313,4 @@ export default function Sidebar() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 bg-[#FFB800] rounded-full animate-pulse shadow-[0_0_8px_rgba(255,184,0,1)]" />
-              <span className="text-[8px] font-mono text-white/30 uppercase tracking-widest">Neural Core v1.02 Online</span>
-            </div>
-          </div>
-        </div>
-      )}
-    </aside>
-  );
-}
+              <span className="text-[8px] font-mono text-whi

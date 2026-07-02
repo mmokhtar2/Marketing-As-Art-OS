@@ -48,6 +48,22 @@ export async function GET(request: Request) {
       )
     }
 
+    // Issue 3: After email confirmation or OAuth, check if user is pending approval.
+    // Only block if there IS a profile with status='pending' — new users without a
+    // profile yet (mid-onboarding) are allowed through to complete signup.
+    const { data: { user } } = await supabase.auth.getUser()
+    if (user) {
+      const { data: profile } = await supabase
+        .from('user_profiles')
+        .select('status')
+        .eq('user_id', user.id)
+        .maybeSingle()
+
+      if (profile?.status === 'pending') {
+        return NextResponse.redirect(`${requestUrl.origin}/pending-review`)
+      }
+    }
+
     return NextResponse.redirect(`${requestUrl.origin}${safeNext}`)
   }
 

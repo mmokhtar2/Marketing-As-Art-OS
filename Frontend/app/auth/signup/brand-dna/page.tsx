@@ -289,6 +289,9 @@ export default function BrandDNAPage() {
             product_service:    productService,
             tone,
             slogan,
+            // Issue 3: New users require admin approval before accessing the dashboard.
+            // Admin sets status = 'approved' in Supabase to grant access.
+            status:             'pending',
             updated_at:         new Date().toISOString(),
             // Include logo_url if a logo was uploaded during this session
             ...(logoUrl ? { logo_url: logoUrl } : {}),

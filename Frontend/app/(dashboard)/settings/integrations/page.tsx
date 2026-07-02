@@ -1,112 +1,97 @@
 'use client';
 
-import React from 'react';
-import { Menu } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { CheckCircle, XCircle, AlertCircle, RefreshCw, ExternalLink, Lock, Unlock, Settings2 } from 'lucide-react';
+
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+
+// ── Integration catalogue ─────────────────────────────────────────────────────
+const INTEGRATIONS = [
+  {
+    category: 'Advertising',
+    items: [
+      { id: 'meta_ads',     name: 'Meta Ads',          icon: '📘', authType: 'oauth',     description: 'Facebook & Instagram Ads' },
+      { id: 'google_ads',   name: 'Google Ads',         icon: '🔍', authType: 'oauth',     description: 'Search & Display Network' },
+      { id: 'tiktok_ads',   name: 'TikTok Ads',         icon: '🎵', authType: 'coming_soon', description: 'Short-form Video Ads' },
+      { id: 'linkedin_ads', name: 'LinkedIn Ads',        icon: '💼', authType: 'oauth',     description: 'B2B Sponsored Content' },
+      { id: 'twitter_ads',  name: 'X / Twitter Ads',    icon: '🐦', authType: 'coming_soon', description: 'Promoted Tweets' },
+    ],
+  },
+  {
+    category: 'Social Channels',
+    items: [
+      { id: 'instagram', name: 'Instagram',     icon: '📸', authType: 'oauth',     description: 'Posts, Stories & Reels' },
+      { id: 'facebook',  name: 'Facebook',      icon: '👍', authType: 'connected', description: 'Pages & Groups — connected via access token' },
+      { id: 'tiktok',   name: 'TikTok',         icon: '🎵', authType: 'oauth',     description: 'Short-form Video' },
+      { id: 'youtube',  name: 'YouTube',         icon: '▶️', authType: 'oauth',     description: 'Video & Shorts' },
+      { id: 'linkedin', name: 'LinkedIn',        icon: '💼', authType: 'connected', description: 'Professional Network — connected via access token' },
+      { id: 'twitter',  name: 'X / Twitter',    icon: '🐦', authType: 'oauth',     description: 'Tweets & Spaces' },
+      { id: 'pinterest', name: 'Pinterest',     icon: '📌', authType: 'oauth',     description: 'Visual Discovery' },
+    ],
+  },
+  {
+    category: 'Messaging',
+    items: [
+      { id: 'whatsapp', name: 'WhatsApp Business', icon: '💬', authType: 'connected', description: 'Customer Conversations — WABA 1883731068950523' },
+      { id: 'sms',      name: 'SMS',               icon: '📱', authType: 'coming_soon', description: 'Text Marketing' },
+      { id: 'telegram', name: 'Telegram',          icon: '✈️', authType: 'coming_soon', description: 'Bot & Broadcasts' },
+    ],
+  },
+  {
+    category: 'Analytics & SEO',
+    items: [
+      { id: 'ga4',           name: 'Google Analytics 4',    icon: '📊', authType: 'oauth',    description: 'Website Traffic' },
+      { id: 'google_search', name: 'Google Search Console', icon: '🌐', authType: 'oauth',    description: 'SEO Performance' },
+      { id: 'semrush',       name: 'SEMrush',               icon: '🔎', authType: 'api_key',  description: 'SEO & Keywords' },
+      { id: 'meta_pixel',    name: 'Meta Pixel',            icon: '🎯', authType: 'api_key',  description: 'Conversion Tracking' },
+      { id: 'hotjar',        name: 'Hotjar',                icon: '🔥', authType: 'api_key',  description: 'Heatmaps & Recordings' },
+    ],
+  },
+  {
+    category: 'E-Commerce',
+    items: [
+      { id: 'shopify',     name: 'Shopify',     icon: '🛍️', authType: 'api_key',     description: 'Online Store' },
+      { id: 'woocommerce', name: 'WooCommerce', icon: '🛒', authType: 'api_key',     description: 'WordPress Store' },
+      { id: 'amazon',      name: 'Amazon',      icon: '📦', authType: 'coming_soon', description: 'Marketplace' },
+      { id: 'noon',        name: 'Noon',        icon: '🟡', authType: 'coming_soon', description: 'MENA Marketplace' },
+    ],
+  },
+  {
+    category: 'CRM & Email',
+    items: [
+      { id: 'hubspot',    name: 'HubSpot',    icon: '🧲', authType: 'api_key',  description: 'CRM & Marketing Hub' },
+      { id: 'mailchimp',  name: 'Mailchimp',  icon: '✉️', authType: 'api_key',  description: 'Email Campaigns' },
+      { id: 'klaviyo',    name: 'Klaviyo',    icon: '📧', authType: 'api_key',  description: 'Email & SMS' },
+      { id: 'salesforce', name: 'Salesforce', icon: '☁️', authType: 'oauth',    description: 'Enterprise CRM' },
+      { id: 'zoho',       name: 'Zoho CRM',   icon: '🔷', authType: 'oauth',    description: 'CRM Platform' },
+    ],
+  },
+];
+
+// IDs that are always considered connected (server-side tokens in .env)
+const SERVER_CONNECTED = new Set(['facebook', 'linkedin', 'whatsapp']);
+
+type StatusMap = Record<string, 'connected' | 'disconnected' | 'loading'>;
 
 export default function IntegrationsPage() {
-  const adPlatforms = [
-    { name: 'Meta Ads', status: 'Connected', time: 'Synced 5 min ago', color: 'text-[#38BDF8]', dot: 'bg-[#38BDF8]' },
-    { name: 'Google Ads', status: 'Connected', time: 'Synced 12 min ago', color: 'text-[#38BDF8]', dot: 'bg-[#38BDF8]' },
-    { name: 'TikTok Ads', status: 'Error', time: 'Last sync failed 1hr ago', color: 'text-[#F43F5E]', dot: 'bg-[#F43F5E]' },
-    { name: 'LinkedIn Ads', status: 'Not Connected', time: 'Last synced 3 days ago', color: 'text-[#F97316]', dot: 'bg-[#F97316]' },
-  ];
+  const [statusMap, setStatusMap] = useState<StatusMap>({});
+  const [activeFilter, setActiveFilter] = useState<'ALL' | 'CONNECTED' | 'NOT CONNECTED' | 'ERRORS'>('ALL');
+  const [search, setSearch] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
-  return (
-    <div
-      className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
-      style={{ 
-        fontFamily: "'Oceanic', sans-serif",
-        transform: 'scale(0.78)',
-        transformOrigin: 'top left',
-        width: 'calc(100% / 0.78)',
-        height: 'calc(100% / 0.78)'
-      }}
-    >
-      {/* Background - Full frame cover */}
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/14.jpg')",
-          backgroundSize: 'cover',
-        }}
-      />
+  const allItems = INTEGRATIONS.flatMap(c => c.items);
 
-      {/* Sidebar Placeholder - Left Side */}
-      <div className="absolute left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center gap-8">
-        <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-[2px] border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#38BDF8]" />
-        </div>
-      </div>
+  const checkStatuses = useCallback(async () => {
+    setRefreshing(true);
+    const userId = typeof window !== 'undefined'
+      ? (localStorage.getItem('maa_user_id') || 'anonymous')
+      : 'anonymous';
 
-      {/* Main Content Wrapper - Centered */}
-      <div className="absolute inset-0 z-10 overflow-y-auto">
-        <div className="flex justify-center min-h-full">
-          <div className="p-8 max-w-5xl w-full mx-auto pt-24">
-            <div className="bg-white/10 backdrop-blur-[2px] p-8 rounded-2xl border border-white/20">
-              
-              {/* Header Section */}
-              <div className="flex justify-between items-center mb-6">
-                <h1 className="text-3xl font-bold tracking-widest uppercase italic text-[#FFFFFF]">Integrations</h1>
-                <input 
-                  type="text" 
-                  placeholder="Search integrations..." 
-                  className="bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-sm text-[#E0F2FE] focus:outline-none focus:border-[#38BDF8]/50"
-                />
-              </div>
+    const results: StatusMap = {};
 
-              {/* Navigation Tabs */}
-              <div className="flex space-x-6 border-b border-white/20 pb-4 mb-6 text-sm font-medium tracking-wider">
-                <button className="text-[#38BDF8] border-b-2 border-[#38BDF8] pb-4 -mb-4">ALL</button>
-                <button className="text-[#E0F2FE]/50 hover:text-[#FFFFFF] transition-colors">CONNECTED (12)</button>
-                <button className="text-[#E0F2FE]/50 hover:text-[#FFFFFF] transition-colors">NOT CONNECTED</button>
-                <button className="text-[#E0F2FE]/50 hover:text-[#FFFFFF] transition-colors">ERRORS</button>
-              </div>
+    // Server-pre-connected items
+    SERVER_CONNECTED.forEach(id => { results[id] = 'connected'; });
 
-              {/* Platforms List */}
-              <div className="space-y-6">
-                <div>
-                  <h3 className="text-[#E0F2FE]/60 text-sm uppercase tracking-wider mb-4 flex justify-between">
-                    Advertising Platforms
-                    <span className="text-xs flex items-center">
-                      <span className="w-2 h-2 rounded-full border border-white/30 mr-2"></span> 
-                      4 INTEGRATIONS
-                    </span>
-                  </h3>
-                  
-                  <div className="space-y-2">
-                    {adPlatforms.map((platform) => (
-                      <div 
-                        key={platform.name} 
-                        className="flex items-center justify-between bg-white/5 border border-white/15 p-4 rounded-xl hover:border-white/30 transition-colors"
-                      >
-                        <div className="flex items-center w-1/4">
-                          <div className="w-8 h-8 rounded bg-white/10 mr-3"></div>
-                          <span className="font-semibold text-[#E0F2FE]">{platform.name}</span>
-                        </div>
-                        
-                        <div className="w-1/4 flex items-center">
-                          <span className={`${platform.color} flex items-center text-sm`}>
-                            <span className={`w-2 h-2 rounded-full ${platform.dot} mr-2`}></span>
-                            {platform.status}
-                          </span>
-                        </div>
-                        
-                        <div className="w-1/4 text-sm text-[#E0F2FE]/50">{platform.time}</div>
-                        
-                        <div className="w-1/4 flex justify-end space-x-2">
-                          <button className="px-4 py-2 bg-white/10 border border-white/20 text-[#E0F2FE] rounded-lg text-sm hover:bg-white/20 transition">
-                            {platform.status === 'Error' ? 'Reconnect' : platform.status === 'Not Connected' ? 'Connect' : 'Manage'}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+    // Check Google OAuth
+    try {
+      const r = await fetch(`${BACKEND_URL}/api/oa
