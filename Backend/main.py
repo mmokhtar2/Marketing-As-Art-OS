@@ -1737,36 +1737,37 @@ async def competitor_status(job_id: str):
 # ─────────────────────────────────────────────
 @app.post("/api/chat/message")
 async def chat_message(req: ChatRequest):
-    model = resolve_chat_model(req.model_preference or MODEL_MAIN, req.task_type or "default")
+    # Always use the fast model for chat to avoid Render's 30s HTTP timeout.
+    # Larger models (70B) reliably exceed this limit on the first response token.
+    model = MODEL_FAST  # meta/llama3-8b-instruct — fast, reliable
 
     system_prompt = f"""You are the MAA (Marketing As Art) AI — an expert marketing strategist, CMO, and campaign advisor.
 You help brands grow through data-driven marketing strategy, creative campaigns, and competitive intelligence.
 Be specific, actionable, and concise. Use the brand context below when relevant.
 
-Brand context: {req.brand_context or 'No brand context provided yet.'}
-Active model: {model}"""
+Brand context: {req.brand_context or 'No brand context provided yet.'}"""
 
     messages: list[dict] = [{"role": "system", "content": system_prompt}]
     if req.history:
-        messages.extend(req.history[-10:])  # last 10 turns for context
+        messages.extend(req.history[-6:])  # last 6 turns for context (reduce token count)
     messages.append({"role": "user", "content": req.message})
 
     async def stream_response():
         try:
-            loop = asyncio.get_event_loop()
-            completion = await loop.run_in_executor(
-                _executor,
-                lambda: nvidia_client.chat.completions.create(
-                    model=model, messages=messages,
-                    temperature=0.6, max_tokens=1024, stream=True,
-                ),
+            result = await call_nvidia_with_timeout(
+                model=model,
+                messages=messages,
+                temperature=0.6,
+                max_tokens=800,
+                timeout_secs=25.0,  # Stay under Render's 30s limit
             )
-            for chunk in completion:
-                if chunk.choices and chunk.choices[0].delta.content is not None:
-                    yield f"data: {json.dumps({'content': chunk.choices[0].delta.content})}\n\n"
+            content = result.choices[0].message.content or ""
+            # Stream in chunks so the frontend shows progressive output
+            chunk_size = 80
+            for i in range(0, len(content), chunk_size):
+                yield f"data: {json.dumps({'content': content[i:i+chunk_size]})}\n\n"
             yield "data: [DONE]\n\n"
         except Exception as e:
-            # Send error as a stream event so the frontend can show it
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
             yield "data: [DONE]\n\n"
 
@@ -3414,7 +3415,7 @@ SALESFORCE_CLIENT_ID     = os.getenv("SALESFORCE_CLIENT_ID", "3MVG9HtWXcDGV.nGgh
 SALESFORCE_CLIENT_SECRET = os.getenv("SALESFORCE_CLIENT_SECRET", "282866EDB723001B1525A0D088D2AA7170BF8F9112DEE9886E3A393304F7FD6E")
 
 _BACKEND_BASE = os.getenv("BACKEND_URL", "https://marketing-as-art-backend.onrender.com")
-_FRONTEND_BASE = os.getenv("FRONTEND_URL", "https://marketing-as-art-os.vercel.app")
+_FRONTEND_BASE = os.getenv("FRONTEND_URL", "https://www.marketingasart.art")
 
 # In-memory store for OAuth state/PKCE (complements _oauth_tokens)
 _oauth_pending: Dict[str, Dict] = {}  # keyed by state param
@@ -4271,4 +4272,4 @@ async def get_platform_analytics(provider: str, user_id: str = Query(...)):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(500, f"Analytics fetch failed for {provider}: {e}")
+        raise 

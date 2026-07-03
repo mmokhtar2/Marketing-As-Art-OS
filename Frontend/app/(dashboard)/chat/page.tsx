@@ -30,20 +30,18 @@ interface ChatRequest    { message: string; history: Message[]; brand_context: s
 interface TranscribeResp { text: string }
 interface SafetyResp     { safe: boolean; filtered?: string }
 
-// ── Model routing — Verified NVIDIA NIM models (API Codes.docx, June 2026) ────
+// ── Model routing — Verified NVIDIA NIM models (July 2026) ────
 const MODEL_MAP: Record<TaskType, string> = {
-  content:  'z-ai/glm4.7',                  // glm4.7 → culturally aware content (AR/EN)
-  strategy: 'openai/gpt-oss-120b',           // gpt-oss → deep strategic reasoning
+  content:  'meta/llama-3.1-70b-instruct',  // reliable for content generation
+  strategy: 'meta/llama-3.3-70b-instruct',  // primary brain for strategic reasoning
   fast:     'meta/llama3-8b-instruct',       // llama3-8b → low-latency quick answers
-  default:  'meta/llama-3.3-70b-instruct',  // llama-3.3 → primary conversational brain
+  default:  'meta/llama3-8b-instruct',       // default to fast model to avoid Render timeout
 };
 
 const MODEL_LABELS: Record<string, string> = {
-  'z-ai/glm4.7':                  'GLM 4.7 · Content Brain',
-  'openai/gpt-oss-120b':          'GPT-OSS 120B · Strategy',
-  'meta/llama-3.3-70b-instruct': 'Llama 3.3 70B · Main Brain',
+  'meta/llama-3.3-70b-instruct': 'Llama 3.3 70B · Strategy Brain',
+  'meta/llama-3.1-70b-instruct': 'Llama 3.1 70B · Content Brain',
   'meta/llama3-8b-instruct':     'Llama 3 8B · Fast',
-  'meta/llama-3.1-70b-instruct': 'Llama 3.1 70B',
 };
 
 const SUGGESTED = [

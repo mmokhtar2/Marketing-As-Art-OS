@@ -1,88 +1,114 @@
 'use client';
 
 import React from 'react';
-import { Sparkles, ArrowUpCircle, Layers, Cpu, Globe, Menu } from 'lucide-react';
+import { Sparkles, Zap, Rocket, Crown, Building2, Check, ArrowRight } from 'lucide-react';
+
+// ── DodoPay product links (live, July 2026) ──────────────────────────────────
+const REDIRECT = encodeURIComponent('https://www.marketingasart.art/payment-confirm');
+const DODO = {
+  creator:       `https://checkout.dodopayments.com/buy/pdt_0NdrfuhUpC3o2OiXIE8gC?quantity=1&redirect_url=${REDIRECT}`,
+  creator_trial: `https://checkout.dodopayments.com/buy/pdt_0NgqNkzPweP2kuDi25qEE?quantity=1&redirect_url=${REDIRECT}`,
+  growth:        `https://checkout.dodopayments.com/buy/pdt_0NdrgOCxzXIjzhM0DIQcA?quantity=1&redirect_url=${REDIRECT}`,
+  growth_trial:  `https://checkout.dodopayments.com/buy/pdt_0NgqO89tecGAWcPvn5jdE?quantity=1&redirect_url=${REDIRECT}`,
+  pro:           `https://checkout.dodopayments.com/buy/pdt_0NdzV1wa8C08626kQ108Q?quantity=1&redirect_url=${REDIRECT}`,
+  pro_trial:     `https://checkout.dodopayments.com/buy/pdt_0NgqO3L8FgfX5S8mHFJ7E?quantity=1&redirect_url=${REDIRECT}`,
+};
+
+const PLANS = [
+  {
+    id: 'creator', name: 'Creator', price: '399', accent: '#6366F1',
+    icon: <Zap size={20} />, highlight: false,
+    tagline: 'For freelancers, consultants & solo founders',
+    features: [
+      '1 Brand Workspace',
+      '10 AI Campaigns / month',
+      'Bilingual Arabic / English Generation',
+      'Content Calendar (30 posts/mo)',
+      '40 AI Image Generations / month',
+      '3 Landing Pages / month',
+      '100 Lead Captures / month',
+      'Analytics Dashboard (5 KPIs)',
+      'Meta & Twitter/X Integrations',
+      'GA4 & Tracking Pixel Setup',
+    ],
+    cta: 'Start Creator',
+    link: DODO.creator,
+    trialLink: DODO.creator_trial,
+  },
+  {
+    id: 'growth', name: 'Growth', price: '799', accent: '#00E5FF',
+    icon: <Rocket size={20} />, highlight: true,
+    tagline: 'For growing businesses ready to scale',
+    features: [
+      'Everything in Creator',
+      'Full Strategy Engine (90-day plans)',
+      'WhatsApp Business Inbox + 500 Messages',
+      'CRM Pipeline & AI Lead Scoring',
+      'Market Intelligence & SWOT Analysis',
+      'A/B Testing & Campaign Scoring',
+      'Funnel & Revenue Analytics',
+      '5 Automation Rules',
+      'Google Ads, TikTok, LinkedIn, YouTube',
+      'Unlimited Content Generation',
+      '3 Brand Workspaces',
+    ],
+    cta: 'Upgrade to Growth',
+    link: DODO.growth,
+    trialLink: DODO.growth_trial,
+  },
+  {
+    id: 'pro', name: 'Pro', price: '1,899', accent: '#A855F7',
+    icon: <Crown size={20} />, highlight: false,
+    tagline: 'For agencies managing multiple brands',
+    features: [
+      'Everything in Growth',
+      'Unlimited Brand Workspaces',
+      'White-Label Agency Mode',
+      'Priority NVIDIA GPU Allocation',
+      'Dedicated Account Manager',
+      'Advanced Competitor Intelligence',
+      'Custom AI Model Fine-tuning',
+      'Full API Access',
+      'Custom Reporting & Exports',
+      'SLA 99.9% Uptime Guarantee',
+    ],
+    cta: 'Upgrade to Pro',
+    link: DODO.pro,
+    trialLink: DODO.pro_trial,
+  },
+];
 
 export default function Upgrade() {
   return (
     <div
-      className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
-      style={{ 
+      className="relative min-h-screen w-full overflow-auto"
+      style={{
         fontFamily: "'Stealth', sans-serif",
-        transform: 'scale(0.78)',
-        transformOrigin: 'top left',
-        width: 'calc(100% / 0.78)',
-        height: 'calc(100% / 0.78)'
+        background: 'linear-gradient(135deg, #0a0a0f 0%, #0d0d1a 50%, #0a0a0f 100%)',
       }}
     >
-      {/* Background - Full frame cover */}
+      {/* Background image */}
       <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/19.jpg')",
-          backgroundSize: 'cover',
-        }}
+        className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-20"
+        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/19.jpg')" }}
       />
 
-      {/* Sidebar Placeholder - Left Side */}
-      <div className="absolute left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center gap-8">
-        <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-[2px] border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#6366F1]" />
+      <div className="relative z-10 px-6 py-12 max-w-6xl mx-auto">
+        {/* Header */}
+        <div className="text-center mb-12">
+          <h1 className="text-4xl md:text-5xl font-black tracking-tighter uppercase italic text-white mb-3">
+            Scale Your Neural Reach
+          </h1>
+          <p className="text-sm font-mono text-white/50 tracking-[0.3em] uppercase">
+            Choose the compute tier that matches your growth
+          </p>
         </div>
-      </div>
 
-      {/* Content Layer - Centered with padding for sidebar */}
-      <div className="absolute inset-0 z-10 flex items-center justify-center">
-        <div className="w-full max-w-[1200px] flex flex-col gap-10 px-8 pt-16 pb-8">
-          
-          {/* HEADER - Centered Title */}
-          <div className="text-center">
-            <h1 className="text-5xl font-black tracking-tighter uppercase italic text-[#F8FAFC]">Scale Your Neural Reach</h1>
-            <p className="text-sm font-mono text-[#E0E7FF]/60 mt-3 tracking-[0.3em] uppercase">Allocate higher compute resources to your brand DNA</p>
-          </div>
-
-          {/* Pricing Cards Grid - Minimum Blur */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            
-            {/* Current Tier Card */}
-            <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-3xl p-10 relative opacity-70">
-              <span className="absolute top-6 right-6 text-[10px] font-black uppercase tracking-widest text-[#E0E7FF]/50">Active Tier</span>
-              <h3 className="text-3xl font-black italic mb-5 text-[#F8FAFC]">The Effective</h3>
-              <ul className="space-y-3 mb-8">
-                {['5 Active AI Agents', 'Basic Predictive Sim', 'Regional Market Scanning'].map((f, i) => (
-                  <li key={i} className="flex items-center gap-3 text-xs text-[#E0E7FF]/70">
-                    <Layers size={14} className="text-[#6366F1]"/> {f}
-                  </li>
-                ))}
-              </ul>
-              <div className="text-2xl font-black text-[#F8FAFC]">$299<span className="text-xs text-[#E0E7FF]/40">/mo</span></div>
-            </div>
-
-            {/* Next Tier Card - Highlighted */}
-            <div className="bg-gradient-to-br from-[#6366F1]/20 to-[#3730A3]/20 backdrop-blur-[2px] border border-[#6366F1]/50 rounded-3xl p-10 relative shadow-lg group hover:scale-[1.02] transition-all">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#6366F1] text-white font-black text-[9px] px-5 py-1.5 rounded-full uppercase tracking-widest shadow-lg">
-                Highly Recommended for Scale
-              </div>
-              <h3 className="text-4xl font-black italic mb-5 flex items-center gap-3 text-[#6366F1]">
-                The One <Sparkles size={22} className="animate-pulse" />
-              </h3>
-              <ul className="space-y-3 mb-8">
-                {['Unlimited AI Clusters', 'Advanced Scenario Sim', 'Global Intelligence Radar', 'Dedicated API Priority'].map((f, i) => (
-                  <li key={i} className="flex items-center gap-3 text-xs text-[#E0E7FF]/80 font-bold">
-                    <Cpu size={14} className="text-[#6366F1]"/> {f}
-                  </li>
-                ))}
-              </ul>
-              <div className="flex justify-between items-end">
-                <div className="text-3xl font-black text-[#F8FAFC]">$499<span className="text-xs text-[#E0E7FF]/40">/mo</span></div>
-                <button className="px-6 py-2.5 bg-[#6366F1] text-white font-black text-[10px] uppercase tracking-widest rounded-xl hover:bg-[#4F46E5] transition-all shadow-md">
-                  Initiate Upgrade
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+        {/* Plans grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+          {PLANS.map((plan) => (
+            <div
+              key={plan.id}
+              className={`relative rounded-3xl p-8 flex flex-col transition-all duration-300 hover:scale-[1.02] ${
+                plan.highlight
+                  ? 'bg-gradient-to-br from-[#00E5FF]/10 to-[#0082FF]/10 border-2 border-[#00E5FF]/40 shadow-[0_0_40px_rgba(0
