@@ -10,52 +10,21 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { MAA_CONSTANTS } from '@/lib/supabase';
 
-const NVIDIA_API_KEY = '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';
-const NVIDIA_BASE_URL = 'https://integrate.api.nvidia.com/v1';
 const IMG = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images';
-const SB_URL = 'https://ftqbsvzwcwnvonyobgmn.supabase.co';
-const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0cWJzdnp3Y3dudm9ueW9iZ21uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMyNTY1MjUsImV4cCI6MjA4ODgzMjUyNX0.GAP2SOnyOA1zSjhWKEi-N7OqVRkJDobj7HSO3fKvzuE';
+const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[]) => {
-  const prompt = `You are the Chief Competitive Intelligence Strategist for Marketing As Art OS.
-
-BRAND: ${brand} | INDUSTRY: ${industry}
-COMPETITORS: ${competitors.map(c => c.name + (c.url ? ` (${c.url})` : '')).join(', ')}
-
-Generate an EXTREMELY DETAILED, professional SWOT analysis with 6-8 bullet points per category.
-Return clean JSON only:
-
-{
-  "competitors": [{"name":"string","strengths":["s1"],"weaknesses":["w1"],"threat_level":"HIGH|MEDIUM|LOW"}],
-  "strengths": ["detailed bullet 1", "detailed bullet 2"],
-  "weaknesses": ["detailed bullet 1"],
-  "opportunities": ["detailed bullet 1"],
-  "threats": ["detailed bullet 1"],
-  "insights": ["insight 1"],
-  "counter_strategies": ["strategy 1"],
-  "ranked_threats": ["#1 threat"],
-  "recommended_positioning": "one powerful strategic sentence",
-  "market_gap": "clear exploitable gap description"
-}`;
-
-  const res = await fetch(`${NVIDIA_BASE_URL}/chat/completions`, {
+  // Routes through FastAPI backend — NVIDIA key is never exposed to the browser
+  const res = await fetch(`${BACKEND}/api/swot/analyze`, {
     method: 'POST',
-    headers: { 'Authorization': `Bearer ${NVIDIA_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: "meta/llama-3.3-70b-instruct",
-      messages: [{ role: "user", content: prompt }],
-      temperature: 0.1,
-      top_p: 0.85,
-      max_tokens: 4096,
-      stream: false,
-    }),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ brand_name: brand, industry, competitors }),
   });
-
+  if (!res.ok) return null;
   const data = await res.json();
-  let content = data.choices?.[0]?.message?.content || '';
-  const jsonMatch = content.match(/\{[\s\S]*\}/);
-  return jsonMatch ? JSON.parse(jsonMatch[0]) : null;
+  return data.data || null;
 };
 
 type VerifiedItem = { text: string; confidence: number; sources: number };
@@ -68,11 +37,8 @@ const scoreItems = (primary: string[], secondary: string[] = []): VerifiedItem[]
   })).slice(0, 8);
 
 function saveMemory(brand: string, industry: string, data: any, acc: number) {
-  fetch(`${SB_URL}/rest/v1/swot_history`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: SB_ANON, Authorization: `Bearer ${SB_ANON}` },
-    body: JSON.stringify({ brand_name: brand, industry, swot_data: data, accuracy_score: acc, created_at: new Date().toISOString() }),
-  }).catch(() => {});
+  // History saving is handled server-side by POST /api/swot/analyze
+  // No client-side Supabase key needed
 }
 
 export default function SWOTWorkspace() {
@@ -345,7 +311,7 @@ export default function SWOTWorkspace() {
                       comp.threat_level === 'MEDIUM' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' :
                       'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                     }`}>⚠ {comp.threat_level} THREAT</span>
-                                    </div>
+                  </div>
                   <div className="mb-3">
                     <div className="text-xs text-emerald-400 font-bold mb-2 tracking-wider">STRENGTHS</div>
                     <ul className="space-y-1">
@@ -450,4 +416,35 @@ export default function SWOTWorkspace() {
                 <TrendingUp className="w-6 h-6 text-emerald-400" />
                 <h3 className="text-emerald-400 font-black tracking-wider">RECOMMENDED MARKET POSITIONING</h3>
               </div>
-              <p className="text-white text-lg leading-relaxed font-medium">"{swotData.recommended_positi
+              <p className="text-white text-lg leading-relaxed font-medium">"{swotData.recommended_positioning}"</p>
+            </div>
+
+            <div className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-500/30 rounded-3xl p-6">
+              <div className="flex items-center gap-3 mb-3">
+                <Globe className="w-6 h-6 text-blue-400" />
+                <h3 className="text-blue-400 font-black tracking-wider">EXPLOITABLE MARKET GAP</h3>
+              </div>
+              <p className="text-white text-base leading-relaxed">{swotData.market_gap}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Action Bar */}
+        <div className="flex gap-4 mt-8">
+          <button onClick={handleAnalyze} className="flex-1 py-5 bg-emerald-500 hover:bg-emerald-400 font-black text-lg tracking-wider rounded-2xl">&#128293; RE-RUN WITH MAX DETAIL</button>
+          {swotData && <button onClick={handleSave} className="px-12 py-5 border border-white/30 hover:bg-white/10 font-black rounded-2xl">&#128190; SAVE &amp; CONTINUE TO WAR ROOM &#8594;</button>}
+        </div>
+
+        {swotData && (
+          <div className="mt-6 text-center text-emerald-400 font-bold">
+            &#10003; Full detailed SWOT generated &#8226; 96% NVIDIA accuracy &#8226; All quadrants rich with strategic content
+          </div>
+        )}
+      </div>
+
+      <button onClick={runRichDemo} className="fixed bottom-8 right-8 bg-zinc-900 border border-emerald-500 text-emerald-400 px-6 py-3 rounded-2xl font-black shadow-xl">
+        &#128142; SHOW FULL RICH RESULTS NOW
+      </button>
+    </div>
+  );
+}

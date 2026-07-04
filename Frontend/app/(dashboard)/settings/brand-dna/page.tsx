@@ -1,41 +1,125 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ShieldCheck, Fingerprint, Zap, UploadCloud, ChevronRight, Target, Camera, Sparkles, ArrowLeft, Menu } from 'lucide-react';
-import Image from 'next/image';
+import { ShieldCheck, Fingerprint, Zap, UploadCloud, ChevronRight, Sparkles, ArrowLeft, Menu, CheckCircle, AlertCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { createBrowserClient } from '@supabase/ssr';
+
+const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+
+const TONE_OPTIONS = [
+  'Bold & Disruptive', 'Luxury & Premium', 'Friendly & Approachable',
+  'Professional & Corporate', 'Creative & Artistic', 'Minimalist & Clean',
+  'Energetic & Youthful', 'Authoritative & Expert',
+];
+
+const INDUSTRY_OPTIONS = [
+  'Luxury & Lifestyle', 'Technology & SaaS', 'E-Commerce & Retail',
+  'Fashion & Beauty', 'Health & Wellness', 'Food & Beverage',
+  'Real Estate', 'Finance & Investment', 'Education & Coaching',
+  'Marketing & Creative Agency', 'Travel & Hospitality', 'Other',
+];
+
+const supabase = createBrowserClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
+
+function BrandDNAResult({ data }: { data: Record<string, unknown> }) {
+  return (
+    <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+      {[
+        { key: 'positioning_statement', label: 'Positioning' },
+        { key: 'brand_voice',           label: 'Brand Voice' },
+        { key: 'tagline',               label: 'Tagline' },
+        { key: 'brand_archetype',       label: 'Archetype' },
+        { key: 'competitive_advantage', label: 'Advantage' },
+      ].map(({ key, label }) => data[key] ? (
+        <div key={key} className="bg-[#F97316]/10 border border-[#F97316]/20 rounded-xl px-3 py-2">
+          <p className="text-[#F97316] text-[8px] uppercase tracking-[3px] font-bold mb-0.5">{label}</p>
+          <p className="text-[#FFF7ED] text-[10px] leading-relaxed">{String(data[key])}</p>
+        </div>
+      ) : null)}
+    </div>
+  );
+}
 
 export default function UpdateBrandDNAPage() {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
-  const [brandName, setBrandName] = useState("Marketing As Art");
-  const [slogan, setSlogan] = useState("We don't spray and pray. We paint with precision.");
-  const [fileName, setFileName] = useState<string | null>(null);
 
-  const handleUpdate = () => {
-    setLoading(true);
-    setTimeout(() => {
-      router.push('/dashboard');
-    }, 1500);
-  };
+  const [brandName, setBrandName]         = useState('Marketing As Art');
+  const [slogan, setSlogan]               = useState("We don't spray and pray. We paint with precision.");
+  const [industry, setIndustry]           = useState('Marketing & Creative Agency');
+  const [tone, setTone]                   = useState('Bold & Disruptive');
+  const [productService, setProductService] = useState('Full-service AI-powered marketing OS for MENA brands');
+  const [targetMarket, setTargetMarket]   = useState('MENA startups & SMEs seeking data-driven growth');
+  const [fileName, setFileName]           = useState<string | null>(null);
+
+  const [loading, setLoading]   = useState(false);
+  const [result, setResult]     = useState<Record<string, unknown> | null>(null);
+  const [error, setError]       = useState<string | null>(null);
+  const [success, setSuccess]   = useState(false);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) setFileName(file.name);
   };
 
+  const handleUpdate = async () => {
+    setLoading(true);
+    setError(null);
+    setResult(null);
+    setSuccess(false);
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      const userId = user?.id || 'anonymous';
+
+      const res = await fetch(`${BACKEND}/api/brand/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          brand_name:      brandName,
+          industry,
+          tone,
+          colors:          ['#F97316', '#FFEDD5', '#7C2D12', '#FFF7ED'],
+          product_service: productService || slogan,
+          target_market:   targetMarket,
+          user_id:         userId,
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error((err as { detail?: string }).detail ?? `Error ${res.status}`);
+      }
+
+      const data = await res.json();
+      const dna = data.brand_dna ?? data;
+      setResult(dna);
+      setSuccess(true);
+
+      // Navigate to dashboard after 2.5s so user sees the result
+      setTimeout(() => router.push('/dashboard'), 2500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Backend connection failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
-      style={{ 
+      style={{
         fontFamily: "'Identity-Amber', sans-serif",
         transform: 'scale(0.78)',
         transformOrigin: 'top left',
         width: 'calc(100% / 0.78)',
-        height: 'calc(100% / 0.78)'
+        height: 'calc(100% / 0.78)',
       }}
     >
-      {/* Background - Full frame cover */}
+      {/* Background */}
       <div
         className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
         style={{
@@ -44,15 +128,15 @@ export default function UpdateBrandDNAPage() {
         }}
       />
 
-      {/* Sidebar Placeholder - Left Side */}
+      {/* Sidebar */}
       <div className="absolute left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center gap-8">
         <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-[2px] border border-white/20 flex items-center justify-center">
           <Menu size={20} className="text-[#F97316]" />
         </div>
       </div>
 
-      {/* BACK NAVIGATION */}
-      <button 
+      {/* Back */}
+      <button
         onClick={() => router.back()}
         className="absolute top-10 left-28 z-30 flex items-center gap-2 text-white/40 hover:text-[#F97316] transition-all uppercase text-[10px] tracking-[0.3em] font-black group"
       >
@@ -60,7 +144,7 @@ export default function UpdateBrandDNAPage() {
         Return to Command
       </button>
 
-      {/* HEADER - Centered */}
+      {/* Header */}
       <div className="absolute top-16 left-1/2 -translate-x-1/2 z-20 text-center w-full">
         <div className="flex flex-col items-center justify-center gap-2">
           <p className="text-[#F97316] text-[10px] font-black tracking-[8px] uppercase animate-pulse">
@@ -75,78 +159,138 @@ export default function UpdateBrandDNAPage() {
         </div>
       </div>
 
-      <div className="absolute inset-0 z-20 flex justify-center items-center gap-10 px-20 mt-20">
-        
-        {/* LEFT: VISUAL IDENTITY - Minimum Blur */}
-        <div className="w-[420px] bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-[40px] p-10">
-          <h3 className="flex items-center gap-3 text-[#F97316] text-xs font-black uppercase tracking-[4px] mb-8">
+      <div className="absolute inset-0 z-20 flex justify-center items-center gap-6 px-20 mt-20">
+
+        {/* LEFT: Core Identity */}
+        <div className="w-[400px] bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-[40px] p-8">
+          <h3 className="flex items-center gap-3 text-[#F97316] text-xs font-black uppercase tracking-[4px] mb-6">
             <Fingerprint size={18} /> 01. CORE IDENTITY
           </h3>
 
-          <div className="space-y-6">
-            <div className="space-y-2">
-              <label className="text-[9px] text-[#FFEDD5]/50 uppercase font-bold ml-2">Brand Designation</label>
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <label className="text-[9px] text-[#FFEDD5]/50 uppercase font-bold ml-2">Brand Name</label>
               <input
                 type="text"
                 value={brandName}
                 onChange={(e) => setBrandName(e.target.value)}
-                className="w-full bg-white/10 border border-white/20 rounded-2xl px-6 py-4 text-[#FFF7ED] font-bold focus:border-[#F97316]/50 outline-none transition-all"
+                className="w-full bg-white/10 border border-white/20 rounded-2xl px-4 py-3 text-[#FFF7ED] font-bold focus:border-[#F97316]/50 outline-none transition-all text-sm"
               />
             </div>
-
-            <div className="space-y-2">
-              <label className="text-[9px] text-[#FFEDD5]/50 uppercase font-bold ml-2">Neural Slogan</label>
+            <div className="space-y-1">
+              <label className="text-[9px] text-[#FFEDD5]/50 uppercase font-bold ml-2">Industry</label>
+              <select
+                value={industry}
+                onChange={(e) => setIndustry(e.target.value)}
+                className="w-full bg-white/10 border border-white/20 rounded-2xl px-4 py-3 text-[#FFF7ED] font-bold focus:border-[#F97316]/50 outline-none transition-all text-sm"
+              >
+                {INDUSTRY_OPTIONS.map(o => <option key={o} value={o} className="bg-black">{o}</option>)}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[9px] text-[#FFEDD5]/50 uppercase font-bold ml-2">Brand Tone</label>
+              <select
+                value={tone}
+                onChange={(e) => setTone(e.target.value)}
+                className="w-full bg-white/10 border border-white/20 rounded-2xl px-4 py-3 text-[#FFF7ED] font-bold focus:border-[#F97316]/50 outline-none transition-all text-sm"
+              >
+                {TONE_OPTIONS.map(o => <option key={o} value={o} className="bg-black">{o}</option>)}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[9px] text-[#FFEDD5]/50 uppercase font-bold ml-2">Product / Service</label>
               <input
                 type="text"
-                value={slogan}
-                onChange={(e) => setSlogan(e.target.value)}
-                className="w-full bg-white/10 border border-white/20 rounded-2xl px-6 py-4 text-[#FFF7ED] font-bold focus:border-[#F97316]/50 outline-none transition-all"
+                value={productService}
+                onChange={(e) => setProductService(e.target.value)}
+                placeholder="What do you sell or offer?"
+                className="w-full bg-white/10 border border-white/20 rounded-2xl px-4 py-3 text-[#FFF7ED] font-bold focus:border-[#F97316]/50 outline-none transition-all text-sm placeholder:text-white/20"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[9px] text-[#FFEDD5]/50 uppercase font-bold ml-2">Target Market</label>
+              <input
+                type="text"
+                value={targetMarket}
+                onChange={(e) => setTargetMarket(e.target.value)}
+                placeholder="Who are your customers?"
+                className="w-full bg-white/10 border border-white/20 rounded-2xl px-4 py-3 text-[#FFF7ED] font-bold focus:border-[#F97316]/50 outline-none transition-all text-sm placeholder:text-white/20"
               />
             </div>
           </div>
         </div>
 
-        {/* RIGHT: ASSET RE-INGESTION - Minimum Blur */}
-        <div className="w-[420px] bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-[40px] p-10">
-          <h3 className="flex items-center gap-3 text-[#F97316] text-xs font-black uppercase tracking-[4px] mb-8">
-            <UploadCloud size={18} /> 02. ASSET OVERWRITE
+        {/* RIGHT: Results / Asset Upload */}
+        <div className="w-[400px] bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-[40px] p-8 flex flex-col gap-4">
+          <h3 className="flex items-center gap-3 text-[#F97316] text-xs font-black uppercase tracking-[4px]">
+            <UploadCloud size={18} /> 02. AI ANALYSIS
           </h3>
 
-          <div
-            onClick={() => document.getElementById('dna-file')?.click()}
-            className="group border-2 border-dashed border-white/20 hover:border-[#F97316]/50 rounded-[30px] p-12 text-center cursor-pointer transition-all bg-white/5"
-          >
-            <input id="dna-file" type="file" className="hidden" onChange={handleFileUpload} />
-            <Zap size={40} className="mx-auto mb-4 text-white/20 group-hover:text-[#F97316] transition-colors" />
-            <p className="text-[#FFEDD5]/70 text-[11px] font-bold uppercase tracking-widest leading-relaxed">
-              {fileName ? fileName : "Upload New Guidelines / Media Kit"}
+          {/* Error state */}
+          {error && (
+            <div className="flex items-start gap-2 bg-red-900/30 border border-red-500/30 rounded-2xl p-3">
+              <AlertCircle size={14} className="text-red-400 mt-0.5 shrink-0" />
+              <p className="text-red-300 text-[10px] font-mono">{error}</p>
+            </div>
+          )}
+
+          {/* Success state */}
+          {success && result && (
+            <div className="flex items-center gap-2 bg-green-900/30 border border-green-500/30 rounded-2xl px-3 py-2">
+              <CheckCircle size={14} className="text-green-400 shrink-0" />
+              <p className="text-green-300 text-[10px] font-mono">Brand DNA generated & saved ✓</p>
+            </div>
+          )}
+
+          {/* Result display */}
+          {result ? (
+            <BrandDNAResult data={result} />
+          ) : (
+            <div
+              onClick={() => document.getElementById('dna-file')?.click()}
+              className="group border-2 border-dashed border-white/20 hover:border-[#F97316]/50 rounded-[30px] p-8 text-center cursor-pointer transition-all bg-white/5"
+            >
+              <input id="dna-file" type="file" className="hidden" onChange={handleFileUpload} />
+              <Zap size={32} className="mx-auto mb-3 text-white/20 group-hover:text-[#F97316] transition-colors" />
+              <p className="text-[#FFEDD5]/70 text-[11px] font-bold uppercase tracking-widest leading-relaxed">
+                {fileName ? fileName : 'Upload Brand Guidelines / Media Kit'}
+              </p>
+              <p className="text-white/20 text-[9px] mt-2 font-mono italic">Optional: PDF, AI, JPG, PNG</p>
+            </div>
+          )}
+
+          {/* Idle hint */}
+          {!result && !loading && (
+            <p className="text-white/30 text-[9px] font-mono text-center mt-auto">
+              Fill the form and click APPLY DNA UPDATES to run the AI analysis
             </p>
-            <p className="text-white/20 text-[9px] mt-2 font-mono italic">Supported: PDF, AI, JPG, PNG</p>
-          </div>
+          )}
         </div>
       </div>
 
-      {/* FOOTER ACTION */}
-      <div className="absolute bottom-12 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center">
+      {/* Footer Action */}
+      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-4">
         <button
           onClick={handleUpdate}
-          disabled={loading}
-          className="group relative px-24 py-7 bg-white text-black font-black uppercase rounded-2xl overflow-hidden transition-all hover:scale-105 active:scale-95"
+          disabled={loading || success}
+          className="group relative px-20 py-6 bg-white text-black font-black uppercase rounded-2xl overflow-hidden transition-all hover:scale-105 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
         >
           <div className="absolute inset-0 bg-gradient-to-r from-[#F97316] via-white to-[#F97316] opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
           <span className="relative z-10 flex items-center gap-4 text-sm tracking-[0.2em]">
             {loading ? (
-              <>SYNCING NEURAL NODES <Sparkles className="animate-spin" size={18} /></>
+              <>ANALYZING BRAND DNA <Sparkles className="animate-spin" size={18} /></>
+            ) : success ? (
+              <>DNA SYNCED — REDIRECTING <CheckCircle size={18} /></>
             ) : (
               <>APPLY DNA UPDATES <ChevronRight size={20} /></>
             )}
           </span>
         </button>
 
-        <div className="mt-6 flex items-center gap-3 text-white/30">
+        <div className="flex items-center gap-3 text-white/30">
           <ShieldCheck size={14} className="text-[#F97316]/50" />
           <span className="text-[9px] font-mono tracking-[0.3em] uppercase">
-            ID_VERIFIED // IDENTITY_PROTECTED_v4.2
+            AI-POWERED // llama-3.3-70b // IDENTITY_PROTECTED_v4.2
           </span>
         </div>
       </div>

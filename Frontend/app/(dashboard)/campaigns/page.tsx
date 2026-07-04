@@ -111,10 +111,13 @@ const PLATFORM_COLORS: Record<string, string> = {
 interface ContentPiece {
   type: string;
   caption: string;
+  caption_ar?: string;
   hashtags: string[];
   cta: string;
+  cta_ar?: string;
   best_posting_time: string;
   engagement_prediction: string;
+  platform_notes?: string;
 }
 
 interface Campaign {
@@ -176,6 +179,9 @@ function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
         </span>
       </div>
       <p className="text-sm text-white/85 leading-relaxed flex-1">{piece.caption}</p>
+      {piece.caption_ar && (
+        <p className="text-sm text-[#00D1FF]/70 leading-relaxed flex-1 text-right font-arabic border-t border-white/10 pt-3" dir="rtl">{piece.caption_ar}</p>
+      )}
       {piece.hashtags?.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {piece.hashtags.slice(0, 6).map((h, i) => (
@@ -192,7 +198,7 @@ function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
           </span>
         )}
         {piece.cta && (
-          <span className="text-[10px] text-white/40 italic flex-1 truncate">CTA: {piece.cta}</span>
+          <span className="text-[10px] text-white/40 italic flex-1 truncate">CTA: {piece.cta}{piece.cta_ar ? ` · ${piece.cta_ar}` : ''}</span>
         )}
         <button
           onClick={copy}
@@ -898,7 +904,7 @@ export default function CampaignsPage() {
                 <Zap className="text-[#00D1FF]" /> Campaigns
               </h1>
               <p className="text-[#E0F7FA]/50 font-mono text-[10px] mt-1 tracking-widest">
-                AI Content Generation — z-ai/glm4.7 via NVIDIA NIM
+                AI Content Generation — Bilingual AR+EN · meta/llama-3.3-70b via NVIDIA NIM
               </p>
             </div>
 
@@ -1062,7 +1068,7 @@ export default function CampaignsPage() {
                 <div className="flex items-center gap-3 px-4 py-2 bg-white/3 border border-white/8 rounded-xl">
                   <Sparkles size={11} className="text-[#00D1FF]/40" />
                   <p className="text-[9px] text-white/25 font-mono">
-                    Content: z-ai/glm4.7 (primary) · meta/llama-3.3-70b (structure) · openai/gpt-oss-120b (refinement) — via NVIDIA NIM
+                    Content: meta/llama-3.3-70b (bilingual AR+EN primary) · nvidia/nemotron (quality gate) — via NVIDIA NIM
                   </p>
                 </div>
 
@@ -1266,7 +1272,7 @@ export default function CampaignsPage() {
  * TODOs / ASSUMPTIONS:
  * - TODO: Replace getAuthHeaders() with real project auth utility (cookie/JWT).
  * - TODO: Confirm /api/campaigns response shape: { campaigns: Campaign[] }
- * - TODO: Confirm /api/campaigns/:id/score returns { score, grade, dimensions[], recommendations[] }
+ * - TODO: Confirm * - TODO: Confirm /api/campaigns/:id/score returns { score, grade, dimensions[], recommendations[] }
  * - TODO: Confirm /api/kpi-matrix field names match KPIMatrix interface.
  * - ASSUMPTION: PATCH /api/campaigns/:id accepts { start_date: string } for reschedule.
  * - ASSUMPTION: POST /api/campaigns/:id/launch marks campaign active.

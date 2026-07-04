@@ -111,4 +111,16 @@ export default function ComingSoonPage() {
               <button type="submit" style={{
                 padding: '8px 16px', background: '#C9A84C', color: '#000',
                 fontSize: '12px', fontWeight: 900, textTransform: 'uppercase',
-                letterSp
+acing: '0.15em', cursor: 'pointer', borderRadius: '8px',
+              }}>Notify Me</button>
+            </form>
+          ) : (
+            <p style={{ color: '#C9A84C', fontSize: '11px', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              ✓ You&apos;re on the list
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
