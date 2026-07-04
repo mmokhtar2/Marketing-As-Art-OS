@@ -252,5 +252,43 @@ ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY IF NOT EXISTS "subscriptions_owner" ON public.subscriptions
   FOR ALL USING (auth.uid() = user_id);
 
--- ── Done ───────────────────────────────────────────────────
--- All 13 tables created/verified.
+
+-- ── deals (CRM pipeline) ──────────────────────────────────
+CREATE TABLE IF NOT EXISTS public.deals (
+  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id         UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  name            TEXT NOT NULL,
+  company         TEXT,
+  value_aed       NUMERIC DEFAULT 0,
+  stage           TEXT DEFAULT 'Prospect' CHECK (stage IN ('Prospect','Qualified','Proposal','Negotiation','Won','Lost')),
+  win_probability INTEGER DEFAULT 20,
+  created_at      TIMESTAMPTZ DEFAULT NOW(),
+  updated_at      TIMESTAMPTZ DEFAULT NOW()
+);
+ALTER TABLE public.deals ENABLE ROW LEVEL SECURITY;
+CREATE POLICY IF NOT EXISTS "deals_owner" ON public.deals
+  FOR ALL USING (auth.uid() = user_id);
+
+-- ── automation_rules ───────────────────────────────────────
+CREATE TABLE IF NOT EXISTS public.automation_rules (
+  id         
+-- ── landing_pages ──────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS public.landing_pages (
+  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id         UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  brand_id        TEXT,
+  brand_name      TEXT,
+  campaign_name   TEXT,
+  language        TEXT DEFAULT 'en',
+  page_type       TEXT DEFAULT 'lead_capture',
+  html_content    TEXT,
+  status          TEXT DEFAULT 'draft' CHECK (status IN ('draft','published','archived')),
+  whatsapp_number TEXT,
+  leads_count     INTEGER DEFAULT 0,
+  conversion_rate NUMERIC DEFAULT 0,
+  created_at      TIMESTAMPTZ DEFAULT NOW(),
+  updated_at      TIMESTAMPTZ DEFAULT NOW()
+);
+ALTER TABLE public.landing_pages ENABLE ROW LEVEL SECURITY;
+CREATE POLICY IF NOT EXISTS "landing_pages_owner" ON public.landing_pages
+  FOR ALL USING (auth.uid() = user_id);

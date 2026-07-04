@@ -1,71 +1,115 @@
 'use client';
 /**
- * Zone 10 — AI Landing Page Builder (Phase 2)
- * Build bilingual AR/EN pages with A/B variants and Nemotron conversion scoring.
- * Endpoints: POST /api/zone/landing-pages/build, GET /api/zone/landing-pages, PATCH /api/zone/landing-pages/{id}/status
+ * Zone 10 — AI Landing Page Builder
+ * Generates bilingual (AR/EN) landing pages with a WhatsApp CTA and lead capture form.
+ * Endpoints:
+ *   GET    /api/zone/landing-pages
+ *   GET    /api/zone/landing-pages/{id}
+ *   POST   /api/zone/landing-pages/build
+ *   PATCH  /api/zone/landing-pages/{id}/status
+ *   DELETE /api/zone/landing-pages/{id}
+ *   POST   /api/zone/landing-pages/{id}/duplicate
  */
 import { useEffect, useState } from 'react';
+import { Plus, X, Copy, Check, Loader2, Trash2, Layers, Send } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 type LandingPage = {
   id: string;
-  slug: string;
-  status: 'draft' | 'live' | 'paused';
-  nemotron_score?: number;
-  page_views: number;
+  brand_name: string;
+  campaign_name: string;
+  language: 'ar' | 'en' | 'both';
+  page_type: string;
+  status: 'draft' | 'published' | 'archived';
+  whatsapp_number?: string;
   leads_count: number;
   conversion_rate: number;
-  content_ar: { headline?: string; cta?: string };
-  content_en: { headline?: string; cta?: string };
   created_at: string;
+  html_content?: string;
 };
 
 type BuildFormState = {
-  brand_name: string;
-  brand_voice: string;
-  campaign_objective: string;
-  industry: string;
-  target_audience: string;
+  campaign_name: string;
+  language: 'ar' | 'en' | 'both';
+  page_type: 'lead_capture' | 'product' | 'event' | 'service';
+  headline: string;
+  subheadline: string;
+  cta_text: string;
+  whatsapp_number: string;
+  primary_color: string;
+  secondary_color: string;
 };
 
+type BuildResult = {
+  status?: string;
+  page_id: string;
+  html_content: string;
+  preview_url?: string;
+  whatsapp_url?: string;
+  created_at?: string;
+};
+
+const LANGUAGE_LABELS: Record<string, string> = { ar: 'Arabic', en: 'English', both: 'Bilingual' };
+const PAGE_TYPE_LABELS: Record<string, string> = {
+  lead_capture: 'Lead Capture', product: 'Product', event: 'Event', service: 'Service',
+};
 const STATUS_STYLES: Record<string, string> = {
-  draft:  'border-zinc-600/40 text-zinc-500',
-  live:   'border-green-600/40 text-green-400 bg-green-500/5',
-  paused: 'border-amber-600/40 text-amber-400',
+  draft:     'border-zinc-600/40 text-zinc-400 bg-zinc-800/40',
+  published: 'border-green-500/40 text-green-400 bg-green-500/10',
+  archived:  'border-zinc-700/40 text-zinc-600 bg-zinc-900/40',
+};
+
+const DEFAULT_FORM: BuildFormState = {
+  campaign_name: '',
+  language: 'both',
+  page_type: 'lead_capture',
+  headline: '',
+  subheadline: '',
+  cta_text: 'Get Started',
+  whatsapp_number: '',
+  primary_color: '#7c3aed',
+  secondary_color: '#0f0f14',
 };
 
 export default function LandingPagesPage() {
-  const [pages, setPages] = useState<LandingPage[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [building, setBuilding] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [buildResult, setBuildResult] = useState<any>(null);
-
-  const [form, setForm] = useState<BuildFormState>({
-    brand_name: 'Marketing As Art',
-    brand_voice: 'professional, creative, results-focused',
-    campaign_objective: '',
-    industry: '',
-    target_audience: '',
-  });
-
   const brandId = MAA_CONSTANTS.BRAND_ID;
   const userEmail = 'mohamedwafaey02@gmail.com';
 
+  const [pages, setPages] = useState<LandingPage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showBuilder, setShowBuilder] = useState(false);
+  const [building, setBuilding] = useState(false);
+  const [form, setForm] = useState<BuildFormState>(DEFAULT_FORM);
+  const [buildResult, setBuildResult] = useState<BuildResult | null>(null);
+  const [previewHtml, setPreviewHtml] = useState<{ id: string; html: string } | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
   const fetchPages = async () => {
-    const res = await fetch(`${BACKEND}/api/zone/landing-pages?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`);
-    const data = await res.json();
-    setPages(data.pages || []);
-    setLoading(false);
+    try {
+      const res = await fetch(`${BACKEND}/api/zone/landing-pages?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`);
+      const data = await res.json();
+      setPages(data.pages || []);
+    } catch {
+      setPages([]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { fetchPages(); }, []);
 
+  const openBuilder = () => {
+    setForm(DEFAULT_FORM);
+    setBuildResult(null);
+    setShowBuilder(true);
+  };
+
   const handleBuild = async () => {
-    if (!form.campaign_objective || !form.industry || !form.target_audience) {
-      alert('Please fill in Campaign Objective, Industry, and Target Audience.');
+    if (!form.campaign_name.trim()) {
+      alert('Campaign Name is required.');
       return;
     }
     setBuilding(true);
@@ -74,21 +118,84 @@ export default function LandingPagesPage() {
       const res = await fetch(`${BACKEND}/api/zone/landing-pages/build`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, brand_id: brandId, user_email: userEmail }),
+        body: JSON.stringify({
+          brand_name: 'Marketing As Art',
+          campaign_name: form.campaign_name,
+          language: form.language,
+          page_type: form.page_type,
+          headline: form.headline || undefined,
+          subheadline: form.subheadline || undefined,
+          cta_text: form.cta_text,
+          whatsapp_number: form.whatsapp_number || undefined,
+          brand_colors: { primary: form.primary_color, secondary: form.secondary_color },
+          brand_id: brandId,
+          user_email: userEmail,
+        }),
       });
       const data = await res.json();
       setBuildResult(data);
       fetchPages();
     } catch (e) {
-      setBuildResult({ error: String(e) });
+      alert(`Failed to generate page: ${e}`);
     } finally {
       setBuilding(false);
     }
   };
 
+  const handlePreview = async (page: LandingPage) => {
+    if (page.html_content) {
+      setPreviewHtml({ id: page.id, html: page.html_content });
+      return;
+    }
+    setBusyId(page.id);
+    try {
+      const res = await fetch(`${BACKEND}/api/zone/landing-pages/${page.id}`);
+      const data = await res.json();
+      setPreviewHtml({ id: page.id, html: data.page?.html_content || '<p style="font-family:sans-serif;padding:20px">No preview available.</p>' });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleStatusChange = async (pageId: string, status: string) => {
-    await fetch(`${BACKEND}/api/zone/landing-pages/${pageId}/status?status=${status}`, { method: 'PATCH' });
-    fetchPages();
+    setBusyId(pageId);
+    try {
+      await fetch(`${BACKEND}/api/zone/landing-pages/${pageId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      await fetchPages();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDuplicate = async (pageId: string) => {
+    setBusyId(pageId);
+    try {
+      await fetch(`${BACKEND}/api/zone/landing-pages/${pageId}/duplicate`, { method: 'POST' });
+      await fetchPages();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDelete = async (pageId: string) => {
+    if (!confirm('Archive this landing page?')) return;
+    setBusyId(pageId);
+    try {
+      await fetch(`${BACKEND}/api/zone/landing-pages/${pageId}`, { method: 'DELETE' });
+      await fetchPages();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const copyText = (text: string, key: string) => {
+    navigator.clipboard.writeText(text);
+    setCopied(key);
+    setTimeout(() => setCopied(null), 1500);
   };
 
   return (
@@ -96,145 +203,93 @@ export default function LandingPagesPage() {
       {/* Header */}
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <div className="text-xs text-cyan-400 tracking-widest uppercase mb-1">Zone 10 — Phase 2</div>
+          <div className="text-xs text-violet-400 tracking-widest uppercase mb-1">Zone 10 — Landing Pages</div>
           <h1 className="text-2xl font-bold text-white tracking-tight">AI LANDING PAGE BUILDER</h1>
-          <p className="text-zinc-500 text-sm mt-1">GLM4.7 Arabic · GPT-OSS English · Nemotron conversion score · A/B variants</p>
+          <p className="text-zinc-500 text-sm mt-1">Bilingual AR/EN pages with WhatsApp CTA &amp; lead capture, generated instantly.</p>
         </div>
         <button
-          onClick={() => setShowForm(!showForm)}
-          className="px-4 py-2 border border-cyan-500/40 bg-cyan-500/10 text-cyan-400 text-sm rounded hover:bg-cyan-500/20 transition-colors"
+          onClick={openBuilder}
+          className="flex items-center gap-2 px-4 py-2 border border-violet-500/40 bg-violet-500/10 text-violet-300 text-sm rounded-lg hover:bg-violet-500/20 transition-colors"
         >
-          + Build New Page
+          <Plus size={16} /> New Page
         </button>
       </div>
 
-      {/* Build Form */}
-      {showForm && (
-        <div className="border border-cyan-500/20 bg-cyan-500/5 rounded p-5 mb-6">
-          <div className="text-xs text-cyan-400 tracking-widest uppercase mb-4">New Landing Page</div>
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { key: 'brand_name', label: 'Brand Name', placeholder: 'Marketing As Art' },
-              { key: 'brand_voice', label: 'Brand Voice', placeholder: 'professional, creative, direct' },
-              { key: 'campaign_objective', label: 'Campaign Objective *', placeholder: 'Generate B2B leads for social media management service' },
-              { key: 'industry', label: 'Industry *', placeholder: 'Real Estate, Hospitality, Retail...' },
-              { key: 'target_audience', label: 'Target Audience *', placeholder: 'UAE SME marketing managers, age 28-45' },
-            ].map(field => (
-              <div key={field.key} className={field.key === 'campaign_objective' || field.key === 'target_audience' ? 'col-span-2' : ''}>
-                <label className="block text-xs text-zinc-500 mb-1">{field.label}</label>
-                <input
-                  type="text"
-                  value={form[field.key as keyof BuildFormState]}
-                  onChange={e => setForm(prev => ({ ...prev, [field.key]: e.target.value }))}
-                  placeholder={field.placeholder}
-                  className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-cyan-500/50"
-                />
-              </div>
-            ))}
-          </div>
-          <div className="flex gap-3 mt-4">
-            <button
-              onClick={handleBuild}
-              disabled={building}
-              className="px-5 py-2 bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-sm rounded hover:bg-cyan-500/30 disabled:opacity-50 transition-colors"
-            >
-              {building ? '⏳ Generating...' : '✦ Generate with AI'}
-            </button>
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 border border-zinc-700 text-zinc-500 text-sm rounded">Cancel</button>
-          </div>
+      {/* Pages grid */}
+      {loading ? (
+        <div className="text-zinc-600 text-sm py-16 text-center">Loading landing pages...</div>
+      ) : pages.length === 0 ? (
+        <div className="border border-dashed border-zinc-800 rounded-xl py-16 text-center">
+          <Layers className="mx-auto mb-3 text-zinc-700" size={32} />
+          <p className="text-zinc-500 text-sm mb-4">No landing pages yet.</p>
+          <button
+            onClick={openBuilder}
+            className="px-5 py-2 bg-violet-500/20 border border-violet-500/40 text-violet-300 text-sm rounded-lg hover:bg-violet-500/30 transition-colors"
+          >
+            Build Your First Landing Page
+          </button>
         </div>
-      )}
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {pages.map(page => (
+            <div key={page.id} className="border border-zinc-800 bg-zinc-900/50 rounded-xl p-4 flex flex-col gap-3 hover:border-violet-500/30 transition-colors">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-white truncate">{page.campaign_name}</div>
+                  <div className="text-xs text-zinc-500 truncate">{page.brand_name}</div>
+                </div>
+                <span className={`px-2 py-0.5 border rounded uppercase text-[10px] shrink-0 ${STATUS_STYLES[page.status] || STATUS_STYLES.draft}`}>
+                  {page.status}
+                </span>
+              </div>
 
-      {/* Build Result Preview */}
-      {buildResult && !buildResult.error && (
-        <div className="border border-green-500/30 bg-green-500/5 rounded p-5 mb-6">
-          <div className="flex items-center justify-between mb-3">
-            <div className="text-xs text-green-400 tracking-widest uppercase">Page Generated</div>
-            <div className="text-xs text-zinc-500">Nemotron Score: <span className="text-green-300 font-bold">{buildResult.nemotron_score?.toFixed(1)}/10</span></div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <div className="text-xs text-zinc-600 uppercase tracking-wider mb-2">Arabic Version 🇦🇪</div>
-              <div className="bg-zinc-900 rounded p-3 border border-zinc-800" dir="rtl">
-                <div className="text-sm font-bold text-orange-300 mb-1">{buildResult.content_ar?.headline}</div>
-                <div className="text-xs text-zinc-400">{buildResult.content_ar?.subheadline}</div>
-                <div className="mt-2 inline-block px-3 py-1 bg-orange-500/20 border border-orange-500/30 text-orange-400 text-xs rounded">
-                  {buildResult.content_ar?.cta}
-                </div>
+              <div className="flex items-center gap-2 flex-wrap text-[10px]">
+                <span className="px-2 py-0.5 border border-violet-500/30 text-violet-300 rounded uppercase">
+                  {LANGUAGE_LABELS[page.language] || page.language}
+                </span>
+                <span className="px-2 py-0.5 border border-zinc-700 text-zinc-400 rounded uppercase">
+                  {PAGE_TYPE_LABELS[page.page_type] || page.page_type}
+                </span>
               </div>
-            </div>
-            <div>
-              <div className="text-xs text-zinc-600 uppercase tracking-wider mb-2">English Version</div>
-              <div className="bg-zinc-900 rounded p-3 border border-zinc-800">
-                <div className="text-sm font-bold text-cyan-300 mb-1">{buildResult.content_en?.headline}</div>
-                <div className="text-xs text-zinc-400">{buildResult.content_en?.subheadline}</div>
-                <div className="mt-2 inline-block px-3 py-1 bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 text-xs rounded">
-                  {buildResult.content_en?.cta}
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="mt-3 text-xs text-zinc-600">Slug: <code className="text-zinc-400">/{buildResult.slug}</code> · ID: {buildResult.page_id}</div>
-        </div>
-      )}
 
-      {/* Pages list */}
-      <div>
-        <div className="text-xs text-zinc-600 uppercase tracking-widest mb-3">All Pages ({pages.length})</div>
-        {loading ? (
-          <div className="text-zinc-600 text-sm py-8 text-center">Loading...</div>
-        ) : pages.length === 0 ? (
-          <div className="text-zinc-700 text-sm py-8 text-center border border-zinc-800 rounded">
-            No pages yet. Click "Build New Page" to generate your first AI landing page.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {pages.map(page => (
-              <div key={page.id} className={`border rounded p-4 ${STATUS_STYLES[page.status] || 'border-zinc-800'}`}>
-                <div className="flex items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-white truncate">
-                      /{page.slug}
-                    </div>
-                    <div className="text-xs text-zinc-600 mt-0.5 truncate">
-                      AR: {page.content_ar?.headline} · EN: {page.content_en?.headline}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4 shrink-0 text-xs">
-                    <span className="text-zinc-500">{page.page_views} views</span>
-                    <span className="text-zinc-400">{page.leads_count} leads</span>
-                    <span className="text-zinc-400">{page.conversion_rate}% CVR</span>
-                    {page.nemotron_score && (
-                      <span className="text-green-400">{page.nemotron_score.toFixed(1)}/10</span>
-                    )}
-                    <div className="flex gap-1">
-                      {page.status !== 'live' && (
-                        <button
-                          onClick={() => handleStatusChange(page.id, 'live')}
-                          className="px-2 py-1 border border-green-600/40 text-green-400 rounded hover:bg-green-500/10"
-                        >
-                          Publish
-                        </button>
-                      )}
-                      {page.status === 'live' && (
-                        <button
-                          onClick={() => handleStatusChange(page.id, 'paused')}
-                          className="px-2 py-1 border border-amber-600/40 text-amber-400 rounded hover:bg-amber-500/10"
-                        >
-                          Pause
-                        </button>
-                      )}
-                    </div>
-                    <span className={`px-2 py-0.5 border rounded uppercase text-xs ${STATUS_STYLES[page.status]}`}>
-                      {page.status}
-                    </span>
-                  </div>
-                </div>
+              <div className="flex items-center gap-4 text-xs text-zinc-400">
+                <span>{page.leads_count} leads</span>
+                <span>{page.conversion_rate}% CVR</span>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+
+              <div className="flex items-center gap-2 flex-wrap mt-auto pt-2 border-t border-zinc-800">
+                <button
+                  onClick={() => handlePreview(page)}
+                  disabled={busyId === page.id}
+                  className="px-2 py-1 text-xs border border-zinc-700 text-zinc-300 rounded hover:border-violet-500/40 disabled:opacity-50"
+                >
+                  Preview
+                </button>
+                {page.status !== 'published' ? (
+                  <button
+                    onClick={() => handleStatusChange(page.id, 'published')}
+                    disabled={busyId === page.id}
+                    className="px-2 py-1 text-xs border border-green-600/40 text-green-400 rounded hover:bg-green-500/10 disabled:opacity-50"
+                  >
+                    Publish
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => handleStatusChange(page.id, 'draft')}
+                    disabled={busyId === page.id}
+                    className="px-2 py-1 text-xs border border-amber-600/40 text-amber-400 rounded hover:bg-amber-500/10 disabled:opacity-50"
+                  >
+                    Unpublish
+                  </button>
+                )}
+                <button
+                  onClick={() => handleDuplicate(page.id)}
+                  disabled={busyId === page.id}
+                  className="px-2 py-1 text-xs border border-zinc-700 text-zinc-400 rounded hover:border-zinc-500 disabled:opacity-50"
+                >
+                  Duplicate
+                </button>
+                <button
+                  onClick={() => handleDelete(page.id)}
+                  disabled={busyId === page.id}
+                  classNa
