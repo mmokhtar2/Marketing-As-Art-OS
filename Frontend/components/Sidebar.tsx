@@ -313,4 +313,11 @@ export default function Sidebar() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 bg-[#FFB800] rounded-full animate-pulse shadow-[0_0_8px_rgba(255,184,0,1)]" />
-              <span className="text-[8px] font-mono text-whi
+              <span className="text-[8px] font-mono text-white/30 uppercase tracking-widest">Neural Core v1.02 Online</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}

@@ -623,3 +623,24 @@ function EcosystemConnectContent() {
                 ) : (
                   <div className="flex-1 flex items-center justify-center text-center">
                     {actionMessage
+                      ? <p className="text-xs font-mono text-red-400">{actionMessage}</p>
+                      : <p className="text-xs font-mono text-white/30">No analytics data available yet.<br/>Connect your account to start tracking.</p>
+                    }
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function EcosystemConnectPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <EcosystemConnectContent />
+    </React.Suspense>
+  );
+}
