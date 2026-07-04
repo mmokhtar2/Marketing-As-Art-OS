@@ -292,4 +292,205 @@ export default function LandingPagesPage() {
                 <button
                   onClick={() => handleDelete(page.id)}
                   disabled={busyId === page.id}
-                  classNa
+                  className="px-2 py-1 text-xs border border-red-600/30 text-red-400 rounded hover:bg-red-500/10 disabled:opacity-50 ml-auto"
+                >
+                  <Trash2 size={12} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Builder Modal */}
+      {showBuilder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-zinc-950 border border-violet-500/30 rounded-xl p-6">
+            <div className="flex items-center justify-between mb-5">
+              <div className="text-xs text-violet-400 tracking-widest uppercase">New Landing Page</div>
+              <button onClick={() => setShowBuilder(false)} className="text-zinc-500 hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+
+            {!buildResult ? (
+              <>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="col-span-2">
+                    <label className="block text-xs text-zinc-500 mb-1">Campaign Name *</label>
+                    <input
+                      type="text"
+                      value={form.campaign_name}
+                      onChange={e => setForm(prev => ({ ...prev, campaign_name: e.target.value }))}
+                      placeholder="Ramadan Lead Gen Push"
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500/50"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-zinc-500 mb-1">Language</label>
+                    <select
+                      value={form.language}
+                      onChange={e => setForm(prev => ({ ...prev, language: e.target.value as BuildFormState['language'] }))}
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50"
+                    >
+                      <option value="en">English</option>
+                      <option value="ar">Arabic</option>
+                      <option value="both">Bilingual (AR + EN)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-zinc-500 mb-1">Page Type</label>
+                    <select
+                      value={form.page_type}
+                      onChange={e => setForm(prev => ({ ...prev, page_type: e.target.value as BuildFormState['page_type'] }))}
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50"
+                    >
+                      <option value="lead_capture">Lead Capture</option>
+                      <option value="product">Product</option>
+                      <option value="event">Event</option>
+                      <option value="service">Service</option>
+                    </select>
+                  </div>
+
+                  <div className="col-span-2">
+                    <label className="block text-xs text-zinc-500 mb-1">Headline</label>
+                    <input
+                      type="text"
+                      value={form.headline}
+                      onChange={e => setForm(prev => ({ ...prev, headline: e.target.value }))}
+                      placeholder="Grow Your Brand With AI-Powered Marketing"
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500/50"
+                    />
+                  </div>
+
+                  <div className="col-span-2">
+                    <label className="block text-xs text-zinc-500 mb-1">Subheadline</label>
+                    <input
+                      type="text"
+                      value={form.subheadline}
+                      onChange={e => setForm(prev => ({ ...prev, subheadline: e.target.value }))}
+                      placeholder="Book a free strategy call today"
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500/50"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-zinc-500 mb-1">CTA Text</label>
+                    <input
+                      type="text"
+                      value={form.cta_text}
+                      onChange={e => setForm(prev => ({ ...prev, cta_text: e.target.value }))}
+                      placeholder="Get Started"
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500/50"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-zinc-500 mb-1">WhatsApp Number</label>
+                    <input
+                      type="text"
+                      value={form.whatsapp_number}
+                      onChange={e => setForm(prev => ({ ...prev, whatsapp_number: e.target.value.replace(/[^0-9]/g, '') }))}
+                      placeholder="971501234567"
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500/50"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-zinc-500 mb-1">Primary Color</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={form.primary_color}
+                        onChange={e => setForm(prev => ({ ...prev, primary_color: e.target.value }))}
+                        className="w-10 h-9 bg-zinc-900 border border-zinc-700 rounded cursor-pointer"
+                      />
+                      <span className="text-xs text-zinc-500">{form.primary_color}</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-zinc-500 mb-1">Background Color</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={form.secondary_color}
+                        onChange={e => setForm(prev => ({ ...prev, secondary_color: e.target.value }))}
+                        className="w-10 h-9 bg-zinc-900 border border-zinc-700 rounded cursor-pointer"
+                      />
+                      <span className="text-xs text-zinc-500">{form.secondary_color}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex gap-3 mt-5">
+                  <button
+                    onClick={handleBuild}
+                    disabled={building}
+                    className="flex items-center gap-2 px-5 py-2 bg-violet-500/20 border border-violet-500/40 text-violet-300 text-sm rounded-lg hover:bg-violet-500/30 disabled:opacity-50 transition-colors"
+                  >
+                    {building ? (<><Loader2 size={14} className="animate-spin" /> Generating...</>) : 'Generate Page'}
+                  </button>
+                  <button onClick={() => setShowBuilder(false)} className="px-4 py-2 border border-zinc-700 text-zinc-500 text-sm rounded-lg">
+                    Cancel
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <div className="text-xs text-green-400 tracking-widest uppercase">Page Generated</div>
+                </div>
+                <div className="border border-zinc-800 rounded-lg overflow-hidden bg-white mb-4" style={{ height: 420 }}>
+                  <iframe title="Landing page preview" srcDoc={buildResult.html_content} className="w-full h-full" sandbox="allow-forms allow-scripts" />
+                </div>
+                {buildResult.whatsapp_url && (
+                  <div className="flex items-center gap-2 mb-4 text-xs">
+                    <span className="text-zinc-500">WhatsApp CTA:</span>
+                    <code className="text-green-400 truncate flex-1">{buildResult.whatsapp_url}</code>
+                    <button
+                      onClick={() => copyText(buildResult.whatsapp_url as string, 'wa-build')}
+                      className="p-1 border border-zinc-700 rounded text-zinc-400 hover:text-white"
+                    >
+                      {copied === 'wa-build' ? <Check size={12} /> : <Copy size={12} />}
+                    </button>
+                  </div>
+                )}
+                <div className="flex gap-3">
+                  <button
+                    onClick={async () => { await handleStatusChange(buildResult.page_id, 'published'); setShowBuilder(false); }}
+                    className="flex items-center gap-2 px-5 py-2 bg-green-500/20 border border-green-500/40 text-green-300 text-sm rounded-lg hover:bg-green-500/30 transition-colors"
+                  >
+                    <Send size={14} /> Publish
+                  </button>
+                  <button onClick={() => setShowBuilder(false)} className="px-4 py-2 border border-zinc-700 text-zinc-500 text-sm rounded-lg">
+                    Close
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Preview Modal */}
+      {previewHtml && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="w-full max-w-3xl max-h-[90vh] bg-zinc-950 border border-violet-500/30 rounded-xl p-4 flex flex-col">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-xs text-violet-400 tracking-widest uppercase">Page Preview</div>
+              <button onClick={() => setPreviewHtml(null)} className="text-zinc-500 hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="border border-zinc-800 rounded-lg overflow-hidden bg-white flex-1" style={{ minHeight: 480 }}>
+              <iframe title="Landing page preview" srcDoc={previewHtml.html} className="w-full h-full" sandbox="allow-forms allow-scripts" />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -3363,19 +3363,267 @@ async def zone_revenue_attribution():
     return {"status": "not_configured", "attribution": {}}
 
 
+class LandingPageBuildRequest(BaseModel):
+    brand_name: str
+    campaign_name: str
+    language: str = "en"                 # ar | en | both
+    page_type: str = "lead_capture"       # lead_capture | product | event | service
+    headline: Optional[str] = None
+    subheadline: Optional[str] = None
+    cta_text: Optional[str] = "Get Started"
+    whatsapp_number: Optional[str] = None
+    brand_colors: Optional[Dict[str, str]] = None
+    brand_id: Optional[str] = None
+    user_email: Optional[str] = None
+
+
+class LandingPageStatusRequest(BaseModel):
+    status: str                          # draft | published | archived
+
+
+def _landing_page_fallback_html(req: "LandingPageBuildRequest") -> str:
+    """Deterministic HTML used if the AI generation call fails or times out."""
+    rtl = req.language in ("ar", "both")
+    colors = req.brand_colors or {}
+    primary = colors.get("primary", "#7c3aed")
+    secondary = colors.get("secondary", "#0f0f14")
+    headline = req.headline or req.brand_name
+    subheadline = req.subheadline or ""
+    cta = req.cta_text or "Get Started"
+    wa_link = f"https://wa.me/{req.whatsapp_number}" if req.whatsapp_number else "#"
+    name_label = "الاسم الكامل" if rtl else "Full Name"
+    phone_label = "رقم الهاتف" if rtl else "Phone Number"
+    email_label = "البريد الإلكتروني" if rtl else "Email Address"
+    return f"""<!DOCTYPE html>
+<html lang="{'ar' if rtl else 'en'}" dir="{'rtl' if rtl else 'ltr'}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{req.brand_name}</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+<style>
+* {{ box-sizing: border-box; margin: 0; padding: 0; }}
+body {{ font-family: {'Cairo' if rtl else 'Inter'}, sans-serif; background: {secondary}; color: #fff; }}
+.hero {{ padding: 60px 20px; text-align: center; background: linear-gradient(135deg, {primary}22, {secondary}); }}
+h1 {{ font-size: 2rem; margin-bottom: 12px; color: {primary}; }}
+p.sub {{ color: #ccc; font-size: 1.1rem; margin-bottom: 24px; }}
+.cta-row {{ display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }}
+.btn {{ padding: 14px 28px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block; }}
+.btn-primary {{ background: {primary}; color: #fff; }}
+.btn-whatsapp {{ background: #25D366; color: #fff; display: inline-flex; align-items: center; gap: 8px; }}
+form {{ max-width: 420px; margin: 40px auto; padding: 24px; background: #ffffff0d; border-radius: 12px; }}
+input {{ width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 6px; border: 1px solid #ffffff33; background: #00000033; color: #fff; font-family: inherit; }}
+button[type=submit] {{ width: 100%; padding: 14px; border: none; border-radius: 6px; background: {primary}; color: #fff; font-weight: 700; cursor: pointer; }}
+@media (max-width: 480px) {{ h1 {{ font-size: 1.5rem; }} }}
+</style>
+</head>
+<body>
+<div class="hero">
+<h1>{headline}</h1>
+<p class="sub">{subheadline}</p>
+<div class="cta-row">
+<a class="btn btn-primary" href="#lead-form">{cta}</a>
+<a class="btn btn-whatsapp" href="{wa_link}" target="_blank" rel="noopener">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.39 1.26 4.81L2 22l5.41-1.42a9.87 9.87 0 0 0 4.63 1.18h.01c5.46 0 9.9-4.45 9.9-9.91C21.96 6.45 17.5 2 12.04 2zm5.8 14.02c-.24.68-1.4 1.3-1.93 1.38-.5.08-1.12.11-1.8-.11-.42-.14-.96-.32-1.65-.62-2.9-1.26-4.8-4.17-4.94-4.36-.14-.2-1.18-1.57-1.18-3 0-1.42.75-2.12 1.02-2.41.26-.28.57-.35.76-.35h.55c.18 0 .42-.07.65.5.24.58.82 2 .9 2.15.07.14.12.31.02.5-.09.2-.14.31-.28.48-.14.16-.29.36-.42.48-.14.14-.28.28-.12.55.16.28.71 1.17 1.53 1.9 1.05.94 1.94 1.23 2.21 1.37.28.14.44.12.6-.07.16-.2.68-.79.87-1.06.18-.28.36-.23.6-.14.25.09 1.58.75 1.85.88.27.14.45.2.52.32.07.12.07.68-.17 1.36z"/></svg>
+WhatsApp
+</a>
+</div>
+</div>
+<form id="lead-form">
+<input type="text" name="name" placeholder="{name_label}" required>
+<input type="tel" name="phone" placeholder="{phone_label}" required>
+<input type="email" name="email" placeholder="{email_label}" required>
+<button type="submit">{cta}</button>
+</form>
+</body>
+</html>"""
+
+
+async def _generate_landing_page_html(req: LandingPageBuildRequest) -> str:
+    rtl_note = {
+        "ar":   'The page must be entirely in Arabic with dir="rtl" and use the \'Cairo\' Google Font.',
+        "both": 'The page must be bilingual (Arabic + English), base direction dir="rtl", using the \'Cairo\' Google Font for Arabic sections and \'Inter\' for English sections.',
+        "en":   'The page must be entirely in English with dir="ltr" and use the \'Inter\' Google Font.',
+    }.get(req.language, 'The page must be in English with dir="ltr" and use the \'Inter\' Google Font.')
+
+    colors = req.brand_colors or {}
+    primary = colors.get("primary", "#7c3aed")
+    secondary = colors.get("secondary", "#0f0f14")
+    wa_number = req.whatsapp_number or ""
+
+    prompt = f"""Generate a COMPLETE, production-ready HTML landing page as a single HTML document. Return ONLY the raw HTML starting with <!DOCTYPE html> — no explanation, no markdown, no code fences.
+
+BRAND: {req.brand_name}
+CAMPAIGN: {req.campaign_name}
+PAGE TYPE: {req.page_type}
+HEADLINE: {req.headline or req.brand_name}
+SUBHEADLINE: {req.subheadline or ''}
+CTA TEXT: {req.cta_text or 'Get Started'}
+WHATSAPP NUMBER: {wa_number}
+BRAND COLORS: primary={primary}, background={secondary}
+
+REQUIREMENTS:
+- {rtl_note}
+- Inline CSS only inside a <style> tag in <head>. The only allowed external resource is a Google Fonts <link>.
+- A prominent WhatsApp CTA button, green (#25D366), linking to "https://wa.me/{wa_number}?text=..." (URL-encode a short interest message mentioning {req.campaign_name}), with an inline WhatsApp SVG icon.
+- A lead capture form with fields: name, phone, email — styled to match the brand colors.
+- Mobile-responsive: viewport meta tag plus CSS media queries for screens under 480px.
+- Prominently display the brand name "{req.brand_name}" near the top.
+- Use the brand colors ({primary} / {secondary}) throughout buttons, headings, and accents.
+- The whole document must be under 15KB.
+- Return ONLY the raw HTML document, nothing else."""
+
+    try:
+        result = await call_nvidia_with_timeout(
+            model=MODEL_CONTENT,
+            messages=[
+                {"role": "system", "content": "You are an expert bilingual (Arabic/English) landing page HTML generator. You output only complete, valid, self-contained HTML documents — no explanations, no markdown fences."},
+                {"role": "user",   "content": prompt},
+            ],
+            temperature=0.4, max_tokens=4096, timeout_secs=55.0,
+        )
+        html = result.choices[0].message.content.strip()
+        if "```html" in html:
+            html = html.split("```html")[1].split("```")[0].strip()
+        elif "```" in html:
+            html = html.split("```")[1].split("```")[0].strip()
+        if "<html" not in html.lower():
+            raise ValueError("Model did not return valid HTML")
+        return html
+    except Exception as e:
+        print(f"[WARN] Landing page AI generation failed, using fallback template: {e}")
+        return _landing_page_fallback_html(req)
+
+
 @app.get("/api/zone/landing-pages")
-async def zone_landing_pages():
-    return {"status": "not_configured", "pages": []}
+async def zone_landing_pages(
+    brand_id: Optional[str] = Query(None),
+    user_email: Optional[str] = Query(None),
+):
+    """List landing pages from Supabase, most recent first. Archived pages are excluded."""
+    try:
+        q = supabase.table("landing_pages").select("*").order("created_at", desc=True).limit(100)
+        if brand_id:
+            q = q.eq("brand_id", brand_id)
+        result = q.execute()
+        pages = [p for p in (result.data or []) if p.get("status") != "archived"]
+        return {"status": "ok", "pages": pages}
+    except Exception as e:
+        print(f"[WARN] landing_pages list failed: {e}")
+        return {"status": "ok", "pages": []}
 
 
 @app.get("/api/zone/landing-pages/{page_id}")
 async def zone_landing_page(page_id: str):
-    return {"status": "not_configured", "page_id": page_id}
+    try:
+        result = supabase.table("landing_pages").select("*").eq("id", page_id).limit(1).execute()
+        if result.data:
+            return {"status": "ok", "page": result.data[0]}
+    except Exception as e:
+        print(f"[WARN] landing_page fetch failed: {e}")
+    return {"status": "not_found", "page_id": page_id}
 
 
 @app.post("/api/zone/landing-pages/build")
-async def zone_landing_pages_build():
-    return _ZONE_STUB
+async def zone_landing_pages_build(req: LandingPageBuildRequest):
+    """Generate a bilingual/branded landing page with NVIDIA NIM and persist it to Supabase."""
+    html_content = await _generate_landing_page_html(req)
+
+    wa_number = req.whatsapp_number or ""
+    wa_text = urllib.parse.quote(f"Hi, I'm interested in {req.campaign_name}")
+    whatsapp_url = f"https://wa.me/{wa_number}?text={wa_text}" if wa_number else ""
+
+    page_id = str(uuid.uuid4())
+    now = datetime.now().isoformat()
+    record = {
+        "id": page_id,
+        "brand_id": req.brand_id or BRAND_ID,
+        "brand_name": req.brand_name,
+        "campaign_name": req.campaign_name,
+        "language": req.language,
+        "page_type": req.page_type,
+        "html_content": html_content,
+        "status": "draft",
+        "whatsapp_number": wa_number,
+        "leads_count": 0,
+        "conversion_rate": 0,
+        "created_at": now,
+        "updated_at": now,
+    }
+    try:
+        supabase.table("landing_pages").insert(record).execute()
+    except Exception as e:
+        print(f"[WARN] landing_pages insert failed: {e}")
+
+    log_event("landing_page_build", f"Built landing page '{req.campaign_name}' ({req.language})", "SUCCESS")
+
+    return {
+        "status": "ok",
+        "page_id": page_id,
+        "html_content": html_content,
+        "preview_url": f"{_FRONTEND_URL}/landing-pages/{page_id}",
+        "whatsapp_url": whatsapp_url,
+        "created_at": now,
+    }
+
+
+@app.patch("/api/zone/landing-pages/{page_id}/status")
+async def zone_landing_page_status(page_id: str, req: LandingPageStatusRequest):
+    if req.status not in ("draft", "published", "archived"):
+        raise HTTPException(status_code=400, detail="status must be draft, published, or archived")
+    try:
+        supabase.table("landing_pages").update({
+            "status": req.status,
+            "updated_at": datetime.now().isoformat(),
+        }).eq("id", page_id).execute()
+    except Exception as e:
+        print(f"[WARN] landing_page status update failed: {e}")
+    return {"page_id": page_id, "status": req.status}
+
+
+@app.delete("/api/zone/landing-pages/{page_id}")
+async def zone_landing_page_delete(page_id: str):
+    """Soft delete — archives the page rather than removing it."""
+    try:
+        supabase.table("landing_pages").update({
+            "status": "archived",
+            "updated_at": datetime.now().isoformat(),
+        }).eq("id", page_id).execute()
+    except Exception as e:
+        print(f"[WARN] landing_page delete failed: {e}")
+    return {"page_id": page_id, "status": "archived"}
+
+
+@app.post("/api/zone/landing-pages/{page_id}/duplicate")
+async def zone_landing_page_duplicate(page_id: str):
+    try:
+        result = supabase.table("landing_pages").select("*").eq("id", page_id).limit(1).execute()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Landing page not found")
+
+    original = result.data[0]
+    new_id = str(uuid.uuid4())
+    now = datetime.now().isoformat()
+    clone = {
+        **original,
+        "id": new_id,
+        "campaign_name": f"{original.get('campaign_name', 'Untitled')} (Copy)",
+        "status": "draft",
+        "leads_count": 0,
+        "conversion_rate": 0,
+        "created_at": now,
+        "updated_at": now,
+    }
+    try:
+        supabase.table("landing_pages").insert(clone).execute()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    return {"status": "ok", "page": clone}
+
+
 
 
 @app.get("/api/campaigns/{campaign_id}/score")
