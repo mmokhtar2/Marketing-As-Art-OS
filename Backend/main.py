@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Request, Query
+from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Request, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
@@ -403,6 +403,43 @@ def _start_scheduler():
         misfire_grace_time=3600,
     )
 
+    # ── Job 6: Forecast vs Actuals — daily at 07:00 UTC (Day 3.6) ────────────
+    # Compares prediction_outcomes forecasts against actual results received
+    # via Meta/TikTok webhooks; writes forecast_accuracy into kpi_matrix.
+    _scheduler.add_job(
+        _cron_forecast_vs_actuals,
+        CronTrigger(hour=7, minute=0),
+        id="forecast_vs_actuals_daily",
+        name="Forecast vs Actuals Accuracy Check",
+        replace_existing=True,
+        misfire_grace_time=3600,
+    )
+
+    # ── Job 7: Winner Refresh — every 6 hours (Day 3.6) ──────────────────────
+    # Re-ranks campaigns by revenue/score so the dashboard always shows the
+    # current top performer (campaigns.rank).
+    _scheduler.add_job(
+        _cron_winner_refresh,
+        IntervalTrigger(hours=6),
+        id="winner_refresh",
+        name="Campaign Winner Refresh",
+        replace_existing=True,
+        misfire_grace_time=1800,
+    )
+
+    # ── Job 8: OAuth Token Refresh — every 30 minutes (Day 3.6) ──────────────
+    # Refreshes Google OAuth access tokens that expire within the next hour,
+    # using the stored refresh_token, so background jobs (GA4 sync etc.)
+    # never hit a silently-expired token.
+    _scheduler.add_job(
+        _cron_token_refresh,
+        IntervalTrigger(minutes=30),
+        id="oauth_token_refresh",
+        name="OAuth Token Refresh",
+        replace_existing=True,
+        misfire_grace_time=900,
+    )
+
     _scheduler.start()
     print(f"[OK] APScheduler started — {len(_scheduler.get_jobs())} cron jobs active")
 
@@ -417,13 +454,18 @@ async def _cron_lead_nurture():
     """
     try:
         print("[CRON] Running lead nurture sequence...")
-        # Query leads that haven't been contacted in 7+ days
-        result = supabase.table("leads").select("id,email,name,status,updated_at").execute()
+        # Query leads that haven't been contacted in 7+ days.
+        # Day 3.6 fix: leads has no `name`/`status` columns (confirmed via
+        # information_schema this sprint) — real columns are
+        # name_en/name_ar and nurture_status. This select was erroring on
+        # every run and being silently swallowed by the except below, so
+        # the daily nurture cron has never actually queried real leads.
+        result = supabase.table("leads").select("id,email,name_en,name_ar,nurture_status,updated_at").execute()
         leads = result.data or []
         cutoff = (datetime.utcnow() - timedelta(days=7)).isoformat()
         cold_leads = [
             l for l in leads
-            if l.get("status") in ("cold", "new", None)
+            if l.get("nurture_status") in ("cold", "new", None)
             and (l.get("updated_at") or "") < cutoff
         ]
         print(f"[CRON] Lead nurture: {len(cold_leads)} cold leads found")
@@ -461,6 +503,13 @@ async def _cron_metrics_aggregation():
             "updated_at": datetime.utcnow().isoformat(),
         }).execute()
         print(f"[CRON] Metrics aggregated: health={health}% total={total}")
+
+        # Day 3.6 — escalate a critical alert if system health drops below 50%
+        if total >= 10 and health < 50:
+            await _send_critical_alert(
+                "System health degraded",
+                f"Health score dropped to {health}% ({success}/{total} events succeeding over the last window).",
+            )
     except Exception as e:
         print(f"[CRON] Metrics aggregation error: {e}")
 
@@ -501,6 +550,188 @@ async def _cron_ga4_sync():
         print("[CRON] GA4 sync logged")
     except Exception as e:
         print(f"[CRON] GA4 sync error: {e}")
+
+
+ALERT_ADMIN_WHATSAPP = os.getenv("ALERT_ADMIN_WHATSAPP", "")
+ALERT_ADMIN_EMAIL = os.getenv("ALERT_ADMIN_EMAIL", "")
+
+
+async def _send_critical_alert(subject: str, message: str):
+    """
+    Day 3.6 — Critical system alert escalation. Fires a Resend email and a
+    WhatsApp message to the configured admin contact. Best-effort on both
+    channels — a missing credential on one channel must not block the
+    other, and alert delivery must never raise into the caller.
+    """
+    sent = {"email": False, "whatsapp": False}
+
+    if RESEND_API_KEY and ALERT_ADMIN_EMAIL:
+        try:
+            async with httpx.AsyncClient(timeout=10) as client:
+                r = await client.post(
+                    "https://api.resend.com/emails",
+                    headers={"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"},
+                    json={
+                        "from": os.getenv("RESEND_FROM_EMAIL", "alerts@marketingasart.art"),
+                        "to": [ALERT_ADMIN_EMAIL],
+                        "subject": f"[MAA OS ALERT] {subject}",
+                        "text": message,
+                    },
+                )
+                sent["email"] = r.status_code in (200, 201)
+        except Exception as e:
+            logger.warning(f"[alert] email escalation failed: {e}")
+
+    if ALERT_ADMIN_WHATSAPP:
+        try:
+            from app.services.whatsapp_service import send_whatsapp_message
+            await send_whatsapp_message(to=ALERT_ADMIN_WHATSAPP, text=f"🚨 {subject}\n\n{message}")
+            sent["whatsapp"] = True
+        except Exception as e:
+            logger.warning(f"[alert] whatsapp escalation failed: {e}")
+
+    try:
+        supabase.table("logs").insert({
+            "event_type": "critical_alert",
+            "content": f"{subject}: {message}",
+            "status": "SUCCESS" if any(sent.values()) else "FAILED",
+            "brand_id": BRAND_ID,
+            "metadata": sent,
+            "timestamp": datetime.utcnow().isoformat(),
+        }).execute()
+    except Exception:
+        pass
+
+    return sent
+
+
+async def _cron_forecast_vs_actuals():
+    """
+    Day 3.6 — Daily forecast-vs-actuals accuracy check (07:00 UTC).
+    Compares prediction_outcomes rows that have received real results
+    (status='results_received') against their original forecast, computes
+    an aggregate accuracy score, and writes it into kpi_matrix so the
+    dashboard/WebSocket feed can surface it. Escalates a critical alert if
+    accuracy drops below 40% (signals the prediction model needs retuning).
+    """
+    try:
+        print("[CRON] Running forecast-vs-actuals check...")
+        result = supabase.table("prediction_outcomes")            .select("id,actual_conversions,delta_reach,delta_engagement,learning_signal,status")            .eq("status", "results_received")            .order("results_at", desc=True)            .limit(200)            .execute()
+        rows = result.data or []
+        if not rows:
+            print("[CRON] Forecast-vs-actuals: no results_received rows yet")
+            return
+
+        # learning_signal is already computed per-row by the webhook handler
+        # as a -1..1 style delta; treat >=0 as "forecast was directionally
+        # correct" for a simple accuracy percentage.
+        scored = [r for r in rows if r.get("learning_signal") is not None]
+        accuracy = None
+        if scored:
+            correct = sum(1 for r in scored if (r.get("learning_signal") or 0) >= 0)
+            accuracy = round((correct / len(scored)) * 100, 1)
+
+        supabase.table("kpi_matrix").upsert({
+            "brand_id": BRAND_ID,
+            "forecast_accuracy": accuracy,
+            "updated_at": datetime.utcnow().isoformat(),
+        }).execute()
+
+        print(f"[CRON] Forecast-vs-actuals: accuracy={accuracy}% over {len(scored)} scored outcomes")
+
+        if accuracy is not None and accuracy < 40:
+            await _send_critical_alert(
+                "Forecast accuracy degraded",
+                f"Prediction forecast accuracy dropped to {accuracy}% over the last {len(scored)} results. Consider retuning the prediction model.",
+            )
+    except Exception as e:
+        print(f"[CRON] Forecast-vs-actuals error: {e}")
+
+
+async def _cron_winner_refresh():
+    """
+    Day 3.6 — Re-rank campaigns every 6 hours so `campaigns.rank` always
+    reflects the current top performer by attributed revenue (falling back
+    to strategy_score when no revenue has been attributed yet).
+    """
+    try:
+        print("[CRON] Running campaign winner refresh...")
+        result = supabase.table("campaigns")            .select("id,revenue,revenue_attributed,score,strategy_score")            .execute()
+        campaigns = result.data or []
+        if not campaigns:
+            print("[CRON] Winner refresh: no campaigns found")
+            return
+
+        def _rank_value(c):
+            revenue = c.get("revenue") or c.get("revenue_attributed") or 0
+            score = c.get("score") or 0
+            return (revenue, score)
+
+        ranked = sorted(campaigns, key=_rank_value, reverse=True)
+        top_id = ranked[0].get("id") if ranked else None
+
+        for idx, c in enumerate(ranked, start=1):
+            try:
+                supabase.table("campaigns").update({"rank": idx}).eq("id", c["id"]).execute()
+            except Exception as row_e:
+                logger.warning(f"[CRON] winner_refresh row update failed for {c.get('id')}: {row_e}")
+
+        if top_id:
+            supabase.table("kpi_matrix").upsert({
+                "brand_id": BRAND_ID,
+                "top_campaign_id": top_id,
+                "updated_at": datetime.utcnow().isoformat(),
+            }).execute()
+
+        print(f"[CRON] Winner refresh: ranked {len(ranked)} campaigns, top={top_id}")
+    except Exception as e:
+        print(f"[CRON] Winner refresh error: {e}")
+
+
+async def _cron_token_refresh():
+    """
+    Day 3.6 — Refresh OAuth access tokens (Google) that expire within the
+    next hour, using the stored refresh_token. Runs every 30 minutes.
+    Requires the `oauth_tokens` table (created Day 3.6 — did not exist in
+    production before this sprint, so token persistence from the Google
+    OAuth callback had nowhere real to land).
+    """
+    if not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET:
+        return
+    try:
+        cutoff = (datetime.utcnow() + timedelta(hours=1)).isoformat()
+        result = supabase.table("oauth_tokens")            .select("user_id,provider,refresh_token,expires_at")            .eq("provider", "google")            .lt("expires_at", cutoff)            .execute()
+        expiring = [r for r in (result.data or []) if r.get("refresh_token")]
+        if not expiring:
+            return
+
+        print(f"[CRON] Token refresh: {len(expiring)} Google token(s) expiring soon")
+        async with httpx.AsyncClient(timeout=15) as client:
+            for row in expiring:
+                try:
+                    r = await client.post(
+                        "https://oauth2.googleapis.com/token",
+                        data={
+                            "client_id": GOOGLE_OAUTH_CLIENT_ID,
+                            "client_secret": GOOGLE_OAUTH_CLIENT_SECRET,
+                            "refresh_token": row["refresh_token"],
+                            "grant_type": "refresh_token",
+                        },
+                    )
+                    if r.status_code != 200:
+                        logger.warning(f"[CRON] token refresh failed for {row.get('user_id')}: {r.status_code} {r.text[:200]}")
+                        continue
+                    token_data = r.json()
+                    supabase.table("oauth_tokens").update({
+                        "access_token": token_data.get("access_token"),
+                        "expires_at": (datetime.utcnow() + timedelta(seconds=token_data.get("expires_in", 3600))).isoformat(),
+                        "updated_at": datetime.utcnow().isoformat(),
+                    }).eq("user_id", row["user_id"]).eq("provider", "google").execute()
+                except Exception as row_e:
+                    logger.warning(f"[CRON] token refresh row error for {row.get('user_id')}: {row_e}")
+        print("[CRON] Token refresh complete")
+    except Exception as e:
+        print(f"[CRON] Token refresh error: {e}")
 
 
 async def _prewarm_model_cache():
@@ -1244,6 +1475,43 @@ async def get_wa_stats():
     except Exception as e:
         logger.error(f"[WhatsApp] stats error: {e}")
         return {"total_conversations": 0, "open": 0, "resolved": 0, "avg_response_time_min": 0, "messages_today": 0}
+
+
+# ─────────────────────────────────────────────
+# REALTIME KPI WEBSOCKET (Day 3.6)
+# ─────────────────────────────────────────────
+@app.websocket("/ws/kpis")
+async def ws_kpis(websocket: WebSocket):
+    """
+    Day 3.6 — Live KPI feed for the dashboard. On connect, sends the current
+    kpi_matrix row immediately, then polls every 15s and pushes an update
+    only when the row has actually changed (cheap diff on updated_at) so
+    idle dashboards don't get spammed. Client can send any text to force
+    an immediate refresh (used by the frontend's "Refresh now" button).
+    """
+    await websocket.accept()
+    last_updated_at = None
+    try:
+        while True:
+            try:
+                result = supabase.table("kpi_matrix")                    .select("brand_id,health_score,total_events,success_events,forecast_accuracy,top_campaign_id,updated_at")                    .eq("brand_id", BRAND_ID)                    .order("updated_at", desc=True)                    .limit(1)                    .execute()
+                row = (result.data or [{}])[0] if result.data else None
+                if row and row.get("updated_at") != last_updated_at:
+                    last_updated_at = row.get("updated_at")
+                    await websocket.send_json({"type": "kpi_update", "data": row})
+            except Exception as poll_e:
+                logger.warning(f"[ws_kpis] poll error: {poll_e}")
+
+            try:
+                # Wait up to 15s for a client-sent "refresh" ping, otherwise
+                # loop naturally re-polls on timeout.
+                await asyncio.wait_for(websocket.receive_text(), timeout=15.0)
+            except asyncio.TimeoutError:
+                pass
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:
+        logger.warning(f"[ws_kpis] connection error: {e}")
 
 
 # ─────────────────────────────────────────────
