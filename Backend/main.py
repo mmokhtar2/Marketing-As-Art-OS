@@ -1959,6 +1959,29 @@ async def api_semantic_search(req: SemanticSearchRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.get("/api/admin/embeddings/debug")
+async def api_embeddings_debug(request: Request):
+    """Temporary diagnostic (Day 3.1): calls the NIM embeddings endpoint directly
+    and surfaces the raw status/response so a failure mode can be identified
+    without guessing. Gated the same way as the backfill endpoint."""
+    admin_token = os.getenv("ADMIN_BACKFILL_TOKEN")
+    if admin_token and request.headers.get("x-admin-token") != admin_token:
+        raise HTTPException(status_code=403, detail="Forbidden")
+    from ml_infrastructure.embeddings import EMBED_BASE_URL, EMBED_MODEL
+    if not NVIDIA_API_KEY:
+        return {"status": "NO_KEY"}
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(
+                f"{EMBED_BASE_URL}/embeddings",
+                headers={"Authorization": f"Bearer {NVIDIA_API_KEY}"},
+                json={"model": EMBED_MODEL, "input": ["hello world"],
+                      "input_type": "passage", "encoding_format": "float"},
+            )
+            return {"status_code": resp.status_code, "body": resp.text[:1500]}
+    except Exception as e:
+        return {"status": "EXCEPTION", "error": str(e)}
+
 @app.post("/api/admin/embeddings/backfill")
 async def api_embeddings_backfill(request: Request, tables: Optional[str] = None, limit_per_table: int = 200):
     """One-time/rerunnable backfill for legacy rows (Day 3 plan step 3.1).
