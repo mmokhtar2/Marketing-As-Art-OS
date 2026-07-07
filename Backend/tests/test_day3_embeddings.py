@@ -17,7 +17,7 @@ def _read_main():
 def test_embeddings_module_importable():
     from ml_infrastructure import embeddings
     assert embeddings.EMBED_MODEL == "nvidia/nv-embedqa-e5-v5"
-    assert embeddings.EMBED_DIM == 2048
+    assert embeddings.EMBED_DIM == 1024
     assert callable(embeddings.embed_text)
     assert callable(embeddings.embed_and_store)
     assert callable(embeddings.semantic_search)

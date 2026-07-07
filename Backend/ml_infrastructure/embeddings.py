@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 EMBED_MODEL = "nvidia/nv-embedqa-e5-v5"  # aka nv-embedqa-1b-v2 family; 2048-dim output
 EMBED_BASE_URL = "https://integrate.api.nvidia.com/v1"
 EMBED_TIMEOUT_SECONDS = 20
-EMBED_DIM = 2048
+EMBED_DIM = 1024  # nv-embedqa-e5-v5 actually outputs 1024 dims, not 2048 (discovered Day 3.1 via live debug endpoint)
 
 # Tables this module knows how to pull a "content" string from for backfill.
 BACKFILL_SOURCES = {
