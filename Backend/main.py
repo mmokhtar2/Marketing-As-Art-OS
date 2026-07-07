@@ -2357,14 +2357,30 @@ Sources:
 Write a synthesis (4-8 sentences) that cites sources inline using [1], [2], etc. matching the numbers above.
 Every factual claim must be traceable to a cited source. Return ONLY valid JSON:
 {{"summary": "...", "citations": [{{"n": 1, "title": "...", "url": "..."}}, ...], "key_findings": ["...", "...", "..."]}}"""
+    # Day 3 end-of-implementation fix: this call used to hit MODEL_MAIN
+    # directly with no fallback, so every time NVIDIA's hosted MODEL_MAIN
+    # degraded (confirmed intermittently this sprint), Deep Research failed
+    # outright with an opaque "Synthesis failed: " (empty asyncio.TimeoutError
+    # message). Routed through the same call_with_fallback chain the rest of
+    # the generation pipeline uses, so a degraded primary now falls through to
+    # MODEL_GLM_ARABIC -> MODEL_RESEARCH -> MODEL_FAST automatically.
+    async def _synth_call(model, msgs, temp, max_tok, extra_body):
+        return await call_nvidia_async(model, msgs, temp, max_tok, extra_body)
+
     try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
+        outcome = await call_with_fallback(
+            primary=MODEL_MAIN,
+            chain=FALLBACK_CHAINS.get(MODEL_MAIN, [MODEL_FAST]),
+            call_fn=_synth_call,
             messages=[{"role": "system", "content": "Research analyst. Return valid JSON only. Cite sources inline."},
                       {"role": "user", "content": prompt}],
             temperature=0.3, max_tokens=1024, timeout_secs=40.0,
+            retries=1, use_cache=False,
         )
-        synthesis = parse_json_response(result.choices[0].message.content)
+        synthesis = parse_json_response(outcome["result"].choices[0].message.content)
+        synthesis["_model_used"] = outcome["model_used"]
+    except AllModelsFailedError as e:
+        raise HTTPException(status_code=502, detail=f"Synthesis failed: all models in fallback chain failed ({[a['model'] for a in e.attempts]})")
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"Synthesis failed: {e}")
 
