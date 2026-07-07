@@ -107,6 +107,10 @@ try:
         call_with_fallback,
         AllModelsFailedError,
         classify_complexity,
+        embed_text,
+        embed_and_store,
+        semantic_search,
+        backfill_embeddings,
     )
     from ml_infrastructure.webhook_handlers import (
         MetaWebhookHandler,
@@ -756,6 +760,44 @@ async def db_upsert_async(table: str, data: dict):
         except Exception as e: print(f"DB upsert skip ({table}): {e}")
     await loop.run_in_executor(_executor, _write)
 
+async def sb_select_async(table: str, limit: int = 200):
+    loop = asyncio.get_event_loop()
+    def _read():
+        try:
+            return supabase.table(table).select("*").limit(limit).execute().data or []
+        except Exception as e:
+            print(f"DB select skip ({table}): {e}")
+            return []
+    return await loop.run_in_executor(_executor, _read)
+
+async def sb_rpc_async(fn_name: str, params: dict):
+    loop = asyncio.get_event_loop()
+    def _call():
+        try:
+            return supabase.rpc(fn_name, params).execute().data or []
+        except Exception as e:
+            print(f"RPC skip ({fn_name}): {e}")
+            return []
+    return await loop.run_in_executor(_executor, _call)
+
+def embed_fire_and_forget(source_table: str, source_id: str, content: str, user_id: Optional[str] = None):
+    """Day 3 (3.1): best-effort background embed after a write — never blocks
+    or fails the request that triggered it."""
+    if not _HAS_ML_INFRASTRUCTURE or not NVIDIA_API_KEY or not content or not source_id:
+        return
+    async def _bg():
+        try:
+            await embed_and_store(
+                content=content, source_table=source_table, source_id=str(source_id),
+                user_id=user_id, nvidia_api_key=NVIDIA_API_KEY, db_insert_fn=db_insert_async,
+            )
+        except Exception as e:
+            print(f"[embeddings] fire_and_forget skip ({source_table}/{source_id}): {e}")
+    try:
+        asyncio.create_task(_bg())
+    except RuntimeError:
+        pass
+
 async def fetch_competitor_intel(competitor_name: str, competitor_url: str = None) -> str:
     if not SERPAPI_KEY: return ""
     try:
@@ -1343,11 +1385,15 @@ Return this exact JSON structure:
         if isinstance(parsed, list):
             parsed = {"personas": parsed}
         # Day 2 (2.4): persist personas (plan step "audience (5 personas + persist)")
+        _persona_row_id = str(uuid.uuid4())
         await db_insert_async("audience_personas", {
+            "id": _persona_row_id,
             "user_id": req.user_id, "industry": req.industry,
             "product_service": req.product_service, "personas": parsed.get("personas", []),
             "created_at": datetime.now().isoformat(),
         })
+        embed_fire_and_forget("audience_personas", _persona_row_id,
+                               json.dumps(parsed.get("personas", []))[:4000], req.user_id)
         log_event("audience", "Personas generated", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "personas": parsed, "quality_score": gen["score"],
                 "model_used": gen["model_used"], "complexity": gen["complexity"]}
@@ -1539,10 +1585,13 @@ async def generate_strategy(req: StrategyRequest):
         parsed, gen_meta = await _inline_strategy_pipeline(req)
         quality_score = gen_meta.get("quality_score")
 
+    _strategy_row_id = str(uuid.uuid4())
     await db_insert_async("strategies", {
+        "id": _strategy_row_id,
         "user_id": req.user_id, "brand_name": req.brand_name,
         "strategy_data": parsed, "created_at": datetime.now().isoformat(),
     })
+    embed_fire_and_forget("strategies", _strategy_row_id, json.dumps(parsed)[:4000], req.user_id)
     log_event("strategy", f"Generated: {req.brand_name}", "SUCCESS", req.user_id)
     return {"status": "SUCCESS", "strategy": parsed,
             "quality_score": round(quality_score, 3) if isinstance(quality_score, float) else None,
@@ -1754,7 +1803,9 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
             brand_id=req.user_id, temperature=0.4, max_tokens=2048,
         )
         parsed = parse_json_response(gen["text"])
+        _intel_row_id = str(uuid.uuid4())
         await db_insert_async("intelligence", {
+            "id":             _intel_row_id,
             "brand_name":     req.brand_name,
             "summary":        "; ".join(parsed.get("insights", [])[:2]),
             "market_segment": req.market_segment,
@@ -1763,6 +1814,9 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
             "user_id":        req.user_id,
             "created_at":     datetime.now().isoformat(),
         })
+        embed_fire_and_forget("intelligence", _intel_row_id,
+                               "; ".join(parsed.get("insights", [])[:2]) or json.dumps(parsed)[:4000],
+                               req.user_id)
         log_event("intelligence_analyze", f"Analyzed: {req.brand_name}", "SUCCESS", req.user_id)
         parsed["quality_score"] = gen["score"]; parsed["model_used"] = gen["model_used"]
         return parsed
@@ -1867,17 +1921,60 @@ async def save_intelligence(req: IntelligenceSaveRequest):
     try:
         insights = req.analysis.get("insights", []) if req.analysis else []
         summary  = "; ".join(insights[:2]) if insights else f"Intelligence for {req.brand_name}"
+        _intel_save_id = str(uuid.uuid4())
         await db_insert_async("intelligence", {
+            "id": _intel_save_id,
             "brand_name": req.brand_name, "summary": summary,
             "market_segment": req.market_segment, "industry": req.industry,
             "analysis": req.analysis, "prediction": req.prediction,
             "scoring": req.scoring, "destination": req.destination,
             "user_id": req.user_id, "created_at": datetime.now().isoformat(),
         })
+        embed_fire_and_forget("intelligence", _intel_save_id, summary, req.user_id)
         log_event("intelligence_save", f"Saved: {req.brand_name}", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "message": f"Intelligence saved for {req.destination}"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+# ─────────────────────────────────────────────
+# SEMANTIC SEARCH / EMBEDDINGS  (Day 3, Sprint 3.1)
+# ─────────────────────────────────────────────
+class SemanticSearchRequest(BaseModel):
+    query: str
+    user_id: Optional[str] = None
+    source_table: Optional[str] = None
+    match_count: int = 8
+
+@app.post("/api/search/semantic")
+async def api_semantic_search(req: SemanticSearchRequest):
+    """Day 3 (3.1) 'Done when': semantic search returns ranked rows."""
+    if not _HAS_ML_INFRASTRUCTURE or not NVIDIA_API_KEY:
+        raise HTTPException(status_code=503, detail="Embeddings infrastructure unavailable")
+    try:
+        rows = await semantic_search(
+            query=req.query, nvidia_api_key=NVIDIA_API_KEY, sb_rest_fn=sb_rpc_async,
+            user_id=req.user_id, source_table=req.source_table, match_count=req.match_count,
+        )
+        return {"status": "SUCCESS", "count": len(rows), "results": rows}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/admin/embeddings/backfill")
+async def api_embeddings_backfill(request: Request, tables: Optional[str] = None, limit_per_table: int = 200):
+    """One-time/rerunnable backfill for legacy rows (Day 3 plan step 3.1).
+    Gated by ADMIN_BACKFILL_TOKEN env var to avoid an open unauthenticated
+    endpoint that walks the whole DB and calls the embedding API repeatedly."""
+    admin_token = os.getenv("ADMIN_BACKFILL_TOKEN")
+    if admin_token and request.headers.get("x-admin-token") != admin_token:
+        raise HTTPException(status_code=403, detail="Forbidden")
+    if not _HAS_ML_INFRASTRUCTURE or not NVIDIA_API_KEY:
+        raise HTTPException(status_code=503, detail="Embeddings infrastructure unavailable")
+    table_list = [t.strip() for t in tables.split(",")] if tables else None
+    counts = await backfill_embeddings(
+        nvidia_api_key=NVIDIA_API_KEY, sb_select_fn=sb_select_async,
+        db_insert_fn=db_insert_async, tables=table_list, limit_per_table=limit_per_table,
+    )
+    return {"status": "SUCCESS", "embedded_counts": counts}
 
 # ─────────────────────────────────────────────
 # CAMPAIGNS
@@ -1897,6 +1994,7 @@ async def create_campaign(req: CampaignCreateRequest):
     }
     try:
         await db_insert_async("campaigns", record)
+        embed_fire_and_forget("campaigns", campaign_id, f"{req.title} | {req.goal}", req.user_id)
         log_event("campaign_create", f"Created: {req.title}", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "campaign_id": campaign_id, "campaign": record}
     except Exception as e:

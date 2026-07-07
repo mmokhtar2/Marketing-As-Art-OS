@@ -19,6 +19,16 @@ from .resilience import (
     prompt_cache,
 )
 from .complexity_classifier import classify_complexity, ComplexityClassifier
+from .embeddings import (
+    embed_text,
+    embed_and_store,
+    semantic_search,
+    extract_backfill_text,
+    backfill_embeddings,
+    EMBED_MODEL,
+    EMBED_DIM,
+    BACKFILL_SOURCES,
+)
 
 __all__ = [
     "NemotronScoringClient",
@@ -37,4 +47,12 @@ __all__ = [
     "prompt_cache",
     "classify_complexity",
     "ComplexityClassifier",
+    "embed_text",
+    "embed_and_store",
+    "semantic_search",
+    "extract_backfill_text",
+    "backfill_embeddings",
+    "EMBED_MODEL",
+    "EMBED_DIM",
+    "BACKFILL_SOURCES",
 ]
