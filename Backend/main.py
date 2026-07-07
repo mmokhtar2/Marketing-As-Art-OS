@@ -171,7 +171,14 @@ GOOGLE_ANALYTICS_PROPERTY = os.getenv("GOOGLE_ANALYTICS_PROPERTY_ID", "")
 MODEL_MAIN       = "meta/llama-3.3-70b-instruct"    # primary brain — fast, reliable
 MODEL_STRATEGY   = "meta/llama-3.3-70b-instruct"    # strategy primary (fallback chain adds gpt-oss-120b)
 MODEL_CONTENT    = "meta/llama-3.3-70b-instruct"    # content generation
-MODEL_FAST       = "meta/llama3-8b-instruct"        # low-latency quick responses
+MODEL_FAST       = "meta/llama-3.1-8b-instruct"     # low-latency quick responses
+# Day 3 end-of-implementation fix: the old un-versioned "meta/llama3-8b-instruct"
+# ID was confirmed (live production test, 2026-07-08) to return a plain-text
+# "404 page not found" from NVIDIA's hosted inference API -- not a JSON error,
+# a literal 404, meaning the model id itself no longer resolves. Switched to
+# the current versioned free-tier equivalent. Still 100% free on the NVIDIA
+# developer tier (no billing until commercial usage / 1000+ users, per user
+# instruction -- no paid models were introduced by this fix).
 MODEL_COMPETITOR = "meta/llama-3.3-70b-instruct"    # competitor analysis
 MODEL_RESEARCH   = "nvidia/nemotron-3-super-120b-a12b"  # deep research scoring
 MODEL_VISION     = "meta/llama-3.2-90b-vision-instruct" # image analysis
@@ -194,11 +201,21 @@ MODEL_TTS        = "nvidia/magpie-tts-multilingual"
 FALLBACK_CHAINS = {
     MODEL_STRATEGY: [MODEL_GPT_OSS, MODEL_MAIN, MODEL_FAST],
     MODEL_CONTENT:  [MODEL_GLM_ARABIC, MODEL_MAIN, MODEL_FAST],
-    MODEL_MAIN:     [MODEL_GLM_ARABIC, MODEL_FAST],
+    # Day 3 end-of-implementation fix: meta/llama-3.3-70b-instruct (MODEL_MAIN)
+    # has been intermittently returning NVIDIA's own "DEGRADED function cannot
+    # be invoked" error across multiple independent sessions/days. Added
+    # MODEL_RESEARCH (nvidia/nemotron-3-super-120b-a12b) as a further fallback
+    # since it has stayed healthy throughout -- gives MODEL_MAIN callers a
+    # third free option before falling all the way to the small FAST model.
+    MODEL_MAIN:     [MODEL_GLM_ARABIC, MODEL_RESEARCH, MODEL_FAST],
     MODEL_RESEARCH: [MODEL_DEEPSEEK, MODEL_DEEPSEEK_FAST, MODEL_MAIN],
     MODEL_DEEPSEEK: [MODEL_DEEPSEEK_FAST, MODEL_MAIN],
-    MODEL_COMPETITOR: [MODEL_MAIN, MODEL_FAST],
+    MODEL_COMPETITOR: [MODEL_MAIN, MODEL_RESEARCH, MODEL_FAST],
     MODEL_AUTOMATION: [MODEL_FAST],
+    # MODEL_FAST had no fallback of its own -- if the fast tier's model id
+    # ever breaks again, callers now have somewhere to go instead of a bare
+    # 404 propagating to the user.
+    MODEL_FAST:     [MODEL_GLM_ARABIC, MODEL_MAIN],
 }
 
 # ─────────────────────────────────────────────
