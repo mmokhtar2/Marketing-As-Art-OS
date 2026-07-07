@@ -1,9 +1,10 @@
+import os
 import requests
 
 class AutomationEngine:
     def __init__(self):
         # HARDCODED FROM INFRASTRUCTURE #2
-        self.nvidia_key = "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"
+        self.nvidia_key = os.getenv("NVIDIA_API_KEY", "")
         self.invoke_url = "https://integrate.api.nvidia.com/v1/chat/completions"
 
     def generate_mission_assets(self, platform: str, campaign_name: str):

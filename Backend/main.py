@@ -69,6 +69,14 @@ def _cache_set(key: str, value, ttl: int = _CACHE_TTL_SECONDS):
 
 load_dotenv()
 
+# ── WS2 (Day 1, step 1.3): fail-fast env check — lists ALL missing vars, then
+# raises if a REQUIRED var is absent (bypass only via MAA_ENV_STRICT=0).
+try:
+    from app.core.config import check_environment
+    check_environment()
+except ImportError as _e:
+    print(f"[WARN] app.core.config not available — env check skipped: {_e}")
+
 # ── Engine imports — SAFE: server starts even if engine files are missing ──────
 try:
     from app.engines.strategy import strategy_engine
@@ -804,6 +812,15 @@ try:
     print("[OK] DodoPay webhook handler loaded at /api/webhooks/dodo")
 except ImportError as _e:
     print(f"[WARN] DodoPay webhook handler not loaded: {_e}")
+
+# Payments + Entitlements router (Day 1, steps 1.5/1.6 — WS1)
+try:
+    from app.api.payments import router as payments_router
+    app.include_router(payments_router, tags=["payments"])
+    print("[OK] Payments/Entitlements loaded: /api/payments/webhook, "
+          "/api/entitlements/config, /api/entitlements/me, /api/payments/change-plan")
+except ImportError as _e:
+    print(f"[WARN] Payments/Entitlements router not loaded: {_e}")
 
 WHATSAPP_VERIFY_TOKEN = os.getenv("WHATSAPP_VERIFY_TOKEN", "maa_whatsapp_verify_2026")
 
@@ -2536,8 +2553,11 @@ except ImportError as _e:
 # Returns mock/empty data when no JSON key is present instead of crashing.
 # ═════════════════════════════════════════════════════════════════════════════
 GA4_KEY_FILE   = os.getenv("GOOGLE_ANALYTICS_KEY_FILE_PATH", "./credentials/maa-analytics-key.json")
-GA4_PROPERTY   = os.getenv("GOOGLE_ANALYTICS_PROPERTY_ID", "540479728")
-_GA4_KEY_EXISTS = os.path.isfile(GA4_KEY_FILE)
+GA4_PROPERTY   = os.getenv("GOOGLE_ANALYTICS_PROPERTY_ID", "544281876")
+GA4_SA_JSON    = os.getenv("GOOGLE_SERVICE_ACCOUNT_JSON", "")
+# Prefer inline service-account JSON (Render) over key-file (local dev).
+_GA4_AUTH_AVAILABLE = bool(GA4_SA_JSON) or os.path.isfile(GA4_KEY_FILE)
+_GA4_KEY_EXISTS = _GA4_AUTH_AVAILABLE
 
 if _GA4_KEY_EXISTS:
     print(f"[OK]  GA4 service account key found: {GA4_KEY_FILE}")
@@ -2597,10 +2617,16 @@ async def ga4_report(req: GA4ReportRequest):
         import google.auth.transport.requests
         import google.oauth2.service_account
 
-        credentials = google.oauth2.service_account.Credentials.from_service_account_file(
-            GA4_KEY_FILE,
-            scopes=["https://www.googleapis.com/auth/analytics.readonly"],
-        )
+        _ga4_scopes = ["https://www.googleapis.com/auth/analytics.readonly"]
+        if GA4_SA_JSON:
+            import json as _json
+            credentials = google.oauth2.service_account.Credentials.from_service_account_info(
+                _json.loads(GA4_SA_JSON), scopes=_ga4_scopes,
+            )
+        else:
+            credentials = google.oauth2.service_account.Credentials.from_service_account_file(
+                GA4_KEY_FILE, scopes=_ga4_scopes,
+            )
         credentials.refresh(google.auth.transport.requests.Request())
         token = credentials.token
 
@@ -2667,10 +2693,7 @@ GOOGLE_OAUTH_CLIENT_SECRET = os.getenv("GOOGLE_OAUTH_CLIENT_SECRET", os.getenv("
 _oauth_tokens: Dict[str, Dict] = {}
 
 GOOGLE_OAUTH_SCOPES = [
-    "https://www.googleapis.com/auth/gmail.send",
-    "https://www.googleapis.com/auth/gmail.readonly",
     "https://www.googleapis.com/auth/spreadsheets",
-    "https://www.googleapis.com/auth/calendar",
     "https://www.googleapis.com/auth/analytics.readonly",
     "https://www.googleapis.com/auth/youtube.readonly",
     "https://www.googleapis.com/auth/webmasters.readonly",
@@ -4035,22 +4058,21 @@ async def campaign_score(campaign_id: str):
 # Twitter: OAuth 2.0 uses TWITTER_CLIENT_ID/SECRET; OAuth 1.0a uses TWITTER_API_KEY/SECRET
 # The Consumer Key from Twitter dev portal is the API Key (OAuth 1.0a).
 # For OAuth 2.0 PKCE flow the Client ID is a SEPARATE credential in the "Keys and tokens" tab.
-TWITTER_CLIENT_ID     = os.getenv("TWITTER_CLIENT_ID", "SUJSRE1iWTNoOUxMaWRHV05kSUI6MTpjaQ")
-TWITTER_CLIENT_SECRET = os.getenv("TWITTER_CLIENT_SECRET", "ytOvuIjlk9q1nUE3iZWdAXu-DJkgn0xo-ZJLMkV6wjSnTMx9jz")
-TWITTER_BEARER_TOKEN  = os.getenv("TWITTER_BEARER_TOKEN",
-                            "AAAAAAAAAAAAAAAAAAAAAHsp%2BQEAAAAAXbl86KJlvopQlzM8OM0kewrmHxE%3DN7li24hfPjjpqWVnVZ8XdeGIGHB01nhGz6spedrkGCdraYJVul")
+TWITTER_CLIENT_ID     = os.getenv("TWITTER_CLIENT_ID", "")
+TWITTER_CLIENT_SECRET = os.getenv("TWITTER_CLIENT_SECRET", "")
+TWITTER_BEARER_TOKEN  = os.getenv("TWITTER_BEARER_TOKEN", "")
 
-PINTEREST_APP_ID      = os.getenv("PINTEREST_APP_ID",     "1583768")
-PINTEREST_APP_SECRET  = os.getenv("PINTEREST_APP_SECRET", "61f060fa008f8f418feeebee6e5dd4afb97a7f8e")
+PINTEREST_APP_ID      = os.getenv("PINTEREST_APP_ID", "")
+PINTEREST_APP_SECRET  = os.getenv("PINTEREST_APP_SECRET", "")
 
 HUBSPOT_OAUTH_CLIENT_ID     = os.getenv("HUBSPOT_CLIENT_ID", "")
 HUBSPOT_OAUTH_CLIENT_SECRET = os.getenv("HUBSPOT_CLIENT_SECRET", "")
 
-ZOHO_CLIENT_ID        = os.getenv("ZOHO_CLIENT_ID", "CH396ZLERUI6H3P69S4QFX19HZVQ8A")
-ZOHO_CLIENT_SECRET    = os.getenv("ZOHO_CLIENT_SECRET", "1187347f637e4324148a9690c0f9a71c779468cd3c")
+ZOHO_CLIENT_ID        = os.getenv("ZOHO_CLIENT_ID", "")
+ZOHO_CLIENT_SECRET    = os.getenv("ZOHO_CLIENT_SECRET", "")
 
-SALESFORCE_CLIENT_ID     = os.getenv("SALESFORCE_CLIENT_ID", "3MVG9HtWXcDGV.nGghAHoR0jJe04m3.Rmr9jCATCjljDSWEqN1fMk1euTP85tpTvUM.GCB.Jzt1ARd570sAMd")
-SALESFORCE_CLIENT_SECRET = os.getenv("SALESFORCE_CLIENT_SECRET", "282866EDB723001B1525A0D088D2AA7170BF8F9112DEE9886E3A393304F7FD6E")
+SALESFORCE_CLIENT_ID     = os.getenv("SALESFORCE_CLIENT_ID", "")
+SALESFORCE_CLIENT_SECRET = os.getenv("SALESFORCE_CLIENT_SECRET", "")
 
 _BACKEND_BASE = os.getenv("BACKEND_URL", "https://marketing-as-art-backend.onrender.com")
 _FRONTEND_BASE = os.getenv("FRONTEND_URL", "https://www.marketingasart.art")

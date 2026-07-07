@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, HTTPException
 import requests
 from app.engines.strategy import run_maa_strategy
@@ -11,7 +12,7 @@ from app.models.schema import VisionAnalysisRequest
 router = APIRouter()
 
 # NVIDIA Configuration from API Codes.docx [cite: 447, 480]
-NVIDIA_API_KEY = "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"
+NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY", "")
 INVOKE_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 
 @router.post("/vision/analyze")

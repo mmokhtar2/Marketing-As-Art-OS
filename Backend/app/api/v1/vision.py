@@ -13,7 +13,7 @@ from pydantic import BaseModel
 router = APIRouter()
 
 # NVIDIA configuration
-NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY", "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")
+NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY", "")
 NVIDIA_INVOKE_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 
 VISION_PROMPT = (

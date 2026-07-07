@@ -9,7 +9,7 @@ from typing import Optional
 
 NVIDIA_API_KEY = os.getenv(
     "NVIDIA_API_KEY",
-    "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",
+    "",
 )
 NVIDIA_BASE = "https://integrate.api.nvidia.com/v1"
 
@@ -57,6 +57,17 @@ async def nvidia_call(
             resp.raise_for_status()
             data = resp.json()
             content = data["choices"][0]["message"]["content"]
+            # ── ATU ledger (Day 1, step 1.4): every successful model call logs
+            # (workspace, feature_key, model, ATU weight) via request context ──
+            try:
+                from app.services.atu_ledger import log_model_call
+                usage = data.get("usage") or {}
+                await log_model_call(model, metadata={
+                    "prompt_tokens": usage.get("prompt_tokens"),
+                    "completion_tokens": usage.get("completion_tokens"),
+                })
+            except Exception:
+                pass  # telemetry never breaks the request
             return {"content": content, "error": None}
     except Exception as exc:
         return {"content": None, "error": str(exc)}

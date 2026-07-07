@@ -1,8 +1,9 @@
+import os
 import requests
 
 class IntelScraper:
     def __init__(self):
-        self.api_key = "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"
+        self.api_key = os.getenv("NVIDIA_API_KEY", "")
         self.invoke_url = "https://ai.api.nvidia.com/v1/genai/meta/llama-3.3-70b-instruct"
 
     def analyze_competitor(self, url):

@@ -19,7 +19,7 @@ except ImportError:
 
 NVIDIA_API_KEY = os.getenv(
     "NVIDIA_API_KEY",
-    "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",
+    "",
 )
 NIM_BASE = "https://integrate.api.nvidia.com/v1"
 CHAT_URL  = f"{NIM_BASE}/chat/completions"

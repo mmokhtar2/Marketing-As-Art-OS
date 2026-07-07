@@ -18,7 +18,7 @@ from datetime import datetime
 
 NVIDIA_API_KEY = os.getenv(
     "NVIDIA_API_KEY",
-    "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",
+    "",
 )
 SUPABASE_URL    = os.getenv("NEXT_PUBLIC_SUPABASE_URL", "")
 SUPABASE_SECRET = os.getenv("SUPABASE_SECRET_KEY") or os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "")

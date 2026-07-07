@@ -1,9 +1,10 @@
+import os
 from openai import OpenAI
 
 # SYSTEM IDENTITY: MAA AI Orchestrator
 client = OpenAI(
   base_url = "https://integrate.api.nvidia.com/v1",
-  api_key = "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"
+  api_key = os.getenv("NVIDIA_API_KEY", "")
 )
 
 def generate_marketing_strategy(prompt):
