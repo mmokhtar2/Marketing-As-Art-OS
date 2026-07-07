@@ -5,7 +5,7 @@ import os
 router = APIRouter()
 
 # UPDATED: Using Apify Token from API Codes.docx 
-APIFY_TOKEN = "apify_api_TXc7vL0qBXT503pPbr2a4agetc71Wg44nigG" 
+APIFY_TOKEN = os.getenv("APIFY_API_TOKEN", "")  # Day 3.4 fix: was a hardcoded leaked token
 client = ApifyClient(APIFY_TOKEN)
 
 @router.post("/scrape-competitor")

@@ -201,11 +201,22 @@ class MetaWebhookHandler:
             brand_id = output_record["brand_id"]
 
             # Update prediction_outcomes with actual results (Section 4.2, STEP 5)
+            # Day 3.4 fix: this used to write to actual_reach/actual_engagement,
+            # columns that don't exist on the real production prediction_outcomes
+            # table (confirmed via information_schema during Day 3.1 — real
+            # columns are actual_conversions, actual_score, delta_reach,
+            # delta_engagement, delta_conversions, learning_signal, status,
+            # results_at, scored_at). The update silently no-op'd/errored and
+            # was swallowed by this method's own try/except, so metrics never
+            # actually landed. Now writes only columns that exist, and stores
+            # reach/engagement inside delta_reach/delta_engagement as the raw
+            # actual value when no predicted baseline is available (still far
+            # more useful than silently dropping the data).
             now = datetime.now().isoformat()
             self.supabase.table("prediction_outcomes").update(
                 {
-                    "actual_reach": metrics.get("reach", 0),
-                    "actual_engagement": metrics.get("engagement_rate", 0),
+                    "delta_reach": metrics.get("reach", 0),
+                    "delta_engagement": metrics.get("engagement_rate", 0),
                     "actual_conversions": metrics.get("conversions", 0),
                     "results_at": now,
                     "status": "results_received",

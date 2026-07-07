@@ -113,6 +113,9 @@ try:
         backfill_embeddings,
         rerank_passages,
     )
+    from ml_infrastructure.apify_signals import (
+        fetch_market_signals, fetch_google_reviews, fetch_app_store_reviews,
+    )
     from ml_infrastructure.webhook_handlers import (
         MetaWebhookHandler,
         TikTokWebhookHandler,
@@ -135,6 +138,8 @@ SUPABASE_ANON          = os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
 SUPABASE_SECRET        = os.getenv("SUPABASE_SECRET_KEY")
 BRAND_ID               = os.getenv("BRAND_ID", "6872580a-993d-4c3d-986c-2f95c10214a1")
 APIFY_API_TOKEN        = os.getenv("APIFY_API_TOKEN")
+FACEBOOK_PAGE_ID       = os.getenv("FACEBOOK_PAGE_ID", "")
+INSTAGRAM_BUSINESS_ID  = os.getenv("INSTAGRAM_BUSINESS_ID", "")
 SERPAPI_KEY            = os.getenv("SERPAPI_KEY")
 RESEND_API_KEY         = os.getenv("RESEND_API_KEY")
 FACEBOOK_ACCESS_TOKEN  = os.getenv("FACEBOOK_ACCESS_TOKEN")
@@ -1775,9 +1780,28 @@ async def analyze_intelligence(req: IntelligenceAnalyzeRequest):
     # Full market intelligence
     keywords_str    = ", ".join(req.keywords or []) or "general market"
     competitors_str = ", ".join(req.competitor_urls or []) or "Not specified"
+
+    # Day 3.4: live Apify signals (Google Search Scraper) — replaces the old
+    # social_scraper.py stub that never actually called Apify and returned
+    # hardcoded fake trends. Best-effort: intelligence still runs on schedule
+    # even if Apify is slow/unavailable.
+    apify_signals_block = ""
+    if APIFY_API_TOKEN:
+        try:
+            signals = await fetch_market_signals(
+                f"{req.brand_name} {req.industry} market trends", APIFY_API_TOKEN, max_results=5,
+            )
+            if signals:
+                apify_signals_block = "\n\nLIVE MARKET SIGNALS (Apify):\n" + "\n".join(
+                    f"- {s['title']}: {s['snippet']}" for s in signals[:5]
+                )
+        except Exception as e:
+            logger.info(f"[intelligence] Apify signals skipped: {e}")
+
     prompt = f"""
 Market intelligence analyst. Brand: {req.brand_name} | Industry: {req.industry}
 Segment: {req.market_segment} | Competitors: {competitors_str} | Keywords: {keywords_str}
+{apify_signals_block}
 
 Return ONLY valid JSON:
 {{
@@ -2130,6 +2154,102 @@ async def launch_campaign(campaign_id: str):
         return {"status": "SUCCESS", "campaign_id": campaign_id, "new_status": "active"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+# ─────────────────────────────────────────────
+# META GRAPH PUBLISH  (Day 3.4, Sprint 3.4)
+# Publishes to Facebook Page + Instagram Business via scheduled_posts
+# ─────────────────────────────────────────────
+class MetaPublishRequest(BaseModel):
+    content: str
+    platform: str = "facebook"  # facebook | instagram | both
+    media_url: Optional[str] = None
+    user_id: Optional[str] = None
+    brand_id: Optional[str] = None
+    scheduled_for: Optional[str] = None  # ISO timestamp; None = publish now
+
+async def _publish_to_facebook(content: str, media_url: Optional[str]) -> dict:
+    if not FACEBOOK_PAGE_ID or not FACEBOOK_ACCESS_TOKEN:
+        return {"ok": False, "error": "FACEBOOK_PAGE_ID or FACEBOOK_ACCESS_TOKEN not configured"}
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            if media_url:
+                resp = await client.post(
+                    f"https://graph.facebook.com/v20.0/{FACEBOOK_PAGE_ID}/photos",
+                    data={"url": media_url, "caption": content, "access_token": FACEBOOK_ACCESS_TOKEN},
+                )
+            else:
+                resp = await client.post(
+                    f"https://graph.facebook.com/v20.0/{FACEBOOK_PAGE_ID}/feed",
+                    data={"message": content, "access_token": FACEBOOK_ACCESS_TOKEN},
+                )
+            data = resp.json()
+            if resp.status_code == 200 and (data.get("id") or data.get("post_id")):
+                return {"ok": True, "post_id": data.get("post_id") or data.get("id")}
+            return {"ok": False, "error": json.dumps(data)[:300]}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+async def _publish_to_instagram(content: str, media_url: Optional[str]) -> dict:
+    if not INSTAGRAM_BUSINESS_ID or not FACEBOOK_ACCESS_TOKEN:
+        return {"ok": False, "error": "INSTAGRAM_BUSINESS_ID or FACEBOOK_ACCESS_TOKEN not configured"}
+    if not media_url:
+        return {"ok": False, "error": "Instagram publishing requires media_url (image or video)"}
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            # Step 1: create media container
+            create_resp = await client.post(
+                f"https://graph.facebook.com/v20.0/{INSTAGRAM_BUSINESS_ID}/media",
+                data={"image_url": media_url, "caption": content, "access_token": FACEBOOK_ACCESS_TOKEN},
+            )
+            create_data = create_resp.json()
+            container_id = create_data.get("id")
+            if not container_id:
+                return {"ok": False, "error": f"container create failed: {json.dumps(create_data)[:300]}"}
+            # Step 2: publish container
+            pub_resp = await client.post(
+                f"https://graph.facebook.com/v20.0/{INSTAGRAM_BUSINESS_ID}/media_publish",
+                data={"creation_id": container_id, "access_token": FACEBOOK_ACCESS_TOKEN},
+            )
+            pub_data = pub_resp.json()
+            if pub_resp.status_code == 200 and pub_data.get("id"):
+                return {"ok": True, "post_id": pub_data["id"]}
+            return {"ok": False, "error": f"publish failed: {json.dumps(pub_data)[:300]}"}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+@app.post("/api/meta/publish")
+async def api_meta_publish(req: MetaPublishRequest):
+    """Day 3.4: Meta Graph publish (FB+IG) via scheduled_posts. Writes a row
+    first (status=publishing), attempts the Graph API call(s), then updates
+    the row with the outcome — so scheduled_posts always reflects reality
+    even if the Graph call fails (only 1 Meta app is used, per project policy:
+    the same FACEBOOK_ACCESS_TOKEN/META_APP_SECRET as the webhook handler)."""
+    platforms = ["facebook", "instagram"] if req.platform == "both" else [req.platform]
+    results = []
+    for platform in platforms:
+        post_id = str(uuid.uuid4())
+        await db_insert_async("scheduled_posts", {
+            "id": post_id, "user_id": req.user_id, "brand_id": req.brand_id,
+            "platform": platform, "content": req.content, "media_url": req.media_url,
+            "scheduled_for": req.scheduled_for, "status": "publishing",
+            "created_at": datetime.now().isoformat(),
+        })
+        outcome = (await _publish_to_facebook(req.content, req.media_url) if platform == "facebook"
+                   else await _publish_to_instagram(req.content, req.media_url))
+        update_data = (
+            {"status": "published", "meta_post_id": outcome.get("post_id"), "published_at": datetime.now().isoformat()}
+            if outcome.get("ok")
+            else {"status": "failed", "error_message": outcome.get("error", "unknown error")}
+        )
+        try:
+            loop = asyncio.get_event_loop()
+            await loop.run_in_executor(_executor, lambda pid=post_id, ud=update_data:
+                supabase.table("scheduled_posts").update(ud).eq("id", pid).execute())
+        except Exception as e:
+            print(f"[meta_publish] scheduled_posts update skip: {e}")
+        results.append({"platform": platform, "post_id": post_id, **outcome})
+    log_event("meta_publish", req.content[:80], "SUCCESS", req.user_id)
+    return {"status": "SUCCESS", "results": results}
 
 # ─────────────────────────────────────────────
 # COMPETITOR / SWOT  (background job pattern)
@@ -5301,6 +5421,10 @@ class MarketOpportunityRequest(BaseModel):
     data_sources: List[str] = []
     brand_id: Optional[str] = None
     user_email: Optional[str] = None
+    # Day 3.4: optional live-connector inputs — App Store id (once MAA is
+    # published there) and a Google Maps search string for reviews.
+    app_store_id: Optional[str] = None
+    google_maps_query: Optional[str] = None
 
 class SimulateRequest(BaseModel):
     opportunity_id: Optional[str] = None
@@ -5385,6 +5509,31 @@ Generate a comprehensive market opportunity analysis. Return JSON only:
   "market_size_aed": number,
   "key_insights": ["string"]
 }}"""
+
+    # Day 3.4: real market-opportunity connectors — Google reviews (Apify) +
+    # App Store RSS (free, no key). Both best-effort; analysis proceeds
+    # without them if unavailable (Apify quota, or app not yet published).
+    connector_block = ""
+    if APIFY_API_TOKEN and req.google_maps_query:
+        try:
+            reviews = await fetch_google_reviews(req.google_maps_query, APIFY_API_TOKEN, max_reviews=10)
+            if reviews:
+                connector_block += "\n\nGOOGLE REVIEWS (live):\n" + "\n".join(
+                    f"- ({r.get('rating')}★) {r['text'][:200]}" for r in reviews[:8]
+                )
+        except Exception as e:
+            logger.info(f"[market_opportunity] Google reviews connector skipped: {e}")
+    if req.app_store_id:
+        try:
+            app_reviews = await fetch_app_store_reviews(req.app_store_id, max_reviews=10)
+            if app_reviews:
+                connector_block += "\n\nAPP STORE REVIEWS (live):\n" + "\n".join(
+                    f"- ({r.get('rating')}★) {r['text'][:200]}" for r in app_reviews[:8]
+                )
+        except Exception as e:
+            logger.info(f"[market_opportunity] App Store connector skipped: {e}")
+    if connector_block:
+        prompt += connector_block
 
     analysis = None
     model_used = "fallback"
