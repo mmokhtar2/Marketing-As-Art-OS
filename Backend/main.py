@@ -3916,13 +3916,17 @@ async def delete_user_account(req: DeleteAccountRequest):
         except Exception as e:
             errors.append(f"businesses: {e}")
 
-        # Anonymize leads
+        # Anonymize leads — Day 3.6 fix: leads has no `name` column (real
+        # columns are name_en/name_ar); this update was erroring on every
+        # PDPL soft-delete request and being silently swallowed.
         try:
             supabase.table("leads").update({
-                "name": anonymized_name,
+                "name_en": anonymized_name,
+                "name_ar": anonymized_name,
                 "email": anonymized_email,
                 "phone": None,
-            }).eq("user_id", user_id).execute()
+                "whatsapp": None,
+            }).eq("user_email", user_id).execute()
             deleted_tables.append("leads (anonymized)")
         except Exception as e:
             errors.append(f"leads: {e}")

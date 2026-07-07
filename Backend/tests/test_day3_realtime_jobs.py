@@ -76,3 +76,17 @@ def test_lead_nurture_cron_uses_real_leads_columns():
     body = src[start:end]
     assert 'select("id,email,name_en,name_ar,nurture_status,updated_at")' in body
     assert 'l.get("nurture_status")' in body
+
+
+def test_pdpl_soft_delete_uses_real_leads_columns():
+    """Day 3.6 fix: PDPL soft-delete was updating leads.name (doesn't
+    exist) and filtering on leads.user_id (doesn't exist, real FK is
+    user_email)."""
+    src = _read_main()
+    start = src.index("# Anonymize leads")
+    end = src.index("# Remove OAuth tokens", start)
+    body = src[start:end]
+    assert '"name_en": anonymized_name' in body
+    assert '"name_ar": anonymized_name' in body
+    assert '.eq("user_email", user_id)' in body
+    assert '"name": anonymized_name,' not in body
