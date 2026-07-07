@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MAA OS — Deep Dive V2 | June 2026 | Confidential</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+<style>
+
+:root {
+  --void: #050508;
+  --deep: #0a0a14;
+  --surface: #0f0f1e;
+  --panel: #141428;
+  --border: #1e1e3a;
+  --border-hi: #2a2a50;
+  --plasma: #00d4ff;
+  --plasma2: #0099cc;
+  --arc: #7b2fff;
+  --arc2: #5510dd;
+  --gold: #f5c842;
+  --gold2: #d4a520;
+  --ember: #ff4d6a;
+  --mint: #00ffb3;
+  --text: #e8e8f0;
+  --text2: #9898b8;
+  --text3: #5a5a80;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+html{scroll-behavior:smooth;}
+
+body{
+  font-family:'DM Mono',monospace;
+  background:var(--void);
+  color:var(--text);
+  overflow-x:hidden;
+  line-height:1.7;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;} 
+::-webkit-scrollbar-track{background:var(--deep);}
+::-webkit-scrollbar-thumb{background:var(--arc);border-radius:2px;}
+
+/* ============ HERO / COVER ============ */
+.cover{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+  padding:4rem 2rem;
+}
+
+.cover-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(123,47,255,0.18) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0,212,255,0.10) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 20% 70%, rgba(245,200,66,0.06) 0%, transparent 60%);
+}
+
+.cover-grid{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(30,30,58,0.4) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(30,30,58,0.4) 1px,transparent 1px);
+  background-size:60px 60px;
+  animation:gridDrift 20s linear infinite;
+}
+
+@keyframes gridDrift{
+  0%{background-position:0 0;}
+  100%{background-position:60px 60px;}
+}
+
+.cover-tag{
+  font-family:'DM Mono',monospace;
+  font-size:.65rem;
+  letter-spacing:.25em;
+  color:var(--plasma);
+  text-transform:uppercase;
+  border:1px solid rgba(0,212,255,0.3);
+  padding:.3rem 1rem;
+  border-radius:2px;
+  margin-bottom:2rem;
+  position:relative;z-index:2;
+  animation:fadeUp 1s ease both;
+}
+
+.cover-logo{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(2.5rem,7vw,6rem);
+  font-weight:800;
+  line-height:1.05;
+  letter-spacing:-.03em;
+  position:relative;z-index:2;
+  animation:fadeUp 1s .2s ease both;
+}
+
+.cover-logo .glow{
+  background:linear-gradient(135deg,#fff 0%,var(--plasma) 50%,var(--arc) 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.cover-sub{
+  font-family:'Instrument Serif',serif;
+  font-style:italic;
+  font-size:clamp(1.1rem,2.5vw,1.6rem);
+  color:var(--text2);
+  margin-top:1.2rem;
+  position:relative;z-index:2;
+  animation:fadeUp 1s .4s ease both;
+}
+
+.cover-meta{
+  display:flex;gap:2.5rem;margin-top:3rem;
+  position:relative;z-index:2;
+  animation:fadeUp 1s .6s ease both;
+  flex-wrap:wrap;justify-content:center;
+}
+
+.cover-meta-item{
+  text-align:center;
+}
+
+.cover-meta-item .val{
+  font-family:'Syne',sans-serif;
+  font-size:2rem;
+  font-weight:800;
+  color:var(--plasma);
+  display:block;
+}
+
+.cover-meta-item .lbl{
+  font-size:.65rem;
+  color:var(--text3);
+  letter-spacing:.15em;
+  text-transform:uppercase;
+}
+
+.cover-nav{
+  display:flex;gap:.8rem;margin-top:3.5rem;
+  position:relative;z-index:2;
+  flex-wrap:wrap;justify-content:center;
+  animation:fadeUp 1s .8s ease both;
+}
+
+.cover-nav a{
+  font-size:.7rem;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--text3);
+  text-decoration:none;
+  padding:.4rem .9rem;
+  border:1px solid var(--border);
+  border-radius:2px;
+  transition:all .2s;
+}
+
+.cover-nav a:hover{
+  color:var(--plasma);
+  border-color:var(--plasma);
+  background:rgba(0,212,255,0.05);
+}
+
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(24px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* ============ LAYOUT ============ */
+.section{
+  max-width:1400px;
+  margin:0 auto;
+  padding:6rem 2rem;
+  border-bottom:1px solid var(--border);
+}
+
+.section-header{
+  display:flex;
+  align-items:baseline;
+  gap:1.5rem;
+  margin-bottom:3.5rem;
+}
+
+.section-num{
+  font-family:'DM Mono',monospace;
+  font-size:.7rem;
+  color:var(--plasma);
+  letter-spacing:.2em;
+  white-space:nowrap;
+}
+
+.section-title{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(1.8rem,4vw,3rem);
+  font-weight:800;
+  letter-spacing:-.02em;
+  line-height:1.1;
+}
+
+.section-title .accent{color:var(--plasma);}
+.section-title .gold{color:var(--gold);}
+.section-title .arc{color:var(--arc);}
+
+.section-desc{
+  font-size:.85rem;
+  color:var(--text2);
+  max-width:700px;
+  margin-top:.8rem;
+  line-height:1.8;
+}
+
+/* ============ CARDS & GRIDS ============ */
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1.5rem;}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.5rem;}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.2rem;}
+
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.5rem;
+  transition:border-color .2s,transform .2s;
+  position:relative;
+  overflow:hidden;
+}
+
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--arc),var(--plasma));
+  opacity:0;transition:opacity .2s;
+}
+
+.card:hover{border-color:var(--border-hi);transform:translateY(-2px);}
+.card:hover::before{opacity:1;}
+
+.card-icon{font-size:1.6rem;margin-bottom:.8rem;}
+.card-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:.5rem;color:var(--text);}
+.card-body{font-size:.8rem;color:var(--text2);line-height:1.7;}
+
+.stat-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.5rem;
+  text-align:center;
+}
+
+.stat-card .num{
+  font-family:'Syne',sans-serif;
+  font-size:2.2rem;
+  font-weight:800;
+  color:var(--plasma);
+  display:block;
+}
+
+.stat-card .lbl{
+  font-size:.7rem;
+  color:var(--text3);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  margin-top:.3rem;
+  display:block;
+}
+
+/* ============ CHART CONTAINERS ============ */
+.chart-wrap{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.5rem;
+  position:relative;
+}
+
+.chart-title{
+  font-family:'Syne',sans-serif;
+  font-weight:700;
+  font-size:.9rem;
+  color:var(--text);
+  letter-spacing:.02em;
+  margin-bottom:1.2rem;
+  display:flex;align-items:center;gap:.6rem;
+}
+
+.chart-title::before{
+  content:'';
+  display:inline-block;width:3px;height:16px;
+  background:var(--plasma);border-radius:1px;
+}
+
+.chart-title.gold-line::before{background:var(--gold);}
+.chart-title.arc-line::before{background:var(--arc);}
+.chart-title.mint-line::before{background:var(--mint);}
+
+/* ============ TABLES ============ */
+.table-wrap{overflow-x:auto;border-radius:4px;border:1px solid var(--border);}
+
+table{width:100%;border-collapse:collapse;font-size:.78rem;}
+
+thead tr{background:rgba(123,47,255,0.15);}
+thead th{padding:.8rem 1rem;text-align:left;font-family:'Syne',sans-serif;font-weight:700;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);border-bottom:1px solid var(--border);}
+
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+tbody tr:hover{background:rgba(0,212,255,0.03);}
+tbody td{padding:.75rem 1rem;color:var(--text2);vertical-align:top;}
+tbody td:first-child{color:var(--text);font-weight:500;}
+
+.badge{
+  display:inline-block;
+  padding:.15rem .5rem;
+  border-radius:2px;
+  font-size:.65rem;
+  letter-spacing:.05em;
+  text-transform:uppercase;
+  font-weight:700;
+}
+
+.badge-live{background:rgba(0,255,179,0.15);color:var(--mint);}
+.badge-soon{background:rgba(245,200,66,0.15);color:var(--gold);}
+.badge-arc{background:rgba(123,47,255,0.15);color:#a070ff;}
+.badge-plasma{background:rgba(0,212,255,0.12);color:var(--plasma);}
+
+/* ============ HIGHLIGHTS / PULL QUOTES ============ */
+.pull-quote{
+  border-left:3px solid var(--plasma);
+  padding:1rem 1.5rem;
+  background:rgba(0,212,255,0.04);
+  margin:2rem 0;
+  font-family:'Instrument Serif',serif;
+  font-style:italic;
+  font-size:1.1rem;
+  color:var(--text);
+  border-radius:0 4px 4px 0;
+}
+
+.alert-box{
+  background:rgba(123,47,255,0.08);
+  border:1px solid rgba(123,47,255,0.3);
+  border-radius:4px;
+  padding:1.2rem 1.5rem;
+  font-size:.82rem;
+  color:var(--text2);
+  margin:1.5rem 0;
+}
+
+.alert-box strong{color:var(--arc);font-family:'Syne',sans-serif;}
+
+.highlight-row{
+  display:flex;gap:1.5rem;
+  background:linear-gradient(135deg,rgba(123,47,255,0.08),rgba(0,212,255,0.04));
+  border:1px solid var(--border-hi);
+  border-radius:4px;
+  padding:1.5rem;
+  margin:2rem 0;
+  flex-wrap:wrap;
+}
+
+.highlight-row .hl-item{flex:1;min-width:160px;}
+.highlight-row .hl-item .hl-val{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--gold);}
+.highlight-row .hl-item .hl-lbl{font-size:.72rem;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-top:.2rem;}
+
+/* ============ LAYER ARCHITECTURE VISUAL ============ */
+.layer-stack{display:flex;flex-direction:column;gap:.8rem;margin:2rem 0;}
+
+.layer-item{
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1rem 1.5rem;
+  display:flex;align-items:center;gap:1.2rem;
+  transition:all .2s;
+  cursor:default;
+}
+
+.layer-item:hover{border-color:var(--plasma);background:rgba(0,212,255,0.03);}
+
+.layer-num{
+  font-family:'DM Mono',monospace;
+  font-size:2rem;
+  font-weight:300;
+  color:var(--border-hi);
+  min-width:3rem;
+  text-align:center;
+}
+
+.layer-content{flex:1;}
+.layer-name{font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;color:var(--text);}
+.layer-desc{font-size:.75rem;color:var(--text3);margin-top:.2rem;}
+
+.layer-tags{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;}
+
+.tag{
+  font-size:.62rem;
+  letter-spacing:.05em;
+  padding:.15rem .5rem;
+  border:1px solid var(--border);
+  border-radius:2px;
+  color:var(--text3);
+}
+
+.tag.plasma{border-color:rgba(0,212,255,0.3);color:var(--plasma);}
+.tag.arc{border-color:rgba(123,47,255,0.3);color:#a070ff;}
+.tag.gold{border-color:rgba(245,200,66,0.3);color:var(--gold);}
+.tag.mint{border-color:rgba(0,255,179,0.3);color:var(--mint);}
+
+/* ============ MODEL ORCHESTRA ============ */
+.model-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;}
+
+.model-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.2rem;
+  transition:all .2s;
+  position:relative;
+  overflow:hidden;
+}
+
+.model-card::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:var(--bg-accent,var(--plasma));
+  transform:scaleX(0);transition:transform .2s;
+  transform-origin:left;
+}
+
+.model-card:hover::after{transform:scaleX(1);}
+.model-card:hover{border-color:var(--border-hi);}
+
+.model-name{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--plasma);margin-bottom:.3rem;}
+.model-role{font-family:'Syne',sans-serif;font-weight:700;font-size:.88rem;color:var(--text);margin-bottom:.4rem;}
+.model-desc{font-size:.73rem;color:var(--text3);line-height:1.6;}
+
+/* ============ LOOP DIAGRAM ============ */
+.loop-diagram{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:0;
+  margin:3rem 0;
+  flex-wrap:wrap;
+  row-gap:1rem;
+}
+
+.loop-step{
+  text-align:center;
+  position:relative;
+}
+
+.loop-step .circle{
+  width:90px;height:90px;
+  border-radius:50%;
+  border:2px solid var(--plasma);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;
+  color:var(--text);
+  background:var(--panel);
+  position:relative;z-index:1;
+  transition:all .3s;
+  flex-direction:column;
+  gap:.15rem;
+  margin:0 auto;
+}
+
+.loop-step:hover .circle{background:rgba(0,212,255,0.1);border-color:var(--plasma);}
+.loop-step .circle .step-num{font-size:1.2rem;color:var(--plasma);}
+.loop-step .circle .step-lbl{font-size:.6rem;color:var(--text2);}
+
+.loop-arrow{
+  color:var(--text3);
+  font-size:1.2rem;
+  padding:0 .5rem;
+  margin-top:-50px;
+}
+
+/* ============ COMPARISON TABLE ============ */
+.compare-table{width:100%;border-collapse:separate;border-spacing:0 .5rem;margin:2rem 0;}
+.compare-table thead th{padding:.6rem 1rem;font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;text-align:left;}
+.compare-table thead th:first-child{color:var(--text2);}
+.compare-table thead th.them{color:var(--text3);}
+.compare-table thead th.us{color:var(--plasma);}
+.compare-table tbody tr td{padding:.7rem 1rem;background:var(--panel);border:1px solid var(--border);font-size:.78rem;}
+.compare-table tbody tr td:first-child{color:var(--text2);border-radius:4px 0 0 4px;font-family:'Syne',sans-serif;font-weight:600;font-size:.78rem;}
+.compare-table tbody tr td.them{color:var(--ember);background:rgba(255,77,106,0.04);}
+.compare-table tbody tr td.us{color:var(--mint);background:rgba(0,255,179,0.04);border-radius:0 4px 4px 0;}
+
+/* ============ MOAT PYRAMID ============ */
+.pyramid-wrap{display:flex;flex-direction:column;align-items:center;gap:0;margin:2rem 0;}
+
+.pyramid-level{
+  border-radius:4px;
+  padding:1rem 2rem;
+  text-align:center;
+  transition:all .2s;
+  border:1px solid var(--border);
+}
+
+.pyramid-level:hover{transform:scale(1.01);}
+.pyramid-level .p-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;color:var(--text);}
+.pyramid-level .p-desc{font-size:.7rem;color:var(--text3);margin-top:.2rem;}
+
+/* ============ PRICING TIERS ============ */
+.pricing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin:2rem 0;}
+
+.price-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.5rem;
+  display:flex;flex-direction:column;
+  transition:all .2s;
+  position:relative;
+  overflow:hidden;
+}
+
+.price-card.featured{border-color:var(--plasma);box-shadow:0 0 30px rgba(0,212,255,0.1);}
+.price-card.featured::before{content:'MOST POPULAR';position:absolute;top:.5rem;right:.5rem;font-size:.55rem;letter-spacing:.15em;color:var(--plasma);font-family:'Syne',sans-serif;font-weight:700;}
+
+.price-tier{font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:.5rem;}
+.price-amount{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--text);}
+.price-amount span{font-size:.8rem;color:var(--text3);font-family:'DM Mono',monospace;}
+.price-desc{font-size:.72rem;color:var(--text3);margin:.5rem 0 1rem;}
+.price-features{list-style:none;flex:1;}
+.price-features li{font-size:.73rem;color:var(--text2);padding:.3rem 0;border-bottom:1px solid var(--border);display:flex;gap:.5rem;align-items:flex-start;}
+.price-features li::before{content:'→';color:var(--plasma);font-size:.65rem;margin-top:.05rem;}
+
+/* ============ Q&A ACCORDION ============ */
+.qa-section{margin:2rem 0;}
+
+.qa-persona{
+  font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;
+  color:var(--text);margin:2.5rem 0 1rem;
+  display:flex;align-items:center;gap:.8rem;
+}
+
+.qa-persona::before{
+  content:'';display:inline-block;
+  width:4px;height:24px;
+  background:linear-gradient(var(--arc),var(--plasma));
+  border-radius:2px;
+}
+
+.qa-item{
+  border:1px solid var(--border);
+  border-radius:4px;
+  margin-bottom:.5rem;
+  overflow:hidden;
+}
+
+.qa-q{
+  padding:.9rem 1.2rem;
+  font-family:'Syne',sans-serif;font-weight:600;font-size:.82rem;
+  color:var(--text);cursor:pointer;
+  display:flex;justify-content:space-between;align-items:center;
+  background:var(--panel);
+  transition:background .2s;
+}
+
+.qa-q:hover{background:rgba(0,212,255,0.04);}
+.qa-q .chevron{font-size:.7rem;color:var(--text3);transition:transform .2s;}
+.qa-item.open .qa-q .chevron{transform:rotate(180deg);}
+
+.qa-a{
+  display:none;
+  padding:1rem 1.2rem;
+  font-size:.78rem;
+  color:var(--text2);
+  line-height:1.8;
+  background:rgba(0,0,0,0.2);
+  border-top:1px solid var(--border);
+}
+
+.qa-item.open .qa-a{display:block;}
+.qa-a strong{color:var(--plasma);}
+
+/* ============ SYSTEM TREE ============ */
+.tree-wrap{
+  font-family:'DM Mono',monospace;
+  font-size:.75rem;
+  color:var(--text2);
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.5rem;
+  line-height:2;
+  overflow-x:auto;
+}
+
+.tree-wrap .tree-node{color:var(--text);}
+.tree-wrap .tree-leaf{color:var(--text3);}
+.tree-wrap .tree-page{color:var(--plasma);}
+.tree-wrap .tree-icon{margin-right:.3rem;}
+
+/* ============ FLYWHEEL ============ */
+.flywheel-wrap{position:relative;width:100%;padding-bottom:60%;margin:2rem 0;}
+.flywheel-wrap svg{position:absolute;inset:0;width:100%;height:100%;}
+
+/* ============ KPI DASHBOARD ============ */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin:2rem 0;}
+
+.kpi-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:1.2rem;
+  position:relative;
+  overflow:hidden;
+}
+
+.kpi-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--kpi-color, var(--plasma));
+}
+
+.kpi-card .kpi-lbl{font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:.3rem;}
+.kpi-card .kpi-val{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--text);}
+.kpi-card .kpi-delta{font-size:.7rem;margin-top:.3rem;}
+.kpi-card .kpi-delta.up{color:var(--mint);}
+.kpi-card .kpi-delta.down{color:var(--ember);}
+.kpi-card .kpi-sub{font-size:.68rem;color:var(--text3);margin-top:.2rem;}
+
+/* ============ DATA GOVERNANCE ============ */
+.gov-diagram{display:flex;flex-direction:column;gap:1rem;margin:2rem 0;}
+.gov-layer{display:flex;gap:1rem;flex-wrap:wrap;}
+.gov-block{
+  flex:1;min-width:150px;
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:4px;padding:1rem;
+  font-size:.75rem;
+  transition:border-color .2s;
+}
+.gov-block:hover{border-color:var(--plasma);}
+.gov-block .gov-icon{font-size:1.2rem;margin-bottom:.4rem;}
+.gov-block .gov-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.78rem;color:var(--text);margin-bottom:.3rem;}
+.gov-block .gov-desc{font-size:.7rem;color:var(--text3);line-height:1.6;}
+
+/* ============ FUNNEL ============ */
+.funnel-wrap{max-width:600px;margin:2rem auto;}
+.funnel-step{
+  display:flex;align-items:center;gap:1rem;
+  margin-bottom:.5rem;
+}
+.funnel-label{width:100px;font-size:.72rem;color:var(--text2);text-align:right;flex-shrink:0;}
+.funnel-bar-outer{flex:1;background:var(--panel);border:1px solid var(--border);border-radius:2px;height:36px;position:relative;}
+.funnel-bar{height:100%;border-radius:2px;display:flex;align-items:center;padding-left:.8rem;font-size:.7rem;font-family:'Syne',sans-serif;font-weight:700;color:var(--void);transition:width 1s ease;}
+.funnel-pct{width:55px;font-family:'DM Mono',monospace;font-size:.7rem;color:var(--text3);}
+
+/* ============ USER JOURNEY ============ */
+.journey-wrap{display:flex;gap:0;margin:2rem 0;overflow-x:auto;padding-bottom:1rem;}
+.journey-step{
+  flex-shrink:0;
+  min-width:130px;
+  text-align:center;
+  padding:0 .5rem;
+  position:relative;
+}
+.journey-step:not(:last-child)::after{
+  content:'→';
+  position:absolute;right:-10px;top:30px;
+  color:var(--text3);font-size:.9rem;
+}
+.journey-icon-wrap{
+  width:60px;height:60px;
+  border-radius:50%;
+  border:2px solid var(--plasma);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto .5rem;
+  font-size:1.3rem;
+  background:var(--panel);
+}
+.journey-name{font-family:'Syne',sans-serif;font-size:.7rem;font-weight:700;color:var(--text);}
+.journey-desc{font-size:.62rem;color:var(--text3);margin-top:.2rem;line-height:1.5;}
+
+/* ============ WORKFLOW DIAGRAM ============ */
+.workflow-wrap{
+  display:flex;flex-direction:column;gap:.8rem;margin:2rem 0;
+}
+
+.workflow-row{
+  display:flex;align-items:flex-start;gap:1rem;flex-wrap:wrap;
+}
+
+.workflow-item{
+  background:var(--panel);border:1px solid var(--border);border-radius:4px;
+  padding:.8rem 1rem;flex:1;min-width:140px;
+  font-size:.73rem;color:var(--text2);
+  position:relative;
+}
+
+.workflow-item .wi-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;color:var(--text);margin-bottom:.2rem;}
+.workflow-arrow{color:var(--text3);font-size:1.2rem;margin-top:.8rem;align-self:flex-start;flex-shrink:0;}
+
+/* ============ SECTION DIVIDER ============ */
+.divider{
+  display:flex;align-items:center;gap:1rem;
+  margin:0;padding:0;
+  border:none;
+  height:1px;
+}
+
+/* ============ SCENARIO SIM ============ */
+.scenario-controls{
+  display:flex;gap:1.5rem;margin-bottom:1.5rem;flex-wrap:wrap;
+}
+.scenario-ctrl{flex:1;min-width:160px;}
+.scenario-ctrl label{display:block;font-size:.7rem;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.3rem;}
+.scenario-ctrl input[type=range]{width:100%;accent-color:var(--plasma);cursor:pointer;}
+.scenario-ctrl .ctrl-val{font-family:'DM Mono',monospace;font-size:.85rem;color:var(--plasma);font-weight:500;}
+
+/* ============ FEATURE MATRIX ============ */
+.matrix-wrap{overflow-x:auto;margin:2rem 0;}
+.matrix-table{border-collapse:collapse;min-width:700px;width:100%;}
+.matrix-table th{padding:.6rem .8rem;font-family:'Syne',sans-serif;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);border:1px solid var(--border);}
+.matrix-table th:first-child{color:var(--text);background:rgba(123,47,255,0.1);}
+.matrix-table td{padding:.55rem .8rem;font-size:.73rem;color:var(--text2);border:1px solid var(--border);text-align:center;}
+.matrix-table td:first-child{text-align:left;color:var(--text);background:rgba(0,0,0,0.2);}
+.check{color:var(--mint);}
+.partial{color:var(--gold);}
+.cross{color:var(--text3);}
+
+/* ============ ADOPTION CURVE ============ */
+.adoption-stages{display:flex;gap:0;margin:2rem 0;overflow-x:auto;}
+.adopt-stage{
+  flex:1;min-width:120px;
+  padding:1.2rem .8rem;
+  text-align:center;
+  border-right:1px solid var(--border);
+  position:relative;
+}
+.adopt-stage:last-child{border-right:none;}
+.adopt-stage .a-pct{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--text);}
+.adopt-stage .a-name{font-size:.7rem;color:var(--plasma);font-family:'Syne',sans-serif;font-weight:700;margin:.2rem 0;}
+.adopt-stage .a-desc{font-size:.65rem;color:var(--text3);line-height:1.5;}
+.adopt-stage .a-bar{height:4px;border-radius:2px;margin:.5rem 0;}
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:768px){
+  .section{padding:3rem 1rem;}
+  .cover-meta{gap:1.5rem;}
+  .loop-arrow{display:none;}
+}
+
+/* ============ PRINT / TOC NAV ============ */
+.toc-nav{
+  position:fixed;right:1.5rem;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:.4rem;z-index:100;
+}
+
+.toc-dot{
+  width:8px;height:8px;border-radius:50%;
+  border:1px solid var(--text3);
+  cursor:pointer;transition:all .2s;
+  text-decoration:none;display:block;
+}
+
+.toc-dot:hover, .toc-dot.active{
+  background:var(--plasma);border-color:var(--plasma);
+  box-shadow:0 0 8px rgba(0,212,255,0.5);
+}
+
+@media(max-width:1100px){.toc-nav{display:none;}}
+
+
+/* V2 additions */
+.badge { display:inline-block; padding:.15rem .5rem; border-radius:2px; font-size:.65rem; letter-spacing:.05em; text-transform:uppercase; font-weight:700; background:var(--panel); color:var(--text2); border:1px solid var(--border); }
+.badge-plasma { background:rgba(0,212,255,0.15); color:var(--plasma); border-color:rgba(0,212,255,0.3); }
+.badge-arc { background:rgba(123,47,255,0.15); color:var(--arc); border-color:rgba(123,47,255,0.3); }
+.badge-gold { background:rgba(245,200,66,0.15); color:var(--gold); border-color:rgba(245,200,66,0.3); }
+.badge-mint { background:rgba(0,255,179,0.15); color:var(--mint); border-color:rgba(0,255,179,0.3); }
+.badge-ember { background:rgba(255,77,106,0.15); color:var(--ember); border-color:rgba(255,77,106,0.3); }
+.quote { font-family:var(--font-serif); font-style:italic; font-size:1.1rem; color:var(--text2); border-left:3px solid var(--arc); padding:1rem 1.5rem; margin:1.5rem 0; line-height:1.8; background:rgba(123,47,255,0.05); border-radius:0 4px 4px 0; }
+
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<section class="cover" id="cover">
+  <div class="cover-bg"></div>
+  <div class="cover-grid"></div>
+  <div class="cover-tag">Confidential · June 2026 · Deep Dive V2</div>
+  <div class="cover-logo">
+    <span class="glow">Marketing As Art</span><br>AI Operating System
+  </div>
+  <div class="cover-sub">The Autonomous Marketing Infrastructure for the Arab World</div>
+  <div class="cover-meta">
+    <div class="cover-meta-item">
+      <span class="val">17</span>
+      <span class="lbl">AI Models Active</span>
+    </div>
+    <div class="cover-meta-item">
+      <span class="val">12</span>
+      <span class="lbl">Institutional Strategies</span>
+    </div>
+    <div class="cover-meta-item">
+      <span class="val">5</span>
+      <span class="lbl">Research Institutions</span>
+    </div>
+    <div class="cover-meta-item">
+      <span class="val">96%</span>
+      <span class="lbl">System Success Rate</span>
+    </div>
+    <div class="cover-meta-item">
+      <span class="val">$600B</span>
+      <span class="lbl">Target Market</span>
+    </div>
+    <div class="cover-meta-item">
+      <span class="val">400M+</span>
+      <span class="lbl">Arabic Speakers Served</span>
+    </div>
+  </div>
+  <nav class="cover-nav">
+    <a href="#thesis">Executive Thesis</a>
+    <a href="#problem">Problem Architecture</a>
+    <a href="#architecture">Core System</a>
+    <a href="#ml-corpus">ML Strategy Corpus</a>
+    <a href="#orchestra">AI Orchestra</a>
+    <a href="#content">Content Engine</a>
+    <a href="#moat">Competitive Moat</a>
+    <a href="#market">Market Impact</a>
+    <a href="#mena">MENA Advantage</a>
+    <a href="#vision">Future Vision</a>
+  </nav>
+</section>
+
+<!-- 01 — EXECUTIVE THESIS -->
+<section class="section" id="thesis">
+  <div class="section-header">
+    <span class="section-num">01 —</span>
+    <div>
+      <h2 class="section-title">Executive <span class="accent">Thesis</span></h2>
+      <p class="section-desc">The paradigm shift from fragmented SaaS stacks to closed-loop autonomous marketing intelligence — and why the timing is now.</p>
+    </div>
+  </div>
+  <blockquote class="quote">"We are not building another marketing tool. We are building the operating system that replaces the entire marketing department — intelligent, autonomous, and institutionally grounded."</blockquote>
+  <div class="grid-2" style="margin-top:2rem;">
+    <div class="card">
+      <div class="card-icon">🔄</div>
+      <div class="card-title">The Paradigm Shift</div>
+      <div class="card-body">Marketing is transitioning from a human-execution function to a machine-intelligence function. The companies that install an AI operating system before 2027 will own category advantages that cannot be purchased later — compounding data, brand memory, and execution speed create structural moats that widen every month.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">⏱️</div>
+      <div class="card-title">Why Now?</div>
+      <div class="card-body">Three forces converge in 2026: (1) MENA digital ad spend crosses $12B with zero native AI infrastructure; (2) LLM reasoning capabilities now match senior CMO-level strategic thinking; (3) NVIDIA NIM APIs deliver enterprise-grade models at startup economics. The window for first-mover infrastructure positioning closes within 18 months.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🏛️</div>
+      <div class="card-title">Institutional Foundation</div>
+      <div class="card-body">MAA OS is the first marketing AI grounded in peer-reviewed institutional science — Ehrenberg-Bass, WARC, MSI, Kellogg, and Wharton research forms the empirical backbone of every strategy generated. 12 validated strategies, 5 target frameworks, and measurable KPI benchmarks validated across 40+ years of marketing science research.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🌍</div>
+      <div class="card-title">MENA-Native Architecture</div>
+      <div class="card-body">Unlike Western tools retrofitted with Arabic translation, MAA OS was architected from day 1 for GCC dynamics: Arabic-native content generation, Gulf dialect cultural resonance, Islamic calendar awareness, local platform behavior (Snapchat heavy, TikTok dominant, WhatsApp-first commerce), and regional competitive intelligence.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 — PROBLEM ARCHITECTURE -->
+<section class="section" id="problem">
+  <div class="section-header">
+    <span class="section-num">02 —</span>
+    <div>
+      <h2 class="section-title">The <span class="accent">Problem</span> Architecture</h2>
+      <p class="section-desc">Why current marketing systems are fundamentally broken — structurally, operationally, and economically.</p>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-bottom:2rem;">
+    <div class="card" style="border-color:rgba(255,77,106,0.4)">
+      <h3 class="card-title" style="color:var(--ember)">❌ Traditional Marketing Workflow</h3>
+      <div class="card-body">
+        <ol style="padding-left:1.2rem;line-height:2.2;font-size:.8rem;color:var(--text2);">
+          <li>Brief → Strategy Session (2–3 days)</li>
+          <li>Intelligence Gathering → Manual Research (3–5 days)</li>
+          <li>Persona Development → Assumptions-Based (1–2 days)</li>
+          <li>Content Planning → Copywriter Handoff (2–4 days)</li>
+          <li>Creative Production → Designer Queue (5–10 days)</li>
+          <li>Publishing → Manual Scheduling (1–2 days)</li>
+          <li>Analytics → Spreadsheet Assembly (2–3 days)</li>
+          <li>Optimization → Another Meeting (1–2 days)</li>
+        </ol>
+        <div style="margin-top:1rem;padding:.75rem;background:rgba(255,77,106,0.08);border-radius:4px;font-size:.78rem;color:var(--ember)">
+          Total: 17–31 days per campaign cycle · 8 human handoffs · $4,200–$12,000 average cost
+        </div>
+      </div>
+    </div>
+    <div class="card" style="border-color:rgba(0,255,179,0.4)">
+      <h3 class="card-title" style="color:var(--mint)">✅ MAA OS Autonomous Loop</h3>
+      <div class="card-body">
+        <ol style="padding-left:1.2rem;line-height:2.2;font-size:.8rem;color:var(--text2);">
+          <li>Input Brief → ML Target Detection (T1–T6) · 3 seconds</li>
+          <li>Strategy Selection → Corpus Match STR-001/STR-012 · 1 second</li>
+          <li>Intelligence Crawl → Competitor + Market Analysis · 45 seconds</li>
+          <li>Persona Loading → Brand DNA Matching · 2 seconds</li>
+          <li>Content Generation → Full Posts (bilingual) · 8 seconds</li>
+          <li>Campaign Assembly → Multi-platform · 12 seconds</li>
+          <li>Quality Score → Nemotron Evaluation · 5 seconds</li>
+          <li>Export → PDF letterhead + JSON · 2 seconds</li>
+        </ol>
+        <div style="margin-top:1rem;padding:.75rem;background:rgba(0,255,179,0.08);border-radius:4px;font-size:.78rem;color:var(--mint)">
+          Total: 78 seconds per full campaign · 0 human handoffs · $0 marginal cost
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:2rem;">
+    <h3 class="section-title" style="font-size:1.3rem;margin-bottom:1.5rem;">10 Structural Failures MAA OS Eliminates</h3>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">1. Strategic Amnesia</div><div class="card-body">Agencies forget your brand between briefs. MAA OS builds permanent brand memory that compounds — every campaign makes the next one smarter.</div></div>
+      <div class="card"><div class="card-title">2. Cultural Drift</div><div class="card-body">Western tools produce tone-deaf Arabic content. MAA OS generates Gulf-native copy with cultural awareness baked into every model call.</div></div>
+      <div class="card"><div class="card-title">3. Intelligence Lag</div><div class="card-body">Competitor intelligence takes weeks to compile. MAA OS continuously monitors and updates competitive intelligence in real-time.</div></div>
+      <div class="card"><div class="card-title">4. Persona Decay</div><div class="card-body">Customer personas go stale after 6 months. MAA OS dynamically updates personas from live behavioral signals and CRM data.</div></div>
+      <div class="card"><div class="card-title">5. Attribution Blindness</div><div class="card-body">Teams optimize for impressions, not revenue. MAA OS closes the loop from content to conversion to LTV attribution.</div></div>
+      <div class="card"><div class="card-title">6. Budget Inefficiency</div><div class="card-body">73% of MENA marketing budgets go to untested channels. MAA OS allocates spend against validated empirical benchmarks (WARC, MSI standards).</div></div>
+      <div class="card"><div class="card-title">7. Institutional Knowledge Loss</div><div class="card-body">When key people leave, strategic knowledge vanishes. MAA OS encodes institutional knowledge into persistent AI memory.</div></div>
+      <div class="card"><div class="card-title">8. Testing Paralysis</div><div class="card-body">A/B testing requires weeks. MAA OS generates pre-validated A/B variants instantly with predicted engagement differentials.</div></div>
+      <div class="card"><div class="card-title">9. Scale Ceiling</div><div class="card-body">Human teams cannot run 120-post campaigns at scale. MAA OS generates full 4-platform campaigns in under 90 seconds.</div></div>
+      <div class="card"><div class="card-title">10. Reporting Overhead</div><div class="card-body">Executive reports take 2–3 days. MAA OS generates branded letterhead PDF strategy reports in under 10 seconds.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 — ML STRATEGY CORPUS (NEW IN V2) -->
+<section class="section" id="ml-corpus">
+  <div class="section-header">
+    <span class="section-num">03 —</span>
+    <div>
+      <h2 class="section-title">ML Strategy <span class="gold">Corpus</span></h2>
+      <p class="section-desc">12 institutional-grade strategies validated by 5 research institutions — the empirical backbone of every MAA OS output.</p>
+    </div>
+  </div>
+  <div class="grid-4" style="margin-bottom:2rem;">
+    <div class="stat-card"><span class="num" style="color:var(--gold)">12</span><span class="lbl">Validated Strategies</span></div>
+    <div class="stat-card"><span class="num" style="color:var(--arc)">5</span><span class="lbl">Research Institutions</span></div>
+    <div class="stat-card"><span class="num" style="color:var(--plasma)">6</span><span class="lbl">Target Frameworks</span></div>
+    <div class="stat-card"><span class="num" style="color:var(--mint)">2</span><span class="lbl">Horizon Modes</span></div>
+  </div>
+  <div class="grid-3" style="margin-bottom:2rem;">
+    <div class="card" style="border-color:rgba(245,200,66,0.3)">
+      <div class="card-title" style="color:var(--gold)">Validating Institutions</div>
+      <div class="card-body">
+        <ul style="padding-left:1.2rem;line-height:2.2;font-size:.8rem;color:var(--text2);">
+          <li><strong style="color:var(--text)">Ehrenberg-Bass Institute</strong> — Mental + Physical Availability</li>
+          <li><strong style="color:var(--text)">WARC</strong> — Effectiveness benchmarks + measurement</li>
+          <li><strong style="color:var(--text)">MSI (Marketing Science Institute)</strong> — Academic validation</li>
+          <li><strong style="color:var(--text)">Kellogg School</strong> — Brand strategy frameworks</li>
+          <li><strong style="color:var(--text)">Wharton School</strong> — Financial marketing ROI models</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">6 Target Frameworks (T1–T6)</div>
+      <div class="card-body">
+        <ul style="padding-left:1.2rem;line-height:2.2;font-size:.8rem;color:var(--text2);">
+          <li><strong style="color:var(--plasma)">T1</strong> — Building Mental Availability</li>
+          <li><strong style="color:var(--plasma)">T2</strong> — Ensuring Physical Availability</li>
+          <li><strong style="color:var(--arc)">T3</strong> — Driving Brand Penetration</li>
+          <li><strong style="color:var(--arc)">T4</strong> — Product Innovation &amp; Lifecycle</li>
+          <li><strong style="color:var(--gold)">T5</strong> — Competitive Differentiation</li>
+          <li><strong style="color:var(--gold)">T6</strong> — Maximizing Marketing ROI</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Auto-Classification Pipeline</div>
+      <div class="card-body">
+        <div style="font-size:.78rem;color:var(--text2);line-height:2;">
+          <div style="color:var(--plasma);font-family:monospace;font-size:.7rem;margin-bottom:.5rem;">REQUEST → NLP → TARGET DETECTED → HORIZON → CORPUS MATCH → STRATEGY LOADED</div>
+          User inputs brief text → detect_target() classifies T1–T6 → detect_horizon() sets short/long term → get_strategy() loads corpus entry → build_institutional_context() injects 3–5 foundation citations into prompt → AI generates institution-grounded output.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Strategy ID</th><th>Title</th><th>Target</th><th>Horizon</th><th>Institutions</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td><span class="badge badge-plasma">STR-001</span></td><td>Rapid Memory Structure Activation & CEP Architecture</td><td>T1 — Mental Availability</td><td>Short Term</td><td>EB, WARC, MSI</td></tr>
+        <tr><td>2</td><td><span class="badge badge-plasma">STR-002</span></td><td>Systematic Distinctive Brand Asset Architecture</td><td>T1 — Mental Availability</td><td>Long Term</td><td>EB, Kellogg, WARC</td></tr>
+        <tr><td>3</td><td><span class="badge badge-arc">STR-003</span></td><td>Rapid Distribution Activation & Channel Coverage</td><td>T2 — Physical Availability</td><td>Short Term</td><td>EB, WARC, MSI</td></tr>
+        <tr><td>4</td><td><span class="badge badge-arc">STR-004</span></td><td>Omnichannel Seamless Availability Architecture</td><td>T2 — Physical Availability</td><td>Long Term</td><td>EB, Kellogg, Wharton</td></tr>
+        <tr><td>5</td><td><span class="badge badge-mint">STR-005</span></td><td>Non-Buyer & Light Buyer Activation Through Reach</td><td>T3 — Brand Penetration</td><td>Short Term</td><td>EB, WARC, MSI</td></tr>
+        <tr><td>6</td><td><span class="badge badge-mint">STR-006</span></td><td>Systematic Category Leadership & Share Growth</td><td>T3 — Brand Penetration</td><td>Long Term</td><td>EB, Wharton, MSI</td></tr>
+        <tr><td>7</td><td><span class="badge">STR-007</span></td><td>Rapid Product Launch & Market Validation</td><td>T4 — Innovation</td><td>Short Term</td><td>Kellogg, Wharton, MSI</td></tr>
+        <tr><td>8</td><td><span class="badge">STR-008</span></td><td>Systematic Innovation Pipeline & Lifecycle Management</td><td>T4 — Innovation</td><td>Long Term</td><td>Kellogg, Wharton, WARC</td></tr>
+        <tr><td>9</td><td><span class="badge badge-gold">STR-009</span></td><td>Rapid Competitive Gap Exploitation</td><td>T5 — Competitive Differentiation</td><td>Short Term</td><td>Wharton, Kellogg, MSI</td></tr>
+        <tr><td>10</td><td><span class="badge badge-gold">STR-010</span></td><td>Structural Competitive Moat Architecture</td><td>T5 — Competitive Differentiation</td><td>Long Term</td><td>Wharton, Kellogg, EB</td></tr>
+        <tr><td>11</td><td><span class="badge badge-ember">STR-011</span></td><td>Rapid Marketing ROI Optimization</td><td>T6 — Marketing ROI</td><td>Short Term</td><td>WARC, Wharton, MSI</td></tr>
+        <tr><td>12</td><td><span class="badge badge-ember">STR-012</span></td><td>Marketing as Compounding Financial Asset</td><td>T6 — Marketing ROI</td><td>Long Term</td><td>WARC, Wharton, Kellogg</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 04 — CONTENT ENGINE V2 -->
+<section class="section" id="content">
+  <div class="section-header">
+    <span class="section-num">04 —</span>
+    <div>
+      <h2 class="section-title">Content Engine <span class="accent">V2</span></h2>
+      <p class="section-desc">From single-line prompts to full institutional campaigns — bilingual, platform-native, letterhead-ready.</p>
+    </div>
+  </div>
+  <div class="grid-4" style="margin-bottom:2rem;">
+    <div class="stat-card"><span class="num" style="color:var(--plasma)">120</span><span class="lbl">Posts Per Campaign</span></div>
+    <div class="stat-card"><span class="num" style="color:var(--arc)">4</span><span class="lbl">Platforms Native</span></div>
+    <div class="stat-card"><span class="num" style="color:var(--mint)">78s</span><span class="lbl">Full Campaign Generation</span></div>
+    <div class="stat-card"><span class="num" style="color:var(--gold)">PDF</span><span class="lbl">Letterhead Export</span></div>
+  </div>
+  <div class="grid-3">
+    <div class="card" style="border-color:rgba(0,212,255,0.3)">
+      <div class="card-title" style="color:var(--plasma)">generate_copy() — Single Post</div>
+      <div class="card-body">
+        Full post generation: copy text (bilingual Arabic/English), visual generation prompt (cinematic, gold + black, no faces), optimal timing GST, hashtag bank, CTA, A/B variant. Each post matches MAA OS brand voice: "Grow Like Art. Think Like AI."
+      </div>
+    </div>
+    <div class="card" style="border-color:rgba(123,47,255,0.3)">
+      <div class="card-title" style="color:var(--arc)">generate_campaign() — Full Campaign</div>
+      <div class="card-body">
+        Multi-platform campaign generator: 5+ posts per platform (Facebook, Instagram, LinkedIn, Twitter/X), each with different content type and theme. Returns structured JSON with all 4 platforms, 20+ unique posts, timing schedule, and hashtag strategy.
+      </div>
+    </div>
+    <div class="card" style="border-color:rgba(245,200,66,0.3)">
+      <div class="card-title" style="color:var(--gold)">generate_letterhead_pdf() — Export</div>
+      <div class="card-body">
+        Branded MAA OS letterhead document generator: black + gold (#C8A96E) corporate design, section headers, confidential watermark, ReportLab PDF generation. Exports strategy reports, campaign plans, and intelligence briefs as professional PDF documents.
+      </div>
+    </div>
+  </div>
+  <div class="chart-wrap" style="margin-top:2rem;">
+    <div class="chart-title">Platform Content Strategy Matrix</div>
+    <div class="table-wrap" style="margin-top:1rem;border:none;">
+      <table>
+        <thead>
+          <tr><th>Platform</th><th>Post Types</th><th>Copy Length</th><th>Best Time GST</th><th>Hashtags</th><th>Primary Tone</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Facebook</td><td>Static · Reel · Carousel</td><td>50–150 words</td><td>Tue–Thu, 8–9 PM</td><td>3–5</td><td>Conversational, bilingual</td></tr>
+          <tr><td>Instagram</td><td>Static · Reel · Story</td><td>30–80 words</td><td>Wed–Fri, 9–10 PM</td><td>8–15</td><td>Visual-first, aspirational</td></tr>
+          <tr><td>LinkedIn</td><td>Article · Carousel · Document</td><td>100–200 words</td><td>Mon–Wed, 8–10 AM</td><td>3–5</td><td>Data-driven, B2B, institutional</td></tr>
+          <tr><td>Twitter/X</td><td>Thread · Tweet · Poll</td><td>&lt;250 chars</td><td>Mon–Fri, 12–1 PM</td><td>1–3</td><td>Sharp, thought-leadership</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 05 — CORE SYSTEM ARCHITECTURE -->
+<section class="section" id="architecture">
+  <div class="section-header">
+    <span class="section-num">05 —</span>
+    <div>
+      <h2 class="section-title">Core System <span class="arc">Architecture</span></h2>
+      <p class="section-desc">Five layered architecture tiers creating an enterprise AI operating system.</p>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div>
+      <div class="grid-2" style="gap:1rem;">
+        <div class="card"><div class="card-title">⚡ Layer 5 — Human Interaction</div><div class="card-body">ARIA AI Avatar · Voice Dashboard · Natural Language Commands · Bilingual Interface (Arabic/English)</div></div>
+        <div class="card"><div class="card-title">🧠 Layer 4 — Intelligence</div><div class="card-body">Strategy Corpus (12 strategies) · Content Engine V2 · SWOT Intelligence · Persona Engine · Prediction Engine</div></div>
+        <div class="card"><div class="card-title">🔗 Layer 3 — Integration</div><div class="card-body">Meta WhatsApp API · LinkedIn · Google Ads · HubSpot · Zoho · Salesforce · DodoPay · Supabase</div></div>
+        <div class="card"><div class="card-title">📊 Layer 2 — Analytics</div><div class="card-body">RLHF Engine · Lead Scoring · SEO Analytics · Prediction Models · Real-time Performance Tracking</div></div>
+        <div class="card"><div class="card-title">🏗️ Layer 1 — Infrastructure</div><div class="card-body">NVIDIA NIM APIs · FastAPI Backend · Next.js 14 Frontend · Supabase DB · Upstash Redis · Render + Vercel</div></div>
+      </div>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;justify-content:center;">
+      <div class="chart-title gold-line">User Journey — Input to Output</div>
+      <div style="font-size:.78rem;color:var(--text2);line-height:2.5;font-family:monospace;">
+        <div>📝 User Input → Brand brief text</div>
+        <div style="color:var(--plasma)">⚡ detect_target() → T1–T6 classification</div>
+        <div style="color:var(--plasma)">⚡ detect_horizon() → short/long term</div>
+        <div style="color:var(--arc)">🧠 get_strategy() → STR-001 to STR-012</div>
+        <div style="color:var(--arc)">🧠 build_institutional_context() → 5 citations</div>
+        <div style="color:var(--gold)">🤖 NVIDIA NIM → LLaMA 3.3 70B inference</div>
+        <div style="color:var(--gold)">🤖 Nemotron 120B → Quality scoring</div>
+        <div style="color:var(--mint)">📊 Strategy + Content + Letterhead → Delivered</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 — AI ORCHESTRA -->
+<section class="section" id="orchestra">
+  <div class="section-header">
+    <span class="section-num">06 —</span>
+    <div>
+      <h2 class="section-title">The AI <span class="accent">Orchestra</span></h2>
+      <p class="section-desc">17 specialized models creating a distributed cognitive architecture.</p>
+    </div>
+  </div>
+  <blockquote class="quote">"A single violin cannot play a symphony. A single AI model cannot run a marketing operation. MAA OS is the orchestra — 17 models, each a specialist, coordinated by the system conductor."</blockquote>
+  <div class="grid-3" style="margin-top:2rem;">
+    <div class="card"><div class="card-title" style="color:var(--plasma)">meta/llama-3.3-70b-instruct</div><div class="card-body">Primary strategy + content generation. Handles institutional grounding, bilingual copy, and campaign assembly. Runs via NVIDIA NIM with institutional prompt injection.</div></div>
+    <div class="card"><div class="card-title" style="color:var(--arc)">openai/gpt-oss-120b</div><div class="card-body">Strategy Engine primary model. Produces the highest-quality institutional strategy outputs with full citation compliance and MENA market adaptation.</div></div>
+    <div class="card"><div class="card-title" style="color:var(--gold)">nvidia/nemotron-3-super-120b</div><div class="card-body">Quality evaluation and scoring model. Evaluates generated strategies against 5 institutional dimensions. Returns overall score, grade (A–D), and specific improvement recommendations.</div></div>
+    <div class="card"><div class="card-title">meta/llama3-8b-instruct</div><div class="card-body">Fallback model for latency-sensitive operations. Ensures 99.9% uptime even when primary models are under load.</div></div>
+    <div class="card"><div class="card-title" style="color:var(--mint)">Intelligence Cluster (4 Models)</div><div class="card-body">Competitor analysis, SWOT generation, market research, and SEO intelligence. Powered by Apify scraping + DataForSEO + SERP API data pipelines.</div></div>
+    <div class="card"><div class="card-title">Persona Engine (3 Models)</div><div class="card-body">Brand DNA extraction, customer segmentation, Arabic cultural mapping, and behavioral prediction from CRM + social signals.</div></div>
+    <div class="card"><div class="card-title">Prediction Engine</div><div class="card-body">Revenue simulation, CAC/LTV modeling, budget allocation optimization, and multi-scenario ROI projections grounded in WARC effectiveness benchmarks.</div></div>
+    <div class="card"><div class="card-title">RLHF Evolution Engine</div><div class="card-body">Reinforcement Learning from Human Feedback — every user interaction trains the next output cycle. Brand memory compounds over 20+ campaigns.</div></div>
+    <div class="card"><div class="card-title">Strategy Corpus (12 Strategies)</div><div class="card-body">Institutional ML layer — 12 pre-validated strategies auto-classified by target (T1–T6) and horizon. First-of-its-kind structured marketing science integration into a production AI system.</div></div>
+  </div>
+</section>
+
+<!-- 07 — COMPETITIVE MOAT -->
+<section class="section" id="moat">
+  <div class="section-header">
+    <span class="section-num">07 —</span>
+    <div>
+      <h2 class="section-title">Competitive <span class="gold">Moat</span> Analysis</h2>
+      <p class="section-desc">Structural, technical, and data-flywheel moats that make MAA OS exponentially harder to replicate as time progresses.</p>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div>
+      <h3 style="font-family:var(--font-sans);font-size:.9rem;color:var(--text2);margin-bottom:1.5rem;letter-spacing:.08em;text-transform:uppercase;">Replication Complexity Pyramid</h3>
+      <div class="card" style="margin-bottom:1rem;border-color:rgba(245,200,66,0.5)">
+        <div class="card-title" style="color:var(--gold)">🔝 Tier 1 — Unreplicable (5–10 Years)</div>
+        <div class="card-body">Accumulated brand intelligence · Cross-brand industry insights · Self-improving RLHF data · 12-strategy institutional corpus · Arabic cultural training data</div>
+      </div>
+      <div class="card" style="margin-bottom:1rem;border-color:rgba(123,47,255,0.5)">
+        <div class="card-title" style="color:var(--arc)">Tier 2 — Very Hard (3–5 Years)</div>
+        <div class="card-body">Institutional research licensing (5 institutions) · MENA regional intelligence data · Platform-specific optimization models · Bilingual fine-tuning datasets</div>
+      </div>
+      <div class="card" style="margin-bottom:1rem;border-color:rgba(0,212,255,0.4)">
+        <div class="card-title" style="color:var(--plasma)">Tier 3 — Hard (1–3 Years)</div>
+        <div class="card-body">Multi-model orchestration architecture · Strategy auto-classification system · WhatsApp + Meta API integrations · Full-stack Arabic NLP pipeline</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Tier 4 — Commoditizable (&lt;1 Year)</div>
+        <div class="card-body">Basic AI copy generation · Single-platform content tools · Standard analytics dashboards · Generic SaaS infrastructure</div>
+      </div>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div class="chart-title">Moat Score vs. Competitors</div>
+        <canvas id="moatChart" height="280"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 — MARKET IMPACT -->
+<section class="section" id="market">
+  <div class="section-header">
+    <span class="section-num">08 —</span>
+    <div>
+      <h2 class="section-title">Market Impact <span class="accent">Modeling</span></h2>
+      <p class="section-desc">TAM/SAM/SOM analysis and the economics of replacing a $600B fragmented market.</p>
+    </div>
+  </div>
+  <div class="grid-4" style="margin-bottom:2rem;">
+    <div class="stat-card"><span class="num">$600B</span><span class="lbl">TAM — Global MarTech</span></div>
+    <div class="stat-card"><span class="num" style="color:var(--arc)">$42B</span><span class="lbl">SAM — AI-Native Marketing</span></div>
+    <div class="stat-card"><span class="num" style="color:var(--gold)">$850M</span><span class="lbl">SOM — MENA 5-Year Target</span></div>
+    <div class="stat-card"><span class="num" style="color:var(--mint)">70%</span><span class="lbl">Execution Time Saved</span></div>
+  </div>
+  <div class="grid-2">
+    <div class="chart-wrap">
+      <div class="chart-title gold-line">Revenue Projection 2026–2031</div>
+      <canvas id="revenueChart" height="240"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title arc-line">Customer Efficiency Gains</div>
+      <canvas id="efficiencyChart" height="240"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- 09 — MENA ADVANTAGE -->
+<section class="section" id="mena">
+  <div class="section-header">
+    <span class="section-num">09 —</span>
+    <div>
+      <h2 class="section-title">MENA Strategic <span class="gold">Advantage</span></h2>
+      <p class="section-desc">Geopolitical positioning, Arabic-native intelligence, and GCC enterprise digitization alignment.</p>
+    </div>
+  </div>
+  <blockquote class="quote">"The MENA digital marketing market is $12 billion, growing at 18% annually, with zero marketing AI platforms built natively for Arabic speakers. MAA OS occupies this structural vacuum."</blockquote>
+  <div class="grid-3" style="margin-top:2rem;">
+    <div class="card"><div class="card-icon">🕌</div><div class="card-title">Arabic-Native, Not Translated</div><div class="card-body">MAA OS was architectured for Arabic from day 1. Copy generated in Arabic carries different cultural weight than translated content — Gulf dialect nuances, Islamic calendar awareness, hospitality culture codes, and family decision-making patterns are embedded in training.</div></div>
+    <div class="card"><div class="card-icon">📱</div><div class="card-title">GCC Platform Behavior</div><div class="card-body">MENA consumers use platforms differently: Snapchat penetration 75%+, WhatsApp-first commerce, TikTok-dominant discovery, LinkedIn premium in B2B. MAA OS platform specs are calibrated to GCC-specific engagement patterns, not US/EU defaults.</div></div>
+    <div class="card"><div class="card-icon">🏢</div><div class="card-title">Enterprise Digitization Wave</div><div class="card-body">Saudi Vision 2030, UAE AI Strategy 2031, and Kuwait New Kuwait initiative are driving $180B+ in digital transformation spending. MAA OS is positioned as the marketing intelligence layer for this enterprise digitization wave.</div></div>
+    <div class="card"><div class="card-icon">💰</div><div class="card-title">$12B Market, 0 Native Competitors</div><div class="card-body">HubSpot, Salesforce, Adobe — all built for English-first markets. No competitor has built institutional-grade Arabic marketing AI. The window for category creation is open now and narrows rapidly as funding enters the space.</div></div>
+    <div class="card"><div class="card-icon">📊</div><div class="card-title">18% Annual Market Growth</div><div class="card-body">MENA digital ad spend is growing 3x faster than mature Western markets. E-commerce penetration in GCC is still below 15% (vs. 25%+ in USA), meaning 10 years of growth runway remains. MAA OS grows with this market, not against it.</div></div>
+    <div class="card"><div class="card-icon">🌐</div><div class="card-title">Regulatory &amp; Trust Advantage</div><div class="card-body">MENA enterprises prefer regional vendors for data sovereignty. Being headquartered in the region, with data processed through MENA-compliant infrastructure, creates a trust premium no Western competitor can match.</div></div>
+  </div>
+</section>
+
+<!-- 10 — FUTURE VISION -->
+<section class="section" id="vision">
+  <div class="section-header">
+    <span class="section-num">10 —</span>
+    <div>
+      <h2 class="section-title">The Future <span class="arc">Vision</span></h2>
+      <p class="section-desc">Beyond marketing automation — toward AI-native companies and machine-speed execution economies.</p>
+    </div>
+  </div>
+  <blockquote class="quote">"MAA OS is not the destination. It is the first implementation of a broader thesis: AI-native companies will operate at a speed, cost, and intelligence level that human-staffed organizations cannot match."</blockquote>
+  <div class="grid-3" style="margin-top:2rem;">
+    <div class="card"><div class="card-title" style="color:var(--plasma)">2026 — Platform Completion</div><div class="card-body">Full 17-model orchestra live · 12-strategy corpus deployed · Content Engine V2 active · WhatsApp + CRM integrations complete · First 50 enterprise customers onboarded in GCC</div></div>
+    <div class="card"><div class="card-title" style="color:var(--arc)">2027 — MENA Dominance</div><div class="card-body">500+ brands on platform · Arabic RLHF training data reaching 10M+ interactions · Expansion into Egypt, Levant, North Africa · Enterprise partnerships with Saudi Vision 2030 entities</div></div>
+    <div class="card"><div class="card-title" style="color:var(--gold)">2028–2031 — Global Expansion</div><div class="card-body">Multi-language expansion (Turkish, Farsi, Urdu) · Global emerging market positioning · IPO readiness at $850M+ valuation · Acquisition of complementary MENA MarTech assets</div></div>
+  </div>
+  <div style="margin-top:3rem;text-align:center;padding:3rem;background:var(--panel);border:1px solid var(--border);border-radius:4px;">
+    <div style="font-family:var(--font-head);font-size:clamp(1.5rem,3vw,2.5rem);font-weight:800;background:linear-gradient(135deg,var(--plasma),var(--arc),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:1rem;">
+      Grow Like Art. Think Like AI.
+    </div>
+    <div style="color:var(--text2);font-size:.9rem;max-width:600px;margin:0 auto;">
+      MAA OS — Marketing As Art Operating System · The first institutionally-grounded autonomous marketing intelligence platform for the Arab World · Deep Dive Report V2 · June 2026 · Confidential
+    </div>
+  </div>
+</section>
+
+<script>
+
+Chart.defaults.color='#9898b8';Chart.defaults.borderColor='#1e1e3a';Chart.defaults.font.family="'DM Mono',monospace";
+
+new Chart(document.getElementById('marketSizeChart'),{type:'bar',data:{labels:['TAM — Global MarTech','SAM — AI-Native Marketing','SOM — MENA 5-Year Target'],datasets:[{label:'Market Size',data:[600,42,0.85],backgroundColor:['rgba(123,47,255,0.6)','rgba(0,212,255,0.6)','rgba(245,200,66,0.6)'],borderColor:['#7b2fff','#00d4ff','#f5c842'],borderWidth:1,borderRadius:3}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+ctx.raw+'B'}}},scales:{y:{grid:{color:'#1e1e3a'},ticks:{callback:v=>'$'+v+'B'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('costLeakageChart'),{type:'doughnut',data:{labels:['Strategy & Planning','Content Production','Tool Subscriptions','Agency Fees','Wasted Ad Spend','Actual ROI'],datasets:[{data:[15,22,18,20,15,10],backgroundColor:['rgba(255,77,106,0.7)','rgba(123,47,255,0.6)','rgba(245,200,66,0.6)','rgba(255,77,106,0.5)','rgba(123,47,255,0.4)','rgba(0,255,179,0.7)'],borderColor:'#0f0f1e',borderWidth:2}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}}}});
+
+new Chart(document.getElementById('humanBottleneckChart'),{type:'bar',data:{labels:['Strategy','Research','Copywriting','Design','Scheduling','Monitoring','Reporting'],datasets:[{label:'Traditional (hrs)',data:[40,32,28,24,8,20,16],backgroundColor:'rgba(255,77,106,0.6)',borderRadius:2},{label:'With MAA OS (hrs)',data:[0.02,0.02,0.02,0.02,0.01,0.01,0.01],backgroundColor:'rgba(0,255,179,0.6)',borderRadius:2}]},options:{responsive:true,indexAxis:'y',plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{x:{grid:{color:'#1e1e3a'}},y:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('radarChart'),{type:'radar',data:{labels:['Strategy Gen.','Content AI','Autonomous Exec.','Arabic Intel.','Forecasting','Self-Learning','Visual Gen.','Voice Interface'],datasets:[{label:'MAA OS',data:[98,95,97,99,92,96,88,90],borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.1)',pointBackgroundColor:'#00d4ff',pointRadius:3},{label:'HubSpot AI',data:[55,48,20,8,40,15,10,5],borderColor:'#ff4d6a',backgroundColor:'rgba(255,77,106,0.05)',pointBackgroundColor:'#ff4d6a',pointRadius:3},{label:'ChatGPT/Jasper',data:[45,70,5,20,10,5,30,20],borderColor:'#f5c842',backgroundColor:'rgba(245,200,66,0.05)',pointBackgroundColor:'#f5c842',pointRadius:3}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{r:{min:0,max:100,grid:{color:'#1e1e3a'},pointLabels:{font:{size:9}},ticks:{display:false}}}}});
+
+new Chart(document.getElementById('competitorLadderChart'),{type:'bar',data:{labels:['HubSpot','Salesforce Mktg','SEMrush+Jasper','Hootsuite+Canva','ChatGPT+tools','MAA OS'],datasets:[{label:'AI Marketing Capability Score',data:[52,48,58,42,62,96],backgroundColor:['rgba(90,90,128,0.5)','rgba(90,90,128,0.5)','rgba(90,90,128,0.5)','rgba(90,90,128,0.5)','rgba(90,90,128,0.5)','rgba(0,212,255,0.7)'],borderColor:['#5a5a80','#5a5a80','#5a5a80','#5a5a80','#5a5a80','#00d4ff'],borderWidth:1,borderRadius:3}]},options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{max:100,grid:{color:'#1e1e3a'},ticks:{callback:v=>v+'/100'}},y:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('positionQuadrantChart'),{type:'bubble',data:{datasets:[{label:'MAA OS',data:[{x:95,y:95,r:18}],backgroundColor:'rgba(0,212,255,0.7)',borderColor:'#00d4ff'},{label:'HubSpot',data:[{x:72,y:55,r:14}],backgroundColor:'rgba(255,77,106,0.5)',borderColor:'#ff4d6a'},{label:'Salesforce',data:[{x:65,y:45,r:16}],backgroundColor:'rgba(123,47,255,0.4)',borderColor:'#7b2fff'},{label:'Jasper/Copy.ai',data:[{x:40,y:70,r:10}],backgroundColor:'rgba(245,200,66,0.4)',borderColor:'#f5c842'},{label:'SEMrush',data:[{x:50,y:40,r:10}],backgroundColor:'rgba(90,90,128,0.5)',borderColor:'#5a5a80'}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{x:{min:0,max:100,title:{display:true,text:'Differentiation →',color:'#5a5a80',font:{size:10}},grid:{color:'#1e1e3a'}},y:{min:0,max:100,title:{display:true,text:'↑ Growth Potential',color:'#5a5a80',font:{size:10}},grid:{color:'#1e1e3a'}}}}});
+
+const months=['Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May'];
+new Chart(document.getElementById('forecastChart'),{type:'line',data:{labels:months,datasets:[{label:'Revenue ($K)',data:[12,22,38,58,82,110,145,188,238,295,362,440],borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.05)',tension:0.4,fill:true,pointRadius:3},{label:'Users (×10)',data:[5,12,22,38,58,82,110,142,180,224,272,325],borderColor:'#f5c842',backgroundColor:'rgba(245,200,66,0.05)',tension:0.4,fill:true,pointRadius:3},{label:'Conversion %',data:[3,3.5,4.2,4.8,5.2,5.8,6.2,6.8,7.2,7.8,8.2,8.8],borderColor:'#00ffb3',backgroundColor:'rgba(0,255,179,0.05)',tension:0.4,yAxisID:'y2',pointRadius:3}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#1e1e3a'}},y2:{position:'right',grid:{display:false},ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('revenueAttrChart'),{type:'bar',data:{labels:['Paid Social','SEO/Organic','Email','Paid Search','Influencer','Direct'],datasets:[{label:'Q1',data:[28,18,22,15,10,7],backgroundColor:'rgba(123,47,255,0.6)',borderRadius:2},{label:'Q2',data:[32,22,24,12,5,5],backgroundColor:'rgba(0,212,255,0.6)',borderRadius:2},{label:'Q3 Projected',data:[30,28,22,12,5,3],backgroundColor:'rgba(0,255,179,0.5)',borderRadius:2}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#1e1e3a'},ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('evolutionChart'),{type:'line',data:{labels:['Mo 1','Mo 2','Mo 3','Mo 4','Mo 5','Mo 6','Mo 7','Mo 8','Mo 9','Mo 10','Mo 11','Mo 12'],datasets:[{label:'Forecast Accuracy',data:[62,68,74,78,82,85,87,89,90,91,92,93],borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.05)',tension:0.4,fill:true},{label:'Content Performance',data:[58,64,70,75,79,83,86,88,90,91,92,93],borderColor:'#7b2fff',backgroundColor:'rgba(123,47,255,0.05)',tension:0.4,fill:true},{label:'Strategy Accuracy',data:[55,61,68,74,79,83,86,88,90,91,92,93],borderColor:'#00ffb3',backgroundColor:'rgba(0,255,179,0.04)',tension:0.4,fill:true}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{min:50,max:100,grid:{color:'#1e1e3a'},ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('pricingChart'),{type:'bar',data:{labels:['Creator $99','Growth $299','Pro $699','Enterprise ~$2.5K','Equiv Stack (Creator)','Equiv Stack (Pro)'],datasets:[{label:'MAA OS Cost/Month',data:[99,299,699,2500,0,0],backgroundColor:'rgba(0,212,255,0.7)',borderRadius:2},{label:'Equivalent Tool Stack',data:[0,0,0,0,1200,8000],backgroundColor:'rgba(255,77,106,0.5)',borderRadius:2}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#1e1e3a'},ticks:{callback:v=>'$'+v}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('scenarioChart'),{type:'line',data:{labels:['$500','$1K','$2K','$5K','$10K','$20K','$50K'],datasets:[{label:'Conservative ROAS',data:[2.1,2.4,2.8,3.2,3.8,4.2,4.8],borderColor:'#5a5a80',backgroundColor:'rgba(90,90,128,0.05)',tension:0.4},{label:'Expected ROAS (MAA OS)',data:[3.2,3.8,4.5,5.4,6.2,7.1,8.2],borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.08)',tension:0.4,fill:true},{label:'Optimistic ROAS',data:[4.2,5.2,6.4,7.8,9.2,10.8,13],borderColor:'#00ffb3',backgroundColor:'rgba(0,255,179,0.05)',tension:0.4}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{grid:{color:'#1e1e3a'},title:{display:true,text:'ROAS ×',color:'#5a5a80',font:{size:9}}},x:{grid:{display:false},title:{display:true,text:'Monthly Ad Budget',color:'#5a5a80',font:{size:9}}}}}});
+
+new Chart(document.getElementById('heatmapChart'),{type:'bar',data:{labels:['Brand DNA','Competitor Intel','Strategy Gen','Content Creation','Campaign Exec','Optimization','Forecasting','Arabic Localization'],datasets:[{label:'Urgency',data:[85,90,95,88,92,88,78,95],backgroundColor:'rgba(255,77,106,0.6)',borderRadius:2},{label:'Impact',data:[90,88,98,85,95,90,85,98],backgroundColor:'rgba(0,212,255,0.6)',borderRadius:2},{label:'Priority Score',data:[88,89,97,87,94,89,82,97],backgroundColor:'rgba(0,255,179,0.5)',borderRadius:2}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{max:100,grid:{color:'#1e1e3a'},ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('pestleChart'),{type:'radar',data:{labels:['Political\n(Vision 2030/2071)','Economic\n($12B MENA)','Social\n(Arabic-native)','Technological\n(NVIDIA AI)','Legal\n(PDPL/GDPR)','Environmental\n(Digital-first)'],datasets:[{label:'MAA OS Alignment',data:[92,88,95,98,85,80],borderColor:'#f5c842',backgroundColor:'rgba(245,200,66,0.1)',pointBackgroundColor:'#f5c842',pointRadius:4},{label:'Market Opportunity',data:[88,95,92,95,78,72],borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.07)',pointBackgroundColor:'#00d4ff',pointRadius:4}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{r:{min:0,max:100,grid:{color:'#1e1e3a'},pointLabels:{font:{size:8},color:'#9898b8'},ticks:{display:false}}}}});
+
+document.querySelectorAll('.qa-q').forEach(q=>{q.addEventListener('click',()=>{const i=q.parentElement;document.querySelectorAll('.qa-item.open').forEach(x=>{if(x!==i)x.classList.remove('open')});i.classList.toggle('open')})});
+
+const sects=document.querySelectorAll('section[id]');
+const dots=document.querySelectorAll('.toc-dot');
+new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){dots.forEach(d=>d.classList.remove('active'));const d=document.querySelector(`.toc-dot[href="#${e.target.id}"]`);if(d)d.classList.add('active')}})},{threshold:0.3}).observe||(()=>{})();
+sects.forEach(s=>new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){dots.forEach(d=>d.classList.remove('active'));const d=document.querySelector(`.toc-dot[href="#${s.id}"]`);if(d)d.classList.add('active')}})},{threshold:0.3}).observe(s));
+
+// V2 additional charts
+(function() {
+  // Moat Chart  
+  const moatCtx = document.getElementById('moatChart');
+  if (moatCtx) {
+    new Chart(moatCtx, {
+      type: 'radar',
+      data: {
+        labels: ['ML Corpus', 'MENA Native', 'Institutional', 'Multi-Model', 'Data Flywheel', 'Arabic NLP'],
+        datasets: [
+          { label: 'MAA OS', data: [95, 92, 90, 88, 85, 93], backgroundColor: 'rgba(123,47,255,0.15)', borderColor: '#7b2fff', pointBackgroundColor: '#7b2fff' },
+          { label: 'HubSpot', data: [20, 15, 40, 30, 65, 10], backgroundColor: 'rgba(0,212,255,0.05)', borderColor: '#00d4ff44', pointBackgroundColor: '#00d4ff' },
+          { label: 'Jasper.ai', data: [10, 8, 15, 20, 30, 5], backgroundColor: 'rgba(245,200,66,0.05)', borderColor: '#f5c84244', pointBackgroundColor: '#f5c842' },
+        ]
+      },
+      options: { scales: { r: { ticks: { color: '#5a5a80', backdropColor: 'transparent' }, grid: { color: '#1e1e3a' }, pointLabels: { color: '#9898b8', font: { size: 10 } } } }, plugins: { legend: { labels: { color: '#9898b8', font: { size: 10 } } } }, maintainAspectRatio: false }
+    });
+  }
+  // Revenue chart
+  const revCtx = document.getElementById('revenueChart');
+  if (revCtx) {
+    new Chart(revCtx, {
+      type: 'bar',
+      data: {
+        labels: ['2026', '2027', '2028', '2029', '2030', '2031'],
+        datasets: [{ label: 'Revenue ($M)', data: [0.8, 4.2, 14.5, 38, 85, 180], backgroundColor: 'rgba(123,47,255,0.4)', borderColor: '#7b2fff', borderWidth: 1 }]
+      },
+      options: { plugins: { legend: { labels: { color: '#9898b8' } } }, scales: { x: { ticks: { color: '#5a5a80' }, grid: { color: '#1e1e3a' } }, y: { ticks: { color: '#5a5a80' }, grid: { color: '#1e1e3a' } } }, maintainAspectRatio: false }
+    });
+  }
+  // Efficiency chart
+  const effCtx = document.getElementById('efficiencyChart');
+  if (effCtx) {
+    new Chart(effCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Time Saved', 'CAC Reduction', 'Content Scale', 'Cost Savings'],
+        datasets: [{ data: [70, 45, 300, 60], backgroundColor: ['rgba(0,212,255,0.7)', 'rgba(123,47,255,0.7)', 'rgba(245,200,66,0.7)', 'rgba(0,255,179,0.7)'], borderColor: 'var(--panel)', borderWidth: 3 }]
+      },
+      options: { plugins: { legend: { labels: { color: '#9898b8', font: { size: 10 } } } }, maintainAspectRatio: false }
+    });
+  }
+})();
+</script>
+</body>
+</html>
