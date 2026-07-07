@@ -2055,6 +2055,24 @@ Every factual claim must be traceable to a cited source. Return ONLY valid JSON:
     log_event("deep_research", req.query[:100], "SUCCESS", req.user_id)
     return {"status": "SUCCESS", "research": synthesis}
 
+@app.get("/api/admin/rerank-debug")
+async def api_rerank_debug(request: Request):
+    admin_token = os.getenv("ADMIN_BACKFILL_TOKEN")
+    if admin_token and request.headers.get("x-admin-token") != admin_token:
+        raise HTTPException(status_code=403, detail="Forbidden")
+    from ml_infrastructure.embeddings import RERANK_URL, RERANK_MODEL
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(
+                RERANK_URL,
+                headers={"Authorization": f"Bearer {NVIDIA_API_KEY}"},
+                json={"model": RERANK_MODEL, "query": {"text": "spring launch"},
+                      "passages": [{"text": "Spring Launch"}, {"text": "Database Sync"}]},
+            )
+            return {"status_code": resp.status_code, "body": resp.text[:800]}
+    except Exception as e:
+        return {"error_type": type(e).__name__, "error": str(e)}
+
 @app.post("/api/admin/embeddings/backfill")
 async def api_embeddings_backfill(request: Request, tables: Optional[str] = None, limit_per_table: int = 200):
     """One-time/rerunnable backfill for legacy rows (Day 3 plan step 3.1).
