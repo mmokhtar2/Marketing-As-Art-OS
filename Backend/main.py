@@ -776,7 +776,7 @@ async def sb_rpc_async(fn_name: str, params: dict):
         try:
             return supabase.rpc(fn_name, params).execute().data or []
         except Exception as e:
-            print(f"RPC skip ({fn_name}): {e}")
+            print(f"[RPC ERROR] ({fn_name}): {type(e).__name__}: {e}")
             return []
     return await loop.run_in_executor(_executor, _call)
 
@@ -1944,6 +1944,28 @@ class SemanticSearchRequest(BaseModel):
     user_id: Optional[str] = None
     source_table: Optional[str] = None
     match_count: int = 8
+
+@app.get("/api/admin/embeddings/rpc-debug")
+async def api_rpc_debug(request: Request):
+    admin_token = os.getenv("ADMIN_BACKFILL_TOKEN")
+    if admin_token and request.headers.get("x-admin-token") != admin_token:
+        raise HTTPException(status_code=403, detail="Forbidden")
+    def _try():
+        try:
+            row = supabase.table("embeddings").select("embedding").limit(1).execute().data
+            if not row:
+                return {"ok": False, "reason": "no embeddings rows"}
+            vec = row[0]["embedding"]
+            res = supabase.rpc("match_embeddings", {
+                "query_embedding": vec, "match_count": 5,
+                "p_user_id": None, "p_source_table": None,
+            }).execute()
+            return {"ok": True, "data": res.data}
+        except Exception as e:
+            return {"ok": False, "error_type": type(e).__name__, "error": str(e)}
+    loop = asyncio.get_event_loop()
+    result = await loop.run_in_executor(_executor, _try)
+    return result
 
 @app.post("/api/search/semantic")
 async def api_semantic_search(req: SemanticSearchRequest):
