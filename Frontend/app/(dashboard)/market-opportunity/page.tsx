@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { MAA_CONSTANTS, supabase } from '@/lib/supabase';
 import { getBrandContext } from '@/lib/api';
+import { useBrandContext } from '@/components/brand/BrandContextProvider';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -238,6 +239,11 @@ export default function MarketOpportunityPage() {
     }
   }, [brandId]);
 
+  // Day 3.2: brand context comes from the shared root-layout provider
+  // (fetched once per session) — falls back to a direct fetch only if the
+  // provider hasn't resolved yet by the time this page mounts.
+  const { brand: providerBrand, loading: brandLoading } = useBrandContext();
+
   useEffect(() => {
     (async () => {
       try {
@@ -245,14 +251,17 @@ export default function MarketOpportunityPage() {
         if (user) setUserId(user.id);
       } catch { /* not authenticated — proceed anonymously */ }
       try {
-        const ctx = await getBrandContext(brandId);
-        setBrandName(ctx.brandName);
-        setIndustry(ctx.industry);
-        setTargetMarket(ctx.targetAudience);
+        const ctx = providerBrand || (brandLoading ? null : await getBrandContext(brandId));
+        if (ctx) {
+          setBrandName(ctx.brandName);
+          setIndustry(ctx.industry);
+          setTargetMarket(ctx.targetAudience);
+        }
       } catch { /* use blank defaults */ }
       await loadLatest();
     })();
-  }, [brandId, loadLatest]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [brandId, loadLatest, providerBrand, brandLoading]);
 
   useEffect(() => {
     if (!analyzing) return;

@@ -12,6 +12,7 @@
 
 'use client';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useBrandContext } from '@/components/brand/BrandContextProvider';
 import {
   Sparkles, Send, Bot, User, Plus, Trash2, Loader,
   Mic, MicOff, Volume2, VolumeX, ChevronDown, Zap, Brain,
@@ -26,7 +27,7 @@ type Thread   = { id: string; title: string; messages: Message[] };
 type TaskType = 'content' | 'strategy' | 'fast' | 'default';
 
 interface BrandMemory    { brand_name?: string; brand_voice?: string; positioning?: string; campaign_history?: string }
-interface ChatRequest    { message: string; history: Message[]; brand_context: string; model_preference: string; task_type: TaskType }
+interface ChatRequest    { message: string; history: Message[]; brand_context: string; model_preference: string; task_type: TaskType; session_id?: string }
 interface TranscribeResp { text: string }
 interface SafetyResp     { safe: boolean; filtered?: string }
 
@@ -130,12 +131,48 @@ export default function AIChat() {
 
   const active = threads.find(t => t.id === activeId)!;
 
+  // Day 3.2: brand memory now comes from the shared root-layout provider
+  // (fetched once per session) instead of a per-page fetch here.
+  const { memory: providerBrandMemory, sessionId } = useBrandContext();
+  useEffect(() => {
+    if (providerBrandMemory && Object.keys(providerBrandMemory).length) {
+      setBrandMemory(providerBrandMemory as BrandMemory);
+    }
+  }, [providerBrandMemory]);
+
   // Scroll to bottom
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [active.messages, currentAI]);
 
-  // Load brand memory + test backend connectivity at mount
+  // Day 3.2: restore conversation on refresh via the persisted session_id,
+  // instead of always starting a fresh "New Session" thread.
+  useEffect(() => {
+    if (!sessionId) return;
+    const restore = async () => {
+      try {
+        const res = await fetch(`${BACKEND}/api/chat/history?session_id=${encodeURIComponent(sessionId)}&limit=40`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const rows: { role: string; content: string; created_at?: string }[] = data.messages || [];
+        const restored: Message[] = rows
+          .filter(r => r.role === 'user' || r.role === 'assistant')
+          .map(r => ({
+            role: r.role as 'user' | 'assistant',
+            content: r.content,
+            ts: r.created_at ? new Date(r.created_at).toLocaleTimeString('en-US', { hour12: false }) : '',
+          }));
+        if (restored.length) {
+          setThreads([{ id: '1', title: restored[0].content.slice(0, 40), messages: restored }]);
+          setActiveId('1');
+        }
+      } catch { /* non-critical — start fresh if history can't be restored */ }
+    };
+    restore();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId]);
+
+  // Test backend connectivity at mount
   useEffect(() => {
     const init = async () => {
       try {
@@ -145,14 +182,6 @@ export default function AIChat() {
       } catch (e) {
         setBackendError('Backend server is offline or waking up. First message may take 15-30 seconds.');
       }
-
-      try {
-        const res = await fetch(`${BACKEND}/api/brand/memory`);
-        if (res.ok) {
-          const data: BrandMemory = await res.json();
-          setBrandMemory(data);
-        }
-      } catch { /* non-critical */ }
     };
     init();
   }, []);
@@ -241,6 +270,7 @@ export default function AIChat() {
       const body: ChatRequest = {
         message: msg, history: active.messages.slice(-10),
         brand_context: brandCtx, model_preference: model, task_type: taskType,
+        session_id: sessionId,
       };
 
       const res = await withRetry(() =>

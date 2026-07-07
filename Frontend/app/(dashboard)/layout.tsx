@@ -3,10 +3,12 @@
 import React from "react";
 import Sidebar from "@/components/Sidebar";
 import EntitlementsProvider from "@/components/entitlements/EntitlementsProvider";
+import BrandContextProvider from "@/components/brand/BrandContextProvider";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <EntitlementsProvider>
+    <BrandContextProvider>
     <div className="relative min-h-screen w-full bg-black text-white flex overflow-hidden">
 
       {/* Sidebar */}
@@ -29,6 +31,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </div>
 
     </div>
+    </BrandContextProvider>
     </EntitlementsProvider>
   );
 }

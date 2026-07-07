@@ -626,6 +626,7 @@ class ChatRequest(BaseModel):
     history: Optional[List[dict]] = []
     model_preference: Optional[str] = MODEL_MAIN
     task_type: Optional[str] = "default"; user_id: Optional[str] = None
+    session_id: Optional[str] = None  # Day 3.2: cross-session chat memory
 
 class AutomationRequest(BaseModel):
     campaign_name: str; goals: str; budget: str; platforms: str
@@ -2117,6 +2118,109 @@ async def competitor_status(job_id: str):
 # ─────────────────────────────────────────────
 # AI CHAT — STREAMING  ← most critical endpoint
 # ─────────────────────────────────────────────
+# ─────────────────────────────────────────────
+# CHAT CROSS-SESSION MEMORY  (Day 3.2)
+# Backed by public.conversation_history (id, user_id, session_id, role,
+# content, metadata, created_at) — a table that already existed in
+# production from earlier ad-hoc work (confirmed via information_schema).
+# ─────────────────────────────────────────────
+CHAT_ROLLING_SUMMARY_THRESHOLD = 30  # condense once a session exceeds this many rows
+CHAT_ROLLING_SUMMARY_KEEP = 10       # keep this many most-recent rows verbatim
+
+async def save_chat_turn(session_id: str, user_id: Optional[str], role: str, content: str):
+    """Best-effort persist of a single chat turn. Never raises — chat must
+    keep working even if history storage is temporarily unavailable."""
+    if not session_id:
+        return
+    try:
+        await db_insert_async("conversation_history", {
+            "user_id": user_id, "session_id": session_id, "role": role,
+            "content": content[:8000], "metadata": {},
+        })
+    except Exception as e:
+        print(f"[chat_memory] save skip: {e}")
+
+async def get_chat_history(session_id: str, limit: int = 40) -> list[dict]:
+    """Fetch prior turns for a session, oldest first, for restore-on-refresh
+    and for seeding model context when the frontend only sends session_id."""
+    if not session_id:
+        return []
+    loop = asyncio.get_event_loop()
+    def _read():
+        try:
+            res = (supabase.table("conversation_history")
+                   .select("role,content,created_at")
+                   .eq("session_id", session_id)
+                   .order("created_at", desc=True)
+                   .limit(limit).execute())
+            return list(reversed(res.data or []))
+        except Exception as e:
+            print(f"[chat_memory] read skip: {e}")
+            return []
+    return await loop.run_in_executor(_executor, _read)
+
+async def maybe_roll_up_chat_summary(session_id: str, user_id: Optional[str]):
+    """Day 3.2 'rolling summary': once a session accumulates more than
+    CHAT_ROLLING_SUMMARY_THRESHOLD turns, condense the oldest turns (beyond
+    the most recent CHAT_ROLLING_SUMMARY_KEEP) into a single role='summary'
+    row via MODEL_FAST, then delete the condensed rows. Keeps chat context
+    bounded across very long-running sessions without losing continuity."""
+    if not session_id:
+        return
+    loop = asyncio.get_event_loop()
+    def _read_all():
+        try:
+            res = (supabase.table("conversation_history")
+                   .select("id,role,content,created_at")
+                   .eq("session_id", session_id)
+                   .order("created_at", desc=False).execute())
+            return res.data or []
+        except Exception as e:
+            print(f"[chat_memory] rollup read skip: {e}")
+            return []
+    rows = await loop.run_in_executor(_executor, _read_all)
+    if len(rows) <= CHAT_ROLLING_SUMMARY_THRESHOLD:
+        return
+    to_condense = [r for r in rows if r.get("role") != "summary"][:-CHAT_ROLLING_SUMMARY_KEEP]
+    if len(to_condense) < 5:
+        return
+    transcript = "\n".join(f"{r.get('role')}: {r.get('content','')[:300]}" for r in to_condense)
+    try:
+        result = await call_nvidia_with_timeout(
+            model=MODEL_FAST,
+            messages=[
+                {"role": "system", "content": "Summarize this chat transcript in 3-5 sentences, "
+                                               "preserving concrete facts, decisions, and brand details. Plain text only."},
+                {"role": "user", "content": transcript[:6000]},
+            ],
+            temperature=0.2, max_tokens=300, timeout_secs=20.0,
+        )
+        summary = result.choices[0].message.content or ""
+    except Exception as e:
+        print(f"[chat_memory] rollup summarize skip: {e}")
+        return
+    if not summary:
+        return
+    ids_to_delete = [r["id"] for r in to_condense if r.get("id")]
+    def _write():
+        try:
+            supabase.table("conversation_history").insert({
+                "user_id": user_id, "session_id": session_id, "role": "summary",
+                "content": summary[:4000], "metadata": {"condensed_rows": len(ids_to_delete)},
+            }).execute()
+            if ids_to_delete:
+                supabase.table("conversation_history").delete().in_("id", ids_to_delete).execute()
+        except Exception as e:
+            print(f"[chat_memory] rollup write skip: {e}")
+    await loop.run_in_executor(_executor, _write)
+
+@app.get("/api/chat/history")
+async def api_get_chat_history(session_id: str, limit: int = 40):
+    """Day 3.2 'Done when: refresh restores conversation'. Frontend calls this
+    on mount with the session_id it persists in localStorage."""
+    rows = await get_chat_history(session_id, limit=limit)
+    return {"status": "SUCCESS", "session_id": session_id, "messages": rows}
+
 @app.post("/api/chat/message")
 async def chat_message(req: ChatRequest):
     # Day 2 (2.4): chat (routing + long-form gate).
@@ -2139,8 +2243,21 @@ Be specific, actionable, and concise. Use the brand context below when relevant.
 Brand context: {req.brand_context or 'No brand context provided yet.'}"""
 
     messages: list[dict] = [{"role": "system", "content": system_prompt}]
-    if req.history:
-        messages.extend(req.history[-6:])  # last 6 turns for context (reduce token count)
+    # Day 3.2: cross-session memory. If the frontend didn't send inline
+    # history (e.g. right after a page refresh, before it's re-hydrated),
+    # seed context from conversation_history using session_id instead.
+    history_source = req.history
+    if not history_source and req.session_id:
+        try:
+            db_history = await get_chat_history(req.session_id, limit=12)
+            history_source = [{"role": h["role"], "content": h["content"]}
+                               for h in db_history if h.get("role") in ("user", "assistant", "summary")]
+        except Exception as e:
+            logger.info(f"[chat] history seed skipped: {e}")
+    if history_source:
+        for h in history_source[-6:]:
+            role = "system" if h.get("role") == "summary" else h.get("role", "user")
+            messages.append({"role": role, "content": h.get("content", "")})
     messages.append({"role": "user", "content": req.message})
 
     # Long-form gate: deep/strategic questions get a larger token budget so the
@@ -2170,6 +2287,13 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
                                       user_id=req.user_id, metadata={"complexity": complexity})
             except Exception as e:
                 logger.warning(f"[chat] ATU log skipped: {e}")
+            # Day 3.2: persist both turns, then check for rolling-summary condensation
+            try:
+                await save_chat_turn(req.session_id, req.user_id, "user", req.message)
+                await save_chat_turn(req.session_id, req.user_id, "assistant", content)
+                await maybe_roll_up_chat_summary(req.session_id, req.user_id)
+            except Exception as e:
+                logger.warning(f"[chat] memory persist skipped: {e}")
         except Exception as e:
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
             yield "data: [DONE]\n\n"
