@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Archive, Search, Calendar, TrendingUp, ChevronDown, ChevronUp, RefreshCw, Menu, Filter, Zap } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
+import { MAA_CONSTANTS } from '@/lib/supabase';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -13,6 +14,8 @@ type Campaign  = { id: string; name: string; platform: string; content: string; 
 
 type Tab = 'strategies' | 'campaigns';
 
+type SemanticResult = { id: string; source_table: string; source_id: string; content: string; rerank_score: number | null };
+
 export default function ArchivePage() {
   const [tab, setTab]               = useState<Tab>('strategies');
   const [strategies, setStrategies] = useState<Strategy[]>([]);
@@ -20,6 +23,34 @@ export default function ArchivePage() {
   const [loading, setLoading]       = useState(true);
   const [search, setSearch]         = useState('');
   const [expanded, setExpanded]     = useState<string | null>(null);
+
+  // Day 3.3: semantic archive search + rerank
+  const [semQuery, setSemQuery]         = useState('');
+  const [semResults, setSemResults]     = useState<SemanticResult[]>([]);
+  const [semLoading, setSemLoading]     = useState(false);
+  const [reusedId, setReusedId]         = useState<string | null>(null);
+
+  const runSemanticSearch = async () => {
+    if (!semQuery.trim()) return;
+    setSemLoading(true);
+    try {
+      const res = await fetch(`${MAA_CONSTANTS.BACKEND_URL}/api/archive/search`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: semQuery, match_count: 10, top_n: 5 }),
+      });
+      const data = await res.json();
+      setSemResults(data.results || []);
+    } catch { setSemResults([]); }
+    setSemLoading(false);
+  };
+
+  const reuseAsContext = (r: SemanticResult) => {
+    try {
+      localStorage.setItem('maa_brand_context', r.content);
+      setReusedId(r.id);
+      setTimeout(() => setReusedId(null), 2000);
+    } catch { /* localStorage unavailable — non-critical */ }
+  };
 
   useEffect(() => { fetchAll(); }, []);
 
@@ -92,6 +123,43 @@ export default function ArchivePage() {
                 className="w-10 h-10 flex items-center justify-center bg-white/8 border border-white/15 rounded-xl text-white/40 hover:text-white transition-colors">
                 <RefreshCw size={14} />
               </button>
+            </div>
+
+            {/* Day 3.3: Semantic search + rerank, with "reuse as context" */}
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+              <div className="flex items-center gap-3">
+                <div className="flex-1 relative">
+                  <Zap size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#00D1FF]/60" />
+                  <input type="text" value={semQuery} onChange={e => setSemQuery(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && runSemanticSearch()}
+                    placeholder="Semantic search across strategies, campaigns, personas, intelligence..."
+                    className="w-full bg-white/8 border border-white/15 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-white/25 outline-none focus:border-[#00D1FF]/40 transition-colors" />
+                </div>
+                <button onClick={runSemanticSearch} disabled={semLoading}
+                  className="px-5 py-2.5 rounded-xl bg-[#00D1FF]/20 border border-[#00D1FF]/30 text-[#00D1FF] text-[10px] font-black uppercase tracking-widest hover:bg-[#00D1FF]/30 transition-colors disabled:opacity-40">
+                  {semLoading ? 'Searching...' : 'Search'}
+                </button>
+              </div>
+              {semResults.length > 0 && (
+                <div className="mt-4 space-y-2">
+                  {semResults.map(r => (
+                    <div key={r.id} className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl p-3">
+                      <div className="flex-1 min-w-0">
+                        <span className="text-[9px] font-mono text-[#00D1FF] uppercase mr-2">{r.source_table}</span>
+                        <span className="text-xs text-white/60 truncate">{r.content?.slice(0, 140)}</span>
+                      </div>
+                      <button onClick={() => reuseAsContext(r)}
+                        className={`shrink-0 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest border transition-colors ${
+                          reusedId === r.id
+                            ? 'bg-emerald-400/20 border-emerald-400/30 text-emerald-400'
+                            : 'bg-white/8 border-white/15 text-white/50 hover:text-white hover:border-[#00D1FF]/30'
+                        }`}>
+                        {reusedId === r.id ? 'Reused ✓' : 'Reuse as Context'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Content */}

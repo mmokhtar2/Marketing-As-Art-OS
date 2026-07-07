@@ -28,6 +28,8 @@ from .embeddings import (
     EMBED_MODEL,
     EMBED_DIM,
     BACKFILL_SOURCES,
+    rerank_passages,
+    RERANK_MODEL,
 )
 
 __all__ = [
@@ -55,4 +57,6 @@ __all__ = [
     "EMBED_MODEL",
     "EMBED_DIM",
     "BACKFILL_SOURCES",
+    "rerank_passages",
+    "RERANK_MODEL",
 ]

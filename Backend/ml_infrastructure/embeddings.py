@@ -202,3 +202,50 @@ async def backfill_embeddings(
             if ok:
                 counts[table] += 1
     return counts
+
+
+# ─────────────────────────────────────────────
+# Reranking — nv-rerankqa (Day 3.3)
+# ─────────────────────────────────────────────
+RERANK_MODEL = "nvidia/nv-rerankqa-mistral-4b-v3"
+RERANK_URL = "https://ai.api.nvidia.com/v1/retrieval/nvidia/reranking"
+
+
+async def rerank_passages(
+    *, query: str, passages: List[str], nvidia_api_key: str, top_n: int = 5,
+) -> List[Dict]:
+    """
+    Reranks `passages` against `query` using NVIDIA's nv-rerankqa-mistral-4b-v3
+    NIM. Returns a list of {index, text, score} sorted best-first, truncated to
+    top_n. Falls back to original order (score=None) on any failure — never
+    raises, so callers can always render *something*.
+    """
+    if not passages:
+        return []
+    if not nvidia_api_key:
+        return [{"index": i, "text": p, "score": None} for i, p in enumerate(passages[:top_n])]
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(
+                RERANK_URL,
+                headers={"Authorization": f"Bearer {nvidia_api_key}"},
+                json={
+                    "model": RERANK_MODEL,
+                    "query": {"text": query},
+                    "passages": [{"text": p[:2000]} for p in passages],
+                },
+            )
+            if resp.status_code != 200:
+                logger.warning(f"[rerank] NIM rerank failed: {resp.status_code} {resp.text[:200]}")
+                return [{"index": i, "text": p, "score": None} for i, p in enumerate(passages[:top_n])]
+            data = resp.json()
+            rankings = data.get("rankings", [])
+            out = []
+            for r in rankings[:top_n]:
+                idx = r.get("index", 0)
+                if 0 <= idx < len(passages):
+                    out.append({"index": idx, "text": passages[idx], "score": r.get("logit")})
+            return out or [{"index": i, "text": p, "score": None} for i, p in enumerate(passages[:top_n])]
+    except Exception as e:
+        logger.warning(f"[rerank] error, falling back to original order: {e}")
+        return [{"index": i, "text": p, "score": None} for i, p in enumerate(passages[:top_n])]

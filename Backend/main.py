@@ -111,6 +111,7 @@ try:
         embed_and_store,
         semantic_search,
         backfill_embeddings,
+        rerank_passages,
     )
     from ml_infrastructure.webhook_handlers import (
         MetaWebhookHandler,
@@ -1959,6 +1960,100 @@ async def api_semantic_search(req: SemanticSearchRequest):
         return {"status": "SUCCESS", "count": len(rows), "results": rows}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+class ArchiveSearchRequest(BaseModel):
+    query: str
+    user_id: Optional[str] = None
+    source_table: Optional[str] = None
+    match_count: int = 10
+    top_n: int = 5
+
+@app.post("/api/archive/search")
+async def api_archive_search(req: ArchiveSearchRequest):
+    """Day 3.3: archive search + rerank. Frontend's 'reuse as context' button
+    takes a result's `content` field and drops it into the next prompt."""
+    if not _HAS_ML_INFRASTRUCTURE or not NVIDIA_API_KEY:
+        raise HTTPException(status_code=503, detail="Search infrastructure unavailable")
+    try:
+        candidates = await semantic_search(
+            query=req.query, nvidia_api_key=NVIDIA_API_KEY, sb_rest_fn=sb_rpc_async,
+            user_id=req.user_id, source_table=req.source_table, match_count=req.match_count,
+        )
+        if not candidates:
+            return {"status": "SUCCESS", "count": 0, "results": []}
+        passages = [c.get("content", "") for c in candidates]
+        ranked = await rerank_passages(
+            query=req.query, passages=passages, nvidia_api_key=NVIDIA_API_KEY, top_n=req.top_n,
+        )
+        results = []
+        for r in ranked:
+            src = candidates[r["index"]]
+            results.append({**src, "rerank_score": r.get("score")})
+        return {"status": "SUCCESS", "count": len(results), "results": results}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+class DeepResearchRequest(BaseModel):
+    query: str
+    brand_name: Optional[str] = None
+    user_id: Optional[str] = None
+    max_sources: int = 8
+
+@app.post("/api/research/deep")
+async def api_deep_research(req: DeepResearchRequest):
+    """Day 3.3: Deep Research pipeline — SERP -> embed/rerank -> synthesize
+    WITH citations. 'Done when: research output cites >= 3 live URLs'."""
+    if not SERPAPI_KEY:
+        raise HTTPException(status_code=503, detail="SERPAPI_KEY not configured — Deep Research needs live search")
+    search_q = f"{req.query} {req.brand_name}" if req.brand_name else req.query
+    sources: list[dict] = []
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.get("https://serpapi.com/search", params={
+                "q": search_q, "api_key": SERPAPI_KEY, "num": req.max_sources, "engine": "google",
+            })
+            if resp.status_code == 200:
+                for r in resp.json().get("organic_results", [])[:req.max_sources]:
+                    if r.get("link") and r.get("snippet"):
+                        sources.append({
+                            "title": r.get("title", ""), "url": r["link"], "snippet": r["snippet"],
+                        })
+    except Exception as e:
+        logger.warning(f"[deep_research] SERP fetch failed: {e}")
+
+    if len(sources) < 3:
+        raise HTTPException(status_code=502, detail=f"Only found {len(sources)} live sources — need >= 3 for a cited research output")
+
+    # Rerank snippets against the query so synthesis prioritizes the most relevant sources
+    passages = [f"{s['title']}: {s['snippet']}" for s in sources]
+    ranked = await rerank_passages(query=req.query, passages=passages, nvidia_api_key=NVIDIA_API_KEY, top_n=min(6, len(sources)))
+    ranked_sources = [sources[r["index"]] for r in ranked] if ranked else sources
+
+    numbered = "\n".join(f"[{i+1}] {s['title']} — {s['snippet']} (URL: {s['url']})" for i, s in enumerate(ranked_sources))
+    prompt = f"""You are a research analyst. Using ONLY the numbered sources below, answer this question: {req.query}
+
+Sources:
+{numbered}
+
+Write a synthesis (4-8 sentences) that cites sources inline using [1], [2], etc. matching the numbers above.
+Every factual claim must be traceable to a cited source. Return ONLY valid JSON:
+{{"summary": "...", "citations": [{{"n": 1, "title": "...", "url": "..."}}, ...], "key_findings": ["...", "...", "..."]}}"""
+    try:
+        result = await call_nvidia_with_timeout(
+            model=MODEL_MAIN,
+            messages=[{"role": "system", "content": "Research analyst. Return valid JSON only. Cite sources inline."},
+                      {"role": "user", "content": prompt}],
+            temperature=0.3, max_tokens=1024, timeout_secs=40.0,
+        )
+        synthesis = parse_json_response(result.choices[0].message.content)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Synthesis failed: {e}")
+
+    synthesis["sources"] = ranked_sources
+    synthesis["source_count"] = len(ranked_sources)
+    log_event("deep_research", req.query[:100], "SUCCESS", req.user_id)
+    return {"status": "SUCCESS", "research": synthesis}
 
 @app.post("/api/admin/embeddings/backfill")
 async def api_embeddings_backfill(request: Request, tables: Optional[str] = None, limit_per_table: int = 200):
