@@ -207,7 +207,7 @@ async def backfill_embeddings(
 # ─────────────────────────────────────────────
 # Reranking — nv-rerankqa (Day 3.3)
 # ─────────────────────────────────────────────
-RERANK_MODEL = "nvidia/nv-rerankqa-mistral-4b-v3"
+RERANK_MODEL = "nvidia/rerank-qa-mistral-4b"  # corrected Day 3.3 via live debug: NIM only accepts this exact id or "nv-rerank-qa-mistral-4b:1"
 RERANK_URL = "https://ai.api.nvidia.com/v1/retrieval/nvidia/reranking"
 
 

@@ -15,7 +15,7 @@ def test_rerank_module_importable():
     import sys
     sys.path.insert(0, BACKEND)
     from ml_infrastructure import embeddings
-    assert embeddings.RERANK_MODEL == "nvidia/nv-rerankqa-mistral-4b-v3"
+    assert embeddings.RERANK_MODEL == "nvidia/rerank-qa-mistral-4b"
     assert callable(embeddings.rerank_passages)
 
 
