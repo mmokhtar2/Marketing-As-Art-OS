@@ -144,21 +144,34 @@ Return JSON:
                 "segment": "hot" if new_score >= 75 else ("warm" if new_score >= 45 else "cold"),
             }).eq("id", lead_id).execute()
 
-    # Log activity
+    # Log activity — Day 3.5 fix: the real production `activities` table
+    # (confirmed via information_schema during Day 3.1) has no `lead_id`
+    # column (id, brand_id, user_email, contact_id, deal_id, type, content,
+    # content_ar, direction, channel, outcome, ai_extracted, created_at).
+    # This insert used to send lead_id as a top-level key, which errored and
+    # was silently swallowed by the bare except below — every WhatsApp reply
+    # activity has been failing to log. lead_id now travels inside
+    # ai_extracted instead, alongside the real columns that do exist.
     try:
         db.table("activities").insert({
-            "lead_id": lead_id,
             "type": "whatsapp_reply",
             "content": message_text,
+            "content_ar": message_text,
+            "direction": "inbound",
+            "channel": "whatsapp",
+            "outcome": analysis.get("recommended_action"),
             "ai_extracted": {
+                "lead_id": lead_id,
                 "commitment": analysis.get("extracted_commitment"),
                 "objection": analysis.get("extracted_objection"),
                 "recommended_action": analysis.get("recommended_action"),
+                "sentiment": analysis.get("sentiment"),
             },
             "created_at": datetime.utcnow().isoformat(),
         }).execute()
-    except Exception:
-        pass
+    except Exception as _e:
+        import logging as _logging
+        _logging.getLogger(__name__).warning(f"[whatsapp] activities log skip: {_e}")
 
     return {
         "action": "reply_processed",

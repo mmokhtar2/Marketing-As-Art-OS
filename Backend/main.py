@@ -967,8 +967,14 @@ async def whatsapp_webhook(request: Request):
                     # Process via whatsapp_service if available
                     try:
                         from app.services.whatsapp_service import handle_whatsapp_reply
-                        # Look up lead by phone number
-                        wa_import = supabase.table("leads").select("id").eq("phone", from_number).execute()
+                        # Look up lead by WhatsApp number. Day 3.5 fix: leads has
+                        # both `phone` and `whatsapp` columns — the WA-inbound
+                        # number should match `whatsapp`, not `phone` (which is
+                        # often a different landline/contact number). Falls back
+                        # to `phone` for leads created before whatsapp capture existed.
+                        wa_import = supabase.table("leads").select("id").eq("whatsapp", from_number).execute()
+                        if not wa_import.data:
+                            wa_import = supabase.table("leads").select("id").eq("phone", from_number).execute()
                         if wa_import.data:
                             lead_id = wa_import.data[0]["id"]
                             await handle_whatsapp_reply(
@@ -1138,13 +1144,16 @@ async def list_wa_conversations():
                     "status": "open",
                 }
 
-        # Enrich with lead names
+        # Enrich with lead names — Day 3.5 fix: real leads columns are
+        # `whatsapp` and name_en/name_ar, not `phone`/`name` (confirmed via
+        # information_schema); this always silently failed before.
         if convs:
             try:
-                leads_res = supabase.table("leads").select("phone,name").in_("phone", list(convs.keys())).execute()
+                leads_res = supabase.table("leads").select("whatsapp,name_en,name_ar").in_("whatsapp", list(convs.keys())).execute()
                 for lead in (leads_res.data or []):
-                    if lead.get("phone") in convs:
-                        convs[lead["phone"]]["name"] = lead.get("name", lead["phone"])
+                    wa = lead.get("whatsapp")
+                    if wa in convs:
+                        convs[wa]["name"] = lead.get("name_en") or lead.get("name_ar") or wa
             except Exception:
                 pass
 
