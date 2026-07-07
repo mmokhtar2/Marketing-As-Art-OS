@@ -131,7 +131,13 @@ async def semantic_search(
             payload["p_user_id"] = user_id
         if source_table:
             payload["p_source_table"] = source_table
-        result = await sb_rest_fn("POST", "rpc/match_embeddings", json=payload)
+        # sb_rest_fn is injected as an (fn_name, params) RPC caller — see
+        # main.py's sb_rpc_async(fn_name, params). Day 3.1 bug fix: this used
+        # to call sb_rest_fn("POST", "rpc/match_embeddings", json=payload),
+        # a signature that doesn't match the injected helper, so the call
+        # raised a silently-swallowed TypeError and semantic_search always
+        # returned [] even with matching rows in the table.
+        result = await sb_rest_fn("match_embeddings", payload)
         return result if isinstance(result, list) else (result.get("data", []) if result else [])
     except Exception as e:
         logger.info(f"[embeddings] semantic_search RPC unavailable, returning empty: {e}")

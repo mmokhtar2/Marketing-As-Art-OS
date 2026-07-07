@@ -1945,41 +1945,6 @@ class SemanticSearchRequest(BaseModel):
     source_table: Optional[str] = None
     match_count: int = 8
 
-@app.get("/api/admin/embeddings/rpc-debug")
-async def api_rpc_debug(request: Request):
-    admin_token = os.getenv("ADMIN_BACKFILL_TOKEN")
-    if admin_token and request.headers.get("x-admin-token") != admin_token:
-        raise HTTPException(status_code=403, detail="Forbidden")
-    def _try():
-        try:
-            row = supabase.table("embeddings").select("embedding").limit(1).execute().data
-            if not row:
-                return {"ok": False, "reason": "no embeddings rows"}
-            vec = row[0]["embedding"]
-            res = supabase.rpc("match_embeddings", {
-                "query_embedding": vec, "match_count": 5,
-                "p_user_id": None, "p_source_table": None,
-            }).execute()
-            return {"ok": True, "data": res.data}
-        except Exception as e:
-            return {"ok": False, "error_type": type(e).__name__, "error": str(e)}
-    loop = asyncio.get_event_loop()
-    result = await loop.run_in_executor(_executor, _try)
-    return result
-
-@app.get("/api/admin/embeddings/query-debug")
-async def api_query_debug(request: Request):
-    admin_token = os.getenv("ADMIN_BACKFILL_TOKEN")
-    if admin_token and request.headers.get("x-admin-token") != admin_token:
-        raise HTTPException(status_code=403, detail="Forbidden")
-    vec = await embed_text("spring marketing launch campaign", NVIDIA_API_KEY, input_type="query")
-    if vec is None:
-        return {"embed_ok": False}
-    rpc_result = await sb_rpc_async("match_embeddings", {
-        "query_embedding": vec, "match_count": 5, "p_user_id": None, "p_source_table": None,
-    })
-    return {"embed_ok": True, "vec_len": len(vec), "rpc_result": rpc_result}
-
 @app.post("/api/search/semantic")
 async def api_semantic_search(req: SemanticSearchRequest):
     """Day 3 (3.1) 'Done when': semantic search returns ranked rows."""
