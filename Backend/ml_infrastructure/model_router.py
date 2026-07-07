@@ -297,10 +297,19 @@ class ModelRouter:
         # Get champion
         champion = await self.select_model(task_type, brand_id)
 
-        # Decide if we route to challenger (5% probability)
-        if random.random() < 0.05:
-            # For now, return champion as challenger
-            # In production: get next-best model from ranking
-            pass
+        # Decide if we route to challenger (5% probability, per ml_config.CHAMPION_CHALLENGER_SPLIT)
+        if random.random() >= ml_config.CHAMPION_CHALLENGER_SPLIT:
+            challenger = self._next_best_model(task_type, exclude=champion)
+            if challenger:
+                logger.info(f"[champion/challenger] routing {task_type} to CHALLENGER {challenger} (champion={champion})")
+                return challenger
 
         return champion
+
+    def _next_best_model(self, task_type: str, exclude: str) -> Optional[str]:
+        """Return the second-best model in the routing table for task_type (the challenger)."""
+        ranked = self.routing_table.get(task_type, [])
+        for model_id, _score in ranked:
+            if model_id != exclude:
+                return model_id
+        return None

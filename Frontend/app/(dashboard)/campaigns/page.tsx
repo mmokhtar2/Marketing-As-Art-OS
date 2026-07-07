@@ -38,6 +38,8 @@ import {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 import { MAA_CONSTANTS } from '@/lib/supabase';
+import ABVariantPicker from '@/components/day2/ABVariantPicker';
+import QualityScoreBadge from '@/components/day2/QualityScoreBadge';
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 // ── Placeholder auth helper — TODO: replace with project's real auth util ──
@@ -108,6 +110,15 @@ const PLATFORM_COLORS: Record<string, string> = {
 };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
+interface ABVariantEntry {
+  variant: string;
+  caption: string;
+  caption_ar?: string;
+  hashtags?: string[];
+  cta?: string;
+  cta_ar?: string;
+}
+
 interface ContentPiece {
   type: string;
   caption: string;
@@ -118,6 +129,8 @@ interface ContentPiece {
   best_posting_time: string;
   engagement_prediction: string;
   platform_notes?: string;
+  // Day 2 (Sprint 2.4/2.5): /api/content/generate now returns 3 A/B/C variants per piece
+  ab_variants?: ABVariantEntry[];
 }
 
 interface Campaign {
@@ -178,18 +191,26 @@ function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
           {piece.engagement_prediction}
         </span>
       </div>
-      <p className="text-sm text-white/85 leading-relaxed flex-1">{piece.caption}</p>
-      {piece.caption_ar && (
-        <p className="text-sm text-[#00D1FF]/70 leading-relaxed flex-1 text-right font-arabic border-t border-white/10 pt-3" dir="rtl">{piece.caption_ar}</p>
-      )}
-      {piece.hashtags?.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {piece.hashtags.slice(0, 6).map((h, i) => (
-            <span key={i} className="flex items-center gap-0.5 text-[10px] text-[#00D1FF]/70 bg-[#00D1FF]/5 border border-[#00D1FF]/15 rounded-full px-2 py-0.5">
-              <Hash size={8} />{h.replace('#', '')}
-            </span>
-          ))}
-        </div>
+      {/* Day 2 (Sprint 2.5): 3 A/B/C variants render as a picker; falls back to
+          the original single-caption layout for pre-Day-2 content records. */}
+      {piece.ab_variants && piece.ab_variants.length > 0 ? (
+        <ABVariantPicker variants={piece.ab_variants} />
+      ) : (
+        <>
+          <p className="text-sm text-white/85 leading-relaxed flex-1">{piece.caption}</p>
+          {piece.caption_ar && (
+            <p className="text-sm text-[#00D1FF]/70 leading-relaxed flex-1 text-right font-arabic border-t border-white/10 pt-3" dir="rtl">{piece.caption_ar}</p>
+          )}
+          {piece.hashtags?.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {piece.hashtags.slice(0, 6).map((h, i) => (
+                <span key={i} className="flex items-center gap-0.5 text-[10px] text-[#00D1FF]/70 bg-[#00D1FF]/5 border border-[#00D1FF]/15 rounded-full px-2 py-0.5">
+                  <Hash size={8} />{h.replace('#', '')}
+                </span>
+              ))}
+            </div>
+          )}
+        </>
       )}
       <div className="flex items-center gap-3 pt-2 border-t border-white/10">
         {piece.best_posting_time && (

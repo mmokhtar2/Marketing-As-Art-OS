@@ -190,7 +190,7 @@ class MLConfig:
             ("meta/llama-3.2-90b-vision-instruct", 0.92),
         ],
         "classification": [
-            ("nvidia/nemotron-mini-4b", 0.78),
+            ("nvidia/nemotron-3-nano-30b-a3b", 0.85),  # Day 2 (2.2/2.3): replaces dropped nemotron-mini-4b
         ],
         "competitor": [
             ("meta/llama-3.3-70b-instruct", 0.93),

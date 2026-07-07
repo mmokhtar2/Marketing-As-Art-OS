@@ -153,8 +153,11 @@ class StrategyEngine:
             '  "quick_wins_first_week": ["Action 1", "Action 2", "Action 3"],',
             '  "risk_factors": [{"risk": "...", "mitigation": "...", "probability": "Low/Medium/High"}],',
             '  "competitor_gaps_to_exploit": ["Opportunity 1 with institutional basis", "Opportunity 2"],',
-            '  "institutional_citations": [{"institution": "...", "principle": "...", "citation": "Full academic citation"}]',
+            '  "institutional_citations": [{"institution": "...", "principle": "...", "citation": "Full academic citation"}],',
+            '  "dominance_radar": {"brand_awareness": 0, "content_quality": 0, "channel_coverage": 0, "engagement_rate": 0, "conversion_efficiency": 0, "share_of_voice": 0, "innovation_score": 0, "customer_loyalty": 0}',
             "}",
+            "",
+            "dominance_radar: Day 2 (2.5) — 8 honest 0-100 estimates vs known competitors, feeds the frontend Dominance Radar chart.",
         ])
 
         messages = [

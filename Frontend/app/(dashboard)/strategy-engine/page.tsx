@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { useUserProfile } from '@/hooks/useUserProfile';
+import DominanceRadar from '@/components/day2/DominanceRadar';
+import QualityScoreBadge from '@/components/day2/QualityScoreBadge';
 
 const BACKEND   = MAA_CONSTANTS.BACKEND_URL;
 const MAA_LOGO  = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo99.jpg';
@@ -50,7 +52,10 @@ type StrategyData = {
   competitive_positioning?: string;
   content_calendar_week1?: Array<{ day:string; platform:string; content_type:string; topic:string; caption_direction:string }>;
   success_framework?: { measurement_cadence:string; reporting_tools:string[]; pivot_triggers:string[] };
+  // Day 2 (Sprint 2.5): 8-dim dominance radar from Backend/app/engines/strategy.py + main.py inline fallback
+  dominance_radar?: Record<string, number>;
   _model_used?: string; _language?: string;
+  _quality_score?: number; _complexity?: string;
 };
 type StrategyScore = {
   overall_score: number; grade: string;
@@ -508,7 +513,7 @@ export default function StrategyEngine() {
   const [strategy, setStrategy]                   = useState<StrategyData | null>(null);
   const [error, setError]                         = useState<string | null>(null);
   const [activeWeek, setActiveWeek]               = useState(0);
-  const [activeSection, setActiveSection]         = useState<'weeks'|'channels'|'budget'|'kpis'|'risks'|'mena'|'pillars'|'calendar'|'framework'>('weeks');
+  const [activeSection, setActiveSection]         = useState<'weeks'|'channels'|'budget'|'kpis'|'risks'|'mena'|'pillars'|'calendar'|'framework'|'dominance'>('weeks');
   const [loadingScore, setLoadingScore]           = useState(false);
   const [strategyScore, setStrategyScore]         = useState<StrategyScore | null>(null);
   const [loadingCompetitor, setLoadingCompetitor] = useState(false);
@@ -530,6 +535,7 @@ export default function StrategyEngine() {
     { id:'kpis'     as const, label: 'KPIs',                                 icon: Target },
     { id:'risks'    as const, label: isArabic?'المخاطر':'Risks',             icon: AlertCircle },
     { id:'framework'as const, label: isArabic?'إطار القياس':'Framework',     icon: BarChart3 },
+    { id:'dominance'as const, label: isArabic?'السيطرة السوقية':'Dominance',  icon: Target },
   ];
 
   const handleGenerate = async () => {
@@ -557,10 +563,13 @@ export default function StrategyEngine() {
         custom_prompt_override: buildDeepStrategyPrompt({ ...form, intelligence_context: intelCtx, persona_context: personaCtx }, isArabic),
       };
 
-      const res = await apiFetch<{ strategy: StrategyData } | StrategyData>('/api/strategy/generate', payload);
+      const res = await apiFetch<any>('/api/strategy/generate', payload);
       const base: StrategyData = (res as {strategy:StrategyData}).strategy || (res as StrategyData);
       // Tag language for PDF export
       base._language = form.language;
+      // Day 2 (2.5): thread quality-gate metadata from the pipeline into the badge
+      if (res?.quality_score !== undefined) base._quality_score = res.quality_score;
+      if (res?.complexity) base._complexity = res.complexity;
       setStrategy(base);
       setActiveSection('weeks');
 
@@ -789,6 +798,7 @@ export default function StrategyEngine() {
                   {strategy._model_used && (
                     <span className="text-[9px] text-white/20 font-mono hidden lg:block">{strategy._model_used.split('/').pop()}</span>
                   )}
+                  <QualityScoreBadge score={strategy._quality_score} modelUsed={strategy._model_used} complexity={strategy._complexity} compact />
                   {/* PDF Export */}
                   <button
                     onClick={()=>exportStrategyPDF(strategy, form.brand_name, strategyScore, form.language)}
@@ -933,6 +943,7 @@ export default function StrategyEngine() {
                   if(s.id==='pillars'&&!strategy.content_pillars?.length) return null;
                   if(s.id==='calendar'&&!strategy.content_calendar_week1?.length) return null;
                   if(s.id==='framework'&&!strategy.success_framework) return null;
+                  if(s.id==='dominance'&&!strategy.dominance_radar) return null;
                   return (
                     <button key={s.id} onClick={()=>setActiveSection(s.id)}
                       className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${activeSection===s.id?'bg-[#2DD4BF]/20 border-[#2DD4BF]/50 text-[#2DD4BF]':'bg-black/40 border-white/15 text-white/40 hover:text-white'}`}>
@@ -1233,6 +1244,16 @@ export default function StrategyEngine() {
                       ))}
                     </div>
                   </div>
+                </div>
+              )}
+
+              {/* ── Dominance Radar (Day 2, Sprint 2.5) ── */}
+              {activeSection==='dominance' && strategy.dominance_radar && (
+                <div className={`${cardCls} p-6 flex flex-col items-center`}>
+                  <h3 className="text-[11px] font-black text-[#2DD4BF] uppercase tracking-widest mb-5 self-start">
+                    {isArabic?'مؤشر السيطرة السوقية (8 أبعاد)':'Market Dominance Radar (8 dimensions)'}
+                  </h3>
+                  <DominanceRadar data={strategy.dominance_radar} />
                 </div>
               )}
 

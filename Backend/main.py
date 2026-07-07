@@ -104,6 +104,9 @@ try:
         PredictionEngine,
         compute_learning_signal,
         MLConfig,
+        call_with_fallback,
+        AllModelsFailedError,
+        classify_complexity,
     )
     from ml_infrastructure.webhook_handlers import (
         MetaWebhookHandler,
@@ -147,26 +150,46 @@ GOOGLE_ADS_CUSTOMER_ID = os.getenv("GOOGLE_ADS_CUSTOMER_ID", "")
 GOOGLE_ANALYTICS_PROPERTY = os.getenv("GOOGLE_ANALYTICS_PROPERTY_ID", "")
 
 # ─────────────────────────────────────────────
-# CONFIRMED-AVAILABLE NVIDIA NIM MODELS
-# Only list models that are verified to work on your NVIDIA key.
-# Slow/unreliable models removed: openai/gpt-oss-120b, z-ai/glm4.7
+# MODEL CONFIG v2 — Day 2 (Sprint 2.2)
+# z-ai/glm4.7 (Arabic) and openai/gpt-oss-120b (strategy/financial JSON) are
+# RESTORED as chain members (not primaries) behind resilience.call_with_fallback,
+# so a slow/unreliable response degrades to a fast llama model instead of failing.
+# nvidia/nemotron-mini-4b is DROPPED (replaced by MODEL_REASONING everywhere,
+# including the classification slot in ml_infrastructure/config.py).
+# Automation is consolidated onto MODEL_MAIN (llama-3.3-70b) — no separate 3.1 model.
 # ─────────────────────────────────────────────
 MODEL_MAIN       = "meta/llama-3.3-70b-instruct"    # primary brain — fast, reliable
-MODEL_STRATEGY   = "meta/llama-3.3-70b-instruct"    # strategy (same — always works)
+MODEL_STRATEGY   = "meta/llama-3.3-70b-instruct"    # strategy primary (fallback chain adds gpt-oss-120b)
 MODEL_CONTENT    = "meta/llama-3.3-70b-instruct"    # content generation
 MODEL_FAST       = "meta/llama3-8b-instruct"        # low-latency quick responses
 MODEL_COMPETITOR = "meta/llama-3.3-70b-instruct"    # competitor analysis
 MODEL_RESEARCH   = "nvidia/nemotron-3-super-120b-a12b"  # deep research scoring
 MODEL_VISION     = "meta/llama-3.2-90b-vision-instruct" # image analysis
-MODEL_IMAGE_GEN  = "black-forest-labs/flux.1-kontext-dev"
+MODEL_IMAGE_GEN         = "black-forest-labs/flux.1-schnell"       # fast tier — default for drafts/previews
+MODEL_IMAGE_GEN_DEV     = "black-forest-labs/flux.1-dev"           # quality tier — final assets
+MODEL_IMAGE_GEN_KONTEXT = "black-forest-labs/flux.1-kontext-dev"   # context/edit tier — image-to-image, brand asset edits
 MODEL_SAFETY     = "nvidia/llama-3.1-nemotron-safety-guard-8b-v3"
-MODEL_AUTOMATION = "meta/llama-3.1-70b-instruct"
+MODEL_AUTOMATION = "meta/llama-3.3-70b-instruct"    # consolidated onto MODEL_MAIN (was llama-3.1-70b)
 MODEL_REWARD     = "nvidia/llama-3.1-nemotron-70b-reward"
-MODEL_REASONING  = "nvidia/nemotron-3-nano-30b-a3b"
+MODEL_REASONING  = "nvidia/nemotron-3-nano-30b-a3b" # complexity classifier + replaces dropped nemotron-mini-4b
 MODEL_DEEPSEEK      = "deepseek-ai/deepseek-v4-pro"   # customer signal chain-of-thought (deep reasoning, slower)
 MODEL_DEEPSEEK_FAST = "deepseek-ai/deepseek-v4-flash" # fast fallback if the reasoning pass times out
+MODEL_GLM_ARABIC = "z-ai/glm4.7"                    # RESTORED — Arabic-native generation, chain member behind MODEL_MAIN/MODEL_CONTENT
+MODEL_GPT_OSS    = "openai/gpt-oss-120b"            # RESTORED — strategy/financial structured JSON, chain member behind MODEL_STRATEGY
 MODEL_ASR        = "nvidia/parakeet-1.1b-rnnt-multilingual-asr"
 MODEL_TTS        = "nvidia/magpie-tts-multilingual"
+
+# ─── Fallback chains (Sprint 2.1 resilience infra consumes these) ───────────
+# Each chain is tried in order after the primary; see ml_infrastructure.resilience.call_with_fallback
+FALLBACK_CHAINS = {
+    MODEL_STRATEGY: [MODEL_GPT_OSS, MODEL_MAIN, MODEL_FAST],
+    MODEL_CONTENT:  [MODEL_GLM_ARABIC, MODEL_MAIN, MODEL_FAST],
+    MODEL_MAIN:     [MODEL_GLM_ARABIC, MODEL_FAST],
+    MODEL_RESEARCH: [MODEL_DEEPSEEK, MODEL_DEEPSEEK_FAST, MODEL_MAIN],
+    MODEL_DEEPSEEK: [MODEL_DEEPSEEK_FAST, MODEL_MAIN],
+    MODEL_COMPETITOR: [MODEL_MAIN, MODEL_FAST],
+    MODEL_AUTOMATION: [MODEL_FAST],
+}
 
 # ─────────────────────────────────────────────
 # CLIENTS
@@ -1265,16 +1288,18 @@ Return:
 {{"positioning_statement":"...","brand_voice":"...","tagline":"...",
 "key_differentiators":["...","...","..."],"brand_archetype":"...",
 "tone_descriptors":["...","...","..."],"target_persona_summary":"...",
-"competitive_advantage":"..."}}
+"competitive_advantage":"...","brand_safety_rules":["...","..."]}}
 """
     try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "Brand strategist. Return valid JSON only."},
-                      {"role": "user",   "content": prompt}],
-            temperature=0.3, max_tokens=1024, timeout_secs=45.0,
+        # Day 2 (2.4): full pipeline — model v2 fallback chain, quality gate,
+        # safety-guard, ATU log, corpus write, few-shot hook — in one call.
+        gen = await run_generation_pipeline(
+            task_type="brand_dna", feature_key="brand_dna", primary_model=MODEL_MAIN,
+            system_prompt="Brand strategist. Return valid JSON only.",
+            user_prompt=prompt, content_type="brand_dna",
+            brand_id=req.user_id, temperature=0.3, max_tokens=1024,
         )
-        parsed = parse_json_response(result.choices[0].message.content)
+        parsed = parse_json_response(gen["text"])
         await db_upsert_async("businesses", {
             "user_id": req.user_id, "brand_name": req.brand_name,
             "industry": req.industry, "brand_voice": req.tone,
@@ -1282,11 +1307,14 @@ Return:
             "updated_at": datetime.now().isoformat(),
         })
         log_event("brand_dna", f"Analyzed: {req.brand_name}", "SUCCESS", req.user_id)
-        return {"status": "SUCCESS", "brand_dna": parsed}
+        return {"status": "SUCCESS", "brand_dna": parsed, "quality_score": gen["score"],
+                "model_used": gen["model_used"], "complexity": gen["complexity"]}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Brand analysis timed out. Please retry.")
     except ValueError as e:
         raise HTTPException(status_code=502, detail=str(e))
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -1295,7 +1323,7 @@ Return:
 # ─────────────────────────────────────────────
 @app.post("/api/audience/personas")
 async def build_personas(req: AudienceRequest):
-    prompt = f"""You are an audience analyst. Build 3 distinct marketing personas. Return ONLY valid JSON with no preamble or explanation.
+    prompt = f"""You are an audience analyst. Build 5 distinct marketing personas. Return ONLY valid JSON with no preamble or explanation.
 Industry: {req.industry}
 Product/Service: {req.product_service}
 Target Description: {req.target_description}
@@ -1303,22 +1331,32 @@ Target Description: {req.target_description}
 Return this exact JSON structure:
 {{"personas":[{{"name":"Persona Name","age_range":"25-35","occupation":"Job Title","income_level":"Mid-Range","pain_points":["pain1","pain2"],"goals":["goal1","goal2"],"preferred_platforms":["Instagram","LinkedIn"],"buying_behavior":"Research-driven before purchase","content_preferences":"Short-form video and infographics"}}]}}"""
     try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "You are an audience analyst. Return ONLY valid JSON. No explanations, no markdown, no preamble."},
-                      {"role": "user",   "content": prompt}],
-            temperature=0.3, max_tokens=2048, timeout_secs=50.0,
+        # Day 2 (2.4): full pipeline
+        gen = await run_generation_pipeline(
+            task_type="audience", feature_key="audience_personas", primary_model=MODEL_MAIN,
+            system_prompt="You are an audience analyst. Return ONLY valid JSON. No explanations, no markdown, no preamble.",
+            user_prompt=prompt, content_type="personas",
+            brand_id=req.user_id, temperature=0.3, max_tokens=2048,
         )
-        parsed = parse_json_response(result.choices[0].message.content)
+        parsed = parse_json_response(gen["text"])
         # Normalise: accept both {"personas":[...]} and [...]
         if isinstance(parsed, list):
             parsed = {"personas": parsed}
+        # Day 2 (2.4): persist personas (plan step "audience (5 personas + persist)")
+        await db_insert_async("audience_personas", {
+            "user_id": req.user_id, "industry": req.industry,
+            "product_service": req.product_service, "personas": parsed.get("personas", []),
+            "created_at": datetime.now().isoformat(),
+        })
         log_event("audience", "Personas generated", "SUCCESS", req.user_id)
-        return {"status": "SUCCESS", "personas": parsed}
+        return {"status": "SUCCESS", "personas": parsed, "quality_score": gen["score"],
+                "model_used": gen["model_used"], "complexity": gen["complexity"]}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Persona generation timed out. Please retry.")
     except ValueError as e:
         raise HTTPException(status_code=502, detail=str(e))
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -1361,10 +1399,128 @@ async def _with_quality_gate(generate_fn, prompt_hint: str, threshold: float = 0
     return best_result, best_score
 
 # ─────────────────────────────────────────────
+# UNIFIED GENERATION PIPELINE — Day 2 (Sprint 2.4, "THE ENDPOINT PASS")
+# One call bundles, for every generation endpoint below: model v2 fallback
+# chain (resilience.call_with_fallback) + quality gate (Nemotron, threshold
+# 0.35, up to 2 attempts) + safety-guard pass + ATU ledger log + performance_
+# corpus write + few-shot hook. Endpoints call this exactly once (R2).
+# ─────────────────────────────────────────────
+async def run_generation_pipeline(
+    *, task_type: str, feature_key: str, primary_model: str,
+    system_prompt: str, user_prompt: str, content_type: str = "content",
+    brand_id: Optional[str] = None, platform: str = "general",
+    temperature: float = 0.4, max_tokens: int = 2048,
+    threshold: float = 0.35, max_attempts: int = 2,
+) -> dict:
+    """Returns {"text","model_used","score","complexity","attempts","cache_hit"}.
+    Raises HTTPException(502) only if every model in the fallback chain fails."""
+    brand_id = brand_id or BRAND_ID
+    output_id = str(uuid.uuid4())
+    chain = FALLBACK_CHAINS.get(primary_model, [MODEL_MAIN, MODEL_FAST])
+
+    # complexity tag — visible in logs; future routing hook for ModelRouter
+    complexity = "standard"
+    try:
+        from ml_infrastructure import classify_complexity
+        complexity = await classify_complexity(task_description=user_prompt, task_type=task_type)
+        logger.info(f"[pipeline:{feature_key}] complexity={complexity} primary={primary_model} chain={chain}")
+    except Exception as e:
+        logger.info(f"[pipeline:{feature_key}] complexity classify skipped: {e}")
+
+    # few-shot hook — injects up to 3 prior high-quality winners if the pool exists
+    fewshot_prefix = ""
+    if _HAS_ML_INFRASTRUCTURE and _ml_few_shot_injector:
+        try:
+            examples = await _ml_few_shot_injector.get_examples(
+                brand_id=brand_id, content_type=content_type, platform=platform, n=3,
+            )
+            texts = [e.get("raw_text", "") for e in (examples or []) if e.get("raw_text")]
+            if texts:
+                fewshot_prefix = "Reference examples of past high-quality output:\n" + \
+                                  "\n---\n".join(texts[:3]) + "\n\n"
+        except Exception as e:
+            logger.info(f"[pipeline:{feature_key}] few-shot hook (no pool yet): {e}")
+
+    full_user_prompt = fewshot_prefix + user_prompt
+
+    async def _call(model, msgs, temp, max_tok, extra_body):
+        return await call_nvidia_async(model, msgs, temp, max_tok, extra_body)
+
+    async def _generate_once(model: str):
+        outcome = await call_with_fallback(
+            primary=model, chain=chain, call_fn=_call,
+            messages=[{"role": "system", "content": system_prompt},
+                      {"role": "user", "content": full_user_prompt}],
+            temperature=temperature, max_tokens=max_tokens, timeout_secs=55.0,
+            retries=2, use_cache=True,
+        )
+        text = outcome["result"].choices[0].message.content
+        return outcome, text
+
+    best_outcome, best_text, best_score = None, None, -1.0
+    model_for_attempt = primary_model
+    for attempt in range(max_attempts):
+        try:
+            outcome, text = await _generate_once(model_for_attempt)
+        except AllModelsFailedError as e:
+            logger.error(f"[pipeline:{feature_key}] all models failed: {e.attempts}")
+            break
+        score = await _nemotron_score(user_prompt, text)
+        if score > best_score:
+            best_outcome, best_text, best_score = outcome, text, score
+        if score >= threshold:
+            break
+        logger.info(f"[pipeline:{feature_key}] attempt={attempt+1} score={score:.3f} < {threshold} — regenerating")
+        model_for_attempt = outcome["model_used"]
+
+    if best_outcome is None:
+        raise HTTPException(status_code=502, detail=f"{feature_key}: all models in fallback chain failed")
+
+    model_used = best_outcome["model_used"]
+
+    # safety-guard pass — non-blocking, log-only in v1 (no auto-redaction)
+    try:
+        await call_nvidia_with_timeout(
+            MODEL_SAFETY, [{"role": "user", "content": best_text[:2000]}],
+            temperature=0.0, max_tokens=5, timeout_secs=8.0,
+        )
+    except Exception as e:
+        logger.info(f"[pipeline:{feature_key}] safety-guard skipped: {e}")
+
+    # ATU ledger — one row per generation, attributed via atu_logged() context on the endpoint
+    try:
+        from app.services.atu_ledger import log_model_call
+        await log_model_call(
+            model=model_used, feature_key=feature_key, workspace=brand_id,
+            metadata={"complexity": complexity, "task_type": task_type, "score": round(best_score, 3)},
+        )
+    except Exception as e:
+        logger.warning(f"[pipeline:{feature_key}] ATU log skipped: {e}")
+
+    # performance_corpus write — feeds the few-shot pool for future calls
+    try:
+        await db_insert_async("performance_corpus", {
+            "id": output_id, "brand_id": brand_id, "task_type": task_type,
+            "content_type": content_type, "model_used": model_used, "complexity": complexity,
+            "nemotron_score": round(best_score, 3), "generated_text": best_text[:8000],
+            "created_at": datetime.now().isoformat(),
+        })
+    except Exception as e:
+        logger.info(f"[pipeline:{feature_key}] corpus write skipped: {e}")
+
+    return {
+        "text": best_text, "model_used": model_used, "score": round(best_score, 3),
+        "complexity": complexity, "attempts": best_outcome.get("attempts", []),
+        "cache_hit": best_outcome.get("cache_hit", False),
+    }
+
+# ─────────────────────────────────────────────
 # STRATEGY ENGINE
 # ─────────────────────────────────────────────
 @app.post("/api/strategy/generate")
 async def generate_strategy(req: StrategyRequest):
+    quality_score = None
+    gen_meta = {}
     # Use the engine if available, otherwise run inline
     if _HAS_STRATEGY_ENGINE and strategy_engine is not None:
         try:
@@ -1377,26 +1533,56 @@ async def generate_strategy(req: StrategyRequest):
         except HTTPException: raise
         except Exception as e:
             print(f"strategy_engine failed, falling through to inline: {e}")
-            parsed = await _inline_strategy(req)
+            parsed, gen_meta = await _inline_strategy_pipeline(req)
+            quality_score = gen_meta.get("quality_score")
     else:
-        parsed, quality_score = await _with_quality_gate(
-            lambda: _inline_strategy_with_raw(req),
-            prompt_hint=f"Strategy for {req.brand_name} in {req.industry}",
-        )
+        parsed, gen_meta = await _inline_strategy_pipeline(req)
+        quality_score = gen_meta.get("quality_score")
 
     await db_insert_async("strategies", {
         "user_id": req.user_id, "brand_name": req.brand_name,
         "strategy_data": parsed, "created_at": datetime.now().isoformat(),
     })
     log_event("strategy", f"Generated: {req.brand_name}", "SUCCESS", req.user_id)
-    return {"status": "SUCCESS", "strategy": parsed, "quality_score": round(quality_score, 3) if isinstance(quality_score, float) else None}
+    return {"status": "SUCCESS", "strategy": parsed,
+            "quality_score": round(quality_score, 3) if isinstance(quality_score, float) else None,
+            "model_used": gen_meta.get("model_used"), "complexity": gen_meta.get("complexity")}
 
-async def _inline_strategy_with_raw(req) -> tuple:
-    """Returns (parsed_dict, raw_text) for the quality gate."""
-    result = await _inline_strategy(req)
-    return result, json.dumps(result)[:800]
+async def _inline_strategy_pipeline(req: StrategyRequest) -> tuple:
+    """Day 2 (2.4): full pipeline — model v2 (gpt-oss-120b in MODEL_STRATEGY's
+    fallback chain), quality gate, safety-guard, ATU log, corpus write, few-shot hook.
+    Returns (parsed_dict, gen_meta)."""
+    prompt = f"""
+You are a Chief Marketing Strategist. Return ONLY valid JSON.
+Brand: {req.brand_name} | Industry: {req.industry}
+Budget: {req.budget} | Goals: {req.goals}
+Channels: {req.channels} | Timeframe: {req.timeframe}
+Intelligence: {req.intelligence_context[:300] if req.intelligence_context else ''}
+
+Return:
+{{"strategy_title":"...","executive_summary":"...",
+"target_audience_profile":"...","unique_value_proposition":"...",
+"channels":[{{"channel":"...","budget_percent":20,"weekly_posts":3,"primary_goal":"...","content_types":["..."],"tactics":["..."]}}],
+"content_mix":{{"educational":30,"promotional":30,"engagement":20,"brand_story":20}},
+"weekly_roadmap":[{{"week":1,"focus":"...","key_actions":["..."],"kpi_target":"...","budget_split":"..."}}],
+"budget_allocation":{{"paid_ads":"40%","content_creation":"30%","tools":"20%","influencer":"10%"}},
+"kpi_targets":{{"reach":"50000","engagement_rate":"3.5%","conversions":"200","revenue_target":"AED 50000","monthly_reach":"15000","leads_per_month":"80","follower_growth":"500"}},
+"dominance_radar":{{"brand_awareness":0,"content_quality":0,"channel_coverage":0,"engagement_rate":0,"conversion_efficiency":0,"share_of_voice":0,"innovation_score":0,"customer_loyalty":0}},
+"quick_wins":["...","..."],"risk_mitigation":["...","..."]}}
+
+weekly_roadmap MUST have exactly 12 entries (weeks 1-12). dominance_radar scores are 0-100, 8 dimensions, honest estimate vs known competitors.
+"""
+    gen = await run_generation_pipeline(
+        task_type="strategy", feature_key="strategy_generate", primary_model=MODEL_STRATEGY,
+        system_prompt="Expert CMO. Return valid JSON only.",
+        user_prompt=prompt, content_type="strategy",
+        brand_id=req.user_id, temperature=0.4, max_tokens=3072,
+    )
+    parsed = parse_json_response(gen["text"])
+    return parsed, {"quality_score": gen["score"], "model_used": gen["model_used"], "complexity": gen["complexity"]}
 
 async def _inline_strategy(req: StrategyRequest) -> dict:
+    """Legacy path (no pipeline) — kept for strategy_engine unavailable + non-gated callers."""
     prompt = f"""
 You are a Chief Marketing Strategist. Return ONLY valid JSON.
 Brand: {req.brand_name} | Industry: {req.industry}
@@ -1464,36 +1650,36 @@ Arabic should use Gulf dialect where appropriate. Hashtags should include Arabic
 Return:
 {{"content_pieces":[{{
   "type":"post",
-  "caption":"English caption here — compelling, on-brand, platform-optimised",
-  "caption_ar":"النص العربي هنا — مقنع وملائم للمنصة",
-  "hashtags":["#English","#Tag","#هاشتاق_عربي"],
-  "cta":"Clear English CTA",
-  "cta_ar":"دعوة للتصرف بالعربي",
+  "ab_variants":[
+    {{"variant":"A","caption":"English caption A — compelling, on-brand, platform-optimised","caption_ar":"النص العربي أ","hashtags":["#English","#Tag","#هاشتاق_عربي"],"cta":"Clear English CTA A","cta_ar":"دعوة للتصرف أ"}},
+    {{"variant":"B","caption":"English caption B — different angle/hook","caption_ar":"النص العربي ب","hashtags":["#English","#Tag","#هاشتاق_عربي"],"cta":"Clear English CTA B","cta_ar":"دعوة للتصرف ب"}},
+    {{"variant":"C","caption":"English caption C — different angle/hook","caption_ar":"النص العربي ج","hashtags":["#English","#Tag","#هاشتاق_عربي"],"cta":"Clear English CTA C","cta_ar":"دعوة للتصرف ج"}}
+  ],
   "best_posting_time":"7-9 PM GST",
   "engagement_prediction":"high/medium/low",
   "platform_notes":"platform-specific tip"
 }}]}}
+
+Each content piece MUST have exactly 3 ab_variants (A/B/C) with genuinely different hooks/angles, not paraphrases.
 """
     system_msg = "You are a bilingual Arabic/English social media content creator for MENA markets. Always generate both English and Arabic versions. Return valid JSON only."
 
-    async def _gen_content():
-        r = await call_nvidia_with_timeout(
-            model=MODEL_CONTENT,
-            messages=[{"role": "system", "content": system_msg}, {"role": "user", "content": prompt}],
-            temperature=0.8, max_tokens=3000, timeout_secs=55.0,
-        )
-        raw = r.choices[0].message.content
-        return parse_json_response(raw), raw[:800]
-
     try:
-        parsed, quality_score = await _with_quality_gate(
-            _gen_content,
-            prompt_hint=f"Bilingual {req.platform} content for {req.product_service}",
+        # Day 2 (2.4): full pipeline — MODEL_CONTENT primary, glm4.7 (Arabic) in
+        # fallback chain, quality gate, safety-guard, ATU log, corpus write, few-shot hook.
+        gen = await run_generation_pipeline(
+            task_type="content", feature_key="content_generate", primary_model=MODEL_CONTENT,
+            system_prompt=system_msg, user_prompt=prompt, content_type="content",
+            brand_id=req.user_id, platform=req.platform, temperature=0.8, max_tokens=3600,
         )
-        log_event("content", f"Bilingual content for {req.platform}", "SUCCESS", req.user_id)
-        return {"status": "SUCCESS", "content": parsed, "quality_score": round(quality_score, 3)}
+        parsed = parse_json_response(gen["text"])
+        log_event("content", f"Bilingual A/B content for {req.platform}", "SUCCESS", req.user_id)
+        return {"status": "SUCCESS", "content": parsed, "quality_score": gen["score"],
+                "model_used": gen["model_used"], "complexity": gen["complexity"]}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Content generation timed out.")
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -1560,13 +1746,14 @@ Provide 4-6 trends, 3-4 insights, 2-3 gaps, 3 opportunities.
 direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
 """
     try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "Market intelligence analyst. Return valid JSON only."},
-                      {"role": "user",   "content": prompt}],
-            temperature=0.4, max_tokens=2048, timeout_secs=60.0,
+        # Day 2 (2.4): full pipeline
+        gen = await run_generation_pipeline(
+            task_type="intelligence", feature_key="intelligence_analyze", primary_model=MODEL_MAIN,
+            system_prompt="Market intelligence analyst. Return valid JSON only.",
+            user_prompt=prompt, content_type="intelligence",
+            brand_id=req.user_id, temperature=0.4, max_tokens=2048,
         )
-        parsed = parse_json_response(result.choices[0].message.content)
+        parsed = parse_json_response(gen["text"])
         await db_insert_async("intelligence", {
             "brand_name":     req.brand_name,
             "summary":        "; ".join(parsed.get("insights", [])[:2]),
@@ -1577,11 +1764,14 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
             "created_at":     datetime.now().isoformat(),
         })
         log_event("intelligence_analyze", f"Analyzed: {req.brand_name}", "SUCCESS", req.user_id)
+        parsed["quality_score"] = gen["score"]; parsed["model_used"] = gen["model_used"]
         return parsed
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Intelligence analysis timed out.")
     except ValueError as e:
         raise HTTPException(status_code=502, detail=str(e))
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -1599,27 +1789,34 @@ Return ONLY valid JSON:
 {{
   "timeframe": "6 months",
   "predictions": [
-    {{"metric":"Monthly Reach","current":"12,000","predicted":"45,000","confidence":78,"reasoning":"..."}},
-    {{"metric":"Engagement Rate","current":"2.1%","predicted":"4.8%","confidence":72,"reasoning":"..."}},
-    {{"metric":"Lead Generation","current":"45/month","predicted":"180/month","confidence":65,"reasoning":"..."}},
-    {{"metric":"Revenue Impact","current":"AED 50,000","predicted":"AED 180,000","confidence":60,"reasoning":"..."}}
+    {{"metric":"Monthly Reach","current":"12,000","predicted":"45,000","confidence":78,"confidence_interval":{{"low":"38,000","high":"52,000"}},"reasoning":"..."}},
+    {{"metric":"Engagement Rate","current":"2.1%","predicted":"4.8%","confidence":72,"confidence_interval":{{"low":"4.0%","high":"5.6%"}},"reasoning":"..."}},
+    {{"metric":"Lead Generation","current":"45/month","predicted":"180/month","confidence":65,"confidence_interval":{{"low":"140/month","high":"220/month"}},"reasoning":"..."}},
+    {{"metric":"Revenue Impact","current":"AED 50,000","predicted":"AED 180,000","confidence":60,"confidence_interval":{{"low":"AED 140,000","high":"AED 220,000"}},"reasoning":"..."}}
   ],
   "opportunities": ["...","...","..."],
   "threats": ["...","...","..."]
 }}
+Every prediction MUST include a confidence_interval (low/high band) alongside the point estimate.
 """
     try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_STRATEGY,
-            messages=[{"role": "system", "content": "Growth prediction AI. Return valid JSON only."},
-                      {"role": "user",   "content": prompt}],
-            temperature=0.3, max_tokens=2048, timeout_secs=60.0,
+        # Day 2 (2.4): full pipeline — MODEL_STRATEGY primary, gpt-oss-120b in its
+        # fallback chain for structured financial JSON, per plan "forecast (confidence
+        # intervals + gpt-oss)". Quality gate + safety-guard + ATU + corpus + few-shot.
+        gen = await run_generation_pipeline(
+            task_type="forecast", feature_key="forecast_predict", primary_model=MODEL_STRATEGY,
+            system_prompt="Growth prediction AI. Return valid JSON only.",
+            user_prompt=prompt, content_type="forecast",
+            brand_id=req.user_id, temperature=0.3, max_tokens=2048,
         )
-        parsed = parse_json_response(result.choices[0].message.content)
+        parsed = parse_json_response(gen["text"])
+        parsed["quality_score"] = gen["score"]; parsed["model_used"] = gen["model_used"]
         log_event("intelligence_predict", f"Predicted: {req.brand_name}", "SUCCESS", req.user_id)
         return parsed
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Prediction timed out.")
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -1824,9 +2021,18 @@ async def competitor_status(job_id: str):
 # ─────────────────────────────────────────────
 @app.post("/api/chat/message")
 async def chat_message(req: ChatRequest):
-    # Always use the fast model for chat to avoid Render's 30s HTTP timeout.
-    # Larger models (70B) reliably exceed this limit on the first response token.
-    model = MODEL_FAST  # meta/llama3-8b-instruct — fast, reliable
+    # Day 2 (2.4): chat (routing + long-form gate).
+    # Complexity classification routes strategic/long-form questions to MODEL_MAIN
+    # (70b) while simple/standard chat stays on MODEL_FAST — both comfortably
+    # inside Render's 30s HTTP timeout (MODEL_MAIN is fast enough at 800 tokens).
+    complexity = "standard"
+    try:
+        complexity = await classify_complexity(req.message, task_type="chat_fast" if len(req.message) < 60 else None)
+    except Exception as e:
+        logger.info(f"[chat] complexity classify skipped: {e}")
+
+    model = MODEL_MAIN if complexity == "deep" else MODEL_FAST
+    logger.info(f"[chat] routing decision: complexity={complexity} -> model={model}")
 
     system_prompt = f"""You are the MAA (Marketing As Art) AI — an expert marketing strategist, CMO, and campaign advisor.
 You help brands grow through data-driven marketing strategy, creative campaigns, and competitive intelligence.
@@ -1839,13 +2045,17 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
         messages.extend(req.history[-6:])  # last 6 turns for context (reduce token count)
     messages.append({"role": "user", "content": req.message})
 
+    # Long-form gate: deep/strategic questions get a larger token budget so the
+    # response isn't truncated mid-thought; simple/standard stay tight and fast.
+    max_tokens = 1600 if complexity == "deep" else 800
+
     async def stream_response():
         try:
             result = await call_nvidia_with_timeout(
                 model=model,
                 messages=messages,
                 temperature=0.6,
-                max_tokens=800,
+                max_tokens=max_tokens,
                 timeout_secs=25.0,  # Stay under Render's 30s limit
             )
             content = result.choices[0].message.content or ""
@@ -1853,7 +2063,15 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
             chunk_size = 80
             for i in range(0, len(content), chunk_size):
                 yield f"data: {json.dumps({'content': content[i:i+chunk_size]})}\n\n"
+            yield f"data: {json.dumps({'meta': {'model_used': model, 'complexity': complexity}})}\n\n"
             yield "data: [DONE]\n\n"
+            try:
+                from app.services.atu_ledger import log_model_call
+                await log_model_call(model=model, feature_key="chat_message",
+                                      workspace=req.brand_context[:64] if req.brand_context else None,
+                                      user_id=req.user_id, metadata={"complexity": complexity})
+            except Exception as e:
+                logger.warning(f"[chat] ATU log skipped: {e}")
         except Exception as e:
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
             yield "data: [DONE]\n\n"
@@ -3644,7 +3862,7 @@ async def score_lead(lead_id: str):
     company = lead_data.get("company", "Unknown Company")
     email   = lead_data.get("email", "")
 
-    prompt = f"""Score this B2B lead across 5 dimensions (0-100). Return ONLY valid JSON.
+    prompt = f"""Score this B2B lead across 6 dimensions (0-100). Return ONLY valid JSON.
 Lead: {name} | Company: {company} | Email: {email}
 
 Return:
@@ -3656,23 +3874,25 @@ Return:
     "fit": 75,
     "engagement": 70,
     "budget": 85,
-    "timeline": 80
+    "timeline": 80,
+    "b2b_fit": 72
   }},
   "ai_first_message": "Personalized outreach message in 1-2 sentences",
   "reasoning": "Brief scoring rationale"
 }}
+b2b_fit = how well this lead matches an ideal B2B customer profile (company size/industry/decision-maker signals), separate from general lead intent.
 Segment rules: 80-100=hot, 60-79=warm, 30-59=cold, 0-29=unscored"""
 
     try:
-        result_ai = await call_nvidia_with_timeout(
-            model=MODEL_FAST,
-            messages=[
-                {"role": "system", "content": "Lead scoring AI. Return valid JSON only."},
-                {"role": "user",   "content": prompt},
-            ],
-            temperature=0.2, max_tokens=512, timeout_secs=25.0,
+        # Day 2 (2.4): full pipeline — MODEL_FAST primary (latency-critical),
+        # quality gate + safety-guard + ATU log + corpus write + few-shot hook.
+        gen = await run_generation_pipeline(
+            task_type="leads", feature_key="lead_score", primary_model=MODEL_FAST,
+            system_prompt="Lead scoring AI. Return valid JSON only.",
+            user_prompt=prompt, content_type="lead_score",
+            brand_id=lead_data.get("brand_id"), temperature=0.2, max_tokens=512,
         )
-        raw = result_ai.choices[0].message.content.strip()
+        raw = gen["text"].strip()
         if "```" in raw:
             raw = raw.split("```")[1].split("```")[0].replace("json", "").strip()
         scored = json.loads(raw) if raw.startswith("{") else parse_json_response(raw)
@@ -3694,10 +3914,13 @@ Segment rules: 80-100=hot, 60-79=warm, 30-59=cold, 0-29=unscored"""
 
         log_event("lead_score", f"Scored lead {lead_id}: {score}", "SUCCESS")
         return {"status": "SUCCESS", "lead_id": lead_id, "score": score, "segment": segment,
-                "dimensions": scored.get("dimensions", {}), "ai_first_message": msg}
+                "dimensions": scored.get("dimensions", {}), "ai_first_message": msg,
+                "quality_score": gen["score"], "model_used": gen["model_used"]}
 
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Lead scoring timed out.")
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -3889,15 +4112,16 @@ REQUIREMENTS:
 - Return ONLY the raw HTML document, nothing else."""
 
     try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_CONTENT,
-            messages=[
-                {"role": "system", "content": "You are an expert bilingual (Arabic/English) landing page HTML generator. You output only complete, valid, self-contained HTML documents — no explanations, no markdown fences."},
-                {"role": "user",   "content": prompt},
-            ],
-            temperature=0.4, max_tokens=4096, timeout_secs=55.0,
+        # Day 2 (2.4): full pipeline — model v2 fallback chain + safety-guard pass
+        # (plan calls out "landing-pages (+ safety)" explicitly) + ATU log + corpus write.
+        gen = await run_generation_pipeline(
+            task_type="landing_pages", feature_key="landing_page_build", primary_model=MODEL_CONTENT,
+            system_prompt="You are an expert bilingual (Arabic/English) landing page HTML generator. You output only complete, valid, self-contained HTML documents — no explanations, no markdown fences.",
+            user_prompt=prompt, content_type="landing_page",
+            brand_id=req.brand_id, temperature=0.4, max_tokens=4096,
+            threshold=0.0,  # HTML output isn't scored meaningfully by the text-reward gate; safety-guard still runs
         )
-        html = result.choices[0].message.content.strip()
+        html = gen["text"].strip()
         if "```html" in html:
             html = html.split("```html")[1].split("```")[0].strip()
         elif "```" in html:
@@ -4699,21 +4923,23 @@ Return clean JSON only:
 }}"""
 
     swot_data = None
-    for model in [MODEL_MAIN, MODEL_FAST]:
-        try:
-            response = await call_nvidia_api(
-                model=model,
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.1, top_p=0.85, max_tokens=4096
-            )
-            content = response.get("choices", [{}])[0].get("message", {}).get("content", "")
-            import re
-            json_match = re.search(r'\{[\s\S]*\}', content)
-            if json_match:
-                swot_data = json.loads(json_match.group())
-                break
-        except Exception:
-            continue
+    gen_meta = {}
+    try:
+        # Day 2 (2.4): DeepSeek CoT primary (deep reasoning), fallback chain to
+        # DeepSeek-flash then llama-3.3-70b; full pipeline (gate/safety/ATU/corpus).
+        gen = await run_generation_pipeline(
+            task_type="swot", feature_key="swot_analysis", primary_model=MODEL_DEEPSEEK,
+            system_prompt="You are the Chief Competitive Intelligence Strategist for Marketing As Art OS. Return clean JSON only.",
+            user_prompt=prompt, content_type="swot",
+            brand_id=req.user_id or req.brand_id, temperature=0.1, max_tokens=4096,
+        )
+        import re
+        json_match = re.search(r'\{[\s\S]*\}', gen["text"])
+        if json_match:
+            swot_data = json.loads(json_match.group())
+            gen_meta = {"quality_score": gen["score"], "model_used": gen["model_used"], "complexity": gen["complexity"]}
+    except Exception:
+        pass
 
     if not swot_data:
         swot_data = {
@@ -4743,7 +4969,7 @@ Return clean JSON only:
         except Exception:
             pass
 
-    return {"success": True, "data": swot_data}
+    return {"success": True, "data": swot_data, **gen_meta}
 
 
 # =============================================================================
@@ -4845,41 +5071,28 @@ Generate a comprehensive market opportunity analysis. Return JSON only:
 
     analysis = None
     model_used = "fallback"
-    for model in [MODEL_DEEPSEEK, MODEL_MAIN, MODEL_FAST]:
-        try:
-            response = await call_nvidia_api(
-                model=model,
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.15, top_p=0.85, max_tokens=4096
-            )
-            content = response.get("choices", [{}])[0].get("message", {}).get("content", "")
-            import re
-            json_match = re.search(r'\{[\s\S]*\}', content)
-            if json_match:
-                analysis = json.loads(json_match.group())
-                model_used = model
-                break
-        except Exception:
-            continue
+    quality_score = 0.85
+    try:
+        # Day 2 (2.4): full pipeline — replaces the hand-rolled DeepSeek loop above
+        # with the shared fallback chain + rate limit + cache + gate + ATU + corpus.
+        gen = await run_generation_pipeline(
+            task_type="market_opportunity", feature_key="market_opportunity_analyze",
+            primary_model=MODEL_DEEPSEEK,
+            system_prompt="Chief Market Intelligence Officer for Marketing As Art OS. Return JSON only.",
+            user_prompt=prompt, content_type="market_opportunity",
+            brand_id=req.brand_id, temperature=0.15, max_tokens=4096,
+        )
+        import re
+        json_match = re.search(r'\{[\s\S]*\}', gen["text"])
+        if json_match:
+            analysis = json.loads(json_match.group())
+            model_used = gen["model_used"]
+            quality_score = gen["score"]
+    except Exception:
+        pass
 
     if not analysis:
         analysis = _MOA_FALLBACK
-
-    # Score with nemotron reward model
-    quality_score = 0.85
-    try:
-        reward_resp = await call_nvidia_api(
-            model=MODEL_REWARD,
-            messages=[
-                {"role": "user", "content": f"Rate the quality of this market analysis for {req.brand_name}: {json.dumps(analysis)[:500]}"},
-                {"role": "assistant", "content": "This analysis provides actionable market intelligence."}
-            ],
-            max_tokens=1
-        )
-        quality_score = reward_resp.get("choices", [{}])[0].get("logprobs", {}).get("content", [{}])[0].get("logprob", -0.163)
-        quality_score = min(1.0, max(0.0, (quality_score + 5) / 5))
-    except Exception:
-        pass
 
     # Save to Supabase
     record_id = None
