@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Milestone, ShieldCheck, Zap, History, ChevronRight, Menu, Sparkles, TrendingUp, AlertCircle, RefreshCw } from 'lucide-react';
+import { Milestone, ShieldCheck, Zap, History, ChevronRight, Menu, Sparkles, TrendingUp, AlertCircle, RefreshCw, Database, Gauge } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 
 const BACKEND       = MAA_CONSTANTS.BACKEND_URL;
@@ -10,6 +10,13 @@ const SUPABASE_ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 type Strategy = { id: string; brand_name: string; strategy_data: Record<string, unknown>; created_at: string };
 type ScoreResult = { reward_score: string; comparison: string } | null;
+type CorpusStats = {
+  corpus_size: number;
+  avg_quality_score: number | null;
+  quality_trend: string;
+  injected_examples_eligible: number;
+  lora_progress: { current: number; target: number; percent: number };
+} | null;
 
 async function fetchWithRetry(url: string, options: RequestInit, retries = 3, delay = 1000): Promise<Response> {
   for (let i = 0; i < retries; i++) {
@@ -44,8 +51,13 @@ export default function BrandEvolution() {
   const [score, setScore]           = useState<ScoreResult>(null);
   const [error, setError]           = useState<string | null>(null);
   const [expanded, setExpanded]     = useState<string | null>(null);
+  const [corpus, setCorpus]         = useState<CorpusStats>(null);
 
   useEffect(() => { fetchStrategies(); }, []);
+  useEffect(() => {
+    fetchWithRetry(`${BACKEND}/api/evolution/corpus-stats`, {})
+      .then(r => r.json()).then(setCorpus).catch(() => setCorpus(null));
+  }, []);
 
   const fetchStrategies = async () => {
     setLoading(true);
@@ -219,6 +231,43 @@ export default function BrandEvolution() {
                 )}
               </div>
             </div>
+
+            {/* Day 4.2: Learning Corpus / LoRA progress */}
+            {corpus && (
+              <div className="bg-white/8 backdrop-blur-md border border-white/20 rounded-2xl p-8">
+                <h3 className="text-[11px] font-black text-[#84CC16] uppercase tracking-widest mb-6 flex items-center gap-2">
+                  <Database size={14} /> Learning Corpus
+                </h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-6">
+                  <div>
+                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1">Corpus Size</p>
+                    <p className="text-2xl font-black text-white">{corpus.corpus_size}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1">Avg Quality</p>
+                    <p className="text-2xl font-black text-white">{corpus.avg_quality_score ?? '--'}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1">Trend</p>
+                    <p className="text-sm font-black text-[#84CC16] uppercase mt-2">{corpus.quality_trend}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1">Few-Shot Eligible</p>
+                    <p className="text-2xl font-black text-white">{corpus.injected_examples_eligible}</p>
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-[10px] font-mono text-[#ECFCCB]/60 mb-2">
+                    <span className="flex items-center gap-1"><Gauge size={11} /> NeMo LoRA Fine-Tuning Progress</span>
+                    <span>{corpus.lora_progress.current} / {corpus.lora_progress.target} ({corpus.lora_progress.percent}%)</span>
+                  </div>
+                  <div className="w-full h-3 bg-white/10 rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-[#84CC16]/50 to-[#84CC16] transition-all duration-1000"
+                      style={{ width: `${corpus.lora_progress.percent}%` }} />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

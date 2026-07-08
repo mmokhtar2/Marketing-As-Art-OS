@@ -666,6 +666,17 @@ async def _cron_forecast_vs_actuals():
             "updated_at": datetime.utcnow().isoformat(),
         }).execute()
 
+        # Day 4.2: also append to forecast_accuracy_history so the forecast
+        # page can render a real trend line, not just the latest point
+        # (kpi_matrix upserts in place and has no history of its own).
+        if accuracy is not None:
+            try:
+                supabase.table("forecast_accuracy_history").insert({
+                    "brand_id": BRAND_ID, "accuracy": accuracy, "sample_size": len(scored),
+                }).execute()
+            except Exception as hist_e:
+                logger.warning(f"[CRON] forecast_accuracy_history insert failed: {hist_e}")
+
         print(f"[CRON] Forecast-vs-actuals: accuracy={accuracy}% over {len(scored)} scored outcomes")
 
         if accuracy is not None and accuracy < 40:
@@ -2915,6 +2926,176 @@ async def predict_forecast_get():
     """GET handler for forecast — calls predict with default params (used by Forecast page on load)."""
     req = IntelligencePredictRequest()
     return await predict_intelligence(req)
+
+
+class ForecastScenarioRequest(BaseModel):
+    current_revenue: float = 480000.0       # AED baseline (matches forecast page's default "2024" bar)
+    budget_multiplier: float = 1.0          # slider: 0.5x - 3x ad-spend velocity
+    growth_aggressiveness: float = 0.5      # slider: 0 (conservative) - 1 (aggressive)
+    years: int = 3
+
+
+@app.post("/api/forecast/scenario")
+async def forecast_scenario(req: ForecastScenarioRequest):
+    """
+    Day 4.2 — deterministic scenario-slider projection. Deliberately NOT an
+    AI call: sliders need to feel instant (every drag re-renders the chart),
+    and a fresh NVIDIA round-trip per pixel of slider movement would be both
+    slow and wasteful. Real inputs (revenue baseline, budget multiplier,
+    aggressiveness) drive a real compounding-growth calculation; the AI-
+    generated /api/forecast/predict (confidence intervals, opportunities,
+    threats) remains the deeper "Recalibrate Engine" analysis alongside it.
+
+    Fixes a genuine contract bug found this sprint: the Forecast page has
+    been calling /api/forecast/predict since Day 2 and silently ignoring
+    the real response every time, because predict_intelligence() returns
+    {predictions:[...]} while the page's setProjections() guard expects
+    {projections:[{year,val,rev}]} -- the shapes never matched, so the page
+    has only ever shown its hardcoded placeholder bars.
+    """
+    base = max(req.current_revenue, 1.0)
+    budget_mult = min(max(req.budget_multiplier, 0.1), 5.0)
+    aggressiveness = min(max(req.growth_aggressiveness, 0.0), 1.0)
+    # Annual growth rate: baseline 15%, scaled by budget spend and aggressiveness slider
+    annual_growth = 0.15 + (budget_mult - 1.0) * 0.20 + aggressiveness * 0.35
+    annual_growth = max(annual_growth, -0.5)  # floor so extreme low sliders don't go absurd
+
+    projections = []
+    current_year = datetime.utcnow().year
+    revenue = base
+    max_val = 100.0
+    values = []
+    for i in range(req.years + 1):
+        year_label = f"{current_year + i} ({'Actual' if i == 0 else 'Pred'})"
+        rev_label = f"${revenue / 1000:.0f}K" if revenue < 1_000_000 else f"${revenue / 1_000_000:.1f}M"
+        values.append((year_label, revenue, rev_label))
+        revenue = revenue * (1 + annual_growth)
+
+    top_revenue = max(v[1] for v in values) or 1.0
+    for year_label, rev, rev_label in values:
+        projections.append({"year": year_label, "val": round((rev / top_revenue) * max_val, 1), "rev": rev_label})
+
+    # Confidence shrinks as sliders push further from the calibrated baseline (1.0x, 0.5 aggressiveness)
+    distance = abs(budget_mult - 1.0) * 10 + abs(aggressiveness - 0.5) * 20
+    confidence = max(50, round(94 - distance))
+
+    variables = [
+        {"name": "Ad Spend Velocity", "status": f"{budget_mult:.1f}x baseline"},
+        {"name": "Growth Aggressiveness", "status": f"{int(aggressiveness * 100)}%"},
+        {"name": "Implied Annual Growth", "status": f"{annual_growth * 100:.1f}%"},
+    ]
+    return {"projections": projections, "confidenceScore": confidence, "variables": variables}
+
+
+@app.get("/api/analytics/roi-cards")
+async def analytics_roi_cards(brand_id: Optional[str] = Query(None), limit: int = 5):
+    """
+    Day 4.2 — ranked-ROI action cards for war-room / kpi-matrix. Reads
+    campaigns.rank (written by _cron_winner_refresh, Day 3.6) and turns the
+    top performers into actionable cards with a recommended next step.
+    """
+    try:
+        result = supabase.table("campaigns")\
+            .select("id,title,name,platform,revenue,revenue_attributed,score,rank,leads_count,cost_per_lead")\
+            .not_.is_("rank", "null")\
+            .order("rank", desc=False).limit(limit).execute()
+        cards = []
+        for c in (result.data or []):
+            revenue = c.get("revenue") or c.get("revenue_attributed") or 0
+            cpl = c.get("cost_per_lead") or 0
+            if c.get("rank") == 1:
+                action = "Scale budget — top performer, reallocate spend from underperforming campaigns."
+            elif cpl and cpl > 0 and revenue and revenue / max(cpl, 1) < 2:
+                action = "Review cost-per-lead — ROI is thin, consider pausing or re-targeting."
+            else:
+                action = "Monitor — steady performer, no action needed this week."
+            cards.append({
+                "campaign_id": c.get("id"), "name": c.get("title") or c.get("name") or "Untitled campaign",
+                "platform": c.get("platform"), "rank": c.get("rank"), "revenue": revenue,
+                "score": c.get("score"), "leads_count": c.get("leads_count"),
+                "cost_per_lead": cpl, "recommended_action": action,
+            })
+        return {"cards": cards}
+    except Exception as e:
+        logger.warning(f"[roi_cards] error: {e}")
+        return {"cards": [], "error": str(e)[:200]}
+
+
+@app.get("/api/analytics/funnel")
+async def analytics_funnel(brand_id: Optional[str] = Query(None)):
+    """
+    Day 4.2 — lead funnel per channel: source_platform x nurture_status.
+    Stages: new -> pending -> contacted -> qualified -> converted (matches
+    the nurture_status values written by lead_scoring_engine/nurture_service).
+    """
+    try:
+        result = supabase.table("leads").select("source_platform,nurture_status,converted_to_contact").limit(2000).execute()
+        rows = result.data or []
+        by_channel: Dict[str, Dict[str, int]] = {}
+        for r in rows:
+            channel = r.get("source_platform") or "unknown"
+            status = "converted" if r.get("converted_to_contact") else (r.get("nurture_status") or "new")
+            by_channel.setdefault(channel, {})
+            by_channel[channel][status] = by_channel[channel].get(status, 0) + 1
+        funnel = [{"channel": ch, "stages": stages, "total": sum(stages.values())} for ch, stages in by_channel.items()]
+        funnel.sort(key=lambda f: f["total"], reverse=True)
+        return {"funnel": funnel}
+    except Exception as e:
+        logger.warning(f"[funnel] error: {e}")
+        return {"funnel": [], "error": str(e)[:200]}
+
+
+@app.get("/api/evolution/corpus-stats")
+async def evolution_corpus_stats():
+    """
+    Day 4.2 — evolution page data: performance_corpus size, quality trend
+    (rolling avg quality_score over the last 30/all-time), how many rows
+    have been used as few-shot injection examples (approximated by rows
+    with a quality_score above the few-shot injector's threshold), and
+    progress toward the 500-example NeMo LoRA fine-tuning threshold.
+    """
+    LORA_TARGET = 500
+    try:
+        result = supabase.table("performance_corpus")\
+            .select("quality_score,created_at").order("created_at", desc=True).limit(1000).execute()
+        rows = result.data or []
+        total = len(rows)
+        scored = [r["quality_score"] for r in rows if r.get("quality_score") is not None]
+        avg_quality = round(sum(scored) / len(scored), 3) if scored else None
+        recent_30 = scored[:30]
+        recent_avg = round(sum(recent_30) / len(recent_30), 3) if recent_30 else None
+        # few-shot injector threshold (Day 2 quality gate) is 0.35 -- rows
+        # above that are eligible examples for the injector.
+        injectable = sum(1 for q in scored if q >= 0.35)
+        return {
+            "corpus_size": total,
+            "avg_quality_score": avg_quality,
+            "recent_30_avg_quality": recent_avg,
+            "quality_trend": "improving" if (recent_avg or 0) >= (avg_quality or 0) else "declining",
+            "injected_examples_eligible": injectable,
+            "lora_progress": {"current": total, "target": LORA_TARGET,
+                               "percent": round(min(total / LORA_TARGET, 1.0) * 100, 1)},
+        }
+    except Exception as e:
+        logger.warning(f"[evolution_corpus_stats] error: {e}")
+        return {"corpus_size": 0, "avg_quality_score": None, "lora_progress": {"current": 0, "target": LORA_TARGET, "percent": 0}, "error": str(e)[:200]}
+
+
+@app.get("/api/forecast/accuracy-trend")
+async def forecast_accuracy_trend(brand_id: Optional[str] = Query(None), limit: int = 30):
+    """Day 4.2 — vs-actuals accuracy trend for the forecast page. Backed by
+    forecast_accuracy_history, populated daily by _cron_forecast_vs_actuals
+    (Day 3.6)."""
+    bid = brand_id or BRAND_ID
+    try:
+        result = supabase.table("forecast_accuracy_history")\
+            .select("accuracy,sample_size,created_at")\
+            .eq("brand_id", bid)\
+            .order("created_at", desc=True).limit(limit).execute()
+        rows = list(reversed(result.data or []))
+        return {"brand_id": bid, "trend": rows, "latest_accuracy": rows[-1]["accuracy"] if rows else None}
+    except Exception as e:
+        return {"brand_id": bid, "trend": [], "latest_accuracy": None, "error": str(e)[:200]}
 
 # ─────────────────────────────────────────────
 # VISION LAB

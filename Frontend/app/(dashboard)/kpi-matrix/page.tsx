@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { LayoutGrid, ArrowUpRight, ArrowDownRight, Target, Users, MousePointer2, CreditCard, Menu } from 'lucide-react';
+import { LayoutGrid, ArrowUpRight, ArrowDownRight, Target, Users, MousePointer2, CreditCard, Menu, Trophy, Filter } from 'lucide-react';
 
 interface KPICard {
   label: string;
@@ -22,6 +22,21 @@ interface MatrixRow {
 interface KPIResponse {
   cards: KPICard[];
   matrix: MatrixRow[];
+}
+
+interface ROICard {
+  campaign_id: string;
+  name: string;
+  platform: string;
+  rank: number;
+  revenue: number;
+  recommended_action: string;
+}
+
+interface FunnelChannel {
+  channel: string;
+  stages: Record<string, number>;
+  total: number;
 }
 
 import { MAA_CONSTANTS } from '@/lib/supabase';
@@ -61,6 +76,9 @@ export default function KPIMatrix() {
     { label: 'ROAS (Aggregated)', val: '5.2x', trend: '+0.4x', up: true },
   ]);
 
+  const [roiCards, setRoiCards] = useState<ROICard[]>([]);
+  const [funnel, setFunnel] = useState<FunnelChannel[]>([]);
+
   const [matrixData, setMatrixData] = useState<MatrixRow[]>([
     { source: 'Facebook Ads', imp: '1.2M', conv: '12,402', spend: '$8,400', rev: '$42,000', eff: '92%' },
     { source: 'Google Search', imp: '840K', conv: '8,211', spend: '$5,200', rev: '$31,500', eff: '88%' },
@@ -91,6 +109,13 @@ export default function KPIMatrix() {
   useEffect(() => {
     loadKPIData(timeframe);
   }, [timeframe, loadKPIData]);
+
+  useEffect(() => {
+    fetch(`${BACKEND_URL}/api/analytics/roi-cards`).then(r => r.ok ? r.json() : { cards: [] })
+      .then(d => setRoiCards(d.cards || [])).catch(() => setRoiCards([]));
+    fetch(`${BACKEND_URL}/api/analytics/funnel`).then(r => r.ok ? r.json() : { funnel: [] })
+      .then(d => setFunnel(d.funnel || [])).catch(() => setFunnel([]));
+  }, []);
 
   return (
     <div
@@ -198,6 +223,52 @@ export default function KPIMatrix() {
                 </table>
               </div>
             </div>
+
+            {/* Day 4.2: RANKED ROI ACTION CARDS */}
+            {roiCards.length > 0 && (
+              <div className="flex-shrink-0 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6">
+                <h3 className="text-[11px] font-black text-[#38BDF8] uppercase tracking-widest mb-4 flex items-center gap-2">
+                  <Trophy size={14} /> Ranked ROI Action Cards
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                  {roiCards.map((c) => (
+                    <div key={c.campaign_id} className="bg-white/5 border border-white/10 rounded-xl p-4">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-[10px] font-black text-[#38BDF8]">#{c.rank}</span>
+                        <span className="text-[9px] text-[#E0F2FE]/50 uppercase">{c.platform}</span>
+                      </div>
+                      <p className="text-xs font-bold text-white truncate mb-1">{c.name}</p>
+                      <p className="text-[10px] text-[#38BDF8] font-mono mb-2">AED {Number(c.revenue).toLocaleString()}</p>
+                      <p className="text-[9px] text-[#E0F2FE]/60 leading-tight">{c.recommended_action}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Day 4.2: FUNNEL PER CHANNEL */}
+            {funnel.length > 0 && (
+              <div className="flex-shrink-0 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6">
+                <h3 className="text-[11px] font-black text-[#38BDF8] uppercase tracking-widest mb-4 flex items-center gap-2">
+                  <Filter size={14} /> Funnel Per Channel
+                </h3>
+                <div className="space-y-3">
+                  {funnel.map((f) => (
+                    <div key={f.channel} className="flex items-center gap-3">
+                      <span className="text-[10px] w-28 truncate text-[#E0F2FE]/70 uppercase">{f.channel}</span>
+                      <div className="flex-1 flex gap-1">
+                        {Object.entries(f.stages).map(([stage, count]) => (
+                          <div key={stage} className="flex-1 bg-[#38BDF8]/20 rounded text-center py-1" title={`${stage}: ${count}`}>
+                            <span className="text-[9px] text-[#38BDF8] font-mono">{count}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <span className="text-[10px] text-white font-black w-12 text-right">{f.total}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* FOOTER */}
             <div className="flex-shrink-0 text-center opacity-40 pb-2">
