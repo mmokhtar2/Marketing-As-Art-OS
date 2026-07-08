@@ -178,7 +178,17 @@ async def _score_and_nurture_lead(lead_id: str, brand_id: str):
         brand_res = db.table("brand_dna").select("owner_whatsapp").eq("id", brand_id).single().execute()
         owner_wa = (brand_res.data or {}).get("owner_whatsapp")
         if owner_wa:
-            await trigger_hot_alert(lead_id, owner_wa)
+            # Day 4.1: resolve the brand owner's user_id (best-effort, via
+            # businesses.id == brand_id) so trigger_hot_alert can honor
+            # notification_prefs. Not finding one just means the pref
+            # check is skipped (fail-open) -- the alert still sends.
+            owner_user_id = None
+            try:
+                biz_res = db.table("businesses").select("user_id").eq("id", brand_id).single().execute()
+                owner_user_id = (biz_res.data or {}).get("user_id")
+            except Exception:
+                pass
+            await trigger_hot_alert(lead_id, owner_wa, owner_user_id=owner_user_id)
 
     # Generate nurture sequence
     await generate_nurture_sequence(lead_id)

@@ -251,10 +251,16 @@ async def score_lead(lead_id: str) -> dict:
     return {"lead_id": lead_id, **update}
 
 
-async def trigger_hot_alert(lead_id: str, brand_owner_whatsapp: str) -> dict:
+async def trigger_hot_alert(lead_id: str, brand_owner_whatsapp: str, owner_user_id: str = None) -> dict:
     """
-    Fire hot lead WhatsApp alert if score ≥ 75.
+    Fire hot lead WhatsApp alert if score >= 75.
     Logs to webhook_deliveries (existing table).
+
+    Day 4.1: honors notification_prefs.hot_lead_alerts /
+    notification_prefs.channel_whatsapp for owner_user_id when provided
+    (fails open — a missing/unset pref or lookup error never blocks a hot
+    lead alert, since silently dropping a real sales signal is worse than
+    an unwanted notification).
     """
     res = db.table("leads").select("*").eq("id", lead_id).single().execute()
     if not res.data:
@@ -265,6 +271,16 @@ async def trigger_hot_alert(lead_id: str, brand_owner_whatsapp: str) -> dict:
         return {"skipped": True, "reason": "score_below_threshold"}
     if lead.get("hot_alert_sent"):
         return {"skipped": True, "reason": "already_sent"}
+
+    if owner_user_id:
+        try:
+            from app.services.notification_prefs import get_notification_pref
+            wants_hot_alert = await get_notification_pref(owner_user_id, "hot_lead_alerts")
+            wants_whatsapp = await get_notification_pref(owner_user_id, "channel_whatsapp")
+            if not (wants_hot_alert and wants_whatsapp):
+                return {"skipped": True, "reason": "notification_prefs_opted_out"}
+        except Exception:
+            pass  # fail open — never let a pref-lookup error block a hot lead alert
 
     from app.services.whatsapp_service import send_whatsapp_message
 

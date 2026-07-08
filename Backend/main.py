@@ -444,6 +444,18 @@ def _start_scheduler():
         misfire_grace_time=1800,
     )
 
+    # ── Job 8b: Account Deletion Purge — daily at 03:00 UTC (Day 4.1) ────────
+    # Hard-deletes any account_deletions row whose 7-day grace period has
+    # expired and that wasn't cancelled.
+    _scheduler.add_job(
+        _cron_purge_expired_deletions,
+        CronTrigger(hour=3, minute=0),
+        id="account_deletion_purge_daily",
+        name="7-Day Grace Account Deletion Purge",
+        replace_existing=True,
+        misfire_grace_time=3600,
+    )
+
     # ── Job 8: OAuth Token Refresh — every 30 minutes (Day 3.6) ──────────────
     # Refreshes Google OAuth access tokens that expire within the next hour,
     # using the stored refresh_token, so background jobs (GA4 sync etc.)
@@ -703,6 +715,47 @@ async def _cron_winner_refresh():
         print(f"[CRON] Winner refresh: ranked {len(ranked)} campaigns, top={top_id}")
     except Exception as e:
         print(f"[CRON] Winner refresh error: {e}")
+
+
+async def _cron_purge_expired_deletions():
+    """
+    Day 4.1 — Purge accounts whose 7-day PDPL deletion grace period has
+    expired. Runs daily. PII was already anonymized when the deletion was
+    requested; this does the actual irreversible row-wipe.
+    """
+    try:
+        now_iso = datetime.utcnow().isoformat()
+        result = supabase.table("account_deletions")\
+            .select("id,user_id,scheduled_purge_at")\
+            .eq("status", "pending")\
+            .lte("scheduled_purge_at", now_iso)\
+            .execute()
+        expired = result.data or []
+        if not expired:
+            return
+        print(f"[CRON] Purging {len(expired)} expired account deletion(s)")
+        hard_delete_tables = [
+            "businesses", "strategies", "campaigns", "intelligence",
+            "competitor_data", "leads", "logs", "kpi_matrix", "oauth_tokens",
+            "conversation_history", "embeddings", "notification_prefs",
+            "atu_ledger", "scheduled_posts", "api_keys",
+        ]
+        for row in expired:
+            uid = row["user_id"]
+            for table in hard_delete_tables:
+                try:
+                    supabase.table(table).delete().eq("user_id", uid).execute()
+                except Exception as row_e:
+                    logger.warning(f"[CRON] purge {table} failed for {uid}: {row_e}")
+            try:
+                supabase.table("account_deletions").update({
+                    "status": "purged", "purged_at": datetime.utcnow().isoformat(),
+                }).eq("id", row["id"]).execute()
+            except Exception as mark_e:
+                logger.warning(f"[CRON] could not mark deletion purged for {uid}: {mark_e}")
+        print(f"[CRON] Purge complete: {len(expired)} account(s)")
+    except Exception as e:
+        print(f"[CRON] Purge expired deletions error: {e}")
 
 
 async def _cron_token_refresh():
@@ -3883,7 +3936,9 @@ async def export_user_data(user_id: Optional[str] = Query(None)):
         }
     }
 
-    # Tables to export (all keyed by user_id)
+    # Tables to export (all keyed by user_id) — Day 4.1: extended to actually
+    # be a FULL export (was missing every table added since Day 1/3: chat
+    # history, embeddings, notification prefs, ATU usage, scheduled posts).
     tables_to_export = [
         "businesses",
         "strategies",
@@ -3894,6 +3949,12 @@ async def export_user_data(user_id: Optional[str] = Query(None)):
         "logs",
         "kpi_matrix",
         "oauth_tokens",
+        "conversation_history",
+        "embeddings",
+        "notification_prefs",
+        "atu_ledger",
+        "scheduled_posts",
+        "api_keys",
     ]
 
     for table in tables_to_export:
@@ -3937,11 +3998,13 @@ async def delete_user_account(req: DeleteAccountRequest):
         anonymized_name  = f"DELETED_USER_{user_id[:8]}"
         anonymized_email = f"deleted_{user_id[:8]}@deleted.invalid"
 
-        # Anonymize in businesses table
+        # Anonymize in businesses table — Day 4.1 fix: businesses had no
+        # deleted_at/is_deleted columns until this sprint (additive
+        # migration), so this update was silently failing on every
+        # soft-delete request before today.
         try:
             supabase.table("businesses").update({
                 "brand_name": anonymized_name,
-                "user_id": user_id,
                 "deleted_at": datetime.utcnow().isoformat(),
                 "is_deleted": True,
             }).eq("user_id", user_id).execute()
@@ -3984,29 +4047,256 @@ async def delete_user_account(req: DeleteAccountRequest):
         }
 
     else:
-        # ── Hard delete: remove ALL rows for this user ──────────────────────
-        hard_delete_tables = [
-            "businesses", "strategies", "campaigns", "intelligence",
-            "competitor_data", "leads", "logs", "kpi_matrix", "oauth_tokens",
-        ]
-        for table in hard_delete_tables:
-            try:
-                supabase.table(table).delete().eq("user_id", user_id).execute()
-                deleted_tables.append(table)
-            except Exception as e:
-                errors.append(f"{table}: {str(e)[:100]}")
+        # ── Hard delete: 7-day grace period (Day 4.1) ────────────────────────
+        # Plan requirement: "account deletion cascade (7-day grace)". PII is
+        # anonymized immediately (same as soft-delete) so the erasure intent
+        # is honored right away, but the actual row-wipe is deferred 7 days
+        # via account_deletions so the user has a cancellation window. The
+        # purge itself runs in _cron_purge_expired_deletions.
+        anonymized_name  = f"DELETED_USER_{user_id[:8]}"
+        anonymized_email = f"deleted_{user_id[:8]}@deleted.invalid"
+        try:
+            supabase.table("businesses").update({
+                "brand_name": anonymized_name, "deleted_at": datetime.utcnow().isoformat(), "is_deleted": True,
+            }).eq("user_id", user_id).execute()
+        except Exception as e:
+            errors.append(f"businesses (pre-anonymize): {e}")
+        try:
+            supabase.table("leads").update({
+                "name_en": anonymized_name, "name_ar": anonymized_name,
+                "email": anonymized_email, "phone": None, "whatsapp": None,
+            }).eq("user_email", user_id).execute()
+        except Exception as e:
+            errors.append(f"leads (pre-anonymize): {e}")
+        try:
+            supabase.table("oauth_tokens").delete().eq("user_id", user_id).execute()
+            _oauth_tokens.pop(user_id, None)
+        except Exception as e:
+            errors.append(f"oauth_tokens: {e}")
 
-        _oauth_tokens.pop(user_id, None)
-        logger.info(f"[PDPL] Hard delete completed for user {user_id}")
+        scheduled_purge_at = (datetime.utcnow() + timedelta(days=7)).isoformat()
+        try:
+            supabase.table("account_deletions").insert({
+                "user_id": user_id,
+                "scheduled_purge_at": scheduled_purge_at,
+                "status": "pending",
+                "hard_delete": True,
+            }).execute()
+        except Exception as e:
+            errors.append(f"account_deletions: {e}")
+            raise HTTPException(status_code=502, detail=f"Could not schedule deletion: {e}")
+
+        logger.info(f"[PDPL] Hard delete requested for {user_id}, scheduled for {scheduled_purge_at}")
+        log_event("pdpl_delete_requested", f"Hard delete scheduled for {user_id}", "SUCCESS", user_id)
         return {
-            "status": "SUCCESS",
-            "delete_type": "hard_delete",
+            "status": "SCHEDULED",
+            "delete_type": "hard_delete_grace_period",
             "user_id": user_id,
-            "deleted_at": datetime.utcnow().isoformat() + "Z",
-            "tables_deleted": deleted_tables,
+            "requested_at": datetime.utcnow().isoformat() + "Z",
+            "scheduled_purge_at": scheduled_purge_at,
             "errors": errors,
-            "warning": "ALL user data permanently deleted. This action is irreversible.",
+            "note": "PII anonymized immediately. Full row deletion happens in 7 days. "
+                    "Call POST /api/user/delete-account/cancel with this user_id before then to cancel.",
         }
+
+
+@app.post("/api/user/delete-account/cancel")
+async def cancel_account_deletion(user_id: str = Query(...)):
+    """Day 4.1 — cancel a pending 7-day-grace hard delete."""
+    try:
+        result = supabase.table("account_deletions")\
+            .select("id,status,scheduled_purge_at")\
+            .eq("user_id", user_id).eq("status", "pending")\
+            .order("requested_at", desc=True).limit(1).execute()
+        rows = result.data or []
+        if not rows:
+            raise HTTPException(404, "No pending deletion request found for this user")
+        supabase.table("account_deletions").update({
+            "status": "cancelled", "cancelled_at": datetime.utcnow().isoformat(),
+        }).eq("id", rows[0]["id"]).execute()
+        log_event("pdpl_delete_cancelled", f"Deletion cancelled for {user_id}", "SUCCESS", user_id)
+        return {"status": "SUCCESS", "message": "Scheduled deletion cancelled", "user_id": user_id}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(502, f"Cancel failed: {e}")
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# Day 4.1 — Notification Preferences
+# ═════════════════════════════════════════════════════════════════════════════
+class NotificationPrefsUpdate(BaseModel):
+    user_id: str
+    hot_lead_alerts: Optional[bool] = None
+    campaign_alerts: Optional[bool] = None
+    weekly_summary: Optional[bool] = None
+    channel_email: Optional[bool] = None
+    channel_whatsapp: Optional[bool] = None
+
+
+_NOTIF_DEFAULTS = {
+    "hot_lead_alerts": True, "campaign_alerts": True, "weekly_summary": True,
+    "channel_email": True, "channel_whatsapp": True,
+}
+
+
+@app.get("/api/user/notification-prefs")
+async def get_notification_prefs(user_id: str = Query(...)):
+    """Day 4.1 — read a user's notification prefs, defaulting to all-on
+    (matches the notification_prefs table created in Migration Pack 1,
+    which had no reader/writer wired to it until this sprint)."""
+    try:
+        result = supabase.table("notification_prefs").select("*").eq("user_id", user_id).limit(1).execute()
+        if result.data:
+            return result.data[0]
+        return {"user_id": user_id, **_NOTIF_DEFAULTS}
+    except Exception as e:
+        logger.warning(f"[notification_prefs] read failed for {user_id}: {e}")
+        return {"user_id": user_id, **_NOTIF_DEFAULTS}
+
+
+@app.put("/api/user/notification-prefs")
+async def update_notification_prefs(req: NotificationPrefsUpdate):
+    """Day 4.1 — upsert a user's notification prefs. Only fields explicitly
+    provided are changed; omitted fields keep their existing/default value."""
+    payload = {k: v for k, v in req.dict().items() if v is not None}
+    payload["updated_at"] = datetime.utcnow().isoformat()
+    try:
+        supabase.table("notification_prefs").upsert(payload, on_conflict="user_id").execute()
+        return {"status": "SUCCESS", **payload}
+    except Exception as e:
+        raise HTTPException(502, f"Could not update notification prefs: {e}")
+
+
+# Day 4.1: _get_notification_pref lives in app.services.notification_prefs
+# (shared with app/engines/lead_scoring_engine.trigger_hot_alert, which
+# cannot import from main.py without creating a circular dependency).
+from app.services.notification_prefs import get_notification_pref as _get_notification_pref
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# Day 4.1 — Admin: system health, user search, plan override, ATU usage
+# ═════════════════════════════════════════════════════════════════════════════
+def _require_admin(request: Request):
+    admin_token = os.getenv("ADMIN_BACKFILL_TOKEN")
+    if admin_token and request.headers.get("x-admin-token") != admin_token:
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+
+@app.get("/api/admin/system-health")
+async def admin_system_health(request: Request):
+    """Day 4.1 — per-service health + latency for NVIDIA, Supabase,
+    WhatsApp (Meta Graph), Meta, DODO. Best-effort: a slow/broken dependency
+    reports its own status rather than failing the whole endpoint."""
+    _require_admin(request)
+    services: Dict[str, Any] = {}
+
+    async def _check(name: str, coro):
+        start = time.monotonic()
+        try:
+            status_code = await coro
+            services[name] = {"status": "ok" if status_code < 400 else "degraded",
+                               "http_status": status_code, "latency_ms": round((time.monotonic() - start) * 1000, 1)}
+        except Exception as e:
+            services[name] = {"status": "down", "error": str(e)[:200],
+                               "latency_ms": round((time.monotonic() - start) * 1000, 1)}
+
+    async def _ping(url, headers=None, method="GET"):
+        async with httpx.AsyncClient(timeout=10) as client:
+            r = await client.request(method, url, headers=headers or {})
+            return r.status_code
+
+    checks = []
+    if NVIDIA_API_KEY:
+        checks.append(_check("nvidia", _ping("https://integrate.api.nvidia.com/v1/models",
+                                              headers={"Authorization": f"Bearer {NVIDIA_API_KEY}"})))
+    else:
+        services["nvidia"] = {"status": "unconfigured"}
+    if SUPABASE_URL:
+        checks.append(_check("supabase", _ping(f"{SUPABASE_URL}/rest/v1/", headers={"apikey": SUPABASE_ANON or ""})))
+    else:
+        services["supabase"] = {"status": "unconfigured"}
+    wa_token = os.getenv("WHATSAPP_ACCESS_TOKEN") or os.getenv("META_ACCESS_TOKEN")
+    if wa_token:
+        checks.append(_check("whatsapp", _ping(f"https://graph.facebook.com/v19.0/{_WA_PHONE_ID}",
+                                                headers={"Authorization": f"Bearer {wa_token}"})))
+    else:
+        services["whatsapp"] = {"status": "unconfigured"}
+    meta_token = os.getenv("META_ACCESS_TOKEN") or os.getenv("FACEBOOK_ACCESS_TOKEN")
+    if meta_token:
+        checks.append(_check("meta", _ping(f"https://graph.facebook.com/v19.0/me", headers={"Authorization": f"Bearer {meta_token}"})))
+    else:
+        services["meta"] = {"status": "unconfigured"}
+    dodo_key = os.getenv("DODO_API_KEY")
+    if dodo_key:
+        checks.append(_check("dodo", _ping("https://live.dodopayments.com/products", headers={"Authorization": f"Bearer {dodo_key}"})))
+    else:
+        services["dodo"] = {"status": "unconfigured"}
+
+    if checks:
+        await asyncio.gather(*checks)
+
+    overall = "ok" if all(s.get("status") in ("ok", "unconfigured") for s in services.values()) else "degraded"
+    return {"overall": overall, "services": services, "checked_at": datetime.utcnow().isoformat()}
+
+
+@app.get("/api/admin/users/search")
+async def admin_search_users(request: Request, q: str = Query(...), limit: int = 20):
+    """Day 4.1 — search user_profiles by email/brand_name substring."""
+    _require_admin(request)
+    try:
+        result = supabase.table("user_profiles")\
+            .select("user_id,email,brand_name,plan_tier,created_at,tier_updated_at")\
+            .or_(f"email.ilike.%{q}%,brand_name.ilike.%{q}%")\
+            .limit(limit).execute()
+        return {"results": result.data or []}
+    except Exception as e:
+        raise HTTPException(502, f"Search failed: {e}")
+
+
+class PlanOverrideRequest(BaseModel):
+    plan_tier: str
+    reason: Optional[str] = None
+
+
+@app.post("/api/admin/users/{user_id}/override-plan")
+async def admin_override_plan(user_id: str, req: PlanOverrideRequest, request: Request):
+    """Day 4.1 — manually override a user's plan tier (support/comp
+    upgrades, downgrade disputes, etc). Invalidates the entitlements tier
+    cache so the change takes effect without the user re-logging in."""
+    from app.services.entitlements import TIER_ORDER
+    _require_admin(request)
+    if req.plan_tier not in TIER_ORDER:
+        raise HTTPException(400, f"plan_tier must be one of {TIER_ORDER}")
+    try:
+        supabase.table("user_profiles").update({
+            "plan_tier": req.plan_tier, "tier_updated_at": datetime.utcnow().isoformat(),
+        }).eq("user_id", user_id).execute()
+        from app.services.entitlements import invalidate_user_tier
+        invalidate_user_tier(user_id)  # unlocks/locks features without re-login
+        log_event("admin_plan_override", f"{user_id} -> {req.plan_tier} ({req.reason or 'no reason given'})", "SUCCESS", user_id)
+        return {"status": "SUCCESS", "user_id": user_id, "new_tier": req.plan_tier}
+    except Exception as e:
+        raise HTTPException(502, f"Override failed: {e}")
+
+
+@app.get("/api/admin/users/{user_id}/atu-usage")
+async def admin_user_atu_usage(user_id: str, request: Request, limit: int = 200):
+    """Day 4.1 — ATU (AI Task Unit) usage view for a single user: raw rows
+    plus a per-feature_key aggregate, for support/billing investigation."""
+    _require_admin(request)
+    try:
+        result = supabase.table("atu_ledger")\
+            .select("feature_key,model,atu_weight,created_at")\
+            .eq("user_id", user_id)\
+            .order("created_at", desc=True).limit(limit).execute()
+        rows = result.data or []
+        by_feature: Dict[str, float] = {}
+        for r in rows:
+            by_feature[r["feature_key"]] = by_feature.get(r["feature_key"], 0) + (r.get("atu_weight") or 0)
+        return {"user_id": user_id, "total_atu": sum(by_feature.values()), "by_feature": by_feature, "recent_rows": rows[:50]}
+    except Exception as e:
+        raise HTTPException(502, f"ATU usage lookup failed: {e}")
 
 
 # ═════════════════════════════════════════════════════════════════════════════
