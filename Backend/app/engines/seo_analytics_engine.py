@@ -4,10 +4,15 @@ import base64
 
 class SEOAnalyticsEngine:
     def __init__(self):
-        # HARDCODED FROM PINNED MESSAGES #3
-        self.serpapi_key = "2490730d5ed62da00672370ae2fa2df1ab45a1934dcb4f661f8a5ae25f8e957e"
-        # DataForSEO Basic Auth Base64 Code
-        self.dataforseo_auth = "Basic d2Vtb2xvNTYxOUBmYXh6dS5jb206MTZhZWQzY2ZjNDUxZTliOA=="
+        # Day 4.4 security fix: both of these were hardcoded real credentials
+        # (leaked SerpAPI key + a DataForSEO Basic-Auth pair that decodes to
+        # a real email:password). Found via the Day 4.4 test-blitz secret
+        # scan. This class is dead code (never imported anywhere in the
+        # project -- confirmed via grep), but the leak was real regardless.
+        # ROTATE BOTH CREDENTIALS: they remain in git history even after
+        # this fix.
+        self.serpapi_key = os.getenv("SERPAPI_KEY", "")
+        self.dataforseo_auth = os.getenv("DATAFORSEO_AUTH", "")
 
     def track_keyword_ranking(self, keyword: str, domain: str):
         """

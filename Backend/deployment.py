@@ -1,10 +1,18 @@
+import os
 import requests
 import datetime
 
 class DeploymentEngine:
     def __init__(self):
-        # HARDCODED FROM INFRASTRUCTURE #3
-        self.li_token = "AQVcw_nHtmlexsaYwBtAhLpDyQJd7rbJaSDMprx8P4rwnoc-7ptk5PthY_kpTftPjgeDGzCIV0W1dhuwmWi01kReuIEcd4KHcaxyZCROLuEyvVdDYdUHBF9war78eyCSq3j6S2eXywmfgKWKlm5CgGco847mTRSyaSBUnTwJAxBJDNEbdxr3YWbmzfDfYbuSIe_zCc9gPGOEiH0yCRGvJsMxR3px8rjh_KcKsEEbcW-LV8cUBasrYE70RtD81xKAW93O6qmPiN9dTkmdpGPYTzoNCeUzme8WvkItVVX-lwj9wyLb--0WyXMJ5TSF9Is9te2g4xCDjilkVXQlkhydJiayyEOo1A"
+        # Day 4.4 security fix: this was a hardcoded, real, live LinkedIn
+        # OAuth access token -- found via the Day 4.4 test-blitz secret
+        # scan. Unlike the SerpAPI/DataForSEO leak in seo_analytics_engine.py,
+        # THIS module IS imported (app/engines/scheduler_engine.py), though
+        # scheduler_engine.py itself is not currently wired into main.py.
+        # ROTATE THIS TOKEN in the LinkedIn developer console: it remains in
+        # git history even after this fix, and LinkedIn access tokens are
+        # long-lived (60 days) so it may still be valid.
+        self.li_token = os.getenv("LINKEDIN_ACCESS_TOKEN", "")
         self.version = datetime.datetime.now().strftime("%Y%m")
 
     def post_to_linkedin(self, message: str):
