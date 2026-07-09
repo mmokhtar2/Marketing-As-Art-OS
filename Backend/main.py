@@ -1197,6 +1197,14 @@ try:
 except ImportError as _e:
     print(f"[WARN] DodoPay webhook handler not loaded: {_e}")
 
+# Google Cross-Account Protection (RISC) receiver
+try:
+    from app.api.security.risc import router as risc_router
+    app.include_router(risc_router, prefix="/api/security/risc", tags=["security"])
+    print("[OK] RISC receiver loaded at /api/security/risc/receiver")
+except ImportError as _e:
+    print(f"[WARN] RISC receiver not loaded: {_e}")
+
 # Payments + Entitlements router (Day 1, steps 1.5/1.6 — WS1)
 try:
     from app.api.payments import router as payments_router

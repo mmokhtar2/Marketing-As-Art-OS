@@ -24,3 +24,4 @@ google-auth
 google-auth-httplib2
 # Required for Supabase Storage uploads (Task 4)
 storage3
+PyJWT
