@@ -157,6 +157,11 @@ export default function LoginPage() {
             <p className="text-xs text-[#A5F3FC]/80 tracking-wide font-light max-w-lg">
               The Art of Marketing, Mastered by Intelligence and Measured by Results.
             </p>
+            <p className="text-xs text-white/70 tracking-wide font-light max-w-lg mt-3 leading-relaxed">
+              Marketing As Art OS (MAA OS) is an AI-powered marketing platform that helps brands and
+              marketers plan, create, and optimize marketing campaigns and social-media content. Sign in
+              to build your Brand DNA, generate and evaluate campaigns, and grow your brand across channels.
+            </p>
           </div>
 
           <Suspense fallback={null}><ErrorBanner /></Suspense>
