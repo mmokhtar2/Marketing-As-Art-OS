@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Request, Query, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Request, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
@@ -104,17 +104,6 @@ try:
         PredictionEngine,
         compute_learning_signal,
         MLConfig,
-        call_with_fallback,
-        AllModelsFailedError,
-        classify_complexity,
-        embed_text,
-        embed_and_store,
-        semantic_search,
-        backfill_embeddings,
-        rerank_passages,
-    )
-    from ml_infrastructure.apify_signals import (
-        fetch_market_signals, fetch_google_reviews, fetch_app_store_reviews,
     )
     from ml_infrastructure.webhook_handlers import (
         MetaWebhookHandler,
@@ -138,8 +127,6 @@ SUPABASE_ANON          = os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
 SUPABASE_SECRET        = os.getenv("SUPABASE_SECRET_KEY")
 BRAND_ID               = os.getenv("BRAND_ID", "6872580a-993d-4c3d-986c-2f95c10214a1")
 APIFY_API_TOKEN        = os.getenv("APIFY_API_TOKEN")
-FACEBOOK_PAGE_ID       = os.getenv("FACEBOOK_PAGE_ID", "")
-INSTAGRAM_BUSINESS_ID  = os.getenv("INSTAGRAM_BUSINESS_ID", "")
 SERPAPI_KEY            = os.getenv("SERPAPI_KEY")
 RESEND_API_KEY         = os.getenv("RESEND_API_KEY")
 FACEBOOK_ACCESS_TOKEN  = os.getenv("FACEBOOK_ACCESS_TOKEN")
@@ -160,63 +147,26 @@ GOOGLE_ADS_CUSTOMER_ID = os.getenv("GOOGLE_ADS_CUSTOMER_ID", "")
 GOOGLE_ANALYTICS_PROPERTY = os.getenv("GOOGLE_ANALYTICS_PROPERTY_ID", "")
 
 # ─────────────────────────────────────────────
-# MODEL CONFIG v2 — Day 2 (Sprint 2.2)
-# z-ai/glm4.7 (Arabic) and openai/gpt-oss-120b (strategy/financial JSON) are
-# RESTORED as chain members (not primaries) behind resilience.call_with_fallback,
-# so a slow/unreliable response degrades to a fast llama model instead of failing.
-# nvidia/nemotron-mini-4b is DROPPED (replaced by MODEL_REASONING everywhere,
-# including the classification slot in ml_infrastructure/config.py).
-# Automation is consolidated onto MODEL_MAIN (llama-3.3-70b) — no separate 3.1 model.
+# CONFIRMED-AVAILABLE NVIDIA NIM MODELS
+# Only list models that are verified to work on your NVIDIA key.
+# Slow/unreliable models removed: openai/gpt-oss-120b, z-ai/glm4.7
 # ─────────────────────────────────────────────
 MODEL_MAIN       = "meta/llama-3.3-70b-instruct"    # primary brain — fast, reliable
-MODEL_STRATEGY   = "meta/llama-3.3-70b-instruct"    # strategy primary (fallback chain adds gpt-oss-120b)
+MODEL_STRATEGY   = "meta/llama-3.3-70b-instruct"    # strategy (same — always works)
 MODEL_CONTENT    = "meta/llama-3.3-70b-instruct"    # content generation
-MODEL_FAST       = "meta/llama-3.1-8b-instruct"     # low-latency quick responses
-# Day 3 end-of-implementation fix: the old un-versioned "meta/llama3-8b-instruct"
-# ID was confirmed (live production test, 2026-07-08) to return a plain-text
-# "404 page not found" from NVIDIA's hosted inference API -- not a JSON error,
-# a literal 404, meaning the model id itself no longer resolves. Switched to
-# the current versioned free-tier equivalent. Still 100% free on the NVIDIA
-# developer tier (no billing until commercial usage / 1000+ users, per user
-# instruction -- no paid models were introduced by this fix).
+MODEL_FAST       = "meta/llama3-8b-instruct"        # low-latency quick responses
 MODEL_COMPETITOR = "meta/llama-3.3-70b-instruct"    # competitor analysis
 MODEL_RESEARCH   = "nvidia/nemotron-3-super-120b-a12b"  # deep research scoring
 MODEL_VISION     = "meta/llama-3.2-90b-vision-instruct" # image analysis
-MODEL_IMAGE_GEN         = "black-forest-labs/flux.1-schnell"       # fast tier — default for drafts/previews
-MODEL_IMAGE_GEN_DEV     = "black-forest-labs/flux.1-dev"           # quality tier — final assets
-MODEL_IMAGE_GEN_KONTEXT = "black-forest-labs/flux.1-kontext-dev"   # context/edit tier — image-to-image, brand asset edits
+MODEL_IMAGE_GEN  = "black-forest-labs/flux.1-kontext-dev"
 MODEL_SAFETY     = "nvidia/llama-3.1-nemotron-safety-guard-8b-v3"
-MODEL_AUTOMATION = "meta/llama-3.3-70b-instruct"    # consolidated onto MODEL_MAIN (was llama-3.1-70b)
+MODEL_AUTOMATION = "meta/llama-3.1-70b-instruct"
 MODEL_REWARD     = "nvidia/llama-3.1-nemotron-70b-reward"
-MODEL_REASONING  = "nvidia/nemotron-3-nano-30b-a3b" # complexity classifier + replaces dropped nemotron-mini-4b
+MODEL_REASONING  = "nvidia/nemotron-3-nano-30b-a3b"
 MODEL_DEEPSEEK      = "deepseek-ai/deepseek-v4-pro"   # customer signal chain-of-thought (deep reasoning, slower)
 MODEL_DEEPSEEK_FAST = "deepseek-ai/deepseek-v4-flash" # fast fallback if the reasoning pass times out
-MODEL_GLM_ARABIC = "z-ai/glm4.7"                    # RESTORED — Arabic-native generation, chain member behind MODEL_MAIN/MODEL_CONTENT
-MODEL_GPT_OSS    = "openai/gpt-oss-120b"            # RESTORED — strategy/financial structured JSON, chain member behind MODEL_STRATEGY
 MODEL_ASR        = "nvidia/parakeet-1.1b-rnnt-multilingual-asr"
 MODEL_TTS        = "nvidia/magpie-tts-multilingual"
-
-# ─── Fallback chains (Sprint 2.1 resilience infra consumes these) ───────────
-# Each chain is tried in order after the primary; see ml_infrastructure.resilience.call_with_fallback
-FALLBACK_CHAINS = {
-    MODEL_STRATEGY: [MODEL_GPT_OSS, MODEL_MAIN, MODEL_FAST],
-    MODEL_CONTENT:  [MODEL_GLM_ARABIC, MODEL_MAIN, MODEL_FAST],
-    # Day 3 end-of-implementation fix: meta/llama-3.3-70b-instruct (MODEL_MAIN)
-    # has been intermittently returning NVIDIA's own "DEGRADED function cannot
-    # be invoked" error across multiple independent sessions/days. Added
-    # MODEL_RESEARCH (nvidia/nemotron-3-super-120b-a12b) as a further fallback
-    # since it has stayed healthy throughout -- gives MODEL_MAIN callers a
-    # third free option before falling all the way to the small FAST model.
-    MODEL_MAIN:     [MODEL_GLM_ARABIC, MODEL_RESEARCH, MODEL_FAST],
-    MODEL_RESEARCH: [MODEL_DEEPSEEK, MODEL_DEEPSEEK_FAST, MODEL_MAIN],
-    MODEL_DEEPSEEK: [MODEL_DEEPSEEK_FAST, MODEL_MAIN],
-    MODEL_COMPETITOR: [MODEL_MAIN, MODEL_RESEARCH, MODEL_FAST],
-    MODEL_AUTOMATION: [MODEL_FAST],
-    # MODEL_FAST had no fallback of its own -- if the fast tier's model id
-    # ever breaks again, callers now have somewhere to go instead of a bare
-    # 404 propagating to the user.
-    MODEL_FAST:     [MODEL_GLM_ARABIC, MODEL_MAIN],
-}
 
 # ─────────────────────────────────────────────
 # CLIENTS
@@ -329,8 +279,7 @@ app.add_middleware(
     allow_origins=[
         "https://www.marketingasart.art",
         "https://marketingasart.art",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
+        "https://marketing-as-art-os.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -420,55 +369,6 @@ def _start_scheduler():
         misfire_grace_time=3600,
     )
 
-    # ── Job 6: Forecast vs Actuals — daily at 07:00 UTC (Day 3.6) ────────────
-    # Compares prediction_outcomes forecasts against actual results received
-    # via Meta/TikTok webhooks; writes forecast_accuracy into kpi_matrix.
-    _scheduler.add_job(
-        _cron_forecast_vs_actuals,
-        CronTrigger(hour=7, minute=0),
-        id="forecast_vs_actuals_daily",
-        name="Forecast vs Actuals Accuracy Check",
-        replace_existing=True,
-        misfire_grace_time=3600,
-    )
-
-    # ── Job 7: Winner Refresh — every 6 hours (Day 3.6) ──────────────────────
-    # Re-ranks campaigns by revenue/score so the dashboard always shows the
-    # current top performer (campaigns.rank).
-    _scheduler.add_job(
-        _cron_winner_refresh,
-        IntervalTrigger(hours=6),
-        id="winner_refresh",
-        name="Campaign Winner Refresh",
-        replace_existing=True,
-        misfire_grace_time=1800,
-    )
-
-    # ── Job 8b: Account Deletion Purge — daily at 03:00 UTC (Day 4.1) ────────
-    # Hard-deletes any account_deletions row whose 7-day grace period has
-    # expired and that wasn't cancelled.
-    _scheduler.add_job(
-        _cron_purge_expired_deletions,
-        CronTrigger(hour=3, minute=0),
-        id="account_deletion_purge_daily",
-        name="7-Day Grace Account Deletion Purge",
-        replace_existing=True,
-        misfire_grace_time=3600,
-    )
-
-    # ── Job 8: OAuth Token Refresh — every 30 minutes (Day 3.6) ──────────────
-    # Refreshes Google OAuth access tokens that expire within the next hour,
-    # using the stored refresh_token, so background jobs (GA4 sync etc.)
-    # never hit a silently-expired token.
-    _scheduler.add_job(
-        _cron_token_refresh,
-        IntervalTrigger(minutes=30),
-        id="oauth_token_refresh",
-        name="OAuth Token Refresh",
-        replace_existing=True,
-        misfire_grace_time=900,
-    )
-
     _scheduler.start()
     print(f"[OK] APScheduler started — {len(_scheduler.get_jobs())} cron jobs active")
 
@@ -483,18 +383,13 @@ async def _cron_lead_nurture():
     """
     try:
         print("[CRON] Running lead nurture sequence...")
-        # Query leads that haven't been contacted in 7+ days.
-        # Day 3.6 fix: leads has no `name`/`status` columns (confirmed via
-        # information_schema this sprint) — real columns are
-        # name_en/name_ar and nurture_status. This select was erroring on
-        # every run and being silently swallowed by the except below, so
-        # the daily nurture cron has never actually queried real leads.
-        result = supabase.table("leads").select("id,email,name_en,name_ar,nurture_status,updated_at").execute()
+        # Query leads that haven't been contacted in 7+ days
+        result = supabase.table("leads").select("id,email,name,status,updated_at").execute()
         leads = result.data or []
         cutoff = (datetime.utcnow() - timedelta(days=7)).isoformat()
         cold_leads = [
             l for l in leads
-            if l.get("nurture_status") in ("cold", "new", None)
+            if l.get("status") in ("cold", "new", None)
             and (l.get("updated_at") or "") < cutoff
         ]
         print(f"[CRON] Lead nurture: {len(cold_leads)} cold leads found")
@@ -532,13 +427,6 @@ async def _cron_metrics_aggregation():
             "updated_at": datetime.utcnow().isoformat(),
         }).execute()
         print(f"[CRON] Metrics aggregated: health={health}% total={total}")
-
-        # Day 3.6 — escalate a critical alert if system health drops below 50%
-        if total >= 10 and health < 50:
-            await _send_critical_alert(
-                "System health degraded",
-                f"Health score dropped to {health}% ({success}/{total} events succeeding over the last window).",
-            )
     except Exception as e:
         print(f"[CRON] Metrics aggregation error: {e}")
 
@@ -579,240 +467,6 @@ async def _cron_ga4_sync():
         print("[CRON] GA4 sync logged")
     except Exception as e:
         print(f"[CRON] GA4 sync error: {e}")
-
-
-ALERT_ADMIN_WHATSAPP = os.getenv("ALERT_ADMIN_WHATSAPP", "")
-ALERT_ADMIN_EMAIL = os.getenv("ALERT_ADMIN_EMAIL", "")
-
-
-async def _send_critical_alert(subject: str, message: str):
-    """
-    Day 3.6 — Critical system alert escalation. Fires a Resend email and a
-    WhatsApp message to the configured admin contact. Best-effort on both
-    channels — a missing credential on one channel must not block the
-    other, and alert delivery must never raise into the caller.
-    """
-    sent = {"email": False, "whatsapp": False}
-
-    if RESEND_API_KEY and ALERT_ADMIN_EMAIL:
-        try:
-            async with httpx.AsyncClient(timeout=10) as client:
-                r = await client.post(
-                    "https://api.resend.com/emails",
-                    headers={"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"},
-                    json={
-                        "from": os.getenv("RESEND_FROM_EMAIL", "alerts@marketingasart.art"),
-                        "to": [ALERT_ADMIN_EMAIL],
-                        "subject": f"[MAA OS ALERT] {subject}",
-                        "text": message,
-                    },
-                )
-                sent["email"] = r.status_code in (200, 201)
-        except Exception as e:
-            logger.warning(f"[alert] email escalation failed: {e}")
-
-    if ALERT_ADMIN_WHATSAPP:
-        try:
-            from app.services.whatsapp_service import send_whatsapp_message
-            await send_whatsapp_message(to=ALERT_ADMIN_WHATSAPP, text=f"🚨 {subject}\n\n{message}")
-            sent["whatsapp"] = True
-        except Exception as e:
-            logger.warning(f"[alert] whatsapp escalation failed: {e}")
-
-    try:
-        supabase.table("logs").insert({
-            "event_type": "critical_alert",
-            "content": f"{subject}: {message}",
-            "status": "SUCCESS" if any(sent.values()) else "FAILED",
-            "brand_id": BRAND_ID,
-            "metadata": sent,
-            "timestamp": datetime.utcnow().isoformat(),
-        }).execute()
-    except Exception:
-        pass
-
-    return sent
-
-
-async def _cron_forecast_vs_actuals():
-    """
-    Day 3.6 — Daily forecast-vs-actuals accuracy check (07:00 UTC).
-    Compares prediction_outcomes rows that have received real results
-    (status='results_received') against their original forecast, computes
-    an aggregate accuracy score, and writes it into kpi_matrix so the
-    dashboard/WebSocket feed can surface it. Escalates a critical alert if
-    accuracy drops below 40% (signals the prediction model needs retuning).
-    """
-    try:
-        print("[CRON] Running forecast-vs-actuals check...")
-        result = supabase.table("prediction_outcomes")            .select("id,actual_conversions,delta_reach,delta_engagement,learning_signal,status")            .eq("status", "results_received")            .order("results_at", desc=True)            .limit(200)            .execute()
-        rows = result.data or []
-        if not rows:
-            print("[CRON] Forecast-vs-actuals: no results_received rows yet")
-            return
-
-        # learning_signal is already computed per-row by the webhook handler
-        # as a -1..1 style delta; treat >=0 as "forecast was directionally
-        # correct" for a simple accuracy percentage.
-        scored = [r for r in rows if r.get("learning_signal") is not None]
-        accuracy = None
-        if scored:
-            correct = sum(1 for r in scored if (r.get("learning_signal") or 0) >= 0)
-            accuracy = round((correct / len(scored)) * 100, 1)
-
-        supabase.table("kpi_matrix").upsert({
-            "brand_id": BRAND_ID,
-            "forecast_accuracy": accuracy,
-            "updated_at": datetime.utcnow().isoformat(),
-        }).execute()
-
-        # Day 4.2: also append to forecast_accuracy_history so the forecast
-        # page can render a real trend line, not just the latest point
-        # (kpi_matrix upserts in place and has no history of its own).
-        if accuracy is not None:
-            try:
-                supabase.table("forecast_accuracy_history").insert({
-                    "brand_id": BRAND_ID, "accuracy": accuracy, "sample_size": len(scored),
-                }).execute()
-            except Exception as hist_e:
-                logger.warning(f"[CRON] forecast_accuracy_history insert failed: {hist_e}")
-
-        print(f"[CRON] Forecast-vs-actuals: accuracy={accuracy}% over {len(scored)} scored outcomes")
-
-        if accuracy is not None and accuracy < 40:
-            await _send_critical_alert(
-                "Forecast accuracy degraded",
-                f"Prediction forecast accuracy dropped to {accuracy}% over the last {len(scored)} results. Consider retuning the prediction model.",
-            )
-    except Exception as e:
-        print(f"[CRON] Forecast-vs-actuals error: {e}")
-
-
-async def _cron_winner_refresh():
-    """
-    Day 3.6 — Re-rank campaigns every 6 hours so `campaigns.rank` always
-    reflects the current top performer by attributed revenue (falling back
-    to strategy_score when no revenue has been attributed yet).
-    """
-    try:
-        print("[CRON] Running campaign winner refresh...")
-        result = supabase.table("campaigns")            .select("id,revenue,revenue_attributed,score,strategy_score")            .execute()
-        campaigns = result.data or []
-        if not campaigns:
-            print("[CRON] Winner refresh: no campaigns found")
-            return
-
-        def _rank_value(c):
-            revenue = c.get("revenue") or c.get("revenue_attributed") or 0
-            score = c.get("score") or 0
-            return (revenue, score)
-
-        ranked = sorted(campaigns, key=_rank_value, reverse=True)
-        top_id = ranked[0].get("id") if ranked else None
-
-        for idx, c in enumerate(ranked, start=1):
-            try:
-                supabase.table("campaigns").update({"rank": idx}).eq("id", c["id"]).execute()
-            except Exception as row_e:
-                logger.warning(f"[CRON] winner_refresh row update failed for {c.get('id')}: {row_e}")
-
-        if top_id:
-            supabase.table("kpi_matrix").upsert({
-                "brand_id": BRAND_ID,
-                "top_campaign_id": top_id,
-                "updated_at": datetime.utcnow().isoformat(),
-            }).execute()
-
-        print(f"[CRON] Winner refresh: ranked {len(ranked)} campaigns, top={top_id}")
-    except Exception as e:
-        print(f"[CRON] Winner refresh error: {e}")
-
-
-async def _cron_purge_expired_deletions():
-    """
-    Day 4.1 — Purge accounts whose 7-day PDPL deletion grace period has
-    expired. Runs daily. PII was already anonymized when the deletion was
-    requested; this does the actual irreversible row-wipe.
-    """
-    try:
-        now_iso = datetime.utcnow().isoformat()
-        result = supabase.table("account_deletions")\
-            .select("id,user_id,scheduled_purge_at")\
-            .eq("status", "pending")\
-            .lte("scheduled_purge_at", now_iso)\
-            .execute()
-        expired = result.data or []
-        if not expired:
-            return
-        print(f"[CRON] Purging {len(expired)} expired account deletion(s)")
-        hard_delete_tables = [
-            "businesses", "strategies", "campaigns", "intelligence",
-            "competitor_data", "leads", "logs", "kpi_matrix", "oauth_tokens",
-            "conversation_history", "embeddings", "notification_prefs",
-            "atu_ledger", "scheduled_posts", "api_keys",
-        ]
-        for row in expired:
-            uid = row["user_id"]
-            for table in hard_delete_tables:
-                try:
-                    supabase.table(table).delete().eq("user_id", uid).execute()
-                except Exception as row_e:
-                    logger.warning(f"[CRON] purge {table} failed for {uid}: {row_e}")
-            try:
-                supabase.table("account_deletions").update({
-                    "status": "purged", "purged_at": datetime.utcnow().isoformat(),
-                }).eq("id", row["id"]).execute()
-            except Exception as mark_e:
-                logger.warning(f"[CRON] could not mark deletion purged for {uid}: {mark_e}")
-        print(f"[CRON] Purge complete: {len(expired)} account(s)")
-    except Exception as e:
-        print(f"[CRON] Purge expired deletions error: {e}")
-
-
-async def _cron_token_refresh():
-    """
-    Day 3.6 — Refresh OAuth access tokens (Google) that expire within the
-    next hour, using the stored refresh_token. Runs every 30 minutes.
-    Requires the `oauth_tokens` table (created Day 3.6 — did not exist in
-    production before this sprint, so token persistence from the Google
-    OAuth callback had nowhere real to land).
-    """
-    if not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET:
-        return
-    try:
-        cutoff = (datetime.utcnow() + timedelta(hours=1)).isoformat()
-        result = supabase.table("oauth_tokens")            .select("user_id,provider,refresh_token,expires_at")            .eq("provider", "google")            .lt("expires_at", cutoff)            .execute()
-        expiring = [r for r in (result.data or []) if r.get("refresh_token")]
-        if not expiring:
-            return
-
-        print(f"[CRON] Token refresh: {len(expiring)} Google token(s) expiring soon")
-        async with httpx.AsyncClient(timeout=15) as client:
-            for row in expiring:
-                try:
-                    r = await client.post(
-                        "https://oauth2.googleapis.com/token",
-                        data={
-                            "client_id": GOOGLE_OAUTH_CLIENT_ID,
-                            "client_secret": GOOGLE_OAUTH_CLIENT_SECRET,
-                            "refresh_token": row["refresh_token"],
-                            "grant_type": "refresh_token",
-                        },
-                    )
-                    if r.status_code != 200:
-                        logger.warning(f"[CRON] token refresh failed for {row.get('user_id')}: {r.status_code} {r.text[:200]}")
-                        continue
-                    token_data = r.json()
-                    supabase.table("oauth_tokens").update({
-                        "access_token": token_data.get("access_token"),
-                        "expires_at": (datetime.utcnow() + timedelta(seconds=token_data.get("expires_in", 3600))).isoformat(),
-                        "updated_at": datetime.utcnow().isoformat(),
-                    }).eq("user_id", row["user_id"]).eq("provider", "google").execute()
-                except Exception as row_e:
-                    logger.warning(f"[CRON] token refresh row error for {row.get('user_id')}: {row_e}")
-        print("[CRON] Token refresh complete")
-    except Exception as e:
-        print(f"[CRON] Token refresh error: {e}")
 
 
 async def _prewarm_model_cache():
@@ -944,7 +598,6 @@ class ChatRequest(BaseModel):
     history: Optional[List[dict]] = []
     model_preference: Optional[str] = MODEL_MAIN
     task_type: Optional[str] = "default"; user_id: Optional[str] = None
-    session_id: Optional[str] = None  # Day 3.2: cross-session chat memory
 
 class AutomationRequest(BaseModel):
     campaign_name: str; goals: str; budget: str; platforms: str
@@ -1079,44 +732,6 @@ async def db_upsert_async(table: str, data: dict):
         except Exception as e: print(f"DB upsert skip ({table}): {e}")
     await loop.run_in_executor(_executor, _write)
 
-async def sb_select_async(table: str, limit: int = 200):
-    loop = asyncio.get_event_loop()
-    def _read():
-        try:
-            return supabase.table(table).select("*").limit(limit).execute().data or []
-        except Exception as e:
-            print(f"DB select skip ({table}): {e}")
-            return []
-    return await loop.run_in_executor(_executor, _read)
-
-async def sb_rpc_async(fn_name: str, params: dict):
-    loop = asyncio.get_event_loop()
-    def _call():
-        try:
-            return supabase.rpc(fn_name, params).execute().data or []
-        except Exception as e:
-            print(f"[RPC ERROR] ({fn_name}): {type(e).__name__}: {e}")
-            return []
-    return await loop.run_in_executor(_executor, _call)
-
-def embed_fire_and_forget(source_table: str, source_id: str, content: str, user_id: Optional[str] = None):
-    """Day 3 (3.1): best-effort background embed after a write — never blocks
-    or fails the request that triggered it."""
-    if not _HAS_ML_INFRASTRUCTURE or not NVIDIA_API_KEY or not content or not source_id:
-        return
-    async def _bg():
-        try:
-            await embed_and_store(
-                content=content, source_table=source_table, source_id=str(source_id),
-                user_id=user_id, nvidia_api_key=NVIDIA_API_KEY, db_insert_fn=db_insert_async,
-            )
-        except Exception as e:
-            print(f"[embeddings] fire_and_forget skip ({source_table}/{source_id}): {e}")
-    try:
-        asyncio.create_task(_bg())
-    except RuntimeError:
-        pass
-
 async def fetch_competitor_intel(competitor_name: str, competitor_url: str = None) -> str:
     if not SERPAPI_KEY: return ""
     try:
@@ -1196,14 +811,6 @@ try:
     print("[OK] DodoPay webhook handler loaded at /api/webhooks/dodo")
 except ImportError as _e:
     print(f"[WARN] DodoPay webhook handler not loaded: {_e}")
-
-# Google Cross-Account Protection (RISC) receiver
-try:
-    from app.api.security.risc import router as risc_router
-    app.include_router(risc_router, prefix="/api/security/risc", tags=["security"])
-    print("[OK] RISC receiver loaded at /api/security/risc/receiver")
-except ImportError as _e:
-    print(f"[WARN] RISC receiver not loaded: {_e}")
 
 # Payments + Entitlements router (Day 1, steps 1.5/1.6 — WS1)
 try:
@@ -1287,14 +894,8 @@ async def whatsapp_webhook(request: Request):
                     # Process via whatsapp_service if available
                     try:
                         from app.services.whatsapp_service import handle_whatsapp_reply
-                        # Look up lead by WhatsApp number. Day 3.5 fix: leads has
-                        # both `phone` and `whatsapp` columns — the WA-inbound
-                        # number should match `whatsapp`, not `phone` (which is
-                        # often a different landline/contact number). Falls back
-                        # to `phone` for leads created before whatsapp capture existed.
-                        wa_import = supabase.table("leads").select("id").eq("whatsapp", from_number).execute()
-                        if not wa_import.data:
-                            wa_import = supabase.table("leads").select("id").eq("phone", from_number).execute()
+                        # Look up lead by phone number
+                        wa_import = supabase.table("leads").select("id").eq("phone", from_number).execute()
                         if wa_import.data:
                             lead_id = wa_import.data[0]["id"]
                             await handle_whatsapp_reply(
@@ -1464,16 +1065,13 @@ async def list_wa_conversations():
                     "status": "open",
                 }
 
-        # Enrich with lead names — Day 3.5 fix: real leads columns are
-        # `whatsapp` and name_en/name_ar, not `phone`/`name` (confirmed via
-        # information_schema); this always silently failed before.
+        # Enrich with lead names
         if convs:
             try:
-                leads_res = supabase.table("leads").select("whatsapp,name_en,name_ar").in_("whatsapp", list(convs.keys())).execute()
+                leads_res = supabase.table("leads").select("phone,name").in_("phone", list(convs.keys())).execute()
                 for lead in (leads_res.data or []):
-                    wa = lead.get("whatsapp")
-                    if wa in convs:
-                        convs[wa]["name"] = lead.get("name_en") or lead.get("name_ar") or wa
+                    if lead.get("phone") in convs:
+                        convs[lead["phone"]]["name"] = lead.get("name", lead["phone"])
             except Exception:
                 pass
 
@@ -1564,43 +1162,6 @@ async def get_wa_stats():
     except Exception as e:
         logger.error(f"[WhatsApp] stats error: {e}")
         return {"total_conversations": 0, "open": 0, "resolved": 0, "avg_response_time_min": 0, "messages_today": 0}
-
-
-# ─────────────────────────────────────────────
-# REALTIME KPI WEBSOCKET (Day 3.6)
-# ─────────────────────────────────────────────
-@app.websocket("/ws/kpis")
-async def ws_kpis(websocket: WebSocket):
-    """
-    Day 3.6 — Live KPI feed for the dashboard. On connect, sends the current
-    kpi_matrix row immediately, then polls every 15s and pushes an update
-    only when the row has actually changed (cheap diff on updated_at) so
-    idle dashboards don't get spammed. Client can send any text to force
-    an immediate refresh (used by the frontend's "Refresh now" button).
-    """
-    await websocket.accept()
-    last_updated_at = None
-    try:
-        while True:
-            try:
-                result = supabase.table("kpi_matrix")                    .select("brand_id,health_score,total_events,success_events,forecast_accuracy,top_campaign_id,updated_at")                    .eq("brand_id", BRAND_ID)                    .order("updated_at", desc=True)                    .limit(1)                    .execute()
-                row = (result.data or [{}])[0] if result.data else None
-                if row and row.get("updated_at") != last_updated_at:
-                    last_updated_at = row.get("updated_at")
-                    await websocket.send_json({"type": "kpi_update", "data": row})
-            except Exception as poll_e:
-                logger.warning(f"[ws_kpis] poll error: {poll_e}")
-
-            try:
-                # Wait up to 15s for a client-sent "refresh" ping, otherwise
-                # loop naturally re-polls on timeout.
-                await asyncio.wait_for(websocket.receive_text(), timeout=15.0)
-            except asyncio.TimeoutError:
-                pass
-    except WebSocketDisconnect:
-        pass
-    except Exception as e:
-        logger.warning(f"[ws_kpis] connection error: {e}")
 
 
 # ─────────────────────────────────────────────
@@ -1703,18 +1264,16 @@ Return:
 {{"positioning_statement":"...","brand_voice":"...","tagline":"...",
 "key_differentiators":["...","...","..."],"brand_archetype":"...",
 "tone_descriptors":["...","...","..."],"target_persona_summary":"...",
-"competitive_advantage":"...","brand_safety_rules":["...","..."]}}
+"competitive_advantage":"..."}}
 """
     try:
-        # Day 2 (2.4): full pipeline — model v2 fallback chain, quality gate,
-        # safety-guard, ATU log, corpus write, few-shot hook — in one call.
-        gen = await run_generation_pipeline(
-            task_type="brand_dna", feature_key="brand_dna", primary_model=MODEL_MAIN,
-            system_prompt="Brand strategist. Return valid JSON only.",
-            user_prompt=prompt, content_type="brand_dna",
-            brand_id=req.user_id, temperature=0.3, max_tokens=1024,
+        result = await call_nvidia_with_timeout(
+            model=MODEL_MAIN,
+            messages=[{"role": "system", "content": "Brand strategist. Return valid JSON only."},
+                      {"role": "user",   "content": prompt}],
+            temperature=0.3, max_tokens=1024, timeout_secs=45.0,
         )
-        parsed = parse_json_response(gen["text"])
+        parsed = parse_json_response(result.choices[0].message.content)
         await db_upsert_async("businesses", {
             "user_id": req.user_id, "brand_name": req.brand_name,
             "industry": req.industry, "brand_voice": req.tone,
@@ -1722,14 +1281,11 @@ Return:
             "updated_at": datetime.now().isoformat(),
         })
         log_event("brand_dna", f"Analyzed: {req.brand_name}", "SUCCESS", req.user_id)
-        return {"status": "SUCCESS", "brand_dna": parsed, "quality_score": gen["score"],
-                "model_used": gen["model_used"], "complexity": gen["complexity"]}
+        return {"status": "SUCCESS", "brand_dna": parsed}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Brand analysis timed out. Please retry.")
     except ValueError as e:
         raise HTTPException(status_code=502, detail=str(e))
-    except HTTPException:
-        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -1738,7 +1294,7 @@ Return:
 # ─────────────────────────────────────────────
 @app.post("/api/audience/personas")
 async def build_personas(req: AudienceRequest):
-    prompt = f"""You are an audience analyst. Build 5 distinct marketing personas. Return ONLY valid JSON with no preamble or explanation.
+    prompt = f"""You are an audience analyst. Build 3 distinct marketing personas. Return ONLY valid JSON with no preamble or explanation.
 Industry: {req.industry}
 Product/Service: {req.product_service}
 Target Description: {req.target_description}
@@ -1746,36 +1302,22 @@ Target Description: {req.target_description}
 Return this exact JSON structure:
 {{"personas":[{{"name":"Persona Name","age_range":"25-35","occupation":"Job Title","income_level":"Mid-Range","pain_points":["pain1","pain2"],"goals":["goal1","goal2"],"preferred_platforms":["Instagram","LinkedIn"],"buying_behavior":"Research-driven before purchase","content_preferences":"Short-form video and infographics"}}]}}"""
     try:
-        # Day 2 (2.4): full pipeline
-        gen = await run_generation_pipeline(
-            task_type="audience", feature_key="audience_personas", primary_model=MODEL_MAIN,
-            system_prompt="You are an audience analyst. Return ONLY valid JSON. No explanations, no markdown, no preamble.",
-            user_prompt=prompt, content_type="personas",
-            brand_id=req.user_id, temperature=0.3, max_tokens=2048,
+        result = await call_nvidia_with_timeout(
+            model=MODEL_MAIN,
+            messages=[{"role": "system", "content": "You are an audience analyst. Return ONLY valid JSON. No explanations, no markdown, no preamble."},
+                      {"role": "user",   "content": prompt}],
+            temperature=0.3, max_tokens=2048, timeout_secs=50.0,
         )
-        parsed = parse_json_response(gen["text"])
+        parsed = parse_json_response(result.choices[0].message.content)
         # Normalise: accept both {"personas":[...]} and [...]
         if isinstance(parsed, list):
             parsed = {"personas": parsed}
-        # Day 2 (2.4): persist personas (plan step "audience (5 personas + persist)")
-        _persona_row_id = str(uuid.uuid4())
-        await db_insert_async("audience_personas", {
-            "id": _persona_row_id,
-            "user_id": req.user_id, "industry": req.industry,
-            "product_service": req.product_service, "personas": parsed.get("personas", []),
-            "created_at": datetime.now().isoformat(),
-        })
-        embed_fire_and_forget("audience_personas", _persona_row_id,
-                               json.dumps(parsed.get("personas", []))[:4000], req.user_id)
         log_event("audience", "Personas generated", "SUCCESS", req.user_id)
-        return {"status": "SUCCESS", "personas": parsed, "quality_score": gen["score"],
-                "model_used": gen["model_used"], "complexity": gen["complexity"]}
+        return {"status": "SUCCESS", "personas": parsed}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Persona generation timed out. Please retry.")
     except ValueError as e:
         raise HTTPException(status_code=502, detail=str(e))
-    except HTTPException:
-        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -1818,128 +1360,10 @@ async def _with_quality_gate(generate_fn, prompt_hint: str, threshold: float = 0
     return best_result, best_score
 
 # ─────────────────────────────────────────────
-# UNIFIED GENERATION PIPELINE — Day 2 (Sprint 2.4, "THE ENDPOINT PASS")
-# One call bundles, for every generation endpoint below: model v2 fallback
-# chain (resilience.call_with_fallback) + quality gate (Nemotron, threshold
-# 0.35, up to 2 attempts) + safety-guard pass + ATU ledger log + performance_
-# corpus write + few-shot hook. Endpoints call this exactly once (R2).
-# ─────────────────────────────────────────────
-async def run_generation_pipeline(
-    *, task_type: str, feature_key: str, primary_model: str,
-    system_prompt: str, user_prompt: str, content_type: str = "content",
-    brand_id: Optional[str] = None, platform: str = "general",
-    temperature: float = 0.4, max_tokens: int = 2048,
-    threshold: float = 0.35, max_attempts: int = 2,
-) -> dict:
-    """Returns {"text","model_used","score","complexity","attempts","cache_hit"}.
-    Raises HTTPException(502) only if every model in the fallback chain fails."""
-    brand_id = brand_id or BRAND_ID
-    output_id = str(uuid.uuid4())
-    chain = FALLBACK_CHAINS.get(primary_model, [MODEL_MAIN, MODEL_FAST])
-
-    # complexity tag — visible in logs; future routing hook for ModelRouter
-    complexity = "standard"
-    try:
-        from ml_infrastructure import classify_complexity
-        complexity = await classify_complexity(task_description=user_prompt, task_type=task_type)
-        logger.info(f"[pipeline:{feature_key}] complexity={complexity} primary={primary_model} chain={chain}")
-    except Exception as e:
-        logger.info(f"[pipeline:{feature_key}] complexity classify skipped: {e}")
-
-    # few-shot hook — injects up to 3 prior high-quality winners if the pool exists
-    fewshot_prefix = ""
-    if _HAS_ML_INFRASTRUCTURE and _ml_few_shot_injector:
-        try:
-            examples = await _ml_few_shot_injector.get_examples(
-                brand_id=brand_id, content_type=content_type, platform=platform, n=3,
-            )
-            texts = [e.get("raw_text", "") for e in (examples or []) if e.get("raw_text")]
-            if texts:
-                fewshot_prefix = "Reference examples of past high-quality output:\n" + \
-                                  "\n---\n".join(texts[:3]) + "\n\n"
-        except Exception as e:
-            logger.info(f"[pipeline:{feature_key}] few-shot hook (no pool yet): {e}")
-
-    full_user_prompt = fewshot_prefix + user_prompt
-
-    async def _call(model, msgs, temp, max_tok, extra_body):
-        return await call_nvidia_async(model, msgs, temp, max_tok, extra_body)
-
-    async def _generate_once(model: str):
-        outcome = await call_with_fallback(
-            primary=model, chain=chain, call_fn=_call,
-            messages=[{"role": "system", "content": system_prompt},
-                      {"role": "user", "content": full_user_prompt}],
-            temperature=temperature, max_tokens=max_tokens, timeout_secs=55.0,
-            retries=2, use_cache=True,
-        )
-        text = outcome["result"].choices[0].message.content
-        return outcome, text
-
-    best_outcome, best_text, best_score = None, None, -1.0
-    model_for_attempt = primary_model
-    for attempt in range(max_attempts):
-        try:
-            outcome, text = await _generate_once(model_for_attempt)
-        except AllModelsFailedError as e:
-            logger.error(f"[pipeline:{feature_key}] all models failed: {e.attempts}")
-            break
-        score = await _nemotron_score(user_prompt, text)
-        if score > best_score:
-            best_outcome, best_text, best_score = outcome, text, score
-        if score >= threshold:
-            break
-        logger.info(f"[pipeline:{feature_key}] attempt={attempt+1} score={score:.3f} < {threshold} — regenerating")
-        model_for_attempt = outcome["model_used"]
-
-    if best_outcome is None:
-        raise HTTPException(status_code=502, detail=f"{feature_key}: all models in fallback chain failed")
-
-    model_used = best_outcome["model_used"]
-
-    # safety-guard pass — non-blocking, log-only in v1 (no auto-redaction)
-    try:
-        await call_nvidia_with_timeout(
-            MODEL_SAFETY, [{"role": "user", "content": best_text[:2000]}],
-            temperature=0.0, max_tokens=5, timeout_secs=8.0,
-        )
-    except Exception as e:
-        logger.info(f"[pipeline:{feature_key}] safety-guard skipped: {e}")
-
-    # ATU ledger — one row per generation, attributed via atu_logged() context on the endpoint
-    try:
-        from app.services.atu_ledger import log_model_call
-        await log_model_call(
-            model=model_used, feature_key=feature_key, workspace=brand_id,
-            metadata={"complexity": complexity, "task_type": task_type, "score": round(best_score, 3)},
-        )
-    except Exception as e:
-        logger.warning(f"[pipeline:{feature_key}] ATU log skipped: {e}")
-
-    # performance_corpus write — feeds the few-shot pool for future calls
-    try:
-        await db_insert_async("performance_corpus", {
-            "id": output_id, "brand_id": brand_id, "task_type": task_type,
-            "content_type": content_type, "model_used": model_used, "complexity": complexity,
-            "nemotron_score": round(best_score, 3), "generated_text": best_text[:8000],
-            "created_at": datetime.now().isoformat(),
-        })
-    except Exception as e:
-        logger.info(f"[pipeline:{feature_key}] corpus write skipped: {e}")
-
-    return {
-        "text": best_text, "model_used": model_used, "score": round(best_score, 3),
-        "complexity": complexity, "attempts": best_outcome.get("attempts", []),
-        "cache_hit": best_outcome.get("cache_hit", False),
-    }
-
-# ─────────────────────────────────────────────
 # STRATEGY ENGINE
 # ─────────────────────────────────────────────
 @app.post("/api/strategy/generate")
 async def generate_strategy(req: StrategyRequest):
-    quality_score = None
-    gen_meta = {}
     # Use the engine if available, otherwise run inline
     if _HAS_STRATEGY_ENGINE and strategy_engine is not None:
         try:
@@ -1952,59 +1376,26 @@ async def generate_strategy(req: StrategyRequest):
         except HTTPException: raise
         except Exception as e:
             print(f"strategy_engine failed, falling through to inline: {e}")
-            parsed, gen_meta = await _inline_strategy_pipeline(req)
-            quality_score = gen_meta.get("quality_score")
+            parsed = await _inline_strategy(req)
     else:
-        parsed, gen_meta = await _inline_strategy_pipeline(req)
-        quality_score = gen_meta.get("quality_score")
+        parsed, quality_score = await _with_quality_gate(
+            lambda: _inline_strategy_with_raw(req),
+            prompt_hint=f"Strategy for {req.brand_name} in {req.industry}",
+        )
 
-    _strategy_row_id = str(uuid.uuid4())
     await db_insert_async("strategies", {
-        "id": _strategy_row_id,
         "user_id": req.user_id, "brand_name": req.brand_name,
         "strategy_data": parsed, "created_at": datetime.now().isoformat(),
     })
-    embed_fire_and_forget("strategies", _strategy_row_id, json.dumps(parsed)[:4000], req.user_id)
     log_event("strategy", f"Generated: {req.brand_name}", "SUCCESS", req.user_id)
-    return {"status": "SUCCESS", "strategy": parsed,
-            "quality_score": round(quality_score, 3) if isinstance(quality_score, float) else None,
-            "model_used": gen_meta.get("model_used"), "complexity": gen_meta.get("complexity")}
+    return {"status": "SUCCESS", "strategy": parsed, "quality_score": round(quality_score, 3) if isinstance(quality_score, float) else None}
 
-async def _inline_strategy_pipeline(req: StrategyRequest) -> tuple:
-    """Day 2 (2.4): full pipeline — model v2 (gpt-oss-120b in MODEL_STRATEGY's
-    fallback chain), quality gate, safety-guard, ATU log, corpus write, few-shot hook.
-    Returns (parsed_dict, gen_meta)."""
-    prompt = f"""
-You are a Chief Marketing Strategist. Return ONLY valid JSON.
-Brand: {req.brand_name} | Industry: {req.industry}
-Budget: {req.budget} | Goals: {req.goals}
-Channels: {req.channels} | Timeframe: {req.timeframe}
-Intelligence: {req.intelligence_context[:300] if req.intelligence_context else ''}
-
-Return:
-{{"strategy_title":"...","executive_summary":"...",
-"target_audience_profile":"...","unique_value_proposition":"...",
-"channels":[{{"channel":"...","budget_percent":20,"weekly_posts":3,"primary_goal":"...","content_types":["..."],"tactics":["..."]}}],
-"content_mix":{{"educational":30,"promotional":30,"engagement":20,"brand_story":20}},
-"weekly_roadmap":[{{"week":1,"focus":"...","key_actions":["..."],"kpi_target":"...","budget_split":"..."}}],
-"budget_allocation":{{"paid_ads":"40%","content_creation":"30%","tools":"20%","influencer":"10%"}},
-"kpi_targets":{{"reach":"50000","engagement_rate":"3.5%","conversions":"200","revenue_target":"AED 50000","monthly_reach":"15000","leads_per_month":"80","follower_growth":"500"}},
-"dominance_radar":{{"brand_awareness":0,"content_quality":0,"channel_coverage":0,"engagement_rate":0,"conversion_efficiency":0,"share_of_voice":0,"innovation_score":0,"customer_loyalty":0}},
-"quick_wins":["...","..."],"risk_mitigation":["...","..."]}}
-
-weekly_roadmap MUST have exactly 12 entries (weeks 1-12). dominance_radar scores are 0-100, 8 dimensions, honest estimate vs known competitors.
-"""
-    gen = await run_generation_pipeline(
-        task_type="strategy", feature_key="strategy_generate", primary_model=MODEL_STRATEGY,
-        system_prompt="Expert CMO. Return valid JSON only.",
-        user_prompt=prompt, content_type="strategy",
-        brand_id=req.user_id, temperature=0.4, max_tokens=3072,
-    )
-    parsed = parse_json_response(gen["text"])
-    return parsed, {"quality_score": gen["score"], "model_used": gen["model_used"], "complexity": gen["complexity"]}
+async def _inline_strategy_with_raw(req) -> tuple:
+    """Returns (parsed_dict, raw_text) for the quality gate."""
+    result = await _inline_strategy(req)
+    return result, json.dumps(result)[:800]
 
 async def _inline_strategy(req: StrategyRequest) -> dict:
-    """Legacy path (no pipeline) — kept for strategy_engine unavailable + non-gated callers."""
     prompt = f"""
 You are a Chief Marketing Strategist. Return ONLY valid JSON.
 Brand: {req.brand_name} | Industry: {req.industry}
@@ -2072,36 +1463,36 @@ Arabic should use Gulf dialect where appropriate. Hashtags should include Arabic
 Return:
 {{"content_pieces":[{{
   "type":"post",
-  "ab_variants":[
-    {{"variant":"A","caption":"English caption A — compelling, on-brand, platform-optimised","caption_ar":"النص العربي أ","hashtags":["#English","#Tag","#هاشتاق_عربي"],"cta":"Clear English CTA A","cta_ar":"دعوة للتصرف أ"}},
-    {{"variant":"B","caption":"English caption B — different angle/hook","caption_ar":"النص العربي ب","hashtags":["#English","#Tag","#هاشتاق_عربي"],"cta":"Clear English CTA B","cta_ar":"دعوة للتصرف ب"}},
-    {{"variant":"C","caption":"English caption C — different angle/hook","caption_ar":"النص العربي ج","hashtags":["#English","#Tag","#هاشتاق_عربي"],"cta":"Clear English CTA C","cta_ar":"دعوة للتصرف ج"}}
-  ],
+  "caption":"English caption here — compelling, on-brand, platform-optimised",
+  "caption_ar":"النص العربي هنا — مقنع وملائم للمنصة",
+  "hashtags":["#English","#Tag","#هاشتاق_عربي"],
+  "cta":"Clear English CTA",
+  "cta_ar":"دعوة للتصرف بالعربي",
   "best_posting_time":"7-9 PM GST",
   "engagement_prediction":"high/medium/low",
   "platform_notes":"platform-specific tip"
 }}]}}
-
-Each content piece MUST have exactly 3 ab_variants (A/B/C) with genuinely different hooks/angles, not paraphrases.
 """
     system_msg = "You are a bilingual Arabic/English social media content creator for MENA markets. Always generate both English and Arabic versions. Return valid JSON only."
 
-    try:
-        # Day 2 (2.4): full pipeline — MODEL_CONTENT primary, glm4.7 (Arabic) in
-        # fallback chain, quality gate, safety-guard, ATU log, corpus write, few-shot hook.
-        gen = await run_generation_pipeline(
-            task_type="content", feature_key="content_generate", primary_model=MODEL_CONTENT,
-            system_prompt=system_msg, user_prompt=prompt, content_type="content",
-            brand_id=req.user_id, platform=req.platform, temperature=0.8, max_tokens=3600,
+    async def _gen_content():
+        r = await call_nvidia_with_timeout(
+            model=MODEL_CONTENT,
+            messages=[{"role": "system", "content": system_msg}, {"role": "user", "content": prompt}],
+            temperature=0.8, max_tokens=3000, timeout_secs=55.0,
         )
-        parsed = parse_json_response(gen["text"])
-        log_event("content", f"Bilingual A/B content for {req.platform}", "SUCCESS", req.user_id)
-        return {"status": "SUCCESS", "content": parsed, "quality_score": gen["score"],
-                "model_used": gen["model_used"], "complexity": gen["complexity"]}
+        raw = r.choices[0].message.content
+        return parse_json_response(raw), raw[:800]
+
+    try:
+        parsed, quality_score = await _with_quality_gate(
+            _gen_content,
+            prompt_hint=f"Bilingual {req.platform} content for {req.product_service}",
+        )
+        log_event("content", f"Bilingual content for {req.platform}", "SUCCESS", req.user_id)
+        return {"status": "SUCCESS", "content": parsed, "quality_score": round(quality_score, 3)}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Content generation timed out.")
-    except HTTPException:
-        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -2146,28 +1537,9 @@ async def analyze_intelligence(req: IntelligenceAnalyzeRequest):
     # Full market intelligence
     keywords_str    = ", ".join(req.keywords or []) or "general market"
     competitors_str = ", ".join(req.competitor_urls or []) or "Not specified"
-
-    # Day 3.4: live Apify signals (Google Search Scraper) — replaces the old
-    # social_scraper.py stub that never actually called Apify and returned
-    # hardcoded fake trends. Best-effort: intelligence still runs on schedule
-    # even if Apify is slow/unavailable.
-    apify_signals_block = ""
-    if APIFY_API_TOKEN:
-        try:
-            signals = await fetch_market_signals(
-                f"{req.brand_name} {req.industry} market trends", APIFY_API_TOKEN, max_results=5,
-            )
-            if signals:
-                apify_signals_block = "\n\nLIVE MARKET SIGNALS (Apify):\n" + "\n".join(
-                    f"- {s['title']}: {s['snippet']}" for s in signals[:5]
-                )
-        except Exception as e:
-            logger.info(f"[intelligence] Apify signals skipped: {e}")
-
     prompt = f"""
 Market intelligence analyst. Brand: {req.brand_name} | Industry: {req.industry}
 Segment: {req.market_segment} | Competitors: {competitors_str} | Keywords: {keywords_str}
-{apify_signals_block}
 
 Return ONLY valid JSON:
 {{
@@ -2187,17 +1559,14 @@ Provide 4-6 trends, 3-4 insights, 2-3 gaps, 3 opportunities.
 direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
 """
     try:
-        # Day 2 (2.4): full pipeline
-        gen = await run_generation_pipeline(
-            task_type="intelligence", feature_key="intelligence_analyze", primary_model=MODEL_MAIN,
-            system_prompt="Market intelligence analyst. Return valid JSON only.",
-            user_prompt=prompt, content_type="intelligence",
-            brand_id=req.user_id, temperature=0.4, max_tokens=2048,
+        result = await call_nvidia_with_timeout(
+            model=MODEL_MAIN,
+            messages=[{"role": "system", "content": "Market intelligence analyst. Return valid JSON only."},
+                      {"role": "user",   "content": prompt}],
+            temperature=0.4, max_tokens=2048, timeout_secs=60.0,
         )
-        parsed = parse_json_response(gen["text"])
-        _intel_row_id = str(uuid.uuid4())
+        parsed = parse_json_response(result.choices[0].message.content)
         await db_insert_async("intelligence", {
-            "id":             _intel_row_id,
             "brand_name":     req.brand_name,
             "summary":        "; ".join(parsed.get("insights", [])[:2]),
             "market_segment": req.market_segment,
@@ -2206,18 +1575,12 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
             "user_id":        req.user_id,
             "created_at":     datetime.now().isoformat(),
         })
-        embed_fire_and_forget("intelligence", _intel_row_id,
-                               "; ".join(parsed.get("insights", [])[:2]) or json.dumps(parsed)[:4000],
-                               req.user_id)
         log_event("intelligence_analyze", f"Analyzed: {req.brand_name}", "SUCCESS", req.user_id)
-        parsed["quality_score"] = gen["score"]; parsed["model_used"] = gen["model_used"]
         return parsed
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Intelligence analysis timed out.")
     except ValueError as e:
         raise HTTPException(status_code=502, detail=str(e))
-    except HTTPException:
-        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -2235,34 +1598,27 @@ Return ONLY valid JSON:
 {{
   "timeframe": "6 months",
   "predictions": [
-    {{"metric":"Monthly Reach","current":"12,000","predicted":"45,000","confidence":78,"confidence_interval":{{"low":"38,000","high":"52,000"}},"reasoning":"..."}},
-    {{"metric":"Engagement Rate","current":"2.1%","predicted":"4.8%","confidence":72,"confidence_interval":{{"low":"4.0%","high":"5.6%"}},"reasoning":"..."}},
-    {{"metric":"Lead Generation","current":"45/month","predicted":"180/month","confidence":65,"confidence_interval":{{"low":"140/month","high":"220/month"}},"reasoning":"..."}},
-    {{"metric":"Revenue Impact","current":"AED 50,000","predicted":"AED 180,000","confidence":60,"confidence_interval":{{"low":"AED 140,000","high":"AED 220,000"}},"reasoning":"..."}}
+    {{"metric":"Monthly Reach","current":"12,000","predicted":"45,000","confidence":78,"reasoning":"..."}},
+    {{"metric":"Engagement Rate","current":"2.1%","predicted":"4.8%","confidence":72,"reasoning":"..."}},
+    {{"metric":"Lead Generation","current":"45/month","predicted":"180/month","confidence":65,"reasoning":"..."}},
+    {{"metric":"Revenue Impact","current":"AED 50,000","predicted":"AED 180,000","confidence":60,"reasoning":"..."}}
   ],
   "opportunities": ["...","...","..."],
   "threats": ["...","...","..."]
 }}
-Every prediction MUST include a confidence_interval (low/high band) alongside the point estimate.
 """
     try:
-        # Day 2 (2.4): full pipeline — MODEL_STRATEGY primary, gpt-oss-120b in its
-        # fallback chain for structured financial JSON, per plan "forecast (confidence
-        # intervals + gpt-oss)". Quality gate + safety-guard + ATU + corpus + few-shot.
-        gen = await run_generation_pipeline(
-            task_type="forecast", feature_key="forecast_predict", primary_model=MODEL_STRATEGY,
-            system_prompt="Growth prediction AI. Return valid JSON only.",
-            user_prompt=prompt, content_type="forecast",
-            brand_id=req.user_id, temperature=0.3, max_tokens=2048,
+        result = await call_nvidia_with_timeout(
+            model=MODEL_STRATEGY,
+            messages=[{"role": "system", "content": "Growth prediction AI. Return valid JSON only."},
+                      {"role": "user",   "content": prompt}],
+            temperature=0.3, max_tokens=2048, timeout_secs=60.0,
         )
-        parsed = parse_json_response(gen["text"])
-        parsed["quality_score"] = gen["score"]; parsed["model_used"] = gen["model_used"]
+        parsed = parse_json_response(result.choices[0].message.content)
         log_event("intelligence_predict", f"Predicted: {req.brand_name}", "SUCCESS", req.user_id)
         return parsed
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Prediction timed out.")
-    except HTTPException:
-        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -2313,170 +1669,17 @@ async def save_intelligence(req: IntelligenceSaveRequest):
     try:
         insights = req.analysis.get("insights", []) if req.analysis else []
         summary  = "; ".join(insights[:2]) if insights else f"Intelligence for {req.brand_name}"
-        _intel_save_id = str(uuid.uuid4())
         await db_insert_async("intelligence", {
-            "id": _intel_save_id,
             "brand_name": req.brand_name, "summary": summary,
             "market_segment": req.market_segment, "industry": req.industry,
             "analysis": req.analysis, "prediction": req.prediction,
             "scoring": req.scoring, "destination": req.destination,
             "user_id": req.user_id, "created_at": datetime.now().isoformat(),
         })
-        embed_fire_and_forget("intelligence", _intel_save_id, summary, req.user_id)
         log_event("intelligence_save", f"Saved: {req.brand_name}", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "message": f"Intelligence saved for {req.destination}"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
-# ─────────────────────────────────────────────
-# SEMANTIC SEARCH / EMBEDDINGS  (Day 3, Sprint 3.1)
-# ─────────────────────────────────────────────
-class SemanticSearchRequest(BaseModel):
-    query: str
-    user_id: Optional[str] = None
-    source_table: Optional[str] = None
-    match_count: int = 8
-
-@app.post("/api/search/semantic")
-async def api_semantic_search(req: SemanticSearchRequest):
-    """Day 3 (3.1) 'Done when': semantic search returns ranked rows."""
-    if not _HAS_ML_INFRASTRUCTURE or not NVIDIA_API_KEY:
-        raise HTTPException(status_code=503, detail="Embeddings infrastructure unavailable")
-    try:
-        rows = await semantic_search(
-            query=req.query, nvidia_api_key=NVIDIA_API_KEY, sb_rest_fn=sb_rpc_async,
-            user_id=req.user_id, source_table=req.source_table, match_count=req.match_count,
-        )
-        return {"status": "SUCCESS", "count": len(rows), "results": rows}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-class ArchiveSearchRequest(BaseModel):
-    query: str
-    user_id: Optional[str] = None
-    source_table: Optional[str] = None
-    match_count: int = 10
-    top_n: int = 5
-
-@app.post("/api/archive/search")
-async def api_archive_search(req: ArchiveSearchRequest):
-    """Day 3.3: archive search + rerank. Frontend's 'reuse as context' button
-    takes a result's `content` field and drops it into the next prompt."""
-    if not _HAS_ML_INFRASTRUCTURE or not NVIDIA_API_KEY:
-        raise HTTPException(status_code=503, detail="Search infrastructure unavailable")
-    try:
-        candidates = await semantic_search(
-            query=req.query, nvidia_api_key=NVIDIA_API_KEY, sb_rest_fn=sb_rpc_async,
-            user_id=req.user_id, source_table=req.source_table, match_count=req.match_count,
-        )
-        if not candidates:
-            return {"status": "SUCCESS", "count": 0, "results": []}
-        passages = [c.get("content", "") for c in candidates]
-        ranked = await rerank_passages(
-            query=req.query, passages=passages, nvidia_api_key=NVIDIA_API_KEY, top_n=req.top_n,
-        )
-        results = []
-        for r in ranked:
-            src = candidates[r["index"]]
-            results.append({**src, "rerank_score": r.get("score")})
-        return {"status": "SUCCESS", "count": len(results), "results": results}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-class DeepResearchRequest(BaseModel):
-    query: str
-    brand_name: Optional[str] = None
-    user_id: Optional[str] = None
-    max_sources: int = 8
-
-@app.post("/api/research/deep")
-async def api_deep_research(req: DeepResearchRequest):
-    """Day 3.3: Deep Research pipeline — SERP -> embed/rerank -> synthesize
-    WITH citations. 'Done when: research output cites >= 3 live URLs'."""
-    if not SERPAPI_KEY:
-        raise HTTPException(status_code=503, detail="SERPAPI_KEY not configured — Deep Research needs live search")
-    search_q = f"{req.query} {req.brand_name}" if req.brand_name else req.query
-    sources: list[dict] = []
-    try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            resp = await client.get("https://serpapi.com/search", params={
-                "q": search_q, "api_key": SERPAPI_KEY, "num": req.max_sources, "engine": "google",
-            })
-            if resp.status_code == 200:
-                for r in resp.json().get("organic_results", [])[:req.max_sources]:
-                    if r.get("link") and r.get("snippet"):
-                        sources.append({
-                            "title": r.get("title", ""), "url": r["link"], "snippet": r["snippet"],
-                        })
-    except Exception as e:
-        logger.warning(f"[deep_research] SERP fetch failed: {e}")
-
-    if len(sources) < 3:
-        raise HTTPException(status_code=502, detail=f"Only found {len(sources)} live sources — need >= 3 for a cited research output")
-
-    # Rerank snippets against the query so synthesis prioritizes the most relevant sources
-    passages = [f"{s['title']}: {s['snippet']}" for s in sources]
-    ranked = await rerank_passages(query=req.query, passages=passages, nvidia_api_key=NVIDIA_API_KEY, top_n=min(6, len(sources)))
-    ranked_sources = [sources[r["index"]] for r in ranked] if ranked else sources
-
-    numbered = "\n".join(f"[{i+1}] {s['title']} — {s['snippet']} (URL: {s['url']})" for i, s in enumerate(ranked_sources))
-    prompt = f"""You are a research analyst. Using ONLY the numbered sources below, answer this question: {req.query}
-
-Sources:
-{numbered}
-
-Write a synthesis (4-8 sentences) that cites sources inline using [1], [2], etc. matching the numbers above.
-Every factual claim must be traceable to a cited source. Return ONLY valid JSON:
-{{"summary": "...", "citations": [{{"n": 1, "title": "...", "url": "..."}}, ...], "key_findings": ["...", "...", "..."]}}"""
-    # Day 3 end-of-implementation fix: this call used to hit MODEL_MAIN
-    # directly with no fallback, so every time NVIDIA's hosted MODEL_MAIN
-    # degraded (confirmed intermittently this sprint), Deep Research failed
-    # outright with an opaque "Synthesis failed: " (empty asyncio.TimeoutError
-    # message). Routed through the same call_with_fallback chain the rest of
-    # the generation pipeline uses, so a degraded primary now falls through to
-    # MODEL_GLM_ARABIC -> MODEL_RESEARCH -> MODEL_FAST automatically.
-    async def _synth_call(model, msgs, temp, max_tok, extra_body):
-        return await call_nvidia_async(model, msgs, temp, max_tok, extra_body)
-
-    try:
-        outcome = await call_with_fallback(
-            primary=MODEL_MAIN,
-            chain=FALLBACK_CHAINS.get(MODEL_MAIN, [MODEL_FAST]),
-            call_fn=_synth_call,
-            messages=[{"role": "system", "content": "Research analyst. Return valid JSON only. Cite sources inline."},
-                      {"role": "user", "content": prompt}],
-            temperature=0.3, max_tokens=1024, timeout_secs=40.0,
-            retries=1, use_cache=False,
-        )
-        synthesis = parse_json_response(outcome["result"].choices[0].message.content)
-        synthesis["_model_used"] = outcome["model_used"]
-    except AllModelsFailedError as e:
-        raise HTTPException(status_code=502, detail=f"Synthesis failed: all models in fallback chain failed ({[a['model'] for a in e.attempts]})")
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Synthesis failed: {e}")
-
-    synthesis["sources"] = ranked_sources
-    synthesis["source_count"] = len(ranked_sources)
-    log_event("deep_research", req.query[:100], "SUCCESS", req.user_id)
-    return {"status": "SUCCESS", "research": synthesis}
-
-@app.post("/api/admin/embeddings/backfill")
-async def api_embeddings_backfill(request: Request, tables: Optional[str] = None, limit_per_table: int = 200):
-    """One-time/rerunnable backfill for legacy rows (Day 3 plan step 3.1).
-    Gated by ADMIN_BACKFILL_TOKEN env var to avoid an open unauthenticated
-    endpoint that walks the whole DB and calls the embedding API repeatedly."""
-    admin_token = os.getenv("ADMIN_BACKFILL_TOKEN")
-    if admin_token and request.headers.get("x-admin-token") != admin_token:
-        raise HTTPException(status_code=403, detail="Forbidden")
-    if not _HAS_ML_INFRASTRUCTURE or not NVIDIA_API_KEY:
-        raise HTTPException(status_code=503, detail="Embeddings infrastructure unavailable")
-    table_list = [t.strip() for t in tables.split(",")] if tables else None
-    counts = await backfill_embeddings(
-        nvidia_api_key=NVIDIA_API_KEY, sb_select_fn=sb_select_async,
-        db_insert_fn=db_insert_async, tables=table_list, limit_per_table=limit_per_table,
-    )
-    return {"status": "SUCCESS", "embedded_counts": counts}
 
 # ─────────────────────────────────────────────
 # CAMPAIGNS
@@ -2496,7 +1699,6 @@ async def create_campaign(req: CampaignCreateRequest):
     }
     try:
         await db_insert_async("campaigns", record)
-        embed_fire_and_forget("campaigns", campaign_id, f"{req.title} | {req.goal}", req.user_id)
         log_event("campaign_create", f"Created: {req.title}", "SUCCESS", req.user_id)
         return {"status": "SUCCESS", "campaign_id": campaign_id, "campaign": record}
     except Exception as e:
@@ -2536,102 +1738,6 @@ async def launch_campaign(campaign_id: str):
         return {"status": "SUCCESS", "campaign_id": campaign_id, "new_status": "active"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
-# ─────────────────────────────────────────────
-# META GRAPH PUBLISH  (Day 3.4, Sprint 3.4)
-# Publishes to Facebook Page + Instagram Business via scheduled_posts
-# ─────────────────────────────────────────────
-class MetaPublishRequest(BaseModel):
-    content: str
-    platform: str = "facebook"  # facebook | instagram | both
-    media_url: Optional[str] = None
-    user_id: Optional[str] = None
-    brand_id: Optional[str] = None
-    scheduled_for: Optional[str] = None  # ISO timestamp; None = publish now
-
-async def _publish_to_facebook(content: str, media_url: Optional[str]) -> dict:
-    if not FACEBOOK_PAGE_ID or not FACEBOOK_ACCESS_TOKEN:
-        return {"ok": False, "error": "FACEBOOK_PAGE_ID or FACEBOOK_ACCESS_TOKEN not configured"}
-    try:
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            if media_url:
-                resp = await client.post(
-                    f"https://graph.facebook.com/v20.0/{FACEBOOK_PAGE_ID}/photos",
-                    data={"url": media_url, "caption": content, "access_token": FACEBOOK_ACCESS_TOKEN},
-                )
-            else:
-                resp = await client.post(
-                    f"https://graph.facebook.com/v20.0/{FACEBOOK_PAGE_ID}/feed",
-                    data={"message": content, "access_token": FACEBOOK_ACCESS_TOKEN},
-                )
-            data = resp.json()
-            if resp.status_code == 200 and (data.get("id") or data.get("post_id")):
-                return {"ok": True, "post_id": data.get("post_id") or data.get("id")}
-            return {"ok": False, "error": json.dumps(data)[:300]}
-    except Exception as e:
-        return {"ok": False, "error": str(e)}
-
-async def _publish_to_instagram(content: str, media_url: Optional[str]) -> dict:
-    if not INSTAGRAM_BUSINESS_ID or not FACEBOOK_ACCESS_TOKEN:
-        return {"ok": False, "error": "INSTAGRAM_BUSINESS_ID or FACEBOOK_ACCESS_TOKEN not configured"}
-    if not media_url:
-        return {"ok": False, "error": "Instagram publishing requires media_url (image or video)"}
-    try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            # Step 1: create media container
-            create_resp = await client.post(
-                f"https://graph.facebook.com/v20.0/{INSTAGRAM_BUSINESS_ID}/media",
-                data={"image_url": media_url, "caption": content, "access_token": FACEBOOK_ACCESS_TOKEN},
-            )
-            create_data = create_resp.json()
-            container_id = create_data.get("id")
-            if not container_id:
-                return {"ok": False, "error": f"container create failed: {json.dumps(create_data)[:300]}"}
-            # Step 2: publish container
-            pub_resp = await client.post(
-                f"https://graph.facebook.com/v20.0/{INSTAGRAM_BUSINESS_ID}/media_publish",
-                data={"creation_id": container_id, "access_token": FACEBOOK_ACCESS_TOKEN},
-            )
-            pub_data = pub_resp.json()
-            if pub_resp.status_code == 200 and pub_data.get("id"):
-                return {"ok": True, "post_id": pub_data["id"]}
-            return {"ok": False, "error": f"publish failed: {json.dumps(pub_data)[:300]}"}
-    except Exception as e:
-        return {"ok": False, "error": str(e)}
-
-@app.post("/api/meta/publish")
-async def api_meta_publish(req: MetaPublishRequest):
-    """Day 3.4: Meta Graph publish (FB+IG) via scheduled_posts. Writes a row
-    first (status=publishing), attempts the Graph API call(s), then updates
-    the row with the outcome — so scheduled_posts always reflects reality
-    even if the Graph call fails (only 1 Meta app is used, per project policy:
-    the same FACEBOOK_ACCESS_TOKEN/META_APP_SECRET as the webhook handler)."""
-    platforms = ["facebook", "instagram"] if req.platform == "both" else [req.platform]
-    results = []
-    for platform in platforms:
-        post_id = str(uuid.uuid4())
-        await db_insert_async("scheduled_posts", {
-            "id": post_id, "user_id": req.user_id, "brand_id": req.brand_id,
-            "platform": platform, "content": req.content, "media_url": req.media_url,
-            "scheduled_for": req.scheduled_for, "status": "publishing",
-            "created_at": datetime.now().isoformat(),
-        })
-        outcome = (await _publish_to_facebook(req.content, req.media_url) if platform == "facebook"
-                   else await _publish_to_instagram(req.content, req.media_url))
-        update_data = (
-            {"status": "published", "meta_post_id": outcome.get("post_id"), "published_at": datetime.now().isoformat()}
-            if outcome.get("ok")
-            else {"status": "failed", "error_message": outcome.get("error", "unknown error")}
-        )
-        try:
-            loop = asyncio.get_event_loop()
-            await loop.run_in_executor(_executor, lambda pid=post_id, ud=update_data:
-                supabase.table("scheduled_posts").update(ud).eq("id", pid).execute())
-        except Exception as e:
-            print(f"[meta_publish] scheduled_posts update skip: {e}")
-        results.append({"platform": platform, "post_id": post_id, **outcome})
-    log_event("meta_publish", req.content[:80], "SUCCESS", req.user_id)
-    return {"status": "SUCCESS", "results": results}
 
 # ─────────────────────────────────────────────
 # COMPETITOR / SWOT  (background job pattern)
@@ -2715,123 +1821,11 @@ async def competitor_status(job_id: str):
 # ─────────────────────────────────────────────
 # AI CHAT — STREAMING  ← most critical endpoint
 # ─────────────────────────────────────────────
-# ─────────────────────────────────────────────
-# CHAT CROSS-SESSION MEMORY  (Day 3.2)
-# Backed by public.conversation_history (id, user_id, session_id, role,
-# content, metadata, created_at) — a table that already existed in
-# production from earlier ad-hoc work (confirmed via information_schema).
-# ─────────────────────────────────────────────
-CHAT_ROLLING_SUMMARY_THRESHOLD = 30  # condense once a session exceeds this many rows
-CHAT_ROLLING_SUMMARY_KEEP = 10       # keep this many most-recent rows verbatim
-
-async def save_chat_turn(session_id: str, user_id: Optional[str], role: str, content: str):
-    """Best-effort persist of a single chat turn. Never raises — chat must
-    keep working even if history storage is temporarily unavailable."""
-    if not session_id:
-        return
-    try:
-        await db_insert_async("conversation_history", {
-            "user_id": user_id, "session_id": session_id, "role": role,
-            "content": content[:8000], "metadata": {},
-        })
-    except Exception as e:
-        print(f"[chat_memory] save skip: {e}")
-
-async def get_chat_history(session_id: str, limit: int = 40) -> list[dict]:
-    """Fetch prior turns for a session, oldest first, for restore-on-refresh
-    and for seeding model context when the frontend only sends session_id."""
-    if not session_id:
-        return []
-    loop = asyncio.get_event_loop()
-    def _read():
-        try:
-            res = (supabase.table("conversation_history")
-                   .select("role,content,created_at")
-                   .eq("session_id", session_id)
-                   .order("created_at", desc=True)
-                   .limit(limit).execute())
-            return list(reversed(res.data or []))
-        except Exception as e:
-            print(f"[chat_memory] read skip: {e}")
-            return []
-    return await loop.run_in_executor(_executor, _read)
-
-async def maybe_roll_up_chat_summary(session_id: str, user_id: Optional[str]):
-    """Day 3.2 'rolling summary': once a session accumulates more than
-    CHAT_ROLLING_SUMMARY_THRESHOLD turns, condense the oldest turns (beyond
-    the most recent CHAT_ROLLING_SUMMARY_KEEP) into a single role='summary'
-    row via MODEL_FAST, then delete the condensed rows. Keeps chat context
-    bounded across very long-running sessions without losing continuity."""
-    if not session_id:
-        return
-    loop = asyncio.get_event_loop()
-    def _read_all():
-        try:
-            res = (supabase.table("conversation_history")
-                   .select("id,role,content,created_at")
-                   .eq("session_id", session_id)
-                   .order("created_at", desc=False).execute())
-            return res.data or []
-        except Exception as e:
-            print(f"[chat_memory] rollup read skip: {e}")
-            return []
-    rows = await loop.run_in_executor(_executor, _read_all)
-    if len(rows) <= CHAT_ROLLING_SUMMARY_THRESHOLD:
-        return
-    to_condense = [r for r in rows if r.get("role") != "summary"][:-CHAT_ROLLING_SUMMARY_KEEP]
-    if len(to_condense) < 5:
-        return
-    transcript = "\n".join(f"{r.get('role')}: {r.get('content','')[:300]}" for r in to_condense)
-    try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_FAST,
-            messages=[
-                {"role": "system", "content": "Summarize this chat transcript in 3-5 sentences, "
-                                               "preserving concrete facts, decisions, and brand details. Plain text only."},
-                {"role": "user", "content": transcript[:6000]},
-            ],
-            temperature=0.2, max_tokens=300, timeout_secs=20.0,
-        )
-        summary = result.choices[0].message.content or ""
-    except Exception as e:
-        print(f"[chat_memory] rollup summarize skip: {e}")
-        return
-    if not summary:
-        return
-    ids_to_delete = [r["id"] for r in to_condense if r.get("id")]
-    def _write():
-        try:
-            supabase.table("conversation_history").insert({
-                "user_id": user_id, "session_id": session_id, "role": "summary",
-                "content": summary[:4000], "metadata": {"condensed_rows": len(ids_to_delete)},
-            }).execute()
-            if ids_to_delete:
-                supabase.table("conversation_history").delete().in_("id", ids_to_delete).execute()
-        except Exception as e:
-            print(f"[chat_memory] rollup write skip: {e}")
-    await loop.run_in_executor(_executor, _write)
-
-@app.get("/api/chat/history")
-async def api_get_chat_history(session_id: str, limit: int = 40):
-    """Day 3.2 'Done when: refresh restores conversation'. Frontend calls this
-    on mount with the session_id it persists in localStorage."""
-    rows = await get_chat_history(session_id, limit=limit)
-    return {"status": "SUCCESS", "session_id": session_id, "messages": rows}
-
 @app.post("/api/chat/message")
 async def chat_message(req: ChatRequest):
-    # Day 2 (2.4): chat (routing + long-form gate).
-    # Complexity classification routes strategic/long-form questions to MODEL_MAIN
-    # (70b) while simple/standard chat stays on MODEL_FAST — both comfortably
-    # inside Render's 30s HTTP timeout (MODEL_MAIN is fast enough at 800 tokens).
-    complexity = "standard"
-    try:
-        complexity = await classify_complexity(req.message, task_type="chat_fast" if len(req.message) < 60 else None)
-    except Exception as e:
-        logger.info(f"[chat] complexity classify skipped: {e}")
-
-    model = MODEL_MAIN if complexity == "deep" else MODEL_FAST
-    logger.info(f"[chat] routing decision: complexity={complexity} -> model={model}")
+    # Always use the fast model for chat to avoid Render's 30s HTTP timeout.
+    # Larger models (70B) reliably exceed this limit on the first response token.
+    model = MODEL_FAST  # meta/llama3-8b-instruct — fast, reliable
 
     system_prompt = f"""You are the MAA (Marketing As Art) AI — an expert marketing strategist, CMO, and campaign advisor.
 You help brands grow through data-driven marketing strategy, creative campaigns, and competitive intelligence.
@@ -2840,26 +1834,9 @@ Be specific, actionable, and concise. Use the brand context below when relevant.
 Brand context: {req.brand_context or 'No brand context provided yet.'}"""
 
     messages: list[dict] = [{"role": "system", "content": system_prompt}]
-    # Day 3.2: cross-session memory. If the frontend didn't send inline
-    # history (e.g. right after a page refresh, before it's re-hydrated),
-    # seed context from conversation_history using session_id instead.
-    history_source = req.history
-    if not history_source and req.session_id:
-        try:
-            db_history = await get_chat_history(req.session_id, limit=12)
-            history_source = [{"role": h["role"], "content": h["content"]}
-                               for h in db_history if h.get("role") in ("user", "assistant", "summary")]
-        except Exception as e:
-            logger.info(f"[chat] history seed skipped: {e}")
-    if history_source:
-        for h in history_source[-6:]:
-            role = "system" if h.get("role") == "summary" else h.get("role", "user")
-            messages.append({"role": role, "content": h.get("content", "")})
+    if req.history:
+        messages.extend(req.history[-6:])  # last 6 turns for context (reduce token count)
     messages.append({"role": "user", "content": req.message})
-
-    # Long-form gate: deep/strategic questions get a larger token budget so the
-    # response isn't truncated mid-thought; simple/standard stay tight and fast.
-    max_tokens = 1600 if complexity == "deep" else 800
 
     async def stream_response():
         try:
@@ -2867,7 +1844,7 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
                 model=model,
                 messages=messages,
                 temperature=0.6,
-                max_tokens=max_tokens,
+                max_tokens=800,
                 timeout_secs=25.0,  # Stay under Render's 30s limit
             )
             content = result.choices[0].message.content or ""
@@ -2875,22 +1852,7 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
             chunk_size = 80
             for i in range(0, len(content), chunk_size):
                 yield f"data: {json.dumps({'content': content[i:i+chunk_size]})}\n\n"
-            yield f"data: {json.dumps({'meta': {'model_used': model, 'complexity': complexity}})}\n\n"
             yield "data: [DONE]\n\n"
-            try:
-                from app.services.atu_ledger import log_model_call
-                await log_model_call(model=model, feature_key="chat_message",
-                                      workspace=req.brand_context[:64] if req.brand_context else None,
-                                      user_id=req.user_id, metadata={"complexity": complexity})
-            except Exception as e:
-                logger.warning(f"[chat] ATU log skipped: {e}")
-            # Day 3.2: persist both turns, then check for rolling-summary condensation
-            try:
-                await save_chat_turn(req.session_id, req.user_id, "user", req.message)
-                await save_chat_turn(req.session_id, req.user_id, "assistant", content)
-                await maybe_roll_up_chat_summary(req.session_id, req.user_id)
-            except Exception as e:
-                logger.warning(f"[chat] memory persist skipped: {e}")
         except Exception as e:
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
             yield "data: [DONE]\n\n"
@@ -2934,176 +1896,6 @@ async def predict_forecast_get():
     """GET handler for forecast — calls predict with default params (used by Forecast page on load)."""
     req = IntelligencePredictRequest()
     return await predict_intelligence(req)
-
-
-class ForecastScenarioRequest(BaseModel):
-    current_revenue: float = 480000.0       # AED baseline (matches forecast page's default "2024" bar)
-    budget_multiplier: float = 1.0          # slider: 0.5x - 3x ad-spend velocity
-    growth_aggressiveness: float = 0.5      # slider: 0 (conservative) - 1 (aggressive)
-    years: int = 3
-
-
-@app.post("/api/forecast/scenario")
-async def forecast_scenario(req: ForecastScenarioRequest):
-    """
-    Day 4.2 — deterministic scenario-slider projection. Deliberately NOT an
-    AI call: sliders need to feel instant (every drag re-renders the chart),
-    and a fresh NVIDIA round-trip per pixel of slider movement would be both
-    slow and wasteful. Real inputs (revenue baseline, budget multiplier,
-    aggressiveness) drive a real compounding-growth calculation; the AI-
-    generated /api/forecast/predict (confidence intervals, opportunities,
-    threats) remains the deeper "Recalibrate Engine" analysis alongside it.
-
-    Fixes a genuine contract bug found this sprint: the Forecast page has
-    been calling /api/forecast/predict since Day 2 and silently ignoring
-    the real response every time, because predict_intelligence() returns
-    {predictions:[...]} while the page's setProjections() guard expects
-    {projections:[{year,val,rev}]} -- the shapes never matched, so the page
-    has only ever shown its hardcoded placeholder bars.
-    """
-    base = max(req.current_revenue, 1.0)
-    budget_mult = min(max(req.budget_multiplier, 0.1), 5.0)
-    aggressiveness = min(max(req.growth_aggressiveness, 0.0), 1.0)
-    # Annual growth rate: baseline 15%, scaled by budget spend and aggressiveness slider
-    annual_growth = 0.15 + (budget_mult - 1.0) * 0.20 + aggressiveness * 0.35
-    annual_growth = max(annual_growth, -0.5)  # floor so extreme low sliders don't go absurd
-
-    projections = []
-    current_year = datetime.utcnow().year
-    revenue = base
-    max_val = 100.0
-    values = []
-    for i in range(req.years + 1):
-        year_label = f"{current_year + i} ({'Actual' if i == 0 else 'Pred'})"
-        rev_label = f"${revenue / 1000:.0f}K" if revenue < 1_000_000 else f"${revenue / 1_000_000:.1f}M"
-        values.append((year_label, revenue, rev_label))
-        revenue = revenue * (1 + annual_growth)
-
-    top_revenue = max(v[1] for v in values) or 1.0
-    for year_label, rev, rev_label in values:
-        projections.append({"year": year_label, "val": round((rev / top_revenue) * max_val, 1), "rev": rev_label})
-
-    # Confidence shrinks as sliders push further from the calibrated baseline (1.0x, 0.5 aggressiveness)
-    distance = abs(budget_mult - 1.0) * 10 + abs(aggressiveness - 0.5) * 20
-    confidence = max(50, round(94 - distance))
-
-    variables = [
-        {"name": "Ad Spend Velocity", "status": f"{budget_mult:.1f}x baseline"},
-        {"name": "Growth Aggressiveness", "status": f"{int(aggressiveness * 100)}%"},
-        {"name": "Implied Annual Growth", "status": f"{annual_growth * 100:.1f}%"},
-    ]
-    return {"projections": projections, "confidenceScore": confidence, "variables": variables}
-
-
-@app.get("/api/analytics/roi-cards")
-async def analytics_roi_cards(brand_id: Optional[str] = Query(None), limit: int = 5):
-    """
-    Day 4.2 — ranked-ROI action cards for war-room / kpi-matrix. Reads
-    campaigns.rank (written by _cron_winner_refresh, Day 3.6) and turns the
-    top performers into actionable cards with a recommended next step.
-    """
-    try:
-        result = supabase.table("campaigns")\
-            .select("id,title,name,platform,revenue,revenue_attributed,score,rank,leads_count,cost_per_lead")\
-            .not_.is_("rank", "null")\
-            .order("rank", desc=False).limit(limit).execute()
-        cards = []
-        for c in (result.data or []):
-            revenue = c.get("revenue") or c.get("revenue_attributed") or 0
-            cpl = c.get("cost_per_lead") or 0
-            if c.get("rank") == 1:
-                action = "Scale budget — top performer, reallocate spend from underperforming campaigns."
-            elif cpl and cpl > 0 and revenue and revenue / max(cpl, 1) < 2:
-                action = "Review cost-per-lead — ROI is thin, consider pausing or re-targeting."
-            else:
-                action = "Monitor — steady performer, no action needed this week."
-            cards.append({
-                "campaign_id": c.get("id"), "name": c.get("title") or c.get("name") or "Untitled campaign",
-                "platform": c.get("platform"), "rank": c.get("rank"), "revenue": revenue,
-                "score": c.get("score"), "leads_count": c.get("leads_count"),
-                "cost_per_lead": cpl, "recommended_action": action,
-            })
-        return {"cards": cards}
-    except Exception as e:
-        logger.warning(f"[roi_cards] error: {e}")
-        return {"cards": [], "error": str(e)[:200]}
-
-
-@app.get("/api/analytics/funnel")
-async def analytics_funnel(brand_id: Optional[str] = Query(None)):
-    """
-    Day 4.2 — lead funnel per channel: source_platform x nurture_status.
-    Stages: new -> pending -> contacted -> qualified -> converted (matches
-    the nurture_status values written by lead_scoring_engine/nurture_service).
-    """
-    try:
-        result = supabase.table("leads").select("source_platform,nurture_status,converted_to_contact").limit(2000).execute()
-        rows = result.data or []
-        by_channel: Dict[str, Dict[str, int]] = {}
-        for r in rows:
-            channel = r.get("source_platform") or "unknown"
-            status = "converted" if r.get("converted_to_contact") else (r.get("nurture_status") or "new")
-            by_channel.setdefault(channel, {})
-            by_channel[channel][status] = by_channel[channel].get(status, 0) + 1
-        funnel = [{"channel": ch, "stages": stages, "total": sum(stages.values())} for ch, stages in by_channel.items()]
-        funnel.sort(key=lambda f: f["total"], reverse=True)
-        return {"funnel": funnel}
-    except Exception as e:
-        logger.warning(f"[funnel] error: {e}")
-        return {"funnel": [], "error": str(e)[:200]}
-
-
-@app.get("/api/evolution/corpus-stats")
-async def evolution_corpus_stats():
-    """
-    Day 4.2 — evolution page data: performance_corpus size, quality trend
-    (rolling avg quality_score over the last 30/all-time), how many rows
-    have been used as few-shot injection examples (approximated by rows
-    with a quality_score above the few-shot injector's threshold), and
-    progress toward the 500-example NeMo LoRA fine-tuning threshold.
-    """
-    LORA_TARGET = 500
-    try:
-        result = supabase.table("performance_corpus")\
-            .select("quality_score,created_at").order("created_at", desc=True).limit(1000).execute()
-        rows = result.data or []
-        total = len(rows)
-        scored = [r["quality_score"] for r in rows if r.get("quality_score") is not None]
-        avg_quality = round(sum(scored) / len(scored), 3) if scored else None
-        recent_30 = scored[:30]
-        recent_avg = round(sum(recent_30) / len(recent_30), 3) if recent_30 else None
-        # few-shot injector threshold (Day 2 quality gate) is 0.35 -- rows
-        # above that are eligible examples for the injector.
-        injectable = sum(1 for q in scored if q >= 0.35)
-        return {
-            "corpus_size": total,
-            "avg_quality_score": avg_quality,
-            "recent_30_avg_quality": recent_avg,
-            "quality_trend": "improving" if (recent_avg or 0) >= (avg_quality or 0) else "declining",
-            "injected_examples_eligible": injectable,
-            "lora_progress": {"current": total, "target": LORA_TARGET,
-                               "percent": round(min(total / LORA_TARGET, 1.0) * 100, 1)},
-        }
-    except Exception as e:
-        logger.warning(f"[evolution_corpus_stats] error: {e}")
-        return {"corpus_size": 0, "avg_quality_score": None, "lora_progress": {"current": 0, "target": LORA_TARGET, "percent": 0}, "error": str(e)[:200]}
-
-
-@app.get("/api/forecast/accuracy-trend")
-async def forecast_accuracy_trend(brand_id: Optional[str] = Query(None), limit: int = 30):
-    """Day 4.2 — vs-actuals accuracy trend for the forecast page. Backed by
-    forecast_accuracy_history, populated daily by _cron_forecast_vs_actuals
-    (Day 3.6)."""
-    bid = brand_id or BRAND_ID
-    try:
-        result = supabase.table("forecast_accuracy_history")\
-            .select("accuracy,sample_size,created_at")\
-            .eq("brand_id", bid)\
-            .order("created_at", desc=True).limit(limit).execute()
-        rows = list(reversed(result.data or []))
-        return {"brand_id": bid, "trend": rows, "latest_accuracy": rows[-1]["accuracy"] if rows else None}
-    except Exception as e:
-        return {"brand_id": bid, "trend": [], "latest_accuracy": None, "error": str(e)[:200]}
 
 # ─────────────────────────────────────────────
 # VISION LAB
@@ -3761,10 +2553,7 @@ except ImportError as _e:
 # ═════════════════════════════════════════════════════════════════════════════
 GA4_KEY_FILE   = os.getenv("GOOGLE_ANALYTICS_KEY_FILE_PATH", "./credentials/maa-analytics-key.json")
 GA4_PROPERTY   = os.getenv("GOOGLE_ANALYTICS_PROPERTY_ID", "544281876")
-GA4_SA_JSON    = os.getenv("GOOGLE_SERVICE_ACCOUNT_JSON", "")
-# Prefer inline service-account JSON (Render) over key-file (local dev).
-_GA4_AUTH_AVAILABLE = bool(GA4_SA_JSON) or os.path.isfile(GA4_KEY_FILE)
-_GA4_KEY_EXISTS = _GA4_AUTH_AVAILABLE
+_GA4_KEY_EXISTS = os.path.isfile(GA4_KEY_FILE)
 
 if _GA4_KEY_EXISTS:
     print(f"[OK]  GA4 service account key found: {GA4_KEY_FILE}")
@@ -3824,16 +2613,10 @@ async def ga4_report(req: GA4ReportRequest):
         import google.auth.transport.requests
         import google.oauth2.service_account
 
-        _ga4_scopes = ["https://www.googleapis.com/auth/analytics.readonly"]
-        if GA4_SA_JSON:
-            import json as _json
-            credentials = google.oauth2.service_account.Credentials.from_service_account_info(
-                _json.loads(GA4_SA_JSON), scopes=_ga4_scopes,
-            )
-        else:
-            credentials = google.oauth2.service_account.Credentials.from_service_account_file(
-                GA4_KEY_FILE, scopes=_ga4_scopes,
-            )
+        credentials = google.oauth2.service_account.Credentials.from_service_account_file(
+            GA4_KEY_FILE,
+            scopes=["https://www.googleapis.com/auth/analytics.readonly"],
+        )
         credentials.refresh(google.auth.transport.requests.Request())
         token = credentials.token
 
@@ -3900,7 +2683,10 @@ GOOGLE_OAUTH_CLIENT_SECRET = os.getenv("GOOGLE_OAUTH_CLIENT_SECRET", os.getenv("
 _oauth_tokens: Dict[str, Dict] = {}
 
 GOOGLE_OAUTH_SCOPES = [
+    "https://www.googleapis.com/auth/gmail.send",
+    "https://www.googleapis.com/auth/gmail.readonly",
     "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/calendar",
     "https://www.googleapis.com/auth/analytics.readonly",
     "https://www.googleapis.com/auth/youtube.readonly",
     "https://www.googleapis.com/auth/webmasters.readonly",
@@ -4125,9 +2911,7 @@ async def export_user_data(user_id: Optional[str] = Query(None)):
         }
     }
 
-    # Tables to export (all keyed by user_id) — Day 4.1: extended to actually
-    # be a FULL export (was missing every table added since Day 1/3: chat
-    # history, embeddings, notification prefs, ATU usage, scheduled posts).
+    # Tables to export (all keyed by user_id)
     tables_to_export = [
         "businesses",
         "strategies",
@@ -4138,12 +2922,6 @@ async def export_user_data(user_id: Optional[str] = Query(None)):
         "logs",
         "kpi_matrix",
         "oauth_tokens",
-        "conversation_history",
-        "embeddings",
-        "notification_prefs",
-        "atu_ledger",
-        "scheduled_posts",
-        "api_keys",
     ]
 
     for table in tables_to_export:
@@ -4187,13 +2965,11 @@ async def delete_user_account(req: DeleteAccountRequest):
         anonymized_name  = f"DELETED_USER_{user_id[:8]}"
         anonymized_email = f"deleted_{user_id[:8]}@deleted.invalid"
 
-        # Anonymize in businesses table — Day 4.1 fix: businesses had no
-        # deleted_at/is_deleted columns until this sprint (additive
-        # migration), so this update was silently failing on every
-        # soft-delete request before today.
+        # Anonymize in businesses table
         try:
             supabase.table("businesses").update({
                 "brand_name": anonymized_name,
+                "user_id": user_id,
                 "deleted_at": datetime.utcnow().isoformat(),
                 "is_deleted": True,
             }).eq("user_id", user_id).execute()
@@ -4201,17 +2977,13 @@ async def delete_user_account(req: DeleteAccountRequest):
         except Exception as e:
             errors.append(f"businesses: {e}")
 
-        # Anonymize leads — Day 3.6 fix: leads has no `name` column (real
-        # columns are name_en/name_ar); this update was erroring on every
-        # PDPL soft-delete request and being silently swallowed.
+        # Anonymize leads
         try:
             supabase.table("leads").update({
-                "name_en": anonymized_name,
-                "name_ar": anonymized_name,
+                "name": anonymized_name,
                 "email": anonymized_email,
                 "phone": None,
-                "whatsapp": None,
-            }).eq("user_email", user_id).execute()
+            }).eq("user_id", user_id).execute()
             deleted_tables.append("leads (anonymized)")
         except Exception as e:
             errors.append(f"leads: {e}")
@@ -4236,256 +3008,29 @@ async def delete_user_account(req: DeleteAccountRequest):
         }
 
     else:
-        # ── Hard delete: 7-day grace period (Day 4.1) ────────────────────────
-        # Plan requirement: "account deletion cascade (7-day grace)". PII is
-        # anonymized immediately (same as soft-delete) so the erasure intent
-        # is honored right away, but the actual row-wipe is deferred 7 days
-        # via account_deletions so the user has a cancellation window. The
-        # purge itself runs in _cron_purge_expired_deletions.
-        anonymized_name  = f"DELETED_USER_{user_id[:8]}"
-        anonymized_email = f"deleted_{user_id[:8]}@deleted.invalid"
-        try:
-            supabase.table("businesses").update({
-                "brand_name": anonymized_name, "deleted_at": datetime.utcnow().isoformat(), "is_deleted": True,
-            }).eq("user_id", user_id).execute()
-        except Exception as e:
-            errors.append(f"businesses (pre-anonymize): {e}")
-        try:
-            supabase.table("leads").update({
-                "name_en": anonymized_name, "name_ar": anonymized_name,
-                "email": anonymized_email, "phone": None, "whatsapp": None,
-            }).eq("user_email", user_id).execute()
-        except Exception as e:
-            errors.append(f"leads (pre-anonymize): {e}")
-        try:
-            supabase.table("oauth_tokens").delete().eq("user_id", user_id).execute()
-            _oauth_tokens.pop(user_id, None)
-        except Exception as e:
-            errors.append(f"oauth_tokens: {e}")
+        # ── Hard delete: remove ALL rows for this user ──────────────────────
+        hard_delete_tables = [
+            "businesses", "strategies", "campaigns", "intelligence",
+            "competitor_data", "leads", "logs", "kpi_matrix", "oauth_tokens",
+        ]
+        for table in hard_delete_tables:
+            try:
+                supabase.table(table).delete().eq("user_id", user_id).execute()
+                deleted_tables.append(table)
+            except Exception as e:
+                errors.append(f"{table}: {str(e)[:100]}")
 
-        scheduled_purge_at = (datetime.utcnow() + timedelta(days=7)).isoformat()
-        try:
-            supabase.table("account_deletions").insert({
-                "user_id": user_id,
-                "scheduled_purge_at": scheduled_purge_at,
-                "status": "pending",
-                "hard_delete": True,
-            }).execute()
-        except Exception as e:
-            errors.append(f"account_deletions: {e}")
-            raise HTTPException(status_code=502, detail=f"Could not schedule deletion: {e}")
-
-        logger.info(f"[PDPL] Hard delete requested for {user_id}, scheduled for {scheduled_purge_at}")
-        log_event("pdpl_delete_requested", f"Hard delete scheduled for {user_id}", "SUCCESS", user_id)
+        _oauth_tokens.pop(user_id, None)
+        logger.info(f"[PDPL] Hard delete completed for user {user_id}")
         return {
-            "status": "SCHEDULED",
-            "delete_type": "hard_delete_grace_period",
+            "status": "SUCCESS",
+            "delete_type": "hard_delete",
             "user_id": user_id,
-            "requested_at": datetime.utcnow().isoformat() + "Z",
-            "scheduled_purge_at": scheduled_purge_at,
+            "deleted_at": datetime.utcnow().isoformat() + "Z",
+            "tables_deleted": deleted_tables,
             "errors": errors,
-            "note": "PII anonymized immediately. Full row deletion happens in 7 days. "
-                    "Call POST /api/user/delete-account/cancel with this user_id before then to cancel.",
+            "warning": "ALL user data permanently deleted. This action is irreversible.",
         }
-
-
-@app.post("/api/user/delete-account/cancel")
-async def cancel_account_deletion(user_id: str = Query(...)):
-    """Day 4.1 — cancel a pending 7-day-grace hard delete."""
-    try:
-        result = supabase.table("account_deletions")\
-            .select("id,status,scheduled_purge_at")\
-            .eq("user_id", user_id).eq("status", "pending")\
-            .order("requested_at", desc=True).limit(1).execute()
-        rows = result.data or []
-        if not rows:
-            raise HTTPException(404, "No pending deletion request found for this user")
-        supabase.table("account_deletions").update({
-            "status": "cancelled", "cancelled_at": datetime.utcnow().isoformat(),
-        }).eq("id", rows[0]["id"]).execute()
-        log_event("pdpl_delete_cancelled", f"Deletion cancelled for {user_id}", "SUCCESS", user_id)
-        return {"status": "SUCCESS", "message": "Scheduled deletion cancelled", "user_id": user_id}
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(502, f"Cancel failed: {e}")
-
-
-# ═════════════════════════════════════════════════════════════════════════════
-# Day 4.1 — Notification Preferences
-# ═════════════════════════════════════════════════════════════════════════════
-class NotificationPrefsUpdate(BaseModel):
-    user_id: str
-    hot_lead_alerts: Optional[bool] = None
-    campaign_alerts: Optional[bool] = None
-    weekly_summary: Optional[bool] = None
-    channel_email: Optional[bool] = None
-    channel_whatsapp: Optional[bool] = None
-
-
-_NOTIF_DEFAULTS = {
-    "hot_lead_alerts": True, "campaign_alerts": True, "weekly_summary": True,
-    "channel_email": True, "channel_whatsapp": True,
-}
-
-
-@app.get("/api/user/notification-prefs")
-async def get_notification_prefs(user_id: str = Query(...)):
-    """Day 4.1 — read a user's notification prefs, defaulting to all-on
-    (matches the notification_prefs table created in Migration Pack 1,
-    which had no reader/writer wired to it until this sprint)."""
-    try:
-        result = supabase.table("notification_prefs").select("*").eq("user_id", user_id).limit(1).execute()
-        if result.data:
-            return result.data[0]
-        return {"user_id": user_id, **_NOTIF_DEFAULTS}
-    except Exception as e:
-        logger.warning(f"[notification_prefs] read failed for {user_id}: {e}")
-        return {"user_id": user_id, **_NOTIF_DEFAULTS}
-
-
-@app.put("/api/user/notification-prefs")
-async def update_notification_prefs(req: NotificationPrefsUpdate):
-    """Day 4.1 — upsert a user's notification prefs. Only fields explicitly
-    provided are changed; omitted fields keep their existing/default value."""
-    payload = {k: v for k, v in req.dict().items() if v is not None}
-    payload["updated_at"] = datetime.utcnow().isoformat()
-    try:
-        supabase.table("notification_prefs").upsert(payload, on_conflict="user_id").execute()
-        return {"status": "SUCCESS", **payload}
-    except Exception as e:
-        raise HTTPException(502, f"Could not update notification prefs: {e}")
-
-
-# Day 4.1: _get_notification_pref lives in app.services.notification_prefs
-# (shared with app/engines/lead_scoring_engine.trigger_hot_alert, which
-# cannot import from main.py without creating a circular dependency).
-from app.services.notification_prefs import get_notification_pref as _get_notification_pref
-
-
-# ═════════════════════════════════════════════════════════════════════════════
-# Day 4.1 — Admin: system health, user search, plan override, ATU usage
-# ═════════════════════════════════════════════════════════════════════════════
-def _require_admin(request: Request):
-    admin_token = os.getenv("ADMIN_BACKFILL_TOKEN")
-    if admin_token and request.headers.get("x-admin-token") != admin_token:
-        raise HTTPException(status_code=403, detail="Forbidden")
-
-
-@app.get("/api/admin/system-health")
-async def admin_system_health(request: Request):
-    """Day 4.1 — per-service health + latency for NVIDIA, Supabase,
-    WhatsApp (Meta Graph), Meta, DODO. Best-effort: a slow/broken dependency
-    reports its own status rather than failing the whole endpoint."""
-    _require_admin(request)
-    services: Dict[str, Any] = {}
-
-    async def _check(name: str, coro):
-        start = time.monotonic()
-        try:
-            status_code = await coro
-            services[name] = {"status": "ok" if status_code < 400 else "degraded",
-                               "http_status": status_code, "latency_ms": round((time.monotonic() - start) * 1000, 1)}
-        except Exception as e:
-            services[name] = {"status": "down", "error": str(e)[:200],
-                               "latency_ms": round((time.monotonic() - start) * 1000, 1)}
-
-    async def _ping(url, headers=None, method="GET"):
-        async with httpx.AsyncClient(timeout=10) as client:
-            r = await client.request(method, url, headers=headers or {})
-            return r.status_code
-
-    checks = []
-    if NVIDIA_API_KEY:
-        checks.append(_check("nvidia", _ping("https://integrate.api.nvidia.com/v1/models",
-                                              headers={"Authorization": f"Bearer {NVIDIA_API_KEY}"})))
-    else:
-        services["nvidia"] = {"status": "unconfigured"}
-    if SUPABASE_URL:
-        checks.append(_check("supabase", _ping(f"{SUPABASE_URL}/rest/v1/", headers={"apikey": SUPABASE_ANON or ""})))
-    else:
-        services["supabase"] = {"status": "unconfigured"}
-    wa_token = os.getenv("WHATSAPP_ACCESS_TOKEN") or os.getenv("META_ACCESS_TOKEN")
-    if wa_token:
-        checks.append(_check("whatsapp", _ping(f"https://graph.facebook.com/v19.0/{_WA_PHONE_ID}",
-                                                headers={"Authorization": f"Bearer {wa_token}"})))
-    else:
-        services["whatsapp"] = {"status": "unconfigured"}
-    meta_token = os.getenv("META_ACCESS_TOKEN") or os.getenv("FACEBOOK_ACCESS_TOKEN")
-    if meta_token:
-        checks.append(_check("meta", _ping(f"https://graph.facebook.com/v19.0/me", headers={"Authorization": f"Bearer {meta_token}"})))
-    else:
-        services["meta"] = {"status": "unconfigured"}
-    dodo_key = os.getenv("DODO_API_KEY")
-    if dodo_key:
-        checks.append(_check("dodo", _ping("https://live.dodopayments.com/products", headers={"Authorization": f"Bearer {dodo_key}"})))
-    else:
-        services["dodo"] = {"status": "unconfigured"}
-
-    if checks:
-        await asyncio.gather(*checks)
-
-    overall = "ok" if all(s.get("status") in ("ok", "unconfigured") for s in services.values()) else "degraded"
-    return {"overall": overall, "services": services, "checked_at": datetime.utcnow().isoformat()}
-
-
-@app.get("/api/admin/users/search")
-async def admin_search_users(request: Request, q: str = Query(...), limit: int = 20):
-    """Day 4.1 — search user_profiles by email/brand_name substring."""
-    _require_admin(request)
-    try:
-        result = supabase.table("user_profiles")\
-            .select("user_id,email,brand_name,plan_tier,created_at,tier_updated_at")\
-            .or_(f"email.ilike.%{q}%,brand_name.ilike.%{q}%")\
-            .limit(limit).execute()
-        return {"results": result.data or []}
-    except Exception as e:
-        raise HTTPException(502, f"Search failed: {e}")
-
-
-class PlanOverrideRequest(BaseModel):
-    plan_tier: str
-    reason: Optional[str] = None
-
-
-@app.post("/api/admin/users/{user_id}/override-plan")
-async def admin_override_plan(user_id: str, req: PlanOverrideRequest, request: Request):
-    """Day 4.1 — manually override a user's plan tier (support/comp
-    upgrades, downgrade disputes, etc). Invalidates the entitlements tier
-    cache so the change takes effect without the user re-logging in."""
-    from app.services.entitlements import TIER_ORDER
-    _require_admin(request)
-    if req.plan_tier not in TIER_ORDER:
-        raise HTTPException(400, f"plan_tier must be one of {TIER_ORDER}")
-    try:
-        supabase.table("user_profiles").update({
-            "plan_tier": req.plan_tier, "tier_updated_at": datetime.utcnow().isoformat(),
-        }).eq("user_id", user_id).execute()
-        from app.services.entitlements import invalidate_user_tier
-        invalidate_user_tier(user_id)  # unlocks/locks features without re-login
-        log_event("admin_plan_override", f"{user_id} -> {req.plan_tier} ({req.reason or 'no reason given'})", "SUCCESS", user_id)
-        return {"status": "SUCCESS", "user_id": user_id, "new_tier": req.plan_tier}
-    except Exception as e:
-        raise HTTPException(502, f"Override failed: {e}")
-
-
-@app.get("/api/admin/users/{user_id}/atu-usage")
-async def admin_user_atu_usage(user_id: str, request: Request, limit: int = 200):
-    """Day 4.1 — ATU (AI Task Unit) usage view for a single user: raw rows
-    plus a per-feature_key aggregate, for support/billing investigation."""
-    _require_admin(request)
-    try:
-        result = supabase.table("atu_ledger")\
-            .select("feature_key,model,atu_weight,created_at")\
-            .eq("user_id", user_id)\
-            .order("created_at", desc=True).limit(limit).execute()
-        rows = result.data or []
-        by_feature: Dict[str, float] = {}
-        for r in rows:
-            by_feature[r["feature_key"]] = by_feature.get(r["feature_key"], 0) + (r.get("atu_weight") or 0)
-        return {"user_id": user_id, "total_atu": sum(by_feature.values()), "by_feature": by_feature, "recent_rows": rows[:50]}
-    except Exception as e:
-        raise HTTPException(502, f"ATU usage lookup failed: {e}")
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -5092,7 +3637,7 @@ async def score_lead(lead_id: str):
     company = lead_data.get("company", "Unknown Company")
     email   = lead_data.get("email", "")
 
-    prompt = f"""Score this B2B lead across 6 dimensions (0-100). Return ONLY valid JSON.
+    prompt = f"""Score this B2B lead across 5 dimensions (0-100). Return ONLY valid JSON.
 Lead: {name} | Company: {company} | Email: {email}
 
 Return:
@@ -5104,25 +3649,23 @@ Return:
     "fit": 75,
     "engagement": 70,
     "budget": 85,
-    "timeline": 80,
-    "b2b_fit": 72
+    "timeline": 80
   }},
   "ai_first_message": "Personalized outreach message in 1-2 sentences",
   "reasoning": "Brief scoring rationale"
 }}
-b2b_fit = how well this lead matches an ideal B2B customer profile (company size/industry/decision-maker signals), separate from general lead intent.
 Segment rules: 80-100=hot, 60-79=warm, 30-59=cold, 0-29=unscored"""
 
     try:
-        # Day 2 (2.4): full pipeline — MODEL_FAST primary (latency-critical),
-        # quality gate + safety-guard + ATU log + corpus write + few-shot hook.
-        gen = await run_generation_pipeline(
-            task_type="leads", feature_key="lead_score", primary_model=MODEL_FAST,
-            system_prompt="Lead scoring AI. Return valid JSON only.",
-            user_prompt=prompt, content_type="lead_score",
-            brand_id=lead_data.get("brand_id"), temperature=0.2, max_tokens=512,
+        result_ai = await call_nvidia_with_timeout(
+            model=MODEL_FAST,
+            messages=[
+                {"role": "system", "content": "Lead scoring AI. Return valid JSON only."},
+                {"role": "user",   "content": prompt},
+            ],
+            temperature=0.2, max_tokens=512, timeout_secs=25.0,
         )
-        raw = gen["text"].strip()
+        raw = result_ai.choices[0].message.content.strip()
         if "```" in raw:
             raw = raw.split("```")[1].split("```")[0].replace("json", "").strip()
         scored = json.loads(raw) if raw.startswith("{") else parse_json_response(raw)
@@ -5144,13 +3687,10 @@ Segment rules: 80-100=hot, 60-79=warm, 30-59=cold, 0-29=unscored"""
 
         log_event("lead_score", f"Scored lead {lead_id}: {score}", "SUCCESS")
         return {"status": "SUCCESS", "lead_id": lead_id, "score": score, "segment": segment,
-                "dimensions": scored.get("dimensions", {}), "ai_first_message": msg,
-                "quality_score": gen["score"], "model_used": gen["model_used"]}
+                "dimensions": scored.get("dimensions", {}), "ai_first_message": msg}
 
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Lead scoring timed out.")
-    except HTTPException:
-        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -5342,16 +3882,15 @@ REQUIREMENTS:
 - Return ONLY the raw HTML document, nothing else."""
 
     try:
-        # Day 2 (2.4): full pipeline — model v2 fallback chain + safety-guard pass
-        # (plan calls out "landing-pages (+ safety)" explicitly) + ATU log + corpus write.
-        gen = await run_generation_pipeline(
-            task_type="landing_pages", feature_key="landing_page_build", primary_model=MODEL_CONTENT,
-            system_prompt="You are an expert bilingual (Arabic/English) landing page HTML generator. You output only complete, valid, self-contained HTML documents — no explanations, no markdown fences.",
-            user_prompt=prompt, content_type="landing_page",
-            brand_id=req.brand_id, temperature=0.4, max_tokens=4096,
-            threshold=0.0,  # HTML output isn't scored meaningfully by the text-reward gate; safety-guard still runs
+        result = await call_nvidia_with_timeout(
+            model=MODEL_CONTENT,
+            messages=[
+                {"role": "system", "content": "You are an expert bilingual (Arabic/English) landing page HTML generator. You output only complete, valid, self-contained HTML documents — no explanations, no markdown fences."},
+                {"role": "user",   "content": prompt},
+            ],
+            temperature=0.4, max_tokens=4096, timeout_secs=55.0,
         )
-        html = gen["text"].strip()
+        html = result.choices[0].message.content.strip()
         if "```html" in html:
             html = html.split("```html")[1].split("```")[0].strip()
         elif "```" in html:
@@ -5512,9 +4051,13 @@ async def campaign_score(campaign_id: str):
 # Twitter: OAuth 2.0 uses TWITTER_CLIENT_ID/SECRET; OAuth 1.0a uses TWITTER_API_KEY/SECRET
 # The Consumer Key from Twitter dev portal is the API Key (OAuth 1.0a).
 # For OAuth 2.0 PKCE flow the Client ID is a SEPARATE credential in the "Keys and tokens" tab.
+# WS2 main.py sweep #1 (Day 1): every credential comes from env — ZERO hardcoded
+# fallbacks. Values live in Render env vars + local Backend/.env only.
 TWITTER_CLIENT_ID     = os.getenv("TWITTER_CLIENT_ID", "")
 TWITTER_CLIENT_SECRET = os.getenv("TWITTER_CLIENT_SECRET", "")
 TWITTER_BEARER_TOKEN  = os.getenv("TWITTER_BEARER_TOKEN", "")
+TWITTER_API_KEY       = os.getenv("TWITTER_API_KEY", "")      # OAuth 1.0a consumer key
+TWITTER_API_SECRET    = os.getenv("TWITTER_API_SECRET", "")   # OAuth 1.0a consumer secret
 
 PINTEREST_APP_ID      = os.getenv("PINTEREST_APP_ID", "")
 PINTEREST_APP_SECRET  = os.getenv("PINTEREST_APP_SECRET", "")
@@ -6153,23 +4696,21 @@ Return clean JSON only:
 }}"""
 
     swot_data = None
-    gen_meta = {}
-    try:
-        # Day 2 (2.4): DeepSeek CoT primary (deep reasoning), fallback chain to
-        # DeepSeek-flash then llama-3.3-70b; full pipeline (gate/safety/ATU/corpus).
-        gen = await run_generation_pipeline(
-            task_type="swot", feature_key="swot_analysis", primary_model=MODEL_DEEPSEEK,
-            system_prompt="You are the Chief Competitive Intelligence Strategist for Marketing As Art OS. Return clean JSON only.",
-            user_prompt=prompt, content_type="swot",
-            brand_id=req.user_id or req.brand_id, temperature=0.1, max_tokens=4096,
-        )
-        import re
-        json_match = re.search(r'\{[\s\S]*\}', gen["text"])
-        if json_match:
-            swot_data = json.loads(json_match.group())
-            gen_meta = {"quality_score": gen["score"], "model_used": gen["model_used"], "complexity": gen["complexity"]}
-    except Exception:
-        pass
+    for model in [MODEL_MAIN, MODEL_FAST]:
+        try:
+            response = await call_nvidia_api(
+                model=model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.1, top_p=0.85, max_tokens=4096
+            )
+            content = response.get("choices", [{}])[0].get("message", {}).get("content", "")
+            import re
+            json_match = re.search(r'\{[\s\S]*\}', content)
+            if json_match:
+                swot_data = json.loads(json_match.group())
+                break
+        except Exception:
+            continue
 
     if not swot_data:
         swot_data = {
@@ -6199,7 +4740,7 @@ Return clean JSON only:
         except Exception:
             pass
 
-    return {"success": True, "data": swot_data, **gen_meta}
+    return {"success": True, "data": swot_data}
 
 
 # =============================================================================
@@ -6214,10 +4755,6 @@ class MarketOpportunityRequest(BaseModel):
     data_sources: List[str] = []
     brand_id: Optional[str] = None
     user_email: Optional[str] = None
-    # Day 3.4: optional live-connector inputs — App Store id (once MAA is
-    # published there) and a Google Maps search string for reviews.
-    app_store_id: Optional[str] = None
-    google_maps_query: Optional[str] = None
 
 class SimulateRequest(BaseModel):
     opportunity_id: Optional[str] = None
@@ -6303,55 +4840,43 @@ Generate a comprehensive market opportunity analysis. Return JSON only:
   "key_insights": ["string"]
 }}"""
 
-    # Day 3.4: real market-opportunity connectors — Google reviews (Apify) +
-    # App Store RSS (free, no key). Both best-effort; analysis proceeds
-    # without them if unavailable (Apify quota, or app not yet published).
-    connector_block = ""
-    if APIFY_API_TOKEN and req.google_maps_query:
-        try:
-            reviews = await fetch_google_reviews(req.google_maps_query, APIFY_API_TOKEN, max_reviews=10)
-            if reviews:
-                connector_block += "\n\nGOOGLE REVIEWS (live):\n" + "\n".join(
-                    f"- ({r.get('rating')}★) {r['text'][:200]}" for r in reviews[:8]
-                )
-        except Exception as e:
-            logger.info(f"[market_opportunity] Google reviews connector skipped: {e}")
-    if req.app_store_id:
-        try:
-            app_reviews = await fetch_app_store_reviews(req.app_store_id, max_reviews=10)
-            if app_reviews:
-                connector_block += "\n\nAPP STORE REVIEWS (live):\n" + "\n".join(
-                    f"- ({r.get('rating')}★) {r['text'][:200]}" for r in app_reviews[:8]
-                )
-        except Exception as e:
-            logger.info(f"[market_opportunity] App Store connector skipped: {e}")
-    if connector_block:
-        prompt += connector_block
-
     analysis = None
     model_used = "fallback"
-    quality_score = 0.85
-    try:
-        # Day 2 (2.4): full pipeline — replaces the hand-rolled DeepSeek loop above
-        # with the shared fallback chain + rate limit + cache + gate + ATU + corpus.
-        gen = await run_generation_pipeline(
-            task_type="market_opportunity", feature_key="market_opportunity_analyze",
-            primary_model=MODEL_DEEPSEEK,
-            system_prompt="Chief Market Intelligence Officer for Marketing As Art OS. Return JSON only.",
-            user_prompt=prompt, content_type="market_opportunity",
-            brand_id=req.brand_id, temperature=0.15, max_tokens=4096,
-        )
-        import re
-        json_match = re.search(r'\{[\s\S]*\}', gen["text"])
-        if json_match:
-            analysis = json.loads(json_match.group())
-            model_used = gen["model_used"]
-            quality_score = gen["score"]
-    except Exception:
-        pass
+    for model in [MODEL_DEEPSEEK, MODEL_MAIN, MODEL_FAST]:
+        try:
+            response = await call_nvidia_api(
+                model=model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.15, top_p=0.85, max_tokens=4096
+            )
+            content = response.get("choices", [{}])[0].get("message", {}).get("content", "")
+            import re
+            json_match = re.search(r'\{[\s\S]*\}', content)
+            if json_match:
+                analysis = json.loads(json_match.group())
+                model_used = model
+                break
+        except Exception:
+            continue
 
     if not analysis:
         analysis = _MOA_FALLBACK
+
+    # Score with nemotron reward model
+    quality_score = 0.85
+    try:
+        reward_resp = await call_nvidia_api(
+            model=MODEL_REWARD,
+            messages=[
+                {"role": "user", "content": f"Rate the quality of this market analysis for {req.brand_name}: {json.dumps(analysis)[:500]}"},
+                {"role": "assistant", "content": "This analysis provides actionable market intelligence."}
+            ],
+            max_tokens=1
+        )
+        quality_score = reward_resp.get("choices", [{}])[0].get("logprobs", {}).get("content", [{}])[0].get("logprob", -0.163)
+        quality_score = min(1.0, max(0.0, (quality_score + 5) / 5))
+    except Exception:
+        pass
 
     # Save to Supabase
     record_id = None
@@ -6463,3 +4988,4 @@ async def market_opportunity_latest(
     except Exception:
         pass
     return {"has_analysis": False}
+                
