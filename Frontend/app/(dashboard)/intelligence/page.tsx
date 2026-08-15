@@ -102,7 +102,7 @@ function sentimentColor(score: number) {
 
 function gradeColor(grade: string) {
   if (grade.startsWith('A')) return '#10B981';
-  if (grade.startsWith('B')) return '#2DD4BF';
+  if (grade.startsWith('B')) return '#7ce0a0';
   if (grade.startsWith('C')) return '#F59E0B';
   return '#EF4444';
 }
@@ -278,7 +278,7 @@ export default function IntelligencePage() {
       {/* Sidebar icon — DO NOT CHANGE */}
       <div className="fixed left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center">
         <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#2DD4BF]" />
+          <Menu size={20} className="text-[#7ce0a0]" />
         </div>
       </div>
 
@@ -293,20 +293,20 @@ export default function IntelligencePage() {
             {/* ── Header ── */}
             <div className="flex flex-col items-center border-b border-white/20 pb-5">
               <div className="flex items-center gap-2 mb-2">
-                <BrainCircuit className="text-[#2DD4BF] w-4 h-4 animate-pulse" />
-                <span className="text-[10px] uppercase tracking-[0.5em] text-[#2DD4BF]/70 font-bold">Neural OS Intelligence Layer</span>
+                <BrainCircuit className="text-[#7ce0a0] w-4 h-4 animate-pulse" />
+                <span className="text-[10px] uppercase tracking-[0.5em] text-[#7ce0a0]/70 font-bold">Neural OS Intelligence Layer</span>
               </div>
               <h1 className="text-5xl font-black tracking-tighter uppercase italic text-white">Intelligence Hub</h1>
-              <p className="text-[#2DD4BF]/60 font-mono text-[10px] mt-1 tracking-widest">deepseek-v3.2 · gpt-oss-120b · nemotron-super-120b — Market Signal Analysis</p>
+              <p className="text-[#7ce0a0]/60 font-mono text-[10px] mt-1 tracking-widest">deepseek-v3.2 · gpt-oss-120b · nemotron-super-120b — Market Signal Analysis</p>
             </div>
 
             {/* ── Input Panel ── */}
             <div className="bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl p-7">
-              <h3 className="text-[11px] font-black text-[#2DD4BF] uppercase tracking-widest mb-5">
+              <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest mb-5">
                 Intelligence Parameters — Brand + Market + Competitors
               </h3>
               {profileLoading && (
-                <p className="text-[#2DD4BF]/50 text-[10px] font-mono mb-3">Loading your brand profile…</p>
+                <p className="text-[#7ce0a0]/50 text-[10px] font-mono mb-3">Loading your brand profile…</p>
               )}
               <div className="grid grid-cols-3 gap-4 mb-4">
                 {[
@@ -317,13 +317,13 @@ export default function IntelligencePage() {
                   <div key={k}>
                     <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">
                       {label}
-                      {fromProfile && <span className="ml-2 text-[#2DD4BF]/60 normal-case tracking-normal font-normal">auto-loaded</span>}
+                      {fromProfile && <span className="ml-2 text-[#7ce0a0]/60 normal-case tracking-normal font-normal">auto-loaded</span>}
                     </p>
                     <input
                       value={(form as Record<string, string>)[k]}
                       onChange={e => set(k, e.target.value)}
                       placeholder={placeholder}
-                      className={`w-full bg-white/5 border rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#2DD4BF]/50 transition-colors ${fromProfile ? 'border-[#2DD4BF]/30' : 'border-white/15'}`}
+                      className={`w-full bg-white/5 border rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors ${fromProfile ? 'border-[#7ce0a0]/30' : 'border-white/15'}`}
                     />
                   </div>
                 ))}
@@ -335,7 +335,7 @@ export default function IntelligencePage() {
                     value={form.competitor_urls}
                     onChange={e => set('competitor_urls', e.target.value)}
                     placeholder="e.g. competitor1.com, competitor2.ae"
-                    className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#2DD4BF]/50 transition-colors"
+                    className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors"
                   />
                 </div>
                 <div>
@@ -344,7 +344,7 @@ export default function IntelligencePage() {
                     value={form.keywords}
                     onChange={e => set('keywords', e.target.value)}
                     placeholder="e.g. luxury, sustainable, UAE market..."
-                    className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#2DD4BF]/50 transition-colors"
+                    className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors"
                   />
                 </div>
               </div>
@@ -355,7 +355,7 @@ export default function IntelligencePage() {
                 <button
                   onClick={handleAnalyze}
                   disabled={loadingAnalysis}
-                  className="flex items-center gap-2 px-6 py-3 bg-[#2DD4BF] text-black font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-[#14B8A6] active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-[0_0_30px_rgba(45,212,191,0.3)]"
+                  className="flex items-center gap-2 px-6 py-3 bg-[#7ce0a0] text-black font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-[#14B8A6] active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-[0_0_30px_rgba(45,212,191,0.3)]"
                 >
                   {loadingAnalysis
                     ? <><Sparkles size={14} className="animate-spin" />Analyzing Market...</>
@@ -421,21 +421,21 @@ export default function IntelligencePage() {
 
             {/* ── Loading hints ── */}
             {loadingAnalysis && (
-              <div className="bg-[#2DD4BF]/10 border border-[#2DD4BF]/20 rounded-xl px-5 py-3 flex items-center gap-3">
-                <Sparkles size={14} className="text-[#2DD4BF] animate-spin" />
-                <p className="text-[#2DD4BF] text-xs">deepseek-v3.2 analyzing market signals, competitor landscape, and trend data… (~20 seconds)</p>
+              <div className="bg-[#7ce0a0]/10 border border-[#7ce0a0]/20 rounded-xl px-5 py-3 flex items-center gap-3">
+                <Sparkles size={14} className="text-[#7ce0a0] animate-spin" />
+                <p className="text-[#7ce0a0] text-xs">deepseek-v3.2 analyzing market signals, competitor landscape, and trend data… (~20 seconds)</p>
               </div>
             )}
             {loadingPrediction && (
-              <div className="bg-[#2DD4BF]/10 border border-[#2DD4BF]/20 rounded-xl px-5 py-3 flex items-center gap-3">
-                <Sparkles size={14} className="text-[#2DD4BF] animate-spin" />
-                <p className="text-[#2DD4BF] text-xs">gpt-oss-120b generating forward-looking predictions and growth scenarios… (~30 seconds)</p>
+              <div className="bg-[#7ce0a0]/10 border border-[#7ce0a0]/20 rounded-xl px-5 py-3 flex items-center gap-3">
+                <Sparkles size={14} className="text-[#7ce0a0] animate-spin" />
+                <p className="text-[#7ce0a0] text-xs">gpt-oss-120b generating forward-looking predictions and growth scenarios… (~30 seconds)</p>
               </div>
             )}
             {loadingScoring && (
-              <div className="bg-[#2DD4BF]/10 border border-[#2DD4BF]/20 rounded-xl px-5 py-3 flex items-center gap-3">
-                <Sparkles size={14} className="text-[#2DD4BF] animate-spin" />
-                <p className="text-[#2DD4BF] text-xs">nemotron-super-120b scoring intelligence quality across multiple dimensions… (~15 seconds)</p>
+              <div className="bg-[#7ce0a0]/10 border border-[#7ce0a0]/20 rounded-xl px-5 py-3 flex items-center gap-3">
+                <Sparkles size={14} className="text-[#7ce0a0] animate-spin" />
+                <p className="text-[#7ce0a0] text-xs">nemotron-super-120b scoring intelligence quality across multiple dimensions… (~15 seconds)</p>
               </div>
             )}
 
@@ -453,12 +453,12 @@ export default function IntelligencePage() {
                         !tab.active
                           ? 'bg-white/3 border-white/8 text-white/20 cursor-not-allowed'
                           : activeTab === tab.id
-                            ? 'bg-[#2DD4BF]/20 border-[#2DD4BF]/50 text-[#2DD4BF]'
+                            ? 'bg-[#7ce0a0]/20 border-[#7ce0a0]/50 text-[#7ce0a0]'
                             : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
                       }`}
                     >
                       <tab.icon size={12} />{tab.label}
-                      {tab.active && <span className="w-1.5 h-1.5 rounded-full bg-[#2DD4BF] ml-1" />}
+                      {tab.active && <span className="w-1.5 h-1.5 rounded-full bg-[#7ce0a0] ml-1" />}
                     </button>
                   ))}
                 </div>
@@ -469,8 +469,8 @@ export default function IntelligencePage() {
                     {/* Trends list */}
                     <div className="col-span-7 bg-white/8 border border-white/15 rounded-2xl p-6">
                       <div className="flex items-center gap-3 mb-5">
-                        <TrendingUp size={14} className="text-[#2DD4BF]" />
-                        <h3 className="text-[11px] font-black text-[#2DD4BF] uppercase tracking-widest">Top Market Trends</h3>
+                        <TrendingUp size={14} className="text-[#7ce0a0]" />
+                        <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest">Top Market Trends</h3>
                       </div>
                       {(analysis.trends ?? []).length === 0 && (
                         <p className="text-white/40 text-sm">No trend data returned — check backend response.</p>
@@ -491,7 +491,7 @@ export default function IntelligencePage() {
                                   <span className="text-[9px] bg-white/10 border border-white/15 rounded px-2 py-0.5 text-white/40 uppercase tracking-widest">{trend.category}</span>
                                 )}
                               </div>
-                              <span className="text-[#2DD4BF] font-black text-sm font-mono">{trend.score}</span>
+                              <span className="text-[#7ce0a0] font-black text-sm font-mono">{trend.score}</span>
                             </div>
                             <div className="h-1 bg-white/10 rounded-full mb-2">
                               <div
@@ -514,13 +514,13 @@ export default function IntelligencePage() {
                       {(analysis.insights ?? []).length > 0 && (
                         <div className="bg-white/8 border border-white/15 rounded-2xl p-5">
                           <div className="flex items-center gap-2 mb-4">
-                            <Eye size={13} className="text-[#2DD4BF]" />
-                            <h4 className="text-[10px] font-black text-[#2DD4BF] uppercase tracking-widest">AI Insights</h4>
+                            <Eye size={13} className="text-[#7ce0a0]" />
+                            <h4 className="text-[10px] font-black text-[#7ce0a0] uppercase tracking-widest">AI Insights</h4>
                           </div>
                           <div className="space-y-2">
                             {analysis.insights.map((insight, i) => (
                               <div key={i} className="flex items-start gap-2 text-xs text-white/70">
-                                <span className="text-[#2DD4BF] font-black shrink-0">◆</span>
+                                <span className="text-[#7ce0a0] font-black shrink-0">◆</span>
                                 <p className="leading-relaxed">{insight}</p>
                               </div>
                             ))}
@@ -546,15 +546,15 @@ export default function IntelligencePage() {
                       )}
                       {/* Market opportunities */}
                       {(analysis.market_opportunities ?? []).length > 0 && (
-                        <div className="bg-[#2DD4BF]/5 border border-[#2DD4BF]/20 rounded-2xl p-5">
+                        <div className="bg-[#7ce0a0]/5 border border-[#7ce0a0]/20 rounded-2xl p-5">
                           <div className="flex items-center gap-2 mb-4">
-                            <Zap size={13} className="text-[#2DD4BF]" />
-                            <h4 className="text-[10px] font-black text-[#2DD4BF] uppercase tracking-widest">Market Opportunities</h4>
+                            <Zap size={13} className="text-[#7ce0a0]" />
+                            <h4 className="text-[10px] font-black text-[#7ce0a0] uppercase tracking-widest">Market Opportunities</h4>
                           </div>
                           <div className="space-y-2">
                             {analysis.market_opportunities.map((opp, i) => (
                               <div key={i} className="flex items-start gap-2 text-xs text-white/70">
-                                <span className="text-[#2DD4BF] font-black shrink-0">{i + 1}.</span>
+                                <span className="text-[#7ce0a0] font-black shrink-0">{i + 1}.</span>
                                 <p className="leading-relaxed">{opp}</p>
                               </div>
                             ))}
@@ -570,7 +570,7 @@ export default function IntelligencePage() {
                   <div className="grid grid-cols-2 gap-5">
                     {/* Overall score gauge */}
                     <div className="bg-white/8 border border-white/15 rounded-2xl p-6">
-                      <h3 className="text-[11px] font-black text-[#2DD4BF] uppercase tracking-widest mb-5">Overall Market Sentiment</h3>
+                      <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest mb-5">Overall Market Sentiment</h3>
                       <div className="flex items-center gap-6 mb-6">
                         <div className="w-24 h-24 rounded-full border-4 flex items-center justify-center"
                           style={{ borderColor: sentimentColor(analysis.sentiment.overall_score) }}>
@@ -606,11 +606,11 @@ export default function IntelligencePage() {
                     </div>
                     {/* Key themes */}
                     <div className="bg-white/8 border border-white/15 rounded-2xl p-6">
-                      <h3 className="text-[11px] font-black text-[#2DD4BF] uppercase tracking-widest mb-5">Key Sentiment Themes</h3>
+                      <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest mb-5">Key Sentiment Themes</h3>
                       {(analysis.sentiment.key_themes ?? []).length > 0 ? (
                         <div className="flex flex-wrap gap-2">
                           {analysis.sentiment.key_themes!.map((theme, i) => (
-                            <span key={i} className="px-3 py-1.5 bg-[#2DD4BF]/10 border border-[#2DD4BF]/25 rounded-lg text-xs text-[#2DD4BF] font-medium">
+                            <span key={i} className="px-3 py-1.5 bg-[#7ce0a0]/10 border border-[#7ce0a0]/25 rounded-lg text-xs text-[#7ce0a0] font-medium">
                               {theme}
                             </span>
                           ))}
@@ -630,7 +630,7 @@ export default function IntelligencePage() {
                         <div key={i} className="bg-white/8 border border-white/15 rounded-2xl p-5">
                           <div className="flex items-center justify-between mb-3">
                             <h4 className="text-sm font-black text-white">{p.metric}</h4>
-                            <span className="text-[9px] bg-[#2DD4BF]/10 border border-[#2DD4BF]/25 text-[#2DD4BF] rounded-full px-2 py-0.5 font-mono">
+                            <span className="text-[9px] bg-[#7ce0a0]/10 border border-[#7ce0a0]/25 text-[#7ce0a0] rounded-full px-2 py-0.5 font-mono">
                               {p.confidence}% confidence
                             </span>
                           </div>
@@ -639,7 +639,7 @@ export default function IntelligencePage() {
                               <p className="text-[9px] text-white/30 uppercase tracking-widest">Current</p>
                               <p className="text-lg font-black text-white/60">{p.current}</p>
                             </div>
-                            <ArrowRight size={16} className="text-[#2DD4BF] shrink-0" />
+                            <ArrowRight size={16} className="text-[#7ce0a0] shrink-0" />
                             <div className="text-center">
                               <p className="text-[9px] text-white/30 uppercase tracking-widest">Predicted</p>
                               <p className="text-lg font-black text-emerald-400">{p.predicted}</p>
@@ -647,7 +647,7 @@ export default function IntelligencePage() {
                           </div>
                           <p className="text-xs text-white/50 leading-relaxed">{p.reasoning}</p>
                           <div className="mt-2 h-1.5 bg-white/10 rounded-full">
-                            <div className="h-full bg-[#2DD4BF] rounded-full" style={{ width: `${p.confidence}%` }} />
+                            <div className="h-full bg-[#7ce0a0] rounded-full" style={{ width: `${p.confidence}%` }} />
                           </div>
                         </div>
                       ))}
@@ -699,16 +699,16 @@ export default function IntelligencePage() {
 
                     {/* Dimensions */}
                     <div className="col-span-4 bg-white/8 border border-white/15 rounded-2xl p-6">
-                      <h4 className="text-[10px] font-black text-[#2DD4BF] uppercase tracking-widest mb-4">Intelligence Dimensions</h4>
+                      <h4 className="text-[10px] font-black text-[#7ce0a0] uppercase tracking-widest mb-4">Intelligence Dimensions</h4>
                       <div className="space-y-3">
                         {(scoring.dimensions ?? []).map((dim, i) => (
                           <div key={i}>
                             <div className="flex justify-between mb-1">
                               <p className="text-[9px] text-white/50 uppercase tracking-widest">{dim.label}</p>
-                              <p className="text-xs text-[#2DD4BF] font-mono">{dim.score.toFixed(1)}</p>
+                              <p className="text-xs text-[#7ce0a0] font-mono">{dim.score.toFixed(1)}</p>
                             </div>
                             <div className="h-1.5 bg-white/10 rounded-full">
-                              <div className="h-full rounded-full bg-[#2DD4BF]" style={{ width: `${(dim.score / 10) * 100}%` }} />
+                              <div className="h-full rounded-full bg-[#7ce0a0]" style={{ width: `${(dim.score / 10) * 100}%` }} />
                             </div>
                           </div>
                         ))}
@@ -717,13 +717,13 @@ export default function IntelligencePage() {
 
                     {/* Recommendations */}
                     <div className="col-span-4 bg-white/8 border border-white/15 rounded-2xl p-6">
-                      <h4 className="text-[10px] font-black text-[#2DD4BF] uppercase tracking-widest mb-4">
+                      <h4 className="text-[10px] font-black text-[#7ce0a0] uppercase tracking-widest mb-4">
                         <Database size={11} className="inline mr-1" />Nemotron Recommendations
                       </h4>
                       <div className="space-y-2">
                         {(scoring.recommendations ?? []).map((rec, i) => (
                           <div key={i} className="flex items-start gap-2 text-xs text-white/70 bg-white/3 border border-white/8 rounded-xl p-3">
-                            <span className="text-[#2DD4BF] font-black shrink-0">{i + 1}.</span>
+                            <span className="text-[#7ce0a0] font-black shrink-0">{i + 1}.</span>
                             <p className="leading-relaxed">{rec}</p>
                           </div>
                         ))}
@@ -737,13 +737,13 @@ export default function IntelligencePage() {
             {/* ── Default placeholder ── */}
             {!hasAnyResult && !loadingAnalysis && !loadingPrediction && !loadingScoring && (
               <div className="bg-white/8 border border-white/15 rounded-2xl p-10 text-center">
-                <BarChart3 size={40} className="text-[#2DD4BF]/30 mx-auto mb-4" />
+                <BarChart3 size={40} className="text-[#7ce0a0]/30 mx-auto mb-4" />
                 <p className="text-white/40 text-sm font-mono">
                   Enter brand and market details above, then run Analysis, Prediction, or Scoring
                 </p>
                 <div className="flex items-center justify-center gap-6 mt-6">
                   {[
-                    { label: 'DeepSeek', sub: 'Market Analysis', color: 'text-[#2DD4BF]' },
+                    { label: 'DeepSeek', sub: 'Market Analysis', color: 'text-[#7ce0a0]' },
                     { label: 'GPT-OSS', sub: 'Growth Prediction', color: 'text-emerald-400' },
                     { label: 'Nemotron-Super', sub: 'Intelligence Scoring', color: 'text-amber-400' },
                   ].map((m, i) => (

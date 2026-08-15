@@ -182,9 +182,9 @@ function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
       : 'text-red-400 bg-red-400/10 border-red-400/30';
 
   return (
-    <div className="bg-white/8 border border-white/15 rounded-2xl p-6 flex flex-col gap-4 hover:border-[#00D1FF]/30 transition-all">
+    <div className="bg-white/8 border border-white/15 rounded-2xl p-6 flex flex-col gap-4 hover:border-[#7ce0a0]/30 transition-all">
       <div className="flex items-center justify-between">
-        <span className="text-[9px] font-black uppercase tracking-widest text-[#00D1FF] bg-[#00D1FF]/10 border border-[#00D1FF]/20 px-2 py-0.5 rounded-full">
+        <span className="text-[9px] font-black uppercase tracking-widest text-[#7ce0a0] bg-[#7ce0a0]/10 border border-[#7ce0a0]/20 px-2 py-0.5 rounded-full">
           {piece.type || `Post ${idx + 1}`}
         </span>
         <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${engColor}`}>
@@ -199,12 +199,12 @@ function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
         <>
           <p className="text-sm text-white/85 leading-relaxed flex-1">{piece.caption}</p>
           {piece.caption_ar && (
-            <p className="text-sm text-[#00D1FF]/70 leading-relaxed flex-1 text-right font-arabic border-t border-white/10 pt-3" dir="rtl">{piece.caption_ar}</p>
+            <p className="text-sm text-[#7ce0a0]/70 leading-relaxed flex-1 text-right font-arabic border-t border-white/10 pt-3" dir="rtl">{piece.caption_ar}</p>
           )}
           {piece.hashtags?.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {piece.hashtags.slice(0, 6).map((h, i) => (
-                <span key={i} className="flex items-center gap-0.5 text-[10px] text-[#00D1FF]/70 bg-[#00D1FF]/5 border border-[#00D1FF]/15 rounded-full px-2 py-0.5">
+                <span key={i} className="flex items-center gap-0.5 text-[10px] text-[#7ce0a0]/70 bg-[#7ce0a0]/5 border border-[#7ce0a0]/15 rounded-full px-2 py-0.5">
                   <Hash size={8} />{h.replace('#', '')}
                 </span>
               ))}
@@ -223,7 +223,7 @@ function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
         )}
         <button
           onClick={copy}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-white/8 border border-white/15 rounded-lg text-[10px] text-white/50 hover:text-white hover:border-[#00D1FF]/30 transition-all ml-auto"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-white/8 border border-white/15 rounded-lg text-[10px] text-white/50 hover:text-white hover:border-[#7ce0a0]/30 transition-all ml-auto"
         >
           {copied ? <><CheckCircle size={11} className="text-emerald-400" />Copied</> : <><Copy size={11} />Copy</>}
         </button>
@@ -314,7 +314,7 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
               onClick={() => setCalView(v)}
               className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border transition-all ${
                 calView === v
-                  ? 'bg-[#00D1FF]/20 border-[#00D1FF]/40 text-[#00D1FF]'
+                  ? 'bg-[#7ce0a0]/20 border-[#7ce0a0]/40 text-[#7ce0a0]'
                   : 'bg-white/5 border-white/15 text-white/30 hover:text-white'
               }`}
             >
@@ -345,13 +345,13 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
                   key={idx}
                   className={`h-16 rounded-xl p-1.5 border transition-all cursor-pointer ${
                     isToday
-                      ? 'border-[#00D1FF]/40 bg-[#00D1FF]/10'
+                      ? 'border-[#7ce0a0]/40 bg-[#7ce0a0]/10'
                       : 'border-white/8 bg-white/3 hover:bg-white/8'
                   }`}
                   onDragOver={e => e.preventDefault()}
                   onDrop={() => handleDrop(day)}
                 >
-                  <p className={`text-[10px] font-black ${isToday ? 'text-[#00D1FF]' : 'text-white/40'}`}>{day}</p>
+                  <p className={`text-[10px] font-black ${isToday ? 'text-[#7ce0a0]' : 'text-white/40'}`}>{day}</p>
                   <div className="space-y-0.5 mt-0.5 overflow-hidden">
                     {dayCampaigns.slice(0, 2).map(c => (
                       <div
@@ -360,7 +360,7 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
                         onDragStart={() => { dragId.current = c.id; }}
                         onClick={() => onSelect(c)}
                         className="text-[8px] font-bold truncate px-1 py-0.5 rounded cursor-grab active:cursor-grabbing"
-                        style={{ backgroundColor: `${PLATFORM_COLORS[c.platform] ?? '#00D1FF'}30`, color: PLATFORM_COLORS[c.platform] ?? '#00D1FF' }}
+                        style={{ backgroundColor: `${PLATFORM_COLORS[c.platform] ?? '#7ce0a0'}30`, color: PLATFORM_COLORS[c.platform] ?? '#7ce0a0' }}
                       >
                         {c.title}
                       </div>
@@ -386,11 +386,11 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
             return (
               <div
                 key={i}
-                className={`min-h-32 rounded-xl p-2 border ${isToday ? 'border-[#00D1FF]/40 bg-[#00D1FF]/10' : 'border-white/10 bg-white/3'}`}
+                className={`min-h-32 rounded-xl p-2 border ${isToday ? 'border-[#7ce0a0]/40 bg-[#7ce0a0]/10' : 'border-white/10 bg-white/3'}`}
                 onDragOver={e => e.preventDefault()}
                 onDrop={() => { if (dragId.current) { onReschedule(dragId.current, dateStr); dragId.current = null; } }}
               >
-                <p className={`text-[9px] font-black mb-2 ${isToday ? 'text-[#00D1FF]' : 'text-white/40'}`}>
+                <p className={`text-[9px] font-black mb-2 ${isToday ? 'text-[#7ce0a0]' : 'text-white/40'}`}>
                   {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]} {d.getDate()}
                 </p>
                 <div className="space-y-1">
@@ -401,7 +401,7 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
                       onDragStart={() => { dragId.current = c.id; }}
                       onClick={() => onSelect(c)}
                       className="text-[8px] font-bold truncate px-1.5 py-1 rounded cursor-grab"
-                      style={{ backgroundColor: `${PLATFORM_COLORS[c.platform] ?? '#00D1FF'}30`, color: PLATFORM_COLORS[c.platform] ?? '#00D1FF' }}
+                      style={{ backgroundColor: `${PLATFORM_COLORS[c.platform] ?? '#7ce0a0'}30`, color: PLATFORM_COLORS[c.platform] ?? '#7ce0a0' }}
                     >
                       {c.title}
                     </div>
@@ -431,14 +431,14 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
                 onClick={() => onSelect(c)}
                 className="flex items-center gap-4 p-4 bg-white/5 border border-white/10 rounded-xl hover:bg-white/8 cursor-pointer transition-all"
               >
-                <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: PLATFORM_COLORS[c.platform] ?? '#00D1FF' }} />
+                <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: PLATFORM_COLORS[c.platform] ?? '#7ce0a0' }} />
                 <div className="flex-1">
                   <p className="text-sm font-black text-white">{c.title}</p>
                   <p className="text-[10px] text-white/40 font-mono">{c.platform} · {c.goal}</p>
                 </div>
                 <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${
                   c.status === 'active' ? 'text-emerald-400 border-emerald-400/30 bg-emerald-400/10' :
-                  c.status === 'scheduled' ? 'text-[#00D1FF] border-[#00D1FF]/30 bg-[#00D1FF]/10' :
+                  c.status === 'scheduled' ? 'text-[#7ce0a0] border-[#7ce0a0]/30 bg-[#7ce0a0]/10' :
                   'text-white/30 border-white/20 bg-white/5'
                 }`}>{c.status}</span>
               </div>
@@ -476,7 +476,7 @@ function CampaignDrawer({
   const gradeColor = (g?: string) => {
     if (!g) return 'text-white/40';
     if (g.startsWith('A')) return 'text-emerald-400';
-    if (g.startsWith('B')) return 'text-[#00D1FF]';
+    if (g.startsWith('B')) return 'text-[#7ce0a0]';
     if (g.startsWith('C')) return 'text-amber-400';
     return 'text-red-400';
   };
@@ -486,7 +486,7 @@ function CampaignDrawer({
       {/* Drawer header */}
       <div className="flex items-center justify-between p-5 border-b border-white/10 sticky top-0 bg-[#050d1a]/95 backdrop-blur-xl z-10">
         <div>
-          <p className="text-[9px] text-[#00D1FF] uppercase tracking-widest font-black mb-0.5">{campaign.platform}</p>
+          <p className="text-[9px] text-[#7ce0a0] uppercase tracking-widest font-black mb-0.5">{campaign.platform}</p>
           <h3 className="text-sm font-black text-white">{campaign.title}</h3>
         </div>
         <button onClick={onClose} className="p-2 bg-white/8 border border-white/15 rounded-lg hover:bg-white/15 transition-all">
@@ -512,11 +512,11 @@ function CampaignDrawer({
         </div>
 
         {/* AI model metadata */}
-        <div className="bg-[#00D1FF]/5 border border-[#00D1FF]/15 rounded-xl p-3">
-          <p className="text-[9px] text-[#00D1FF]/60 uppercase tracking-widest font-black mb-2">AI Content Models</p>
+        <div className="bg-[#7ce0a0]/5 border border-[#7ce0a0]/15 rounded-xl p-3">
+          <p className="text-[9px] text-[#7ce0a0]/60 uppercase tracking-widest font-black mb-2">AI Content Models</p>
           <div className="flex flex-wrap gap-1.5">
             {['z-ai/glm4.7', 'meta/llama-3.3-70b', 'openai/gpt-oss (refinement)'].map(m => (
-              <span key={m} className="text-[8px] bg-[#00D1FF]/8 border border-[#00D1FF]/20 text-[#00D1FF]/60 rounded px-2 py-0.5 font-mono">{m}</span>
+              <span key={m} className="text-[8px] bg-[#7ce0a0]/8 border border-[#7ce0a0]/20 text-[#7ce0a0]/60 rounded px-2 py-0.5 font-mono">{m}</span>
             ))}
           </div>
         </div>
@@ -545,7 +545,7 @@ function CampaignDrawer({
                     <p className="text-[9px] text-white/60 font-mono">{d.score}</p>
                   </div>
                   <div className="h-1 bg-white/10 rounded-full">
-                    <div className="h-full rounded-full bg-[#00D1FF]" style={{ width: `${d.score}%` }} />
+                    <div className="h-full rounded-full bg-[#7ce0a0]" style={{ width: `${d.score}%` }} />
                   </div>
                 </div>
               ))}
@@ -586,7 +586,7 @@ function CampaignDrawer({
             <div className="space-y-2">
               {campaign.content_pieces!.slice(0, 2).map((p, i) => (
                 <div key={i} className="bg-white/3 border border-white/8 rounded-xl p-3">
-                  <p className="text-[9px] text-[#00D1FF] font-black uppercase mb-1">{p.type}</p>
+                  <p className="text-[9px] text-[#7ce0a0] font-black uppercase mb-1">{p.type}</p>
                   <p className="text-xs text-white/60 leading-relaxed line-clamp-3">{p.caption}</p>
                 </div>
               ))}
@@ -650,13 +650,13 @@ function exportContentPDF(pieces: ContentPiece[], platform: string, brand: strin
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:'Helvetica Neue',Arial,sans-serif;background:#fff;color:#111;padding:48px}
-  .header{border-bottom:3px solid #00D1FF;padding-bottom:20px;margin-bottom:36px;display:flex;justify-content:space-between;align-items:flex-end}
-  .brand{font-size:22px;font-weight:900;text-transform:uppercase;letter-spacing:2px;color:#01579B}
+  .header{border-bottom:3px solid #7ce0a0;padding-bottom:20px;margin-bottom:36px;display:flex;justify-content:space-between;align-items:flex-end}
+  .brand{font-size:22px;font-weight:900;text-transform:uppercase;letter-spacing:2px;color:#1a2b1f}
   .sub{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-top:4px}
   .meta{font-size:10px;color:#888;text-align:right}
-  .piece{background:#F8FFFE;border:1px solid #e0f7fa;border-left:4px solid #00D1FF;border-radius:8px;padding:20px 24px;margin-bottom:20px;page-break-inside:avoid}
-  .piece-num{font-size:9px;font-weight:900;color:#00D1FF;text-transform:uppercase;letter-spacing:2px;margin-bottom:8px}
-  .piece-hook{font-size:13px;font-weight:700;color:#01579B;margin-bottom:6px}
+  .piece{background:#F8FFFE;border:1px solid #e0f7fa;border-left:4px solid #7ce0a0;border-radius:8px;padding:20px 24px;margin-bottom:20px;page-break-inside:avoid}
+  .piece-num{font-size:9px;font-weight:900;color:#7ce0a0;text-transform:uppercase;letter-spacing:2px;margin-bottom:8px}
+  .piece-hook{font-size:13px;font-weight:700;color:#1a2b1f;margin-bottom:6px}
   .piece-body{font-size:12px;line-height:1.7;color:#333;white-space:pre-wrap;margin-bottom:10px}
   .piece-meta{display:flex;gap:16px;flex-wrap:wrap}
   .badge{font-size:9px;font-weight:700;padding:3px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:1px}
@@ -893,7 +893,7 @@ export default function CampaignsPage() {
       {/* Sidebar — DO NOT CHANGE */}
       <div className="fixed left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center">
         <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#00D1FF]" />
+          <Menu size={20} className="text-[#7ce0a0]" />
         </div>
       </div>
 
@@ -922,7 +922,7 @@ export default function CampaignsPage() {
             {/* Header — DO NOT CHANGE */}
             <div className="flex flex-col items-center border-b border-white/20 pb-5">
               <h1 className="text-4xl font-black tracking-tighter uppercase italic text-white flex items-center gap-4">
-                <Zap className="text-[#00D1FF]" /> Campaigns
+                <Zap className="text-[#7ce0a0]" /> Campaigns
               </h1>
               <p className="text-[#E0F7FA]/50 font-mono text-[10px] mt-1 tracking-widest">
                 AI Content Generation — Bilingual AR+EN · meta/llama-3.3-70b via NVIDIA NIM
@@ -937,7 +937,7 @@ export default function CampaignsPage() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
                     activeTab === tab.id
-                      ? 'bg-[#00D1FF]/20 border-[#00D1FF]/50 text-[#00D1FF]'
+                      ? 'bg-[#7ce0a0]/20 border-[#7ce0a0]/50 text-[#7ce0a0]'
                       : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
                   }`}
                 >
@@ -951,7 +951,7 @@ export default function CampaignsPage() {
               <>
                 {/* Config panel — original structure preserved */}
                 <div className="bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl p-7">
-                  <h3 className="text-[11px] font-black text-[#00D1FF] uppercase tracking-widest mb-5">Campaign Configuration</h3>
+                  <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest mb-5">Campaign Configuration</h3>
 
                   {/* Platform selector with logos — original */}
                   <div className="mb-5">
@@ -961,12 +961,12 @@ export default function CampaignsPage() {
                         <button key={p.name} onClick={() => setPlatform(p.name)}
                           className={`flex flex-col items-center gap-2 p-3 rounded-xl border transition-all ${
                             platform === p.name
-                              ? 'bg-[#00D1FF]/15 border-[#00D1FF]/50 shadow-[0_0_12px_rgba(0,209,255,0.2)]'
+                              ? 'bg-[#7ce0a0]/15 border-[#7ce0a0]/50 shadow-[0_0_12px_rgba(124,224,160,0.2)]'
                               : 'bg-white/5 border-white/15 hover:border-white/30 hover:bg-white/8'
                           }`}>
                           <img src={p.logo} alt={p.name} className="w-8 h-8 rounded-lg object-cover"
                             onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                          <span className={`text-[9px] font-bold uppercase tracking-wide ${platform === p.name ? 'text-[#00D1FF]' : 'text-white/50'}`}>
+                          <span className={`text-[9px] font-bold uppercase tracking-wide ${platform === p.name ? 'text-[#7ce0a0]' : 'text-white/50'}`}>
                             {p.name}
                           </span>
                         </button>
@@ -981,7 +981,7 @@ export default function CampaignsPage() {
                       {GOALS.map(g => (
                         <button key={g} onClick={() => setGoal(g)}
                           className={`px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
-                            goal === g ? 'bg-[#00D1FF]/20 border-[#00D1FF]/50 text-[#00D1FF]' : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
+                            goal === g ? 'bg-[#7ce0a0]/20 border-[#7ce0a0]/50 text-[#7ce0a0]' : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
                           }`}>{g}</button>
                       ))}
                     </div>
@@ -992,12 +992,12 @@ export default function CampaignsPage() {
                     <div className="col-span-2">
                       <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Product / Service *</p>
                       <input value={product} onChange={e => setProduct(e.target.value)} placeholder="What are you promoting?"
-                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#00D1FF]/50 transition-colors" />
+                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors" />
                     </div>
                     <div>
                       <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Brand Voice</p>
                       <input value={brandVoice} onChange={e => setBrandVoice(e.target.value)} placeholder="Bold, Luxury, Friendly..."
-                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#00D1FF]/50 transition-colors" />
+                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors" />
                     </div>
                   </div>
 
@@ -1006,25 +1006,25 @@ export default function CampaignsPage() {
                     <div>
                       <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Campaign Title</p>
                       <input value={campaignTitle} onChange={e => setCampaignTitle(e.target.value)} placeholder="Auto-generated if blank"
-                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#00D1FF]/50 transition-colors" />
+                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors" />
                     </div>
                     <div>
                       <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Target Audience</p>
                       <input value={campaignAudience} onChange={e => setCampaignAudience(e.target.value)} placeholder="e.g. UAE 25-40 female"
-                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#00D1FF]/50 transition-colors" />
+                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors" />
                     </div>
                     <div>
                       <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Budget (AED)</p>
                       <input type="number" value={campaignBudget} onChange={e => setCampaignBudget(e.target.value)} placeholder="e.g. 5000"
-                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#00D1FF]/50 transition-colors" />
+                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors" />
                     </div>
                     <div>
                       <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Start / End</p>
                       <div className="flex gap-1">
                         <input type="date" value={campaignStart} onChange={e => setCampaignStart(e.target.value)}
-                          className="flex-1 min-w-0 bg-white/5 border border-white/15 rounded-xl px-2 py-2.5 text-xs text-white outline-none focus:border-[#00D1FF]/50" />
+                          className="flex-1 min-w-0 bg-white/5 border border-white/15 rounded-xl px-2 py-2.5 text-xs text-white outline-none focus:border-[#7ce0a0]/50" />
                         <input type="date" value={campaignEnd} onChange={e => setCampaignEnd(e.target.value)}
-                          className="flex-1 min-w-0 bg-white/5 border border-white/15 rounded-xl px-2 py-2.5 text-xs text-white outline-none focus:border-[#00D1FF]/50" />
+                          className="flex-1 min-w-0 bg-white/5 border border-white/15 rounded-xl px-2 py-2.5 text-xs text-white outline-none focus:border-[#7ce0a0]/50" />
                       </div>
                     </div>
                   </div>
@@ -1036,7 +1036,7 @@ export default function CampaignsPage() {
                       {[1, 3, 5, 10].map(n => (
                         <button key={n} onClick={() => setQuantity(n)}
                           className={`w-9 h-9 rounded-lg text-xs font-black border transition-all ${
-                            quantity === n ? 'bg-[#00D1FF]/20 border-[#00D1FF]/50 text-[#00D1FF]' : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
+                            quantity === n ? 'bg-[#7ce0a0]/20 border-[#7ce0a0]/50 text-[#7ce0a0]' : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
                           }`}>{n}</button>
                       ))}
                     </div>
@@ -1049,7 +1049,7 @@ export default function CampaignsPage() {
                           </button>
                           <button
                             onClick={() => exportContentPDF(content, platform, product)}
-                            className="px-5 py-2.5 bg-[#00D1FF]/10 border border-[#00D1FF]/30 text-[#00D1FF] font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-[#00D1FF]/20 transition-all flex items-center gap-2">
+                            className="px-5 py-2.5 bg-[#7ce0a0]/10 border border-[#7ce0a0]/30 text-[#7ce0a0] font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-[#7ce0a0]/20 transition-all flex items-center gap-2">
                             <FileDown size={13} />Export PDF
                           </button>
                           {/* NEW: Save to calendar */}
@@ -1067,7 +1067,7 @@ export default function CampaignsPage() {
                         </>
                       )}
                       <button onClick={handleGenerate} disabled={loading}
-                        className="px-8 py-2.5 bg-[#00D1FF] text-[#01579B] font-black uppercase tracking-widest text-sm rounded-xl hover:bg-[#00B8D9] active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-3 shadow-[0_0_25px_rgba(0,209,255,0.3)]">
+                        className="px-8 py-2.5 bg-[#7ce0a0] text-[#1a2b1f] font-black uppercase tracking-widest text-sm rounded-xl hover:bg-[#6bcf8f] active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-3 shadow-[0_0_25px_rgba(124,224,160,0.3)]">
                         {loading ? <><Sparkles size={15} className="animate-spin" />Generating...</> : <><Zap size={15} />Generate Content</>}
                       </button>
                     </div>
@@ -1087,7 +1087,7 @@ export default function CampaignsPage() {
 
                 {/* AI model metadata label */}
                 <div className="flex items-center gap-3 px-4 py-2 bg-white/3 border border-white/8 rounded-xl">
-                  <Sparkles size={11} className="text-[#00D1FF]/40" />
+                  <Sparkles size={11} className="text-[#7ce0a0]/40" />
                   <p className="text-[9px] text-white/25 font-mono">
                     Content: meta/llama-3.3-70b (bilingual AR+EN primary) · nvidia/nemotron (quality gate) — via NVIDIA NIM
                   </p>
@@ -1108,7 +1108,7 @@ export default function CampaignsPage() {
                         {activePlatform && (
                           <img src={activePlatform.logo} alt={platform} className="w-8 h-8 rounded-lg object-cover" />
                         )}
-                        <h3 className="text-xs font-black uppercase tracking-widest text-[#00D1FF]">
+                        <h3 className="text-xs font-black uppercase tracking-widest text-[#7ce0a0]">
                           {content.length} {platform} Posts Generated
                         </h3>
                       </div>
@@ -1123,14 +1123,14 @@ export default function CampaignsPage() {
                   </div>
                 ) : (
                   <div>
-                    <h3 className="text-xs font-black uppercase tracking-widest text-[#00D1FF]/60 mb-4">Platform Overview</h3>
+                    <h3 className="text-xs font-black uppercase tracking-widest text-[#7ce0a0]/60 mb-4">Platform Overview</h3>
                     <div className="grid grid-cols-6 gap-4">
                       {PLATFORMS.map(p => (
                         <div key={p.name} onClick={() => setPlatform(p.name)}
-                          className="bg-white/5 border border-white/10 rounded-2xl p-5 flex flex-col items-center gap-3 cursor-pointer hover:bg-white/8 hover:border-[#00D1FF]/20 transition-all">
+                          className="bg-white/5 border border-white/10 rounded-2xl p-5 flex flex-col items-center gap-3 cursor-pointer hover:bg-white/8 hover:border-[#7ce0a0]/20 transition-all">
                           <img src={p.logo} alt={p.name} className="w-12 h-12 rounded-xl object-cover" />
                           <p className="text-[10px] font-black text-white/60 uppercase tracking-wide">{p.name}</p>
-                          <button className="text-[9px] text-[#00D1FF]/60 flex items-center gap-1 hover:text-[#00D1FF]">
+                          <button className="text-[9px] text-[#7ce0a0]/60 flex items-center gap-1 hover:text-[#7ce0a0]">
                             <Plus size={9} />Generate
                           </button>
                         </div>
@@ -1174,11 +1174,11 @@ export default function CampaignsPage() {
                     />
                     {campaigns.length === 0 && (
                       <div className="text-center py-12">
-                        <Calendar size={32} className="text-[#00D1FF]/20 mx-auto mb-3" />
+                        <Calendar size={32} className="text-[#7ce0a0]/20 mx-auto mb-3" />
                         <p className="text-white/30 text-sm font-mono">No campaigns yet</p>
                         <button
                           onClick={() => setActiveTab('generate')}
-                          className="mt-4 flex items-center gap-2 mx-auto px-5 py-2 bg-[#00D1FF]/10 border border-[#00D1FF]/25 text-[#00D1FF] text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-[#00D1FF]/20 transition-all"
+                          className="mt-4 flex items-center gap-2 mx-auto px-5 py-2 bg-[#7ce0a0]/10 border border-[#7ce0a0]/25 text-[#7ce0a0] text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-[#7ce0a0]/20 transition-all"
                         >
                           <Plus size={11} />Create First Campaign
                         </button>
@@ -1198,7 +1198,7 @@ export default function CampaignsPage() {
                   </div>
                 ) : campaigns.length === 0 ? (
                   <div className="text-center py-20 bg-white/5 border border-white/10 rounded-2xl">
-                    <BarChart3 size={36} className="text-[#00D1FF]/20 mx-auto mb-3" />
+                    <BarChart3 size={36} className="text-[#7ce0a0]/20 mx-auto mb-3" />
                     <p className="text-white/30 text-sm font-mono">No campaigns to score yet</p>
                   </div>
                 ) : (
@@ -1230,7 +1230,7 @@ export default function CampaignsPage() {
                     {/* Campaign score table */}
                     <div className="bg-white/8 border border-white/15 rounded-2xl overflow-hidden">
                       <div className="px-6 py-4 border-b border-white/10">
-                        <p className="text-[10px] font-black text-[#00D1FF] uppercase tracking-widest">Campaign Ranking — Click for detail</p>
+                        <p className="text-[10px] font-black text-[#7ce0a0] uppercase tracking-widest">Campaign Ranking — Click for detail</p>
                       </div>
                       <div className="divide-y divide-white/8">
                         {campaigns.map((c, i) => (
@@ -1240,7 +1240,7 @@ export default function CampaignsPage() {
                             className="flex items-center gap-5 px-6 py-4 hover:bg-white/5 cursor-pointer transition-all"
                           >
                             <span className="text-xl font-black text-white/20 w-6 shrink-0">#{i + 1}</span>
-                            <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: PLATFORM_COLORS[c.platform] ?? '#00D1FF' }} />
+                            <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: PLATFORM_COLORS[c.platform] ?? '#7ce0a0' }} />
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-black text-white truncate">{c.title}</p>
                               <p className="text-[10px] text-white/40 font-mono">{c.platform} · {c.goal} · {c.start_date?.split('T')[0]}</p>
@@ -1250,17 +1250,17 @@ export default function CampaignsPage() {
                                 <>
                                   <div className="text-center">
                                     <p className="text-[9px] text-white/30">Score</p>
-                                    <p className="font-black text-[#00D1FF] text-sm">{c.score}</p>
+                                    <p className="font-black text-[#7ce0a0] text-sm">{c.score}</p>
                                   </div>
                                   <div className="text-center">
                                     <p className="text-[9px] text-white/30">Grade</p>
-                                    <p className={`font-black text-sm ${c.rank?.startsWith('A') ? 'text-emerald-400' : c.rank?.startsWith('B') ? 'text-[#00D1FF]' : 'text-amber-400'}`}>{c.rank}</p>
+                                    <p className={`font-black text-sm ${c.rank?.startsWith('A') ? 'text-emerald-400' : c.rank?.startsWith('B') ? 'text-[#7ce0a0]' : 'text-amber-400'}`}>{c.rank}</p>
                                   </div>
                                 </>
                               )}
                               <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${
                                 c.status === 'active' ? 'text-emerald-400 border-emerald-400/30 bg-emerald-400/10' :
-                                c.status === 'scheduled' ? 'text-[#00D1FF] border-[#00D1FF]/30 bg-[#00D1FF]/10' :
+                                c.status === 'scheduled' ? 'text-[#7ce0a0] border-[#7ce0a0]/30 bg-[#7ce0a0]/10' :
                                 'text-white/30 border-white/15 bg-white/5'
                               }`}>{c.status}</span>
                               <ExternalLink size={12} className="text-white/20" />
