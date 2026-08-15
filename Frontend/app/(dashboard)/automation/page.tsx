@@ -57,7 +57,7 @@ const FALLBACK_RULES: AutomationRule[] = [
 ];
 
 const STATUS_STYLE: Record<RuleStatus, string> = {
-  active: 'text-[#00D1FF] bg-[#00D1FF]/15 border-[#00D1FF]/30',
+  active: 'text-[#7ce0a0] bg-[#7ce0a0]/15 border-[#7ce0a0]/30',
   paused: 'text-white/40 bg-white/5 border-white/15',
   error:  'text-red-400 bg-red-500/10 border-red-500/30',
 };
@@ -158,7 +158,7 @@ export default function AutomationEngine() {
       {/* Sidebar Placeholder */}
       <div className="absolute left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center gap-8">
         <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-[2px] border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#00D1FF]" />
+          <Menu size={20} className="text-[#7ce0a0]" />
         </div>
       </div>
 
@@ -170,19 +170,19 @@ export default function AutomationEngine() {
             {/* Header */}
             <div className="flex flex-col items-center border-b border-white/20 pb-6">
               <h1 className="text-4xl font-black tracking-widest uppercase italic text-[#F8FAFC] flex items-center gap-4">
-                <Cpu className="text-[#00D1FF]" size={36} /> Autonomous Layer
+                <Cpu className="text-[#7ce0a0]" size={36} /> Autonomous Layer
               </h1>
               <div className="flex gap-4 mt-3">
-                <div className="flex items-center gap-2 bg-[#00D1FF]/20 border border-[#00D1FF]/30 px-4 py-2 rounded-full">
-                  <div className="w-2 h-2 rounded-full bg-[#00D1FF] animate-pulse" />
-                  <span className="text-[10px] font-black text-[#00D1FF] uppercase tracking-widest">Master Engine Online · llama-3.1 Automation Core</span>
+                <div className="flex items-center gap-2 bg-[#7ce0a0]/20 border border-[#7ce0a0]/30 px-4 py-2 rounded-full">
+                  <div className="w-2 h-2 rounded-full bg-[#7ce0a0] animate-pulse" />
+                  <span className="text-[10px] font-black text-[#7ce0a0] uppercase tracking-widest">Master Engine Online · llama-3.1 Automation Core</span>
                 </div>
               </div>
             </div>
 
             {/* AI Rule Generator */}
-            <div className="bg-white/5 border border-[#00D1FF]/20 rounded-2xl p-5">
-              <p className="text-[10px] font-black text-[#00D1FF] uppercase tracking-widest mb-3 flex items-center gap-2">
+            <div className="bg-white/5 border border-[#7ce0a0]/20 rounded-2xl p-5">
+              <p className="text-[10px] font-black text-[#7ce0a0] uppercase tracking-widest mb-3 flex items-center gap-2">
                 <Zap size={12} /> Generate New Automation Rule · llama-3.1-70b
               </p>
               <div className="flex gap-3">
@@ -191,12 +191,12 @@ export default function AutomationEngine() {
                   onChange={e => setNewRulePrompt(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && generateRule()}
                   placeholder="Describe a rule... e.g. 'Pause any ad with CTR below 0.8% after 500 impressions'"
-                  className="flex-1 bg-white/8 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/25 outline-none focus:border-[#00D1FF]/40 transition-colors"
+                  className="flex-1 bg-white/8 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/25 outline-none focus:border-[#7ce0a0]/40 transition-colors"
                 />
                 <button
                   onClick={generateRule}
                   disabled={generating || !newRulePrompt.trim()}
-                  className="px-5 py-2.5 bg-[#00D1FF]/15 border border-[#00D1FF]/30 rounded-xl text-[#00D1FF] text-xs font-black uppercase tracking-wider hover:bg-[#00D1FF]/25 transition-all disabled:opacity-40 flex items-center gap-2"
+                  className="px-5 py-2.5 bg-[#7ce0a0]/15 border border-[#7ce0a0]/30 rounded-xl text-[#7ce0a0] text-xs font-black uppercase tracking-wider hover:bg-[#7ce0a0]/25 transition-all disabled:opacity-40 flex items-center gap-2"
                 >
                   {generating ? <Loader size={14} className="animate-spin" /> : <Plus size={14} />}
                   Generate
@@ -210,7 +210,7 @@ export default function AutomationEngine() {
               {rules.map(rule => (
                 <div key={rule.id} className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6 hover:bg-white/15 transition-all group">
                   <div className="flex justify-between items-start mb-5">
-                    <div className={`p-2.5 rounded-xl ${rule.status === 'active' ? 'bg-[#00D1FF]/20 text-[#00D1FF]' : 'bg-white/10 text-white/30'}`}>
+                    <div className={`p-2.5 rounded-xl ${rule.status === 'active' ? 'bg-[#7ce0a0]/20 text-[#7ce0a0]' : 'bg-white/10 text-white/30'}`}>
                       <Zap size={18} />
                     </div>
                     <div className="flex gap-2">
