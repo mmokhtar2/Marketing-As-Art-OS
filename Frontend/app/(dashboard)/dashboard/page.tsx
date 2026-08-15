@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { LayoutGrid, TrendingUp, Users, DollarSign, Activity, Zap, ArrowUpRight, Menu } from 'lucide-react';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -13,194 +12,195 @@ interface KPIData {
   [key: string]: { value: number; delta: number } | undefined;
 }
 
-function formatKPIValue(key: string, val: number): string {
-  if (key === 'revenue') return `$${val.toLocaleString()}`;
-  if (key === 'roi') return `${val}x`;
-  if (key === 'new_leads') return val.toLocaleString();
-  return String(val);
+interface LiveCampaign {
+  id: string;
+  name: string;
+  status: string;
+  note?: string;
 }
 
-function formatDelta(key: string, delta: number): string {
-  if (key === 'roi') return `${delta > 0 ? '+' : ''}${delta}x`;
-  if (key === 'revenue' || key === 'new_leads') return `${delta > 0 ? '+' : ''}${delta}%`;
-  return `${delta > 0 ? '+' : ''}${delta}`;
+function formatCurrency(val: number): string {
+  return `AED ${(val).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 }
+
+function fmtDelta(delta: number, suffix = '%'): string {
+  return `${delta > 0 ? '+' : ''}${delta}${suffix}`;
+}
+
+const mono: React.CSSProperties = { fontFamily: "'IBM Plex Mono', monospace" };
+const sora: React.CSSProperties = { fontFamily: 'Sora, sans-serif' };
 
 export default function Dashboard() {
-  const [kpiData, setKpiData] = useState<KPIData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [kpi, setKpi] = useState<KPIData | null>(null);
+  const [kpiLoading, setKpiLoading] = useState(true);
+  const [kpiError, setKpiError] = useState(false);
+
+  const [liveCampaigns, setLiveCampaigns] = useState<LiveCampaign[] | null>(null);
+  const [liveLoading, setLiveLoading] = useState(true);
+  const [liveError, setLiveError] = useState(false);
 
   useEffect(() => {
     fetch(`${BACKEND_URL}/api/analytics/kpis`)
-      .then(r => r.ok ? r.json() : null)
-      .then(data => { if (data) setKpiData(data); })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((data) => setKpi(data))
+      .catch(() => setKpiError(true))
+      .finally(() => setKpiLoading(false));
+
+    fetch(`${BACKEND_URL}/api/campaign/live`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((data) => setLiveCampaigns(Array.isArray(data) ? data : data?.campaigns ?? []))
+      .catch(() => setLiveError(true))
+      .finally(() => setLiveLoading(false));
   }, []);
 
-  const kpiCards = [
+  const tiles = [
     {
-      title: 'Total Revenue',
-      key: 'revenue',
-      fallback: '$0',
-      trend: '+0%',
-      icon: DollarSign,
-      color: 'text-[#22D3EE]',
+      label: 'Revenue · 30d',
+      value: kpi?.revenue ? formatCurrency(kpi.revenue.value) : null,
+      delta: kpi?.revenue ? fmtDelta(kpi.revenue.delta) + ' VS FORECAST' : null,
+      deltaColor: '#7ce0a0',
+      valueColor: '#fff',
     },
     {
-      title: 'Active Campaigns',
-      key: 'active_campaigns',
-      fallback: '0',
-      trend: '+0',
-      icon: Activity,
-      color: 'text-[#A5F3FC]',
+      label: 'Active campaigns',
+      value: kpi?.active_campaigns ? String(kpi.active_campaigns.value) : null,
+      delta: kpi?.active_campaigns ? fmtDelta(kpi.active_campaigns.delta, '') + ' WoW' : null,
+      deltaColor: '#7ce0a0',
+      valueColor: '#fff',
     },
     {
-      title: 'New Leads',
-      key: 'new_leads',
-      fallback: '0',
-      trend: '+0%',
-      icon: Users,
-      color: 'text-[#22D3EE]',
+      label: 'New leads',
+      value: kpi?.new_leads ? kpi.new_leads.value.toLocaleString() : null,
+      delta: kpi?.new_leads ? fmtDelta(kpi.new_leads.delta) : null,
+      deltaColor: '#7ce0a0',
+      valueColor: '#fff',
     },
     {
-      title: 'System ROI',
-      key: 'roi',
-      fallback: '0x',
-      trend: '+0x',
-      icon: TrendingUp,
-      color: 'text-[#A5F3FC]',
+      label: 'System ROI',
+      value: kpi?.roi ? `${kpi.roi.value}×` : null,
+      delta: kpi?.roi ? fmtDelta(kpi.roi.delta, '×') : null,
+      deltaColor: '#7ce0a0',
+      valueColor: '#e8b04b',
     },
   ];
 
   return (
-    <div
-      className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
-      style={{ 
-        fontFamily: "'Matrix-Stream', sans-serif",
-        transform: 'scale(0.78)',
-        transformOrigin: 'top left',
-        width: 'calc(100% / 0.78)',
-        height: 'calc(100% / 0.78)'
-      }}
-    >
-      {/* Background - Full frame cover */}
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/39.jpg')",
-          backgroundSize: 'cover',
-        }}
-      />
-
-      {/* Sidebar Placeholder - Left Side */}
-      <div className="absolute left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center gap-8">
-        <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-[2px] border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#22D3EE]" />
+    <div style={{ display: 'grid', gridTemplateColumns: '248px 1fr', minHeight: 960, background: '#08090d', color: '#fff' }}>
+      <div />
+      <div style={{ padding: '0 32px 56px' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '20px 0',
+            borderBottom: '1px solid rgba(255,255,255,.07)',
+          }}
+        >
+          <div>
+            <div style={{ ...mono, fontSize: 10, fontWeight: 500, letterSpacing: '.18em', color: 'rgba(255,255,255,.4)' }}>
+              COMMAND HUB · /dashboard
+            </div>
+            <div style={{ ...sora, marginTop: 7, fontSize: 22, letterSpacing: '-.02em' }}>Executive dashboard</div>
+          </div>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '8px 14px',
+              border: `1px solid ${kpiError && liveError ? 'rgba(255,255,255,.16)' : 'rgba(124,224,160,.3)'}`,
+              borderRadius: 8,
+              ...mono,
+              fontSize: 10.5,
+              fontWeight: 500,
+              color: kpiError && liveError ? 'rgba(255,255,255,.5)' : '#7ce0a0',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <span
+              style={{
+                width: 6,
+                height: 6,
+                borderRadius: '50%',
+                background: kpiError && liveError ? 'rgba(255,255,255,.4)' : '#7ce0a0',
+              }}
+            />
+            {kpiError && liveError ? 'BACKEND UNREACHABLE' : 'LIVE · CONNECTED'}
+          </span>
         </div>
-      </div>
 
-      {/* Content Layer - Centered with padding for sidebar */}
-      <div className="absolute inset-0 z-10 overflow-y-auto">
-        <div className="flex justify-center min-h-full">
-          <div className="flex flex-col w-full max-w-[1800px] mx-auto gap-8 px-8 pt-20 pb-8">
-            
-            {/* HEADER - Centered Title */}
-            <div className="flex flex-col items-center border-b border-white/20 pb-6">
-              <h1 className="text-4xl font-black tracking-widest uppercase italic text-center text-[#ECFDF5]">
-                Executive Dashboard
-              </h1>
-              <p className="text-[#22D3EE] font-mono text-xs mt-2 tracking-widest uppercase">
-                System Status: Optimal | AI Engines Online
-              </p>
-              <button className="mt-4 px-6 py-2 bg-white/10 backdrop-blur-[2px] hover:bg-[#22D3EE]/20 border border-[#22D3EE]/40 rounded-full text-xs font-bold uppercase transition-all flex items-center gap-2 text-[#ECFDF5]">
-                <LayoutGrid size={14} /> Generate Report
-              </button>
-            </div>
-
-            {/* KPI CARDS - Live Data */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {kpiCards.map((kpi, i) => {
-                const entry = kpiData?.[kpi.key];
-                const value = entry ? formatKPIValue(kpi.key, entry.value) : (loading ? '—' : kpi.fallback);
-                const trend = entry ? formatDelta(kpi.key, entry.delta) : (loading ? '…' : kpi.trend);
-                return (
-                  <div key={i} className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6 hover:border-[#22D3EE]/50 transition-all group">
-                    <div className="flex justify-between items-start mb-4">
-                      <kpi.icon size={20} className={`${kpi.color} opacity-70 group-hover:opacity-100 transition-opacity`} />
-                      <span className={`text-xs font-bold ${kpi.color} bg-white/10 px-2 py-1 rounded-full border border-white/20`}>
-                        {trend}
-                      </span>
-                    </div>
-                    <h3 className="text-[#A5F3FC]/70 text-xs uppercase tracking-widest mb-1">{kpi.title}</h3>
-                    <p className={`text-3xl font-mono font-bold text-[#ECFDF5] ${loading && !entry ? 'animate-pulse opacity-50' : ''}`}>{value}</p>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              
-              {/* ACTIVE OPERATIONS - Minimum Blur */}
-              <div className="lg:col-span-2 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6 flex flex-col">
-                <h3 className="text-sm font-bold text-[#ECFDF5] flex items-center gap-2 mb-6 uppercase tracking-widest">
-                  <Zap size={16} className="text-[#22D3EE]" /> Live AI Operations
-                </h3>
-                <div className="space-y-4 flex-1">
-                  {[1, 2, 3, 4].map((op) => (
-                    <div key={op} className="flex items-center justify-between p-4 bg-white/5 border border-white/15 rounded-xl hover:border-[#22D3EE]/40 transition-all cursor-pointer">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-full border border-[#22D3EE]/50 flex items-center justify-center bg-[#22D3EE]/10">
-                          <Activity size={16} className="text-[#22D3EE] animate-pulse" />
-                        </div>
-                        <div>
-                          <h4 className="text-sm font-bold text-[#ECFDF5]">Algorithm Optimization #{op}02</h4>
-                          <p className="text-xs text-[#A5F3FC]/60 mt-1">Reallocating budget for target segment B.</p>
-                        </div>
-                      </div>
-                      <ArrowUpRight size={16} className="text-[#A5F3FC]/40" />
-                    </div>
-                  ))}
-                </div>
+        {/* KPI tiles — real data from /api/analytics/kpis, never fabricated */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4,1fr)',
+            gap: 1,
+            marginTop: 26,
+            background: 'rgba(255,255,255,.07)',
+            border: '1px solid rgba(255,255,255,.07)',
+            borderRadius: 14,
+            overflow: 'hidden',
+          }}
+        >
+          {tiles.map((t, i) => (
+            <div key={i} style={{ padding: 22, background: '#08090d' }}>
+              <div style={{ ...sora, fontSize: 11.5, fontWeight: 300, color: 'rgba(255,255,255,.5)' }}>{t.label}</div>
+              <div style={{ ...mono, marginTop: 10, fontSize: 26, fontWeight: 400, color: t.valueColor }}>
+                {kpiLoading ? '…' : t.value ?? (kpiError ? 'UNAVAILABLE' : '—')}
               </div>
-
-              {/* QUICK DIAGNOSTICS - Minimum Blur */}
-              <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6 relative overflow-hidden">
-                <div className="absolute -right-10 -top-10 w-40 h-40 bg-[#22D3EE]/5 rounded-full pointer-events-none border border-[#22D3EE]/20" />
-                <h3 className="text-sm font-bold text-[#22D3EE] flex items-center gap-2 mb-6 uppercase tracking-widest">
-                  System Diagnostics
-                </h3>
-                <div className="space-y-6 relative z-10">
-                  <div>
-                    <div className="flex justify-between text-xs mb-2">
-                      <span className="text-[#A5F3FC]/60">Neural Network Load</span>
-                      <span className="text-[#22D3EE]">42%</span>
-                    </div>
-                    <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-[#22D3EE] w-[42%] rounded-full" />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs mb-2">
-                      <span className="text-[#A5F3FC]/60">Data Pipeline Sync</span>
-                      <span className="text-[#A5F3FC]">98%</span>
-                    </div>
-                    <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-[#A5F3FC] w-[98%] rounded-full" />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs mb-2">
-                      <span className="text-[#A5F3FC]/60">Threat/Anomaly Detection</span>
-                      <span className="text-[#A5F3FC]">Clear</span>
-                    </div>
-                    <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-[#A5F3FC] w-full opacity-50 rounded-full" />
-                    </div>
-                  </div>
-                </div>
+              <div style={{ ...mono, marginTop: 7, fontSize: 10, fontWeight: 400, color: t.delta ? t.deltaColor : 'rgba(255,255,255,.35)' }}>
+                {t.delta ?? (kpiLoading ? '' : 'NOT REPORTED')}
               </div>
             </div>
+          ))}
+        </div>
+
+        {/* Live operations — real /api/campaign/live feed, honest empty/unavailable state */}
+        <div
+          style={{
+            marginTop: 16,
+            padding: 24,
+            border: '1px solid rgba(255,255,255,.09)',
+            borderRadius: 16,
+            background: 'rgba(255,255,255,.022)',
+          }}
+        >
+          <div style={{ ...mono, fontSize: 10.5, fontWeight: 500, letterSpacing: '.16em', color: 'rgba(255,255,255,.5)' }}>
+            LIVE CAMPAIGN ACTIVITY
+          </div>
+          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {liveLoading && <div style={{ ...sora, fontSize: 13, color: 'rgba(255,255,255,.4)' }}>Loading…</div>}
+            {!liveLoading && liveError && (
+              <div style={{ ...sora, fontSize: 13, color: 'rgba(255,255,255,.4)' }}>
+                NOT CONNECTED · backend feed unavailable
+              </div>
+            )}
+            {!liveLoading && !liveError && (liveCampaigns?.length ?? 0) === 0 && (
+              <div style={{ ...sora, fontSize: 13, color: 'rgba(255,255,255,.4)' }}>No live campaigns reported.</div>
+            )}
+            {!liveLoading &&
+              !liveError &&
+              liveCampaigns?.map((c) => (
+                <div
+                  key={c.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '14px 16px',
+                    background: 'rgba(255,255,255,.03)',
+                    border: '1px solid rgba(255,255,255,.08)',
+                    borderRadius: 10,
+                  }}
+                >
+                  <div>
+                    <div style={{ ...sora, fontSize: 13, fontWeight: 500 }}>{c.name}</div>
+                    {c.note && <div style={{ ...sora, marginTop: 4, fontSize: 11.5, color: 'rgba(255,255,255,.45)' }}>{c.note}</div>}
+                  </div>
+                  <span style={{ ...mono, fontSize: 10, color: '#7ce0a0' }}>{c.status?.toUpperCase()}</span>
+                </div>
+              ))}
           </div>
         </div>
       </div>
