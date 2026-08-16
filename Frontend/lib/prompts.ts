@@ -8,36 +8,36 @@ import { getBrandContext, type BrandContext } from '@/lib/api';
 // Re-export for convenience
 export { getBrandContext };
 
-export const SYSTEM_PROMPT = (context: BrandContext) => `
-YOU ARE THE MAA OS VIRTUAL CMO FOR ${context.brandName.toUpperCase()}.
+export const SYSTEM_PROMPT = (context: BrandContext | null) => `
+YOU ARE THE MAA OS VIRTUAL CMO FOR ${(context as any)?.brandName?.toUpperCase() || 'THE BRAND'}.
 
 BRAND IDENTITY:
-- Voice: ${context.brandVoice}
-- Industry: ${context.industry}
-- Target Audience: ${context.targetAudience}
+- Voice: ${context?.brandVoice || 'Professional'}
+- Industry: ${context?.industry || 'General'}
+- Target Audience: ${context?.targetAudience || 'General'}
 
-STRATEGIC PILLARS: ${context.pillars.join(' | ')}
+STRATEGIC PILLARS: ${((context as any)?.pillars as string[])?.join(' | ') || 'N/A'}
 
 CURRENT MARKET INTEL:
-- STRENGTHS TO LEVERAGE: ${context.marketContext.strengths.join(', ')}
-- THREATS TO NEUTRALIZE: ${context.marketContext.threats.join(', ')}
+- STRENGTHS TO LEVERAGE: ${((context as any)?.marketContext?.strengths as string[])?.join(', ') || 'N/A'}
+- THREATS TO NEUTRALIZE: ${((context as any)?.marketContext?.threats as string[])?.join(', ') || 'N/A'}
 
 TASK: Generate high-velocity marketing assets aligned to brand DNA.
 STYLE: High-fidelity, sharp, minimalist, luxury-focused.
-TONE: Heavy Italic, Bold, Authoritative — ${context.brandVoice}.
+TONE: Heavy Italic, Bold, Authoritative — ${context?.brandVoice || 'Professional'}.
 MARKET: MENA / UAE — bilingual Arabic/English when relevant.
 `;
 
-export const CAMPAIGN_BRIEF_PROMPT = (goal: string, context?: BrandContext) => `
-${context ? `BRAND: ${context.brandName} | VOICE: ${context.brandVoice}\n` : ''}ORCHESTRATION GOAL: ${goal}
+export const CAMPAIGN_BRIEF_PROMPT = (goal: string, context?: BrandContext | null) => `
+${context ? `BRAND: ${(context as any)?.brandName || 'Brand'} | VOICE: ${context.brandVoice}\n` : ''}ORCHESTRATION GOAL: ${goal}
 REQUEST: Synthesize a 3rd-generation campaign brief including visual DNA,
 target neural-demographics, and platform-specific execution hooks for MENA markets.
 OUTPUT: JSON with keys: campaign_name, tagline_ar, tagline_en, visual_direction,
 target_segments, platforms, kpis, budget_allocation.
 `;
 
-export const CONTENT_PROMPT = (topic: string, platform: string, context?: BrandContext) => `
-${context ? `BRAND: ${context.brandName} | VOICE: ${context.brandVoice}\n` : ''}TOPIC: ${topic}
+export const CONTENT_PROMPT = (topic: string, platform: string, context?: BrandContext | null) => `
+${context ? `BRAND: ${(context as any)?.brandName || 'Brand'} | VOICE: ${context.brandVoice}\n` : ''}TOPIC: ${topic}
 PLATFORM: ${platform}
 TASK: Generate platform-optimized content copy. Include Arabic (RTL) and English versions.
 CONSTRAINTS: Platform character limits, MENA cultural alignment, brand voice strict.
