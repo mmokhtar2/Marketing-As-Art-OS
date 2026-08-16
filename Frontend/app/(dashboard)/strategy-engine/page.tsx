@@ -6,7 +6,7 @@ import {
   Users, TrendingUp, Database, ArrowRight, Shield, Star, FileDown,
   Globe, Clock, Award, MapPin, Languages, Lightbulb, Flag,
 } from 'lucide-react';
-import { MAA_CONSTANTS } from '@/lib/supabase';
+import { MAA_CONSTANTS, supabase } from '@/lib/supabase';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import DominanceRadar from '@/components/day2/DominanceRadar';
 import QualityScoreBadge from '@/components/day2/QualityScoreBadge';
@@ -72,6 +72,17 @@ const CH_COLORS: Record<string,string> = {
   WhatsApp:'#25D366', Email:'#F97316', Other:'#8B5CF6',
 };
 
+// /api/campaigns/create requires a valid Supabase bearer token
+// (Backend/app/core/auth.py get_current_user). Pull the real session token,
+// same pattern as campaigns/page.tsx, so this page's "save as campaign"
+// action actually reaches the protected route instead of 401-ing.
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  if (typeof window === 'undefined') return {};
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function apiFetch<T>(endpoint: string, payload: object, retries = 2): Promise<T> {
   let lastErr: Error = new Error('Unknown error');
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -81,6 +92,7 @@ async function apiFetch<T>(endpoint: string, payload: object, retries = 2): Prom
         headers:{
           'Content-Type':'application/json',
           'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY,
+          ...(await getAuthHeaders()),
         },
         body:JSON.stringify(payload),
       });

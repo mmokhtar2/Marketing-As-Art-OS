@@ -15,6 +15,16 @@ import {
   Menu
 } from 'lucide-react';
 
+// Truthfulness fix (2026-08-16): this page previously displayed a pulsing
+// "Live Intelligence" badge over entirely fabricated content — fake market
+// sentiment (88.4%), fake "Neural Alpha" (2.4x), and five fabricated
+// "Competitor Pivot" signal-feed entries with fake timestamps (04:1{i} AM)
+// and a fabricated "Correlation with MAA Roadmap: 82%" score. None of this
+// came from any query. No market-radar backend endpoint exists — real
+// market signals are served by POST /api/intelligence/latest, consumed by
+// /intelligence, not by this page.
+const MARKET_RADAR_CONNECTED = false;
+
 export default function MarketRadarPage() {
   return (
     <div
@@ -52,8 +62,10 @@ export default function MarketRadarPage() {
             <div className="flex flex-col items-center gap-6 pb-6 border-b border-white/20">
               <div className="text-center">
                 <div className="flex items-center justify-center gap-3 mb-2">
-                  <div className="w-2 h-2 bg-[#38BDF8] rounded-full animate-pulse shadow-[0_0_8px_#38BDF8]"></div>
-                  <span className="text-[10px] uppercase tracking-[0.4em] text-[#38BDF8] font-bold">Live Intelligence</span>
+                  <div className={`w-2 h-2 rounded-full ${MARKET_RADAR_CONNECTED ? 'bg-[#38BDF8] animate-pulse shadow-[0_0_8px_#38BDF8]' : 'bg-white/20'}`}></div>
+                  <span className="text-[10px] uppercase tracking-[0.4em] text-[#38BDF8] font-bold">
+                    {MARKET_RADAR_CONNECTED ? 'Live Intelligence' : 'Not Connected'}
+                  </span>
                 </div>
                 <h1 className="text-3xl font-black tracking-[0.3em] text-[#FFFFFF] uppercase">
                   Market Radar
@@ -99,11 +111,7 @@ export default function MarketRadarPage() {
                     <div className="flex-grow flex items-center justify-center">
                       <div className="text-center space-y-4">
                         <Radar className="w-16 h-16 text-[#38BDF8]/20 mx-auto mb-2" />
-                        <p className="text-[10px] text-[#E0F2FE]/50 tracking-[0.2em] uppercase">Initializing Neural Scan...</p>
-                        <div className="flex gap-2 justify-center">
-                          <span className="px-2 py-1 border border-[#38BDF8]/30 bg-[#38BDF8]/10 text-[#38BDF8] text-[9px] rounded font-bold">UAE Fashion: High</span>
-                          <span className="px-2 py-1 border border-[#38BDF8]/30 bg-[#38BDF8]/10 text-[#38BDF8] text-[9px] rounded font-bold">KSA Tech: Emerging</span>
-                        </div>
+                        <p className="text-[10px] text-[#E0F2FE]/50 tracking-[0.2em] uppercase">NOT CONNECTED · See /intelligence for real market signals</p>
                       </div>
                     </div>
                   </div>
@@ -112,15 +120,14 @@ export default function MarketRadarPage() {
                 {/* LOWER STATS GRID - Minimum Blur */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {[
-                    { label: 'Market Sentiment', value: '88.4%', trend: 'up', color: 'text-[#38BDF8]' },
-                    { label: 'Neural Alpha', value: '2.4x', trend: 'up', color: 'text-[#38BDF8]' },
-                    { label: 'Volatility', value: 'LOW', trend: 'down', color: 'text-[#38BDF8]' }
+                    { label: 'Market Sentiment' },
+                    { label: 'Neural Alpha' },
+                    { label: 'Volatility' }
                   ].map((stat, i) => (
                     <div key={i} className="p-4 rounded-xl border border-white/20 bg-white/10 backdrop-blur-[2px] hover:border-white/30 transition-all">
                       <p className="text-[9px] text-[#E0F2FE]/60 uppercase tracking-widest font-bold mb-2">{stat.label}</p>
                       <div className="flex items-end justify-between">
-                        <span className={`text-2xl font-black ${stat.color}`}>{stat.value}</span>
-                        {stat.trend === 'up' ? <ArrowUpRight className="w-4 h-4 text-[#38BDF8] mb-1" /> : <ArrowDownRight className="w-4 h-4 text-[#38BDF8] mb-1" />}
+                        <span className="text-lg font-black text-white/30">NOT CONNECTED</span>
                       </div>
                     </div>
                   ))}
@@ -138,25 +145,10 @@ export default function MarketRadarPage() {
                     </h3>
                   </div>
                   
-                  <div className="flex-grow overflow-y-auto p-4 space-y-4 max-h-[600px]">
-                    {[1, 2, 3, 4, 5].map((_, i) => (
-                      <div key={i} className="group p-3 border border-white/15 rounded-lg hover:border-[#38BDF8]/40 hover:bg-white/10 transition-all cursor-pointer">
-                        <div className="flex justify-between items-start mb-1">
-                          <span className="text-[9px] text-[#38BDF8] font-bold uppercase tracking-tighter">Competitor Pivot</span>
-                          <span className="text-[8px] text-[#E0F2FE]/50 font-mono">04:1{i} AM</span>
-                        </div>
-                        <p className="text-[11px] text-[#E0F2FE]/80 leading-relaxed mb-2">
-                          New AI-driven personalization detected in <strong className="text-[#FFFFFF]">Retail Sector B</strong>. Correlation with MAA Roadmap: 82%.
-                        </p>
-                        <div className="flex items-center gap-3">
-                          <div className="flex -space-x-2">
-                            <div className="w-4 h-4 rounded-full bg-[#38BDF8] border border-white/20"></div>
-                            <div className="w-4 h-4 rounded-full bg-[#38BDF8] border border-white/20"></div>
-                          </div>
-                          <span className="text-[9px] text-[#E0F2FE]/60 uppercase font-bold">Impact: Moderate</span>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="flex-grow overflow-y-auto p-4 space-y-4 max-h-[600px] flex items-center justify-center">
+                    <p className="text-[10px] text-[#E0F2FE]/40 uppercase tracking-widest text-center">
+                      NOT CONNECTED · No live signal feed wired to this page yet.
+                    </p>
                   </div>
 
                   <div className="p-4 border-t border-white/20">

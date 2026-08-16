@@ -212,12 +212,12 @@ export default function BrandEvolution() {
                             <p className="text-xs text-[#ECFCCB]/60 leading-relaxed">
                               {String(data.executive_summary || data.strategy_title || 'Strategy generated')}
                             </p>
-                            {isExpanded && data.kpi_targets && (
+                            {isExpanded && Boolean(data.kpi_targets) && (
                               <div className="mt-3 grid grid-cols-3 gap-2">
                                 {Object.entries(data.kpi_targets as Record<string, string>).slice(0, 3).map(([k, v]) => (
                                   <div key={k} className="bg-white/5 border border-white/10 rounded-lg p-2 text-center">
                                     <p className="text-[8px] text-white/30 uppercase tracking-widest">{k.replace(/_/g, ' ')}</p>
-                                    <p className="text-[11px] font-black text-[#84CC16] mt-0.5">{v}</p>
+                                    <p className="text-[11px] font-black text-[#84CC16] mt-0.5">{String(v)}</p>
                                   </div>
                                 ))}
                               </div>

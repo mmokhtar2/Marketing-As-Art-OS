@@ -22,9 +22,31 @@ export default function NeuralArchive() {
   const [query, setQuery] = useState('');
 
   useEffect(() => {
+    // GET /api/brand/memory (Backend/main.py get_brand_memory) does not return a
+    // list — it returns a single flat object for the most recently updated
+    // business row: {brand_name, brand_voice, positioning, campaign_history}
+    // (or {} if none). The old parsing looked for data.records/data.memory,
+    // which never exist, so this page always rendered "No memory records
+    // saved yet." even with real data in Supabase. Adapt to the real shape:
+    // treat the one brand summary as a single record.
     fetch(`${BACKEND}/api/brand/memory`)
       .then(r => (r.ok ? r.json() : Promise.reject()))
-      .then(data => setRecords(Array.isArray(data) ? data : data?.records ?? data?.memory ?? []))
+      .then(data => {
+        if (Array.isArray(data)) { setRecords(data); return; }
+        if (data && (data.records || data.memory)) { setRecords(data.records ?? data.memory ?? []); return; }
+        if (data && data.brand_name) {
+          setRecords([{
+            id: data.brand_name,
+            title: data.brand_name,
+            type: 'Brand DNA',
+            date: undefined,
+            positioning: data.positioning,
+            brand_voice: data.brand_voice,
+          }]);
+          return;
+        }
+        setRecords([]);
+      })
       .catch(() => setError(true))
       .finally(() => setLoading(false));
   }, []);

@@ -14,7 +14,7 @@
  *
  * NEW HELPERS / COMPONENTS:
  *  - apiFetch<T>()        — typed fetch wrapper with retry + AbortController
- *  - getAuthHeaders()     — placeholder auth header builder (TODO: wire real auth)
+ *  - getAuthHeaders()     — real Supabase access-token bearer header builder
  *  - MiniCalendar         — lightweight month-grid calendar (no heavy lib)
  *  - CampaignDrawer       — slide-in detail/score panel
  *  - ContentCard          — existing, unchanged
@@ -37,15 +37,21 @@ import {
 } from 'lucide-react';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-import { MAA_CONSTANTS } from '@/lib/supabase';
+import { MAA_CONSTANTS, supabase } from '@/lib/supabase';
 import ABVariantPicker from '@/components/day2/ABVariantPicker';
 import QualityScoreBadge from '@/components/day2/QualityScoreBadge';
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
-// ── Placeholder auth helper — TODO: replace with project's real auth util ──
-function getAuthHeaders(): Record<string, string> {
+// Pulls the real Supabase access token for the current session (if any) and
+// returns it as a bearer header. NOTE: the backend does not yet validate
+// this token anywhere (see Backend/main.py — no Depends(get_current_user)
+// / JWT verification exists), so this wires the frontend side correctly but
+// does not by itself make the endpoints authenticated server-side. See
+// PHASE-1 audit notes for that gap.
+async function getAuthHeaders(): Promise<Record<string, string>> {
   if (typeof window === 'undefined') return {};
-  const token = document.cookie.match(/auth_token=([^;]+)/)?.[1];
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -66,7 +72,7 @@ async function apiFetch<T>(
         ...opts,
         headers: {
           'Content-Type': 'application/json',
-          ...getAuthHeaders(),
+          ...(await getAuthHeaders()),
           ...(opts.headers ?? {}),
         },
       });
@@ -669,18 +675,25 @@ function exportContentPDF(pieces: ContentPiece[], platform: string, brand: strin
   <div><div class="brand">Marketing As Art OS</div><div class="sub">${platform} Content Package — ${brand || 'Your Brand'}</div></div>
   <div class="meta">Generated: ${date}<br/>Posts: ${pieces.length}</div>
 </div>
-${pieces.map((p, i) => `
+${pieces.map((piece, i) => {
+  // Legacy export path: some AI responses attach extra ad-hoc fields
+  // (hook/content/format/score) beyond the ContentPiece interface.
+  const p = piece as ContentPiece & {
+    hook?: string; content?: string; format?: string; score?: number;
+  };
+  return `
 <div class="piece">
   <div class="piece-num">Post ${i + 1} of ${pieces.length}</div>
   ${p.hook ? `<div class="piece-hook">${p.hook}</div>` : ''}
   <div class="piece-body">${(p.caption || p.content || '').replace(/</g,'&lt;')}</div>
   <div class="piece-meta">
-    <span class="badge badge-platform">${p.platform || platform}</span>
+    <span class="badge badge-platform">${p.platform_notes || platform}</span>
     ${p.format ? `<span class="badge badge-format">${p.format}</span>` : ''}
     ${p.score ? `<span class="badge badge-score">Score: ${Math.round(p.score * 100)}%</span>` : ''}
     ${p.hashtags ? `<span style="font-size:10px;color:#888">${Array.isArray(p.hashtags) ? p.hashtags.join(' ') : p.hashtags}</span>` : ''}
   </div>
-</div>`).join('')}
+</div>`;
+}).join('')}
 <div class="footer"><span>MAA OS — Content Engine</span><span>Confidential</span></div>
 </body></html>`;
   const w = window.open('', '_blank');
@@ -795,7 +808,7 @@ export default function CampaignsPage() {
     try {
       const res = await fetch(`${BACKEND}/api/content/generate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
         body: JSON.stringify({
           platform, campaign_goal: goal,
           brand_voice: brandVoice || 'Bold & Professional',
@@ -1291,7 +1304,9 @@ export default function CampaignsPage() {
  * 6. Performance tab: campaigns list with scores/grades; KPI baseline row visible if /api/kpi-matrix responds.
  *
  * TODOs / ASSUMPTIONS:
- * - TODO: Replace getAuthHeaders() with real project auth utility (cookie/JWT).
+ * - DONE: getAuthHeaders() now pulls the real Supabase access token via
+ *   supabase.auth.getSession(). Backend does NOT yet validate this token
+ *   (no JWT verification exists in Backend/main.py) — see PHASE-1 audit.
  * - TODO: Confirm /api/campaigns response shape: { campaigns: Campaign[] }
  * - TODO: Confirm * - TODO: Confirm /api/campaigns/:id/score returns { score, grade, dimensions[], recommendations[] }
  * - TODO: Confirm /api/kpi-matrix field names match KPIMatrix interface.

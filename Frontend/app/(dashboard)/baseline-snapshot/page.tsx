@@ -3,6 +3,13 @@
 import React from 'react';
 import { Fingerprint, BarChart3, Target, History, RefreshCw, Menu } from 'lucide-react';
 
+// Truthfulness fix (2026-08-16): this page previously displayed four
+// fabricated "Day Zero" metrics (Initial Market Authority 14.2/100, Avg.
+// Acquisition Cost $42.10, etc.) plus fake "Verified"/"Locked" status
+// indicators, none backed by any query. No baseline-snapshot backend
+// endpoint exists in Backend/main.py.
+const BASELINE_CONNECTED = false;
+
 export default function BaselineSnapshot() {
   return (
     <div
@@ -50,28 +57,32 @@ export default function BaselineSnapshot() {
             </div>
           </div>
 
+          {!BASELINE_CONNECTED && (
+            <div className="p-4 border-2 border-amber-500/40 bg-amber-500/10 rounded-2xl">
+              <p className="text-amber-400 font-mono text-xs leading-relaxed uppercase tracking-wide">
+                NOT CONNECTED · No baseline-metrics backend exists yet.
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-12 gap-8 mt-4">
-            
+
             {/* Static Metrics at Day Zero - Minimum Blur Cards */}
             <div className="col-span-12 lg:col-span-8 grid grid-cols-2 gap-6">
               {[
-                { label: 'Initial Market Authority', val: '14.2/100', trend: 'Static' },
-                { label: 'Avg. Acquisition Cost', val: '$42.10', trend: 'Base' },
-                { label: 'Funnel Leak Rate', val: '64%', trend: 'Critical' },
-                { label: 'Organic Baseline', val: '1.2k/mo', trend: 'Neutral' },
+                { label: 'Initial Market Authority' },
+                { label: 'Avg. Acquisition Cost' },
+                { label: 'Funnel Leak Rate' },
+                { label: 'Organic Baseline' },
               ].map((stat, i) => (
                 <div key={i} className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-3xl p-8 relative group overflow-hidden hover:border-[#38BDF8]/50 transition-all">
                   {/* Background Icon Detail */}
                   <div className="absolute top-0 right-0 p-6 opacity-[0.05] group-hover:opacity-[0.08] transition-opacity pointer-events-none">
                     <Target size={80} />
                   </div>
-                  
+
                   <div className="text-[10px] font-black text-[#BAE6FD]/60 uppercase tracking-widest mb-2">{stat.label}</div>
-                  <div className="text-4xl font-black italic text-[#FFFFFF] group-hover:text-[#38BDF8] transition-colors">{stat.val}</div>
-                  
-                  <div className="mt-4 inline-block px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[9px] font-mono uppercase text-[#BAE6FD]/50">
-                    Ref: Start_Date_01
-                  </div>
+                  <div className="text-2xl font-black italic text-white/40">NOT CONNECTED</div>
                 </div>
               ))}
             </div>
@@ -81,27 +92,23 @@ export default function BaselineSnapshot() {
               <h3 className="text-xs font-black uppercase tracking-widest text-[#38BDF8] mb-8 flex items-center gap-2">
                 <History size={16}/> Snapshot Logic
               </h3>
-              
+
               <div className="space-y-6 flex-1">
-                <p className="text-xs text-[#BAE6FD]/70 leading-relaxed italic border-l-2 border-[#38BDF8] pl-4">
-                  "Growth metrics will be calculated relative to this timestamp. Any future delta in ROI is mapped directly back to this logic block."
+                <p className="text-xs text-[#BAE6FD]/40 leading-relaxed italic border-l-2 border-white/20 pl-4">
+                  NOT CONNECTED · No baseline logic wired to this page yet.
                 </p>
-                
+
                 <div className="space-y-4 pt-6">
                   <div className="flex justify-between text-[10px] font-mono border-b border-white/10 pb-2 uppercase tracking-widest text-[#BAE6FD]/50">
                     <span>Data Integrity</span>
-                    <span className="text-[#38BDF8] font-bold">Verified</span>
+                    <span className="text-white/30 font-bold">Unknown</span>
                   </div>
                   <div className="flex justify-between text-[10px] font-mono border-b border-white/10 pb-2 uppercase tracking-widest text-[#BAE6FD]/50">
                     <span>API Sync Status</span>
-                    <span className="text-[#38BDF8] font-bold">Locked</span>
+                    <span className="text-white/30 font-bold">Not Connected</span>
                   </div>
                 </div>
               </div>
-
-              <button className="w-full mt-10 py-3 bg-[#38BDF8] text-[#075985] font-black text-[10px] uppercase tracking-widest rounded-xl hover:bg-[#BAE6FD] transition-colors">
-                Lock Baseline Archive
-              </button>
             </div>
           </div>
         </div>

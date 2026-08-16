@@ -39,13 +39,25 @@ interface FunnelChannel {
   total: number;
 }
 
-import { MAA_CONSTANTS } from '@/lib/supabase';
+import { MAA_CONSTANTS, supabase } from '@/lib/supabase';
 const BACKEND_URL = MAA_CONSTANTS.BACKEND_URL;
+
+// /api/kpi-matrix requires a valid Supabase bearer token (Backend/app/core/auth.py
+// get_current_user). Pull the real session token, same pattern as campaigns/page.tsx.
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  if (typeof window === 'undefined') return {};
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 async function fetchWithRetry(url: string, options: RequestInit, retries = 3, delay = 1000): Promise<Response> {
   for (let i = 0; i < retries; i++) {
     try {
-      const res = await fetch(url, options);
+      const res = await fetch(url, {
+        ...options,
+        headers: { ...(await getAuthHeaders()), ...(options.headers || {}) },
+      });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       return res;
     } catch (e) {
@@ -69,23 +81,12 @@ export default function KPIMatrix() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [cards, setCards] = useState<KPICard[]>([
-    { label: 'Customer Acquisition Cost', val: '$12.40', trend: '-8.5%', up: false },
-    { label: 'Lifetime Value (LTV)', val: '$450.00', trend: '+14.2%', up: true },
-    { label: 'Click-Through Rate', val: '4.82%', trend: '+1.2%', up: true },
-    { label: 'ROAS (Aggregated)', val: '5.2x', trend: '+0.4x', up: true },
-  ]);
+  const [cards, setCards] = useState<KPICard[]>([]);
 
   const [roiCards, setRoiCards] = useState<ROICard[]>([]);
   const [funnel, setFunnel] = useState<FunnelChannel[]>([]);
 
-  const [matrixData, setMatrixData] = useState<MatrixRow[]>([
-    { source: 'Facebook Ads', imp: '1.2M', conv: '12,402', spend: '$8,400', rev: '$42,000', eff: '92%' },
-    { source: 'Google Search', imp: '840K', conv: '8,211', spend: '$5,200', rev: '$31,500', eff: '88%' },
-    { source: 'TikTok Spark', imp: '4.5M', conv: '24,102', spend: '$12,000', rev: '$58,000', eff: '95%' },
-    { source: 'YouTube Video', imp: '2.1M', conv: '4,500', spend: '$9,100', rev: '$22,000', eff: '74%' },
-    { source: 'LinkedIn Post', imp: '150K', conv: '1,200', spend: '$2,400', rev: '$18,500', eff: '81%' },
-  ]);
+  const [matrixData, setMatrixData] = useState<MatrixRow[]>([]);
 
   const loadKPIData = useCallback(async (selectedTimeframe: string) => {
     setLoading(true);
@@ -110,6 +111,12 @@ export default function KPIMatrix() {
     loadKPIData(timeframe);
   }, [timeframe, loadKPIData]);
 
+  // NOTE: /api/analytics/roi-cards and /api/analytics/funnel do not exist in
+  // Backend/main.py (grep confirms no matching @app route) — these calls always
+  // 404 and roiCards/funnel stay empty, which just hides the two optional
+  // sections below (they only render when length > 0). DECISION REQUIRED:
+  // build real endpoints for ranked ROI cards / per-channel funnel, or remove
+  // the dead UI sections — not done here since it needs new backend logic.
   useEffect(() => {
     fetch(`${BACKEND_URL}/api/analytics/roi-cards`).then(r => r.ok ? r.json() : { cards: [] })
       .then(d => setRoiCards(d.cards || [])).catch(() => setRoiCards([]));
@@ -174,6 +181,13 @@ export default function KPIMatrix() {
             </div>
 
             {/* TOP KPI CARDS - Minimum Blur */}
+            {!loading && cards.length === 0 && (
+              <div className="flex-shrink-0 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6 text-center">
+                <span className="text-xs font-mono uppercase tracking-widest text-[#E0F2FE]/50">
+                  {error ? `NOT CONNECTED · ${error}` : 'NO DATA AVAILABLE · No KPI data recorded yet'}
+                </span>
+              </div>
+            )}
             <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 flex-shrink-0 transition-opacity duration-300 ${loading ? 'opacity-50' : 'opacity-100'}`}>
               {cards.map((card, i) => {
                 const Icon = iconMapping[card.label] || iconMapping['Default'];
@@ -209,6 +223,13 @@ export default function KPIMatrix() {
                     </tr>
                   </thead>
                   <tbody className="text-xs font-mono">
+                    {!loading && matrixData.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="p-8 text-center text-[#E0F2FE]/40 uppercase tracking-widest">
+                          {error ? `NOT CONNECTED · ${error}` : '— NO DATA AVAILABLE —'}
+                        </td>
+                      </tr>
+                    )}
                     {matrixData.map((row, i) => (
                       <tr key={i} className="border-t border-white/10 hover:bg-white/10 transition-colors group">
                         <td className="p-5 font-black text-[#FFFFFF] italic group-hover:text-[#38BDF8]">{row.source}</td>

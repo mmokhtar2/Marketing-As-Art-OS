@@ -43,8 +43,8 @@ const ExecuteButton = () => (
 
 const TrafficMix = () => (
   <div className="flex items-center gap-2">
-    <div className="w-2 h-2 rounded-full bg-[#8B5CF6] animate-pulse" />
-    <span className="text-[10px] font-mono text-[#E0E7FF]/60">TRAFFIC: ACTIVE</span>
+    <div className="w-2 h-2 rounded-full bg-white/20" />
+    <span className="text-[10px] font-mono text-[#E0E7FF]/60">NOT CONNECTED</span>
   </div>
 );
 
@@ -54,6 +54,18 @@ const Card = ({ title, children }: { title: string; children: React.ReactNode })
     {children}
   </div>
 );
+
+// Truthfulness fix (2026-08-16): this page previously claimed "LIVE • 47
+// CAMPAIGNS", displayed a fabricated campaign ("Summer Surge 2026", ROAS
+// 4.8x, $127k spent, LIVE badge), fabricated KPI cards (28 ad sets, $184k
+// spend, 4.82x ROAS with fake trend %), a fabricated "98.7% Optimization
+// Confidence" score, and a fake "NEURAL CORE v1.02 ONLINE" status — none
+// backed by any query. The page's own source contained the comment "Your
+// live campaign table will go here... drop CampaignList later," confirming
+// it was left as an unfinished scaffold. The real, backend-wired campaign
+// execution surface is /campaigns (24 real backend references). This page
+// is a duplicate placeholder, not a second production surface.
+const EXECUTION_CONNECTED = false;
 
 export default function ExecutionPage() {
   return (
@@ -90,7 +102,7 @@ export default function ExecutionPage() {
               </div>
               <div>
                 <h2 className="text-3xl font-black tracking-tighter text-[#F8FAFC]">EXECUTION</h2>
-                <p className="text-xs text-[#8B5CF6] font-mono tracking-widest">LIVE • 47 CAMPAIGNS</p>
+                <p className="text-xs text-[#8B5CF6] font-mono tracking-widest">NOT CONNECTED · See /campaigns</p>
               </div>
             </div>
           </div>
@@ -100,13 +112,8 @@ export default function ExecutionPage() {
             <div>
               <div className="text-[#8B5CF6] text-xs font-black tracking-[1px] mb-4">ACTIVE CAMPAIGNS</div>
               <div className="space-y-3">
-                <div className="bg-white/10 border border-white/20 p-4 rounded-2xl flex items-center gap-4 hover:border-[#8B5CF6]/50 transition-all">
-                  <Rocket className="text-[#8B5CF6]" size={22} />
-                  <div className="flex-1">
-                    <div className="font-bold text-[#F8FAFC]">Summer Surge 2026</div>
-                    <div className="text-xs text-[#E0E7FF]/60">ROAS 4.8x • $127k spent</div>
-                  </div>
-                  <div className="px-3 py-1 text-xs font-mono bg-[#8B5CF6]/20 text-[#8B5CF6] rounded-full">LIVE</div>
+                <div className="bg-white/5 border border-white/10 p-4 rounded-2xl text-xs text-[#E0E7FF]/40">
+                  NOT CONNECTED · View real campaigns at /campaigns
                 </div>
               </div>
             </div>
@@ -142,8 +149,8 @@ export default function ExecutionPage() {
           <div className="p-4 border-t border-white/20 text-[10px] font-mono text-[#E0E7FF]/50 flex justify-between">
             <span>NEURAL CORE v1.02</span>
             <span className="flex items-center gap-1.5">
-              <div className="w-2 h-2 bg-[#8B5CF6] rounded-full animate-pulse" />
-              ONLINE
+              <div className="w-2 h-2 bg-white/20 rounded-full" />
+              NOT CONNECTED
             </span>
           </div>
         </div>
@@ -170,18 +177,17 @@ export default function ExecutionPage() {
             <div className="grid grid-cols-12 gap-6">
               {/* KPI Cards */}
               <div className="col-span-12 lg:col-span-8 grid grid-cols-3 gap-4">
-                <MetricCard label="ACTIVE AD SETS" value="28" trend="+7" color="emerald" />
-                <MetricCard label="TOTAL SPEND" value="$184k" trend="-2.4%" color="rose" />
-                <MetricCard label="AVG ROAS" value="4.82x" trend="+18%" color="emerald" />
+                <MetricCard label="ACTIVE AD SETS" value="—" trend="NOT CONNECTED" color="rose" />
+                <MetricCard label="TOTAL SPEND" value="—" trend="NOT CONNECTED" color="rose" />
+                <MetricCard label="AVG ROAS" value="—" trend="NOT CONNECTED" color="rose" />
               </div>
 
               {/* Brain Status / Intelligence */}
               <div className="col-span-12 lg:col-span-4">
                 <Panel className="text-center">
                   <div className="text-center py-6">
-                    <div className="inline-flex items-center gap-3 text-6xl font-black text-[#F8FAFC] tracking-tighter">
-                      98.7
-                      <span className="text-[#8B5CF6] text-4xl">%</span>
+                    <div className="inline-flex items-center gap-3 text-4xl font-black text-white/30 tracking-tighter">
+                      NOT CONNECTED
                     </div>
                     <p className="text-xs text-[#E0E7FF]/60 uppercase tracking-widest mt-1">Optimization Confidence</p>
                   </div>
@@ -190,11 +196,9 @@ export default function ExecutionPage() {
 
               {/* Main Campaign Area */}
               <div className="col-span-12">
-                <Card title="LIVE CAMPAIGN STREAM">
+                <Card title="CAMPAIGN STREAM">
                   <div className="bg-white/5 border border-white/15 rounded-2xl p-6 h-96 flex items-center justify-center text-[#E0E7FF]/50 text-sm font-mono">
-                    Your live campaign table / charts will go here
-                    <br />
-                    (You can drop CampaignList or custom table later)
+                    NOT CONNECTED · Real, wired campaign management lives at /campaigns
                   </div>
                 </Card>
               </div>

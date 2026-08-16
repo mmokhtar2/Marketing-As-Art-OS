@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>User Guide — viewport harness</title>
+<style>
+body{margin:0;background:#0d0e12;color:#fff;font:400 12px 'IBM Plex Mono',monospace}
+.row{display:flex;flex-wrap:wrap;gap:18px;padding:18px}
+figure{margin:0}
+figcaption{padding:6px 2px;color:#e8b04b;letter-spacing:.12em}
+iframe{border:1px solid rgba(255,255,255,.18);background:#06070a;display:block}
+</style>
+</head>
+<body>
+<div class="row" id="row"></div>
+<script>
+const sizes = [[390,844],[393,852],[430,932],[844,390],[932,430],[768,1024],[1024,768],[1024,1366],[1280,800],[1440,900],[1920,1080]];
+const row = document.getElementById('row');
+sizes.forEach(([w,h])=>{
+  const f = document.createElement('figure');
+  const cap = document.createElement('figcaption');
+  cap.textContent = w+' × '+h;
+  const i = document.createElement('iframe');
+  i.width = w; i.height = h; i.src = '../Marketing As Art User Guide.dc.html';
+  i.setAttribute('data-vp', w+'x'+h);
+  f.append(cap, i); row.append(f);
+});
+window.probe = async (sceneIndex, lang) => {
+  const out = {};
+  for (const f of document.querySelectorAll('iframe')) {
+    const vp = f.getAttribute('data-vp');
+    try {
+      const d = f.contentDocument, win = f.contentWindow;
+      const root = d.querySelector('div[dir]');
+      if (!root) { out[vp] = 'no root'; continue; }
+      const k = Object.keys(root).find(x=>x.startsWith('__reactFiber'));
+      let fb = root[k];
+      while (fb && !(fb.type && (fb.type.name==='StreamableComponent' || fb.type==='StreamableComponent'))) fb = fb.return;
+      const c = fb.stateNode.logic;
+      if (lang) c.setLang(lang);
+      if (sceneIndex != null) c.go(sceneIndex);
+      await new Promise(r=>setTimeout(r,120));
+      const de = d.documentElement;
+      const overflow = de.scrollWidth - win.innerWidth;
+      const ctl = root.querySelector('[data-ctl="next"]').getBoundingClientRect();
+      const jump = root.querySelector('[data-jump="LEARN"]').getBoundingClientRect();
+      let wide = [];
+      root.querySelectorAll('*').forEach(el => {
+        const r = el.getBoundingClientRect();
+        if (r.width > win.innerWidth + 1 && el.children.length === 0 && r.width > 0) wide.push((el.textContent||el.tagName).trim().slice(0,40));
+      });
+      out[vp] = { overflow, ctlVisible: ctl.width>0 && ctl.right<=win.innerWidth+1 && ctl.height>=40, jumpReachable: jump.width>0, overflowingLeaves: wide.slice(0,5), dir: root.getAttribute('dir'), scene: c.i+1 };
+    } catch (e) { out[vp] = 'ERR '+e.message; }
+  }
+  return out;
+};
+</script>
+</body>
+</html>

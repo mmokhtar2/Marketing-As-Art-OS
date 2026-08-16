@@ -216,7 +216,10 @@ export default function SWOTAnalysis() {
               Strategic SWOT Intelligence
             </h1>
             <p className="text-white/40 text-sm mt-1 font-mono tracking-widest uppercase">
-              Neural Competitive Positioning Matrix
+              Competitive Positioning Matrix
+            </p>
+            <p className="text-amber-400/70 text-[10px] mt-1 font-mono tracking-widest uppercase">
+              Illustrative sample data · not a live analysis
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -229,19 +232,19 @@ export default function SWOTAnalysis() {
                 {loading ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    Loading AI Analysis...
+                    Loading example data...
                   </>
                 ) : (
                   <>
                     <Lightbulb className="w-4 h-4" />
-                    Load Rich Demo
+                    Load Sample Data
                   </>
                 )}
               </button>
             )}
             {demoLoaded && (
-              <span className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
-                <CheckCircle className="w-4 h-4" /> Rich Demo Loaded
+              <span className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold">
+                <AlertCircle className="w-4 h-4" /> Sample data — not a live analysis
               </span>
             )}
           </div>
@@ -252,7 +255,7 @@ export default function SWOTAnalysis() {
           {[
             { id: 'matrix' as View, label: 'SWOT Matrix', icon: Target },
             { id: 'competitors' as View, label: 'Competitor Map', icon: Map },
-            { id: 'insights' as View, label: 'AI Insights', icon: Eye },
+            { id: 'insights' as View, label: 'Sample Insights', icon: Eye },
           ].map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -300,7 +303,7 @@ export default function SWOTAnalysis() {
 
                 <div className="mt-6 pt-5 border-t border-white/10">
                   <p className="text-[10px] font-mono text-white/30 uppercase leading-relaxed italic">
-                    AI Inference: High priority factor for Q3 roadmap alignment.
+                    Example note: illustrative priority, not computed from your data.
                   </p>
                 </div>
               </div>
@@ -423,7 +426,7 @@ export default function SWOTAnalysis() {
                     <p className="text-white/70 text-sm leading-relaxed">{insight.description}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-xs text-white/30 mb-1 font-mono">AI CONFIDENCE</div>
+                    <div className="text-xs text-white/30 mb-1 font-mono">SAMPLE CONFIDENCE</div>
                     <div className="text-amber-400 font-black text-xl">{insight.confidence}%</div>
                     <div className="mt-1 w-16 h-1.5 bg-white/10 rounded-full overflow-hidden">
                       <div className="h-full bg-amber-500 rounded-full" style={{ width: `${insight.confidence}%` }} />

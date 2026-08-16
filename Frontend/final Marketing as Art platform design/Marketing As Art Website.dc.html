@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Sora:wght@200;300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;600&display=swap" rel="stylesheet"><style>
+html{scroll-behavior:smooth}
+body{margin:0;background:#06070a;font-family:Sora,system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+a{color:#e8b04b;text-decoration:none}a:hover{color:#f6cd7d}
+@keyframes maa-spin{to{transform:rotate(360deg)}}
+@keyframes maa-pulse{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes maa-dash{to{stroke-dashoffset:-400}}
+@keyframes maa-draw{0%{stroke-dashoffset:900}60%,100%{stroke-dashoffset:0}}
+@keyframes maa-drift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(0,-16px,0) scale(1.05)}}
+@keyframes maa-rise{0%,100%{transform:scaleY(.6)}50%{transform:scaleY(1)}}
+@keyframes maa-travel{0%{offset-distance:0%;opacity:0}12%{opacity:1}88%{opacity:1}100%{offset-distance:100%;opacity:0}}
+@keyframes maa-sweep{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}
+@keyframes maa-converge{0%{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}18%{opacity:.9}72%{opacity:.9}100%{transform:translate(0,0) scale(.35);opacity:0}}
+@keyframes maa-halo{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.06);opacity:.85}}
+.maa-lift{transition:transform .3s cubic-bezier(.2,.7,.3,1),border-color .3s ease,background .3s ease}
+.maa-lift:hover{transform:translateY(-4px);border-color:rgba(232,176,75,.42)}
+.maa-cta:hover{transform:translateY(-2px);box-shadow:0 16px 46px rgba(232,176,75,.3)}
+.maa-rv{transition:opacity .8s cubic-bezier(.2,.7,.3,1),transform .8s cubic-bezier(.2,.7,.3,1)}
+.maa-rv-in{opacity:1!important;transform:none!important}
+@media print{.maa-rv{opacity:1!important;transform:none!important}}
+[dir="rtl"] .maa-flip{flex-direction:row-reverse}
+@media (prefers-reduced-motion:reduce){.maa-rv{opacity:1!important;transform:none!important}*{animation:none!important;transition:none!important}}
+
+/* ---- adaptation layer: the approved desktop composition, made fluid then restacked. no new elements, no new palette ---- */
+/* 901–1279: desktop composition stays two-column, just fluid — no horizontal scroll anywhere below 1280 */
+@media (max-width:1279px){
+  .maa-root{min-width:0!important}
+  .maa-root section{padding-left:28px!important;padding-right:28px!important}
+  .maa-root > div:first-child{padding-left:24px!important;padding-right:24px!important;gap:16px!important}
+  .maa-root [style*="grid-template-columns:440px"],.maa-root [style*="grid-template-columns: 440px"]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+  .maa-root [style*="grid-template-columns"]{max-width:100%!important}
+  .maa-root [style*="display:flex"],.maa-root [style*="display: flex"]{flex-wrap:wrap!important}
+}
+@media (max-width:1100px){
+  .maa-nav-links{display:none!important}
+}
+@media (max-width:900px){
+  .maa-root{min-width:0!important;max-width:100%!important}
+  .maa-root section{padding-left:20px!important;padding-right:20px!important}
+  .maa-root [style*="grid-template-columns"]{grid-template-columns:1fr!important}
+  .maa-root [style*="display:flex"],.maa-root [style*="display: flex"]{flex-wrap:wrap!important}
+  .maa-root [style*="white-space:nowrap"],.maa-root [style*="white-space: nowrap"]{white-space:normal!important}
+  .maa-root h1{font-size:38px!important;line-height:1.1!important}
+  .maa-root h2{font-size:27px!important;line-height:1.18!important}
+  .maa-root [style*="border-right:1px solid"],.maa-root [style*="border-right: 1px solid"]{border-right:0!important}
+  .maa-root [style*="border-left:1px solid"],.maa-root [style*="border-left: 1px solid"]{border-left:0!important}
+  .maa-nav-links{display:none!important}
+  .maa-root > div:first-child{padding-left:16px!important;padding-right:16px!important;gap:12px!important}
+  .maa-root [data-loop-section] [style*="position:sticky"],.maa-root [data-loop-section] [style*="position: sticky"]{gap:20px!important;padding:22px 18px!important}
+  .maa-root [data-loop-section] svg{height:240px!important}
+  .maa-hero-pad{padding-top:56px!important}
+  .maa-sec-pad{padding-bottom:64px!important}
+}
+@media (max-width:600px){
+  .maa-root section{padding-left:16px!important;padding-right:16px!important}
+  .maa-root h1{font-size:31px!important}
+  .maa-root h2{font-size:23px!important}
+  .maa-root [style*="padding:52px 48px"],.maa-root [style*="padding: 52px 48px"]{padding:28px 20px!important}
+  .maa-root [style*="padding:44px"],.maa-root [style*="padding: 44px"]{padding:24px 20px!important}
+}
+</style></helmet>
+
+<div dir="{{ dir }}" ref="{{ rootRef }}" class="maa-root" style="max-width:1440px;min-width:0;margin:0 auto;background:#06070a;overflow-x:clip">
+
+<div style="position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:28px;padding:16px 44px;background:rgba(6,7,10,.82);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.07)">
+  <div style="display:flex;align-items:center;gap:14px;flex:none">
+    <img src="brand/logo-mark.png" alt="Marketing As Art logo" style="width:44px;height:44px;border-radius:50%;flex:none">
+    <div style="width:1px;height:34px;background:rgba(255,255,255,.16)"></div>
+    <div style="display:flex;flex-direction:column;gap:3px">
+      <span style="font:500 15px Sora,sans-serif;letter-spacing:.13em;white-space:nowrap">MARKETING AS ART</span>
+      <span style="font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.17em;color:#c79a45;white-space:nowrap">THE ART OF KNOWING WHAT TO DO NEXT</span>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:flex-end;gap:18px;flex:1;min-width:0;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.66);white-space:nowrap">
+    <span class="maa-nav-links" style="display:flex;align-items:center;gap:18px">
+      <a href="#loop" data-ar="كيف يقرر" style="color:inherit">How it decides</a>
+      <a href="#systems" data-ar="الأنظمة" style="color:inherit">Systems</a>
+      <a href="#intelligence" data-ar="الذكاء" style="color:inherit">Intelligence</a>
+      <a href="#stack" data-ar="منظومة النماذج" style="color:inherit">AI stack</a>
+      <a href="#pricing" data-ar="الأسعار" style="color:inherit">Pricing</a>
+    </span>
+    <div style="display:flex;flex:none;white-space:nowrap;border:1px solid rgba(255,255,255,.14);border-radius:7px;font:500 11px 'IBM Plex Mono',monospace">
+      <span onClick="{{ setEn }}" style="display:inline-flex;align-items:center;padding:6px 11px;cursor:pointer;background:{{ enBg }};color:{{ enFg }}">EN</span>
+      <span onClick="{{ setAr }}" style="display:inline-flex;align-items:center;padding:6px 11px;cursor:pointer;background:{{ arBg }};color:{{ arFg }}">AR</span>
+    </div>
+    <a href="Marketing As Art Platform.dc.html" style="display:inline-flex;align-items:center;white-space:nowrap;flex:none;padding:10px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.16);color:#fff;font:400 12.5px Sora,sans-serif;flex:none" data-ar="ادخل النظام">Enter the platform</a>
+    <a href="#founding" class="maa-cta" style="display:inline-flex;align-items:center;white-space:nowrap;flex:none;padding:10px 16px;border-radius:8px;background:linear-gradient(120deg,#f0c574,#e8b04b);color:#1a1204;transition:transform .25s ease,box-shadow .25s ease;font:600 12.5px Sora,sans-serif" data-ar="اطلب الوصول">Request access</a>
+  </div>
+</div>
+
+<section class="maa-hero-pad" style="position:relative;padding:96px 44px 0;overflow:hidden">
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 55% 48% at 72% 42%,rgba(232,176,75,.16),transparent 70%),radial-gradient(ellipse 45% 45% at 12% 78%,rgba(123,107,214,.14),transparent 70%)"></div>
+  <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:72px 72px;mask-image:radial-gradient(ellipse 80% 70% at 50% 40%,#000,transparent 78%)"></div>
+
+  <div style="position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center">
+    <div>
+      <div style="display:inline-flex;align-items:center;gap:10px;padding:7px 15px;border:1px solid rgba(123,107,214,.35);border-radius:999px;background:rgba(123,107,214,.09);font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#c3b8f5;white-space:nowrap">
+        <span style="width:6px;height:6px;border-radius:50%;background:#8d7ce8;animation:maa-pulse 2.4s ease-in-out infinite"></span>AI MARKETING INTELLIGENCE · 17 MODELS · MENA-NATIVE
+      </div>
+      <h1 style="margin:26px 0 0;max-width:660px;font:200 66px/1.05 Sora,sans-serif;letter-spacing:-.035em;text-wrap:pretty">AI can generate.<br>We make it <span style="font-weight:600;background:linear-gradient(100deg,#f6cd7d,#e8b04b 48%,#8d7ce8);-webkit-background-clip:text;-webkit-text-fill-color:transparent">decide.</span></h1>
+      <p data-ar="ماركتنج آز آرت نظام تشغيل ذكي لفرق النمو. يقرأ السوق، ويقيّم كل خيار، ويشرح المنطق وراء القرار، ثم يحدد الخطوة التالية بنطاق ثقة واضح." style="margin:26px 0 0;max-width:540px;font:300 17px/1.7 Sora,sans-serif;color:rgba(255,255,255,.63)">Marketing As Art is an intelligence operating system for growth teams. It reads your market, scores every option, explains the reasoning, and tells you the next move — with a confidence range attached.</p>
+      <div style="display:flex;gap:13px;margin-top:36px">
+        <a href="#founding" style="display:inline-flex;align-items:center;white-space:nowrap;flex:none;padding:15px 30px;border-radius:10px;background:linear-gradient(120deg,#f0c574,#e8b04b);color:#1a1204;transition:transform .25s ease,box-shadow .25s ease;font:600 14px Sora,sans-serif;box-shadow:0 14px 44px rgba(232,176,75,.24)" data-ar="انضم إلى الدائرة المؤسسة">Join the Founding Circle</a>
+        <a href="#intelligence" style="display:inline-flex;align-items:center;white-space:nowrap;flex:none;padding:15px 28px;border-radius:10px;border:1px solid rgba(255,255,255,.18);color:#fff;font:400 14px Sora,sans-serif" data-ar="شاهد الذكاء أثناء العمل">See the intelligence run</a>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:34px;font:400 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:rgba(255,255,255,.36);white-space:nowrap">
+        <span>WHERE EVERY DECISION HAS A REASON</span>
+        <span style="flex:1;height:1px;background:linear-gradient(90deg,rgba(232,176,75,.4),transparent)"></span>
+      </div>
+    </div>
+
+    <div style="position:relative;height:560px">
+      <div style="position:absolute;inset:0;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:radial-gradient(ellipse 62% 58% at 52% 46%,rgba(232,176,75,.12),transparent 68%),radial-gradient(ellipse 50% 50% at 20% 84%,rgba(123,107,214,.12),transparent 70%),#07080c">
+        <svg viewBox="0 0 560 560" style="position:absolute;inset:0;width:100%;height:100%">
+          <defs><radialGradient id="maaHeroCore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f6cd7d" stop-opacity=".95"></stop><stop offset="45%" stop-color="#e8b04b" stop-opacity=".26"></stop><stop offset="100%" stop-color="#e8b04b" stop-opacity="0"></stop></radialGradient></defs>
+          <g stroke="rgba(255,255,255,.06)" fill="none"><circle cx="280" cy="280" r="244"></circle><circle cx="280" cy="280" r="180"></circle><circle cx="280" cy="280" r="116"></circle></g>
+          <g stroke="rgba(232,176,75,.14)" fill="none" style="transform-origin:280px 280px;animation:maa-spin 140s linear infinite"><circle cx="280" cy="280" r="212" stroke-dasharray="2 10"></circle></g>
+          <g stroke="rgba(255,255,255,.08)" stroke-width="1" data-hero-lines>
+            <line x1="86" y1="132" x2="280" y2="280"></line><line x1="474" y1="140" x2="280" y2="280"></line><line x1="60" y1="352" x2="280" y2="280"></line>
+            <line x1="500" y1="366" x2="280" y2="280"></line><line x1="196" y1="500" x2="280" y2="280"></line><line x1="376" y1="486" x2="280" y2="280"></line>
+          </g>
+          <g data-hero-node="commerce"><circle cx="86" cy="132" r="17" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.22)"></circle><text x="86" y="135" text-anchor="middle" fill="rgba(255,255,255,.55)" style="font:400 7.5px 'IBM Plex Mono',monospace">COMMERCE</text></g><g data-hero-node="campaign"><circle cx="474" cy="140" r="17" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.22)"></circle><text x="474" y="143" text-anchor="middle" fill="rgba(255,255,255,.55)" style="font:400 7.5px 'IBM Plex Mono',monospace">CAMPAIGN</text></g><g data-hero-node="behaviour"><circle cx="60" cy="352" r="17" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.22)"></circle><text x="60" y="355" text-anchor="middle" fill="rgba(255,255,255,.55)" style="font:400 7.5px 'IBM Plex Mono',monospace">BEHAVIOUR</text></g><g data-hero-node="market"><circle cx="500" cy="366" r="17" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.22)"></circle><text x="500" y="369" text-anchor="middle" fill="rgba(255,255,255,.55)" style="font:400 7.5px 'IBM Plex Mono',monospace">MARKET</text></g><g data-hero-node="voice"><circle cx="196" cy="500" r="17" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.22)"></circle><text x="196" y="503" text-anchor="middle" fill="rgba(255,255,255,.55)" style="font:400 7.5px 'IBM Plex Mono',monospace">VOICE</text></g><g data-hero-node="competitor"><circle cx="376" cy="486" r="17" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.22)"></circle><text x="376" y="489" text-anchor="middle" fill="rgba(255,255,255,.55)" style="font:400 7.5px 'IBM Plex Mono',monospace">COMPETITOR</text></g>
+          <g data-hero-particles fill="#f0c574">
+            <circle cx="280" cy="280" r="4" style="--dx:-194px;--dy:-148px;animation:maa-converge 4.6s ease-in-out infinite"></circle>
+            <circle cx="280" cy="280" r="4" style="--dx:194px;--dy:-140px;animation:maa-converge 4.6s ease-in-out .66s infinite"></circle>
+            <circle cx="280" cy="280" r="4" style="--dx:-220px;--dy:72px;animation:maa-converge 4.6s ease-in-out 1.32s infinite"></circle>
+            <circle cx="280" cy="280" r="4" style="--dx:220px;--dy:86px;animation:maa-converge 4.6s ease-in-out 1.98s infinite"></circle>
+            <circle cx="280" cy="280" r="4" style="--dx:-84px;--dy:220px;animation:maa-converge 4.6s ease-in-out 2.64s infinite"></circle>
+            <circle cx="280" cy="280" r="4" style="--dx:96px;--dy:206px;animation:maa-converge 4.6s ease-in-out 3.3s infinite"></circle>
+          </g>
+          <circle cx="280" cy="280" r="92" fill="url(#maaHeroCore)" style="transform-origin:280px 280px;animation:maa-halo 6s ease-in-out infinite"></circle>
+          <circle cx="280" cy="280" r="38" fill="none" stroke="rgba(232,176,75,.5)"></circle>
+          <circle data-hero-ring cx="280" cy="280" r="38" fill="none" stroke="#f6cd7d" stroke-width="2" stroke-dasharray="239" stroke-dashoffset="60" style="transform-origin:280px 280px;transform:rotate(-90deg);transition:stroke-dashoffset 1.1s cubic-bezier(.2,.7,.3,1)"></circle>
+          <text data-hero-core x="280" y="284" text-anchor="middle" fill="#fff" style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.16em">ANALYSING</text>
+        </svg>
+        <div style="position:absolute;inset:0;background:radial-gradient(ellipse 72% 72% at 50% 50%,transparent 42%,rgba(6,7,10,.45) 82%,rgba(6,7,10,.86))"></div>
+      </div>
+
+      <div style="position:absolute;left:0;right:0;top:18px;display:flex;justify-content:center;gap:0;padding:0 18px">
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid rgba(255,255,255,.1);border-radius:999px;background:rgba(8,9,13,.78);backdrop-filter:blur(10px);font:500 8.5px 'IBM Plex Mono',monospace;letter-spacing:.14em">
+          <span data-hero-phase="0" style="color:#f6cd7d">DATA</span><span style="color:rgba(255,255,255,.18)">·</span>
+          <span data-hero-phase="1" style="color:rgba(255,255,255,.3)">SIGNAL</span><span style="color:rgba(255,255,255,.18)">·</span>
+          <span data-hero-phase="2" style="color:rgba(255,255,255,.3)">INSIGHT</span><span style="color:rgba(255,255,255,.18)">·</span>
+          <span data-hero-phase="3" style="color:rgba(255,255,255,.3)">IMPACT</span><span style="color:rgba(255,255,255,.18)">·</span>
+          <span data-hero-phase="4" style="color:rgba(255,255,255,.3)">DECISION</span><span style="color:rgba(255,255,255,.18)">·</span>
+          <span data-hero-phase="5" style="color:rgba(255,255,255,.3)">ACTION</span><span style="color:rgba(255,255,255,.18)">·</span>
+          <span data-hero-phase="6" style="color:rgba(255,255,255,.3)">LEARN</span>
+        </div>
+      </div>
+
+      <div style="position:absolute;left:-28px;top:112px;width:240px;padding:15px 17px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(10,11,16,.82);backdrop-filter:blur(10px)">
+        <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:rgba(255,255,255,.45)">SIGNALS INGESTED · 24H</div>
+        <div style="display:flex;align-items:flex-end;gap:5px;height:42px;margin-top:12px">
+          <div style="flex:1;height:40%;border-radius:2px;background:rgba(232,176,75,.35);transform-origin:bottom;animation:maa-rise 5s ease-in-out infinite"></div>
+          <div style="flex:1;height:58%;border-radius:2px;background:rgba(232,176,75,.4);transform-origin:bottom;animation:maa-rise 5s ease-in-out .4s infinite"></div>
+          <div style="flex:1;height:46%;border-radius:2px;background:rgba(232,176,75,.35);transform-origin:bottom;animation:maa-rise 5s ease-in-out .8s infinite"></div>
+          <div style="flex:1;height:72%;border-radius:2px;background:rgba(232,176,75,.5);transform-origin:bottom;animation:maa-rise 5s ease-in-out 1.2s infinite"></div>
+          <div style="flex:1;height:64%;border-radius:2px;background:rgba(232,176,75,.45);transform-origin:bottom;animation:maa-rise 5s ease-in-out 1.6s infinite"></div>
+          <div style="flex:1;height:88%;border-radius:2px;background:rgba(141,124,232,.6);transform-origin:bottom;animation:maa-rise 5s ease-in-out 2s infinite"></div>
+          <div style="flex:1;height:100%;border-radius:2px;background:rgba(141,124,232,.8);transform-origin:bottom;animation:maa-rise 5s ease-in-out 2.4s infinite"></div>
+        </div>
+        <div data-hero-count style="margin-top:10px;font:500 20px 'IBM Plex Mono',monospace;color:#fff">18,402</div>
+      </div>
+
+      <div style="position:absolute;right:-24px;top:222px;width:262px;padding:17px 19px;border:1px solid rgba(232,176,75,.3);border-radius:12px;background:rgba(10,11,16,.86);backdrop-filter:blur(10px)">
+        <div data-hero-label style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#e8b04b">READING SIGNALS</div>
+        <div data-hero-text style="margin-top:9px;font:400 13.5px/1.55 Sora,sans-serif;color:rgba(255,255,255,.86);min-height:62px">Six classes of business signal arriving from commerce, campaigns, conversation and the market.</div>
+        <div style="display:flex;align-items:center;gap:9px;margin-top:12px">
+          <div style="flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden"><div data-hero-bar style="width:24%;height:100%;background:linear-gradient(90deg,#e8b04b,#7ce0a0);transition:width 1.1s cubic-bezier(.2,.7,.3,1)"></div></div>
+          <span data-hero-conf style="font:500 11px 'IBM Plex Mono',monospace;color:#7ce0a0">0.24</span>
+        </div>
+        <div data-hero-foot style="margin-top:8px;font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.4)">CONFIDENCE BUILDING</div>
+      </div>
+
+      <div style="position:absolute;left:34px;bottom:26px;display:flex;align-items:center;gap:10px;padding:11px 15px;border:1px solid rgba(255,255,255,.1);border-radius:999px;background:rgba(10,11,16,.8);backdrop-filter:blur(10px);font:400 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.6);white-space:nowrap">
+        <span style="width:6px;height:6px;border-radius:50%;background:#7ce0a0;animation:maa-pulse 2s ease-in-out infinite"></span>REASONING TRACE AVAILABLE · 6 STEPS
+      </div>
+    </div>
+  </div>
+
+  <div style="position:relative;display:grid;grid-template-columns:repeat(4,1fr);margin-top:74px;border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08)">
+    <div style="padding:26px 30px 26px 0;border-right:1px solid rgba(255,255,255,.06)"><div style="font:400 32px 'IBM Plex Mono',monospace;color:#e8b04b">6</div><div style="margin-top:7px;font:300 12.5px Sora,sans-serif;color:rgba(255,255,255,.5)">stages in every decision loop</div></div>
+    <div style="padding:26px 30px;border-right:1px solid rgba(255,255,255,.06)"><div style="font:400 32px 'IBM Plex Mono',monospace;color:#e8b04b">±10%</div><div style="margin-top:7px;font:300 12.5px Sora,sans-serif;color:rgba(255,255,255,.5)">forecast error after fine-tuning</div></div>
+    <div style="padding:26px 30px;border-right:1px solid rgba(255,255,255,.06)"><div style="font:400 32px 'IBM Plex Mono',monospace;color:#e8b04b">12</div><div style="margin-top:7px;font:300 12.5px Sora,sans-serif;color:rgba(255,255,255,.5)">languages, voice and text</div></div>
+    <div style="padding:26px 0 26px 30px"><div style="font:400 32px 'IBM Plex Mono',monospace;color:#e8b04b">10</div><div style="margin-top:7px;font:300 12.5px Sora,sans-serif;color:rgba(255,255,255,.5)">platform integrations live</div></div>
+  </div>
+</section>
+
+<section id="loop" data-loop-section style="position:relative;padding:104px 44px 0">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:40px">
+    <div>
+      <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#8d7ce8">THE CLOSED LOOP</div>
+      <h2 style="margin:18px 0 0;max-width:620px;font:200 46px/1.12 Sora,sans-serif;letter-spacing:-.03em">Six stages, running continuously. Scroll to watch one cycle.</h2>
+    </div>
+    <p style="margin:0;max-width:340px;font:300 15px/1.7 Sora,sans-serif;color:rgba(255,255,255,.55)">Every stage writes back into brand memory, so the next cycle starts from a better position than the last.</p>
+  </div>
+
+  <div style="position:sticky;top:78px;display:grid;grid-template-columns:440px 1fr;gap:56px;align-items:center;margin-top:44px;padding:36px 34px;border:1px solid rgba(255,255,255,.09);border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.008));backdrop-filter:blur(6px)">
+    <div style="position:relative">
+      <svg viewBox="0 0 400 400" style="width:100%;height:400px">
+        <circle cx="200" cy="200" r="140" fill="none" stroke="rgba(255,255,255,.08)"></circle>
+        <circle data-loop-arc cx="200" cy="200" r="140" fill="none" stroke="#e8b04b" stroke-width="2" stroke-dasharray="880" stroke-dashoffset="733" style="transform-origin:200px 200px;transform:rotate(-90deg);transition:stroke-dashoffset .9s cubic-bezier(.2,.7,.3,1)"></circle>
+        <circle cx="200" cy="200" r="196" fill="none" stroke="rgba(232,176,75,.1)" stroke-dasharray="2 10" style="transform-origin:200px 200px;animation:maa-spin 160s linear infinite"></circle>
+        <g data-loop-node="0" style="cursor:pointer">
+    <circle cx="200.0" cy="60.0" r="30" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.2)" style="transition:fill .5s ease,stroke .5s ease"></circle>
+    <text x="200.0" y="63.0" text-anchor="middle" fill="rgba(255,255,255,.6)" style="font:500 8.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;transition:fill .5s ease">UNDERSTAND</text>
+  </g><g data-loop-node="1" style="cursor:pointer">
+    <circle cx="321.2" cy="130.0" r="30" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.2)" style="transition:fill .5s ease,stroke .5s ease"></circle>
+    <text x="321.2" y="133.0" text-anchor="middle" fill="rgba(255,255,255,.6)" style="font:500 8.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;transition:fill .5s ease">DISCOVER</text>
+  </g><g data-loop-node="2" style="cursor:pointer">
+    <circle cx="321.2" cy="270.0" r="30" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.2)" style="transition:fill .5s ease,stroke .5s ease"></circle>
+    <text x="321.2" y="273.0" text-anchor="middle" fill="rgba(255,255,255,.6)" style="font:500 8.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;transition:fill .5s ease">DECIDE</text>
+  </g><g data-loop-node="3" style="cursor:pointer">
+    <circle cx="200.0" cy="340.0" r="30" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.2)" style="transition:fill .5s ease,stroke .5s ease"></circle>
+    <text x="200.0" y="343.0" text-anchor="middle" fill="rgba(255,255,255,.6)" style="font:500 8.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;transition:fill .5s ease">CREATE</text>
+  </g><g data-loop-node="4" style="cursor:pointer">
+    <circle cx="78.8" cy="270.0" r="30" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.2)" style="transition:fill .5s ease,stroke .5s ease"></circle>
+    <text x="78.8" y="273.0" text-anchor="middle" fill="rgba(255,255,255,.6)" style="font:500 8.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;transition:fill .5s ease">ACT</text>
+  </g><g data-loop-node="5" style="cursor:pointer">
+    <circle cx="78.8" cy="130.0" r="30" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.2)" style="transition:fill .5s ease,stroke .5s ease"></circle>
+    <text x="78.8" y="133.0" text-anchor="middle" fill="rgba(255,255,255,.6)" style="font:500 8.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;transition:fill .5s ease">LEARN</text>
+  </g>
+        <circle cx="200" cy="200" r="58" fill="rgba(232,176,75,.07)" stroke="rgba(232,176,75,.28)"></circle>
+        <text data-loop-core x="200" y="196" text-anchor="middle" fill="#fff" style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.14em">UNDERSTAND</text>
+        <text data-loop-step x="200" y="216" text-anchor="middle" fill="rgba(255,255,255,.45)" style="font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em">STAGE 1 OF 6</text>
+      </svg>
+    </div>
+    <div style="min-height:280px"><div data-loop-panel="0" style="display:block">
+  <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#e8b04b">WHAT WE KNOW</div>
+  <div style="margin-top:14px;font:300 30px/1.2 Sora,sans-serif;letter-spacing:-.025em">Brand, audience and market encoded once</div>
+  <p style="margin:16px 0 0;max-width:460px;font:300 15px/1.75 Sora,sans-serif;color:rgba(255,255,255,.6)">The Brand Brain holds voice, positioning, safety rules and three personas. It is injected ahead of every model call, so nothing about your business is asked twice.</p>
+  <div style="display:flex;align-items:center;gap:18px;margin-top:22px">
+    <span style="font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.45);white-space:nowrap">42 BRAND INPUTS · 3 PERSONAS</span>
+    <span style="flex:1;height:1px;background:rgba(255,255,255,.1)"></span>
+    <span style="font:500 11px 'IBM Plex Mono',monospace;color:#7ce0a0">CONF 0.94</span>
+  </div>
+</div><div data-loop-panel="1" style="display:none">
+  <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#e8b04b">WHAT HAPPENED, AND WHY</div>
+  <div style="margin-top:14px;font:300 30px/1.2 Sora,sans-serif;letter-spacing:-.025em">Signals read, gaps found, changes flagged</div>
+  <p style="margin:16px 0 0;max-width:460px;font:300 15px/1.75 Sora,sans-serif;color:rgba(255,255,255,.6)">Commerce, campaign, conversation, market and competitor signals are normalised into one stream, then read for what changed and why it matters.</p>
+  <div style="display:flex;align-items:center;gap:18px;margin-top:22px">
+    <span style="font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.45);white-space:nowrap">1,284 SIGNALS · 6 CLASSES</span>
+    <span style="flex:1;height:1px;background:rgba(255,255,255,.1)"></span>
+    <span style="font:500 11px 'IBM Plex Mono',monospace;color:#7ce0a0">CONF 0.82</span>
+  </div>
+</div><div data-loop-panel="2" style="display:none">
+  <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#e8b04b">WHAT SHOULD HAPPEN NEXT</div>
+  <div style="margin-top:14px;font:300 30px/1.2 Sora,sans-serif;letter-spacing:-.025em">Options scored with the reasoning attached</div>
+  <p style="margin:16px 0 0;max-width:460px;font:300 15px/1.75 Sora,sans-serif;color:rgba(255,255,255,.6)">Every candidate move is simulated against persona behaviour and ranked by expected impact, cost and confidence. Rejections are shown, not hidden.</p>
+  <div style="display:flex;align-items:center;gap:18px;margin-top:22px">
+    <span style="font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.45);white-space:nowrap">41 OPTIONS · 6 QUALIFIED</span>
+    <span style="flex:1;height:1px;background:rgba(255,255,255,.1)"></span>
+    <span style="font:500 11px 'IBM Plex Mono',monospace;color:#7ce0a0">CONF 0.89</span>
+  </div>
+</div><div data-loop-panel="3" style="display:none">
+  <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#e8b04b">MADE FOR THE MOVE</div>
+  <div style="margin-top:14px;font:300 30px/1.2 Sora,sans-serif;letter-spacing:-.025em">Creative composed against the decision</div>
+  <p style="margin:16px 0 0;max-width:460px;font:300 15px/1.75 Sora,sans-serif;color:rgba(255,255,255,.6)">Copy, imagery and bilingual pages are generated from the chosen decision and checked against brand voice and safety rules before anything reaches an audience.</p>
+  <div style="display:flex;align-items:center;gap:18px;margin-top:22px">
+    <span style="font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.45);white-space:nowrap">4 CONCEPTS · 1 CLEARED</span>
+    <span style="flex:1;height:1px;background:rgba(255,255,255,.1)"></span>
+    <span style="font:500 11px 'IBM Plex Mono',monospace;color:#7ce0a0">CONF 0.91</span>
+  </div>
+</div><div data-loop-panel="4" style="display:none">
+  <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#e8b04b">EXECUTE AND MEASURE</div>
+  <div style="margin-top:14px;font:300 30px/1.2 Sora,sans-serif;letter-spacing:-.025em">Campaigns ship and run under watch</div>
+  <p style="margin:16px 0 0;max-width:460px;font:300 15px/1.75 Sora,sans-serif;color:rgba(255,255,255,.6)">Execution, automation and live monitoring against the pre-launch forecast band. Bounded actions run autonomously; money and brand decisions stop for a human.</p>
+  <div style="display:flex;align-items:center;gap:18px;margin-top:22px">
+    <span style="font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.45);white-space:nowrap">AED 212K LIVE · 7 RULES</span>
+    <span style="flex:1;height:1px;background:rgba(255,255,255,.1)"></span>
+    <span style="font:500 11px 'IBM Plex Mono',monospace;color:#7ce0a0">CONF 0.87</span>
+  </div>
+</div><div data-loop-panel="5" style="display:none">
+  <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#e8b04b">IMPROVE THE NEXT DECISION</div>
+  <div style="margin-top:14px;font:300 30px/1.2 Sora,sans-serif;letter-spacing:-.025em">Outcomes narrow the next prediction</div>
+  <p style="margin:16px 0 0;max-width:460px;font:300 15px/1.75 Sora,sans-serif;color:rgba(255,255,255,.6)">Results feed the RLHF loop. Forecast error moves from ±40% on day one toward ±10%, and the advantage compounds because it is specific to your brand.</p>
+  <div style="display:flex;align-items:center;gap:18px;margin-top:22px">
+    <span style="font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.45);white-space:nowrap">388 OUTCOMES LOGGED</span>
+    <span style="flex:1;height:1px;background:rgba(255,255,255,.1)"></span>
+    <span style="font:500 11px 'IBM Plex Mono',monospace;color:#7ce0a0">CONF 0.78</span>
+  </div>
+</div></div>
+  </div>
+  <div style="height:2100px"></div>
+</section>
+
+<section id="intelligence" style="position:relative;padding:0 44px 104px">
+  <div style="position:absolute;left:0;right:0;top:-40px;height:420px;background:radial-gradient(ellipse 50% 60% at 30% 40%,rgba(123,107,214,.12),transparent 70%)"></div>
+  <div style="position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:40px;margin-bottom:44px">
+    <div>
+      <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#e8b04b">INTELLIGENCE, IN MOTION</div>
+      <h2 style="margin:18px 0 0;max-width:600px;font:200 46px/1.12 Sora,sans-serif;letter-spacing:-.03em">Every screen answers four questions</h2>
+    </div>
+    <div style="display:flex;gap:10px;font:400 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.5);white-space:nowrap">
+      <span style="display:inline-flex;align-items:center;padding:7px 13px;border:1px solid rgba(255,255,255,.12);border-radius:7px">WHAT HAPPENED</span>
+      <span style="display:inline-flex;align-items:center;padding:7px 13px;border:1px solid rgba(255,255,255,.12);border-radius:7px">WHY IT MATTERS</span>
+      <span style="display:inline-flex;align-items:center;padding:7px 13px;border:1px solid rgba(255,255,255,.12);border-radius:7px">WHAT'S RECOMMENDED</span>
+      <span style="display:inline-flex;align-items:center;padding:7px 13px;border:1px solid rgba(232,176,75,.4);border-radius:7px;color:#f0c574">WHAT TO DO NEXT</span>
+    </div>
+  </div>
+
+  <div style="position:relative;border:1px solid rgba(255,255,255,.1);border-radius:18px;overflow:hidden;background:#080a0e">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:15px 22px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.02)">
+      <div style="display:flex;align-items:center;gap:14px"><img src="brand/logo-mark.png" alt="" style="width:24px;height:24px;border-radius:50%"><span style="font:500 12px Sora,sans-serif;letter-spacing:.12em">WAR ROOM</span><span style="font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.35)">/war-room</span></div>
+      <div style="display:flex;align-items:center;gap:8px;font:500 10.5px 'IBM Plex Mono',monospace;color:#7ce0a0"><span style="width:6px;height:6px;border-radius:50%;background:#7ce0a0;animation:maa-pulse 2s ease-in-out infinite"></span>LIVE · 4 MODELS ACTIVE</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:1px;background:rgba(255,255,255,.07)">
+      <div style="background:#080a0e;padding:26px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between"><span style="font:400 12px Sora,sans-serif;color:rgba(255,255,255,.55)">Revenue vs. forecast · with confidence band</span><span style="font:500 11px 'IBM Plex Mono',monospace;color:#7ce0a0">TRACKING +6.4% ABOVE MODEL</span></div>
+        <svg viewBox="0 0 620 210" style="width:100%;height:230px;margin-top:18px;overflow:visible">
+          <defs>
+            <linearGradient id="maaBand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d7ce8" stop-opacity=".28"></stop><stop offset="1" stop-color="#8d7ce8" stop-opacity="0"></stop></linearGradient>
+            <linearGradient id="maaLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8b04b"></stop><stop offset="1" stop-color="#f6cd7d"></stop></linearGradient>
+          </defs>
+          <line x1="0" y1="180" x2="620" y2="180" stroke="rgba(255,255,255,.12)"></line>
+          <line x1="0" y1="120" x2="620" y2="120" stroke="rgba(255,255,255,.05)"></line>
+          <line x1="0" y1="60" x2="620" y2="60" stroke="rgba(255,255,255,.05)"></line>
+          <path d="M0 150 C90 140 150 120 220 104 C300 86 360 78 430 58 C500 38 560 30 620 18 L620 66 C560 74 500 82 430 100 C360 118 300 126 220 140 C150 152 90 164 0 172 Z" fill="url(#maaBand)"></path>
+          <path d="M0 161 C90 152 150 136 220 122 C300 106 360 96 430 79 C500 56 560 46 620 42" fill="none" stroke="url(#maaLine)" stroke-width="2.5" stroke-dasharray="900" style="animation:maa-draw 3.4s ease-out infinite"></path>
+          <path d="M0 168 C90 162 150 152 220 144 C300 134 360 128 430 116 C500 102 560 96 620 88" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.5" stroke-dasharray="5 6"></path>
+          <circle cx="620" cy="42" r="5" fill="#e8b04b"></circle>
+          <circle cx="620" cy="42" r="11" fill="none" stroke="rgba(232,176,75,.4)" style="animation:maa-pulse 2.2s ease-in-out infinite"></circle>
+        </svg>
+        <div style="display:flex;gap:26px;margin-top:8px;font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.42)">
+          <span style="display:inline-flex;align-items:center;gap:7px"><span style="width:14px;height:2px;background:#e8b04b"></span>ACTUAL</span>
+          <span style="display:inline-flex;align-items:center;gap:7px"><span style="width:14px;height:2px;background:rgba(255,255,255,.35)"></span>MODEL BASELINE</span>
+          <span style="display:inline-flex;align-items:center;gap:7px"><span style="width:14px;height:8px;background:rgba(141,124,232,.35)"></span>CONFIDENCE BAND</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px">
+          <div style="padding:15px;border:1px solid rgba(255,255,255,.08);border-radius:11px;background:rgba(255,255,255,.025)"><div style="font:300 11px Sora,sans-serif;color:rgba(255,255,255,.5)">ROAS</div><div style="margin-top:8px;font:500 22px 'IBM Plex Mono',monospace;color:#e8b04b">4.28×</div><div style="margin-top:6px;font:400 10px 'IBM Plex Mono',monospace;color:#7ce0a0">+0.42 WoW</div></div>
+          <div style="padding:15px;border:1px solid rgba(255,255,255,.08);border-radius:11px;background:rgba(255,255,255,.025)"><div style="font:300 11px Sora,sans-serif;color:rgba(255,255,255,.5)">Qualified pipeline</div><div style="margin-top:8px;font:500 22px 'IBM Plex Mono',monospace;color:#fff">AED 1.94M</div><div style="margin-top:6px;font:400 10px 'IBM Plex Mono',monospace;color:#7ce0a0">+38% MoM</div></div>
+          <div style="padding:15px;border:1px solid rgba(255,255,255,.08);border-radius:11px;background:rgba(255,255,255,.025)"><div style="font:300 11px Sora,sans-serif;color:rgba(255,255,255,.5)">Decision confidence</div><div style="margin-top:8px;font:500 22px 'IBM Plex Mono',monospace;color:#c3b8f5">0.87</div><div style="margin-top:6px;font:400 10px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.4)">87 of 100 traces agree</div></div>
+        </div>
+      </div>
+      <div style="background:#080a0e;padding:26px;display:flex;flex-direction:column;gap:16px">
+        <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:rgba(255,255,255,.5)">REASONING TRACE</div>
+        <div style="display:flex;flex-direction:column;gap:0">
+          <div style="display:flex;gap:14px"><div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:50%;background:#e8b04b"></span><span style="width:1px;flex:1;background:rgba(232,176,75,.3)"></span></div><div style="padding-bottom:16px"><div style="font:500 12.5px Sora,sans-serif">Anomaly detected</div><div style="font:300 11.5px/1.55 Sora,sans-serif;color:rgba(255,255,255,.5)">CPL up 21% on Meta static creative, 3 days running.</div></div></div>
+          <div style="display:flex;gap:14px"><div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:50%;background:#e8b04b"></span><span style="width:1px;flex:1;background:rgba(232,176,75,.3)"></span></div><div style="padding-bottom:16px"><div style="font:500 12.5px Sora,sans-serif">Cause isolated</div><div style="font:300 11.5px/1.55 Sora,sans-serif;color:rgba(255,255,255,.5)">Two competitors entered the same auction window with video.</div></div></div>
+          <div style="display:flex;gap:14px"><div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:50%;background:#8d7ce8"></span><span style="width:1px;flex:1;background:rgba(141,124,232,.3)"></span></div><div style="padding-bottom:16px"><div style="font:500 12.5px Sora,sans-serif">Options scored</div><div style="font:300 11.5px/1.55 Sora,sans-serif;color:rgba(255,255,255,.5)">Four moves simulated against 90-day persona behaviour.</div></div></div>
+          <div style="display:flex;gap:14px"><div style="display:flex;flex-direction:column;align-items:center"><span style="width:9px;height:9px;border-radius:50%;background:#7ce0a0"></span></div><div><div style="font:500 12.5px Sora,sans-serif">Decision issued</div><div style="font:300 11.5px/1.55 Sora,sans-serif;color:rgba(255,255,255,.5)">Reallocate to Reels, refresh Arabic hook, hold budget flat.</div></div></div>
+        </div>
+        <div style="margin-top:4px;padding:16px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.025)">
+          <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:rgba(255,255,255,.5)">IMPACT RANGE · 30 DAYS</div>
+          <div style="position:relative;height:34px;margin-top:14px">
+            <div style="position:absolute;left:0;right:0;top:15px;height:4px;border-radius:3px;background:rgba(255,255,255,.09)"></div>
+            <div style="position:absolute;left:22%;width:52%;top:15px;height:4px;border-radius:3px;background:linear-gradient(90deg,rgba(232,176,75,.5),#e8b04b,rgba(141,124,232,.7))"></div>
+            <div style="position:absolute;left:48%;top:6px;width:2px;height:22px;background:#fff"></div>
+            <div style="position:absolute;left:22%;top:0;font:400 9.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.4)">+3%</div>
+            <div style="position:absolute;right:26%;top:0;font:400 9.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.4)">+19%</div>
+          </div>
+          <div style="font:400 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.55)">MEDIAN +11% QUALIFIED LEADS</div>
+        </div>
+        <div style="margin-top:auto;display:flex;gap:10px">
+          <span style="display:inline-flex;align-items:center;white-space:nowrap;flex:none;padding:12px 20px;border-radius:9px;background:linear-gradient(120deg,#f0c574,#e8b04b);color:#1a1204;transition:transform .25s ease,box-shadow .25s ease;font:600 12.5px Sora,sans-serif">Approve and execute</span>
+          <span style="display:inline-flex;align-items:center;white-space:nowrap;flex:none;padding:12px 18px;border-radius:9px;border:1px solid rgba(255,255,255,.16);font:400 12.5px Sora,sans-serif;color:rgba(255,255,255,.8)">Show the maths</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="systems" style="position:relative;padding:0 44px 104px">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:40px;margin-bottom:44px">
+    <div>
+      <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#8d7ce8">THE OPERATING SYSTEM</div>
+      <h2 style="margin:18px 0 0;max-width:600px;font:200 46px/1.12 Sora,sans-serif;letter-spacing:-.03em">Nine systems, 24 pages, one brand brain</h2>
+    </div>
+    <p style="margin:0;max-width:340px;font:300 15px/1.7 Sora,sans-serif;color:rgba(255,255,255,.55)">Brand memory is injected into every AI call, everywhere. Nothing is ever asked twice.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+    <div class="maa-lift" style="padding:24px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:linear-gradient(160deg,rgba(232,176,75,.09),rgba(255,255,255,.012))"><div style="font:400 10.5px 'IBM Plex Mono',monospace;color:#f0c574">ONBOARDING ENGINE</div><div style="margin-top:12px;font:500 18px Sora,sans-serif">Brand Brain</div><div style="margin-top:10px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.55)">Brand DNA, audience personas, SWOT and ecosystem connections become structured, reusable intelligence.</div><div style="margin-top:16px;font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.35)"><a href="Marketing As Art Platform.dc.html" style="color:inherit">/brand-dna · /audience · /swot-workspace →</a></div></div>
+    <div class="maa-lift" style="padding:24px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012))"><div style="font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.5)">INTELLIGENCE SYSTEM</div><div style="margin-top:12px;font:500 18px Sora,sans-serif">Market radar</div><div style="margin-top:10px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.55)">Competitor scoring across eight dimensions, trend detection and sentiment, turned into scored strategy.</div><div style="margin-top:16px;font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.35)"><a href="Marketing As Art Platform.dc.html" style="color:inherit">/intelligence · /strategy-engine →</a></div></div>
+    <div class="maa-lift" style="padding:24px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012))"><div style="font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.5)">COMMAND HUB</div><div style="margin-top:12px;font:500 18px Sora,sans-serif">War room + AI CMO</div><div style="margin-top:10px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.55)">One screen for revenue, pipeline and campaign health, with a conversational advisor that knows your history.</div><div style="margin-top:16px;font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.35)"><a href="Marketing As Art Platform.dc.html" style="color:inherit">/war-room · /chat →</a></div></div>
+    <div class="maa-lift" style="padding:24px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012))"><div style="font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.5)">CREATIVE + EXECUTION</div><div style="margin-top:12px;font:500 18px Sora,sans-serif">Vision Lab to launch</div><div style="margin-top:10px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.55)">Visual generation checked against brand rules, then campaigns, bilingual landing pages and automation.</div><div style="margin-top:16px;font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.35)"><a href="Marketing As Art Platform.dc.html" style="color:inherit">/vision-lab · /campaigns · /automation →</a></div></div>
+    <div class="maa-lift" style="padding:24px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.012))"><div style="font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.5)">PIPELINE SYSTEM</div><div style="margin-top:12px;font:500 18px Sora,sans-serif">Lead to AED revenue</div><div style="margin-top:10px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.55)">Arabic intent extraction, WhatsApp inbox, AI lead scoring and full revenue attribution back to spend.</div><div style="margin-top:16px;font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.35)"><a href="Marketing As Art Platform.dc.html" style="color:inherit">/leads · /crm →</a></div></div>
+    <div style="padding:24px;border:1px solid rgba(141,124,232,.3);border-radius:14px;background:linear-gradient(160deg,rgba(123,107,214,.12),rgba(255,255,255,.012))"><div style="font:400 10.5px 'IBM Plex Mono',monospace;color:#c3b8f5">ANALYTICS + EVOLUTION</div><div style="margin-top:12px;font:500 18px Sora,sans-serif">Forecast and self-improve</div><div style="margin-top:10px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.55)">KPI matrix, scenario simulation and an RLHF loop that tightens every prediction the system makes.</div><div style="margin-top:16px;font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.35)"><a href="Marketing As Art Platform.dc.html" style="color:inherit">/kpi-matrix · /forecast · /evolution →</a></div></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:18px;margin-top:22px;padding:20px 24px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.02)">
+    <span style="font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:rgba(255,255,255,.45);white-space:nowrap">ALSO INSIDE</span>
+    <span style="font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.6)">Market Opportunity engine · Live Stream monitoring · Neural Memory Vault · Transparency Engine · Admin Nexus · Control layer with tiered governance</span>
+  </div>
+</section>
+
+<section id="stack" style="position:relative;padding:0 44px 104px">
+  <div style="display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:center">
+    <div>
+      <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#e8b04b">THE AI STACK</div>
+      <h2 style="margin:18px 0 0;font:200 44px/1.12 Sora,sans-serif;letter-spacing:-.03em">Seventeen models. You never pick one.</h2>
+      <p style="margin:22px 0 0;max-width:440px;font:300 15.5px/1.7 Sora,sans-serif;color:rgba(255,255,255,.6)">Tasks are routed by complexity and language. Deep reasoning goes to the heavy models, Arabic copy to the bilingual specialist, and everything passes a brand safety gate before it reaches your audience.</p>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:28px">
+        <div style="display:flex;align-items:center;gap:12px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.62)"><span style="width:7px;height:7px;border-radius:50%;background:#e8b04b;flex:none"></span>Routing is automatic and logged for every call</div>
+        <div style="display:flex;align-items:center;gap:12px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.62)"><span style="width:7px;height:7px;border-radius:50%;background:#8d7ce8;flex:none"></span>Brand memory is injected before the prompt, not after</div>
+        <div style="display:flex;align-items:center;gap:12px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.62)"><span style="width:7px;height:7px;border-radius:50%;background:#7ce0a0;flex:none"></span>Safety and compliance filtering on every output</div>
+      </div>
+    </div>
+    <div style="position:relative;padding:28px;border:1px solid rgba(255,255,255,.09);border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.008))">
+      <div style="display:flex;align-items:center;justify-content:space-between;font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:rgba(255,255,255,.45)"><span>ROUTING LAYER</span><span style="color:#7ce0a0">98.6% FIRST-PASS ACCEPTANCE</span></div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px">
+        <div style="padding:16px;border:1px solid rgba(232,176,75,.3);border-radius:11px;background:rgba(232,176,75,.07)"><div style="font:500 12px 'IBM Plex Mono',monospace;color:#f0c574">gpt-oss-120b</div><div style="margin-top:8px;font:300 11.5px/1.5 Sora,sans-serif;color:rgba(255,255,255,.55)">Positioning, counter-strategy, deep reasoning</div></div>
+        <div class="maa-lift" style="padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.03)"><div style="font:500 12px 'IBM Plex Mono',monospace;color:#fff">llama-3.3-70b</div><div style="margin-top:8px;font:300 11.5px/1.5 Sora,sans-serif;color:rgba(255,255,255,.55)">Conversational brain with cross-session memory</div></div>
+        <div class="maa-lift" style="padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.03)"><div style="font:500 12px 'IBM Plex Mono',monospace;color:#fff">deepseek-v4-pro</div><div style="margin-top:8px;font:300 11.5px/1.5 Sora,sans-serif;color:rgba(255,255,255,.55)">Chain-of-thought competitor and gap analysis</div></div>
+        <div style="padding:16px;border:1px solid rgba(141,124,232,.32);border-radius:11px;background:rgba(123,107,214,.1)"><div style="font:500 12px 'IBM Plex Mono',monospace;color:#c3b8f5">glm4.7</div><div style="margin-top:8px;font:300 11.5px/1.5 Sora,sans-serif;color:rgba(255,255,255,.55)">Arabic and bilingual generation</div></div>
+        <div class="maa-lift" style="padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.03)"><div style="font:500 12px 'IBM Plex Mono',monospace;color:#fff">llama-3.2-90b-vision</div><div style="margin-top:8px;font:300 11.5px/1.5 Sora,sans-serif;color:rgba(255,255,255,.55)">Reads competitor ads and landing pages</div></div>
+        <div style="padding:16px;border:1px solid rgba(124,224,160,.3);border-radius:11px;background:rgba(124,224,160,.07)"><div style="font:500 12px 'IBM Plex Mono',monospace;color:#7ce0a0">nemotron-safety-guard</div><div style="margin-top:8px;font:300 11.5px/1.5 Sora,sans-serif;color:rgba(255,255,255,.55)">Brand compliance gate on every output</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:20px;padding-top:18px;border-top:1px solid rgba(255,255,255,.07);font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.4);white-space:nowrap">
+        <span>+ PARAKEET ASR</span><span>MAGPIE TTS</span><span>NEMO FINE-TUNING</span><span>NEMOTRON RANKING</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="position:relative;padding:0 44px 104px">
+  <div style="position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid rgba(255,255,255,.09);border-radius:18px;overflow:hidden">
+    <div style="padding:44px;background:linear-gradient(150deg,rgba(232,176,75,.1),rgba(6,7,10,0) 70%)">
+      <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#e8b04b">ARABIC AND ENGLISH, NOT TRANSLATED</div>
+      <h2 style="margin:18px 0 0;font:200 40px/1.14 Sora,sans-serif;letter-spacing:-.03em">Built for how the Gulf actually buys</h2>
+      <p style="margin:20px 0 0;max-width:440px;font:300 15px/1.7 Sora,sans-serif;color:rgba(255,255,255,.6)">Commitment and intent are extracted from Arabic WhatsApp threads. Copy is generated in dialect-aware Arabic, then checked for brand voice — not translated after the fact. Twelve languages, voice or text.</p>
+      <div style="display:flex;gap:26px;margin-top:30px">
+        <div><div style="font:400 26px 'IBM Plex Mono',monospace;color:#f0c574">AED</div><div style="margin-top:6px;font:300 12px Sora,sans-serif;color:rgba(255,255,255,.5)">native revenue attribution</div></div>
+        <div><div style="font:400 26px 'IBM Plex Mono',monospace;color:#f0c574">12</div><div style="margin-top:6px;font:300 12px Sora,sans-serif;color:rgba(255,255,255,.5)">cognitive languages</div></div>
+      </div>
+    </div>
+    <div style="padding:44px;background:#080a0e;border-left:1px solid rgba(255,255,255,.08)">
+      <div style="display:flex;align-items:center;justify-content:space-between;font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.45)"><span>WHATSAPP INBOX</span><span style="color:#7ce0a0">HOT LEAD · SCORE 0.91</span></div>
+      <div dir="rtl" style="margin-top:20px;display:flex;flex-direction:column;gap:12px;font-family:'IBM Plex Sans Arabic',Sora,sans-serif">
+        <div style="align-self:flex-start;max-width:80%;padding:13px 16px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.05);font:300 14px/1.7 'IBM Plex Sans Arabic',sans-serif;color:rgba(255,255,255,.85)">مهتم بالباقة، ممكن نبدأ الشهر الجاي؟</div>
+        <div style="align-self:flex-end;max-width:80%;padding:13px 16px;border-radius:14px 14px 4px 14px;background:rgba(232,176,75,.14);border:1px solid rgba(232,176,75,.25);font:300 14px/1.7 'IBM Plex Sans Arabic',sans-serif;color:#f6e2bd">أهلاً بك، نجهز لك العرض اليوم مع موعد التنفيذ.</div>
+      </div>
+      <div style="margin-top:22px;padding:16px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025)">
+        <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.45)">EXTRACTED INTELLIGENCE</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:13px">
+          <span style="display:inline-flex;align-items:center;padding:6px 11px;border:1px solid rgba(124,224,160,.35);border-radius:7px;font:400 11px 'IBM Plex Mono',monospace;color:#7ce0a0">COMMITMENT: NEXT MONTH</span>
+          <span style="display:inline-flex;align-items:center;padding:6px 11px;border:1px solid rgba(255,255,255,.14);border-radius:7px;font:400 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.7)">INTENT: HIGH</span>
+          <span style="display:inline-flex;align-items:center;padding:6px 11px;border:1px solid rgba(255,255,255,.14);border-radius:7px;font:400 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.7)">STAGE: PROPOSAL</span>
+        </div>
+        <div style="margin-top:14px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.58)">Recommended next move: send the AED-denominated proposal today and book implementation for the 3rd.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="position:relative;padding:0 44px 104px">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:30px;margin-bottom:32px">
+    <h2 style="margin:0;font:200 38px/1.14 Sora,sans-serif;letter-spacing:-.03em">Connected to where your revenue happens</h2>
+    <span style="font:400 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.4);white-space:nowrap">10 LIVE AT LAUNCH · 4 ON ROADMAP</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px">
+    <div class="maa-lift" style="padding:18px 16px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025);font:400 12.5px Sora,sans-serif">Meta<div style="margin-top:6px;font:400 9.5px 'IBM Plex Mono',monospace;color:#7ce0a0">LIVE</div></div>
+    <div class="maa-lift" style="padding:18px 16px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025);font:400 12.5px Sora,sans-serif">Google Ads<div style="margin-top:6px;font:400 9.5px 'IBM Plex Mono',monospace;color:#7ce0a0">LIVE</div></div>
+    <div class="maa-lift" style="padding:18px 16px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025);font:400 12.5px Sora,sans-serif">GA4<div style="margin-top:6px;font:400 9.5px 'IBM Plex Mono',monospace;color:#7ce0a0">LIVE</div></div>
+    <div class="maa-lift" style="padding:18px 16px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025);font:400 12.5px Sora,sans-serif">LinkedIn<div style="margin-top:6px;font:400 9.5px 'IBM Plex Mono',monospace;color:#7ce0a0">LIVE</div></div>
+    <div class="maa-lift" style="padding:18px 16px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025);font:400 12.5px Sora,sans-serif">X<div style="margin-top:6px;font:400 9.5px 'IBM Plex Mono',monospace;color:#7ce0a0">LIVE</div></div>
+    <div class="maa-lift" style="padding:18px 16px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025);font:400 12.5px Sora,sans-serif">Pinterest<div style="margin-top:6px;font:400 9.5px 'IBM Plex Mono',monospace;color:#7ce0a0">LIVE</div></div>
+    <div class="maa-lift" style="padding:18px 16px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025);font:400 12.5px Sora,sans-serif">HubSpot<div style="margin-top:6px;font:400 9.5px 'IBM Plex Mono',monospace;color:#7ce0a0">LIVE</div></div>
+    <div class="maa-lift" style="padding:18px 16px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025);font:400 12.5px Sora,sans-serif">Salesforce<div style="margin-top:6px;font:400 9.5px 'IBM Plex Mono',monospace;color:#7ce0a0">LIVE</div></div>
+    <div class="maa-lift" style="padding:18px 16px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025);font:400 12.5px Sora,sans-serif">Zoho<div style="margin-top:6px;font:400 9.5px 'IBM Plex Mono',monospace;color:#7ce0a0">LIVE</div></div>
+    <div class="maa-lift" style="padding:18px 16px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025);font:400 12.5px Sora,sans-serif">WhatsApp<div style="margin-top:6px;font:400 9.5px 'IBM Plex Mono',monospace;color:#7ce0a0">LIVE</div></div>
+    <div style="padding:18px 16px;border:1px dashed rgba(255,255,255,.12);border-radius:12px;font:400 12.5px Sora,sans-serif;color:rgba(255,255,255,.55)">TikTok<div style="margin-top:6px;font:400 9.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.35)">ROADMAP</div></div>
+    <div style="padding:18px 16px;border:1px dashed rgba(255,255,255,.12);border-radius:12px;font:400 12.5px Sora,sans-serif;color:rgba(255,255,255,.55)">Shopify<div style="margin-top:6px;font:400 9.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.35)">ROADMAP</div></div>
+  </div>
+</section>
+
+<section id="pricing" style="position:relative;padding:0 44px 104px">
+  <div style="position:absolute;left:0;right:0;top:-60px;height:400px;background:radial-gradient(ellipse 45% 60% at 60% 40%,rgba(232,176,75,.1),transparent 70%)"></div>
+  <div style="position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:40px;margin-bottom:44px">
+    <div>
+      <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#8d7ce8">PRICING</div>
+      <h2 style="margin:18px 0 0;font:200 44px/1.12 Sora,sans-serif;letter-spacing:-.03em">Plans priced by depth of intelligence</h2>
+    </div>
+    <p style="margin:0;max-width:340px;font:300 15px/1.7 Sora,sans-serif;color:rgba(255,255,255,.55)">Your tier controls model depth, workspace isolation and fine-tuning eligibility. Upgrade at any point.</p>
+  </div>
+  <div style="position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:stretch">
+    <div class="maa-lift" style="display:flex;flex-direction:column;padding:26px;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:rgba(255,255,255,.022)">
+      <div style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.6)">CREATOR</div>
+      <div style="margin-top:18px;font:300 38px 'IBM Plex Mono',monospace;color:#fff">$399<span style="font:300 13px Sora,sans-serif;color:rgba(255,255,255,.4)"> /mo</span></div>
+      <div style="margin-top:10px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.55)">One brand, core intelligence, campaign execution.</div>
+      <div style="display:flex;flex-direction:column;gap:9px;margin-top:20px;font:300 12.5px/1.5 Sora,sans-serif;color:rgba(255,255,255,.6)"><span>1 workspace</span><span>Brand Brain + personas</span><span>War room + AI CMO chat</span><span>Standard model routing</span></div>
+      <span style="display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin-top:auto;padding-top:0;padding:12px 18px;border-radius:9px;border:1px solid rgba(255,255,255,.16);font:400 12.5px Sora,sans-serif;color:#fff;margin-top:24px">Start here</span>
+    </div>
+    <div class="maa-lift" style="display:flex;flex-direction:column;padding:26px;border:1px solid rgba(232,176,75,.45);border-radius:16px;background:linear-gradient(170deg,rgba(232,176,75,.13),rgba(255,255,255,.015));box-shadow:0 20px 60px rgba(232,176,75,.1)">
+      <div style="display:flex;align-items:center;justify-content:space-between"><span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#f0c574">GROWTH</span><span style="display:inline-flex;align-items:center;padding:4px 9px;border-radius:6px;background:rgba(232,176,75,.2);font:500 9.5px 'IBM Plex Mono',monospace;color:#f6cd7d;white-space:nowrap">MOST CHOSEN</span></div>
+      <div style="margin-top:18px;font:300 38px 'IBM Plex Mono',monospace;color:#fff">$799<span style="font:300 13px Sora,sans-serif;color:rgba(255,255,255,.4)"> /mo</span></div>
+      <div style="margin-top:10px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.6)">Full loop with attribution and WhatsApp pipeline.</div>
+      <div style="display:flex;flex-direction:column;gap:9px;margin-top:20px;font:300 12.5px/1.5 Sora,sans-serif;color:rgba(255,255,255,.68)"><span>3 workspaces</span><span>Market opportunity engine</span><span>WhatsApp inbox + lead scoring</span><span>Deep reasoning models</span></div>
+      <span style="display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin-top:24px;padding:12px 18px;border-radius:9px;background:linear-gradient(120deg,#f0c574,#e8b04b);color:#1a1204;transition:transform .25s ease,box-shadow .25s ease;font:600 12.5px Sora,sans-serif">Choose Growth</span>
+    </div>
+    <div class="maa-lift" style="display:flex;flex-direction:column;padding:26px;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:rgba(255,255,255,.022)">
+      <div style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.6)">PRO</div>
+      <div style="margin-top:18px;font:300 38px 'IBM Plex Mono',monospace;color:#fff">$1,899<span style="font:300 13px Sora,sans-serif;color:rgba(255,255,255,.4)"> /mo</span></div>
+      <div style="margin-top:10px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.55)">For agencies and multi-brand growth teams.</div>
+      <div style="display:flex;flex-direction:column;gap:9px;margin-top:20px;font:300 12.5px/1.5 Sora,sans-serif;color:rgba(255,255,255,.6)"><span>10 workspaces</span><span>Autonomous execution layer</span><span>Forecast simulation + evolution</span><span>Priority model access</span></div>
+      <span style="display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin-top:24px;padding:12px 18px;border-radius:9px;border:1px solid rgba(255,255,255,.16);font:400 12.5px Sora,sans-serif;color:#fff">Talk to us</span>
+    </div>
+    <div class="maa-lift" style="display:flex;flex-direction:column;padding:26px;border:1px solid rgba(141,124,232,.35);border-radius:16px;background:linear-gradient(170deg,rgba(123,107,214,.14),rgba(255,255,255,.015))">
+      <div style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#c3b8f5">ENTERPRISE</div>
+      <div style="margin-top:18px;font:300 38px 'IBM Plex Mono',monospace;color:#fff">$5,000<span style="font:300 13px Sora,sans-serif;color:rgba(255,255,255,.4)">+ /mo</span></div>
+      <div style="margin-top:10px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.55)">Governed deployment with fine-tuning on your data.</div>
+      <div style="display:flex;flex-direction:column;gap:9px;margin-top:20px;font:300 12.5px/1.5 Sora,sans-serif;color:rgba(255,255,255,.6)"><span>Unlimited workspaces</span><span>NeMo fine-tuning</span><span>Tiered governance + audit trail</span><span>Dedicated success architect</span></div>
+      <span style="display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin-top:24px;padding:12px 18px;border-radius:9px;border:1px solid rgba(141,124,232,.5);font:400 12.5px Sora,sans-serif;color:#c3b8f5">Request a briefing</span>
+    </div>
+  </div>
+</section>
+
+<section id="founding" style="position:relative;padding:0 44px 104px">
+  <div style="position:relative;padding:52px 48px;border:1px solid rgba(232,176,75,.28);border-radius:20px;overflow:hidden;background:linear-gradient(140deg,rgba(232,176,75,.12),rgba(123,107,214,.1) 60%,rgba(6,7,10,0))">
+    <div style="position:absolute;right:-60px;top:-80px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(232,176,75,.22),transparent 65%);filter:blur(10px)"></div>
+    <div style="position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:44px;align-items:center">
+      <div>
+        <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#f0c574">FOUNDING CIRCLE · 50 SEATS</div>
+        <h2 style="margin:18px 0 0;font:200 42px/1.12 Sora,sans-serif;letter-spacing:-.03em">Make the right move inevitable</h2>
+        <p style="margin:18px 0 0;max-width:480px;font:300 15px/1.7 Sora,sans-serif;color:rgba(255,255,255,.65)">Founding members get lifetime pricing, direct input on the roadmap and onboarding run with our strategy team. Applications are reviewed weekly.</p>
+        <div style="display:flex;gap:22px;margin-top:26px;font:400 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.45);white-space:nowrap"><span>LIFETIME PRICING</span><span>ROADMAP INPUT</span><span>ASSISTED ONBOARDING</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;padding:26px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(8,9,13,.6);backdrop-filter:blur(10px)">
+        <div style="display:flex;align-items:center;gap:11px"><img src="brand/logo-mark.png" alt="" style="width:28px;height:28px;border-radius:50%"><div><div style="font:500 12px Sora,sans-serif;letter-spacing:.12em">MARKETING AS ART</div><div style="font:400 9px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#c79a45">GROWTH, ENGINEERED</div></div></div>
+        <div style="display:flex;flex-direction:column;gap:9px;margin-top:6px">
+          <div style="padding:13px 15px;border:1px solid rgba(255,255,255,.12);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.42)">Work email</div>
+          <div style="padding:13px 15px;border:1px solid rgba(255,255,255,.12);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.42)">Company</div>
+          <div style="padding:13px 15px;border:1px solid rgba(255,255,255,.12);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.42)">Monthly marketing spend</div>
+        </div>
+        <span style="display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin-top:6px;padding:14px 20px;border-radius:9px;background:linear-gradient(120deg,#f0c574,#e8b04b);color:#1a1204;transition:transform .25s ease,box-shadow .25s ease;font:600 13px Sora,sans-serif">Activate early access</span>
+        <div style="font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.35);text-align:center">NO CARD REQUIRED · REVIEWED IN 48H</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="position:relative;padding:0 44px 104px">
+  <h2 style="margin:0 0 36px;font:200 38px/1.14 Sora,sans-serif;letter-spacing:-.03em">Questions we get from serious buyers</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <div class="maa-lift" style="padding:24px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:rgba(255,255,255,.022)"><div style="font:500 15px Sora,sans-serif">Is this another AI content generator?</div><div style="margin-top:11px;font:300 13.5px/1.7 Sora,sans-serif;color:rgba(255,255,255,.58)">No. Generation is the last step. The system's work is analysis, scoring and decision-making — every recommendation ships with its reasoning and a confidence range.</div></div>
+    <div class="maa-lift" style="padding:24px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:rgba(255,255,255,.022)"><div style="font:500 15px Sora,sans-serif">How do you handle data governance?</div><div style="margin-top:11px;font:300 13.5px/1.7 Sora,sans-serif;color:rgba(255,255,255,.58)">Workspace isolation, tiered governance roles, a full audit trail in the Transparency Engine, and safety filtering on every model output.</div></div>
+    <div class="maa-lift" style="padding:24px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:rgba(255,255,255,.022)"><div style="font:500 15px Sora,sans-serif">How long until it's useful?</div><div style="margin-top:11px;font:300 13.5px/1.7 Sora,sans-serif;color:rgba(255,255,255,.58)">Onboarding builds the Brand Brain in one session. Forecasts start at ±40% error and tighten to about ±10% as your own outcome data accumulates.</div></div>
+    <div class="maa-lift" style="padding:24px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:rgba(255,255,255,.022)"><div style="font:500 15px Sora,sans-serif">Does it replace our stack?</div><div style="margin-top:11px;font:300 13.5px/1.7 Sora,sans-serif;color:rgba(255,255,255,.58)">It sits above it. Ads platforms, CRM, analytics and WhatsApp stay where they are; the intelligence layer reads them and writes decisions back.</div></div>
+  </div>
+</section>
+
+<footer style="position:relative;padding:64px 44px 44px;border-top:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(232,176,75,.05),rgba(6,7,10,0))">
+  <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:48px">
+    <div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <img src="brand/logo-mark.png" alt="Marketing As Art logo" style="width:48px;height:48px;border-radius:50%">
+        <div style="width:1px;height:38px;background:rgba(255,255,255,.16)"></div>
+        <div>
+          <div style="font:500 16px Sora,sans-serif;letter-spacing:.13em">MARKETING AS ART</div>
+          <div style="margin-top:4px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.17em;color:#c79a45">FROM SIGNAL TO STRATEGY. FROM STRATEGY TO GROWTH.</div>
+        </div>
+      </div>
+      <p style="margin:22px 0 0;max-width:380px;font:300 13px/1.7 Sora,sans-serif;color:rgba(255,255,255,.45)">An AI marketing intelligence and business growth platform. Built in the Gulf, for teams that would rather know than guess.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:24px">
+        <a href="https://linkedin.com/company/marketting-as-art-ai" style="display:inline-flex;align-items:center;padding:8px 13px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font:400 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.7)">LINKEDIN</a>
+        <a href="https://x.com/marketingasart" style="display:inline-flex;align-items:center;padding:8px 13px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font:400 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.7)">X</a>
+        <a href="https://www.instagram.com/marketingasartai" style="display:inline-flex;align-items:center;padding:8px 13px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font:400 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.7)">INSTAGRAM</a>
+        <a href="https://www.youtube.com/channel/UCY8cUGJHGUMYDiZeiOwfJjA" style="display:inline-flex;align-items:center;padding:8px 13px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font:400 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.7)">YOUTUBE</a>
+        <a href="https://www.tiktok.com/@marketingasart" style="display:inline-flex;align-items:center;padding:8px 13px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font:400 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.7)">TIKTOK</a>
+        <a href="https://www.facebook.com/share/1CGSjfmHgD/?mibextid=wwXIfr" style="display:inline-flex;align-items:center;padding:8px 13px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font:400 11px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.7)">FACEBOOK</a>
+      </div>
+    </div>
+    <div>
+      <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:rgba(255,255,255,.4)">PLATFORM</div>
+      <div style="display:flex;flex-direction:column;gap:11px;margin-top:16px;font:300 13px Sora,sans-serif">
+        <a href="#loop" style="color:rgba(255,255,255,.65)">How it decides</a>
+        <a href="#systems" style="color:rgba(255,255,255,.65)">Systems and pages</a>
+        <a href="#intelligence" style="color:rgba(255,255,255,.65)">Intelligence in action</a>
+        <a href="#stack" style="color:rgba(255,255,255,.65)">AI stack</a>
+        <a href="#pricing" style="color:rgba(255,255,255,.65)">Pricing</a>
+      </div>
+    </div>
+    <div>
+      <div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:rgba(255,255,255,.4)">CONTACT</div>
+      <div style="display:flex;flex-direction:column;gap:11px;margin-top:16px;font:300 13px Sora,sans-serif">
+        <a href="mailto:contact@marketingasart.art" style="color:#e8b04b">contact@marketingasart.art</a>
+        <a href="https://www.marketingasart.art" style="color:rgba(255,255,255,.65)">www.marketingasart.art</a>
+        <span style="color:rgba(255,255,255,.45)">Dubai · Riyadh</span>
+      </div>
+      <a href="#founding" style="display:inline-flex;align-items:center;white-space:nowrap;margin-top:22px;padding:12px 20px;border-radius:9px;background:linear-gradient(120deg,#f0c574,#e8b04b);color:#1a1204;transition:transform .25s ease,box-shadow .25s ease;font:600 12.5px Sora,sans-serif" data-ar="اطلب الوصول">Request access</a>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:44px;padding-top:22px;border-top:1px solid rgba(255,255,255,.07);font:400 10.5px 'IBM Plex Mono',monospace;color:rgba(255,255,255,.32)">
+    <span>© 2026 MARKETING AS ART · ALL RIGHTS RESERVED</span>
+    <span style="color:#c79a45">KNOW. DECIDE. GROW.</span>
+  </div>
+</footer>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{}">class Component extends DCLogic {
+  state = { lang: (() => { try { return localStorage.getItem('maa.lang') === 'ar' ? 'ar' : 'en'; } catch (e) { return 'en'; } })() };
+  saveLang(l) { try { localStorage.setItem('maa.lang', l); } catch (e) {} }
+  reducedMotion() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  rootRef = React.createRef();
+
+  heroPhases = [
+    ['READING SIGNALS', 'Six classes of business signal arriving from commerce, campaigns, conversation and the market.', 0.24, 'CONFIDENCE BUILDING', 'INGESTING', 18402],
+    ['SIGNAL ISOLATED', 'Cost per lead rising on one creative format while a new geography grows without attribution.', 0.41, 'TWO PATTERNS SEPARATED', 'FILTERING', 18509],
+    ['INSIGHT FORMED', 'Riyadh demand is forming three weeks earlier than last year, and no competitor claims delivery certainty in Arabic.', 0.62, 'CROSS-CLASS AGREEMENT', 'REASONING', 18664],
+    ['IMPACT ESTIMATED', 'Median +AED 640K over thirty days, in a range of +380K to +910K.', 0.74, 'SIMULATED AGAINST 90 DAYS', 'SIMULATING', 18771],
+    ['DECISION ISSUED', 'Run the Arabic committed-date campaign into the Riyadh handover wave. Reasoning trace attached.', 0.91, 'RANKED FIRST OF 41 OPTIONS', 'DECIDED', 18844],
+    ['ACTION SHIPPED', 'Creative cleared the brand gate, the campaign is live and monitored against its forecast band.', 0.87, 'RUNNING · DAY 1', 'EXECUTING', 18960],
+    ['LEARNING WRITTEN', 'Outcome logged. Forecast error on this campaign type narrows for the next decision.', 0.78, '389 OUTCOMES LOGGED', 'LEARNING', 19088]
+  ];
+
+  componentDidMount() {
+    this.reveal();
+    this.parallax();
+    this.heroInstrument();
+    this.closedLoop();
+  }
+
+  heroInstrument() {
+    const root = this.rootRef.current;
+    if (!root) return;
+    const label = root.querySelector('[data-hero-label]');
+    const text = root.querySelector('[data-hero-text]');
+    const bar = root.querySelector('[data-hero-bar]');
+    const conf = root.querySelector('[data-hero-conf]');
+    const foot = root.querySelector('[data-hero-foot]');
+    const core = root.querySelector('[data-hero-core]');
+    const ring = root.querySelector('[data-hero-ring]');
+    const count = root.querySelector('[data-hero-count]');
+    const chips = Array.from(root.querySelectorAll('[data-hero-phase]'));
+    const nodes = Array.from(root.querySelectorAll('[data-hero-node]'));
+    if (!label) return;
+    let i = 0;
+    const apply = () => {
+      const [l, t, c, f, state, n] = this.heroPhases[i];
+      label.textContent = l;
+      text.textContent = t;
+      bar.style.width = Math.round(c * 100) + '%';
+      conf.textContent = c.toFixed(2);
+      foot.textContent = f;
+      core.textContent = state;
+      if (ring) ring.setAttribute('stroke-dashoffset', String(Math.round(239 * (1 - c))));
+      if (count) count.textContent = n.toLocaleString('en-US');
+      chips.forEach((chip, ci) => {
+        chip.style.color = ci === i ? '#f6cd7d' : ci < i ? 'rgba(246,205,125,.45)' : 'rgba(255,255,255,.3)';
+      });
+      nodes.forEach((g, ni) => {
+        const on = i >= 1 && ni <= (i - 1) * 1.4;
+        const circle = g.querySelector('circle');
+        const txt = g.querySelector('text');
+        circle.setAttribute('stroke', on ? 'rgba(232,176,75,.6)' : 'rgba(255,255,255,.22)');
+        circle.setAttribute('fill', on ? 'rgba(232,176,75,.12)' : 'rgba(255,255,255,.04)');
+        txt.setAttribute('fill', on ? '#f0c574' : 'rgba(255,255,255,.55)');
+      });
+      i = (i + 1) % this.heroPhases.length;
+    };
+    apply();
+    this._heroTimer = setInterval(apply, 2600);
+  }
+
+  closedLoop() {
+    const root = this.rootRef.current;
+    const section = root && root.querySelector('[data-loop-section]');
+    if (!section) return;
+    const nodes = Array.from(section.querySelectorAll('[data-loop-node]'));
+    const panels = Array.from(section.querySelectorAll('[data-loop-panel]'));
+    const arc = section.querySelector('[data-loop-arc]');
+    const core = section.querySelector('[data-loop-core]');
+    const step = section.querySelector('[data-loop-step]');
+    const names = ['UNDERSTAND', 'DISCOVER', 'DECIDE', 'CREATE', 'ACT', 'LEARN'];
+    let current = -1;
+    const setStage = idx => {
+      if (idx === current) return;
+      current = idx;
+      panels.forEach((p, pi) => { p.style.display = pi === idx ? 'block' : 'none'; });
+      nodes.forEach((g, ni) => {
+        const on = ni === idx, past = ni < idx;
+        const circle = g.querySelector('circle');
+        const txt = g.querySelector('text');
+        circle.setAttribute('fill', on ? 'rgba(232,176,75,.18)' : past ? 'rgba(232,176,75,.07)' : 'rgba(255,255,255,.04)');
+        circle.setAttribute('stroke', on ? '#e8b04b' : past ? 'rgba(232,176,75,.4)' : 'rgba(255,255,255,.2)');
+        circle.setAttribute('r', on ? '34' : '30');
+        txt.setAttribute('fill', on ? '#fff' : past ? 'rgba(246,205,125,.65)' : 'rgba(255,255,255,.6)');
+      });
+      if (arc) arc.setAttribute('stroke-dashoffset', String(Math.round(880 * (1 - (idx + 1) / 6))));
+      if (core) core.textContent = names[idx];
+      if (step) step.textContent = 'STAGE ' + (idx + 1) + ' OF 6';
+    };
+    nodes.forEach((g, ni) => g.addEventListener('click', () => setStage(ni)));
+    const onScroll = () => {
+      const r = section.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      const total = r.height - vh;
+      if (total <= 0) { setStage(0); return; }
+      const p = Math.min(Math.max((-r.top + vh * 0.25) / total, 0), 0.999);
+      setStage(Math.floor(p * 6));
+    };
+    this._loopScroll = onScroll;
+    [window, document, document.scrollingElement].filter(Boolean).forEach(t => t.addEventListener('scroll', onScroll, { passive: true }));
+    window.addEventListener('resize', onScroll, { passive: true });
+    this._loopTick = setInterval(onScroll, 260);
+    setStage(0);
+  }
+
+  componentDidUpdate() { this.applyLang(); }
+
+  reveal() {
+    const root = this.rootRef.current;
+    if (!root || typeof IntersectionObserver === 'undefined' || this.reducedMotion()) return;
+    const targets = [];
+    root.querySelectorAll('section, footer').forEach(sec => {
+      Array.from(sec.children).forEach(child => {
+        if (child.tagName === 'SVG' || child.getAttribute('aria-hidden') === 'true') return;
+        const cs = getComputedStyle(child);
+        if (cs.position === 'absolute') return;
+        targets.push(child);
+      });
+    });
+    const show = el => { el.classList.add('maa-rv-in'); el.style.opacity = ''; el.style.transform = ''; };
+    const hide = el => { el.classList.add('maa-rv'); el.style.opacity = '0'; el.style.transform = 'translateY(18px)'; };
+    let pending = [];
+    const vh0 = window.innerHeight || 800;
+    targets.forEach(t => {
+      if (t.getBoundingClientRect().top < vh0 * 0.92) { t.classList.add('maa-rv'); return; }
+      hide(t);
+      pending.push(t);
+    });
+    const sweep = () => {
+      const vh = window.innerHeight || 800;
+      pending = pending.filter(t => {
+        if (t.getBoundingClientRect().top < vh * 0.92) { show(t); return false; }
+        return true;
+      });
+      if (!pending.length) this.stopSweep();
+    };
+    this._sweep = sweep;
+    const scrollers = [window, document, document.scrollingElement, this.rootRef.current.parentElement].filter(Boolean);
+    scrollers.forEach(s => s.addEventListener('scroll', sweep, { passive: true }));
+    window.addEventListener('resize', sweep, { passive: true });
+    this._scrollers = scrollers;
+    this._tick = setInterval(sweep, 240);
+    // never strand content hidden
+    this._safety = setTimeout(() => { pending.forEach(show); pending = []; this.stopSweep(); }, 4000);
+    sweep();
+  }
+
+  parallax() {
+    const root = this.rootRef.current;
+    if (!root) return;
+    const svg = root.querySelector('section svg');
+    let raf = null;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = null;
+        const y = window.scrollY || document.documentElement.scrollTop || 0;
+        if (svg && y < 900) svg.style.transform = 'translate3d(0,' + (y * -0.05).toFixed(2) + 'px,0)';
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    this._onScroll = onScroll;
+  }
+
+  stopSweep() {
+    if (this._tick) { clearInterval(this._tick); this._tick = null; }
+    if (this._safety) { clearTimeout(this._safety); this._safety = null; }
+    if (this._sweep && this._scrollers) {
+      this._scrollers.forEach(s => s.removeEventListener('scroll', this._sweep));
+      window.removeEventListener('resize', this._sweep);
+      this._scrollers = null;
+    }
+  }
+
+  componentWillUnmount() {
+    if (this._onScroll) window.removeEventListener('scroll', this._onScroll);
+    if (this._heroTimer) clearInterval(this._heroTimer);
+    if (this._loopTick) clearInterval(this._loopTick);
+    if (this._loopScroll) {
+      [window, document, document.scrollingElement].filter(Boolean).forEach(t => t.removeEventListener('scroll', this._loopScroll));
+      window.removeEventListener('resize', this._loopScroll);
+    }
+    this.stopSweep();
+  }
+
+  applyLang() {
+    const root = this.rootRef.current;
+    if (!root) return;
+    const ar = this.state.lang === 'ar';
+    root.querySelectorAll('[data-ar]').forEach(el => {
+      if (!el.dataset.en) el.dataset.en = el.textContent;
+      el.textContent = ar ? el.dataset.ar : el.dataset.en;
+      el.style.fontFamily = ar ? "'IBM Plex Sans Arabic', Sora, sans-serif" : '';
+    });
+  }
+
+  renderVals() {
+    const ar = this.state.lang === 'ar';
+    return {
+      dir: ar ? 'rtl' : 'ltr',
+      rootRef: this.rootRef,
+      setEn: () => { this.saveLang('en'); this.setState({ lang: 'en' }); },
+      setAr: () => { this.saveLang('ar'); this.setState({ lang: 'ar' }); },
+      enBg: ar ? 'transparent' : 'rgba(232,176,75,.16)',
+      enFg: ar ? 'rgba(255,255,255,.45)' : '#f0c574',
+      arBg: ar ? 'rgba(232,176,75,.16)' : 'transparent',
+      arFg: ar ? '#f0c574' : 'rgba(255,255,255,.45)'
+    };
+  }
+}</script>
+</body>
+</html>

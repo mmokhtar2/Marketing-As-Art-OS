@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Sora:wght@200;300;400;500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@300;400;600&display=swap" rel="stylesheet"><style>
+body{margin:0;background:#05060a;font-family:Sora,system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+a{color:#e8b04b;text-decoration:none}a:hover{color:#f6cd7d}
+@keyframes j-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes j-fade{from{opacity:0}to{opacity:1}}
+@keyframes j-in{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:none}}
+@keyframes j-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes j-rise-bar{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes j-draw{to{stroke-dashoffset:0}}
+@keyframes j-spin{to{transform:rotate(360deg)}}
+@keyframes j-spin-rev{to{transform:rotate(-360deg)}}
+@keyframes j-pulse{0%,100%{opacity:.28}50%{opacity:1}}
+@keyframes j-halo{0%,100%{transform:scale(1);opacity:.4}50%{transform:scale(1.06);opacity:.85}}
+@keyframes j-orbit{to{transform:rotate(360deg)}}
+@keyframes j-stream{0%{opacity:0;transform:translateX(-18px)}20%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateX(20px)}}
+@keyframes j-corepulse{0%,100%{opacity:.5;transform:scale(.95)}50%{opacity:1;transform:scale(1.08)}}
+@keyframes j-orbitpath{from{offset-distance:0%}to{offset-distance:100%}}
+[data-node]{transition:transform .32s cubic-bezier(.2,.7,.3,1),border-color .32s ease,background .32s ease,box-shadow .32s ease}
+[data-node]:hover{transform:translateY(-3px);border-color:rgba(232,176,75,.45)!important;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(232,176,75,.08)}
+[data-tilt]{transition:transform .5s cubic-bezier(.2,.7,.3,1);transform-style:preserve-3d;will-change:transform}
+[data-bar]{transition:filter .3s ease}
+[data-barwrap]:hover [data-bar]{filter:brightness(1.25) saturate(1.1)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:1024px){
+  [data-sc] div[style*="grid-template-columns:minmax"]{grid-template-columns:1fr!important}
+  [data-sc] [data-flow]{width:100%!important}
+  [data-sc] [data-arrow="h"]{transform:rotate(90deg)}
+}
+@media (max-width:640px){
+  [data-sc] h1{font-size:clamp(24px,7.4vw,34px)!important}
+  [data-orbit],[data-loop],[data-core]{max-width:330px!important}
+  [data-sc] p{max-width:none!important}
+}
+</style></helmet>
+
+<div dir="ltr" ref="{{ rootRef }}" style="min-height:100vh;background:#05060a;display:flex;flex-direction:column;overflow-x:clip">
+
+  <div style="position:absolute;inset:0 0 auto;height:720px;pointer-events:none;background:radial-gradient(ellipse 52% 58% at 50% 0%,rgba(232,176,75,.12),transparent 70%),radial-gradient(ellipse 42% 50% at 10% 34%,rgba(123,107,214,.11),transparent 72%)"></div>
+
+  <div style="position:sticky;top:0;z-index:40;background:rgba(5,6,10,.9);backdrop-filter:blur(14px)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px clamp(14px,3vw,34px);border-bottom:1px solid rgba(255,255,255,.07)">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0;overflow:hidden">
+        <div data-brandmark="46" style="position:relative;width:46px;height:46px;flex:none"></div>
+        <div style="width:1px;height:30px;background:rgba(255,255,255,.15);flex:none"></div>
+        <div style="min-width:0">
+          <div style="font:500 13.5px Sora,sans-serif;letter-spacing:.13em;white-space:nowrap">MARKETING AS ART</div>
+          <div data-slogan data-no-ar style="margin-top:3px;font:400 9px 'IBM Plex Mono',monospace;letter-spacing:.17em;color:#c79a45;white-space:nowrap">THE ART OF KNOWING</div>
+        </div>
+        <div style="padding:5px 10px;border:1px solid rgba(232,176,75,.32);border-radius:7px;font:500 9px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#e8b04b;white-space:nowrap;flex:none">INTELLIGENCE JOURNEY</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex:none">
+        <a href="Marketing As Art Platform.dc.html" style="display:inline-flex;align-items:center;min-height:38px;padding:0 15px;border:1px solid rgba(255,255,255,.16);border-radius:8px;font:400 12px Sora,sans-serif;color:rgba(255,255,255,.72);white-space:nowrap">Exit</a>
+      </div>
+    </div>
+
+    <div style="padding:10px clamp(14px,3vw,34px);border-bottom:1px solid rgba(255,255,255,.055)">
+      <div style="display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none">
+        <span data-jump="OPENING" style="flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:rgba(255,255,255,.55);cursor:pointer;white-space:nowrap">OPENING</span>
+        <span data-jump="UNDERSTAND" style="flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:rgba(255,255,255,.55);cursor:pointer;white-space:nowrap">UNDERSTAND</span>
+        <span data-jump="DISCOVER" style="flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:rgba(255,255,255,.55);cursor:pointer;white-space:nowrap">DISCOVER</span>
+        <span data-jump="DECIDE" style="flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:rgba(255,255,255,.55);cursor:pointer;white-space:nowrap">DECIDE</span>
+        <span data-jump="CREATE" style="flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:rgba(255,255,255,.55);cursor:pointer;white-space:nowrap">CREATE</span>
+        <span data-jump="ACT" style="flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:rgba(255,255,255,.55);cursor:pointer;white-space:nowrap">ACT</span>
+        <span data-jump="LEARN" style="flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:rgba(255,255,255,.55);cursor:pointer;white-space:nowrap">LEARN</span>
+        <span data-jump="PLATFORM" style="flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:rgba(255,255,255,.55);cursor:pointer;white-space:nowrap">PLATFORM</span>
+        <span data-jump="GOVERNANCE" style="flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:rgba(255,255,255,.55);cursor:pointer;white-space:nowrap">GOVERNANCE</span>
+        <span data-jump="VALUE" style="flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:rgba(255,255,255,.55);cursor:pointer;white-space:nowrap">VALUE</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="position:relative;flex:1;padding:clamp(26px,4vw,56px) clamp(14px,3vw,34px) 132px">
+  <div style="max-width:1220px;margin:0 auto">
+
+  <section data-sc="1" data-stage="OPENING" style="display:block">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:center;min-height:56vh">
+      <div>
+        <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">MARKETING AS ART</div>
+        <h1 data-anim="rise" style="margin:16px 0 0;font:200 clamp(34px,6vw,68px)/1.02 Sora,sans-serif;letter-spacing:-.035em;text-wrap:pretty">The intelligence behind the move.</h1>
+        <p data-anim="rise" style="margin:22px 0 0;font:300 clamp(15px,1.4vw,18px)/1.7 Sora,sans-serif;color:rgba(255,255,255,.6);max-width:44ch;text-wrap:pretty">A business rarely fails for lack of information. It struggles because the information sits in separate places, is read by different people, and never becomes one decision.</p>
+        <p data-anim="rise" style="margin:14px 0 0;font:300 clamp(15px,1.4vw,18px)/1.7 Sora,sans-serif;color:rgba(255,255,255,.6);max-width:44ch;text-wrap:pretty">This is the journey through the system that connects them.</p>
+        <div data-anim="rise" style="display:inline-flex;align-items:center;gap:9px;margin-top:26px;padding:10px 15px;border:1px solid rgba(232,176,75,.3);border-radius:9px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">
+          <span data-dot style="width:6px;height:6px;border-radius:50%;background:#e8b04b"></span>BEGIN THE JOURNEY
+        </div>
+      </div>
+      <div data-anim="in" data-orbit="1" style="position:relative;aspect-ratio:1;max-width:520px;width:100%;margin:0 auto"></div>
+    </div>
+  </section>
+
+  <section data-sc="2" data-stage="OPENING" style="display:none">
+    <div style="text-align:center;max-width:960px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">POSITIONING</div>
+      <h1 data-anim="rise" style="margin:16px 0 0;font:200 clamp(26px,4.4vw,50px)/1.12 Sora,sans-serif;letter-spacing:-.03em;text-wrap:pretty">The world's first scientific marketing &amp; business growth intelligence system</h1>
+      <p data-anim="rise" style="margin:22px auto 0;font:300 clamp(14px,1.35vw,17px)/1.74 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:70ch;text-wrap:pretty">This fully validated, specialized Marketing OS transforms extensive scientific and strategic knowledge into an integrated intelligence architecture.</p>
+      <div data-anim="in" data-core="1" style="position:relative;margin:clamp(26px,4vw,44px) auto 0;aspect-ratio:1.62;max-width:900px;width:100%"></div>
+    </div>
+  </section>
+
+  <section data-sc="3" data-stage="OPENING" style="display:none">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(24px,4vw,58px);align-items:center">
+      <div>
+        <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">THE POSITION IN THE BUSINESS</div>
+        <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(28px,4.6vw,50px)/1.08 Sora,sans-serif;letter-spacing:-.03em;text-wrap:pretty">Marketing As Art does not sit beside the business. It connects it.</h1>
+        <p data-anim="rise" style="margin:20px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">Most marketing software occupies one slot in the stack: a campaign tool, an analytics view, a content library. Each holds part of the picture and none holds the reasoning.</p>
+        <p data-anim="rise" style="margin:14px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">Marketing As Art occupies the layer above them, where what the business knows becomes what the business does.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div data-anim="rise" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px">
+          <div style="padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.02);font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.66);text-align:center">CUSTOMER</div>
+          <div style="padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.02);font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.66);text-align:center">BRAND</div>
+          <div style="padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.02);font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.66);text-align:center">MARKET</div>
+          <div style="padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.02);font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.66);text-align:center">DATA</div>
+          <div style="padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.02);font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.66);text-align:center">CREATIVITY</div>
+        </div>
+        <div data-flow="1" style="height:2px;background:linear-gradient(90deg,rgba(232,176,75,.12),rgba(232,176,75,.55),rgba(232,176,75,.12));transform-origin:left"></div>
+        <div data-anim="in" style="padding:24px;border:1px solid rgba(232,176,75,.3);border-radius:16px;background:rgba(232,176,75,.055);text-align:center">
+          <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#e8b04b">THE INTELLIGENCE LAYER</div>
+          <div style="margin-top:10px;font:300 clamp(17px,2vw,22px) Sora,sans-serif">Marketing As Art</div>
+          <div style="margin-top:8px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.5)">CONTEXT · EVIDENCE · REASONING · GOVERNANCE · MEMORY</div>
+        </div>
+        <div data-flow="1" style="height:2px;background:linear-gradient(90deg,rgba(123,107,214,.12),rgba(123,107,214,.55),rgba(123,107,214,.12));transform-origin:left"></div>
+        <div data-anim="rise" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px">
+          <div style="padding:12px;border:1px solid rgba(123,107,214,.28);border-radius:11px;background:rgba(123,107,214,.05);font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:#a99ce6;text-align:center">STRATEGY</div>
+          <div style="padding:12px;border:1px solid rgba(123,107,214,.28);border-radius:11px;background:rgba(123,107,214,.05);font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:#a99ce6;text-align:center">EXECUTION</div>
+          <div style="padding:12px;border:1px solid rgba(123,107,214,.28);border-radius:11px;background:rgba(123,107,214,.05);font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:#a99ce6;text-align:center">MEASUREMENT</div>
+          <div style="padding:12px;border:1px solid rgba(123,107,214,.28);border-radius:11px;background:rgba(123,107,214,.05);font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:#a99ce6;text-align:center">GROWTH</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="4" data-stage="OPENING" style="display:none">
+    <div style="max-width:1080px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">THE PRINCIPLE</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(28px,4.4vw,48px)/1.1 Sora,sans-serif;letter-spacing:-.03em;text-wrap:pretty">Data alone does not create intelligence</h1>
+      <p data-anim="rise" style="margin:18px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:64ch;text-wrap:pretty">Every step below adds something the step before it could not supply. Skip one and the chain breaks: a number without context is trivia, a decision without evidence is a guess, an action without measurement teaches nothing.</p>
+      <div data-anim="in" data-ladder="1" style="margin-top:clamp(24px,3.4vw,40px)"></div>
+      <div data-anim="rise" style="margin-top:24px;padding:18px 20px;border:1px solid rgba(124,224,160,.28);border-radius:13px;background:rgba(124,224,160,.035)">
+        <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.17em;color:#7ce0a0">THE RETURN PATH</div>
+        <div style="margin-top:9px;font:300 15px/1.7 Sora,sans-serif;color:rgba(255,255,255,.72);max-width:70ch">Learning does not end the chain. It re-enters at the beginning and changes how the next piece of data is read. That return path is what separates a system that answers from a system that improves.</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="5" data-stage="UNDERSTAND" style="display:none">
+    <div data-anim="fade" data-band="1" style="margin-bottom:clamp(20px,3vw,32px)"></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,58px);align-items:center">
+      <div>
+        <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">STAGE 01</div>
+        <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(28px,4.6vw,50px)/1.08 Sora,sans-serif;letter-spacing:-.03em;text-wrap:pretty">Understand</h1>
+        <p data-anim="rise" style="margin:18px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">A system cannot recommend what a business should do until it knows what the business is. The loop opens by establishing context: identity, voice, visual system, audience, positioning and the goals the work is meant to serve.</p>
+        <p data-anim="rise" style="margin:14px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">This context is entered and owned by the business. Everything the system says later traces back to it or to a source it can name.</p>
+        <div data-anim="rise" style="display:inline-flex;align-items:center;padding:8px 12px;margin-top:20px;border:1px solid rgba(124,224,160,.3);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#7ce0a0">USER INPUT · OWNED BY THE BUSINESS</div>
+      </div>
+      <div data-anim="in" style="padding:22px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.02)">
+        <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.18em;color:#e8b04b">STAGE ANATOMY</div>
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:11px 16px;margin-top:16px;font:300 13.5px/1.6 Sora,sans-serif">
+          <span style="font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.4);padding-top:4px">PURPOSE</span><span style="color:rgba(255,255,255,.76)">Establish one shared account of the business</span>
+          <span style="font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.4);padding-top:4px">INPUTS</span><span style="color:rgba(255,255,255,.76)">Brand identity, assets, guidelines, audience, market, goals</span>
+          <span style="font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.4);padding-top:4px">REASONING</span><span style="color:rgba(255,255,255,.76)">Structure the input into context every later stage can read</span>
+          <span style="font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.4);padding-top:4px">OUTPUT</span><span style="color:rgba(255,255,255,.76)">Brand DNA, audience model, contextual memory</span>
+          <span style="font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.4);padding-top:4px">IMPACT</span><span style="color:rgba(255,255,255,.76)">Later recommendations are specific to this business, not generic</span>
+          <span style="font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.4);padding-top:4px">SCREENS</span><span style="color:rgba(255,255,255,.76)">Brand DNA · Audience · Onboarding · Memory</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="6" data-stage="UNDERSTAND" style="display:none">
+    <div style="max-width:1100px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">UNDERSTAND · THE TRANSFORMATION</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.2vw,44px)/1.1 Sora,sans-serif;letter-spacing:-.03em">Business input becomes contextual memory</h1>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:clamp(10px,1.6vw,20px);align-items:center;margin-top:clamp(24px,3.4vw,40px)">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div data-node style="padding:11px 13px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.02);font:400 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:rgba(255,255,255,.7)">IDENTITY</div>
+          <div data-node style="padding:11px 13px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.02);font:400 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:rgba(255,255,255,.7)">VOICE</div>
+          <div data-node style="padding:11px 13px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.02);font:400 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:rgba(255,255,255,.7)">VISUAL SYSTEM</div>
+          <div data-node style="padding:11px 13px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.02);font:400 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:rgba(255,255,255,.7)">AUDIENCE</div>
+          <div data-node style="padding:11px 13px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.02);font:400 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:rgba(255,255,255,.7)">POSITIONING</div>
+        </div>
+        <span data-arrow="h" style="font:300 20px Sora,sans-serif;color:rgba(232,176,75,.7)">→</span>
+        <div data-anim="in" style="padding:20px;border:1px solid rgba(232,176,75,.3);border-radius:14px;background:rgba(232,176,75,.05);text-align:center">
+          <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.17em;color:#e8b04b">BRAND UNDERSTANDING</div>
+          <div style="margin-top:11px;font:300 14.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.78)">Structured, versioned and governed. Approval is bound to a specific version.</div>
+        </div>
+        <span data-arrow="h" style="font:300 20px Sora,sans-serif;color:rgba(123,107,214,.75)">→</span>
+        <div data-anim="in" style="padding:20px;border:1px solid rgba(123,107,214,.32);border-radius:14px;background:rgba(123,107,214,.055);text-align:center">
+          <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.17em;color:#a99ce6">CONTEXTUAL MEMORY</div>
+          <div style="margin-top:11px;font:300 14.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.78)">Read by every later stage, so the system does not ask the same question twice.</div>
+        </div>
+      </div>
+      <div data-anim="rise" style="margin-top:26px;display:flex;flex-wrap:wrap;gap:8px">
+        <span style="padding:8px 12px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.6)">BRAND DNA · /brand-dna</span>
+        <span style="padding:8px 12px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.6)">AUDIENCE · /audience</span>
+        <span style="padding:8px 12px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.6)">ONBOARDING</span>
+        <span style="padding:8px 12px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.6)">MEMORY VAULT</span>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="7" data-stage="DISCOVER" style="display:none">
+    <div data-anim="fade" data-band="2" style="margin-bottom:clamp(20px,3vw,32px)"></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,58px);align-items:center">
+      <div>
+        <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">STAGE 02</div>
+        <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(28px,4.6vw,50px)/1.08 Sora,sans-serif;letter-spacing:-.03em">Discover</h1>
+        <p data-anim="rise" style="margin:18px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">Context makes change legible. Once the system knows the business, movement in the market, the customer base or a competitor stops being noise and becomes a signal with a meaning.</p>
+        <p data-anim="rise" style="margin:14px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">Signals accumulate into patterns, patterns into insight, insight into an opportunity worth a decision.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:9px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:7px">
+          <div data-node style="padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.62);text-align:center">MARKET</div>
+          <div data-node style="padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.62);text-align:center">CUSTOMERS</div>
+          <div data-node style="padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.62);text-align:center">COMPETITORS</div>
+          <div data-node style="padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.62);text-align:center">BRAND</div>
+          <div data-node style="padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.62);text-align:center">TRENDS</div>
+        </div>
+        <div data-flow="1" style="height:2px;background:linear-gradient(90deg,rgba(232,176,75,.1),rgba(232,176,75,.5),rgba(232,176,75,.1));transform-origin:left"></div>
+        <div data-anim="rise" style="padding:15px 17px;border:1px solid rgba(232,176,75,.28);border-radius:12px;background:rgba(232,176,75,.045)"><span style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#e8b04b">SIGNAL DETECTION</span><div style="margin-top:7px;font:300 13.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.72)">Something moved, and it is relevant to this business.</div></div>
+        <div data-anim="rise" style="padding:15px 17px;border:1px solid rgba(255,255,255,.12);border-radius:12px"><span style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:rgba(255,255,255,.55)">PATTERN</span><div style="margin-top:7px;font:300 13.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.72)">It has happened before, or it is happening across several places at once.</div></div>
+        <div data-anim="rise" style="padding:15px 17px;border:1px solid rgba(255,255,255,.12);border-radius:12px"><span style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:rgba(255,255,255,.55)">INSIGHT</span><div style="margin-top:7px;font:300 13.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.72)">This is why it is happening, stated with the evidence behind it.</div></div>
+        <div data-anim="in" style="padding:15px 17px;border:1px solid rgba(123,107,214,.34);border-radius:12px;background:rgba(123,107,214,.06)"><span style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#a99ce6">OPPORTUNITY</span><div style="margin-top:7px;font:300 13.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.72)">A move the business could make, ready to be decided on.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="8" data-stage="DISCOVER" style="display:none">
+    <div style="max-width:1080px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">DISCOVER · WHAT THE SCREENS DO</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.2vw,44px)/1.1 Sora,sans-serif;letter-spacing:-.03em">Every intelligence screen performs the same transformation</h1>
+      <p data-anim="rise" style="margin:16px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:64ch">They differ in what they watch, not in how they think: data becomes a signal, the signal is interpreted, and the interpretation reaches a decision.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:12px;margin-top:clamp(22px,3vw,34px)">
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">SIGNALS · /intel</div><div style="margin-top:10px;font:300 13.5px/1.65 Sora,sans-serif;color:rgba(255,255,255,.7)">Watches the instrumentation itself: what the system is reading, and how fresh it is.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">WHAT CHANGED</div><div style="margin-top:10px;font:300 13.5px/1.65 Sora,sans-serif;color:rgba(255,255,255,.7)">The difference since last time, so nobody has to re-read the whole picture.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">CUSTOMER INTELLIGENCE</div><div style="margin-top:10px;font:300 13.5px/1.65 Sora,sans-serif;color:rgba(255,255,255,.7)">Who is buying, who is leaving, and which behaviour precedes both.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">VOICE OF CUSTOMER</div><div style="margin-top:10px;font:300 13.5px/1.65 Sora,sans-serif;color:rgba(255,255,255,.7)">What customers actually said, kept in their words rather than summarized away.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">COMPETITIVE INTELLIGENCE</div><div style="margin-top:10px;font:300 13.5px/1.65 Sora,sans-serif;color:rgba(255,255,255,.7)">What competitors are doing, recorded with its source and its date.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">SWOT · OPPORTUNITY</div><div style="margin-top:10px;font:300 13.5px/1.65 Sora,sans-serif;color:rgba(255,255,255,.7)">Position and openings, each item carrying its own evidence or marked as lacking it.</div></div>
+      </div>
+      <div data-anim="rise" style="margin-top:20px;padding:15px 18px;border:1px dashed rgba(255,255,255,.16);border-radius:12px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.45)">WHERE A SOURCE IS NOT CONNECTED, THE SCREEN SAYS SO. IT DOES NOT ESTIMATE.</div>
+    </div>
+  </section>
+
+  <section data-sc="9" data-stage="DECIDE" style="display:none">
+    <div data-anim="fade" data-band="3" style="margin-bottom:clamp(20px,3vw,32px)"></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,58px);align-items:center">
+      <div>
+        <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">STAGE 03</div>
+        <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(28px,4.6vw,50px)/1.08 Sora,sans-serif;letter-spacing:-.03em">Decide</h1>
+        <p data-anim="rise" style="margin:18px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">This is where the system earns its place. A recommendation is only useful if the person accountable for it can see how it was reached and decide whether to trust it.</p>
+        <p data-anim="rise" style="margin:14px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">Every decision exposes its reasoning path, and every claim inside it names its source.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <div data-node style="padding:14px 16px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">SIGNAL</div>
+        <div data-arrow style="text-align:center;font:300 15px Sora,sans-serif;color:rgba(232,176,75,.65)">↓</div>
+        <div data-node style="padding:14px 16px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">EVIDENCE</div>
+        <div data-arrow style="text-align:center;font:300 15px Sora,sans-serif;color:rgba(232,176,75,.65)">↓</div>
+        <div data-node style="padding:14px 16px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">REASONING</div>
+        <div data-arrow style="text-align:center;font:300 15px Sora,sans-serif;color:rgba(232,176,75,.65)">↓</div>
+        <div data-node style="padding:14px 16px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">CONFIDENCE</div>
+        <div data-arrow style="text-align:center;font:300 15px Sora,sans-serif;color:rgba(232,176,75,.65)">↓</div>
+        <div data-anim="in" style="padding:18px;border:1px solid rgba(232,176,75,.34);border-radius:13px;background:rgba(232,176,75,.06);font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">DECISION</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="10" data-stage="DECIDE" style="display:none">
+    <div style="max-width:1020px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">DECIDE · PROVENANCE</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.2vw,44px)/1.1 Sora,sans-serif;letter-spacing:-.03em">Every result can be interrogated</h1>
+      <p data-anim="rise" style="margin:16px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:62ch">Provenance is what makes an intelligence system usable in an enterprise. A field the system cannot supply is shown as unavailable rather than filled in.</p>
+      <div data-anim="in" style="margin-top:clamp(22px,3vw,34px);padding:24px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(255,255,255,.022)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.18em;color:#e8b04b">PROVENANCE RECORD</div>
+          <div style="font:400 9px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.4)">ILLUSTRATIVE STRUCTURE</div>
+        </div>
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:0 20px;margin-top:16px;font:400 11px 'IBM Plex Mono',monospace;letter-spacing:.1em">
+          <span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.45)">SOURCE</span><span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.72)">NAMED PER RESULT</span>
+          <span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.45)">DATA WINDOW</span><span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.72)">THE PERIOD THE RESULT COVERS</span>
+          <span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.45)">TIMESTAMP</span><span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.72)">WHEN IT WAS PRODUCED</span>
+          <span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.45)">MODEL / ENGINE</span><span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.72)">WHAT PRODUCED IT</span>
+          <span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.45)">EVIDENCE</span><span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:#f0a0a0">EVIDENCE UNAVAILABLE · NO SOURCE CONNECTED</span>
+          <span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.45)">CONFIDENCE</span><span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:#f0a0a0">CONFIDENCE NOT COMPUTED</span>
+          <span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.45)">LAST UPDATED</span><span style="padding:11px 0;border-top:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.72)">PER RECORD</span>
+        </div>
+      </div>
+      <div data-anim="rise" style="margin-top:18px;font:300 14px/1.7 Sora,sans-serif;color:rgba(255,255,255,.6);max-width:66ch">The two red rows are not a defect. They are the system refusing to invent a number it has no basis for — which is precisely what makes the other rows worth reading.</div>
+    </div>
+  </section>
+
+  <section data-sc="11" data-stage="DECIDE" style="display:none">
+    <div style="max-width:1080px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">DECIDE · STRATEGY, FORECAST, RISK</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.2vw,44px)/1.1 Sora,sans-serif;letter-spacing:-.03em">A decision is a commitment, so it carries its consequences with it</h1>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(228px,1fr));gap:12px;margin-top:clamp(22px,3vw,34px)">
+        <div data-node style="padding:19px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">STRATEGY SYSTEM</div><div style="margin-top:10px;font:300 13.5px/1.65 Sora,sans-serif;color:rgba(255,255,255,.7)">Turns an opportunity into a position: who to reach, with what, through which channel, against which objective.</div></div>
+        <div data-node style="padding:19px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">FORECAST</div><div style="margin-top:10px;font:300 13.5px/1.65 Sora,sans-serif;color:rgba(255,255,255,.7)">States what is expected before the money is spent, so the result can later be compared against it.</div></div>
+        <div data-node style="padding:19px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">RISK</div><div style="margin-top:10px;font:300 13.5px/1.65 Sora,sans-serif;color:rgba(255,255,255,.7)">Names what would have to be true for the decision to fail, rather than presenting a single confident path.</div></div>
+        <div data-node style="padding:19px;border:1px solid rgba(123,107,214,.3);border-radius:14px;background:rgba(123,107,214,.05)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#a99ce6">APPROVAL</div><div style="margin-top:10px;font:300 13.5px/1.65 Sora,sans-serif;color:rgba(255,255,255,.7)">Records who accepted the decision, on which version, under which policy. Approval is not execution.</div></div>
+      </div>
+      <div data-anim="rise" style="margin-top:20px;padding:16px 19px;border:1px solid rgba(232,176,75,.26);border-radius:13px;background:rgba(232,176,75,.04);font:300 14.5px/1.7 Sora,sans-serif;color:rgba(255,255,255,.74);max-width:76ch">A forecast is a claim the business makes about its own future. Writing it down is what later makes learning possible — without a stated expectation there is no gap to learn from.</div>
+    </div>
+  </section>
+
+  <section data-sc="12" data-stage="CREATE" style="display:none">
+    <div data-anim="fade" data-band="4" style="margin-bottom:clamp(20px,3vw,32px)"></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,58px);align-items:center">
+      <div>
+        <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">STAGE 04</div>
+        <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(28px,4.6vw,50px)/1.08 Sora,sans-serif;letter-spacing:-.03em">Create</h1>
+        <p data-anim="rise" style="margin:18px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">A decision that never becomes work is an opinion. This stage carries the decision into the material the market will actually see, without losing the reasoning that produced it.</p>
+        <p data-anim="rise" style="margin:14px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">The brand context from stage one governs what may be produced, so creative freedom operates inside a defined envelope.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div data-anim="in" style="padding:16px 18px;border:1px solid rgba(232,176,75,.32);border-radius:12px;background:rgba(232,176,75,.05);font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">APPROVED DECISION</div>
+        <div data-arrow style="text-align:center;font:300 15px Sora,sans-serif;color:rgba(255,255,255,.4)">↓</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px">
+          <div data-node style="padding:13px 10px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.66);text-align:center">AUDIENCE</div>
+          <div data-node style="padding:13px 10px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.66);text-align:center">MESSAGE</div>
+          <div data-node style="padding:13px 10px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.66);text-align:center">CHANNEL</div>
+          <div data-node style="padding:13px 10px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.66);text-align:center">OFFER</div>
+        </div>
+        <div data-arrow style="text-align:center;font:300 15px Sora,sans-serif;color:rgba(255,255,255,.4)">↓</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:8px">
+          <div data-node style="padding:15px 12px;border:1px solid rgba(123,107,214,.28);border-radius:11px;background:rgba(123,107,214,.045);font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:#a99ce6;text-align:center">CREATIVE DIRECTION</div>
+          <div data-node style="padding:15px 12px;border:1px solid rgba(123,107,214,.28);border-radius:11px;background:rgba(123,107,214,.045);font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:#a99ce6;text-align:center">COPY</div>
+          <div data-node style="padding:15px 12px;border:1px solid rgba(123,107,214,.28);border-radius:11px;background:rgba(123,107,214,.045);font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:#a99ce6;text-align:center">CONTENT</div>
+          <div data-node style="padding:15px 12px;border:1px solid rgba(123,107,214,.28);border-radius:11px;background:rgba(123,107,214,.045);font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:#a99ce6;text-align:center">LANDING PAGE</div>
+        </div>
+        <div data-arrow style="text-align:center;font:300 15px Sora,sans-serif;color:rgba(255,255,255,.4)">↓</div>
+        <div data-anim="in" style="padding:16px 18px;border:1px solid rgba(255,255,255,.14);border-radius:12px;font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.72)">CAMPAIGN, READY FOR AUTHORIZATION</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="13" data-stage="CREATE" style="display:none">
+    <div style="max-width:1040px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">CREATE · THE ENVELOPE</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.2vw,44px)/1.1 Sora,sans-serif;letter-spacing:-.03em">Creative freedom, inside a brand the system already knows</h1>
+      <p data-anim="rise" style="margin:16px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:64ch">Generic output is the standard failure of automated creative. The brand context established in stage one is not decoration here — it is the constraint that makes the output usable.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:clamp(22px,3vw,34px)">
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">STRATEGY ENGINE</div><div style="margin-top:9px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.68)">Holds the position the work has to express.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">CAMPAIGN BUILDER</div><div style="margin-top:9px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.68)">Assembles audience, message, channel, budget and timing into one object.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">VISION LAB</div><div style="margin-top:9px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.68)">Creative direction expressed within the brand's own visual system.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">LANDING PAGES</div><div style="margin-top:9px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.68)">The destination the campaign promises, built from the same context.</div></div>
+      </div>
+      <div data-anim="rise" style="margin-top:20px;padding:15px 18px;border:1px dashed rgba(255,255,255,.16);border-radius:12px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.45)">GENERATION REQUIRES THE INTELLIGENCE BACKEND. WHERE IT IS NOT CONNECTED, NOTHING IS GENERATED AND NOTHING IS FABRICATED.</div>
+    </div>
+  </section>
+
+  <section data-sc="14" data-stage="ACT" style="display:none">
+    <div data-anim="fade" data-band="5" style="margin-bottom:clamp(20px,3vw,32px)"></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,58px);align-items:center">
+      <div>
+        <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">STAGE 05</div>
+        <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(28px,4.6vw,50px)/1.08 Sora,sans-serif;letter-spacing:-.03em">Act</h1>
+        <p data-anim="rise" style="margin:18px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">Execution is where a marketing system becomes consequential: money moves, messages reach customers, records change in other systems. That is why it is the most heavily governed stage in the loop.</p>
+        <p data-anim="rise" style="margin:14px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">Approval and execution are deliberately separate. Approving a version says the decision is sound. Executing it says the action may now happen.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <div data-node style="padding:13px 16px;border:1px solid rgba(124,224,160,.3);border-radius:11px;background:rgba(124,224,160,.04);font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#7ce0a0">APPROVED · BOUND TO A VERSION</div>
+        <div data-arrow style="text-align:center;font:300 15px Sora,sans-serif;color:rgba(255,255,255,.35)">↓</div>
+        <div data-node style="padding:13px 16px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">EXECUTION AUTHORIZED</div>
+        <div data-arrow style="text-align:center;font:300 15px Sora,sans-serif;color:rgba(255,255,255,.35)">↓</div>
+        <div data-node style="padding:13px 16px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">CONFIRMED</div>
+        <div data-arrow style="text-align:center;font:300 15px Sora,sans-serif;color:rgba(255,255,255,.35)">↓</div>
+        <div data-anim="in" style="padding:17px;border:1px solid rgba(232,90,90,.35);border-radius:12px;background:rgba(232,90,90,.05)">
+          <div style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#f0a0a0">HELD AT EXECUTION GATE · NO BACKEND</div>
+          <div style="margin-top:9px;font:300 13.5px/1.65 Sora,sans-serif;color:rgba(255,255,255,.7)">In this environment no execution service is connected, so the chain stops here. Nothing is sent, nothing is published, and no result is invented.</div>
+        </div>
+        <div data-arrow style="text-align:center;font:300 15px Sora,sans-serif;color:rgba(255,255,255,.22)">↓</div>
+        <div data-node style="padding:13px 16px;border:1px dashed rgba(255,255,255,.14);border-radius:11px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.38)">BACKEND CONFIRMED · COMPLETED — ONLY ON REAL CONFIRMATION</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="15" data-stage="ACT" style="display:none">
+    <div style="max-width:1080px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">ACT · WHO MAY DO WHAT</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.2vw,44px)/1.1 Sora,sans-serif;letter-spacing:-.03em">Five capabilities, kept logically distinct</h1>
+      <p data-anim="rise" style="margin:16px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:64ch">One person may hold several of these. They never collapse into each other: holding the right to approve does not grant the right to execute, and holding the right to execute does not grant the right to approve.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:11px;margin-top:clamp(22px,3vw,34px)">
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.11);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">VIEW</div><div style="margin-top:9px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.68)">Observe the workspace.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.11);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">EDIT</div><div style="margin-top:9px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.68)">Change records and submit them for approval.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.11);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">APPROVE</div><div style="margin-top:9px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.68)">Accept a specific version. Not a right to execute it.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.11);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">EXECUTE</div><div style="margin-top:9px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.68)">Authorize the approved version to act on the world.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.11);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">ADMIN</div><div style="margin-top:9px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.68)">Govern the organization: people, integrations, policy.</div></div>
+      </div>
+      <div data-anim="rise" style="margin-top:20px;padding:16px 19px;border:1px solid rgba(123,107,214,.3);border-radius:13px;background:rgba(123,107,214,.05)">
+        <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#a99ce6">SEPARATION OF DUTIES · OPTIONAL POLICY</div>
+        <div style="margin-top:9px;font:300 14px/1.7 Sora,sans-serif;color:rgba(255,255,255,.72);max-width:74ch">For high-risk actions an administrator can require that whoever approved an object is not the one who executes it. The policy is explicit, not assumed — the capabilities stay distinct either way.</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="16" data-stage="LEARN" style="display:none">
+    <div data-anim="fade" data-band="6" style="margin-bottom:clamp(20px,3vw,32px)"></div>
+    <div style="max-width:1080px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">STAGE 06</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(28px,4.6vw,50px)/1.08 Sora,sans-serif;letter-spacing:-.03em">Learn</h1>
+      <p data-anim="rise" style="margin:18px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:62ch;text-wrap:pretty">Most marketing stacks stop at reporting the result. The gap between what was predicted and what happened is the most valuable output of the entire loop, and it is usually discarded.</p>
+      <div data-anim="in" data-delta="1" style="margin-top:clamp(22px,3vw,34px);padding:22px 20px 8px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.02)"></div>
+      <div data-anim="rise" style="margin-top:10px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.4)">ILLUSTRATIVE SYSTEM RELATIONSHIP · NOT CUSTOMER PERFORMANCE DATA</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:11px;margin-top:22px">
+        <div data-node style="padding:16px;border:1px solid rgba(255,255,255,.11);border-radius:12px"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.55)">DELTA</div><div style="margin-top:8px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.68)">The distance between the expectation and the outcome.</div></div>
+        <div data-node style="padding:16px;border:1px solid rgba(255,255,255,.11);border-radius:12px"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.55)">LEARNING SIGNAL</div><div style="margin-top:8px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.68)">Which assumption was wrong, and by how much.</div></div>
+        <div data-node style="padding:16px;border:1px solid rgba(255,255,255,.11);border-radius:12px"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.55)">CALIBRATION</div><div style="margin-top:8px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.68)">The next forecast is adjusted by what this one got wrong.</div></div>
+        <div data-node style="padding:16px;border:1px solid rgba(124,224,160,.3);border-radius:12px;background:rgba(124,224,160,.035)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#7ce0a0">NEW UNDERSTANDING</div><div style="margin-top:8px;font:300 13px/1.6 Sora,sans-serif;color:rgba(255,255,255,.68)">Returns to stage one and changes the context itself.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="17" data-stage="LEARN" style="display:none">
+    <div style="max-width:1020px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">LEARN · WHERE IT GOES</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.2vw,44px)/1.1 Sora,sans-serif;letter-spacing:-.03em">Learning is only real if something changes because of it</h1>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(12px,2vw,26px);align-items:center;margin-top:clamp(24px,3.4vw,38px)">
+        <div data-anim="in" style="padding:20px;border:1px solid rgba(124,224,160,.3);border-radius:14px;background:rgba(124,224,160,.04);text-align:center">
+          <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#7ce0a0">LEARNING EVENT</div>
+          <div style="margin-top:10px;font:300 14px/1.6 Sora,sans-serif;color:rgba(255,255,255,.74)">A logged outcome with the decision that produced it.</div>
+        </div>
+        <span data-arrow="h" style="font:300 20px Sora,sans-serif;color:rgba(124,224,160,.6)">→</span>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div data-node style="padding:12px 15px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">MEMORY · the fact is kept</div>
+          <div data-node style="padding:12px 15px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">STRATEGY · the position is revised</div>
+          <div data-node style="padding:12px 15px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">AUDIENCE · the model is corrected</div>
+          <div data-node style="padding:12px 15px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">BRAND · the context is updated</div>
+          <div data-node style="padding:12px 15px;border:1px solid rgba(232,176,75,.3);border-radius:10px;background:rgba(232,176,75,.045);font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#e8b04b">THE NEXT DECISION · starts better informed</div>
+        </div>
+      </div>
+      <div data-anim="rise" style="margin-top:24px;font:300 clamp(15px,1.5vw,18px)/1.7 Sora,sans-serif;color:rgba(255,255,255,.7);max-width:66ch">The value is not a system that produces an answer. It is a system whose answers improve because the last one was measured.</div>
+    </div>
+  </section>
+
+  <section data-sc="18" data-stage="LOOP" style="display:none">
+    <div style="text-align:center;max-width:1000px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">THE CLOSED LOOP</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(28px,4.6vw,52px)/1.06 Sora,sans-serif;letter-spacing:-.03em">Six stages, one system</h1>
+      <div data-anim="in" data-loop="1" style="position:relative;aspect-ratio:1;max-width:520px;width:100%;margin:clamp(20px,3vw,32px) auto 0"></div>
+      <div data-anim="rise" style="margin-top:clamp(20px,3vw,30px);display:flex;flex-direction:column;gap:7px;font:300 clamp(16px,2vw,22px)/1.5 Sora,sans-serif;color:rgba(255,255,255,.82)">
+        <div>Every decision creates knowledge.</div>
+        <div>Every result creates learning.</div>
+        <div style="color:#e8b04b">Every learning improves the next decision.</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="19" data-stage="PLATFORM" style="display:none">
+    <div style="max-width:1080px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">THE PLATFORM</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.4vw,46px)/1.1 Sora,sans-serif;letter-spacing:-.03em">The loop, as an operating environment</h1>
+      <p data-anim="rise" style="margin:18px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:64ch">The six stages are not an abstraction laid over the product. Every screen belongs to one of them, and the order the screens appear in is the order the loop runs.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:10px;margin-top:clamp(22px,3vw,34px)">
+        <div data-node style="padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">GATEWAY</div><div style="margin-top:8px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">Identity, plan, activation</div></div>
+        <div data-node style="padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">ONBOARDING</div><div style="margin-top:8px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">Building the first model of the business</div></div>
+        <div data-node style="padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">WAR ROOM</div><div style="margin-top:8px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">The operating command centre</div></div>
+        <div data-node style="padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">INTELLIGENCE</div><div style="margin-top:8px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">Signals, customers, competitors, strategy</div></div>
+        <div data-node style="padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">EXECUTION</div><div style="margin-top:8px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">Campaigns, channels, operations</div></div>
+        <div data-node style="padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">LEARNING</div><div style="margin-top:8px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">Measurement, evolution, memory</div></div>
+        <div data-node style="padding:16px;border:1px solid rgba(123,107,214,.28);border-radius:13px;background:rgba(123,107,214,.05)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#a99ce6">CONTROL</div><div style="margin-top:8px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">Governance, settings, administration</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="20" data-stage="PLATFORM" style="display:none">
+    <div style="max-width:1060px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">PLATFORM · GATEWAY</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.2vw,44px)/1.1 Sora,sans-serif;letter-spacing:-.03em">Before anything else, the workspace has to know who is asking</h1>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:clamp(22px,3vw,32px)">
+        <div data-node style="padding:14px 17px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">USER</div>
+        <span data-arrow="h" style="font:300 17px Sora,sans-serif;color:rgba(232,176,75,.6)">→</span>
+        <div data-node style="padding:14px 17px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">IDENTITY</div>
+        <span data-arrow="h" style="font:300 17px Sora,sans-serif;color:rgba(232,176,75,.6)">→</span>
+        <div data-node style="padding:14px 17px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">ACCESS</div>
+        <span data-arrow="h" style="font:300 17px Sora,sans-serif;color:rgba(232,176,75,.6)">→</span>
+        <div data-node style="padding:14px 17px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.68)">WORKSPACE</div>
+        <span data-arrow="h" style="font:300 17px Sora,sans-serif;color:rgba(232,176,75,.6)">→</span>
+        <div data-node style="padding:14px 17px;border:1px solid rgba(232,176,75,.3);border-radius:11px;background:rgba(232,176,75,.05);font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#e8b04b">BUSINESS CONTEXT</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:12px;margin-top:26px">
+        <div data-anim="rise" style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">LOGIN</div><div style="margin-top:9px;font:300 13px/1.65 Sora,sans-serif;color:rgba(255,255,255,.68)">Establishes the session the whole permission model depends on.</div></div>
+        <div data-anim="rise" style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">PLAN</div><div style="margin-top:9px;font:300 13px/1.65 Sora,sans-serif;color:rgba(255,255,255,.68)">Sets what the workspace is entitled to use.</div></div>
+        <div data-anim="rise" style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">ACTIVATION</div><div style="margin-top:9px;font:300 13px/1.65 Sora,sans-serif;color:rgba(255,255,255,.68)">Entitlement follows a confirmed transaction, never a browser redirect.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="21" data-stage="PLATFORM" style="display:none">
+    <div style="max-width:1060px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">PLATFORM · ONBOARDING</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.2vw,44px)/1.1 Sora,sans-serif;letter-spacing:-.03em">Onboarding is the construction of the business model, not a form to clear</h1>
+      <p data-anim="rise" style="margin:16px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:64ch">Each step adds a layer the next one depends on. By the end, the system holds a structured account of the business rather than a profile.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:11px;margin-top:clamp(22px,3vw,32px)">
+        <div data-node style="padding:17px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">BRAND DNA</div><div style="margin-top:8px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">Identity, voice, visual system, assets, guidelines.</div></div>
+        <div data-node style="padding:17px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">AUDIENCE</div><div style="margin-top:8px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">Personas the business writes and owns.</div></div>
+        <div data-node style="padding:17px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">SWOT</div><div style="margin-top:8px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">Position, with evidence attached per item.</div></div>
+        <div data-node style="padding:17px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">ECOSYSTEM</div><div style="margin-top:8px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">Which systems are connected, and which are not.</div></div>
+        <div data-node style="padding:17px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">INITIALIZATION</div><div style="margin-top:8px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">The context is assembled into a working model.</div></div>
+        <div data-node style="padding:17px;border:1px solid rgba(232,176,75,.3);border-radius:13px;background:rgba(232,176,75,.05)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">WAR ROOM</div><div style="margin-top:8px;font:300 12.5px/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">The loop begins running.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="22" data-stage="PLATFORM" style="display:none">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:center">
+      <div>
+        <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">PLATFORM · WAR ROOM</div>
+        <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.4vw,46px)/1.1 Sora,sans-serif;letter-spacing:-.03em">A command centre, not a dashboard</h1>
+        <p data-anim="rise" style="margin:18px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">A dashboard shows the state of things. A command centre shows what has changed, what it means, what could be done about it, and what is waiting on a decision.</p>
+        <p data-anim="rise" style="margin:14px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">Everything on it is either a fact the business entered, a record the system holds, or an explicit statement that a source is not connected.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div data-node style="display:flex;gap:14px;align-items:center;padding:13px 15px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.02)"><span style="font:500 9px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b;width:88px;flex:none">SIGNALS</span><span style="font:300 13px Sora,sans-serif;color:rgba(255,255,255,.68)">what moved</span></div>
+        <div data-node style="display:flex;gap:14px;align-items:center;padding:13px 15px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.02)"><span style="font:500 9px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b;width:88px;flex:none">INSIGHTS</span><span style="font:300 13px Sora,sans-serif;color:rgba(255,255,255,.68)">why it moved</span></div>
+        <div data-node style="display:flex;gap:14px;align-items:center;padding:13px 15px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.02)"><span style="font:500 9px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b;width:88px;flex:none">OPPORTUNITIES</span><span style="font:300 13px Sora,sans-serif;color:rgba(255,255,255,.68)">what could be done</span></div>
+        <div data-node style="display:flex;gap:14px;align-items:center;padding:13px 15px;border:1px solid rgba(123,107,214,.28);border-radius:11px;background:rgba(123,107,214,.045)"><span style="font:500 9px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#a99ce6;width:88px;flex:none">DECISIONS</span><span style="font:300 13px Sora,sans-serif;color:rgba(255,255,255,.68)">what is waiting on a person</span></div>
+        <div data-node style="display:flex;gap:14px;align-items:center;padding:13px 15px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.02)"><span style="font:500 9px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.5);width:88px;flex:none">ACTIONS</span><span style="font:300 13px Sora,sans-serif;color:rgba(255,255,255,.68)">what is in flight</span></div>
+        <div data-node style="display:flex;gap:14px;align-items:center;padding:13px 15px;border:1px solid rgba(232,90,90,.28);border-radius:11px;background:rgba(232,90,90,.035)"><span style="font:500 9px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#f0a0a0;width:88px;flex:none">RISKS</span><span style="font:300 13px Sora,sans-serif;color:rgba(255,255,255,.68)">what is going wrong</span></div>
+        <div data-node style="display:flex;gap:14px;align-items:center;padding:13px 15px;border:1px solid rgba(124,224,160,.28);border-radius:11px;background:rgba(124,224,160,.035)"><span style="font:500 9px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#7ce0a0;width:88px;flex:none">LEARNING</span><span style="font:300 13px Sora,sans-serif;color:rgba(255,255,255,.68)">what the last cycle taught</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="23" data-stage="PLATFORM" style="display:none">
+    <div style="max-width:1080px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">PLATFORM · EXECUTION</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.2vw,44px)/1.1 Sora,sans-serif;letter-spacing:-.03em">Strategy reaches the market through connected operations</h1>
+      <p data-anim="rise" style="margin:16px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:64ch">Each of these screens is a channel the decision can travel down. Each has its own connection state, and each reports that state honestly.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:10px;margin-top:clamp(22px,3vw,32px)">
+        <div data-node style="padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">CAMPAIGNS</div><div style="margin-top:7px;font:300 12.5px/1.55 Sora,sans-serif;color:rgba(255,255,255,.64)">Plan, budget, state</div></div>
+        <div data-node style="padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">LANDING PAGES</div><div style="margin-top:7px;font:300 12.5px/1.55 Sora,sans-serif;color:rgba(255,255,255,.64)">The promised destination</div></div>
+        <div data-node style="padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">AUTOMATION</div><div style="margin-top:7px;font:300 12.5px/1.55 Sora,sans-serif;color:rgba(255,255,255,.64)">Rules with autonomy tiers</div></div>
+        <div data-node style="padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">LIVE STREAM</div><div style="margin-top:7px;font:300 12.5px/1.55 Sora,sans-serif;color:rgba(255,255,255,.64)">Real-time commerce moments</div></div>
+        <div data-node style="padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">LEADS</div><div style="margin-top:7px;font:300 12.5px/1.55 Sora,sans-serif;color:rgba(255,255,255,.64)">What the work produced</div></div>
+        <div data-node style="padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">WHATSAPP</div><div style="margin-top:7px;font:300 12.5px/1.55 Sora,sans-serif;color:rgba(255,255,255,.64)">The conversation channel</div></div>
+        <div data-node style="padding:15px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#e8b04b">CRM</div><div style="margin-top:7px;font:300 12.5px/1.55 Sora,sans-serif;color:rgba(255,255,255,.64)">Where the deal is tracked</div></div>
+        <div data-node style="padding:15px;border:1px solid rgba(123,107,214,.28);border-radius:12px;background:rgba(123,107,214,.05)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#a99ce6">EXECUTION GATE</div><div style="margin-top:7px;font:300 12.5px/1.55 Sora,sans-serif;color:rgba(255,255,255,.64)">Every channel passes through it</div></div>
+      </div>
+      <div data-anim="rise" style="margin-top:20px;padding:15px 18px;border:1px dashed rgba(255,255,255,.16);border-radius:12px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.45)">CONNECTION STATE IS PER SYSTEM. ONE CONNECTED CHANNEL NEVER IMPLIES THE OTHERS ARE CONNECTED.</div>
+    </div>
+  </section>
+
+  <section data-sc="24" data-stage="PLATFORM" style="display:none">
+    <div style="max-width:1060px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">PLATFORM · MEASUREMENT AND LEARNING</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.2vw,44px)/1.1 Sora,sans-serif;letter-spacing:-.03em">Where the loop closes</h1>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(216px,1fr));gap:12px;margin-top:clamp(22px,3vw,34px)">
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">KPI MATRIX</div><div style="margin-top:9px;font:300 13px/1.62 Sora,sans-serif;color:rgba(255,255,255,.68)">Targets, baselines, owners and thresholds — the standard the result is judged against.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">FORECAST</div><div style="margin-top:9px;font:300 13px/1.62 Sora,sans-serif;color:rgba(255,255,255,.68)">The expectation, recorded before the outcome is known.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.02)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">EVOLUTION</div><div style="margin-top:9px;font:300 13px/1.62 Sora,sans-serif;color:rgba(255,255,255,.68)">How the system's own accuracy is changing over time.</div></div>
+        <div data-node style="padding:18px;border:1px solid rgba(124,224,160,.28);border-radius:14px;background:rgba(124,224,160,.035)"><div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#7ce0a0">MEMORY VAULT</div><div style="margin-top:9px;font:300 13px/1.62 Sora,sans-serif;color:rgba(255,255,255,.68)">What the business has learned, kept where the next decision can reach it.</div></div>
+      </div>
+      <div data-anim="rise" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:26px">
+        <div style="padding:12px 15px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.66)">TARGET</div>
+        <span data-arrow="h" style="font:300 16px Sora,sans-serif;color:rgba(255,255,255,.35)">→</span>
+        <div style="padding:12px 15px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.66)">ACTUAL</div>
+        <span data-arrow="h" style="font:300 16px Sora,sans-serif;color:rgba(255,255,255,.35)">→</span>
+        <div style="padding:12px 15px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.66)">DELTA</div>
+        <span data-arrow="h" style="font:300 16px Sora,sans-serif;color:rgba(255,255,255,.35)">→</span>
+        <div style="padding:12px 15px;border:1px solid rgba(124,224,160,.3);border-radius:10px;background:rgba(124,224,160,.04);font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#7ce0a0">LEARNING</div>
+        <span data-arrow="h" style="font:300 16px Sora,sans-serif;color:rgba(255,255,255,.35)">→</span>
+        <div style="padding:12px 15px;border:1px solid rgba(232,176,75,.3);border-radius:10px;background:rgba(232,176,75,.05);font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#e8b04b">NEXT DECISION</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="25" data-stage="GOVERNANCE" style="display:none">
+    <div style="max-width:1060px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">GOVERNANCE</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.4vw,46px)/1.1 Sora,sans-serif;letter-spacing:-.03em">The chain every consequential action passes through</h1>
+      <p data-anim="rise" style="margin:16px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:64ch">No step can be skipped, and a failure at any step stops the action, changes nothing, and is recorded with the reason.</p>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:clamp(22px,3vw,32px)">
+        <div data-node style="padding:14px 17px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.7)">IDENTITY — who is acting</div>
+        <div data-arrow style="text-align:center;font:300 14px Sora,sans-serif;color:rgba(232,176,75,.55)">↓</div>
+        <div data-node style="padding:14px 17px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.7)">PERMISSION — which capability the action requires</div>
+        <div data-arrow style="text-align:center;font:300 14px Sora,sans-serif;color:rgba(232,176,75,.55)">↓</div>
+        <div data-node style="padding:14px 17px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.7)">EVIDENCE — what the decision rests on</div>
+        <div data-arrow style="text-align:center;font:300 14px Sora,sans-serif;color:rgba(232,176,75,.55)">↓</div>
+        <div data-node style="padding:14px 17px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.7)">APPROVAL — bound to one version, invalidated by a change</div>
+        <div data-arrow style="text-align:center;font:300 14px Sora,sans-serif;color:rgba(232,176,75,.55)">↓</div>
+        <div data-node style="padding:14px 17px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.7)">EXECUTION — a separate authority from approval</div>
+        <div data-arrow style="text-align:center;font:300 14px Sora,sans-serif;color:rgba(232,176,75,.55)">↓</div>
+        <div data-node style="padding:14px 17px;border:1px solid rgba(255,255,255,.11);border-radius:11px;font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.7)">AUDIT — allowed or blocked, both recorded</div>
+        <div data-arrow style="text-align:center;font:300 14px Sora,sans-serif;color:rgba(124,224,160,.6)">↓</div>
+        <div data-anim="in" style="padding:16px 17px;border:1px solid rgba(124,224,160,.3);border-radius:12px;background:rgba(124,224,160,.04);font:400 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:#7ce0a0">LEARNING — the outcome returns to the loop</div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="26" data-stage="GOVERNANCE" style="display:none">
+    <div style="max-width:1040px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">GOVERNANCE · THE RECORD</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.2vw,44px)/1.1 Sora,sans-serif;letter-spacing:-.03em">Blocked attempts are recorded as carefully as successful ones</h1>
+      <p data-anim="rise" style="margin:16px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:64ch">An audit trail that only holds what worked cannot answer the question an audit exists to answer: who tried to do what, and what stopped them.</p>
+      <div data-anim="in" style="margin-top:clamp(22px,3vw,32px);padding:22px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(255,255,255,.022)">
+        <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.18em;color:#e8b04b">AUDIT RECORD · FIELDS</div>
+        <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:15px">
+          <span data-node style="padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.62)">USER</span>
+          <span data-node style="padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.62)">ROLE · CAPABILITIES</span>
+          <span data-node style="padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.62)">ACTION</span>
+          <span data-node style="padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.62)">OBJECT · VERSION</span>
+          <span data-node style="padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.62)">REQUIRED CAPABILITY</span>
+          <span data-node style="padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.62)">DECISION</span>
+          <span data-node style="padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.62)">BEFORE · AFTER</span>
+          <span data-node style="padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.62)">RESOURCE SCOPE</span>
+          <span data-node style="padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.62)">TIMESTAMP · ORIGIN</span>
+          <span data-node style="padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.62)">RESULT</span>
+        </div>
+        <div style="margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-wrap:wrap;gap:7px">
+          <span style="padding:8px 11px;border:1px solid rgba(232,90,90,.3);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#f0a0a0">ACTION BLOCKED · PERMISSION</span>
+          <span style="padding:8px 11px;border:1px solid rgba(232,90,90,.3);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#f0a0a0">ACTION BLOCKED · SEPARATION OF DUTIES</span>
+          <span style="padding:8px 11px;border:1px solid rgba(255,255,255,.14);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.6)">ACTION CANCELLED</span>
+          <span style="padding:8px 11px;border:1px solid rgba(232,176,75,.3);border-radius:7px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#e8b04b">HELD AT EXECUTION GATE · NO BACKEND</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="27" data-stage="GOVERNANCE" style="display:none">
+    <div style="display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center">
+      <div>
+        <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">MEMORY</div>
+        <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.4vw,46px)/1.1 Sora,sans-serif;letter-spacing:-.03em">Institutional memory, not a history log</h1>
+        <p data-anim="rise" style="margin:18px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">Most of what a marketing team learns leaves with the people who learned it. Memory keeps the reasoning, not just the record: what was tried, what was expected, what happened, and what that implies.</p>
+        <p data-anim="rise" style="margin:14px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:46ch;text-wrap:pretty">Each item carries its own provenance, and an inference is never silently promoted into a fact.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:clamp(10px,2vw,20px);align-items:center">
+        <div style="display:flex;flex-direction:column;gap:7px">
+          <div data-node style="padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.64)">BRAND FACTS</div>
+          <div data-node style="padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.64)">AUDIENCE KNOWLEDGE</div>
+          <div data-node style="padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.64)">CAMPAIGN HISTORY</div>
+          <div data-node style="padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.64)">WHAT WORKED</div>
+          <div data-node style="padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.64)">WHAT DID NOT</div>
+          <div data-node style="padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.64)">STRATEGIC DECISIONS</div>
+          <div data-node style="padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:9px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.64)">LEARNING EVENTS</div>
+        </div>
+        <div data-flow="1" style="width:clamp(24px,5vw,58px);height:2px;background:linear-gradient(90deg,rgba(124,224,160,.15),rgba(124,224,160,.6));transform-origin:left"></div>
+        <div data-anim="in" style="padding:20px;border:1px solid rgba(124,224,160,.32);border-radius:14px;background:rgba(124,224,160,.045)">
+          <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#7ce0a0">BUSINESS MEMORY</div>
+          <div style="margin-top:11px;font:300 14px/1.65 Sora,sans-serif;color:rgba(255,255,255,.76)">Read by the next decision, so the business does not relearn what it already knows.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="28" data-stage="GOVERNANCE" style="display:none">
+    <div style="max-width:1040px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">ARIA</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.4vw,46px)/1.1 Sora,sans-serif;letter-spacing:-.03em">A decision interface, not a chat window</h1>
+      <p data-anim="rise" style="margin:16px 0 0;font:300 clamp(14px,1.35vw,17px)/1.72 Sora,sans-serif;color:rgba(255,255,255,.62);max-width:64ch">The difference is what happens when the answer is not knowable. A chatbot produces fluent text anyway. ARIA states what it knows, what it inferred, and what it cannot currently determine.</p>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,2.4vw,26px);margin-top:clamp(22px,3vw,32px)">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div data-node style="padding:12px 15px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.66)">USER QUESTION</div>
+          <div data-arrow style="text-align:center;font:300 13px Sora,sans-serif;color:rgba(232,176,75,.5)">↓</div>
+          <div data-node style="padding:12px 15px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.66)">KNOWN FACTS</div>
+          <div data-arrow style="text-align:center;font:300 13px Sora,sans-serif;color:rgba(232,176,75,.5)">↓</div>
+          <div data-node style="padding:12px 15px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.66)">EVIDENCE</div>
+          <div data-arrow style="text-align:center;font:300 13px Sora,sans-serif;color:rgba(232,176,75,.5)">↓</div>
+          <div data-node style="padding:12px 15px;border:1px solid rgba(255,255,255,.11);border-radius:10px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.66)">REASONING · CONFIDENCE</div>
+          <div data-arrow style="text-align:center;font:300 13px Sora,sans-serif;color:rgba(232,176,75,.5)">↓</div>
+          <div data-anim="in" style="padding:14px 15px;border:1px solid rgba(232,176,75,.3);border-radius:11px;background:rgba(232,176,75,.05);font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#e8b04b">RECOMMENDATION → GOVERNED ACTION</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div data-anim="rise" style="padding:18px;border:1px solid rgba(124,224,160,.28);border-radius:13px;background:rgba(124,224,160,.035)">
+            <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#7ce0a0">WHAT THE SYSTEM KNOWS</div>
+            <div style="margin-top:9px;font:300 13.5px/1.65 Sora,sans-serif;color:rgba(255,255,255,.7)">Facts the business entered, records the system holds, and outcomes it has logged — each one traceable.</div>
+          </div>
+          <div data-anim="rise" style="padding:18px;border:1px solid rgba(232,90,90,.3);border-radius:13px;background:rgba(232,90,90,.04)">
+            <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#f0a0a0">WHAT IT CANNOT DETERMINE</div>
+            <div style="margin-top:9px;font:300 13.5px/1.65 Sora,sans-serif;color:rgba(255,255,255,.7)">Anything depending on a source that is not connected. Stated plainly, with what would be needed to answer it.</div>
+          </div>
+          <div data-anim="rise" style="padding:15px 18px;border:1px dashed rgba(255,255,255,.16);border-radius:12px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:rgba(255,255,255,.45);line-height:1.9">A RECOMMENDATION IS NOT AN ACTION.<br>IT ENTERS THE SAME GOVERNANCE CHAIN AS EVERY OTHER DECISION.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-sc="29" data-stage="VALUE" style="display:none">
+    <div style="max-width:1080px;margin:0 auto">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">THE DIFFERENCE</div>
+      <h1 data-anim="rise" style="margin:14px 0 0;font:200 clamp(26px,4.4vw,46px)/1.1 Sora,sans-serif;letter-spacing:-.03em">The same team, with and without an intelligence layer</h1>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,2.6vw,28px);margin-top:clamp(22px,3vw,34px)">
+        <div data-anim="rise" style="padding:22px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.015)">
+          <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:rgba(255,255,255,.45)">WITHOUT</div>
+          <div style="display:flex;flex-direction:column;gap:9px;margin-top:16px">
+            <div style="padding:11px 13px;border:1px solid rgba(255,255,255,.08);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.58)">Fragmented data</div>
+            <div style="padding:11px 13px;border:1px solid rgba(255,255,255,.08);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.58)">Disconnected decisions</div>
+            <div style="padding:11px 13px;border:1px solid rgba(255,255,255,.08);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.58)">Manual interpretation</div>
+            <div style="padding:11px 13px;border:1px solid rgba(255,255,255,.08);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.58)">Slow response</div>
+            <div style="padding:11px 13px;border:1px solid rgba(255,255,255,.08);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.58)">Inconsistent execution</div>
+            <div style="padding:11px 13px;border:1px solid rgba(255,255,255,.08);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.58)">Weak learning</div>
+          </div>
+        </div>
+        <div data-anim="in" style="padding:22px;border:1px solid rgba(232,176,75,.3);border-radius:16px;background:rgba(232,176,75,.04)">
+          <div style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#e8b04b">WITH MARKETING AS ART</div>
+          <div style="display:flex;flex-direction:column;gap:9px;margin-top:16px">
+            <div data-node style="padding:11px 13px;border:1px solid rgba(232,176,75,.22);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.8)">Connected knowledge</div>
+            <div data-node style="padding:11px 13px;border:1px solid rgba(232,176,75,.22);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.8)">Continuous intelligence</div>
+            <div data-node style="padding:11px 13px;border:1px solid rgba(232,176,75,.22);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.8)">Evidence-based reasoning</div>
+            <div data-node style="padding:11px 13px;border:1px solid rgba(232,176,75,.22);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.8)">Governed decisions</div>
+            <div data-node style="padding:11px 13px;border:1px solid rgba(232,176,75,.22);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.8)">Coordinated execution</div>
+            <div data-node style="padding:11px 13px;border:1px solid rgba(232,176,75,.22);border-radius:9px;font:300 13px Sora,sans-serif;color:rgba(255,255,255,.8)">Continuous learning</div>
+          </div>
+        </div>
+      </div>
+      <div data-anim="rise" style="margin-top:18px;font:400 9.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.4)">QUALITATIVE COMPARISON · NO PERFORMANCE FIGURE IS CLAIMED</div>
+    </div>
+  </section>
+
+  <section data-sc="30" data-stage="VALUE" style="display:none">
+    <div style="max-width:900px;margin:0 auto;text-align:center">
+      <div data-anim="fade" style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:rgba(255,255,255,.4)">THE VALUE</div>
+      <h1 data-anim="rise" style="margin:18px 0 0;font:200 clamp(27px,4.6vw,50px)/1.12 Sora,sans-serif;letter-spacing:-.03em;text-wrap:pretty">The value is not another marketing tool. It is the intelligence layer between what the business knows and what the business does.</h1>
+      <div data-anim="rise" style="margin-top:clamp(24px,3.4vw,38px);display:flex;flex-direction:column;gap:10px;font:300 clamp(15px,1.7vw,19px)/1.6 Sora,sans-serif;color:rgba(255,255,255,.66)">
+        <div>Without continuous intelligence, business decisions remain fragmented.</div>
+        <div style="color:#e8b04b">With Marketing As Art, knowledge becomes a system.</div>
+      </div>
+      <p data-anim="rise" style="margin:clamp(22px,3vw,32px) auto 0;font:300 clamp(14px,1.35vw,16.5px)/1.74 Sora,sans-serif;color:rgba(255,255,255,.58);max-width:64ch;text-wrap:pretty">Marketing As Art is designed to become a core intelligence layer for businesses that want coordinated, evidence-driven, continuously learning growth decisions.</p>
+    </div>
+  </section>
+
+  <section data-sc="31" data-stage="VALUE" style="display:none">
+    <div style="max-width:1000px;margin:0 auto;text-align:center">
+      <div data-anim="in" data-orbit="1" style="position:relative;aspect-ratio:1;max-width:330px;width:100%;margin:0 auto"></div>
+      <div data-anim="rise" style="margin-top:clamp(18px,2.6vw,26px);display:flex;flex-direction:column;gap:8px;font:300 clamp(17px,2.2vw,26px)/1.4 Sora,sans-serif;color:rgba(255,255,255,.84)">
+        <div>The business does not need more information.</div>
+        <div style="color:#e8b04b">It needs to know what the information means.</div>
+      </div>
+      <div data-anim="rise" style="margin-top:clamp(20px,3vw,30px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px">
+        <span style="padding:9px 13px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:rgba(255,255,255,.62)">THE RIGHT INFORMATION</span>
+        <span style="padding:9px 13px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:rgba(255,255,255,.62)">THE RIGHT REASONING</span>
+        <span style="padding:9px 13px;border:1px solid rgba(255,255,255,.13);border-radius:8px;font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:rgba(255,255,255,.62)">THE RIGHT DECISION</span>
+        <span style="padding:9px 13px;border:1px solid rgba(232,176,75,.34);border-radius:8px;background:rgba(232,176,75,.06);font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b">THE RIGHT MOVE</span>
+      </div>
+      <div data-anim="rise" style="margin-top:clamp(26px,3.6vw,40px);padding-top:clamp(22px,3vw,32px);border-top:1px solid rgba(255,255,255,.08)">
+        <div style="font:300 clamp(19px,2.4vw,28px) Sora,sans-serif;letter-spacing:.02em">Marketing As Art</div>
+        <div data-slogan data-no-ar style="margin-top:9px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.2em;color:#c79a45">THE ART OF KNOWING</div>
+        <div style="margin-top:16px;font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.19em;color:rgba(255,255,255,.72)">THE INTELLIGENCE BEHIND THE MOVE.</div>
+        <p style="margin:22px auto 0;font:300 13.5px/1.75 Sora,sans-serif;color:rgba(255,255,255,.55);max-width:70ch;text-wrap:pretty">The world's first scientific marketing &amp; business growth intelligence system. Marketing As Art transforms scientific and strategic knowledge into an integrated intelligence architecture connecting marketing science, brand growth, business strategy, consumer behavior, creativity, digital execution, analytics, AI and commercial growth.</p>
+        <div style="display:flex;flex-direction:column;gap:5px;margin-top:24px;font:400 10px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:rgba(255,255,255,.5);line-height:1.9">
+          <div>FROM KNOWING TO UNDERSTANDING.</div>
+          <div>FROM UNDERSTANDING TO DECISION.</div>
+          <div>FROM DECISION TO ACTION.</div>
+          <div>FROM ACTION TO LEARNING.</div>
+          <div style="color:#e8b04b">FROM LEARNING TO BETTER DECISION.</div>
+        </div>
+        <div data-restart style="display:inline-flex;align-items:center;gap:9px;margin-top:28px;padding:0 20px;min-height:46px;border:1px solid rgba(232,176,75,.4);border-radius:9px;font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:#e8b04b;cursor:pointer">RESTART THE JOURNEY</div>
+      </div>
+    </div>
+  </section>
+
+  </div>
+  </div>
+
+  <div style="position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(5,6,10,.94);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.08)">
+    <div style="height:2px;background:rgba(255,255,255,.07)"><div data-progress style="height:100%;width:0;background:linear-gradient(90deg,#e8b04b,#f0c574);transition:width .5s cubic-bezier(.2,.7,.3,1)"></div></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px clamp(14px,3vw,34px) calc(11px + env(safe-area-inset-bottom));max-width:1220px;margin:0 auto">
+      <div style="min-width:0">
+        <div data-stage-out style="font:500 9.5px 'IBM Plex Mono',monospace;letter-spacing:.18em;color:#e8b04b;white-space:nowrap">OPENING</div>
+        <div data-count-out style="margin-top:3px;font:400 9px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.42);white-space:nowrap">SCENE 01 / 31</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex:none">
+        <span data-ctl="back" aria-label="Previous scene" style="display:inline-flex;align-items:center;justify-content:center;min-width:46px;min-height:46px;padding:0 14px;border:1px solid rgba(255,255,255,.16);border-radius:9px;font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.7);cursor:pointer">BACK</span>
+        <span data-ctl="play" aria-label="Play or pause" style="display:inline-flex;align-items:center;justify-content:center;min-width:82px;min-height:46px;padding:0 16px;border-radius:9px;background:linear-gradient(120deg,#f0c574,#e8b04b);color:#1a1204;font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;cursor:pointer">PLAY</span>
+        <span data-ctl="next" aria-label="Next scene" style="display:inline-flex;align-items:center;justify-content:center;min-width:46px;min-height:46px;padding:0 14px;border:1px solid rgba(255,255,255,.16);border-radius:9px;font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.7);cursor:pointer">NEXT</span>
+        <span data-ctl="restart" aria-label="Restart the journey" style="display:inline-flex;align-items:center;justify-content:center;min-width:46px;min-height:46px;padding:0 14px;border:1px solid rgba(255,255,255,.16);border-radius:9px;font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.55);cursor:pointer">RESTART</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;autoplaySeconds&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:12,&quot;min&quot;:5,&quot;max&quot;:30,&quot;unit&quot;:&quot;s&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Playback&quot;}}">
+class Component extends DCLogic {
+  rootRef = React.createRef();
+  i = 0;
+  playing = false;
+  STAGE_LABEL = { OPENING: 'OPENING', UNDERSTAND: 'UNDERSTAND', DISCOVER: 'DISCOVER', DECIDE: 'DECIDE', CREATE: 'CREATE', ACT: 'ACT', LEARN: 'LEARN', LOOP: 'THE LOOP', PLATFORM: 'THE PLATFORM', GOVERNANCE: 'GOVERNANCE', VALUE: 'THE VALUE' };
+  STAGE_STEP = { UNDERSTAND: 1, DISCOVER: 2, DECIDE: 3, CREATE: 4, ACT: 5, LEARN: 6 };
+  LOOP = ['UNDERSTAND', 'DISCOVER', 'DECIDE', 'CREATE', 'ACT', 'LEARN'];
+  DOMAINS = ['MARKETING SCIENCE', 'BRAND GROWTH', 'BUSINESS STRATEGY', 'CONSUMER BEHAVIOR', 'CREATIVITY', 'DIGITAL EXECUTION', 'ANALYTICS', 'AI', 'COMMERCIAL GROWTH'];
+  LADDER = ['DATA', 'INFORMATION', 'KNOWLEDGE', 'INTELLIGENCE', 'DECISION', 'ACTION', 'LEARNING'];
+  SLOGANS = ['THE ART OF KNOWING', 'THE INTELLIGENCE BEHIND THE MOVE', 'KNOW MORE. MOVE BETTER.', 'WHERE STRATEGY BECOMES SCIENCE', 'THE ARCHITECTURE OF BETTER DECISIONS'];
+
+  componentDidMount() {
+    const root = this.rootRef.current;
+    if (!root) return;
+    this.reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.mountArt();
+    this.scenes = Array.from(root.querySelectorAll('[data-sc]'));
+    root.addEventListener('click', e => {
+      const c = e.target.closest('[data-ctl]');
+      if (c) return this.ctl(c.getAttribute('data-ctl'));
+      const j = e.target.closest('[data-jump]');
+      if (j) return this.jump(j.getAttribute('data-jump'));
+      if (e.target.closest('[data-restart]')) return this.ctl('restart');
+    });
+    root.querySelectorAll('[data-ctl],[data-jump],[data-restart]').forEach(el => {
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
+      el.style.outlineOffset = '3px';
+      el.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault(); e.stopPropagation(); el.click();
+      });
+      el.addEventListener('focus', () => { el.style.outline = '2px solid #e8b04b'; });
+      el.addEventListener('blur', () => { el.style.outline = 'none'; });
+    });
+    const so = root.querySelector('[data-stage-out]');
+    if (so) { so.setAttribute('aria-live', 'polite'); so.setAttribute('role', 'status'); }
+    this._key = e => {
+      if (e.key === 'ArrowRight') this.ctl('next');
+      else if (e.key === 'ArrowLeft') this.ctl('back');
+      else if (e.key === ' ') { e.preventDefault(); this.ctl('play'); }
+      else if (e.key === 'Escape') { this.playing = false; this.syncPlay(); if (this._timer) clearTimeout(this._timer); }
+    };
+    document.addEventListener('keydown', this._key);
+    this.slogan = Math.floor(Math.random() * this.SLOGANS.length);
+    this.go(0);
+  }
+
+  componentWillUnmount() {
+    document.removeEventListener('keydown', this._key);
+    if (this._move) window.removeEventListener('pointermove', this._move);
+    if (this._leave) window.removeEventListener('pointerleave', this._leave);
+    if (this._timer) clearTimeout(this._timer);
+  }
+
+  /* diagram primitives are drawn here so their animation survives re-render;
+     everything that is copy stays in the template so it can be edited in place */
+  mountArt() {
+    const root = this.rootRef.current;
+    root.querySelectorAll('[data-orbit]').forEach(el => { el.innerHTML = this.orbitArt(el.getBoundingClientRect().width || 340); });
+    root.querySelectorAll('[data-brandmark]').forEach(el => { el.innerHTML = this.orbitArt(+el.getAttribute('data-brandmark')); });
+    this.pointerMotion();
+    root.querySelectorAll('[data-core]').forEach(el => { el.innerHTML = this.coreArt(); });
+    root.querySelectorAll('[data-ladder]').forEach(el => { el.innerHTML = this.ladderArt(); });
+    root.querySelectorAll('[data-loop]').forEach(el => { el.innerHTML = this.loopArt(+el.getAttribute('data-loop')); });
+    root.querySelectorAll('[data-band]').forEach(el => { el.innerHTML = this.bandArt(+el.getAttribute('data-band')); });
+    root.querySelectorAll('[data-delta]').forEach(el => { el.innerHTML = this.deltaArt(); });
+  }
+
+  /* the brand mark treatment: three counter-rotating rings, a pulsing core glow and
+     three orbiting signal points. size is the container edge in px; every place the
+     logo appears uses this same composition, scaled. */
+  orbitArt(size) {
+    const S = size || 340;
+    const u = v => (v / 340 * S).toFixed(1) + 'px';
+    const ring = (d, colour, dur, rev) => `<div style="position:absolute;width:${u(d)};height:${u(d)};border-radius:50%;border:1px solid ${colour};animation:${rev ? 'j-spin-rev' : 'j-spin'} ${dur}s linear infinite"></div>`;
+    const dot = (colour, dur, delay, radius) => `<span style="position:absolute;width:${u(6)};height:${u(6)};border-radius:50%;background:${colour};box-shadow:0 0 ${u(9)} ${colour};offset-path:circle(${u(radius)} at center);animation:j-orbitpath ${dur}s linear ${delay}s infinite"></span>`;
+    return `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+      ${ring(340, 'rgba(255,180,84,.25)', 60, false)}
+      ${ring(280, 'rgba(82,229,255,.18)', 46, true)}
+      ${ring(230, 'rgba(167,139,250,.2)', 34, false)}
+      <div style="position:absolute;width:${u(210)};height:${u(210)};border-radius:50%;background:radial-gradient(circle,rgba(255,180,84,.35),transparent 70%);animation:j-corepulse 4.5s ease-in-out infinite"></div>
+      ${dot('#52E5FF', 8, 0, 150)}
+      ${dot('#FFB454', 11, -3, 150)}
+      ${dot('#A78BFA', 14, -6, 170)}
+      <img src="brand/logo-mark.png" alt="Marketing As Art" style="position:relative;width:${u(200)};height:${u(200)};border-radius:50%;object-fit:cover;border:2px solid rgba(255,200,140,.5);box-shadow:0 0 ${u(60)} rgba(255,150,60,.45),0 0 ${u(140)} rgba(120,60,200,.25)">
+    </div>`;
+  }
+
+  coreArt() {
+    const nodes = this.DOMAINS.map((d, k) => {
+      const a = (k / this.DOMAINS.length) * Math.PI * 2 - Math.PI / 2;
+      const x = 50 + 39 * Math.cos(a), y = 50 + 40 * Math.sin(a);
+      return `<div data-node style="position:absolute;left:${x}%;top:${y}%;transform:translate(-50%,-50%);padding:6px 9px;border:1px solid rgba(255,255,255,.13);border-radius:7px;background:rgba(5,6,10,.85);font:500 8.2px 'IBM Plex Mono',monospace;letter-spacing:.11em;color:rgba(255,255,255,.66);white-space:nowrap">${d}</div>`;
+    }).join('');
+    const lines = this.DOMAINS.map((d, k) => {
+      const a = (k / this.DOMAINS.length) * Math.PI * 2 - Math.PI / 2;
+      const x = 50 + 36 * Math.cos(a), y = 50 + 37 * Math.sin(a);
+      return `<line data-ring x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="50" y2="50" stroke="rgba(232,176,75,.28)" stroke-width=".25" stroke-dasharray="60" stroke-dashoffset="60"></line>`;
+    }).join('');
+    return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">${lines}
+      <circle data-halo cx="50" cy="50" r="9" fill="rgba(232,176,75,.07)" stroke="rgba(232,176,75,.35)" stroke-width=".3"></circle></svg>
+    <div style="position:absolute;inset:0">${nodes}</div>
+    <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;padding:12px 16px;border:1px solid rgba(232,176,75,.4);border-radius:12px;background:rgba(5,6,10,.92)">
+      <div style="font:500 8.4px 'IBM Plex Mono',monospace;letter-spacing:.19em;color:#e8b04b">INTELLIGENCE CORE</div>
+      <div style="margin-top:5px;font:300 13px Sora,sans-serif;white-space:nowrap">Marketing As Art</div>
+    </div>`;
+  }
+
+  ladderArt() {
+    return `<div style="display:flex;align-items:stretch;gap:6px;flex-wrap:wrap">` + this.LADDER.map((s, k) => {
+      const gold = k >= 3;
+      const c = gold ? '#e8b04b' : 'rgba(255,255,255,.6)';
+      const b = gold ? 'rgba(232,176,75,.32)' : 'rgba(255,255,255,.11)';
+      return `<div data-node style="flex:1;min-width:104px;padding:16px 12px;border:1px solid ${b};border-radius:12px;background:${gold ? 'rgba(232,176,75,.045)' : 'rgba(255,255,255,.018)'}">
+        <div style="font:400 8.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.32)">0${k + 1}</div>
+        <div style="margin-top:9px;font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.13em;color:${c}">${s}</div>
+        <div data-bar style="margin-top:12px;height:3px;border-radius:2px;transform-origin:left;background:${gold ? 'linear-gradient(90deg,#e8b04b,#f0c574)' : 'rgba(255,255,255,.2)'}"></div>
+      </div>`;
+    }).join('') + `</div>`;
+  }
+
+  loopArt(active) {
+    const nodes = this.LOOP.map((s, k) => {
+      const a = (k / 6) * Math.PI * 2 - Math.PI / 2;
+      const x = 50 + 35 * Math.cos(a), y = 50 + 35 * Math.sin(a);
+      const on = k === (active - 1);
+      const c = on ? '#e8b04b' : 'rgba(255,255,255,.5)';
+      return `<div data-node style="position:absolute;left:${x}%;top:${y}%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px">
+        <span style="width:${on ? 11 : 8}px;height:${on ? 11 : 8}px;border-radius:50%;background:${c};box-shadow:0 0 ${on ? 18 : 10}px ${c}"></span>
+        <span style="font:500 8.6px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:${on ? '#e8b04b' : 'rgba(255,255,255,.55)'};white-space:nowrap">${s}</span></div>`;
+    }).join('');
+    return `<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">
+      <circle cx="50" cy="50" r="35" fill="none" stroke="rgba(255,255,255,.08)" stroke-width=".5"></circle>
+      <circle data-ring cx="50" cy="50" r="35" fill="none" stroke="#e8b04b" stroke-width=".7" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="220" opacity=".85"></circle>
+      <circle cx="50" cy="50" r="23" fill="none" stroke="rgba(123,107,214,.2)" stroke-width=".4" stroke-dasharray="2 4"></circle>
+      <circle data-halo cx="50" cy="50" r="12" fill="rgba(232,176,75,.06)" stroke="rgba(232,176,75,.3)" stroke-width=".4"></circle></svg>
+    <div style="position:absolute;inset:0">${nodes}</div>
+    <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none">
+      <div style="font:500 8.4px 'IBM Plex Mono',monospace;letter-spacing:.18em;color:#e8b04b">MARKETING</div>
+      <div style="font:500 8.4px 'IBM Plex Mono',monospace;letter-spacing:.18em;color:#e8b04b">AS ART</div>
+    </div>`;
+  }
+
+  bandArt(step) {
+    return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px">` + this.LOOP.map((s, k) => {
+      const on = k === step - 1;
+      return `<span data-band-item style="display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid ${on ? 'rgba(232,176,75,.36)' : 'rgba(255,255,255,.1)'};border-radius:8px;background:${on ? 'rgba(232,176,75,.07)' : 'transparent'};font:500 8.8px 'IBM Plex Mono',monospace;letter-spacing:.15em;color:${on ? '#e8b04b' : 'rgba(255,255,255,.4)'}">
+        <span style="font-variant-numeric:tabular-nums">0${k + 1}</span>${s}</span>`;
+    }).join('') + `</div>`;
+  }
+
+  /* illustrative relationship only — no measured customer figure is shown anywhere */
+  deltaArt() {
+    const rows = [['PLAN', 62, 'rgba(255,255,255,.24)'], ['PREDICTED', 74, '#7b6bd6'], ['ACTUAL', 88, '#e8b04b'], ['DELTA', 14, '#7ce0a0']];
+    return `<div style="display:flex;align-items:flex-end;gap:clamp(12px,3vw,30px);height:190px;padding:0 4px">` + rows.map(([l, h, c], k) => `
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px;height:100%;justify-content:flex-end">
+        <div data-bar style="width:100%;max-width:74px;height:${h}%;border-radius:8px 8px 0 0;transform-origin:bottom;background:linear-gradient(180deg,${c},rgba(255,255,255,.02))"></div>
+        <div style="font:500 8.6px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:rgba(255,255,255,.5)">${l}</div>
+      </div>`).join('') + `</div>`;
+  }
+
+  /* diagrams lean toward the pointer: a small, damped parallax that reads as depth
+     rather than a hover effect. disabled entirely under reduced motion. */
+  pointerMotion() {
+    if (this.reduced) return;
+    const root = this.rootRef.current;
+    root.querySelectorAll('[data-orbit],[data-core],[data-loop],[data-ladder],[data-delta]').forEach(el => el.setAttribute('data-tilt', ''));
+    this._move = e => {
+      const tilts = root.querySelectorAll('[data-tilt]');
+      tilts.forEach(el => {
+        if (!el.offsetParent) return;
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight) return;
+        const dx = (e.clientX - (r.left + r.width / 2)) / Math.max(r.width, 1);
+        const dy = (e.clientY - (r.top + r.height / 2)) / Math.max(r.height, 1);
+        const c = Math.max(-1, Math.min(1, dx)), d = Math.max(-1, Math.min(1, dy));
+        el.style.transform = `perspective(1100px) rotateY(${(c * 5).toFixed(2)}deg) rotateX(${(-d * 4).toFixed(2)}deg) translate3d(${(c * 8).toFixed(1)}px,${(d * 6).toFixed(1)}px,0)`;
+      });
+    };
+    this._leave = () => { root.querySelectorAll('[data-tilt]').forEach(el => { el.style.transform = ''; }); };
+    window.addEventListener('pointermove', this._move, { passive: true });
+    window.addEventListener('pointerleave', this._leave);
+  }
+
+  animate(scene) {
+    if (this.reduced) return;
+    Array.from(scene.querySelectorAll('[data-anim]')).forEach((el, k) => {
+      const kind = el.getAttribute('data-anim');
+      const name = kind === 'in' ? 'j-in' : kind === 'fade' ? 'j-fade' : 'j-rise';
+      el.style.animation = 'none'; void el.offsetWidth;
+      el.style.animation = `${name} .64s cubic-bezier(.2,.7,.3,1) ${Math.min(k * 70, 900)}ms both`;
+    });
+    scene.querySelectorAll('[data-ring]').forEach((el, k) => {
+      el.style.animation = 'none'; void el.getBoundingClientRect();
+      el.style.animation = `j-draw 2.4s cubic-bezier(.3,.8,.2,1) ${260 + k * 90}ms both`;
+    });
+    scene.querySelectorAll('[data-halo]').forEach(el => { el.style.animation = 'j-halo 5.4s ease-in-out 1s infinite'; });
+    scene.querySelectorAll('[data-node]').forEach((el, k) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = `j-fade .55s ease ${420 + k * 130}ms both`; });
+    scene.querySelectorAll('[data-dot]').forEach((el, k) => { el.style.animation = `j-pulse 2.6s ease-in-out ${k * 200}ms infinite`; });
+    scene.querySelectorAll('[data-flow]').forEach((el, k) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = `j-grow 1s cubic-bezier(.2,.7,.3,1) ${400 + k * 160}ms both`; });
+    scene.querySelectorAll('[data-bar]').forEach((el, k) => {
+      const vertical = (el.style.transformOrigin || '').indexOf('bottom') === 0;
+      el.style.animation = 'none'; void el.offsetWidth;
+      el.style.animation = `${vertical ? 'j-rise-bar' : 'j-grow'} .95s cubic-bezier(.2,.7,.3,1) ${480 + k * 160}ms both`;
+    });
+    scene.querySelectorAll('[data-arrow]').forEach((el, k) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = `j-fade .6s ease ${560 + k * 110}ms both`; });
+    scene.querySelectorAll('[data-band-item]').forEach((el, k) => { el.style.animation = `j-rise .5s cubic-bezier(.2,.7,.3,1) ${k * 60}ms both`; });
+    scene.querySelectorAll('[data-stream]').forEach((el, k) => { el.style.animation = `j-stream 3.4s ease-in-out ${k * 480}ms infinite`; });
+  }
+
+  arm() {
+    if (this._timer) clearTimeout(this._timer);
+    const secs = Math.max(5, Math.min(30, this.props.autoplaySeconds ?? 12));
+    this._timer = setTimeout(() => {
+      if (!this.playing) return;
+      if (this.i >= this.scenes.length - 1) { this.playing = false; this.syncPlay(); return; }
+      this.go(this.i + 1);
+    }, secs * 1000);
+  }
+
+  ctl(a) {
+    if (a === 'next') return this.go(this.i + 1);
+    if (a === 'back') return this.go(this.i - 1);
+    if (a === 'restart') return this.go(0);
+    if (a === 'play') {
+      this.playing = !this.playing;
+      this.syncPlay();
+      if (this.playing) this.arm(); else if (this._timer) clearTimeout(this._timer);
+    }
+  }
+
+  syncPlay() {
+    const el = this.rootRef.current.querySelector('[data-ctl="play"]');
+    if (el) el.textContent = this.playing ? 'PAUSE' : 'PLAY';
+  }
+
+  jump(stage) {
+    const k = this.scenes.findIndex(s => s.getAttribute('data-stage') === stage);
+    if (k >= 0) this.go(k);
+  }
+
+  rotateSlogan() {
+    const s = this.SLOGANS[(this.slogan + this.i) % this.SLOGANS.length];
+    this.rootRef.current.querySelectorAll('[data-slogan]').forEach(el => { el.textContent = s; });
+  }
+
+  go(i) {
+    if (!this.scenes || !this.scenes.length) return;
+    this.i = Math.max(0, Math.min(this.scenes.length - 1, i));
+    this.scenes.forEach((s, k) => { s.style.display = k === this.i ? 'block' : 'none'; });
+    const cur = this.scenes[this.i];
+    this.animate(cur);
+    const root = this.rootRef.current;
+    const stage = cur.getAttribute('data-stage');
+    const step = this.STAGE_STEP[stage];
+    const so = root.querySelector('[data-stage-out]');
+    const co = root.querySelector('[data-count-out]');
+    if (so) so.textContent = step ? this.STAGE_LABEL[stage] + ' · STAGE 0' + step + ' / 06' : this.STAGE_LABEL[stage];
+    if (co) co.textContent = 'SCENE ' + String(this.i + 1).padStart(2, '0') + ' / ' + String(this.scenes.length).padStart(2, '0');
+    const pr = root.querySelector('[data-progress]');
+    if (pr) pr.style.width = ((this.i + 1) / this.scenes.length * 100).toFixed(1) + '%';
+    root.querySelectorAll('[data-jump]').forEach(el => {
+      const on = el.getAttribute('data-jump') === stage;
+      el.style.borderColor = on ? 'rgba(232,176,75,.4)' : 'rgba(255,255,255,.12)';
+      el.style.color = on ? '#e8b04b' : 'rgba(255,255,255,.55)';
+      el.style.background = on ? 'rgba(232,176,75,.07)' : 'transparent';
+    });
+    this.rotateSlogan();
+    if (this.playing) this.arm();
+    if (typeof window !== 'undefined') { try { window.scrollTo({ top: 0, behavior: this.reduced ? 'auto' : 'smooth' }); } catch (e) {} }
+  }
+
+  renderVals() { return { rootRef: this.rootRef }; }
+}
+</script>
+</body>
+</html>

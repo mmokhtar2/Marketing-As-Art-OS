@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Platform viewport harness</title>
+<style>body{margin:0;background:#0a0b0f;color:#fff;font:12px 'IBM Plex Mono',monospace;display:flex;flex-wrap:wrap;gap:18px;padding:18px}
+figure{margin:0}figcaption{padding:6px 0;letter-spacing:.12em;color:#e8b04b}iframe{border:1px solid rgba(255,255,255,.18);background:#06070a}</style></head>
+<body>
+<script>
+const sizes=[[390,844],[393,852],[430,932],[768,1024],[844,390],[932,430],[1024,1366],[1280,800],[1440,900],[1920,1080]];
+document.write(sizes.map(([w,h])=>`<figure><figcaption>${w}×${h}</figcaption><iframe data-w="${w}" data-h="${h}" src="../Marketing As Art Platform.dc.html" width="${w}" height="${h}" style="width:${w}px;height:${h}px"></iframe></figure>`).join(''));
+</script>
+</body></html>

@@ -1,17 +1,20 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { User, Shield, Zap, Bell, Globe, ChevronRight, Fingerprint, Cpu, Share2, Menu, Download, Trash2 } from 'lucide-react';
+import { User, Shield, Zap, Bell, Globe, ChevronRight, Fingerprint, Cpu, Share2, Menu, Download, Trash2, LogOut } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
+import { useRouter } from 'next/navigation';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
 export default function SettingsOverviewPage() {
+  const router = useRouter();
   const [pdplStatus, setPdplStatus] = useState<'idle'|'exporting'|'exported'|'deleting'|'deleted'|'error'>('idle');
   const [pdplMsg, setPdplMsg]       = useState<string | null>(null);
   const [userEmail, setUserEmail]   = useState<string>('');
   const [userId, setUserId]         = useState<string>('');
   const [userDisplay, setUserDisplay] = useState<string>('');
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     const supabase = createBrowserClient(
@@ -50,6 +53,17 @@ export default function SettingsOverviewPage() {
       setPdplStatus('error');
       setPdplMsg(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
     }
+  };
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    await supabase.auth.signOut();
+    router.push('/auth/login');
+    router.refresh();
   };
 
   const handleDeleteAccount = async () => {
@@ -144,10 +158,19 @@ export default function SettingsOverviewPage() {
                     </div>
                     <div className="flex justify-between items-center mt-6">
                       <span className="text-[10px] text-[#6366F1] flex items-center gap-1 uppercase font-bold">
-                        <Shield className="w-3 h-3" /> Biometric Verified
+                        <Shield className="w-3 h-3" /> {userId ? 'Account Verified' : 'NOT CONNECTED'}
                       </span>
                       <button className="text-[10px] uppercase font-bold px-3 py-1.5 bg-[#6366F1]/20 border border-[#6366F1]/30 rounded flex items-center hover:bg-[#6366F1]/30 transition-all text-[#6366F1]">
                         Update Profile <ChevronRight className="w-3 h-3 ml-1" />
+                      </button>
+                    </div>
+                    <div className="mt-3">
+                      <button
+                        onClick={handleLogout}
+                        disabled={loggingOut}
+                        className="w-full text-[10px] uppercase font-bold px-3 py-1.5 bg-white/5 border border-white/20 rounded flex items-center justify-center gap-1 hover:bg-white/10 transition-all text-[#EEF2FF]/80 disabled:opacity-50"
+                      >
+                        <LogOut className="w-3 h-3" /> {loggingOut ? 'Logging out...' : 'Log Out'}
                       </button>
                     </div>
                   </div>
@@ -163,14 +186,13 @@ export default function SettingsOverviewPage() {
                     <div className="space-y-4">
                       <div className="flex justify-between text-[11px] items-center">
                         <span className="text-[#EEF2FF]/80">Predictive Budget Scaling</span>
-                        <span className="text-[#6366F1] font-bold">ACTIVE</span>
+                        <span className="text-white/40 font-bold">NOT CONNECTED</span>
                       </div>
                       <div className="w-full h-1.5 bg-white/10 rounded-full relative overflow-hidden">
-                        <div className="absolute left-0 top-0 h-full w-[78%] bg-gradient-to-r from-[#6366F1] to-[#6366F1] shadow-lg"></div>
+                        <div className="absolute left-0 top-0 h-full w-0 bg-gradient-to-r from-[#6366F1] to-[#6366F1] shadow-lg"></div>
                       </div>
                       <div className="flex justify-between text-[9px] font-mono text-[#EEF2FF]/50">
-                        <span>Neural Load: 78%</span>
-                        <span>Threshold: $12,500/mo</span>
+                        <span>— no budget-scaling backend —</span>
                       </div>
                     </div>
                   </div>

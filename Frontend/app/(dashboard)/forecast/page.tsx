@@ -79,6 +79,9 @@ export default function GrowthForecast() {
   // Day 4.2: vs-actuals accuracy trend
   const [accuracyTrend, setAccuracyTrend] = useState<AccuracyPoint[]>([]);
 
+  // Truthfulness tracking: are we showing placeholder bars or real forecast data?
+  const [isUsingPlaceholders, setIsUsingPlaceholders] = useState<boolean>(true);
+
   const loadScenario = useCallback(async (budget: number, aggr: number) => {
     try {
       const res = await fetch(`${BACKEND_URL}/api/forecast/scenario`, {
@@ -88,11 +91,15 @@ export default function GrowthForecast() {
       });
       if (!res.ok) return;
       const data: ForecastResponse = await res.json();
-      if (data.projections?.length) setProjections(data.projections);
+      if (data.projections?.length) {
+        setProjections(data.projections);
+        setIsUsingPlaceholders(false); // Mark: real data loaded from backend
+      }
       if (data.confidenceScore) setConfidence(data.confidenceScore);
       if (data.variables?.length) setVariables(data.variables);
     } catch {
       // scenario sliders are best-effort live UX; ignore transient errors
+      setIsUsingPlaceholders(true); // Ensure flag is set on error
     }
   }, []);
 
@@ -183,6 +190,14 @@ export default function GrowthForecast() {
             </div>
 
             <div className="grid grid-cols-12 gap-6">
+              {isUsingPlaceholders && (
+                <div className="col-span-12 p-4 border border-amber-500/30 bg-amber-500/10 rounded-lg">
+                  <p className="text-amber-400 font-mono text-sm leading-relaxed">
+                    📊 LOCAL SIMULATION · These projections are placeholder estimates based on historical patterns.
+                    Adjust the sliders below or connect to the forecast backend to see live model predictions.
+                  </p>
+                </div>
+              )}
               <div className="col-span-12 lg:col-span-8 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-8">
                 <h3 className="text-[11px] font-black text-[#D1FAE5]/60 uppercase tracking-[0.2em] mb-10 flex items-center gap-2">
                   <DollarSign size={14} className="text-[#10B981]"/> Projected Revenue Curve
@@ -245,9 +260,18 @@ export default function GrowthForecast() {
 
               <div className="col-span-12 lg:col-span-4 space-y-6">
                 <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6">
-                  <h3 className="text-[11px] font-black text-[#10B981] uppercase tracking-widest mb-4">AI Confidence Score</h3>
-                  <div className="text-5xl font-black italic text-[#F8FAFC] mb-2">{confidence}<span className="text-2xl text-[#D1FAE5]/40">%</span></div>
-                  <p className="text-[10px] text-[#D1FAE5]/60 font-mono leading-relaxed">Recalculated live from the scenario sliders above.</p>
+                  <h3 className="text-[11px] font-black text-[#10B981] uppercase tracking-widest mb-4">
+                    {isUsingPlaceholders ? 'Sample Confidence' : 'AI Confidence Score'}
+                  </h3>
+                  <div className="text-5xl font-black italic text-[#F8FAFC] mb-2">
+                    {confidence}<span className="text-2xl text-[#D1FAE5]/40">%</span>
+                  </div>
+                  <p className="text-[10px] text-[#D1FAE5]/60 font-mono leading-relaxed">
+                    {isUsingPlaceholders
+                      ? 'Placeholder estimate · adjust sliders to recalibrate'
+                      : 'Recalculated live from the scenario sliders above.'
+                    }
+                  </p>
                 </div>
 
                 <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6">

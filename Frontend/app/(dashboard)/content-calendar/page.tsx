@@ -9,13 +9,14 @@ const IconClock = () => <svg width="10" height="10" viewBox="0 0 24 24" fill="no
 const IconPlus = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
 const IconZap = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-[#D946EF]"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>;
 
-const scheduledContent = [
-  { id: 1, day: 12, type: 'Video', platform: 'TikTok', title: 'Neural Fitting Demo', time: '10:00 AM', status: 'Ready' },
-  { id: 2, day: 14, type: 'Post', platform: 'Instagram', title: 'Math vs. Art Carousel', time: '06:00 PM', status: 'AI-Review' },
-  { id: 3, day: 18, type: 'Article', platform: 'LinkedIn', title: 'Future of Phygital', time: '09:00 AM', status: 'Draft' },
-  { id: 4, day: 22, type: 'Video', platform: 'TikTok', title: 'Behind the Algorithm', time: '02:00 PM', status: 'Ready' },
-  { id: 5, day: 25, type: 'Post', platform: 'Instagram', title: 'Creative Breakdown', time: '07:00 PM', status: 'AI-Review' },
-];
+// Truthfulness fix (2026-08-16): this page previously displayed five
+// fabricated scheduled posts ("Neural Fitting Demo", "Math vs. Art
+// Carousel", etc.) with fake times and statuses, none backed by any query.
+// No content-scheduling/calendar backend endpoint exists in Backend/main.py
+// (POST /api/automation/create-sequence is a different capability — content
+// sequencing, not a dated calendar). Left empty rather than fabricated.
+const CONTENT_CALENDAR_CONNECTED = false;
+const scheduledContent: { id: number; day: number; type: string; platform: string; title: string; time: string; status: string }[] = [];
 
 export default function ContentCalendar() {
   const days = Array.from({ length: 31 }, (_, i) => i + 1);

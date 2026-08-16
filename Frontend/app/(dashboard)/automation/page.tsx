@@ -46,16 +46,6 @@ interface ExecLog {
   executed_at: string;
 }
 
-// ── Static fallback rules (displayed while backend loads) ─────────────────────
-const FALLBACK_RULES: AutomationRule[] = [
-  { id: 'r1', name: 'Ad-Spend Optimization', description: 'Real-time bid adjustment across all active platforms.', rule_type: 'budget_optimization', status: 'active', trigger_condition: 'CTR drops below 1.2% for 30 min', action_logic: '{"fn":"adjust_bid","params":{"direction":"decrease","pct":15}}', run_count_today: 1242 },
-  { id: 'r2', name: 'Creative A/B Testing',  description: 'AI-driven variant testing and creative selection.',    rule_type: 'ab_testing',          status: 'active', trigger_condition: 'Campaign age > 48h AND impressions > 1000', action_logic: '{"fn":"rotate_creative","params":{"strategy":"nemotron_ranked"}}', run_count_today: 84 },
-  { id: 'r3', name: 'Funnel Healing',        description: 'Automatic email triggers for identified checkout leaks.', rule_type: 'funnel_healing',    status: 'paused', trigger_condition: 'Cart abandon rate > 35%', action_logic: '{"fn":"send_nurture","params":{"sequence":"cart_recovery","channel":"email"}}', run_count_today: 0 },
-  { id: 'r4', name: 'Competitor Monitor',    description: '24/7 monitoring of competitor pricing and ads.',        rule_type: 'competitor_monitor',  status: 'active', trigger_condition: 'Every 4 hours', action_logic: '{"fn":"scrape_competitors","params":{"sources":["meta","google","tiktok"]}}', run_count_today: 6 },
-  { id: 'r5', name: 'Content Distribution',  description: 'Autonomous posting based on peak engagement windows.',  rule_type: 'content_distribution',status: 'active', trigger_condition: 'Scheduled: 09:00, 12:00, 18:00', action_logic: '{"fn":"publish_content","params":{"model":"meta/llama-3.1-70b-instruct"}}', run_count_today: 3 },
-  { id: 'r6', name: 'Sentiment Shield',      description: 'Auto-moderation and alert system for brand health.',    rule_type: 'sentiment_shield',    status: 'active', trigger_condition: 'Sentiment score drops below 0.4', action_logic: '{"fn":"trigger_alert","params":{"channel":"whatsapp","severity":"high"}}', run_count_today: 0 },
-];
-
 const STATUS_STYLE: Record<RuleStatus, string> = {
   active: 'text-[#7ce0a0] bg-[#7ce0a0]/15 border-[#7ce0a0]/30',
   paused: 'text-white/40 bg-white/5 border-white/15',
@@ -70,20 +60,33 @@ const OUTCOME_ICON = {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 export default function AutomationEngine() {
-  const [rules, setRules]       = useState<AutomationRule[]>(FALLBACK_RULES);
+  const [rules, setRules]       = useState<AutomationRule[]>([]);
   const [logs, setLogs]         = useState<ExecLog[]>([]);
   const [loading, setLoading]   = useState(true);
   const [running, setRunning]   = useState<string | null>(null);
   const [newRulePrompt, setNewRulePrompt] = useState('');
   const [generating, setGenerating]       = useState(false);
   const [genError, setGenError]           = useState<string | null>(null);
+  const [engineOnline, setEngineOnline]   = useState(false);
+  const [fetchError, setFetchError]       = useState<string | null>(null);
 
   // ── Fetch rules from backend ───────────────────────────────────────────────
   const fetchRules = useCallback(async () => {
     try {
       const res = await fetch(`${BACKEND}/api/automation/rules`, { headers: { 'Content-Type': 'application/json', 'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY } });
-      if (res.ok) { const d = await res.json(); if (d.rules?.length) setRules(d.rules); }
-    } catch { /* backend unavailable — keep fallback */ }
+      if (res.ok) {
+        const d = await res.json();
+        setRules(d.rules || []);
+        setEngineOnline(true);
+        setFetchError(null);
+      } else {
+        setEngineOnline(false);
+        setFetchError(`Engine health check failed (HTTP ${res.status})`);
+      }
+    } catch {
+      setEngineOnline(false);
+      setFetchError('Unable to reach automation backend');
+    }
     setLoading(false);
   }, []);
 
@@ -173,9 +176,11 @@ export default function AutomationEngine() {
                 <Cpu className="text-[#7ce0a0]" size={36} /> Autonomous Layer
               </h1>
               <div className="flex gap-4 mt-3">
-                <div className="flex items-center gap-2 bg-[#7ce0a0]/20 border border-[#7ce0a0]/30 px-4 py-2 rounded-full">
-                  <div className="w-2 h-2 rounded-full bg-[#7ce0a0] animate-pulse" />
-                  <span className="text-[10px] font-black text-[#7ce0a0] uppercase tracking-widest">Master Engine Online · llama-3.1 Automation Core</span>
+                <div className={`flex items-center gap-2 px-4 py-2 rounded-full border ${engineOnline ? 'bg-[#7ce0a0]/20 border-[#7ce0a0]/30' : 'bg-white/5 border-white/15'}`}>
+                  <div className={`w-2 h-2 rounded-full ${engineOnline ? 'bg-[#7ce0a0] animate-pulse' : 'bg-white/30'}`} />
+                  <span className={`text-[10px] font-black uppercase tracking-widest ${engineOnline ? 'text-[#7ce0a0]' : 'text-white/40'}`}>
+                    {engineOnline ? 'Master Engine Online · llama-3.1 Automation Core' : `NOT CONNECTED${fetchError ? ` · ${fetchError}` : ''}`}
+                  </span>
                 </div>
               </div>
             </div>
@@ -206,6 +211,13 @@ export default function AutomationEngine() {
             </div>
 
             {/* Rules Grid */}
+            {!loading && rules.length === 0 && (
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-8 text-center">
+                <span className="text-xs font-mono uppercase tracking-widest text-white/40">
+                  {fetchError ? `NOT CONNECTED · ${fetchError}` : '— NO AUTOMATION RULES CONFIGURED —'}
+                </span>
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {rules.map(rule => (
                 <div key={rule.id} className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6 hover:bg-white/15 transition-all group">

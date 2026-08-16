@@ -1,108 +1,102 @@
-"use client";
+'use client';
 
-/**
- * MAA OS — Brand context provider (Day 3, step 3.2 | WS3).
- * Same fetch-once-per-session pattern as EntitlementsProvider (Day 1, 1.5):
- * brand DNA + brand memory are fetched ONCE at dashboard mount and shared via
- * context, instead of every page (chat, market-opportunity, strategy, ...)
- * independently re-fetching brand_profiles/brand_dna/brand memory on its own
- * mount. Also owns the chat session id, persisted in localStorage, so a page
- * refresh restores the same conversation via GET /api/chat/history instead of
- * starting a new thread.
- */
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import { getBrandContext, type BrandContext } from "@/lib/api";
-import { MAA_CONSTANTS } from "@/lib/supabase";
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { getBrandContext, type BrandContext } from '@/lib/api';
+import { MAA_CONSTANTS } from '@/lib/supabase';
 
-const BACKEND = MAA_CONSTANTS.BACKEND_URL;
-const SESSION_ID_KEY = "maa_chat_session_id";
-
-function getOrCreateSessionId(): string {
-  if (typeof window === "undefined") return "";
-  try {
-    let id = localStorage.getItem(SESSION_ID_KEY);
-    if (!id) {
-      id =
-        (typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `sess-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-      localStorage.setItem(SESSION_ID_KEY, id);
-    }
-    return id;
-  } catch {
-    return `sess-${Date.now()}`;
-  }
-}
+const BACKEND_URL = MAA_CONSTANTS.BACKEND_URL;
 
 interface BrandMemory {
-  [key: string]: unknown;
+  brand_name?: string;
+  brand_voice?: string;
+  positioning?: string;
+  campaign_history?: string;
 }
 
-interface BrandContextState {
-  loading: boolean;
+interface BrandContextValue {
   brand: BrandContext | null;
-  /** Freeform brand memory blob from /api/brand/memory, used by chat's system prompt. */
-  memory: BrandMemory;
-  /** Stable per-browser chat session id — same across page refreshes. */
-  sessionId: string;
-  refresh: () => Promise<void>;
+  memory: BrandMemory | null;
+  loading: boolean;
+  sessionId: string | undefined;
 }
 
-const Ctx = createContext<BrandContextState>({
-  loading: true,
+const BrandContextCtx = createContext<BrandContextValue>({
   brand: null,
-  memory: {},
-  sessionId: "",
-  refresh: async () => {},
+  memory: null,
+  loading: true,
+  sessionId: undefined,
 });
 
 export function useBrandContext() {
-  return useContext(Ctx);
+  return useContext(BrandContextCtx);
 }
 
-export default function BrandContextProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [loading, setLoading] = useState(true);
-  const [brand, setBrand] = useState<BrandContext | null>(null);
-  const [memory, setMemory] = useState<BrandMemory>({});
-  const [sessionId, setSessionId] = useState("");
+function getOrCreateSessionId(): string {
+  if (typeof window === 'undefined') return '';
+  const KEY = 'maa_session_id';
+  let id = window.localStorage.getItem(KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    window.localStorage.setItem(KEY, id);
+  }
+  return id;
+}
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [brandCtx, memRes] = await Promise.all([
-        getBrandContext(),
-        fetch(`${BACKEND}/api/brand/memory`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-      ]);
-      setBrand(brandCtx);
-      setMemory(memRes || {});
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+/**
+ * Shared root-level brand context provider.
+ *
+ * Fetches the current brand/tenant's memory once per session from the real
+ * backend (`GET /api/brand/memory`) and exposes it to any page via
+ * `useBrandContext()`, instead of every dashboard page re-fetching it
+ * independently.
+ *
+ * NOT YET IMPLEMENTED: multi-tenant brand switching, and any fields the
+ * backend doesn't currently return (industry, target audience) — these stay
+ * undefined here rather than being fabricated. Pages that need them should
+ * keep their own fallback fetch, as market-opportunity/page.tsx already does.
+ */
+export function BrandContextProvider({ children }: { children: React.ReactNode }) {
+  const [brand, setBrand] = useState<BrandContext | null>(null);
+  const [memory, setMemory] = useState<BrandMemory | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [sessionId, setSessionId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     setSessionId(getOrCreateSessionId());
-    load();
-    // Fetch-once per session: no per-page re-fetch. Pages that need brand
-    // context call useBrandContext() instead of getBrandContext() directly.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const ctx = await getBrandContext();
+        if (!cancelled) setBrand(ctx);
+      } catch {
+        /* leave brand null — pages fall back to their own fetch */
+      }
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/brand/memory`);
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled && data && Object.keys(data).length) setMemory(data);
+        }
+      } catch {
+        /* leave memory null */
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const value = useMemo(
-    () => ({ loading, brand, memory, sessionId, refresh: load }),
-    [loading, brand, memory, sessionId, load]
+  return (
+    <BrandContextCtx.Provider value={{ brand, memory, loading, sessionId }}>
+      {children}
+    </BrandContextCtx.Provider>
   );
-
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
+
+export default BrandContextProvider;

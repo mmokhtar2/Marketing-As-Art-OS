@@ -203,14 +203,14 @@ export default function ArchivePage() {
                       {isExp && (
                         <div className="mt-5 pt-5 border-t border-white/10 space-y-4">
                           {/* KPIs */}
-                          {d.kpi_targets && (
+                          {Boolean(d.kpi_targets) && (
                             <div>
                               <p className="text-[9px] text-[#00D1FF] uppercase tracking-widest font-bold mb-2">KPI Targets</p>
                               <div className="grid grid-cols-4 gap-2">
                                 {Object.entries(d.kpi_targets as Record<string, string>).map(([k, v]) => (
                                   <div key={k} className="bg-white/5 border border-white/10 rounded-lg p-2 text-center">
                                     <p className="text-[8px] text-white/30 uppercase">{k.replace(/_/g, ' ')}</p>
-                                    <p className="text-[11px] font-black text-[#00D1FF] mt-0.5">{v}</p>
+                                    <p className="text-[11px] font-black text-[#00D1FF] mt-0.5">{String(v)}</p>
                                   </div>
                                 ))}
                               </div>

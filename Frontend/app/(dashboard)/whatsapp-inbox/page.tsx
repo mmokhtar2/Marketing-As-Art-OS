@@ -48,24 +48,6 @@ interface WaStats {
   messages_today: number;
 }
 
-// ── Fallback data (used when backend is unavailable) ─────────────────────────
-const FALLBACK_CONTACTS: WaContact[] = [
-  { id: 'c1', name: 'Ahmed Al-Rashid', phone: '+971501234567', last_message: 'Interested in the Growth plan, can you send details?', last_message_at: new Date(Date.now() - 120000).toISOString(), unread: 2, status: 'open', ai_sentiment: 'positive' },
-  { id: 'c2', name: 'Sarah Johnson',   phone: '+971509876543', last_message: 'What is the pricing for the Pro plan?', last_message_at: new Date(Date.now() - 600000).toISOString(), unread: 1, status: 'open', ai_sentiment: 'neutral' },
-  { id: 'c3', name: 'Omar Khalid',     phone: '+971507654321', last_message: 'Thank you, we will discuss internally.', last_message_at: new Date(Date.now() - 3600000).toISOString(), unread: 0, status: 'pending', ai_sentiment: 'neutral' },
-];
-
-const FALLBACK_MESSAGES: Record<string, WaMessage[]> = {
-  c1: [
-    { id: 'm1', direction: 'inbound',  body: 'Hi! I saw your MAA OS product online.', sent_at: new Date(Date.now() - 300000).toISOString() },
-    { id: 'm2', direction: 'outbound', body: 'Hello Ahmed! Welcome to MAA OS 👋 How can we help?', sent_at: new Date(Date.now() - 280000).toISOString(), status: 'read' },
-    { id: 'm3', direction: 'inbound',  body: 'Interested in the Growth plan, can you send details?', sent_at: new Date(Date.now() - 120000).toISOString() },
-  ],
-  c2: [
-    { id: 'm4', direction: 'inbound', body: 'What is the pricing for the Pro plan?', sent_at: new Date(Date.now() - 600000).toISOString() },
-  ],
-};
-
 function formatTime(iso: string) {
   const d = new Date(iso);
   const diff = Date.now() - d.getTime();
@@ -84,6 +66,8 @@ export default function WhatsAppInbox() {
   const [sending, setSending]           = useState(false);
   const [search, setSearch]             = useState('');
   const [loading, setLoading]           = useState(true);
+  const [connected, setConnected]       = useState(false);
+  const [loadError, setLoadError]       = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   // ── Fetch conversations ──────────────────────────────────────────────────
@@ -94,10 +78,18 @@ export default function WhatsAppInbox() {
       });
       if (res.ok) {
         const d = await res.json();
-        if (d.conversations?.length) { setContacts(d.conversations); setLoading(false); return; }
+        setContacts(d.conversations || []);
+        setConnected(true);
+        setLoadError(null);
+        setLoading(false);
+        return;
       }
-    } catch { /* silent */ }
-    setContacts(FALLBACK_CONTACTS);
+      setLoadError(`Unable to load conversations (HTTP ${res.status})`);
+    } catch {
+      setLoadError('Unable to reach WhatsApp backend');
+    }
+    setContacts([]);
+    setConnected(false);
     setLoading(false);
   }, []);
 
@@ -119,10 +111,11 @@ export default function WhatsAppInbox() {
       });
       if (res.ok) {
         const d = await res.json();
-        if (d.messages?.length) { setMessages(d.messages); return; }
+        setMessages(d.messages || []);
+        return;
       }
     } catch { /* silent */ }
-    setMessages(FALLBACK_MESSAGES[contactId] || []);
+    setMessages([]);
   }, []);
 
   useEffect(() => {
@@ -240,8 +233,10 @@ export default function WhatsAppInbox() {
               <MessageSquare size={18} className="text-[#25D366]" /> WhatsApp Inbox
             </h1>
             <div className="flex items-center gap-2 mt-1">
-              <div className="w-2 h-2 rounded-full bg-[#25D366] animate-pulse" />
-              <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest">Connected · WABA {MAA_CONSTANTS.BRAND_ID.slice(0, 8)}…</span>
+              <div className={`w-2 h-2 rounded-full ${connected ? 'bg-[#25D366] animate-pulse' : 'bg-white/20'}`} />
+              <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest">
+                {connected ? `Connected · WABA ${MAA_CONSTANTS.BRAND_ID.slice(0, 8)}…` : 'NOT CONNECTED'}
+              </span>
             </div>
           </div>
 
@@ -280,7 +275,9 @@ export default function WhatsAppInbox() {
             {loading ? (
               <div className="flex items-center justify-center h-32 text-white/20 text-xs">Loading…</div>
             ) : filteredContacts.length === 0 ? (
-              <div className="flex items-center justify-center h-32 text-white/20 text-xs">No conversations yet</div>
+              <div className="flex items-center justify-center h-32 text-white/20 text-xs text-center px-4">
+                {loadError ? `NOT CONNECTED · ${loadError}` : 'No conversations yet'}
+              </div>
             ) : (
               filteredContacts.map(contact => (
                 <div
