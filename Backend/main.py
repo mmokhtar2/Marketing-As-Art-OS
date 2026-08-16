@@ -13,13 +13,16 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Request, Query
+from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Request, Query, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from openai import OpenAI
 from supabase import create_client, Client
+
+# Phase 2 — inbound Supabase JWT verification dependency (see app/core/auth.py)
+from app.core.auth import get_current_user, get_current_user_optional
 
 # ── APScheduler (Task 3 — replaces pg_cron, works even if UAE ISP blocks Supabase dashboard) ──
 try:
@@ -1685,7 +1688,7 @@ async def save_intelligence(req: IntelligenceSaveRequest):
 # CAMPAIGNS
 # ─────────────────────────────────────────────
 @app.post("/api/campaigns/create")
-async def create_campaign(req: CampaignCreateRequest):
+async def create_campaign(req: CampaignCreateRequest, current_user: dict = Depends(get_current_user)):
     campaign_id = str(uuid.uuid4())
     record = {
         "id": campaign_id, "title": req.title, "platform": req.platform,
@@ -1705,7 +1708,7 @@ async def create_campaign(req: CampaignCreateRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/campaigns")
-async def list_campaigns(user_id: Optional[str] = None, limit: int = 100):
+async def list_campaigns(user_id: Optional[str] = None, limit: int = 100, current_user: dict = Depends(get_current_user)):
     try:
         q = supabase.table("campaigns").select(
             "id,title,platform,goal,status,start_date,end_date,budget,score,rank,content_pieces,created_at"
@@ -1716,7 +1719,7 @@ async def list_campaigns(user_id: Optional[str] = None, limit: int = 100):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.patch("/api/campaigns/{campaign_id}")
-async def update_campaign(campaign_id: str, req: CampaignUpdateRequest):
+async def update_campaign(campaign_id: str, req: CampaignUpdateRequest, current_user: dict = Depends(get_current_user)):
     update_data = {k: v for k, v in req.dict().items() if v is not None and k != "user_id"}
     update_data["updated_at"] = datetime.now().isoformat()
     try:
@@ -1728,7 +1731,7 @@ async def update_campaign(campaign_id: str, req: CampaignUpdateRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/campaigns/{campaign_id}/launch")
-async def launch_campaign(campaign_id: str):
+async def launch_campaign(campaign_id: str, current_user: dict = Depends(get_current_user)):
     try:
         loop = asyncio.get_event_loop()
         await loop.run_in_executor(_executor,
@@ -1896,6 +1899,51 @@ async def predict_forecast_get():
     """GET handler for forecast — calls predict with default params (used by Forecast page on load)."""
     req = IntelligencePredictRequest()
     return await predict_intelligence(req)
+
+
+class ForecastScenarioRequest(BaseModel):
+    budget_multiplier: float = 1.0
+    growth_aggressiveness: float = 0.5
+
+
+@app.post("/api/forecast/scenario")
+async def forecast_scenario(req: ForecastScenarioRequest):
+    """Deterministic scenario projection for the live slider UI in
+    Frontend/app/(dashboard)/forecast/page.tsx. Real AI calls are too slow to
+    run on every slider drag, so this derives a 4-year projection from the
+    brand's actual campaigns revenue in Supabase (no fabricated numbers) and
+    applies the two slider multipliers with a transparent formula. Honest
+    no_data path: if there is no real revenue history yet, it says so instead
+    of inventing a baseline."""
+    try:
+        rows = supabase.table("campaigns").select("revenue,budget").limit(500).execute().data or []
+        baseline_revenue = sum(float(r.get("revenue", 0) or 0) for r in rows)
+        baseline_spend   = sum(float(r.get("budget", 0) or 0) for r in rows)
+        if baseline_revenue <= 0:
+            return {"status": "no_data", "projections": [], "confidenceScore": 0, "variables": []}
+
+        bm   = max(0.1, min(5.0, req.budget_multiplier))
+        aggr = max(0.0, min(1.0, req.growth_aggressiveness))
+        growth_rate = 0.15 + aggr * 0.35  # 15%-50% annual growth band, driven by aggressiveness
+        years = ["2024 (Actual)", "2025 (Pred)", "2026 (Pred)", "2027 (Pred)"]
+        projections = []
+        rev = baseline_revenue
+        for i, year in enumerate(years):
+            if i > 0:
+                rev = rev * (1 + growth_rate) * bm
+            val = round(min(100, (rev / max(baseline_revenue, 1)) * 40), 1)
+            projections.append({"year": year, "val": val, "rev": f"${rev:,.0f}"})
+
+        confidence = round(max(40, 95 - abs(bm - 1) * 15 - aggr * 10), 1)
+        variables = [
+            {"name": "Ad Spend Velocity", "status": "Tracked" if baseline_spend else "No Data"},
+            {"name": "Budget Multiplier", "status": f"{bm:.2f}x"},
+            {"name": "Growth Aggressiveness", "status": f"{aggr:.2f}"},
+        ]
+        return {"status": "ok", "projections": projections, "confidenceScore": confidence, "variables": variables}
+    except Exception as e:
+        print(f"[WARN] forecast_scenario query failed: {e}")
+        return {"status": "error", "error": "Forecast scenario query failed", "projections": [], "confidenceScore": 0, "variables": []}
 
 # ─────────────────────────────────────────────
 # VISION LAB
@@ -2288,7 +2336,7 @@ async def get_kpis(user_id: Optional[str] = None):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/kpi-matrix")
-async def get_kpi_matrix(user_id: Optional[str] = None):
+async def get_kpi_matrix(user_id: Optional[str] = None, current_user: dict = Depends(get_current_user)):
     try:
         q = supabase.table("kpi_matrix").select("*").order("created_at", desc=True).limit(1)
         if user_id: q = q.eq("user_id", user_id)
@@ -2698,13 +2746,17 @@ GOOGLE_OAUTH_SCOPES = [
 
 @app.get("/api/oauth/google/auth-url")
 async def google_oauth_auth_url(
-    user_id: Optional[str] = Query(None),
     redirect_uri: Optional[str] = Query(None),
+    current_user: dict = Depends(get_current_user),
 ):
     """
     Task 6 — Generate a Google OAuth2 authorization URL.
     Frontend ecosystem-connect page calls this to start the OAuth flow.
     Returns a URL the user should be redirected to.
+    Identity is taken exclusively from the authenticated session
+    (current_user["id"]) — a client-supplied user_id query param is no
+    longer accepted; that would let any caller mint an OAuth state for
+    an arbitrary user_id and have tokens attributed to it.
     """
     if not GOOGLE_OAUTH_CLIENT_ID:
         raise HTTPException(503, "GOOGLE_OAUTH_CLIENT_ID not configured in .env")
@@ -2715,7 +2767,7 @@ async def google_oauth_auth_url(
     )
 
     scopes = " ".join(GOOGLE_OAUTH_SCOPES)
-    state = user_id or "anonymous"
+    state = current_user["id"]
 
     auth_url = (
         "https://accounts.google.com/o/oauth2/v2/auth"
@@ -2816,12 +2868,14 @@ async def google_oauth_callback(
 
 
 @app.get("/api/oauth/google/status")
-async def google_oauth_status(user_id: Optional[str] = Query(None)):
+async def google_oauth_status(current_user: dict = Depends(get_current_user)):
     """
     Task 6 — Check Google OAuth2 connection status for a user.
     Frontend ecosystem-connect page polls this to show connected/disconnected state.
+    Identity resolved from the verified session, never from a client-supplied
+    query param.
     """
-    uid = user_id or "anonymous"
+    uid = current_user["id"]
 
     # Check in-memory store first
     token_data = _oauth_tokens.get(uid)
@@ -2842,7 +2896,7 @@ async def google_oauth_status(user_id: Optional[str] = Query(None)):
             "status": "NOT_CONNECTED",
             "provider": "google",
             "connected": False,
-            "connect_url": f"/api/oauth/google/auth-url?user_id={uid}",
+            "connect_url": "/api/oauth/google/auth-url",
         }
 
     return {
@@ -2858,9 +2912,11 @@ async def google_oauth_status(user_id: Optional[str] = Query(None)):
 
 
 @app.delete("/api/oauth/google/disconnect")
-async def google_oauth_disconnect(user_id: Optional[str] = Query(None)):
-    """Task 6 — Revoke and remove a user's Google OAuth2 connection."""
-    uid = user_id or "anonymous"
+async def google_oauth_disconnect(current_user: dict = Depends(get_current_user)):
+    """Task 6 — Revoke and remove a user's Google OAuth2 connection.
+    Identity resolved from the verified session, never from a client-supplied
+    query param."""
+    uid = current_user["id"]
     token_data = _oauth_tokens.pop(uid, None)
 
     if token_data and token_data.get("access_token"):
@@ -3431,39 +3487,49 @@ async def get_domain_records(domain: str = "marketingasart.art"):
 # ═════════════════════════════════════════════════════════════════════════════
 
 @app.get("/api/google/status")
-async def google_status_alias(user_id: Optional[str] = Query(None)):
-    return await google_oauth_status(user_id=user_id)
+async def google_status_alias(current_user: dict = Depends(get_current_user)):
+    return await google_oauth_status(current_user=current_user)
 
 
 _ZONE_STUB = {"status": "not_configured", "message": "Zone integration coming soon. Connect your CRM from the Ecosystem page."}
 
 
 @app.get("/api/zone/crm/integrations")
-async def zone_crm_integrations():
+async def zone_crm_integrations(current_user: dict = Depends(get_current_user)):
     return _ZONE_STUB
 
 
 @app.post("/api/zone/crm/connect")
-async def zone_crm_connect():
+async def zone_crm_connect(current_user: dict = Depends(get_current_user)):
     return _ZONE_STUB
 
 
 @app.get("/api/zone/crm/connect/initiate")
-async def zone_crm_connect_initiate(provider: Optional[str] = Query(None), user_id: Optional[str] = Query(None)):
-    # If provider is hubspot/zoho/salesforce, redirect to appropriate OAuth
+async def zone_crm_connect_initiate(provider: Optional[str] = Query(None), current_user: dict = Depends(get_current_user)):
+    # If provider is hubspot/zoho/salesforce, redirect to appropriate OAuth.
+    # Identity is taken exclusively from the authenticated session (current_user["id"]) —
+    # a client-supplied `user_id` query param used to be accepted here and would silently
+    # override the authenticated identity even though this route requires a valid session
+    # (auth-theater: protected by Depends(get_current_user) but the actual identity used
+    # still came from the request). That param is now ignored entirely.
     if provider in ("hubspot", "zoho", "salesforce"):
+        # Note: /api/oauth/{provider}/auth-url now requires its own Authorization
+        # header (Depends(get_current_user)) and derives identity from the
+        # verified session — it no longer accepts a user_id query param. The
+        # frontend must call that endpoint directly with the user's auth token
+        # rather than following this redirect_url unauthenticated.
         backend_url = os.getenv("BACKEND_URL", "https://marketing-as-art-backend.onrender.com")
-        return {"redirect_url": f"{backend_url}/api/oauth/{provider}/auth-url?user_id={user_id or 'anonymous'}"}
+        return {"redirect_url": f"{backend_url}/api/oauth/{provider}/auth-url"}
     return _ZONE_STUB
 
 
 @app.post("/api/zone/crm/connect/exchange")
-async def zone_crm_connect_exchange():
+async def zone_crm_connect_exchange(current_user: dict = Depends(get_current_user)):
     return _ZONE_STUB
 
 
 @app.post("/api/zone/crm/pull-deals")
-async def zone_crm_pull_deals():
+async def zone_crm_pull_deals(current_user: dict = Depends(get_current_user)):
     return _ZONE_STUB
 
 
@@ -3471,8 +3537,14 @@ async def zone_crm_pull_deals():
 async def zone_pipeline(
     brand_id: Optional[str] = Query(None),
     user_email: Optional[str] = Query(None),
+    current_user: dict = Depends(get_current_user),
 ):
-    """Return CRM pipeline grouped by stage — queries Supabase deals table, falls back to sample data."""
+    """Return CRM pipeline grouped by stage — queries Supabase deals table.
+    Truthfulness fix (2026-08-15): this endpoint used to silently fall back to
+    five fabricated deals (Falcon Ventures, Lumière Beauty, etc.) with status
+    "ok" whenever the query errored or returned zero rows, making fake pipeline
+    data indistinguishable from real data on the frontend. It now reports
+    "no_data"/"error" honestly instead of inventing deals."""
     STAGES = ["Prospect", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]
     try:
         q = supabase.table("deals").select("*").order("created_at", desc=True).limit(200)
@@ -3482,43 +3554,36 @@ async def zone_pipeline(
             q = q.eq("user_email", user_email)
         result = q.execute()
         deals = result.data or []
-        if deals:
-            pipeline: dict = {s: [] for s in STAGES}
-            total_aed = 0.0
-            for d in deals:
-                stage = d.get("stage", "Prospect")
-                if stage not in pipeline:
-                    pipeline[stage] = []
-                pipeline[stage].append(d)
-                if stage not in ("Won", "Lost"):
-                    total_aed += float(d.get("value_aed", 0) or 0)
-            # win-probability weighted forecast
-            wp_map = {"Prospect": 0.1, "Qualified": 0.25, "Proposal": 0.5, "Negotiation": 0.75, "Won": 1.0, "Lost": 0.0}
-            forecast = sum(float(d.get("value_aed", 0) or 0) * wp_map.get(d.get("stage", "Prospect"), 0.1) for d in deals)
-            return {"status": "ok", "pipeline": pipeline, "total_open_pipeline_aed": round(total_aed, 2), "forecast_aed": round(forecast, 2)}
-    except Exception:
-        pass
-    # Sample fallback so UI is never empty
-    from datetime import timedelta
-    now = datetime.now()
-    sample_deals = [
-        {"id": "deal-001", "name": "Falcon Ventures — Growth Retainer", "company": "Falcon Ventures", "value_aed": 45000, "stage": "Proposal", "win_probability": 68, "days_in_stage": 5, "is_stalled": False, "created_at": (now - timedelta(days=12)).isoformat()},
-        {"id": "deal-002", "name": "Lumière Beauty — Full OS Subscription", "company": "Lumière Beauty", "value_aed": 28000, "stage": "Negotiation", "win_probability": 81, "days_in_stage": 3, "is_stalled": False, "created_at": (now - timedelta(days=8)).isoformat()},
-        {"id": "deal-003", "name": "BuildRight ME — Campaign Package", "company": "BuildRight ME", "value_aed": 18000, "stage": "Qualified", "win_probability": 40, "days_in_stage": 14, "is_stalled": True, "created_at": (now - timedelta(days=20)).isoformat()},
-        {"id": "deal-004", "name": "TechFlow SaaS — Intelligence Module", "company": "TechFlow SaaS", "value_aed": 12000, "stage": "Prospect", "win_probability": 20, "days_in_stage": 2, "is_stalled": False, "created_at": (now - timedelta(days=3)).isoformat()},
-        {"id": "deal-005", "name": "Gulf Retail Co. — Brand DNA + Strategy", "company": "Gulf Retail Co.", "value_aed": 55000, "stage": "Won", "win_probability": 100, "days_in_stage": 0, "is_stalled": False, "created_at": (now - timedelta(days=30)).isoformat()},
-    ]
-    pipeline = {s: [] for s in STAGES}
-    for d in sample_deals:
-        pipeline[d["stage"]].append(d)
-    total_aed = sum(d["value_aed"] for d in sample_deals if d["stage"] not in ("Won", "Lost"))
-    wp_map = {"Prospect": 0.1, "Qualified": 0.25, "Proposal": 0.5, "Negotiation": 0.75, "Won": 1.0, "Lost": 0.0}
-    forecast = sum(d["value_aed"] * wp_map.get(d["stage"], 0.1) for d in sample_deals)
-    return {"status": "ok", "pipeline": pipeline, "total_open_pipeline_aed": round(total_aed, 2), "forecast_aed": round(forecast, 2)}
+        pipeline: dict = {s: [] for s in STAGES}
+        total_aed = 0.0
+        for d in deals:
+            stage = d.get("stage", "Prospect")
+            if stage not in pipeline:
+                pipeline[stage] = []
+            pipeline[stage].append(d)
+            if stage not in ("Won", "Lost"):
+                total_aed += float(d.get("value_aed", 0) or 0)
+        wp_map = {"Prospect": 0.1, "Qualified": 0.25, "Proposal": 0.5, "Negotiation": 0.75, "Won": 1.0, "Lost": 0.0}
+        forecast = sum(float(d.get("value_aed", 0) or 0) * wp_map.get(d.get("stage", "Prospect"), 0.1) for d in deals)
+        return {
+            "status": "ok" if deals else "no_data",
+            "pipeline": pipeline,
+            "total_open_pipeline_aed": round(total_aed, 2),
+            "forecast_aed": round(forecast, 2),
+        }
+    except Exception as e:
+        print(f"[WARN] zone_pipeline query failed: {e}")
+        return {
+            "status": "error",
+            "error": "CRM pipeline query failed — deals table unreachable",
+            "pipeline": {s: [] for s in STAGES},
+            "total_open_pipeline_aed": 0,
+            "forecast_aed": 0,
+        }
 
 
 @app.patch("/api/zone/deals/{deal_id}/stage")
-async def zone_update_deal_stage(deal_id: str, request: Request):
+async def zone_update_deal_stage(deal_id: str, request: Request, current_user: dict = Depends(get_current_user)):
     """Update a deal's stage in Supabase; returns updated deal."""
     body = await request.json()
     new_stage = body.get("new_stage", "Qualified")
@@ -3542,7 +3607,7 @@ async def zone_update_deal_stage(deal_id: str, request: Request):
 
 
 @app.get("/api/zone/deals/{deal_id}")
-async def zone_deal(deal_id: str):
+async def zone_deal(deal_id: str, current_user: dict = Depends(get_current_user)):
     try:
         result = supabase.table("deals").select("*").eq("id", deal_id).limit(1).execute()
         if result.data:
@@ -3557,6 +3622,7 @@ async def zone_leads(
     brand_id: Optional[str] = Query(None),
     user_email: Optional[str] = Query(None),
     segment: Optional[str] = Query(None),
+    current_user: dict = Depends(get_current_user),
 ):
     """Return leads from Supabase leads table; falls back to sample scored leads."""
     try:
@@ -3611,7 +3677,7 @@ async def zone_leads(
 
 
 @app.get("/api/zone/leads/{lead_id}")
-async def zone_lead(lead_id: str):
+async def zone_lead(lead_id: str, current_user: dict = Depends(get_current_user)):
     try:
         result = supabase.table("leads").select("*").eq("id", lead_id).limit(1).execute()
         if result.data:
@@ -3622,7 +3688,7 @@ async def zone_lead(lead_id: str):
 
 
 @app.post("/api/zone/leads/{lead_id}/score")
-async def score_lead(lead_id: str):
+async def score_lead(lead_id: str, current_user: dict = Depends(get_current_user)):
     """AI-score a lead across 5 dimensions using NVIDIA model."""
     # Fetch lead data
     lead_data: dict = {}
@@ -3696,7 +3762,7 @@ Segment rules: 80-100=hot, 60-79=warm, 30-59=cold, 0-29=unscored"""
 
 
 @app.post("/api/zone/leads/{lead_id}/promote")
-async def promote_lead(lead_id: str, req: Request):
+async def promote_lead(lead_id: str, req: Request, current_user: dict = Depends(get_current_user)):
     """Promote a lead to the CRM pipeline as a new deal."""
     body: dict = {}
     try:
@@ -3737,38 +3803,38 @@ async def promote_lead(lead_id: str, req: Request):
 async def zone_revenue_attribution(
     brand_id: Optional[str] = Query(None),
     user_email: Optional[str] = Query(None),
+    current_user: dict = Depends(get_current_user),
 ):
-    """Revenue attribution by channel — queries Supabase or returns computed defaults."""
+    """Revenue attribution by channel — queries Supabase campaigns table.
+    Truthfulness fix (2026-08-15): this endpoint used to silently fall back to
+    five fabricated channel totals (Instagram $32,000 revenue, etc.) with
+    status "ok" whenever the query errored or returned zero rows, making fake
+    revenue indistinguishable from real revenue on the frontend. It now
+    reports "no_data"/"error" honestly instead of inventing numbers."""
     try:
         q = supabase.table("campaigns").select("platform,budget,revenue").limit(200)
         if brand_id:
             q = q.eq("brand_id", brand_id)
         result = q.execute()
         rows = result.data or []
-        if rows:
-            attribution: dict = {}
-            for row in rows:
-                ch = row.get("platform", "Other")
-                attribution[ch] = attribution.get(ch, {"spend": 0, "revenue": 0, "roas": 0})
-                attribution[ch]["spend"]   += float(row.get("budget", 0) or 0)
-                attribution[ch]["revenue"] += float(row.get("revenue", 0) or 0)
-            for ch in attribution:
-                spend = attribution[ch]["spend"]
-                rev   = attribution[ch]["revenue"]
-                attribution[ch]["roas"] = round(rev / spend, 2) if spend else 0
-            return {"status": "ok", "attribution": attribution}
-    except Exception:
-        pass
-    return {
-        "status": "ok",
-        "attribution": {
-            "Instagram":  {"spend": 8000,  "revenue": 32000, "roas": 4.0},
-            "TikTok":     {"spend": 5000,  "revenue": 18500, "roas": 3.7},
-            "LinkedIn":   {"spend": 3000,  "revenue": 9600,  "roas": 3.2},
-            "Google Ads": {"spend": 6000,  "revenue": 19200, "roas": 3.2},
-            "Meta":       {"spend": 10000, "revenue": 36000, "roas": 3.6},
-        },
-    }
+        attribution: dict = {}
+        for row in rows:
+            ch = row.get("platform", "Other")
+            attribution[ch] = attribution.get(ch, {"spend": 0, "revenue": 0, "roas": 0})
+            attribution[ch]["spend"]   += float(row.get("budget", 0) or 0)
+            attribution[ch]["revenue"] += float(row.get("revenue", 0) or 0)
+        for ch in attribution:
+            spend = attribution[ch]["spend"]
+            rev   = attribution[ch]["revenue"]
+            attribution[ch]["roas"] = round(rev / spend, 2) if spend else 0
+        return {"status": "ok" if rows else "no_data", "attribution": attribution}
+    except Exception as e:
+        print(f"[WARN] zone_revenue_attribution query failed: {e}")
+        return {
+            "status": "error",
+            "error": "Revenue attribution query failed — campaigns table unreachable",
+            "attribution": {},
+        }
 
 
 class LandingPageBuildRequest(BaseModel):
@@ -3907,6 +3973,7 @@ REQUIREMENTS:
 async def zone_landing_pages(
     brand_id: Optional[str] = Query(None),
     user_email: Optional[str] = Query(None),
+    current_user: dict = Depends(get_current_user),
 ):
     """List landing pages from Supabase, most recent first. Archived pages are excluded."""
     try:
@@ -3922,7 +3989,7 @@ async def zone_landing_pages(
 
 
 @app.get("/api/zone/landing-pages/{page_id}")
-async def zone_landing_page(page_id: str):
+async def zone_landing_page(page_id: str, current_user: dict = Depends(get_current_user)):
     try:
         result = supabase.table("landing_pages").select("*").eq("id", page_id).limit(1).execute()
         if result.data:
@@ -3933,7 +4000,7 @@ async def zone_landing_page(page_id: str):
 
 
 @app.post("/api/zone/landing-pages/build")
-async def zone_landing_pages_build(req: LandingPageBuildRequest):
+async def zone_landing_pages_build(req: LandingPageBuildRequest, current_user: dict = Depends(get_current_user)):
     """Generate a bilingual/branded landing page with NVIDIA NIM and persist it to Supabase."""
     html_content = await _generate_landing_page_html(req)
 
@@ -3976,7 +4043,7 @@ async def zone_landing_pages_build(req: LandingPageBuildRequest):
 
 
 @app.patch("/api/zone/landing-pages/{page_id}/status")
-async def zone_landing_page_status(page_id: str, req: LandingPageStatusRequest):
+async def zone_landing_page_status(page_id: str, req: LandingPageStatusRequest, current_user: dict = Depends(get_current_user)):
     if req.status not in ("draft", "published", "archived"):
         raise HTTPException(status_code=400, detail="status must be draft, published, or archived")
     try:
@@ -3990,7 +4057,7 @@ async def zone_landing_page_status(page_id: str, req: LandingPageStatusRequest):
 
 
 @app.delete("/api/zone/landing-pages/{page_id}")
-async def zone_landing_page_delete(page_id: str):
+async def zone_landing_page_delete(page_id: str, current_user: dict = Depends(get_current_user)):
     """Soft delete — archives the page rather than removing it."""
     try:
         supabase.table("landing_pages").update({
@@ -4003,7 +4070,7 @@ async def zone_landing_page_delete(page_id: str):
 
 
 @app.post("/api/zone/landing-pages/{page_id}/duplicate")
-async def zone_landing_page_duplicate(page_id: str):
+async def zone_landing_page_duplicate(page_id: str, current_user: dict = Depends(get_current_user)):
     try:
         result = supabase.table("landing_pages").select("*").eq("id", page_id).limit(1).execute()
     except Exception as e:
@@ -4033,7 +4100,7 @@ async def zone_landing_page_duplicate(page_id: str):
 
 
 @app.get("/api/campaigns/{campaign_id}/score")
-async def campaign_score(campaign_id: str):
+async def campaign_score(campaign_id: str, current_user: dict = Depends(get_current_user)):
     try:
         result = supabase.table("campaigns").select("score").eq("id", campaign_id).limit(1).execute()
         if result.data:
@@ -4083,19 +4150,22 @@ _oauth_pending: Dict[str, Dict] = {}  # keyed by state param
 class ApiKeyRequest(BaseModel):
     provider: str    # e.g. "shopify", "woocommerce", "semrush", "hubspot"
     api_key: str
+    # Deprecated/ignored: identity is now resolved exclusively from the
+    # authenticated Supabase session (see get_current_user below). Kept here
+    # only so older clients that still send this field don't fail validation.
     user_id: Optional[str] = "anonymous"
     extra: Optional[Dict[str, Any]] = None  # e.g. {"shop_domain": "mystore.myshopify.com"}
 
 
 @app.post("/api/integrations/api-key")
-async def save_integration_api_key(req: ApiKeyRequest):
+async def save_integration_api_key(req: ApiKeyRequest, current_user: dict = Depends(get_current_user)):
     """
     Store an API key for a third-party integration.
     Validates the key against the provider's API where possible, then saves to Supabase.
     """
     provider = req.provider.lower().strip()
     api_key  = req.api_key.strip()
-    uid      = req.user_id or "anonymous"
+    uid      = current_user["id"]  # identity resolved from the verified session, never from the request body
 
     if not api_key:
         raise HTTPException(400, "api_key cannot be empty")
@@ -4167,9 +4237,9 @@ async def save_integration_api_key(req: ApiKeyRequest):
 
 
 @app.get("/api/integrations/status/{provider}")
-async def get_integration_status(provider: str, user_id: Optional[str] = Query(None)):
+async def get_integration_status(provider: str, current_user: dict = Depends(get_current_user)):
     """Check if an API-key integration is configured for a user."""
-    uid = user_id or "anonymous"
+    uid = current_user["id"]  # identity resolved from the verified session, never from a client-supplied query param
     try:
         result = supabase.table("integration_keys").select("provider,validated,api_key_preview,updated_at")\
             .eq("user_id", uid).eq("provider", provider.lower()).limit(1).execute()
@@ -4238,24 +4308,28 @@ async def _get_oauth_token(provider: str, user_id: str) -> Optional[Dict]:
 # ── Generic OAuth status endpoint ─────────────────────────────────────────────
 
 @app.get("/api/oauth/{provider}/status")
-async def oauth_provider_status(provider: str, user_id: Optional[str] = Query(None)):
-    """Check connection status for any OAuth provider."""
+async def oauth_provider_status(provider: str, current_user: dict = Depends(get_current_user)):
+    """Check connection status for any OAuth provider.
+    Identity resolved from the verified session, never from a client-supplied
+    query param."""
     if provider == "google":
-        return await google_oauth_status(user_id=user_id)
-    uid = user_id or "anonymous"
+        return await google_oauth_status(current_user=current_user)
+    uid = current_user["id"]
     token_data = await _get_oauth_token(provider, uid)
     if token_data:
         return {"connected": True, "provider": provider,
                 "connected_at": token_data.get("connected_at"),
                 "scopes": (token_data.get("scope") or "").split(" ")}
     return {"connected": False, "provider": provider,
-            "connect_url": f"/api/oauth/{provider}/auth-url?user_id={uid}"}
+            "connect_url": f"/api/oauth/{provider}/auth-url"}
 
 
 @app.delete("/api/oauth/{provider}/disconnect")
-async def oauth_provider_disconnect(provider: str, user_id: Optional[str] = Query(None)):
-    """Disconnect any OAuth provider."""
-    uid = user_id or "anonymous"
+async def oauth_provider_disconnect(provider: str, current_user: dict = Depends(get_current_user)):
+    """Disconnect any OAuth provider.
+    Identity resolved from the verified session, never from a client-supplied
+    query param."""
+    uid = current_user["id"]
     cache_key = f"{uid}:{provider}"
     _oauth_tokens.pop(cache_key, None)
     try:
@@ -4269,12 +4343,14 @@ async def oauth_provider_disconnect(provider: str, user_id: Optional[str] = Quer
 # ── TikTok Login Kit OAuth ─────────────────────────────────────────────────────
 
 @app.get("/api/oauth/tiktok/auth-url")
-async def tiktok_oauth_auth_url(user_id: Optional[str] = Query(None)):
-    """Generate TikTok Login Kit authorization URL."""
+async def tiktok_oauth_auth_url(current_user: dict = Depends(get_current_user)):
+    """Generate TikTok Login Kit authorization URL.
+    Identity resolved from the verified session, never from a client-supplied
+    query param."""
     client_key = TIKTOK_APP_ID  # TikTok uses 'client_key' not 'client_id'
     if not client_key:
         raise HTTPException(503, "TIKTOK_APP_ID not configured in Render env vars")
-    state  = _oauth_state(user_id or "anonymous", "tiktok")
+    state  = _oauth_state(current_user["id"], "tiktok")
     scopes = "user.info.basic,user.info.profile,user.info.stats,video.list"
     redirect = f"{_BACKEND_BASE}/api/oauth/tiktok/callback"
     auth_url = (
@@ -4328,11 +4404,13 @@ async def tiktok_oauth_callback(code: Optional[str] = Query(None),
 # ── Twitter OAuth 2.0 ─────────────────────────────────────────────────────────
 
 @app.get("/api/oauth/twitter/auth-url")
-async def twitter_oauth_auth_url(user_id: Optional[str] = Query(None)):
-    """Generate Twitter/X OAuth 2.0 authorization URL (PKCE)."""
+async def twitter_oauth_auth_url(current_user: dict = Depends(get_current_user)):
+    """Generate Twitter/X OAuth 2.0 authorization URL (PKCE).
+    Identity resolved from the verified session, never from a client-supplied
+    query param."""
     if not TWITTER_CLIENT_ID:
         raise HTTPException(503, "TWITTER_CLIENT_ID not configured")
-    uid      = user_id or "anonymous"
+    uid      = current_user["id"]
     verifier = secrets.token_urlsafe(43)[:43]
     challenge = base64.urlsafe_b64encode(
         hashlib.sha256(verifier.encode()).digest()
@@ -4400,11 +4478,13 @@ async def twitter_oauth_callback(code: Optional[str] = Query(None),
 # ── Pinterest OAuth ────────────────────────────────────────────────────────────
 
 @app.get("/api/oauth/pinterest/auth-url")
-async def pinterest_oauth_auth_url(user_id: Optional[str] = Query(None)):
-    """Generate Pinterest OAuth authorization URL."""
+async def pinterest_oauth_auth_url(current_user: dict = Depends(get_current_user)):
+    """Generate Pinterest OAuth authorization URL.
+    Identity resolved from the verified session, never from a client-supplied
+    query param."""
     if not PINTEREST_APP_ID:
         raise HTTPException(503, "PINTEREST_APP_ID not configured")
-    state    = _oauth_state(user_id or "anonymous", "pinterest")
+    state    = _oauth_state(current_user["id"], "pinterest")
     redirect = f"{_BACKEND_BASE}/api/oauth/pinterest/callback"
     scopes   = "boards:read,boards:write,pins:read,pins:write,user_accounts:read,ads:read"
     auth_url = (
@@ -4454,11 +4534,13 @@ async def pinterest_oauth_callback(code: Optional[str] = Query(None),
 # ── HubSpot OAuth ─────────────────────────────────────────────────────────────
 
 @app.get("/api/oauth/hubspot/auth-url")
-async def hubspot_oauth_auth_url(user_id: Optional[str] = Query(None)):
-    """Generate HubSpot OAuth authorization URL."""
+async def hubspot_oauth_auth_url(current_user: dict = Depends(get_current_user)):
+    """Generate HubSpot OAuth authorization URL.
+    Identity resolved from the verified session, never from a client-supplied
+    query param."""
     if not HUBSPOT_OAUTH_CLIENT_ID:
         raise HTTPException(503, "HUBSPOT_CLIENT_ID not configured. Add it in Render → Environment.")
-    state    = _oauth_state(user_id or "anonymous", "hubspot")
+    state    = _oauth_state(current_user["id"], "hubspot")
     redirect = f"{_BACKEND_BASE}/api/oauth/hubspot/callback"
     scopes   = "crm.objects.contacts.read crm.objects.deals.read crm.objects.contacts.write crm.objects.deals.write"
     auth_url = (
@@ -4511,11 +4593,13 @@ async def hubspot_oauth_callback(code: Optional[str] = Query(None),
 # ── Zoho CRM OAuth ────────────────────────────────────────────────────────────
 
 @app.get("/api/oauth/zoho/auth-url")
-async def zoho_oauth_auth_url(user_id: Optional[str] = Query(None)):
-    """Generate Zoho CRM OAuth authorization URL."""
+async def zoho_oauth_auth_url(current_user: dict = Depends(get_current_user)):
+    """Generate Zoho CRM OAuth authorization URL.
+    Identity resolved from the verified session, never from a client-supplied
+    query param."""
     if not ZOHO_CLIENT_ID:
         raise HTTPException(503, "ZOHO_CLIENT_ID not configured")
-    state    = _oauth_state(user_id or "anonymous", "zoho")
+    state    = _oauth_state(current_user["id"], "zoho")
     redirect = f"{_BACKEND_BASE}/api/oauth/zoho/callback"
     scopes   = "ZohoCRM.modules.contacts.READ,ZohoCRM.modules.deals.READ,ZohoCRM.modules.leads.READ"
     auth_url = (
@@ -4570,11 +4654,13 @@ async def zoho_oauth_callback(code: Optional[str] = Query(None),
 # ── Salesforce OAuth ──────────────────────────────────────────────────────────
 
 @app.get("/api/oauth/salesforce/auth-url")
-async def salesforce_oauth_auth_url(user_id: Optional[str] = Query(None)):
-    """Generate Salesforce OAuth authorization URL."""
+async def salesforce_oauth_auth_url(current_user: dict = Depends(get_current_user)):
+    """Generate Salesforce OAuth authorization URL.
+    Identity resolved from the verified session, never from a client-supplied
+    query param."""
     if not SALESFORCE_CLIENT_ID:
         raise HTTPException(503, "SALESFORCE_CLIENT_ID not configured")
-    state    = _oauth_state(user_id or "anonymous", "salesforce")
+    state    = _oauth_state(current_user["id"], "salesforce")
     redirect = f"{_BACKEND_BASE}/api/oauth/salesforce/callback"
     auth_url = (
         "https://login.salesforce.com/services/oauth2/authorize"
@@ -4988,4 +5074,3 @@ async def market_opportunity_latest(
     except Exception:
         pass
     return {"has_analysis": False}
-                

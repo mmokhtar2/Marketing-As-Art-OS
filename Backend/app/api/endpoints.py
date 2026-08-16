@@ -1,3 +1,26 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# SUPERSEDED — NOT MOUNTED IN main.py
+#
+# This router is kept for reference only; it is not wired up via
+# `app.include_router(...)` anywhere. All 7 routes it defines already have
+# real, more complete implementations directly in Backend/main.py:
+#
+#   this file                        -> main.py equivalent
+#   POST /vision/analyze             -> POST /api/vision/analyze
+#   POST /generate-personas          -> POST /api/audience/personas
+#   POST /intelligence/sync          -> POST /api/intelligence/analyze
+#   POST /strategy                   -> POST /api/strategy/generate
+#   GET  /simulator/predict          -> POST /api/forecast/predict (GET /api/forecast/predict)
+#   POST /content/generate           -> POST /api/content/generate
+#   GET  /status                     -> GET /health
+#
+# Additionally, this file imports from `app.engines.strategy`,
+# `app.engines.intelligence`, `app.engines.persona_engine`,
+# `app.engines.prediction`, and `app.engines.content` — none of which exist
+# in this repo (there is no Backend/app/engines/ directory), so importing
+# this module would fail at runtime today. Do not mount it without first
+# building those engine modules or rewriting it to call the main.py logic.
+# ─────────────────────────────────────────────────────────────────────────────
 import os
 from fastapi import APIRouter, HTTPException
 import requests

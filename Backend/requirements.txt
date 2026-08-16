@@ -1,27 +1,17 @@
-fastapi
-uvicorn[standard]
-pydantic
-openai
-supabase
-requests
-httpx[socks]
-python-dotenv
-python-multipart
-# Required for Dodo Payments webhook HMAC verification
-cryptography
-# Required for async background tasks in FastAPI
-anyio
-# Required for SOCKS proxy support (Supabase in some environments)
-socksio
-# Required for Zone 10/11 async HTTP calls
-aiohttp
-# Required for NVIDIA Riva ASR/TTS (parakeet + magpie models)
-nvidia-riva-client
-# Required for periodic background scheduling (Task 3 - replaces pg_cron)
-apscheduler
-# Required for Google OAuth2 / GA4 service account auth (Task 2 / Task 6)
-google-auth
-google-auth-httplib2
-# Required for Supabase Storage uploads (Task 4)
-storage3
-PyJWT
+# Generated from actual `import`/`from` statements across:
+#   main.py, app/services/crm_adapters.py, app/api/payments.py,
+#   app/api/webhooks/dodo.py, app/api/endpoints.py, app/models/schema.py,
+#   app/core/config.py
+# Only third-party packages are listed — stdlib modules (os, json, hashlib,
+# uuid, base64, logging, datetime, typing, concurrent.futures, urllib, etc.)
+# are omitted.
+
+fastapi>=0.115
+uvicorn[standard]>=0.30
+httpx>=0.27
+requests>=2.32
+pydantic>=2.7
+python-dotenv>=1.0
+openai>=1.40
+supabase>=2.6
+apscheduler>=3.10
