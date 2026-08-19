@@ -1,0 +1,68 @@
+# Render Blueprint for the MAA OS backend (FastAPI).
+# Added during the final release-engineering pass (2026-08-17) — no
+# render.yaml/Procfile existed in the repo before this, so Render's start
+# command had to be configured by hand in the dashboard with no committed
+# record of what it should be. This file makes that explicit and
+# reproducible. Using it is optional — Render also lets you paste the same
+# build/start commands directly into the dashboard's Web Service settings
+# without this file — but committing it means the deploy config is no
+# longer tribal knowledge.
+#
+# IMPORTANT: this file lists environment variable NAMES only, per the
+# audit's standing rule against printing/committing secret values. Every
+# variable below must have its actual value set in the Render dashboard
+# (Environment tab) — sync: false means "Render will not manage this
+# value from the blueprint, set it manually."
+
+services:
+  - type: web
+    name: marketing-as-art-backend
+    runtime: python
+    plan: starter
+    rootDir: Backend
+    buildCommand: pip install -r requirements.txt
+    # Render injects $PORT; main.py has no uvicorn.run() of its own (by
+    # design — the process manager owns binding), so the start command
+    # must bind uvicorn to 0.0.0.0:$PORT explicitly. Never hardcode a port.
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      # ── Required (app fails fast at startup without these — see
+      #    app/core/config.py REQUIRED_VARS) ──────────────────────────────
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: DODO_PAYMENTS_API_KEY
+        sync: false
+      - key: DODO_PAYMENTS_WEBHOOK_SECRET
+        sync: false
+      # ── Production URLs ─────────────────────────────────────────────────
+      - key: BACKEND_URL
+        value: https://marketing-as-art-backend.onrender.com
+      - key: FRONTEND_URL
+        value: https://www.marketingasart.art
+      - key: DODO_PAYMENTS_ENVIRONMENT
+        value: test_mode  # flip to live_mode only after the Dodo test-mode checklist passes
+      - key: MAA_ENV_STRICT
+        value: "1"
+      # ── Recommended (features degrade, not fatal, if unset — see
+      #    app/core/config.py RECOMMENDED_VARS for the full list; add the
+      #    ones this deployment actually needs) ──────────────────────────
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_ID
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      # Add any other RECOMMENDED_VARS this deployment relies on
+      # (OAuth client secrets, GOOGLE_SERVICE_ACCOUNT_JSON, etc.) —
+      # see Backend/.env.example for the full reconciled list.

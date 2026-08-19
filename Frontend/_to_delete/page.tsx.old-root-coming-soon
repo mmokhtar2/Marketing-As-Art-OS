@@ -79,7 +79,7 @@ export default function ComingSoonPage() {
     );
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        router.replace('/auth/signup/brand-dna');
+        router.replace('/brand-dna');
       }
     });
   }, [router]);

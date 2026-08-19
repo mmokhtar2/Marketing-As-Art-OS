@@ -46,19 +46,6 @@ export async function login(formData: FormData) {
     redirect(`/login?error=${encodeURIComponent(error.message)}`);
   }
 
-  // Issue 3: Block login until admin approves the user (status = 'approved')
-  if (signInData?.user) {
-    const { data: profile } = await supabase
-      .from('user_profiles')
-      .select('status')
-      .eq('user_id', signInData.user.id)
-      .single();
-
-    if (profile?.status === 'pending') {
-      redirect('/pending-review');
-    }
-  }
-
   revalidatePath('/', 'layout');
   redirect('/dashboard');
 }
@@ -72,7 +59,7 @@ export async function signup(formData: FormData) {
     email,
     password,
     options: {
-      emailRedirectTo: `${PRODUCTION_URL}/auth/callback?next=/auth/signup/plan-selection`,
+      emailRedirectTo: `${PRODUCTION_URL}/auth/callback?next=/plan-selection`,
     },
   });
 
@@ -95,11 +82,11 @@ export async function signup(formData: FormData) {
 
   if (!data.session) {
     // Email confirmation is ON — user needs to verify before continuing
-    redirect(`/auth/verify-email?next=/auth/signup/plan-selection&email=${encodeURIComponent(email)}`);
+    redirect(`/auth/verify-email?next=/plan-selection&email=${encodeURIComponent(email)}`);
   }
 
   revalidatePath('/', 'layout');
-  redirect('/auth/signup/plan-selection');
+  redirect('/plan-selection');
 }
 
 export async function signupEarlyAccess(formData: FormData) {
@@ -114,7 +101,7 @@ export async function signupEarlyAccess(formData: FormData) {
     password,
     options: {
       data: { early_access: true },
-      emailRedirectTo: `${url}/auth/callback?next=/auth/signup/brand-dna`,
+      emailRedirectTo: `${url}/auth/callback?next=/brand-dna`,
     },
   });
 
@@ -124,7 +111,7 @@ export async function signupEarlyAccess(formData: FormData) {
     if (signInError) {
       redirect(`/login?earlyAccess=1&error=${encodeURIComponent(signInError.message)}`);
     }
-    if (signInData.session) {
+    if (signInData.session && signInData.user) {
       revalidatePath('/', 'layout');
       redirect('/dashboard');
     }
@@ -137,10 +124,10 @@ export async function signupEarlyAccess(formData: FormData) {
   // Session exists — email confirmation OFF → go straight to Brand DNA (new user)
   if (data.session) {
     revalidatePath('/', 'layout');
-    redirect('/auth/signup/brand-dna');
+    redirect('/brand-dna');
   }
 
   // No session — email confirmation ON → send the user to verify-email page
   // (DO NOT try to sign them in immediately — the email is not confirmed yet)
-  redirect(`/auth/verify-email?next=/auth/signup/brand-dna&email=${encodeURIComponent(email)}`);
+  redirect(`/auth/verify-email?next=/brand-dna&email=${encodeURIComponent(email)}`);
 }

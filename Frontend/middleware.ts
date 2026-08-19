@@ -11,9 +11,65 @@ const supabaseAnonKey =
 // Routes that live under the (dashboard) route group. The group segment
 // itself is not part of the URL, so we protect everything that isn't an
 // auth page, a public asset, or a Next.js internal path.
-const PUBLIC_PATHS = ['/auth/login', '/auth/signup'];
+//
+// /login is the canonical entry point (app/login/page.tsx + actions.ts) —
+// real signInWithPassword/signUp, OAuth, and the plan-selection onboarding
+// chain. /auth/login and the top-level /auth/signup stub are kept public
+// only so they can render a client-side redirect to /login for stale
+// bookmarks/links; the actual auth logic lives at /login. /auth/verify-email,
+// /auth/callback, and /pending-review are real supporting states in that
+// same flow and must stay reachable pre-authentication. (Note:
+// /pending-review is the post-onboarding welcome step, not an
+// approval-gate — this product does not have an admin-approval feature.)
+//
+// RECONCILED 2026-08-17 against the authoritative MAA OS architecture map:
+// /plan-selection, /payment-confirm, /brand-dna, /audience,
+// /swot-workspace, /ecosystem-connect are now the canonical top-level
+// Acquisition + Onboarding Engine routes (moved out of /auth/signup/*,
+// which was an implementation artifact). None of these pages perform
+// their own session check/redirect — payment-confirm/ecosystem-connect
+// call supabase.auth.getUser() only to attach a verified user id to a
+// write, and treat a missing session as a failure state, not a silent
+// skip. Middleware remains the ONLY real gate protecting this chain from
+// being browsed pre-authentication, so all of them stay protected
+// (NOT public) here.
+const PUBLIC_PATHS = [
+  '/login',
+  '/auth/login',
+  '/auth/verify-email',
+  '/auth/callback',
+  '/pending-review',
+];
+
+// Exact-match public paths (compared with ===, never as a prefix).
+//
+// '/' is the public marketing landing page (public/landing.html, served at
+// "/" by the beforeFiles rewrite in next.config.ts). It MUST be listed here
+// and NOT in PUBLIC_PATHS above: that list also matches via
+// `startsWith(p + '/')`, and '/' is a prefix of every path — putting it
+// there would make the entire app public and disable this middleware
+// entirely. Exact match is the only safe way to open the homepage.
+//
+// The rest are deprecated redirect stubs for stale /auth/signup/* bookmarks.
+// Each renders nothing but a client-side redirect to the canonical top-level
+// route (see app/auth/signup/*/page.tsx), so they must stay public —
+// otherwise a stale link would bounce an unauthenticated visitor to /login
+// before the redirect stub ever runs, defeating its purpose.
+const EXACT_PUBLIC_PATHS = [
+  '/',
+  '/auth/signup',
+  '/auth/signup/plan-selection',
+  '/auth/signup/payment-confirm',
+  '/auth/signup/brand-dna',
+  '/auth/signup/audience',
+  '/auth/signup/swot-workspace',
+  '/auth/signup/ecosystem-connect',
+];
 
 function isPublicPath(pathname: string): boolean {
+  if (EXACT_PUBLIC_PATHS.includes(pathname)) {
+    return true;
+  }
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     return true;
   }
@@ -21,7 +77,9 @@ function isPublicPath(pathname: string): boolean {
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
     pathname.startsWith('/favicon') ||
-    /\.(svg|png|jpg|jpeg|gif|webp|ico|css|js|map)$/.test(pathname)
+    // .html covers the landing page's own static file (/landing.html) if it
+    // is ever requested directly rather than through the "/" rewrite.
+    /\.(svg|png|jpg|jpeg|gif|webp|ico|css|js|map|html)$/.test(pathname)
   ) {
     return true;
   }
@@ -57,7 +115,7 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    const loginUrl = new URL('/auth/login', request.url);
+    const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('redirectedFrom', request.nextUrl.pathname);
     return NextResponse.redirect(loginUrl);
   }

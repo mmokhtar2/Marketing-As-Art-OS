@@ -26,6 +26,27 @@ logger = logging.getLogger("maa.settings")
 # ── Canonical-name normalization ──────────────────────────────────────────────
 # Backend code reads SUPABASE_SECRET_KEY; some environments only define the
 # (badly named) NEXT_PUBLIC_ variant. Normalize once, here — nowhere else.
+#
+# AUDIT FLAG (2026-08-17, Phase 16 env reconciliation) — this is the single
+# most important finding of the env var audit. NEXT_PUBLIC_SUPABASE_SECRET_KEY
+# carries the NEXT_PUBLIC_ prefix, which Next.js inlines into the CLIENT-SIDE
+# JS BUNDLE at build time — but its value is a Supabase service-role key that
+# bypasses Row Level Security. This backend-only alias itself does not leak
+# anything (Python never ships to the browser), but the naming is a live
+# landmine: if this exact variable name is EVER set in the Frontend/Next.js
+# build environment (Vercel dashboard, Frontend/.env.local, or referenced from
+# any Frontend TypeScript file), Next.js will silently bundle the raw
+# service-role key into publicly downloadable client JavaScript, giving any
+# visitor full database read/write access bypassing RLS. Confirmed via
+# repo-wide search: NOT currently read anywhere in Frontend/ source, so this
+# repo snapshot is not actively leaking — but this cannot be verified from
+# the repo alone for the LIVE Vercel/Render dashboard env var configuration.
+# ACTION REQUIRED (documented in .env.example and FINAL-AUDIT-REPORT.md):
+#   1. Confirm NEXT_PUBLIC_SUPABASE_SECRET_KEY is NOT set as a Vercel/Frontend
+#      environment variable in the live deployment (only SUPABASE_SECRET_KEY,
+#      unprefixed, should ever be set on the Backend/Render side).
+#   2. Once confirmed, stop setting the NEXT_PUBLIC_ variant anywhere and this
+#      alias block can eventually be deleted.
 _ALIASES = {
     "SUPABASE_SECRET_KEY": ("NEXT_PUBLIC_SUPABASE_SECRET_KEY",),
 }
@@ -62,6 +83,12 @@ RECOMMENDED_VARS = [
     # meta / whatsapp
     "FACEBOOK_ACCESS_TOKEN", "WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID",
     "WHATSAPP_BUSINESS_ACCOUNT_ID", "META_APP_ID", "META_APP_SECRET",
+    # Release-readiness closure (2026-08-17): WHATSAPP_VERIFY_TOKEN has an
+    # insecure, guessable hardcoded fallback in main.py ("maa_whatsapp_verify_2026")
+    # for local-dev convenience. Listed here so a missing production value
+    # is surfaced loudly at startup instead of silently falling back to
+    # that public default.
+    "WHATSAPP_VERIFY_TOKEN",
     # google
     "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET",
     "GOOGLE_ADS_DEVELOPER_TOKEN", "GOOGLE_ANALYTICS_PROPERTY_ID",

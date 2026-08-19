@@ -34,9 +34,18 @@ export default function SettingsOverviewPage() {
   const handleExportData = async () => {
     setPdplStatus('exporting');
     setPdplMsg(null);
+    // Identity must come only from the verified Supabase session (build audit,
+    // 2026-08-17). Previously this fell back to a localStorage-derived id and
+    // then to the literal string 'anonymous' if the session hadn't loaded
+    // yet — a race that could export data under an unverified/anonymous
+    // identity. Fail truthfully instead.
+    if (!userId) {
+      setPdplStatus('error');
+      setPdplMsg('Your session has not finished loading. Please wait a moment and try again.');
+      return;
+    }
     try {
-      const uid = userId || (typeof window !== 'undefined' ? (localStorage.getItem('maa_user_id') || 'anonymous') : 'anonymous');
-      const res = await fetch(`${BACKEND_URL}/api/user/export-data?user_id=${uid}`);
+      const res = await fetch(`${BACKEND_URL}/api/user/export-data?user_id=${userId}`);
       if (!res.ok) throw new Error(`Export failed: ${res.status}`);
       const data = await res.json();
       // Trigger download in browser
@@ -62,7 +71,7 @@ export default function SettingsOverviewPage() {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
     await supabase.auth.signOut();
-    router.push('/auth/login');
+    router.push('/login');
     router.refresh();
   };
 
@@ -76,12 +85,19 @@ export default function SettingsOverviewPage() {
     if (!confirmed) return;
     setPdplStatus('deleting');
     setPdplMsg(null);
+    // Identity must come only from the verified Supabase session (build audit,
+    // 2026-08-17) — see handleExportData above for why the previous
+    // localStorage/'anonymous' fallback was unsafe here too.
+    if (!userId) {
+      setPdplStatus('error');
+      setPdplMsg('Your session has not finished loading. Please wait a moment and try again.');
+      return;
+    }
     try {
-      const uid = userId || (typeof window !== 'undefined' ? (localStorage.getItem('maa_user_id') || 'anonymous') : 'anonymous');
       const res = await fetch(`${BACKEND_URL}/api/user/delete-account`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: uid, confirm: true, soft_delete: true }),
+        body: JSON.stringify({ user_id: userId, confirm: true, soft_delete: true }),
       });
       if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
       setPdplStatus('deleted');

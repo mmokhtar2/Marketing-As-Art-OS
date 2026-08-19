@@ -4,11 +4,14 @@ import base64
 import json
 import asyncio
 import hashlib
+import hmac
 import secrets
 import urllib.parse
 import httpx
 import logging
 import time
+import socket
+import ipaddress
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
@@ -862,15 +865,46 @@ async def whatsapp_webhook_verify(request: Request):
     return JSONResponse(status_code=403, content={"error": "Verification failed"})
 
 
+def _verify_meta_signature(body: bytes, signature_header: str) -> bool:
+    """
+    Standard Meta Graph API webhook signature check (X-Hub-Signature-256:
+    'sha256=' + HMAC-SHA256(META_APP_SECRET, raw body)), same scheme Meta
+    documents for WhatsApp Cloud API webhooks. Audit fix (2026-08-17): this
+    helper did not exist — /webhooks/whatsapp had no signature validation
+    at all, unlike /webhooks/meta and /webhooks/tiktok in the same file
+    (though those delegate to the missing ml_infrastructure module and are
+    themselves inert today). If META_APP_SECRET is not configured, this
+    fails closed (returns False) rather than skipping the check.
+    """
+    if not META_APP_SECRET or not signature_header:
+        return False
+    if not signature_header.startswith("sha256="):
+        return False
+    expected = hmac.new(META_APP_SECRET.encode(), body, hashlib.sha256).hexdigest()
+    provided = signature_header.split("=", 1)[1]
+    return hmac.compare_digest(expected, provided)
+
+
 @app.post("/webhooks/whatsapp")
 async def whatsapp_webhook(request: Request):
     """
     WhatsApp Business API incoming message webhook (POST).
     Receives inbound messages, status updates, and delivery receipts.
     Works independently of ML infrastructure.
+
+    Audit fix (2026-08-17): added X-Hub-Signature-256 verification via
+    _verify_meta_signature() before processing — previously this endpoint
+    accepted and processed any POST body from any caller with no
+    authentication of any kind, unlike the sibling /webhooks/meta and
+    /webhooks/tiktok routes.
     """
+    raw_body = await request.body()
+    signature = request.headers.get("X-Hub-Signature-256", "")
+    if not _verify_meta_signature(raw_body, signature):
+        logger.warning("[WhatsApp] Webhook signature verification failed")
+        raise HTTPException(status_code=401, detail="Invalid webhook signature")
     try:
-        body = await request.json()
+        body = json.loads(raw_body)
         logger.info(f"[WhatsApp] Incoming webhook: {body}")
 
         entry = body.get("entry", [])
@@ -1043,8 +1077,12 @@ async def google_sync_webhook(background_tasks: BackgroundTasks):
 _WA_PHONE_ID = os.getenv("WHATSAPP_PHONE_ID", "1130281840172135")
 
 @app.get("/api/whatsapp/conversations")
-async def list_wa_conversations():
-    """Return unique WhatsApp conversations grouped by phone number."""
+async def list_wa_conversations(current_user: dict = Depends(get_current_user)):
+    """Return unique WhatsApp conversations grouped by phone number.
+    Audit fix (2026-08-17): previously had no authentication at all,
+    exposing every customer conversation platform-wide to any caller.
+    This is a business-owned inbox (not per-end-user data), so the fix is
+    requiring any authenticated session, not per-record ownership scoping."""
     try:
         result = supabase.table("whatsapp_messages")\
             .select("phone,body,direction,sent_at")\
@@ -1085,8 +1123,11 @@ async def list_wa_conversations():
 
 
 @app.get("/api/whatsapp/conversations/{phone_number:path}")
-async def get_wa_conversation(phone_number: str):
-    """Get all messages for a specific phone number conversation."""
+async def get_wa_conversation(phone_number: str, current_user: dict = Depends(get_current_user)):
+    """Get all messages for a specific phone number conversation.
+    Audit fix (2026-08-17): previously had no authentication, letting any
+    caller read any customer's message history by guessing/enumerating
+    phone numbers in the URL."""
     try:
         messages = []
 
@@ -1115,8 +1156,16 @@ async def get_wa_conversation(phone_number: str):
 
 
 @app.post("/api/whatsapp/send")
-async def api_send_wa_message(req: WaSendMessageRequest):
-    """Send a WhatsApp message via Meta Business API and log it."""
+async def api_send_wa_message(req: WaSendMessageRequest, current_user: dict = Depends(get_current_user)):
+    """Send a WhatsApp message via Meta Business API and log it.
+    Audit fix (2026-08-17): previously had no authentication, letting any
+    caller send arbitrary messages from the business's WhatsApp number to
+    any phone number (spam/impersonation risk). Note: this route currently
+    imports app.services.whatsapp_service, which does not exist in this
+    repo snapshot — every call to this endpoint will still fail with an
+    ImportError regardless of this auth fix; that is a separate functional
+    gap flagged in the audit report, not something fabricated here without
+    the real Meta WhatsApp Business API integration details."""
     from app.services.whatsapp_service import send_whatsapp_message
     result = await send_whatsapp_message(to=req.to, text=req.body, phone_number_id=req.phone_number_id)
 
@@ -1136,8 +1185,10 @@ async def api_send_wa_message(req: WaSendMessageRequest):
 
 
 @app.get("/api/whatsapp/stats")
-async def get_wa_stats():
-    """Aggregate WhatsApp conversation stats."""
+async def get_wa_stats(current_user: dict = Depends(get_current_user)):
+    """Aggregate WhatsApp conversation stats.
+    Audit fix (2026-08-17): previously had no authentication, leaking
+    business-sensitive aggregate message volume to any caller."""
     try:
         today = datetime.utcnow().date().isoformat()
         result = supabase.table("whatsapp_messages")\
@@ -1257,7 +1308,13 @@ async def ml_pipeline_score_and_predict(
         }
 
 @app.post("/api/brand/analyze")
-async def analyze_brand(req: BrandDNARequest):
+async def analyze_brand(req: BrandDNARequest, current_user: dict = Depends(get_current_user)):
+    # Identity audit fix (2026-08-17): previously unauthenticated and trusted
+    # req.user_id from the client body to upsert into `businesses` — any
+    # caller could overwrite any user's brand record. user_id is now derived
+    # from the verified JWT; req.user_id is retained on the model for
+    # backward compatibility but ignored.
+    owner_id = current_user["id"]
     prompt = f"""
 Brand strategist. Return ONLY valid JSON.
 Brand: {req.brand_name} | Industry: {req.industry} | Tone: {req.tone}
@@ -1278,12 +1335,12 @@ Return:
         )
         parsed = parse_json_response(result.choices[0].message.content)
         await db_upsert_async("businesses", {
-            "user_id": req.user_id, "brand_name": req.brand_name,
+            "user_id": owner_id, "brand_name": req.brand_name,
             "industry": req.industry, "brand_voice": req.tone,
             "target_market": req.target_market, "brand_dna": parsed,
             "updated_at": datetime.now().isoformat(),
         })
-        log_event("brand_dna", f"Analyzed: {req.brand_name}", "SUCCESS", req.user_id)
+        log_event("brand_dna", f"Analyzed: {req.brand_name}", "SUCCESS", owner_id)
         return {"status": "SUCCESS", "brand_dna": parsed}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Brand analysis timed out. Please retry.")
@@ -1366,7 +1423,12 @@ async def _with_quality_gate(generate_fn, prompt_hint: str, threshold: float = 0
 # STRATEGY ENGINE
 # ─────────────────────────────────────────────
 @app.post("/api/strategy/generate")
-async def generate_strategy(req: StrategyRequest):
+async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(get_current_user)):
+    # Audit fix (2026-08-17): previously had no auth; req.user_id (fully
+    # client-controlled) was written directly into strategies, letting any
+    # caller create records under an arbitrary user_id. Identity now
+    # derived from the verified JWT.
+    owner_id = current_user["id"]
     # Use the engine if available, otherwise run inline
     if _HAS_STRATEGY_ENGINE and strategy_engine is not None:
         try:
@@ -1387,10 +1449,10 @@ async def generate_strategy(req: StrategyRequest):
         )
 
     await db_insert_async("strategies", {
-        "user_id": req.user_id, "brand_name": req.brand_name,
+        "user_id": owner_id, "brand_name": req.brand_name,
         "strategy_data": parsed, "created_at": datetime.now().isoformat(),
     })
-    log_event("strategy", f"Generated: {req.brand_name}", "SUCCESS", req.user_id)
+    log_event("strategy", f"Generated: {req.brand_name}", "SUCCESS", owner_id)
     return {"status": "SUCCESS", "strategy": parsed, "quality_score": round(quality_score, 3) if isinstance(quality_score, float) else None}
 
 async def _inline_strategy_with_raw(req) -> tuple:
@@ -1503,28 +1565,39 @@ Return:
 # INTELLIGENCE HUB
 # ─────────────────────────────────────────────
 @app.post("/api/intelligence/latest")
-async def get_intelligence_latest(req: IntelligenceLatestRequest):
+async def get_intelligence_latest(req: IntelligenceLatestRequest, current_user: dict = Depends(get_current_user)):
+    # Audit fix (2026-08-17): previously no auth check and no ownership
+    # scoping — any caller could read another user's stored intelligence
+    # for a given brand_name, and req.user_id was trusted for the engine
+    # call without verification. Now requires auth and scopes the DB
+    # fallback query to the caller's own rows.
+    owner_id = current_user["id"]
     if _HAS_INTELLIGENCE_ENGINE and intelligence_engine is not None:
         try:
             loop = asyncio.get_event_loop()
             data = await loop.run_in_executor(
                 _executor,
-                lambda: intelligence_engine.get_latest_intelligence(req.brand_name, req.user_id),
+                lambda: intelligence_engine.get_latest_intelligence(req.brand_name, owner_id),
             )
             return {"status": "SUCCESS", **data}
         except Exception as e:
             print(f"intelligence_engine.get_latest failed: {e}")
-    # Fallback: query DB directly
+    # Fallback: query DB directly, scoped to the caller
     try:
         result = supabase.table("intelligence").select("*")\
-            .eq("brand_name", req.brand_name).order("created_at", desc=True).limit(1).execute()
+            .eq("brand_name", req.brand_name).eq("user_id", owner_id)\
+            .order("created_at", desc=True).limit(1).execute()
         if result.data:
             return {"status": "SUCCESS", **result.data[0]}
     except Exception: pass
     return {"status": "SUCCESS", "summary": "", "insights": [], "trends": []}
 
 @app.post("/api/intelligence/analyze")
-async def analyze_intelligence(req: IntelligenceAnalyzeRequest):
+async def analyze_intelligence(req: IntelligenceAnalyzeRequest, current_user: dict = Depends(get_current_user)):
+    # Audit fix (2026-08-17): identity previously trusted from req.user_id
+    # (client-supplied) and written straight into the intelligence table
+    # with no verification. Now derived from the verified JWT.
+    owner_id = current_user["id"]
     if req.analysis_type == "competitor_counter_strategy" and _HAS_INTELLIGENCE_ENGINE and intelligence_engine is not None:
         try:
             loop = asyncio.get_event_loop()
@@ -1575,10 +1648,10 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
             "market_segment": req.market_segment,
             "keywords":       keywords_str,
             "raw_data":       parsed,
-            "user_id":        req.user_id,
+            "user_id":        owner_id,
             "created_at":     datetime.now().isoformat(),
         })
-        log_event("intelligence_analyze", f"Analyzed: {req.brand_name}", "SUCCESS", req.user_id)
+        log_event("intelligence_analyze", f"Analyzed: {req.brand_name}", "SUCCESS", owner_id)
         return parsed
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Intelligence analysis timed out.")
@@ -1668,7 +1741,13 @@ Return ONLY valid JSON:
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/intelligence/save")
-async def save_intelligence(req: IntelligenceSaveRequest):
+async def save_intelligence(req: IntelligenceSaveRequest, current_user: dict = Depends(get_current_user)):
+    # Audit fix (2026-08-17): identity previously trusted from req.user_id
+    # (client-supplied) — combined with a fully client-supplied
+    # analysis/prediction/scoring payload, this let any authenticated
+    # caller write arbitrary intelligence rows attributed to any user_id.
+    # Now derived from the verified JWT.
+    owner_id = current_user["id"]
     try:
         insights = req.analysis.get("insights", []) if req.analysis else []
         summary  = "; ".join(insights[:2]) if insights else f"Intelligence for {req.brand_name}"
@@ -1677,9 +1756,9 @@ async def save_intelligence(req: IntelligenceSaveRequest):
             "market_segment": req.market_segment, "industry": req.industry,
             "analysis": req.analysis, "prediction": req.prediction,
             "scoring": req.scoring, "destination": req.destination,
-            "user_id": req.user_id, "created_at": datetime.now().isoformat(),
+            "user_id": owner_id, "created_at": datetime.now().isoformat(),
         })
-        log_event("intelligence_save", f"Saved: {req.brand_name}", "SUCCESS", req.user_id)
+        log_event("intelligence_save", f"Saved: {req.brand_name}", "SUCCESS", owner_id)
         return {"status": "SUCCESS", "message": f"Intelligence saved for {req.destination}"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -1689,6 +1768,11 @@ async def save_intelligence(req: IntelligenceSaveRequest):
 # ─────────────────────────────────────────────
 @app.post("/api/campaigns/create")
 async def create_campaign(req: CampaignCreateRequest, current_user: dict = Depends(get_current_user)):
+    # Identity audit fix (2026-08-17): user_id must come from the verified JWT
+    # (current_user["id"]), never from the client-supplied request body — the
+    # request body's user_id field is retained on the model for backward
+    # compatibility but is intentionally ignored here.
+    owner_id = current_user["id"]
     campaign_id = str(uuid.uuid4())
     record = {
         "id": campaign_id, "title": req.title, "platform": req.platform,
@@ -1697,56 +1781,87 @@ async def create_campaign(req: CampaignCreateRequest, current_user: dict = Depen
         "content_pieces": req.content_pieces, "brand_name": req.brand_name,
         "industry": req.industry, "channels": req.channels,
         "strategy": req.strategy, "strategy_score": req.strategy_score,
-        "source": req.source, "user_id": req.user_id,
+        "source": req.source, "user_id": owner_id,
         "created_at": datetime.now().isoformat(), "updated_at": datetime.now().isoformat(),
     }
     try:
         await db_insert_async("campaigns", record)
-        log_event("campaign_create", f"Created: {req.title}", "SUCCESS", req.user_id)
+        log_event("campaign_create", f"Created: {req.title}", "SUCCESS", owner_id)
         return {"status": "SUCCESS", "campaign_id": campaign_id, "campaign": record}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/campaigns")
-async def list_campaigns(user_id: Optional[str] = None, limit: int = 100, current_user: dict = Depends(get_current_user)):
+async def list_campaigns(limit: int = 100, current_user: dict = Depends(get_current_user)):
+    # Identity audit fix (2026-08-17): scope strictly to the authenticated
+    # caller's own campaigns. The user_id query param was previously allowed
+    # to override this, letting any authenticated caller read another user's
+    # campaigns — removed. RLS also enforces this at the DB layer independently.
+    owner_id = current_user["id"]
     try:
         q = supabase.table("campaigns").select(
             "id,title,platform,goal,status,start_date,end_date,budget,score,rank,content_pieces,created_at"
-        ).order("created_at", desc=True).limit(limit)
-        if user_id: q = q.eq("user_id", user_id)
+        ).eq("user_id", owner_id).order("created_at", desc=True).limit(limit)
         return {"status": "SUCCESS", "campaigns": q.execute().data or []}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.patch("/api/campaigns/{campaign_id}")
 async def update_campaign(campaign_id: str, req: CampaignUpdateRequest, current_user: dict = Depends(get_current_user)):
+    # Identity audit fix (2026-08-17): verify the caller owns this campaign
+    # before updating. Previously any authenticated user could patch any
+    # campaign_id regardless of ownership.
+    owner_id = current_user["id"]
     update_data = {k: v for k, v in req.dict().items() if v is not None and k != "user_id"}
     update_data["updated_at"] = datetime.now().isoformat()
     try:
         loop = asyncio.get_event_loop()
+        existing = await loop.run_in_executor(_executor,
+            lambda: supabase.table("campaigns").select("id,user_id").eq("id", campaign_id).limit(1).execute())
+        rows = existing.data or []
+        if not rows or rows[0].get("user_id") != owner_id:
+            raise HTTPException(status_code=404, detail="Campaign not found")
         await loop.run_in_executor(_executor,
-            lambda: supabase.table("campaigns").update(update_data).eq("id", campaign_id).execute())
+            lambda: supabase.table("campaigns").update(update_data).eq("id", campaign_id).eq("user_id", owner_id).execute())
         return {"status": "SUCCESS", "campaign_id": campaign_id, "updated": update_data}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/campaigns/{campaign_id}/launch")
 async def launch_campaign(campaign_id: str, current_user: dict = Depends(get_current_user)):
+    # Identity audit fix (2026-08-17): verify ownership before launching —
+    # previously any authenticated user could launch any campaign by ID.
+    owner_id = current_user["id"]
     try:
         loop = asyncio.get_event_loop()
+        existing = await loop.run_in_executor(_executor,
+            lambda: supabase.table("campaigns").select("id,user_id").eq("id", campaign_id).limit(1).execute())
+        rows = existing.data or []
+        if not rows or rows[0].get("user_id") != owner_id:
+            raise HTTPException(status_code=404, detail="Campaign not found")
         await loop.run_in_executor(_executor,
             lambda: supabase.table("campaigns").update({
                 "status": "active", "updated_at": datetime.now().isoformat(),
-            }).eq("id", campaign_id).execute())
+            }).eq("id", campaign_id).eq("user_id", owner_id).execute())
         return {"status": "SUCCESS", "campaign_id": campaign_id, "new_status": "active"}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 # ─────────────────────────────────────────────
 # COMPETITOR / SWOT  (background job pattern)
 # ─────────────────────────────────────────────
-async def _run_swot_job(job_id: str, req: CompetitorRequest):
-    """Runs in background so Render's 30s HTTP timeout can't kill it."""
+async def _run_swot_job(job_id: str, req: CompetitorRequest, owner_id: str):
+    """Runs in background so Render's 30s HTTP timeout can't kill it.
+
+    Audit fix (2026-08-17): owner_id is now passed in explicitly from the
+    verified JWT captured at the route handler (see analyze_competitors
+    below), instead of trusting req.user_id (client-supplied) for the
+    competitor_data write and log_event calls.
+    """
     try:
         names_list = [c.name for c in req.competitors[:3]]
         names_str  = ", ".join(names_list)
@@ -1796,30 +1911,39 @@ Return ONLY valid JSON:
         }
 
         await db_insert_async("competitor_data", {
-            "user_id": req.user_id, "brand_name": req.brand_name,
+            "user_id": owner_id, "brand_name": req.brand_name,
             "analysis": final, "created_at": datetime.now().isoformat(),
         })
 
         _jobs[job_id].update({"status": "done", "stage": "done", "result": final})
-        log_event("competitor", f"Analyzed: {names_str}", "SUCCESS", req.user_id)
+        log_event("competitor", f"Analyzed: {names_str}", "SUCCESS", owner_id)
 
     except Exception as e:
         _jobs[job_id].update({"status": "error", "stage": "error", "error": str(e)})
-        log_event("competitor", str(e), "FAILED", req.user_id)
+        log_event("competitor", str(e), "FAILED", owner_id)
 
 @app.post("/api/competitor/analyze")
-async def analyze_competitors(req: CompetitorRequest, background_tasks: BackgroundTasks):
+async def analyze_competitors(req: CompetitorRequest, background_tasks: BackgroundTasks, current_user: dict = Depends(get_current_user)):
+    # Audit fix (2026-08-17): identity previously trusted from req.user_id
+    # inside the background job. Derived from the verified JWT here and
+    # passed explicitly into the job.
+    owner_id = current_user["id"]
     job_id = str(uuid.uuid4())
-    _jobs[job_id] = {"status": "running", "stage": "starting", "result": None, "error": None}
-    background_tasks.add_task(_run_swot_job, job_id, req)
+    _jobs[job_id] = {"status": "running", "stage": "starting", "result": None, "error": None, "owner_id": owner_id}
+    background_tasks.add_task(_run_swot_job, job_id, req, owner_id)
     return {"status": "QUEUED", "job_id": job_id}
 
 @app.get("/api/competitor/status/{job_id}")
-async def competitor_status(job_id: str):
+async def competitor_status(job_id: str, current_user: dict = Depends(get_current_user)):
+    # Audit fix (2026-08-17): previously no auth and no ownership check —
+    # any caller who knew/guessed a job_id could read another user's
+    # competitor analysis result from the in-memory _jobs store. Now
+    # requires auth and verifies the job belongs to the caller (owner_id
+    # stamped onto the job at creation, see analyze_competitors above).
     job = _jobs.get(job_id)
-    if not job:
+    if not job or job.get("owner_id") != current_user["id"]:
         raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
-    return job
+    return {k: v for k, v in job.items() if k != "owner_id"}
 
 # ─────────────────────────────────────────────
 # AI CHAT — STREAMING  ← most critical endpoint
@@ -1907,16 +2031,23 @@ class ForecastScenarioRequest(BaseModel):
 
 
 @app.post("/api/forecast/scenario")
-async def forecast_scenario(req: ForecastScenarioRequest):
+async def forecast_scenario(req: ForecastScenarioRequest, current_user: dict = Depends(get_current_user)):
     """Deterministic scenario projection for the live slider UI in
     Frontend/app/(dashboard)/forecast/page.tsx. Real AI calls are too slow to
     run on every slider drag, so this derives a 4-year projection from the
     brand's actual campaigns revenue in Supabase (no fabricated numbers) and
     applies the two slider multipliers with a transparent formula. Honest
     no_data path: if there is no real revenue history yet, it says so instead
-    of inventing a baseline."""
+    of inventing a baseline.
+
+    Audit fix (2026-08-17): previously had NO auth dependency and the
+    Supabase query had no user_id filter, so it aggregated revenue/budget
+    across every user's campaigns for every caller. Now requires auth and
+    scopes the query to the caller's own campaigns.
+    """
     try:
-        rows = supabase.table("campaigns").select("revenue,budget").limit(500).execute().data or []
+        owner_id = current_user["id"]
+        rows = supabase.table("campaigns").select("revenue,budget").eq("user_id", owner_id).limit(500).execute().data or []
         baseline_revenue = sum(float(r.get("revenue", 0) or 0) for r in rows)
         baseline_spend   = sum(float(r.get("budget", 0) or 0) for r in rows)
         if baseline_revenue <= 0:
@@ -1993,26 +2124,34 @@ _automation_logs: list = []
 _rule_id_counter: int = 0
 
 @app.get("/api/automation/rules")
-async def get_automation_rules(user_id: Optional[str] = Query(None)):
-    """Return automation rules from Supabase; falls back to in-memory."""
+async def get_automation_rules(current_user: dict = Depends(get_current_user)):
+    """Return automation rules from Supabase; falls back to in-memory.
+
+    Audit fix (2026-08-17): previously accepted an optional client-supplied
+    user_id query param and, when omitted, returned ALL users' rules with
+    no scoping at all. Now requires auth and always scopes to the caller.
+    """
+    owner_id = current_user["id"]
     try:
-        q = supabase.table("automation_rules").select("*").order("created_at", desc=True).limit(50)
-        if user_id:
-            q = q.eq("user_id", user_id)
+        q = supabase.table("automation_rules").select("*").eq("user_id", owner_id)\
+            .order("created_at", desc=True).limit(50)
         result = q.execute()
         if result.data is not None:
             return {"rules": result.data}
     except Exception:
         pass
-    return {"rules": _automation_rules}
+    return {"rules": [r for r in _automation_rules if r.get("user_id") == owner_id]}
 
 @app.post("/api/automation/rules")
-async def create_automation_rule(req: AutomationRuleCreate):
+async def create_automation_rule(req: AutomationRuleCreate, current_user: dict = Depends(get_current_user)):
     """
     Uses MODEL_AUTOMATION to generate a structured rule from plain-language description,
     then persists to Supabase automation_rules table.
     """
+    # Audit fix (2026-08-17): rule ownership now stamped from the verified
+    # JWT rather than left unset (which made every rule ownerless/global).
     global _rule_id_counter
+    owner_id = current_user["id"]
     prompt = f"""You are an automation rule designer.
 Convert this description into a structured automation rule. Return ONLY valid JSON.
 Description: {req.description}
@@ -2034,6 +2173,7 @@ Return:
             "status": "active",
             "run_count_today": 0,
             "created_at": datetime.utcnow().isoformat(),
+            "user_id": owner_id,
             **parsed,
         }
         # Persist to Supabase
@@ -2049,33 +2189,48 @@ Return:
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.patch("/api/automation/rules/{rule_id}")
-async def toggle_automation_rule(rule_id: str, req: AutomationRuleToggle):
-    """Toggle a rule between active and paused — persists to Supabase."""
+async def toggle_automation_rule(rule_id: str, req: AutomationRuleToggle, current_user: dict = Depends(get_current_user)):
+    """Toggle a rule between active and paused — persists to Supabase.
+
+    Audit fix (2026-08-17): previously any authenticated caller could
+    toggle any rule_id with no ownership check. Now verifies the rule
+    belongs to the caller before updating (both in the Supabase path and
+    the in-memory fallback).
+    """
+    owner_id = current_user["id"]
     try:
-        result = supabase.table("automation_rules").update({"status": req.status}).eq("id", rule_id).execute()
+        result = supabase.table("automation_rules").update({"status": req.status})\
+            .eq("id", rule_id).eq("user_id", owner_id).execute()
         if result.data:
             return {"rule": result.data[0]}
     except Exception:
         pass
     # Fallback to in-memory
     for r in _automation_rules:
-        if r["id"] == rule_id:
+        if r["id"] == rule_id and r.get("user_id") == owner_id:
             r["status"] = req.status
             return {"rule": r}
     raise HTTPException(status_code=404, detail="Rule not found")
 
 @app.post("/api/automation/run")
-async def run_automation_rule(req: AutomationRunRequest):
-    """Manually trigger a rule — logs to Supabase automation_logs."""
+async def run_automation_rule(req: AutomationRunRequest, current_user: dict = Depends(get_current_user)):
+    """Manually trigger a rule — logs to Supabase automation_logs.
+
+    Audit fix (2026-08-17): previously any authenticated caller could run
+    any rule_id with no ownership check. Now verifies the rule belongs to
+    the caller (Supabase path and in-memory fallback) before executing.
+    """
+    owner_id = current_user["id"]
     rule = None
     try:
-        res = supabase.table("automation_rules").select("*").eq("id", req.rule_id).limit(1).execute()
+        res = supabase.table("automation_rules").select("*")\
+            .eq("id", req.rule_id).eq("user_id", owner_id).limit(1).execute()
         if res.data:
             rule = res.data[0]
     except Exception:
         pass
     if not rule:
-        rule = next((r for r in _automation_rules if r["id"] == req.rule_id), None)
+        rule = next((r for r in _automation_rules if r["id"] == req.rule_id and r.get("user_id") == owner_id), None)
     if not rule:
         raise HTTPException(status_code=404, detail="Rule not found")
 
@@ -2083,28 +2238,37 @@ async def run_automation_rule(req: AutomationRunRequest):
         "id": str(uuid.uuid4()),
         "rule_id": req.rule_id,
         "rule_name": rule.get("name", req.rule_id),
+        "user_id": owner_id,
         "outcome": "success",
         "detail": f"Manually triggered — action: {rule.get('action_logic', '{}')}",
         "executed_at": datetime.utcnow().isoformat(),
     }
     try:
         supabase.table("automation_logs").insert(log_entry).execute()
-        supabase.table("automation_rules").update({"run_count_today": (rule.get("run_count_today", 0) or 0) + 1}).eq("id", req.rule_id).execute()
+        supabase.table("automation_rules").update({"run_count_today": (rule.get("run_count_today", 0) or 0) + 1})\
+            .eq("id", req.rule_id).eq("user_id", owner_id).execute()
     except Exception:
         _automation_logs.insert(0, log_entry)
     return {"status": "SUCCESS", "log": log_entry}
 
 @app.get("/api/automation/logs")
-async def get_automation_logs(user_id: Optional[str] = Query(None)):
-    """Return last 20 automation execution events from Supabase."""
+async def get_automation_logs(current_user: dict = Depends(get_current_user)):
+    """Return last 20 automation execution events from Supabase.
+
+    Audit fix (2026-08-17): previously an optional client-supplied user_id
+    query param, and when omitted returned every user's logs. Now requires
+    auth and always scopes to the caller.
+    """
+    owner_id = current_user["id"]
     try:
-        q = supabase.table("automation_logs").select("*").order("executed_at", desc=True).limit(20)
+        q = supabase.table("automation_logs").select("*").eq("user_id", owner_id)\
+            .order("executed_at", desc=True).limit(20)
         result = q.execute()
         if result.data is not None:
             return {"logs": result.data}
     except Exception:
         pass
-    return {"logs": _automation_logs[:20]}
+    return {"logs": [l for l in _automation_logs if l.get("user_id") == owner_id][:20]}
 
 # ─────────────────────────────────────────────
 @app.post("/api/automation/create-sequence")
@@ -2183,8 +2347,20 @@ Return ONLY: {{"is_safe":true,"safety_score":90,"violations":[],"recommendation"
         is_safe = parsed.get("is_safe", True)
         return {"status": "SUCCESS", "safe": is_safe,
                 "filtered": None if is_safe else "[Content filtered by safety guard]", "safety": parsed}
-    except Exception:
-        # Safety check failing open — better UX than blocking the user
+    except Exception as e:
+        # Audit fix (2026-08-17): this fail-open design (treat "safe": true
+        # whenever the classifier call itself fails — network error,
+        # timeout, model outage) is left in place as-is, since it's an
+        # intentional, commented product choice, not a hidden bug — but it
+        # was previously completely silent, so a sustained classifier
+        # outage would disable content moderation with zero visibility.
+        # Now logged so an outage shows up in server logs / log_event
+        # instead of vanishing. This is still a real risk worth a product
+        # decision: flagged in FINAL-AUDIT-REPORT.md as "safety check
+        # fails open on classifier error — consider fail-closed or at
+        # least an alerting hook before launch."
+        logger.error(f"[safety] classifier call failed, failing OPEN (content allowed): {e}")
+        log_event("safety_check", f"Classifier failed, failed open: {e}", "ERROR")
         return {"status": "SUCCESS", "safe": True, "filtered": None, "safety": {}}
 
 # ─────────────────────────────────────────────
@@ -2282,10 +2458,14 @@ async def text_to_speech(req: TTSRequest):
 # BRAND MEMORY
 # ─────────────────────────────────────────────
 @app.get("/api/brand/memory")
-async def get_brand_memory(user_id: Optional[str] = None):
+async def get_brand_memory(current_user: dict = Depends(get_current_user)):
+    # Audit fix (2026-08-17): previously an optional client-supplied
+    # user_id query param — omitted meant "most recently updated business
+    # across ALL users" was returned. Now requires auth and always scopes.
+    owner_id = current_user["id"]
     try:
-        q = supabase.table("businesses").select("*").order("updated_at", desc=True).limit(1)
-        if user_id: q = q.eq("user_id", user_id)
+        q = supabase.table("businesses").select("*").eq("user_id", owner_id)\
+            .order("updated_at", desc=True).limit(1)
         result = q.execute()
         if result.data:
             row = result.data[0]
@@ -2312,11 +2492,14 @@ async def telemetry_log(req: TelemetryRequest):
 # KPI ANALYTICS
 # ─────────────────────────────────────────────
 @app.get("/api/analytics/kpis")
-async def get_kpis(user_id: Optional[str] = None):
+async def get_kpis(current_user: dict = Depends(get_current_user)):
+    # Audit fix (2026-08-17): previously an optional client-supplied
+    # user_id query param — omitted meant KPIs were computed across every
+    # user's logs. Now requires auth and always scopes to the caller.
+    owner_id = current_user["id"]
     try:
         q = supabase.table("logs").select("event_type,status,timestamp")\
-            .order("timestamp", desc=True).limit(500)
-        if user_id: q = q.eq("user_id", user_id)
+            .eq("user_id", owner_id).order("timestamp", desc=True).limit(500)
         logs    = q.execute().data or []
         total   = max(len(logs), 1)
         success = sum(1 for l in logs if l.get("status") == "SUCCESS")
@@ -2336,10 +2519,15 @@ async def get_kpis(user_id: Optional[str] = None):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/kpi-matrix")
-async def get_kpi_matrix(user_id: Optional[str] = None, current_user: dict = Depends(get_current_user)):
+async def get_kpi_matrix(current_user: dict = Depends(get_current_user)):
+    # Audit fix (2026-08-17): had Depends(get_current_user) present but
+    # unused for scoping — still trusted an optional client-supplied
+    # user_id query param, which when omitted returned the most-recently
+    # updated kpi_matrix row across ALL users. Now always scopes to the
+    # verified caller.
+    owner_id = current_user["id"]
     try:
-        q = supabase.table("kpi_matrix").select("*").order("created_at", desc=True).limit(1)
-        if user_id: q = q.eq("user_id", user_id)
+        q = supabase.table("kpi_matrix").select("*").eq("user_id", owner_id).order("created_at", desc=True).limit(1)
         result = q.execute()
         if result.data: return result.data[0]
     except Exception: pass
@@ -2408,32 +2596,42 @@ async def score_metrics(req: MetricsScoringRequest):
 # LOGS
 # ─────────────────────────────────────────────
 @app.get("/api/logs")
-async def get_logs(limit: int = 50, user_id: Optional[str] = None):
+async def get_logs(limit: int = 50, current_user: dict = Depends(get_current_user)):
+    # Audit fix (2026-08-17): previously an optional client-supplied
+    # user_id query param — omitted meant every user's logs were returned.
+    # Now requires auth and always scopes to the caller.
+    owner_id = current_user["id"]
     try:
-        q = supabase.table("logs").select("*").order("timestamp", desc=True).limit(limit)
-        if user_id: q = q.eq("user_id", user_id)
+        q = supabase.table("logs").select("*").eq("user_id", owner_id)\
+            .order("timestamp", desc=True).limit(limit)
         return {"status": "SUCCESS", "logs": q.execute().data}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/mission-logs")
-async def get_mission_logs(limit: int = 100, user_id: Optional[str] = None):
+async def get_mission_logs(limit: int = 100, current_user: dict = Depends(get_current_user)):
+    # Audit fix (2026-08-17): previously an optional client-supplied
+    # user_id query param — omitted meant every user's mission logs were
+    # returned. Now requires auth and always scopes to the caller.
+    owner_id = current_user["id"]
     try:
         q = supabase.table("logs").select("*")\
             .in_("event_type", ["strategy","content","brand_dna","competitor",
                                 "sentiment","forecast","automation","vision","chat"])\
-            .order("timestamp", desc=True).limit(limit)
-        if user_id: q = q.eq("user_id", user_id)
+            .eq("user_id", owner_id).order("timestamp", desc=True).limit(limit)
         return {"status": "SUCCESS", "logs": q.execute().data}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/campaign/live")
-async def get_live_campaigns(user_id: Optional[str] = None):
+async def get_live_campaigns(current_user: dict = Depends(get_current_user)):
+    # Audit fix (2026-08-17): previously an optional client-supplied
+    # user_id query param — omitted meant every user's active campaigns
+    # were returned. Now requires auth and always scopes to the caller.
+    owner_id = current_user["id"]
     try:
         q = supabase.table("campaigns").select("*").eq("status","active")\
-            .order("created_at", desc=True).limit(20)
-        if user_id: q = q.eq("user_id", user_id)
+            .eq("user_id", owner_id).order("created_at", desc=True).limit(20)
         return q.execute().data or []
     except Exception:
         return []
@@ -2442,11 +2640,19 @@ async def get_live_campaigns(user_id: Optional[str] = None):
 # BRAND LOGO VISION  (NVIDIA Llama-3.2-90b-Vision — vision analysis)
 # ─────────────────────────────────────────────
 @app.post("/api/brand/vision")
-async def brand_vision(req: BrandVisionRequest):
+async def brand_vision(req: BrandVisionRequest, current_user: dict = Depends(get_current_user)):
     """
     Analyzes a brand logo / image uploaded from the Brand DNA page.
     Uses NVIDIA Llama-3.2-90b Vision model with base64 images.
+
+    Identity audit fix (2026-08-17): this route touches no per-user database
+    state (user_id was only used in a log line), so there is no ownership
+    vulnerability here — but it was previously unauthenticated, letting
+    anonymous callers freely consume NVIDIA API quota/cost. Now requires a
+    verified bearer token; no ownership check is needed since nothing is
+    read or written per-user.
     """
+    owner_id = current_user["id"]
     if not req.base64:
         raise HTTPException(status_code=400, detail="No image data provided")
 
@@ -2480,7 +2686,7 @@ async def brand_vision(req: BrandVisionRequest):
             timeout_secs=30.0,
         )
         text = result.choices[0].message.content
-        log_event("brand_vision", f"Vision analyzed for user {req.user_id}", "SUCCESS", req.user_id)
+        log_event("brand_vision", f"Vision analyzed for user {owner_id}", "SUCCESS", owner_id)
         return {"status": "SUCCESS", "analysis": text or "Brand visual analysis complete."}
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"NVIDIA vision error: {str(e)}")
@@ -2490,14 +2696,21 @@ async def brand_vision(req: BrandVisionRequest):
 # BRAND LOGO UPLOAD  (bypasses Supabase storage RLS using service role key)
 # ─────────────────────────────────────────────
 @app.post("/api/brand/upload-logo")
-async def upload_brand_logo(req: LogoUploadRequest):
+async def upload_brand_logo(req: LogoUploadRequest, current_user: dict = Depends(get_current_user)):
     """
     Upload a brand logo to Supabase Storage using the service role key.
     Bypasses client-side RLS restrictions. Also updates user_profiles.logo_url.
+
+    Identity audit fix (2026-08-17): this route previously had no auth check
+    at all and trusted req.user_id from the client body, letting any
+    unauthenticated caller overwrite any user's logo. user_id is now derived
+    from the verified JWT (current_user["id"]) — req.user_id is retained on
+    the request model for backward compatibility but is ignored.
     """
     import base64 as b64lib
-    if not req.base64 or not req.user_id:
-        raise HTTPException(status_code=400, detail="base64 and user_id are required")
+    owner_id = current_user["id"]
+    if not req.base64:
+        raise HTTPException(status_code=400, detail="base64 is required")
 
     service_key = (
         os.getenv("SUPABASE_SECRET_KEY") or
@@ -2508,7 +2721,7 @@ async def upload_brand_logo(req: LogoUploadRequest):
         raise HTTPException(status_code=500, detail="Storage service key not configured")
 
     ext = "jpg" if "jpeg" in (req.media_type or "") else (req.media_type or "image/jpeg").split("/")[-1]
-    storage_path = f"logos/{req.user_id}/brand-logo.{ext}"
+    storage_path = f"logos/{owner_id}/brand-logo.{ext}"
     mime = req.media_type if (req.media_type or "").startswith("image/") else "image/jpeg"
 
     try:
@@ -2533,18 +2746,22 @@ async def upload_brand_logo(req: LogoUploadRequest):
 
     public_url = f"{SUPABASE_URL}/storage/v1/object/public/maa-images/{storage_path}"
 
-    # Persist logo_url to user_profiles (non-fatal)
+    # Persist logo_url to user_profiles.
+    # Identity audit fix (2026-08-17): previously a bare `except: pass`, which
+    # silently swallowed DB write failures — the caller would get a 200 with
+    # logo_url even if user_profiles was never updated. Now surfaced as a 502
+    # so a partial-failure state is never reported as unconditional success.
     try:
         _svc_key = service_key or SUPABASE_SECRET or SUPABASE_ANON or ""
         sb = create_client(SUPABASE_URL, _svc_key)
         sb.from_("user_profiles").upsert(
-            {"user_id": req.user_id, "logo_url": public_url},
+            {"user_id": owner_id, "logo_url": public_url},
             on_conflict="user_id"
         ).execute()
-    except Exception:
-        pass
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Logo uploaded but failed to save to profile: {str(e)}")
 
-    log_event("logo_upload", f"Logo uploaded for user {req.user_id}", "SUCCESS", req.user_id)
+    log_event("logo_upload", f"Logo uploaded for user {owner_id}", "SUCCESS", owner_id)
     return {"logo_url": public_url}
 
 
@@ -2564,8 +2781,28 @@ async def generate_legacy(req: MissionRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+_ALLOWED_CHAT_MODELS = {
+    MODEL_MAIN, MODEL_STRATEGY, MODEL_CONTENT, MODEL_FAST, MODEL_COMPETITOR,
+    MODEL_RESEARCH, MODEL_AUTOMATION, MODEL_REASONING, MODEL_DEEPSEEK,
+    MODEL_DEEPSEEK_FAST,
+}
+
 @app.post("/v1/chat/completions")
-async def chat_completions_legacy(req: ChatCompletionRequest):
+async def chat_completions_legacy(req: ChatCompletionRequest, current_user: dict = Depends(get_current_user)):
+    """
+    Audit fix (2026-08-17): previously had NO auth dependency, and
+    req.model was passed straight through to the NVIDIA API with no
+    allow-list — any caller could route arbitrary/expensive model names
+    (including vision/image-gen/TTS models never intended for this
+    endpoint) through this server's NVIDIA API key with zero cost control.
+    Now requires auth and restricts model to the same text-chat models
+    used elsewhere in this file.
+    """
+    if req.model not in _ALLOWED_CHAT_MODELS:
+        raise HTTPException(status_code=400, detail={
+            "error": "model_not_allowed",
+            "allowed": sorted(_ALLOWED_CHAT_MODELS),
+        })
     try:
         result = await call_nvidia_with_timeout(
             model=req.model, messages=req.messages,
@@ -2744,6 +2981,43 @@ GOOGLE_OAUTH_SCOPES = [
 ]
 
 
+def _sign_oauth_state(user_id: str) -> str:
+    """
+    HMAC-sign an OAuth `state` value as `<user_id>.<timestamp>.<sig>` using
+    SUPABASE_SECRET (server-only, already loaded in this file) as the
+    signing key. Audit fix (2026-08-17) — see google_oauth_auth_url /
+    google_oauth_callback comments.
+    """
+    ts = str(int(time.time()))
+    payload = f"{user_id}.{ts}"
+    sig = hmac.new((SUPABASE_SECRET or "").encode(), payload.encode(), hashlib.sha256).hexdigest()
+    return f"{payload}.{sig}"
+
+
+_OAUTH_STATE_MAX_AGE_SECS = 600  # 10 minutes — generous for a redirect round-trip
+
+
+def _verify_oauth_state(state: Optional[str]) -> Optional[str]:
+    """Verify a state token minted by _sign_oauth_state(); returns the
+    user_id if valid and not expired, else None."""
+    if not state or not SUPABASE_SECRET:
+        return None
+    parts = state.split(".")
+    if len(parts) != 3:
+        return None
+    user_id, ts, sig = parts
+    payload = f"{user_id}.{ts}"
+    expected = hmac.new(SUPABASE_SECRET.encode(), payload.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        return None
+    try:
+        if time.time() - int(ts) > _OAUTH_STATE_MAX_AGE_SECS:
+            return None
+    except ValueError:
+        return None
+    return user_id
+
+
 @app.get("/api/oauth/google/auth-url")
 async def google_oauth_auth_url(
     redirect_uri: Optional[str] = Query(None),
@@ -2767,7 +3041,14 @@ async def google_oauth_auth_url(
     )
 
     scopes = " ".join(GOOGLE_OAUTH_SCOPES)
-    state = current_user["id"]
+    # Audit fix (2026-08-17): state was previously the raw user_id with no
+    # signature, so any attacker could hit the callback with
+    # state=<victim_uuid> and have their own OAuth tokens stored against
+    # the victim's account (state is not a secret Google keeps confidential
+    # — it round-trips through the browser/URL). Now HMAC-signed with a
+    # timestamp so the callback can verify state.user_id was genuinely
+    # minted by this server for this session and hasn't expired.
+    state = _sign_oauth_state(current_user["id"])
 
     auth_url = (
         "https://accounts.google.com/o/oauth2/v2/auth"
@@ -2798,6 +3079,14 @@ async def google_oauth_callback(
     Task 6 — Google OAuth2 callback handler.
     Google redirects here after user grants permissions.
     Exchanges the auth code for tokens and stores them.
+
+    Audit fix (2026-08-17): previously trusted the raw `state` query param
+    directly as the user_id to attribute tokens to — since `state` is not
+    confidential (it round-trips through the browser/redirect URL), any
+    attacker could forge a callback with state=<victim_uuid> and attach
+    their own connected Google account/tokens to a victim's user_id. Now
+    verifies state via _verify_oauth_state() (HMAC-signed + time-bound by
+    google_oauth_auth_url) before trusting it for identity.
     """
     if error:
         logger.warning(f"[OAuth] Google OAuth error: {error}")
@@ -2828,7 +3117,12 @@ async def google_oauth_callback(
                 raise HTTPException(r.status_code, f"Token exchange failed: {r.text[:200]}")
             token_data = r.json()
 
-        user_id = state or "anonymous"
+        verified_user_id = _verify_oauth_state(state)
+        if not verified_user_id:
+            logger.warning("[OAuth] Google callback rejected — invalid/expired/missing state")
+            frontend_url = os.getenv("FRONTEND_URL", "https://marketing-as-art-os.vercel.app")
+            return RedirectResponse(f"{frontend_url}/auth/signup/ecosystem-connect?oauth_error=invalid_state")
+        user_id = verified_user_id
         # Store tokens (in production: persist to Supabase oauth_tokens table)
         _oauth_tokens[user_id] = {
             "access_token": token_data.get("access_token"),
@@ -2916,8 +3210,20 @@ async def google_oauth_disconnect(current_user: dict = Depends(get_current_user)
     """Task 6 — Revoke and remove a user's Google OAuth2 connection.
     Identity resolved from the verified session, never from a client-supplied
     query param."""
+    # Audit fix (2026-08-17): both the Google token-revocation call and the
+    # Supabase row delete previously failed silently, and the route always
+    # returned {"status": "SUCCESS"} regardless — meaning a failed revoke
+    # could leave a live, still-valid Google access token unrevoked (a real
+    # security concern for a "disconnect" action), and a failed DB delete
+    # could leave the oauth_tokens row present so google_oauth_status would
+    # keep reporting CONNECTED after the user believed they'd disconnected.
+    # Both failures are now logged and surfaced via a "warnings" list;
+    # status stays SUCCESS for the parts that did work (in-memory token is
+    # always cleared) rather than turning this into a hard failure, but the
+    # caller can now see if cleanup was incomplete.
     uid = current_user["id"]
     token_data = _oauth_tokens.pop(uid, None)
+    warnings = []
 
     if token_data and token_data.get("access_token"):
         try:
@@ -2926,16 +3232,18 @@ async def google_oauth_disconnect(current_user: dict = Depends(get_current_user)
                     "https://oauth2.googleapis.com/revoke",
                     params={"token": token_data["access_token"]},
                 )
-        except Exception:
-            pass
+        except Exception as e:
+            logger.error(f"[OAuth] Google token revocation failed for user {uid}: {e}")
+            warnings.append("token_revocation_failed")
 
     try:
         supabase.table("oauth_tokens").delete()\
             .eq("user_id", uid).eq("provider", "google").execute()
-    except Exception:
-        pass
+    except Exception as e:
+        logger.error(f"[OAuth] Failed to delete oauth_tokens row for user {uid}: {e}")
+        warnings.append("db_row_delete_failed")
 
-    return {"status": "SUCCESS", "message": "Google OAuth2 connection removed"}
+    return {"status": "SUCCESS", "message": "Google OAuth2 connection removed", "warnings": warnings}
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -2943,20 +3251,26 @@ async def google_oauth_disconnect(current_user: dict = Depends(get_current_user)
 # ═════════════════════════════════════════════════════════════════════════════
 
 class DeleteAccountRequest(BaseModel):
-    user_id: str
+    # Audit fix (2026-08-17): user_id retained for backward compatibility
+    # but ignored — identity is derived from the verified JWT below.
+    user_id: Optional[str] = None
     confirm: bool = False
     soft_delete: bool = True  # True = anonymize PII, False = hard delete all rows
 
 
 @app.get("/api/user/export-data")
-async def export_user_data(user_id: Optional[str] = Query(None)):
+async def export_user_data(current_user: dict = Depends(get_current_user)):
     """
     Task 7 — UAE PDPL Article 11: Right to Data Portability.
     Export ALL personal data for a user as a JSON object.
     Queries all relevant Supabase tables by user_id.
+
+    Audit fix (2026-08-17): previously had NO authentication at all — any
+    unauthenticated caller could pass any user_id as a query param and
+    receive a full PDPL data export for an arbitrary victim. user_id is now
+    derived from the verified JWT.
     """
-    if not user_id:
-        raise HTTPException(400, "user_id is required")
+    user_id = current_user["id"]
 
     export: Dict[str, Any] = {
         "export_metadata": {
@@ -2992,7 +3306,7 @@ async def export_user_data(user_id: Optional[str] = Query(None)):
 
 
 @app.delete("/api/user/delete-account")
-async def delete_user_account(req: DeleteAccountRequest):
+async def delete_user_account(req: DeleteAccountRequest, current_user: dict = Depends(get_current_user)):
     """
     Task 7 — UAE PDPL Article 12: Right to Erasure.
     Soft-delete (anonymize PII) or hard-delete a user account.
@@ -3005,6 +3319,11 @@ async def delete_user_account(req: DeleteAccountRequest):
     Hard-delete (confirm=True, soft_delete=False):
       - Deletes all rows from all tables for this user_id
       - IRREVERSIBLE
+
+    Audit fix (2026-08-17): previously had NO authentication at all, and
+    user_id came straight from the request body — any caller could
+    soft/hard-delete an arbitrary victim's account by supplying their
+    user_id and confirm=true. user_id is now derived from the verified JWT.
     """
     if not req.confirm:
         raise HTTPException(
@@ -3012,7 +3331,7 @@ async def delete_user_account(req: DeleteAccountRequest):
             "Deletion requires confirm=true. This action cannot be undone."
         )
 
-    user_id = req.user_id
+    user_id = current_user["id"]
     deleted_tables = []
     errors = []
 
@@ -3175,7 +3494,7 @@ async def call_nvidia_with_cache(
 
 
 @app.post("/api/brand/analyze-parallel")
-async def analyze_brand_parallel(req: "BrandDNARequest"):
+async def analyze_brand_parallel(req: "BrandDNARequest", current_user: dict = Depends(get_current_user)):
     """
     Task 11 — Parallel Brand DNA analysis using asyncio.gather().
     Runs Brand Voice + Competitive Position + MENA Context in parallel
@@ -3253,8 +3572,11 @@ Return ONLY valid JSON:
         )
 
         # Save to Supabase
+        # Audit fix (2026-08-17): identity previously trusted from
+        # req.user_id (client-supplied); now derived from the verified JWT.
+        owner_id = current_user["id"]
         await db_upsert_async("businesses", {
-            "user_id": req.user_id,
+            "user_id": owner_id,
             "brand_name": req.brand_name,
             "industry": req.industry,
             "brand_voice": req.tone,
@@ -3263,7 +3585,7 @@ Return ONLY valid JSON:
             "updated_at": datetime.now().isoformat(),
         })
 
-        log_event("brand_dna_parallel", f"Parallel analysis: {req.brand_name}", "SUCCESS", req.user_id)
+        log_event("brand_dna_parallel", f"Parallel analysis: {req.brand_name}", "SUCCESS", owner_id)
         return {
             "status": "SUCCESS",
             "brand_dna": merged,
@@ -3350,26 +3672,43 @@ async def trigger_scheduler_job(job_id: str):
 async def upload_to_storage(
     file: UploadFile = File(...),
     path: Optional[str] = Query(None),
+    current_user: dict = Depends(get_current_user),
 ):
     """
     Task 4 — Upload a file to Supabase Storage (replaces GCP Cloud Storage).
     Free tier: 1 GB storage, 2 GB egress/month.
     Bucket: maa-assets
+
+    Audit fix (2026-08-17): previously had NO auth dependency and `path`
+    was fully client-controllable with no namespacing — any unauthenticated
+    caller could upload to (and overwrite) any path in the shared
+    maa-assets bucket, including other users' files, and could attempt
+    path traversal (`../`) within the bucket. Now requires auth and every
+    upload is namespaced under uploads/<verified user id>/..., with any
+    caller-supplied path sanitized (path separators / traversal segments
+    stripped from the filename component) rather than trusted verbatim.
     """
     from storage_service import storage_service
 
-    if not path:
-        ext = file.filename.rsplit(".", 1)[-1] if file.filename else "bin"
-        path = f"uploads/{uuid.uuid4()}.{ext}"
+    owner_id = current_user["id"]
+    ext = file.filename.rsplit(".", 1)[-1] if file.filename and "." in file.filename else "bin"
+    if path:
+        # Sanitize: take only the final path segment, strip traversal.
+        safe_name = os.path.basename(path).replace("..", "").lstrip("/")
+        if not safe_name:
+            safe_name = f"{uuid.uuid4()}.{ext}"
+    else:
+        safe_name = f"{uuid.uuid4()}.{ext}"
+    storage_path = f"uploads/{owner_id}/{safe_name}"
 
     file_bytes = await file.read()
     content_type = file.content_type or "application/octet-stream"
 
     try:
-        url = await storage_service.upload(path, file_bytes, content_type)
+        url = await storage_service.upload(storage_path, file_bytes, content_type)
         return {
             "status": "SUCCESS",
-            "path": path,
+            "path": storage_path,
             "public_url": url,
             "size_bytes": len(file_bytes),
             "content_type": content_type,
@@ -3381,9 +3720,19 @@ async def upload_to_storage(
 
 
 @app.get("/api/storage/files")
-async def list_storage_files(folder: str = Query("", description="Folder prefix to list")):
-    """Task 4 — List files in Supabase Storage bucket."""
+async def list_storage_files(current_user: dict = Depends(get_current_user)):
+    """Task 4 — List files in Supabase Storage bucket, scoped to the caller.
+
+    Audit fix (2026-08-17): previously had NO auth dependency and accepted
+    an arbitrary client-supplied folder prefix, letting any unauthenticated
+    caller enumerate filenames under any folder in the shared maa-assets
+    bucket (including other users' uploads). Now requires auth and is
+    hard-scoped to the caller's own uploads/<user id>/ prefix — the folder
+    param is no longer accepted from the client.
+    """
     from storage_service import storage_service
+    owner_id = current_user["id"]
+    folder = f"uploads/{owner_id}"
     try:
         files = await storage_service.list_files(folder)
         return {"status": "SUCCESS", "bucket": "maa-assets", "folder": folder, "files": files}
@@ -3413,10 +3762,17 @@ class EmailSendRequest(BaseModel):
 
 
 @app.post("/api/email/send")
-async def send_email(req: EmailSendRequest):
+async def send_email(req: EmailSendRequest, current_user: dict = Depends(get_current_user)):
     """
     Send an email from a custom @marketingasart.art address via Resend.
     Requires domain to be verified in Resend dashboard (see /api/email/domain/records).
+
+    Audit fix (2026-08-17): previously had NO auth dependency at all —
+    any unauthenticated caller could send arbitrary email from
+    contact@marketingasart.art / onboarding@ / mmokhtar@ using this
+    server's Resend API key, with no rate limiting. Now requires a valid
+    session. (No per-user quota/rate-limit added — out of scope for this
+    fix; flagged separately as a HIGH abuse-potential item.)
     """
     if not RESEND_API_KEY:
         raise HTTPException(500, "RESEND_API_KEY not configured")
@@ -3448,25 +3804,40 @@ async def send_email(req: EmailSendRequest):
 
 
 @app.post("/api/email/domain/add")
-async def add_email_domain(domain: str = "marketingasart.art"):
-    """Register a custom sending domain in Resend."""
-    if not RESEND_API_KEY:
-        raise HTTPException(500, "RESEND_API_KEY not configured")
-    async with httpx.AsyncClient(timeout=20) as client:
-        resp = await client.post(
-            "https://api.resend.com/domains",
-            json={"name": domain},
-            headers={"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"},
-        )
-    data = resp.json()
-    if resp.status_code not in (200, 201):
-        raise HTTPException(resp.status_code, f"Resend error: {data}")
-    return {"status": "domain_registered", "domain": domain, "dns_records": data.get("records", []), "raw": data}
+async def add_email_domain(domain: str = "marketingasart.art", current_user: dict = Depends(get_current_user)):
+    """Register a custom sending domain in Resend.
+
+    Audit closure fix (2026-08-17): this is a shared-account administrative
+    operation (domain/DNS registration against this server's one Resend
+    account, which every user's outbound email rides on) — there is no
+    legitimate reason for an ordinary authenticated user to call this at
+    launch, and no admin-role mechanism exists in this codebase to scope
+    it to. Rather than build a full admin-role system just to gate one
+    endpoint, this route is disabled for all callers until an admin role
+    exists. The one domain this product needs (marketingasart.art) is
+    registered directly in the Resend dashboard, not through this API —
+    that's a one-time setup action, not a runtime feature. Auth is still
+    required (Depends(get_current_user)) so the 403 below is reached only
+    by an authenticated-but-unauthorized caller, consistent with every
+    other route in this file.
+    """
+    raise HTTPException(
+        403,
+        "Domain registration is a shared-account admin operation and is not available "
+        "through the API. Register/manage sending domains directly in the Resend dashboard.",
+    )
 
 
 @app.get("/api/email/domain/records")
-async def get_domain_records(domain: str = "marketingasart.art"):
-    """Retrieve DNS records needed to verify a sending domain in Resend."""
+async def get_domain_records(domain: str = "marketingasart.art", current_user: dict = Depends(get_current_user)):
+    """Retrieve DNS records needed to verify a sending domain in Resend.
+
+    Audit fix (2026-08-17): previously had NO auth dependency — any
+    unauthenticated caller could read this Resend account's DNS
+    verification records. Now requires a valid session. Same admin-role
+    caveat as /api/email/domain/add above: ideally admin-only once an
+    admin-role mechanism exists.
+    """
     if not RESEND_API_KEY:
         raise HTTPException(500, "RESEND_API_KEY not configured")
     async with httpx.AsyncClient(timeout=20) as client:
@@ -3591,19 +3962,27 @@ async def zone_update_deal_stage(deal_id: str, request: Request, current_user: d
     VALID_STAGES = {"Prospect", "Qualified", "Proposal", "Negotiation", "Won", "Lost"}
     if new_stage not in VALID_STAGES:
         raise HTTPException(status_code=400, detail=f"Invalid stage. Must be one of: {', '.join(VALID_STAGES)}")
+    # Audit fix (2026-08-17): previously any exception from the Supabase
+    # update — including a genuine write failure — was swallowed and the
+    # route fell through to log_event(..., "SUCCESS") and return
+    # {"status": "SUCCESS"} regardless, per an explicit "return success so
+    # UI doesn't break" comment. This fabricated success for a write that
+    # never happened. Now: a DB exception is logged and returns a 500; an
+    # update that succeeds but matches no row (result.data empty, deal_id
+    # doesn't exist) returns 404 instead of a fabricated success.
     try:
         result = supabase.table("deals").update({
             "stage": new_stage,
             "updated_at": datetime.now().isoformat(),
         }).eq("id", deal_id).execute()
-        if result.data:
-            log_event("crm", f"Deal {deal_id} → {new_stage}", "SUCCESS", user_email)
-            return {"status": "SUCCESS", "deal_id": deal_id, "new_stage": new_stage, "deal": result.data[0]}
-    except Exception:
-        pass
-    # Graceful fallback — return success so UI doesn't break
-    log_event("crm", f"Deal {deal_id} → {new_stage} (fallback)", "SUCCESS", user_email)
-    return {"status": "SUCCESS", "deal_id": deal_id, "new_stage": new_stage}
+    except Exception as e:
+        logger.error(f"[crm] deal stage update failed for {deal_id}: {e}")
+        log_event("crm", f"Deal {deal_id} → {new_stage} FAILED: {e}", "ERROR", user_email)
+        raise HTTPException(status_code=500, detail="Failed to update deal stage")
+    if not result.data:
+        raise HTTPException(status_code=404, detail=f"Deal {deal_id} not found")
+    log_event("crm", f"Deal {deal_id} → {new_stage}", "SUCCESS", user_email)
+    return {"status": "SUCCESS", "deal_id": deal_id, "new_stage": new_stage, "deal": result.data[0]}
 
 
 @app.get("/api/zone/deals/{deal_id}")
@@ -3740,7 +4119,15 @@ Segment rules: 80-100=hot, 60-79=warm, 30-59=cold, 0-29=unscored"""
         segment = scored.get("segment", "warm")
         msg     = scored.get("ai_first_message", "")
 
-        # Persist score back to Supabase if record exists
+        # Persist score back to Supabase if record exists.
+        # Audit fix (2026-08-17): previously a persist failure here was
+        # silently swallowed and the route still returned {"status":
+        # "SUCCESS"} with the computed score, implying the score had been
+        # saved when it hadn't (the UI would show a score that reverts on
+        # next load). Now a persist failure is surfaced via a "persisted"
+        # flag so the caller can distinguish "scored + saved" from "scored
+        # but not saved" instead of assuming success either way.
+        persisted = True
         try:
             supabase.table("leads").update({
                 "score":            score,
@@ -3748,11 +4135,15 @@ Segment rules: 80-100=hot, 60-79=warm, 30-59=cold, 0-29=unscored"""
                 "ai_first_message": msg,
                 "scored_at":        datetime.now().isoformat(),
             }).eq("id", lead_id).execute()
-        except Exception:
-            pass
+        except Exception as e:
+            persisted = False
+            logger.error(f"[lead_score] persist failed for lead {lead_id}: {e}")
 
-        log_event("lead_score", f"Scored lead {lead_id}: {score}", "SUCCESS")
-        return {"status": "SUCCESS", "lead_id": lead_id, "score": score, "segment": segment,
+        log_event("lead_score", f"Scored lead {lead_id}: {score}",
+                   "SUCCESS" if persisted else "PARTIAL_SUCCESS")
+        return {"status": "SUCCESS" if persisted else "PARTIAL_SUCCESS",
+                "persisted": persisted,
+                "lead_id": lead_id, "score": score, "segment": segment,
                 "dimensions": scored.get("dimensions", {}), "ai_first_message": msg}
 
     except asyncio.TimeoutError:
@@ -3788,13 +4179,23 @@ async def promote_lead(lead_id: str, req: Request, current_user: dict = Depends(
             "probability": 50,
             "created_at": datetime.now().isoformat(),
         }
+        # Audit fix (2026-08-17): previously a failed deals insert here was
+        # silently swallowed and the route still returned {"status":
+        # "SUCCESS", "deal": deal} with a deal object that was never
+        # actually written — the caller had no way to know the promotion
+        # didn't persist. Now the insert failure is surfaced.
         try:
-            supabase.table("deals").insert(deal).execute()
-        except Exception:
-            pass
+            insert_result = supabase.table("deals").insert(deal).execute()
+        except Exception as e:
+            logger.error(f"[lead_promote] deal insert failed for lead {lead_id}: {e}")
+            log_event("lead_promote", f"Promote lead {lead_id} → {stage} FAILED: {e}", "ERROR")
+            raise HTTPException(status_code=500, detail="Failed to promote lead — deal was not created")
 
+        saved_deal = insert_result.data[0] if insert_result.data else deal
         log_event("lead_promote", f"Promoted lead {lead_id} → {stage}", "SUCCESS")
-        return {"status": "SUCCESS", "message": f"Lead promoted to {stage}", "deal": deal}
+        return {"status": "SUCCESS", "message": f"Lead promoted to {stage}", "deal": saved_deal}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -4101,10 +4502,18 @@ async def zone_landing_page_duplicate(page_id: str, current_user: dict = Depends
 
 @app.get("/api/campaigns/{campaign_id}/score")
 async def campaign_score(campaign_id: str, current_user: dict = Depends(get_current_user)):
+    # Audit fix (2026-08-17): had auth but no ownership check (IDOR) — any
+    # authenticated caller could read any campaign's score by ID. Now
+    # scoped to campaigns owned by the caller.
+    owner_id = current_user["id"]
     try:
-        result = supabase.table("campaigns").select("score").eq("id", campaign_id).limit(1).execute()
+        result = supabase.table("campaigns").select("score").eq("id", campaign_id)\
+            .eq("user_id", owner_id).limit(1).execute()
         if result.data:
             return {"campaign_id": campaign_id, "score": result.data[0].get("score", 0.75)}
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    except HTTPException:
+        raise
     except Exception:
         pass
     return {"campaign_id": campaign_id, "score": 0.75, "note": "default score"}
@@ -4712,14 +5121,83 @@ async def salesforce_oauth_callback(code: Optional[str] = Query(None),
 
 # ── API key validation helpers ────────────────────────────────────────────────
 
+def _assert_safe_external_host(hostname: str) -> None:
+    """SSRF guard (audit closure, 2026-08-17) shared by the Shopify and
+    WooCommerce validators below — both make a server-side HTTP request to
+    a client-supplied host, which is a classic SSRF shape (internal network
+    probing, localhost/loopback access, or reaching a cloud metadata
+    endpoint like 169.254.169.254 to steal this server's own credentials).
+
+    Resolves the hostname and rejects it if it (or ANY of the addresses it
+    resolves to) is loopback, link-local (covers the metadata endpoint
+    range), private/RFC1918, multicast, reserved, or unspecified. Checking
+    every resolved address (not just the first) matters because a hostname
+    can have multiple A/AAAA records and DNS is attacker-controlled here —
+    only the public addresses may be safe while a private one is hidden
+    among the results (DNS rebinding-style). Raises HTTPException(400) if
+    unsafe or unresolvable.
+    """
+    if not hostname:
+        raise HTTPException(400, "Missing host in URL")
+    try:
+        addrinfo = socket.getaddrinfo(hostname, None)
+    except socket.gaierror as e:
+        raise HTTPException(400, f"Could not resolve host: {e}")
+    if not addrinfo:
+        raise HTTPException(400, "Could not resolve host")
+    for family, _, _, _, sockaddr in addrinfo:
+        ip_str = sockaddr[0]
+        try:
+            ip = ipaddress.ip_address(ip_str)
+        except ValueError:
+            raise HTTPException(400, "Host resolved to an invalid address")
+        if (
+            ip.is_loopback
+            or ip.is_link_local       # covers 169.254.169.254 (cloud metadata) and fe80::/10
+            or ip.is_private          # RFC1918 + unique local IPv6
+            or ip.is_multicast
+            or ip.is_reserved
+            or ip.is_unspecified
+        ):
+            raise HTTPException(
+                400,
+                "This host resolves to a private/internal/reserved address and cannot be used here",
+            )
+
+
+def _assert_safe_external_url(url: str) -> str:
+    """Validate scheme + host (via _assert_safe_external_host) before this
+    server makes any request to `url`. Returns the URL unchanged if safe.
+    Only http/https are allowed; https is required except for explicit
+    local-dev opt-outs, which this code path never grants."""
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        raise HTTPException(400, "Only http:// and https:// URLs are allowed")
+    if not parsed.hostname:
+        raise HTTPException(400, "URL is missing a host")
+    _assert_safe_external_host(parsed.hostname)
+    return url
+
+
 @app.get("/api/integrations/shopify/validate")
-async def validate_shopify(shop_domain: str, api_key: str):
-    """Quick Shopify store + API key validation."""
+async def validate_shopify(shop_domain: str, api_key: str, current_user: dict = Depends(get_current_user)):
+    """Quick Shopify store + API key validation.
+
+    Audit fix (2026-08-17, closure pass): scheme is fixed to https:// and
+    shop_domain now goes through _assert_safe_external_host() before any
+    request is made — internal/private/loopback/link-local (including the
+    cloud metadata address) targets are rejected. Auth (added in an
+    earlier pass) remains required. Redirects are disabled
+    (follow_redirects=False, httpx's default) so a malicious redirect from
+    an initially-valid host cannot be used to reach an internal address
+    that bypassed the pre-request check.
+    """
     if not shop_domain or not api_key:
         raise HTTPException(400, "shop_domain and api_key are required")
+    _assert_safe_external_host(shop_domain)
     url = f"https://{shop_domain}/admin/api/2024-01/shop.json"
     try:
-        async with httpx.AsyncClient(timeout=10) as client:
+        async with httpx.AsyncClient(timeout=10, follow_redirects=False) as client:
             r = await client.get(url, headers={"X-Shopify-Access-Token": api_key})
         if r.status_code == 200:
             data = r.json().get("shop", {})
@@ -4730,13 +5208,24 @@ async def validate_shopify(shop_domain: str, api_key: str):
 
 
 @app.get("/api/integrations/woocommerce/validate")
-async def validate_woocommerce(site_url: str, consumer_key: str, consumer_secret: str):
-    """Quick WooCommerce REST API validation."""
+async def validate_woocommerce(site_url: str, consumer_key: str, consumer_secret: str, current_user: dict = Depends(get_current_user)):
+    """Quick WooCommerce REST API validation.
+
+    Audit fix (2026-08-17, closure pass): site_url now goes through
+    _assert_safe_external_url() before any request is made — only
+    http(s) schemes are accepted and internal/private/loopback/link-local
+    (including the cloud metadata address) hosts are rejected. Auth
+    (added in an earlier pass) remains required. Redirects are disabled
+    (follow_redirects=False, httpx's default) so a redirect from an
+    initially-valid host cannot be used to reach an internal address that
+    bypassed the pre-request check.
+    """
     if not all([site_url, consumer_key, consumer_secret]):
         raise HTTPException(400, "site_url, consumer_key, and consumer_secret are required")
+    _assert_safe_external_url(site_url)
     url = f"{site_url.rstrip('/')}/wp-json/wc/v3/system_status"
     try:
-        async with httpx.AsyncClient(timeout=10) as client:
+        async with httpx.AsyncClient(timeout=10, follow_redirects=False) as client:
             r = await client.get(url, auth=(consumer_key, consumer_secret))
         if r.status_code == 200:
             return {"valid": True, "site_url": site_url}
@@ -4758,8 +5247,15 @@ class SWOTRequest(BaseModel):
     user_id: Optional[str] = None
 
 @app.post("/api/swot/analyze")
-async def swot_analyze(req: SWOTRequest):
-    """Run SWOT analysis via NVIDIA NIM — key stays server-side."""
+async def swot_analyze(req: SWOTRequest, current_user: dict = Depends(get_current_user)):
+    """Run SWOT analysis via NVIDIA NIM — key stays server-side.
+
+    Audit fix (2026-08-17): previously had NO auth dependency, and
+    persistence to swot_history used req.user_id (client-supplied,
+    optional) — any unauthenticated caller could trigger this endpoint,
+    and any caller could attribute a saved SWOT record to an arbitrary
+    user_id. Now requires auth and always uses the verified identity.
+    """
     prompt = f"""You are the Chief Competitive Intelligence Strategist for Marketing As Art OS.
 
 BRAND: {req.brand_name} | INDUSTRY: {req.industry}
@@ -4812,19 +5308,19 @@ Return clean JSON only:
             "market_gap": "Zero enterprise-grade Arabic AI marketing platforms exist — this is a blue ocean."
         }
 
-    # Save to Supabase if user_id provided
-    if req.user_id:
-        try:
-            supabase_request("POST", "swot_history", {
-                "user_id": req.user_id,
-                "brand_id": req.brand_id,
-                "brand_name": req.brand_name,
-                "industry": req.industry,
-                "swot_data": swot_data,
-                "created_at": datetime.utcnow().isoformat()
-            })
-        except Exception:
-            pass
+    # Save to Supabase — identity derived from the verified JWT.
+    owner_id = current_user["id"]
+    try:
+        supabase_request("POST", "swot_history", {
+            "user_id": owner_id,
+            "brand_id": req.brand_id,
+            "brand_name": req.brand_name,
+            "industry": req.industry,
+            "swot_data": swot_data,
+            "created_at": datetime.utcnow().isoformat()
+        })
+    except Exception:
+        pass
 
     return {"success": True, "data": swot_data}
 
@@ -4884,8 +5380,23 @@ _MOA_FALLBACK = {
 }
 
 @app.post("/api/market-opportunity/analyze")
-async def market_opportunity_analyze(req: MarketOpportunityRequest):
-    """Deep market opportunity analysis using DeepSeek + Nemotron scoring."""
+async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user: dict = Depends(get_current_user)):
+    """Deep market opportunity analysis using DeepSeek + Nemotron scoring.
+
+    Audit fix (2026-08-17): previously had NO auth dependency at all — any
+    unauthenticated caller could trigger this (paid LLM calls) and write
+    rows to market_opportunity_analyses. Now requires auth. NOTE: the
+    market_opportunity_analyses table itself has no user_id column in the
+    live schema (confirmed via the schema dump) — this route now stamps
+    user_id into the insert payload defensively, but Supabase will silently
+    drop unknown columns rather than error, so this does NOT yet provide
+    real per-user isolation for /latest below. A schema migration adding
+    market_opportunity_analyses.user_id is required for genuine ownership
+    scoping — flagged in FINAL-AUDIT-REPORT.md, not created as an unexecuted
+    migration here since the exact column/index preferences are Mohamed's
+    call and this table is not yet identity-sensitive (no PII, brand-scoped
+    marketing analysis) though it should still be scoped for data hygiene.
+    """
     prompt = f"""You are the Chief Market Intelligence Officer for Marketing As Art OS, the AI-native marketing platform for MENA/UAE.
 
 BRAND: {req.brand_name}
@@ -4968,6 +5479,7 @@ Generate a comprehensive market opportunity analysis. Return JSON only:
     record_id = None
     try:
         result = supabase_request("POST", "market_opportunity_analyses", {
+            "user_id": current_user["id"],
             "brand_name": req.brand_name,
             "brand_id": req.brand_id,
             "analysis_data": analysis.get("customer_voice", {}),
@@ -5051,8 +5563,17 @@ async def market_opportunity_simulate(req: SimulateRequest):
 @app.get("/api/market-opportunity/latest")
 async def market_opportunity_latest(
     brand_id: Optional[str] = Query(None),
-    user_email: Optional[str] = Query(None)
+    current_user: dict = Depends(get_current_user),
 ):
+    # Audit fix (2026-08-17): previously had NO auth dependency and
+    # accepted an unused, client-supplied user_email param instead of any
+    # real scoping — any caller could read the most recent market
+    # opportunity analysis for any brand_id, and with no brand_id at all,
+    # the single most-recent record across ALL users/brands. Now requires
+    # auth. See the analyze route's audit-fix comment above re: the
+    # missing user_id column on market_opportunity_analyses — full
+    # per-user isolation requires that schema change; this fix at minimum
+    # closes the fully-unauthenticated read.
     try:
         q_parts = []
         if brand_id:

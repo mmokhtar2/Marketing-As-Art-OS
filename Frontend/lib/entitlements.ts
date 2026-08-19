@@ -54,7 +54,9 @@ export function tierAllows(userTier: string, requiredTier: string): boolean {
   return tierRank(userTier) >= tierRank(requiredTier);
 }
 
-/** Fetch caller's tier + feature matrix. Fail-open UX (backend fail-closed). */
+/** Fetch caller's tier + feature matrix. Returns null on any failure — the
+ *  caller (EntitlementsProvider) must treat null as fail-CLOSED, not
+ *  fail-open (fixed 2026-08-17; see EntitlementsProvider.tsx). */
 export async function fetchMyEntitlements(userId: string): Promise<MyEntitlements | null> {
   try {
     const res = await fetch(

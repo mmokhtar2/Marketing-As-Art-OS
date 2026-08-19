@@ -4,7 +4,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // ONBOARDING WELCOME CEREMONY
 // Shown immediately after the user completes /swot-workspace.
-// Displays MAA brand + user brand, welcome statement, 24-hour review notice.
+// Displays MAA brand + user brand, welcome statement. There is no
+// admin-approval gate in this product — this page is a cosmetic
+// "finalizing your workspace" transition, not a wait state; the user's
+// dashboard is already accessible.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useEffect, useState } from 'react';
@@ -52,7 +55,7 @@ const MILESTONES = [
   { label: 'Brand DNA Captured',               done: true  },
   { label: 'Audience Intelligence Mapped',     done: true  },
   { label: 'Competitive SWOT Generated',       done: true  },
-  { label: 'Expert Review In Progress',        done: false, active: true },
+  { label: 'Finalizing Workspace Setup',        done: false, active: true },
   { label: 'Credentials Activation',           done: false },
 ];
 
@@ -447,9 +450,9 @@ export default function PendingReviewPage() {
                   </svg>
                 </div>
                 <div>
-                  <p className="text-white text-sm font-bold">Application Under Expert Review</p>
+                  <p className="text-white text-sm font-bold">Setting Up Your Workspace</p>
                   <p className="text-[#8B5CF6] text-[9px] font-mono tracking-[2px] uppercase mt-0.5">
-                    Priority Processing Active
+                    Finalizing Your MAA OS
                   </p>
                 </div>
               </div>
@@ -486,18 +489,17 @@ export default function PendingReviewPage() {
               {/* Message */}
               <div className="border-t border-white/[0.06] pt-5 text-center">
                 <p className="text-white/55 text-xs leading-relaxed">
-                  We will carefully review your submitted information and
-                  personalize your MAA OS experience.
+                  We&apos;re personalizing your MAA OS experience from what
+                  you&apos;ve shared.
                 </p>
                 <p className="text-white/70 text-sm font-medium mt-3">
-                  Your credentials will be delivered
+                  Your workspace is ready
                   {brand.email && (
-                    <> to{' '}
+                    <> for{' '}
                       <span className="text-white font-bold">{brand.email}</span>
                     </>
-                  )}{' '}
-                  within{' '}
-                  <span className="text-[#8B5CF6] font-black">24 hours</span>.
+                  )}
+                  {' '}— head to your dashboard whenever you&apos;re ready.
                 </p>
               </div>
             </div>

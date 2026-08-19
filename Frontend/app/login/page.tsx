@@ -229,16 +229,16 @@ export default function LoginPage() {
                     <span className="relative bg-black/40 px-3 text-[8px] font-black text-white/20 uppercase tracking-[0.3em]">NEW COMMANDER</span>
                   </div>
                   <div className="flex justify-center gap-5">
-                    <OAuthButton provider="google" redirectTo="/auth/signup/plan-selection" disabled={signupPending}>
+                    <OAuthButton provider="google" redirectTo="/plan-selection" disabled={signupPending}>
                       <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Icon%20google-.jpg" className="w-8 h-8 opacity-80 hover:opacity-100 hover:scale-110 transition-all" alt="Google" />
                     </OAuthButton>
-                    <OAuthButton provider="linkedin_oidc" redirectTo="/auth/signup/plan-selection" disabled={signupPending}>
+                    <OAuthButton provider="linkedin_oidc" redirectTo="/plan-selection" disabled={signupPending}>
                       <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon%20linkedin-.jpg" className="w-8 h-8 opacity-80 hover:opacity-100 hover:scale-110 transition-all" alt="LinkedIn" />
                     </OAuthButton>
-                    <OAuthButton provider="slack" redirectTo="/auth/signup/plan-selection" disabled={signupPending}>
+                    <OAuthButton provider="slack" redirectTo="/plan-selection" disabled={signupPending}>
                       <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon-slack-.jpg" className="w-8 h-8 opacity-80 hover:opacity-100 hover:scale-110 transition-all" alt="Slack" />
                     </OAuthButton>
-                    <OAuthButton provider="azure" redirectTo="/auth/signup/plan-selection" disabled={signupPending}>
+                    <OAuthButton provider="azure" redirectTo="/plan-selection" disabled={signupPending}>
                       <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/azure-color.png" className="w-8 h-8 opacity-80 hover:opacity-100 hover:scale-110 transition-all" alt="Azure" />
                     </OAuthButton>
                   </div>
@@ -348,16 +348,16 @@ function EarlyAccessCard({
               <span className="relative bg-black/40 px-3 text-[8px] font-black text-[#C9A84C]/30 uppercase tracking-[0.3em]">OR CONTINUE WITH</span>
             </div>
             <div className="flex justify-center gap-5">
-              <OAuthButton provider="google" redirectTo="/auth/signup/brand-dna" disabled={earlyAccessPending}>
+              <OAuthButton provider="google" redirectTo="/brand-dna" disabled={earlyAccessPending}>
                 <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Icon%20google-.jpg" className="w-8 h-8 opacity-80 hover:opacity-100 hover:scale-110 transition-all" alt="Google" />
               </OAuthButton>
-              <OAuthButton provider="linkedin_oidc" redirectTo="/auth/signup/brand-dna" disabled={earlyAccessPending}>
+              <OAuthButton provider="linkedin_oidc" redirectTo="/brand-dna" disabled={earlyAccessPending}>
                 <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon%20linkedin-.jpg" className="w-8 h-8 opacity-80 hover:opacity-100 hover:scale-110 transition-all" alt="LinkedIn" />
               </OAuthButton>
-              <OAuthButton provider="slack" redirectTo="/auth/signup/brand-dna" disabled={earlyAccessPending}>
+              <OAuthButton provider="slack" redirectTo="/brand-dna" disabled={earlyAccessPending}>
                 <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon-slack-.jpg" className="w-8 h-8 opacity-80 hover:opacity-100 hover:scale-110 transition-all" alt="Slack" />
               </OAuthButton>
-              <OAuthButton provider="azure" redirectTo="/auth/signup/brand-dna" disabled={earlyAccessPending}>
+              <OAuthButton provider="azure" redirectTo="/brand-dna" disabled={earlyAccessPending}>
                 <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/azure-color.png" className="w-8 h-8 opacity-80 hover:opacity-100 hover:scale-110 transition-all" alt="Azure" />
               </OAuthButton>
             </div>
