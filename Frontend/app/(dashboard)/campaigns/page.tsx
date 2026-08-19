@@ -31,7 +31,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  Zap, Copy, RefreshCw, Menu, Sparkles, AlertCircle, CheckCircle,
+  Zap, Copy, RefreshCw, Sparkles, AlertCircle, CheckCircle,
   Plus, Hash, Clock, Calendar, BarChart3, ChevronLeft, ChevronRight,
   X, Star, Target, TrendingUp, DollarSign, Play, ExternalLink, FileDown,
 } from 'lucide-react';
@@ -40,6 +40,9 @@ import {
 import { MAA_CONSTANTS, supabase } from '@/lib/supabase';
 import ABVariantPicker from '@/components/day2/ABVariantPicker';
 import QualityScoreBadge from '@/components/day2/QualityScoreBadge';
+import {
+  ScreenHeader, MaaCard, MaaButton, MaaField, MetricWall, FigureNote, NotComputed,
+} from '@/components/maa';
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 // Pulls the real Supabase access token for the current session (if any) and
@@ -182,15 +185,15 @@ function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
   };
   const engColor =
     piece.engagement_prediction === 'high'
-      ? 'text-emerald-400 bg-emerald-400/10 border-emerald-400/30'
+      ? 'text-maa-success bg-emerald-400/10 border-emerald-400/30'
       : piece.engagement_prediction === 'medium'
-      ? 'text-amber-400 bg-amber-400/10 border-amber-400/30'
-      : 'text-red-400 bg-red-400/10 border-red-400/30';
+      ? 'text-maa-accent-label bg-amber-400/10 border-amber-400/30'
+      : 'text-maa-warning bg-red-400/10 border-red-400/30';
 
   return (
-    <div className="bg-white/8 border border-white/15 rounded-2xl p-6 flex flex-col gap-4 hover:border-[#7ce0a0]/30 transition-all">
+    <div className="bg-maa-panel border border-maa rounded-maa-card p-6 flex flex-col gap-4 hover:border-[#f0c574]/30 transition-all">
       <div className="flex items-center justify-between">
-        <span className="text-[9px] font-black uppercase tracking-widest text-[#7ce0a0] bg-[#7ce0a0]/10 border border-[#7ce0a0]/20 px-2 py-0.5 rounded-full">
+        <span className="text-[9px] font-black uppercase tracking-widest text-[#f0c574] bg-[#f0c574]/10 border border-[#f0c574]/20 px-2 py-0.5 rounded-full">
           {piece.type || `Post ${idx + 1}`}
         </span>
         <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${engColor}`}>
@@ -205,12 +208,12 @@ function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
         <>
           <p className="text-sm text-white/85 leading-relaxed flex-1">{piece.caption}</p>
           {piece.caption_ar && (
-            <p className="text-sm text-[#7ce0a0]/70 leading-relaxed flex-1 text-right font-arabic border-t border-white/10 pt-3" dir="rtl">{piece.caption_ar}</p>
+            <p className="text-sm text-[#f0c574]/70 leading-relaxed flex-1 text-right font-arabic border-t border-maa pt-3" dir="rtl">{piece.caption_ar}</p>
           )}
           {piece.hashtags?.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {piece.hashtags.slice(0, 6).map((h, i) => (
-                <span key={i} className="flex items-center gap-0.5 text-[10px] text-[#7ce0a0]/70 bg-[#7ce0a0]/5 border border-[#7ce0a0]/15 rounded-full px-2 py-0.5">
+                <span key={i} className="flex items-center gap-0.5 text-[10px] text-[#f0c574]/70 bg-[#f0c574]/5 border border-[#f0c574]/15 rounded-full px-2 py-0.5">
                   <Hash size={8} />{h.replace('#', '')}
                 </span>
               ))}
@@ -218,20 +221,20 @@ function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
           )}
         </>
       )}
-      <div className="flex items-center gap-3 pt-2 border-t border-white/10">
+      <div className="flex items-center gap-3 pt-2 border-t border-maa">
         {piece.best_posting_time && (
-          <span className="flex items-center gap-1.5 text-[10px] text-white/40 font-mono">
+          <span className="flex items-center gap-1.5 text-[10px] text-maa-45 font-mono">
             <Clock size={10} />{piece.best_posting_time}
           </span>
         )}
         {piece.cta && (
-          <span className="text-[10px] text-white/40 italic flex-1 truncate">CTA: {piece.cta}{piece.cta_ar ? ` · ${piece.cta_ar}` : ''}</span>
+          <span className="text-[10px] text-maa-45 italic flex-1 truncate">CTA: {piece.cta}{piece.cta_ar ? ` · ${piece.cta_ar}` : ''}</span>
         )}
         <button
           onClick={copy}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-white/8 border border-white/15 rounded-lg text-[10px] text-white/50 hover:text-white hover:border-[#7ce0a0]/30 transition-all ml-auto"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-maa-panel border border-maa rounded-maa-control text-[10px] text-maa-55 hover:text-white hover:border-[#f0c574]/30 transition-all ml-auto"
         >
-          {copied ? <><CheckCircle size={11} className="text-emerald-400" />Copied</> : <><Copy size={11} />Copy</>}
+          {copied ? <><CheckCircle size={11} className="text-maa-success" />Copied</> : <><Copy size={11} />Copy</>}
         </button>
       </div>
     </div>
@@ -299,18 +302,18 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
   };
 
   return (
-    <div className="bg-white/8 border border-white/15 rounded-2xl p-6">
+    <div className="bg-maa-panel border border-maa rounded-maa-card p-6">
       {/* Calendar header */}
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-3">
-          <button onClick={prevMonth} className="p-1.5 bg-white/8 border border-white/15 rounded-lg hover:bg-white/15 transition-all">
-            <ChevronLeft size={14} className="text-white/60" />
+          <button onClick={prevMonth} className="p-1.5 bg-maa-panel border border-maa rounded-maa-control hover:bg-white/15 transition-all">
+            <ChevronLeft size={14} className="text-maa-62" />
           </button>
           <h3 className="text-sm font-black text-white uppercase tracking-widest">
             {MONTH_NAMES[viewMonth]} {viewYear}
           </h3>
-          <button onClick={nextMonth} className="p-1.5 bg-white/8 border border-white/15 rounded-lg hover:bg-white/15 transition-all">
-            <ChevronRight size={14} className="text-white/60" />
+          <button onClick={nextMonth} className="p-1.5 bg-maa-panel border border-maa rounded-maa-control hover:bg-white/15 transition-all">
+            <ChevronRight size={14} className="text-maa-62" />
           </button>
         </div>
         <div className="flex gap-1">
@@ -318,10 +321,10 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
             <button
               key={v}
               onClick={() => setCalView(v)}
-              className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border transition-all ${
+              className={`px-3 py-1 rounded-maa-control text-[9px] font-black uppercase tracking-widest border transition-all ${
                 calView === v
-                  ? 'bg-[#7ce0a0]/20 border-[#7ce0a0]/40 text-[#7ce0a0]'
-                  : 'bg-white/5 border-white/15 text-white/30 hover:text-white'
+                  ? 'bg-[#f0c574]/20 border-[#f0c574]/40 text-[#f0c574]'
+                  : 'bg-maa-cell border-maa text-maa-38 hover:text-white'
               }`}
             >
               {v}
@@ -335,7 +338,7 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
         <>
           <div className="grid grid-cols-7 mb-2">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
-              <div key={d} className="text-center text-[9px] text-white/30 uppercase tracking-widest py-2 font-black">{d}</div>
+              <div key={d} className="text-center text-[9px] text-maa-38 uppercase tracking-widest py-2 font-black">{d}</div>
             ))}
           </div>
           <div className="grid grid-cols-7 gap-1">
@@ -349,15 +352,15 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
               return (
                 <div
                   key={idx}
-                  className={`h-16 rounded-xl p-1.5 border transition-all cursor-pointer ${
+                  className={`h-16 rounded-maa-control p-1.5 border transition-all cursor-pointer ${
                     isToday
-                      ? 'border-[#7ce0a0]/40 bg-[#7ce0a0]/10'
-                      : 'border-white/8 bg-white/3 hover:bg-white/8'
+                      ? 'border-[#f0c574]/40 bg-[#f0c574]/10'
+                      : 'border-maa bg-maa-cell hover:bg-maa-panel'
                   }`}
                   onDragOver={e => e.preventDefault()}
                   onDrop={() => handleDrop(day)}
                 >
-                  <p className={`text-[10px] font-black ${isToday ? 'text-[#7ce0a0]' : 'text-white/40'}`}>{day}</p>
+                  <p className={`text-[10px] font-black ${isToday ? 'text-[#f0c574]' : 'text-maa-45'}`}>{day}</p>
                   <div className="space-y-0.5 mt-0.5 overflow-hidden">
                     {dayCampaigns.slice(0, 2).map(c => (
                       <div
@@ -366,13 +369,13 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
                         onDragStart={() => { dragId.current = c.id; }}
                         onClick={() => onSelect(c)}
                         className="text-[8px] font-bold truncate px-1 py-0.5 rounded cursor-grab active:cursor-grabbing"
-                        style={{ backgroundColor: `${PLATFORM_COLORS[c.platform] ?? '#7ce0a0'}30`, color: PLATFORM_COLORS[c.platform] ?? '#7ce0a0' }}
+                        style={{ backgroundColor: `${PLATFORM_COLORS[c.platform] ?? 'var(--maa-accent-label)'}30`, color: PLATFORM_COLORS[c.platform] ?? 'var(--maa-accent-label)' }}
                       >
                         {c.title}
                       </div>
                     ))}
                     {dayCampaigns.length > 2 && (
-                      <p className="text-[8px] text-white/30 pl-1">+{dayCampaigns.length - 2} more</p>
+                      <p className="text-[8px] text-maa-38 pl-1">+{dayCampaigns.length - 2} more</p>
                     )}
                   </div>
                 </div>
@@ -392,11 +395,11 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
             return (
               <div
                 key={i}
-                className={`min-h-32 rounded-xl p-2 border ${isToday ? 'border-[#7ce0a0]/40 bg-[#7ce0a0]/10' : 'border-white/10 bg-white/3'}`}
+                className={`min-h-32 rounded-maa-control p-2 border ${isToday ? 'border-[#f0c574]/40 bg-[#f0c574]/10' : 'border-maa bg-maa-cell'}`}
                 onDragOver={e => e.preventDefault()}
                 onDrop={() => { if (dragId.current) { onReschedule(dragId.current, dateStr); dragId.current = null; } }}
               >
-                <p className={`text-[9px] font-black mb-2 ${isToday ? 'text-[#7ce0a0]' : 'text-white/40'}`}>
+                <p className={`text-[9px] font-black mb-2 ${isToday ? 'text-[#f0c574]' : 'text-maa-45'}`}>
                   {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]} {d.getDate()}
                 </p>
                 <div className="space-y-1">
@@ -407,7 +410,7 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
                       onDragStart={() => { dragId.current = c.id; }}
                       onClick={() => onSelect(c)}
                       className="text-[8px] font-bold truncate px-1.5 py-1 rounded cursor-grab"
-                      style={{ backgroundColor: `${PLATFORM_COLORS[c.platform] ?? '#7ce0a0'}30`, color: PLATFORM_COLORS[c.platform] ?? '#7ce0a0' }}
+                      style={{ backgroundColor: `${PLATFORM_COLORS[c.platform] ?? 'var(--maa-accent-label)'}30`, color: PLATFORM_COLORS[c.platform] ?? 'var(--maa-accent-label)' }}
                     >
                       {c.title}
                     </div>
@@ -425,27 +428,27 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
         const dayCampaigns = campaigns.filter(c => c.start_date?.split('T')[0] === dateStr);
         return (
           <div className="space-y-3">
-            <p className="text-[10px] text-white/30 uppercase tracking-widest font-mono">
+            <p className="text-[10px] text-maa-38 uppercase tracking-widest font-mono">
               {MONTH_NAMES[viewMonth]} {today.getDate()}, {viewYear}
             </p>
             {dayCampaigns.length === 0 && (
-              <p className="text-white/20 text-sm text-center py-10">No campaigns scheduled today</p>
+              <p className="text-maa-38 text-sm text-center py-10">No campaigns scheduled today</p>
             )}
             {dayCampaigns.map(c => (
               <div
                 key={c.id}
                 onClick={() => onSelect(c)}
-                className="flex items-center gap-4 p-4 bg-white/5 border border-white/10 rounded-xl hover:bg-white/8 cursor-pointer transition-all"
+                className="flex items-center gap-4 p-4 bg-maa-cell border border-maa rounded-maa-control hover:bg-maa-panel cursor-pointer transition-all"
               >
-                <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: PLATFORM_COLORS[c.platform] ?? '#7ce0a0' }} />
+                <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: PLATFORM_COLORS[c.platform] ?? 'var(--maa-accent-label)' }} />
                 <div className="flex-1">
                   <p className="text-sm font-black text-white">{c.title}</p>
-                  <p className="text-[10px] text-white/40 font-mono">{c.platform} · {c.goal}</p>
+                  <p className="text-[10px] text-maa-45 font-mono">{c.platform} · {c.goal}</p>
                 </div>
                 <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${
-                  c.status === 'active' ? 'text-emerald-400 border-emerald-400/30 bg-emerald-400/10' :
-                  c.status === 'scheduled' ? 'text-[#7ce0a0] border-[#7ce0a0]/30 bg-[#7ce0a0]/10' :
-                  'text-white/30 border-white/20 bg-white/5'
+                  c.status === 'active' ? 'text-maa-success border-emerald-400/30 bg-emerald-400/10' :
+                  c.status === 'scheduled' ? 'text-[#f0c574] border-[#f0c574]/30 bg-[#f0c574]/10' :
+                  'text-maa-38 border-maa-strong bg-maa-cell'
                 }`}>{c.status}</span>
               </div>
             ))}
@@ -454,7 +457,7 @@ function MiniCalendar({ campaigns, onSelect, onReschedule }: MiniCalendarProps) 
       })()}
 
       {campaigns.length === 0 && (
-        <p className="text-center text-white/20 text-xs font-mono mt-6">No campaigns yet — generate & save content to populate the calendar</p>
+        <p className="text-center text-maa-38 text-xs font-mono mt-6">No campaigns yet — generate & save content to populate the calendar</p>
       )}
     </div>
   );
@@ -480,23 +483,23 @@ function CampaignDrawer({
   if (!campaign) return null;
 
   const gradeColor = (g?: string) => {
-    if (!g) return 'text-white/40';
-    if (g.startsWith('A')) return 'text-emerald-400';
-    if (g.startsWith('B')) return 'text-[#7ce0a0]';
-    if (g.startsWith('C')) return 'text-amber-400';
-    return 'text-red-400';
+    if (!g) return 'text-maa-45';
+    if (g.startsWith('A')) return 'text-maa-success';
+    if (g.startsWith('B')) return 'text-[#f0c574]';
+    if (g.startsWith('C')) return 'text-maa-accent-label';
+    return 'text-maa-warning';
   };
 
   return (
-    <div className="fixed inset-y-0 right-0 w-[420px] z-50 flex flex-col bg-[#050d1a]/95 backdrop-blur-xl border-l border-white/15 shadow-2xl overflow-y-auto">
+    <div className="fixed inset-y-0 right-0 w-[420px] z-50 flex flex-col bg-[#050d1a]/95 backdrop-blur-xl border-l border-maa shadow-2xl overflow-y-auto">
       {/* Drawer header */}
-      <div className="flex items-center justify-between p-5 border-b border-white/10 sticky top-0 bg-[#050d1a]/95 backdrop-blur-xl z-10">
+      <div className="flex items-center justify-between p-5 border-b border-maa sticky top-0 bg-[#050d1a]/95 backdrop-blur-xl z-10">
         <div>
-          <p className="text-[9px] text-[#7ce0a0] uppercase tracking-widest font-black mb-0.5">{campaign.platform}</p>
+          <p className="text-[9px] text-[#f0c574] uppercase tracking-widest font-black mb-0.5">{campaign.platform}</p>
           <h3 className="text-sm font-black text-white">{campaign.title}</h3>
         </div>
-        <button onClick={onClose} className="p-2 bg-white/8 border border-white/15 rounded-lg hover:bg-white/15 transition-all">
-          <X size={14} className="text-white/60" />
+        <button onClick={onClose} className="p-2 bg-maa-panel border border-maa rounded-maa-control hover:bg-white/15 transition-all">
+          <X size={14} className="text-maa-62" />
         </button>
       </div>
 
@@ -510,63 +513,63 @@ function CampaignDrawer({
             { label: 'End',      val: campaign.end_date?.split('T')[0] || '—' },
             { label: 'Budget',   val: campaign.budget ? `AED ${campaign.budget.toLocaleString()}` : '—' },
           ].map(({ label, val }) => (
-            <div key={label} className="bg-white/5 border border-white/10 rounded-xl p-3">
-              <p className="text-[9px] text-white/30 uppercase tracking-widest mb-0.5">{label}</p>
+            <div key={label} className="bg-maa-cell border border-maa rounded-maa-control p-3">
+              <p className="text-[9px] text-maa-38 uppercase tracking-widest mb-0.5">{label}</p>
               <p className="text-xs font-black text-white/80 capitalize">{val}</p>
             </div>
           ))}
         </div>
 
         {/* AI model metadata */}
-        <div className="bg-[#7ce0a0]/5 border border-[#7ce0a0]/15 rounded-xl p-3">
-          <p className="text-[9px] text-[#7ce0a0]/60 uppercase tracking-widest font-black mb-2">AI Content Models</p>
+        <div className="bg-[#f0c574]/5 border border-[#f0c574]/15 rounded-maa-control p-3">
+          <p className="text-[9px] text-[#f0c574]/60 uppercase tracking-widest font-black mb-2">AI Content Models</p>
           <div className="flex flex-wrap gap-1.5">
             {['z-ai/glm4.7', 'meta/llama-3.3-70b', 'openai/gpt-oss (refinement)'].map(m => (
-              <span key={m} className="text-[8px] bg-[#7ce0a0]/8 border border-[#7ce0a0]/20 text-[#7ce0a0]/60 rounded px-2 py-0.5 font-mono">{m}</span>
+              <span key={m} className="text-[8px] bg-[#f0c574]/8 border border-[#f0c574]/20 text-[#f0c574]/60 rounded px-2 py-0.5 font-mono">{m}</span>
             ))}
           </div>
         </div>
 
         {/* Performance score */}
-        <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+        <div className="bg-maa-cell border border-maa rounded-maa-control p-4">
           <div className="flex items-center gap-2 mb-3">
-            <Star size={12} className="text-amber-400" />
-            <p className="text-[10px] font-black text-white/60 uppercase tracking-widest">Performance Score</p>
+            <Star size={12} className="text-maa-accent-label" />
+            <p className="text-[10px] font-black text-maa-62 uppercase tracking-widest">Performance Score</p>
           </div>
           {loadingScore ? (
-            <p className="text-white/30 text-xs font-mono">Loading score...</p>
+            <p className="text-maa-38 text-xs font-mono">Loading score...</p>
           ) : score ? (
             <>
               <div className="flex items-center gap-4 mb-3">
                 <p className={`text-3xl font-black ${gradeColor(score.grade)}`}>{score.grade}</p>
                 <div>
                   <p className="text-lg font-black text-white">{score.score}/100</p>
-                  <p className="text-[9px] text-white/30 font-mono">Nemotron-Super score</p>
+                  <p className="text-[9px] text-maa-38 font-mono">Nemotron-Super score</p>
                 </div>
               </div>
               {score.dimensions?.map((d, i) => (
                 <div key={i} className="mb-2">
                   <div className="flex justify-between mb-0.5">
-                    <p className="text-[9px] text-white/40">{d.label}</p>
-                    <p className="text-[9px] text-white/60 font-mono">{d.score}</p>
+                    <p className="text-[9px] text-maa-45">{d.label}</p>
+                    <p className="text-[9px] text-maa-62 font-mono">{d.score}</p>
                   </div>
                   <div className="h-1 bg-white/10 rounded-full">
-                    <div className="h-full rounded-full bg-[#7ce0a0]" style={{ width: `${d.score}%` }} />
+                    <div className="h-full rounded-full bg-[#f0c574]" style={{ width: `${d.score}%` }} />
                   </div>
                 </div>
               ))}
             </>
           ) : (
-            <p className="text-white/20 text-xs">Score not yet available</p>
+            <p className="text-maa-38 text-xs">Score not yet available</p>
           )}
         </div>
 
         {/* KPI targets */}
         {kpi && (
-          <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+          <div className="bg-maa-cell border border-maa rounded-maa-control p-4">
             <div className="flex items-center gap-2 mb-3">
-              <Target size={12} className="text-emerald-400" />
-              <p className="text-[10px] font-black text-white/60 uppercase tracking-widest">KPI Targets</p>
+              <Target size={12} className="text-maa-success" />
+              <p className="text-[10px] font-black text-maa-62 uppercase tracking-widest">KPI Targets</p>
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
               {[
@@ -577,8 +580,8 @@ function CampaignDrawer({
                 { k: 'ROI Target',         v: kpi.roi_target },
               ].filter(({ v }) => v).map(({ k, v }) => (
                 <div key={k}>
-                  <p className="text-[9px] text-white/30">{k}</p>
-                  <p className="font-black text-emerald-400">{v}</p>
+                  <p className="text-[9px] text-maa-38">{k}</p>
+                  <p className="font-black text-maa-success">{v}</p>
                 </div>
               ))}
             </div>
@@ -588,12 +591,12 @@ function CampaignDrawer({
         {/* Content preview */}
         {(campaign.content_pieces?.length ?? 0) > 0 && (
           <div>
-            <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-3">Content Pieces</p>
+            <p className="text-[10px] font-black text-maa-45 uppercase tracking-widest mb-3">Content Pieces</p>
             <div className="space-y-2">
               {campaign.content_pieces!.slice(0, 2).map((p, i) => (
-                <div key={i} className="bg-white/3 border border-white/8 rounded-xl p-3">
-                  <p className="text-[9px] text-[#7ce0a0] font-black uppercase mb-1">{p.type}</p>
-                  <p className="text-xs text-white/60 leading-relaxed line-clamp-3">{p.caption}</p>
+                <div key={i} className="bg-maa-cell border border-maa rounded-maa-control p-3">
+                  <p className="text-[9px] text-[#f0c574] font-black uppercase mb-1">{p.type}</p>
+                  <p className="text-xs text-maa-62 leading-relaxed line-clamp-3">{p.caption}</p>
                 </div>
               ))}
             </div>
@@ -602,18 +605,18 @@ function CampaignDrawer({
 
         {/* Launch action — spend-impacting: requires confirmation */}
         {campaign.status !== 'active' && (
-          <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-4">
-            <p className="text-[10px] font-black text-emerald-400 uppercase tracking-widest mb-3">Launch Campaign</p>
+          <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-maa-control p-4">
+            <p className="text-[10px] font-black text-maa-success uppercase tracking-widest mb-3">Launch Campaign</p>
             {!confirmLaunch ? (
               <button
                 onClick={() => setConfirmLaunch(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-emerald-500/30 transition-all"
+                className="flex items-center gap-2 px-4 py-2 bg-emerald-500/20 border border-emerald-500/30 text-maa-success text-[10px] font-black uppercase tracking-widest rounded-maa-control hover:bg-emerald-500/30 transition-all"
               >
                 <Play size={11} />Mark Launch-Ready
               </button>
             ) : (
               <div className="space-y-3">
-                <p className="text-xs text-white/50">This will activate the campaign and may incur ad spend.</p>
+                <p className="text-xs text-maa-55">This will activate the campaign and may incur ad spend.</p>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -621,20 +624,20 @@ function CampaignDrawer({
                     onChange={e => setConfirmCheck(e.target.checked)}
                     className="accent-emerald-400"
                   />
-                  <span className="text-xs text-white/60">I understand this may affect budget spend</span>
+                  <span className="text-xs text-maa-62">I understand this may affect budget spend</span>
                 </label>
                 <div className="flex gap-2">
                   <button
                     onClick={() => { onLaunch(campaign.id); setConfirmLaunch(false); setConfirmCheck(false); }}
                     disabled={!confirmCheck || launchLoading}
-                    className="flex-1 px-3 py-2 bg-emerald-500/30 border border-emerald-500/40 text-emerald-400 text-[10px] font-black uppercase rounded-xl hover:bg-emerald-500/40 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="flex-1 px-3 py-2 bg-emerald-500/30 border border-emerald-500/40 text-maa-success text-[10px] font-black uppercase rounded-maa-control hover:bg-emerald-500/40 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {launchLoading ? <Sparkles size={11} className="animate-spin" /> : <Play size={11} />}
                     Confirm Launch
                   </button>
                   <button
                     onClick={() => { setConfirmLaunch(false); setConfirmCheck(false); }}
-                    className="px-3 py-2 bg-white/8 border border-white/15 text-white/40 text-[10px] rounded-xl hover:text-white transition-all"
+                    className="px-3 py-2 bg-maa-panel border border-maa text-maa-45 text-[10px] rounded-maa-control hover:text-white transition-all"
                   >
                     Cancel
                   </button>
@@ -656,12 +659,12 @@ function exportContentPDF(pieces: ContentPiece[], platform: string, brand: strin
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:'Helvetica Neue',Arial,sans-serif;background:#fff;color:#111;padding:48px}
-  .header{border-bottom:3px solid #7ce0a0;padding-bottom:20px;margin-bottom:36px;display:flex;justify-content:space-between;align-items:flex-end}
+  .header{border-bottom:3px solid var(--maa-accent-label);padding-bottom:20px;margin-bottom:36px;display:flex;justify-content:space-between;align-items:flex-end}
   .brand{font-size:22px;font-weight:900;text-transform:uppercase;letter-spacing:2px;color:#1a2b1f}
   .sub{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-top:4px}
   .meta{font-size:10px;color:#888;text-align:right}
-  .piece{background:#F8FFFE;border:1px solid #e0f7fa;border-left:4px solid #7ce0a0;border-radius:8px;padding:20px 24px;margin-bottom:20px;page-break-inside:avoid}
-  .piece-num{font-size:9px;font-weight:900;color:#7ce0a0;text-transform:uppercase;letter-spacing:2px;margin-bottom:8px}
+  .piece{background:#F8FFFE;border:1px solid #e0f7fa;border-left:4px solid var(--maa-accent-label);border-radius:8px;padding:20px 24px;margin-bottom:20px;page-break-inside:avoid}
+  .piece-num{font-size:9px;font-weight:900;color:var(--maa-accent-label);text-transform:uppercase;letter-spacing:2px;margin-bottom:8px}
   .piece-hook{font-size:13px;font-weight:700;color:#1a2b1f;margin-bottom:6px}
   .piece-body{font-size:12px;line-height:1.7;color:#333;white-space:pre-wrap;margin-bottom:10px}
   .piece-meta{display:flex;gap:16px;flex-wrap:wrap}
@@ -896,24 +899,15 @@ export default function CampaignsPage() {
   ];
 
   // ─────────────────────────────────────────────────────────────────────────────
+  // SCROLL OWNERSHIP: the (dashboard) group layout is overflow-hidden; this
+  // page owns its own scroll (h-full + min-h-0 + overflow-y-auto).
   return (
-    <div className="relative min-h-screen w-full" style={{ fontFamily: "'Flow-State', sans-serif" }}>
-      {/* Background — DO NOT CHANGE */}
-      <div className="fixed inset-0 -z-10 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/15.jpg')" }} />
-      <div className="fixed inset-0 -z-10 bg-black/40" />
+    <div className="flex h-full min-h-0 w-full flex-col overflow-y-auto bg-maa-bg text-white">
 
-      {/* Sidebar — DO NOT CHANGE */}
-      <div className="fixed left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center">
-        <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#7ce0a0]" />
-        </div>
-      </div>
-
-      {/* Campaign detail drawer overlay */}
+      {/* Campaign detail drawer overlay — real campaign id, real score fetch */}
       {selectedCampaign && (
         <>
-          <div className="fixed inset-0 z-40 bg-black/40" onClick={() => setSelectedCampaign(null)} />
+          <div className="fixed inset-0 z-40 bg-black/60" onClick={() => setSelectedCampaign(null)} />
           <CampaignDrawer
             campaign={selectedCampaign}
             score={campaignScore}
@@ -926,373 +920,408 @@ export default function CampaignsPage() {
         </>
       )}
 
-      {/* Scale wrapper — DO NOT CHANGE */}
-      <div className="relative w-full"
-        style={{ transform: 'scale(0.78)', transformOrigin: 'top left', width: 'calc(100% / 0.78)', minHeight: 'calc(100vh / 0.78)' }}>
-        <div className="relative z-10 flex justify-center min-h-screen">
-          <div className="flex flex-col w-full max-w-[1700px] mx-auto gap-6 px-8 pt-20 pb-8 pl-24">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 px-6 pb-16 pt-8 maa-md:px-4">
 
-            {/* Header — DO NOT CHANGE */}
-            <div className="flex flex-col items-center border-b border-white/20 pb-5">
-              <h1 className="text-4xl font-black tracking-tighter uppercase italic text-white flex items-center gap-4">
-                <Zap className="text-[#7ce0a0]" /> Campaigns
-              </h1>
-              <p className="text-[#E0F7FA]/50 font-mono text-[10px] mt-1 tracking-widest">
-                AI Content Generation — Bilingual AR+EN · meta/llama-3.3-70b via NVIDIA NIM
+        {/* Header */}
+        <ScreenHeader
+          system="EXECUTION SYSTEM"
+          route="/campaigns"
+          title="Campaigns"
+          status={{
+            text: loadingCampaigns
+              ? 'LOADING'
+              : `${campaigns.length} CAMPAIGN${campaigns.length === 1 ? '' : 'S'}`,
+            tone: loadingCampaigns ? 'warning' : campaigns.length ? 'success' : 'neutral',
+          }}
+          showLanguageToggle={false}
+        />
+
+        <p className="-mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-38">
+          AI content generation — bilingual AR+EN · meta/llama-3.3-70b via NVIDIA NIM
+        </p>
+
+        {/* Tab navigation */}
+        <div className="flex gap-2" role="tablist" aria-label="Campaign views">
+          {TABS.map(tab => (
+            <button
+              key={tab.id}
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-2 rounded-maa-control border px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-all ${
+                activeTab === tab.id
+                  ? 'border-maa-accent bg-[rgba(232,176,75,0.10)] text-maa-accent-label'
+                  : 'border-maa bg-maa-cell text-maa-45 hover:text-white'
+              }`}
+            >
+              <tab.icon size={12} aria-hidden="true" />{tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* ══ TAB: Content Generator ══ */}
+        {activeTab === 'generate' && (
+          <>
+            {/* Config panel — original structure preserved */}
+            <div className="rounded-maa-card border border-maa bg-maa-panel p-7">
+              <h2 className="mb-5 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">Campaign Configuration</h2>
+
+              {/* Platform selector with logos */}
+              <div className="mb-5">
+                <p className="mb-3 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Platform</p>
+                <div className="flex flex-wrap gap-3">
+                  {PLATFORMS.map(p => (
+                    <button key={p.name} onClick={() => setPlatform(p.name)} aria-pressed={platform === p.name}
+                      className={`flex flex-col items-center gap-2 rounded-maa-control border p-3 transition-all ${
+                        platform === p.name
+                          ? 'border-maa-accent bg-[rgba(232,176,75,0.10)]'
+                          : 'border-maa bg-maa-cell hover:border-maa-strong'
+                      }`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.logo} alt="" aria-hidden="true" className="h-8 w-8 rounded-maa-chip object-cover"
+                        onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                      <span className={`font-mono text-[9px] uppercase tracking-[0.12em] ${platform === p.name ? 'text-maa-accent-label' : 'text-maa-45'}`}>
+                        {p.name}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Goal selector */}
+              <div className="mb-5">
+                <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Campaign Goal</p>
+                <div className="flex flex-wrap gap-2">
+                  {GOALS.map(g => (
+                    <button key={g} onClick={() => setGoal(g)} aria-pressed={goal === g}
+                      className={`rounded-maa-chip border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-all ${
+                        goal === g ? 'border-maa-accent bg-[rgba(232,176,75,0.10)] text-maa-accent-label' : 'border-maa bg-maa-cell text-maa-45 hover:text-white'
+                      }`}>{g}</button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Product + Brand Voice */}
+              <div className="mb-5 grid grid-cols-3 gap-5 maa-md:grid-cols-1">
+                <MaaField className="col-span-2 maa-md:col-span-1" label="Product / Service" required
+                  value={product} onChange={e => setProduct(e.target.value)} placeholder="What are you promoting?" />
+                <MaaField label="Brand Voice" value={brandVoice} onChange={e => setBrandVoice(e.target.value)}
+                  placeholder="Bold, Luxury, Friendly…" />
+              </div>
+
+              {/* Campaign brief fields */}
+              <div className="mb-5 grid grid-cols-4 gap-4 border-t border-maa pt-5 maa-lg:grid-cols-2 maa-md:grid-cols-1">
+                <MaaField label="Campaign Title" value={campaignTitle} onChange={e => setCampaignTitle(e.target.value)}
+                  placeholder="Auto-generated if blank" />
+                <MaaField label="Target Audience" value={campaignAudience} onChange={e => setCampaignAudience(e.target.value)}
+                  placeholder="e.g. UAE 25-40 female" />
+                <MaaField label="Budget (AED)" type="number" value={campaignBudget}
+                  onChange={e => setCampaignBudget(e.target.value)} placeholder="e.g. 5000" />
+                <div className="grid grid-cols-2 gap-2">
+                  <MaaField label="Start" type="date" value={campaignStart} onChange={e => setCampaignStart(e.target.value)} />
+                  <MaaField label="End" type="date" value={campaignEnd} onChange={e => setCampaignEnd(e.target.value)} />
+                </div>
+              </div>
+
+              {/* Quantity + actions */}
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="flex items-center gap-3">
+                  <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Quantity</p>
+                  {[1, 3, 5, 10].map(n => (
+                    <button key={n} onClick={() => setQuantity(n)} aria-pressed={quantity === n}
+                      aria-label={`Generate ${n} posts`}
+                      className={`h-9 w-9 rounded-maa-control border font-mono text-[11px] transition-all ${
+                        quantity === n ? 'border-maa-accent bg-[rgba(232,176,75,0.10)] text-maa-accent-label' : 'border-maa bg-maa-cell text-maa-45 hover:text-white'
+                      }`}>{n}</button>
+                  ))}
+                </div>
+                <div className="ml-auto flex flex-wrap gap-3">
+                  {content.length > 0 && (
+                    <>
+                      <MaaButton variant="ghost" size="sm" onClick={copyAll}>
+                        <Copy size={12} aria-hidden="true" />Copy All
+                      </MaaButton>
+                      <MaaButton variant="ghost" size="sm" onClick={() => exportContentPDF(content, platform, product)}>
+                        <FileDown size={12} aria-hidden="true" />Export PDF
+                      </MaaButton>
+                      <MaaButton variant="ghost" size="sm" onClick={handleSaveCampaign} disabled={savingCampaign}>
+                        {savingCampaign
+                          ? <><Sparkles size={12} className="animate-spin" aria-hidden="true" />Saving…</>
+                          : saveSuccess
+                          ? <><CheckCircle size={12} aria-hidden="true" />Saved</>
+                          : <><Calendar size={12} aria-hidden="true" />Save to Calendar</>}
+                      </MaaButton>
+                    </>
+                  )}
+                  <MaaButton onClick={handleGenerate} disabled={loading}>
+                    {loading ? <><Sparkles size={13} className="animate-spin" aria-hidden="true" />Generating…</> : <><Zap size={13} aria-hidden="true" />Generate Content</>}
+                  </MaaButton>
+                </div>
+              </div>
+            </div>
+
+            {/* Error */}
+            {error && (
+              <div className="flex items-center gap-3 rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-5 py-3">
+                <AlertCircle size={14} className="shrink-0 text-maa-warning" aria-hidden="true" />
+                <p className="text-[13px] text-maa-72">{error}</p>
+                <button onClick={handleGenerate} className="ml-auto flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-45 hover:text-white">
+                  <RefreshCw size={11} aria-hidden="true" />Retry
+                </button>
+              </div>
+            )}
+
+            {/* AI model metadata label */}
+            <div className="flex items-center gap-3 rounded-maa-card border border-maa bg-maa-cell px-4 py-2.5">
+              <Sparkles size={11} className="text-maa-accent-label" aria-hidden="true" />
+              <p className="font-mono text-[9px] leading-relaxed text-maa-38">
+                Content: meta/llama-3.3-70b (bilingual AR+EN primary) · nvidia/nemotron (quality gate) — via NVIDIA NIM
               </p>
             </div>
 
-            {/* Tab navigation */}
-            <div className="flex gap-2">
-              {TABS.map(tab => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
-                    activeTab === tab.id
-                      ? 'bg-[#7ce0a0]/20 border-[#7ce0a0]/50 text-[#7ce0a0]'
-                      : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
-                  }`}
-                >
-                  <tab.icon size={12} />{tab.label}
-                </button>
-              ))}
-            </div>
-
-            {/* ══ TAB: Content Generator ══ */}
-            {activeTab === 'generate' && (
-              <>
-                {/* Config panel — original structure preserved */}
-                <div className="bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl p-7">
-                  <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest mb-5">Campaign Configuration</h3>
-
-                  {/* Platform selector with logos — original */}
-                  <div className="mb-5">
-                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-3">Platform</p>
-                    <div className="flex gap-3">
-                      {PLATFORMS.map(p => (
-                        <button key={p.name} onClick={() => setPlatform(p.name)}
-                          className={`flex flex-col items-center gap-2 p-3 rounded-xl border transition-all ${
-                            platform === p.name
-                              ? 'bg-[#7ce0a0]/15 border-[#7ce0a0]/50 shadow-[0_0_12px_rgba(124,224,160,0.2)]'
-                              : 'bg-white/5 border-white/15 hover:border-white/30 hover:bg-white/8'
-                          }`}>
-                          <img src={p.logo} alt={p.name} className="w-8 h-8 rounded-lg object-cover"
-                            onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                          <span className={`text-[9px] font-bold uppercase tracking-wide ${platform === p.name ? 'text-[#7ce0a0]' : 'text-white/50'}`}>
-                            {p.name}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Goal selector — original */}
-                  <div className="mb-5">
-                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-2">Campaign Goal</p>
-                    <div className="flex flex-wrap gap-2">
-                      {GOALS.map(g => (
-                        <button key={g} onClick={() => setGoal(g)}
-                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
-                            goal === g ? 'bg-[#7ce0a0]/20 border-[#7ce0a0]/50 text-[#7ce0a0]' : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
-                          }`}>{g}</button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Product + Brand Voice — original */}
-                  <div className="grid grid-cols-3 gap-5 mb-5">
-                    <div className="col-span-2">
-                      <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Product / Service *</p>
-                      <input value={product} onChange={e => setProduct(e.target.value)} placeholder="What are you promoting?"
-                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors" />
-                    </div>
-                    <div>
-                      <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Brand Voice</p>
-                      <input value={brandVoice} onChange={e => setBrandVoice(e.target.value)} placeholder="Bold, Luxury, Friendly..."
-                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors" />
-                    </div>
-                  </div>
-
-                  {/* NEW: Campaign brief fields */}
-                  <div className="grid grid-cols-4 gap-4 mb-5 pt-4 border-t border-white/10">
-                    <div>
-                      <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Campaign Title</p>
-                      <input value={campaignTitle} onChange={e => setCampaignTitle(e.target.value)} placeholder="Auto-generated if blank"
-                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors" />
-                    </div>
-                    <div>
-                      <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Target Audience</p>
-                      <input value={campaignAudience} onChange={e => setCampaignAudience(e.target.value)} placeholder="e.g. UAE 25-40 female"
-                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors" />
-                    </div>
-                    <div>
-                      <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Budget (AED)</p>
-                      <input type="number" value={campaignBudget} onChange={e => setCampaignBudget(e.target.value)} placeholder="e.g. 5000"
-                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors" />
-                    </div>
-                    <div>
-                      <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Start / End</p>
-                      <div className="flex gap-1">
-                        <input type="date" value={campaignStart} onChange={e => setCampaignStart(e.target.value)}
-                          className="flex-1 min-w-0 bg-white/5 border border-white/15 rounded-xl px-2 py-2.5 text-xs text-white outline-none focus:border-[#7ce0a0]/50" />
-                        <input type="date" value={campaignEnd} onChange={e => setCampaignEnd(e.target.value)}
-                          className="flex-1 min-w-0 bg-white/5 border border-white/15 rounded-xl px-2 py-2.5 text-xs text-white outline-none focus:border-[#7ce0a0]/50" />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Quantity + actions — original + new save button */}
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-3">
-                      <p className="text-[9px] text-white/40 uppercase tracking-widest">Quantity:</p>
-                      {[1, 3, 5, 10].map(n => (
-                        <button key={n} onClick={() => setQuantity(n)}
-                          className={`w-9 h-9 rounded-lg text-xs font-black border transition-all ${
-                            quantity === n ? 'bg-[#7ce0a0]/20 border-[#7ce0a0]/50 text-[#7ce0a0]' : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
-                          }`}>{n}</button>
-                      ))}
-                    </div>
-                    <div className="ml-auto flex gap-3">
-                      {content.length > 0 && (
-                        <>
-                          <button onClick={copyAll}
-                            className="px-5 py-2.5 bg-white/8 border border-white/15 text-white/60 font-black uppercase text-[10px] tracking-widest rounded-xl hover:text-white transition-all flex items-center gap-2">
-                            <Copy size={13} />Copy All
-                          </button>
-                          <button
-                            onClick={() => exportContentPDF(content, platform, product)}
-                            className="px-5 py-2.5 bg-[#7ce0a0]/10 border border-[#7ce0a0]/30 text-[#7ce0a0] font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-[#7ce0a0]/20 transition-all flex items-center gap-2">
-                            <FileDown size={13} />Export PDF
-                          </button>
-                          {/* NEW: Save to calendar */}
-                          <button
-                            onClick={handleSaveCampaign}
-                            disabled={savingCampaign}
-                            className="px-5 py-2.5 bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-emerald-500/30 transition-all flex items-center gap-2 disabled:opacity-50"
-                          >
-                            {savingCampaign
-                              ? <><Sparkles size={13} className="animate-spin" />Saving...</>
-                              : saveSuccess
-                              ? <><CheckCircle size={13} />Saved!</>
-                              : <><Calendar size={13} />Save to Calendar</>}
-                          </button>
-                        </>
-                      )}
-                      <button onClick={handleGenerate} disabled={loading}
-                        className="px-8 py-2.5 bg-[#7ce0a0] text-[#1a2b1f] font-black uppercase tracking-widest text-sm rounded-xl hover:bg-[#6bcf8f] active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-3 shadow-[0_0_25px_rgba(124,224,160,0.3)]">
-                        {loading ? <><Sparkles size={15} className="animate-spin" />Generating...</> : <><Zap size={15} />Generate Content</>}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Error — original */}
-                {error && (
-                  <div className="flex items-center gap-3 bg-red-500/10 border border-red-500/30 rounded-xl px-5 py-3">
-                    <AlertCircle size={14} className="text-red-400 shrink-0" />
-                    <p className="text-red-300 text-sm">{error}</p>
-                    <button onClick={handleGenerate} className="ml-auto text-[10px] text-red-400/60 hover:text-red-400 font-mono flex items-center gap-1">
-                      <RefreshCw size={11} />Retry
-                    </button>
-                  </div>
+            {/* Results */}
+            {loading ? (
+              <div className="flex h-48 flex-col items-center justify-center gap-4 text-maa-45">
+                {activePlatform && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={activePlatform.logo} alt="" aria-hidden="true" className="maa-pulse h-12 w-12 rounded-maa-control object-cover" />
                 )}
-
-                {/* AI model metadata label */}
-                <div className="flex items-center gap-3 px-4 py-2 bg-white/3 border border-white/8 rounded-xl">
-                  <Sparkles size={11} className="text-[#7ce0a0]/40" />
-                  <p className="text-[9px] text-white/25 font-mono">
-                    Content: meta/llama-3.3-70b (bilingual AR+EN primary) · nvidia/nemotron (quality gate) — via NVIDIA NIM
-                  </p>
-                </div>
-
-                {/* Results — original logic preserved */}
-                {loading ? (
-                  <div className="flex flex-col items-center justify-center h-48 gap-4 text-white/40">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em]">Generating {quantity} {platform} posts via NVIDIA NIM…</p>
+              </div>
+            ) : content.length > 0 ? (
+              <div>
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
                     {activePlatform && (
-                      <img src={activePlatform.logo} alt={platform} className="w-12 h-12 rounded-xl object-cover animate-pulse" />
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={activePlatform.logo} alt="" aria-hidden="true" className="h-8 w-8 rounded-maa-chip object-cover" />
                     )}
-                    <p className="text-sm font-mono">Generating {quantity} {platform} posts via NVIDIA NIM...</p>
+                    <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+                      {content.length} {platform} posts generated
+                    </h2>
                   </div>
-                ) : content.length > 0 ? (
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-3">
-                        {activePlatform && (
-                          <img src={activePlatform.logo} alt={platform} className="w-8 h-8 rounded-lg object-cover" />
-                        )}
-                        <h3 className="text-xs font-black uppercase tracking-widest text-[#7ce0a0]">
-                          {content.length} {platform} Posts Generated
-                        </h3>
-                      </div>
-                      <button onClick={handleGenerate}
-                        className="flex items-center gap-2 text-[10px] text-white/40 hover:text-white transition-colors font-mono">
-                        <RefreshCw size={11} />Regenerate
-                      </button>
-                    </div>
-                    <div className={`grid gap-5 ${content.length === 1 ? 'grid-cols-1 max-w-xl' : 'grid-cols-3'}`}>
-                      {content.map((piece, i) => <ContentCard key={i} piece={piece} idx={i} />)}
-                    </div>
-                  </div>
-                ) : (
-                  <div>
-                    <h3 className="text-xs font-black uppercase tracking-widest text-[#7ce0a0]/60 mb-4">Platform Overview</h3>
-                    <div className="grid grid-cols-6 gap-4">
-                      {PLATFORMS.map(p => (
-                        <div key={p.name} onClick={() => setPlatform(p.name)}
-                          className="bg-white/5 border border-white/10 rounded-2xl p-5 flex flex-col items-center gap-3 cursor-pointer hover:bg-white/8 hover:border-[#7ce0a0]/20 transition-all">
-                          <img src={p.logo} alt={p.name} className="w-12 h-12 rounded-xl object-cover" />
-                          <p className="text-[10px] font-black text-white/60 uppercase tracking-wide">{p.name}</p>
-                          <button className="text-[9px] text-[#7ce0a0]/60 flex items-center gap-1 hover:text-[#7ce0a0]">
-                            <Plus size={9} />Generate
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
-            {/* ══ TAB: Campaign Calendar ══ */}
-            {activeTab === 'calendar' && (
-              <>
-                {calendarError && (
-                  <div className="flex items-center gap-3 bg-red-500/10 border border-red-500/30 rounded-xl px-5 py-3">
-                    <AlertCircle size={14} className="text-red-400 shrink-0" />
-                    <p className="text-red-300 text-sm">{calendarError}</p>
-                    <button onClick={fetchCampaigns} className="ml-auto text-[10px] text-red-400/60 hover:text-red-400 font-mono flex items-center gap-1">
-                      <RefreshCw size={11} />Retry
+                  <button onClick={handleGenerate}
+                    className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-45 transition-colors hover:text-white">
+                    <RefreshCw size={11} aria-hidden="true" />Regenerate
+                  </button>
+                </div>
+                <div className={`grid gap-5 ${content.length === 1 ? 'max-w-xl grid-cols-1' : 'grid-cols-3 maa-lg:grid-cols-2 maa-md:grid-cols-1'}`}>
+                  {content.map((piece, i) => <ContentCard key={i} piece={piece} idx={i} />)}
+                </div>
+              </div>
+            ) : (
+              <div>
+                <h2 className="mb-4 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">Platform Overview</h2>
+                <div className="grid grid-cols-6 gap-4 maa-lg:grid-cols-3 maa-md:grid-cols-2">
+                  {PLATFORMS.map(p => (
+                    <button key={p.name} type="button" onClick={() => setPlatform(p.name)}
+                      className="maa-lift flex cursor-pointer flex-col items-center gap-3 rounded-maa-card border border-maa bg-maa-panel p-5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.logo} alt="" aria-hidden="true" className="h-12 w-12 rounded-maa-control object-cover" />
+                      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-maa-55">{p.name}</p>
+                      <span className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.12em] text-maa-accent-label">
+                        <Plus size={9} aria-hidden="true" />Generate
+                      </span>
                     </button>
-                  </div>
-                )}
-                {loadingCampaigns ? (
-                  <div className="flex items-center justify-center h-64 text-white/30 font-mono text-sm">
-                    <Sparkles size={16} className="animate-spin mr-2" />Loading campaigns...
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex items-center justify-between mb-2">
-                      <p className="text-[10px] text-white/30 font-mono">
-                        {campaigns.length} campaign{campaigns.length !== 1 ? 's' : ''} · Refreshes every 30s · Drag to reschedule
-                      </p>
-                      <button onClick={fetchCampaigns} className="flex items-center gap-1.5 text-[10px] text-white/30 hover:text-white font-mono transition-all">
-                        <RefreshCw size={10} />Refresh
-                      </button>
-                    </div>
-                    <MiniCalendar
-                      campaigns={campaigns}
-                      onSelect={setSelectedCampaign}
-                      onReschedule={handleReschedule}
-                    />
-                    {campaigns.length === 0 && (
-                      <div className="text-center py-12">
-                        <Calendar size={32} className="text-[#7ce0a0]/20 mx-auto mb-3" />
-                        <p className="text-white/30 text-sm font-mono">No campaigns yet</p>
-                        <button
-                          onClick={() => setActiveTab('generate')}
-                          className="mt-4 flex items-center gap-2 mx-auto px-5 py-2 bg-[#7ce0a0]/10 border border-[#7ce0a0]/25 text-[#7ce0a0] text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-[#7ce0a0]/20 transition-all"
-                        >
-                          <Plus size={11} />Create First Campaign
-                        </button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </>
+                  ))}
+                </div>
+              </div>
             )}
+          </>
+        )}
 
-            {/* ══ TAB: Performance ══ */}
-            {activeTab === 'performance' && (
+        {/* ══ TAB: Campaign Calendar ══ */}
+        {activeTab === 'calendar' && (
+          <>
+            {calendarError && (
+              <div className="flex items-center gap-3 rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-5 py-3">
+                <AlertCircle size={14} className="shrink-0 text-maa-warning" aria-hidden="true" />
+                <p className="text-[13px] text-maa-72">{calendarError}</p>
+                <button onClick={fetchCampaigns} className="ml-auto flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-45 hover:text-white">
+                  <RefreshCw size={11} aria-hidden="true" />Retry
+                </button>
+              </div>
+            )}
+            {loadingCampaigns ? (
+              <div className="flex h-64 items-center justify-center font-mono text-[11px] uppercase tracking-[0.14em] text-maa-38">
+                <Sparkles size={16} className="mr-2 animate-spin" aria-hidden="true" />Loading campaigns…
+              </div>
+            ) : (
               <>
-                {loadingCampaigns ? (
-                  <div className="flex items-center justify-center h-64 text-white/30 font-mono text-sm">
-                    <Sparkles size={16} className="animate-spin mr-2" />Loading performance data...
-                  </div>
-                ) : campaigns.length === 0 ? (
-                  <div className="text-center py-20 bg-white/5 border border-white/10 rounded-2xl">
-                    <BarChart3 size={36} className="text-[#7ce0a0]/20 mx-auto mb-3" />
-                    <p className="text-white/30 text-sm font-mono">No campaigns to score yet</p>
-                  </div>
-                ) : (
-                  <>
-                    {/* KPI baseline row */}
-                    {kpiMatrix && (
-                      <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Target size={12} className="text-emerald-400" />
-                          <p className="text-[10px] font-black text-white/40 uppercase tracking-widest">KPI Baselines — from /kpi-matrix</p>
-                        </div>
-                        <div className="grid grid-cols-5 gap-3">
-                          {[
-                            { k: 'Reach Target',  v: kpiMatrix.reach_target?.toLocaleString() },
-                            { k: 'Engagement',    v: kpiMatrix.engagement_rate_target ? `${kpiMatrix.engagement_rate_target}%` : undefined },
-                            { k: 'Leads',         v: kpiMatrix.leads_target?.toString() },
-                            { k: 'CPL',           v: kpiMatrix.cpl_target ? `AED ${kpiMatrix.cpl_target}` : undefined },
-                            { k: 'ROI Target',    v: kpiMatrix.roi_target },
-                          ].filter(x => x.v).map(({ k, v }) => (
-                            <div key={k} className="bg-white/5 border border-white/10 rounded-xl p-3">
-                              <p className="text-[9px] text-white/30 uppercase tracking-widest">{k}</p>
-                              <p className="font-black text-emerald-400 text-sm mt-0.5">{v}</p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Campaign score table */}
-                    <div className="bg-white/8 border border-white/15 rounded-2xl overflow-hidden">
-                      <div className="px-6 py-4 border-b border-white/10">
-                        <p className="text-[10px] font-black text-[#7ce0a0] uppercase tracking-widest">Campaign Ranking — Click for detail</p>
-                      </div>
-                      <div className="divide-y divide-white/8">
-                        {campaigns.map((c, i) => (
-                          <div
-                            key={c.id}
-                            onClick={() => setSelectedCampaign(c)}
-                            className="flex items-center gap-5 px-6 py-4 hover:bg-white/5 cursor-pointer transition-all"
-                          >
-                            <span className="text-xl font-black text-white/20 w-6 shrink-0">#{i + 1}</span>
-                            <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: PLATFORM_COLORS[c.platform] ?? '#7ce0a0' }} />
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-black text-white truncate">{c.title}</p>
-                              <p className="text-[10px] text-white/40 font-mono">{c.platform} · {c.goal} · {c.start_date?.split('T')[0]}</p>
-                            </div>
-                            <div className="flex items-center gap-4">
-                              {c.score !== undefined && (
-                                <>
-                                  <div className="text-center">
-                                    <p className="text-[9px] text-white/30">Score</p>
-                                    <p className="font-black text-[#7ce0a0] text-sm">{c.score}</p>
-                                  </div>
-                                  <div className="text-center">
-                                    <p className="text-[9px] text-white/30">Grade</p>
-                                    <p className={`font-black text-sm ${c.rank?.startsWith('A') ? 'text-emerald-400' : c.rank?.startsWith('B') ? 'text-[#7ce0a0]' : 'text-amber-400'}`}>{c.rank}</p>
-                                  </div>
-                                </>
-                              )}
-                              <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${
-                                c.status === 'active' ? 'text-emerald-400 border-emerald-400/30 bg-emerald-400/10' :
-                                c.status === 'scheduled' ? 'text-[#7ce0a0] border-[#7ce0a0]/30 bg-[#7ce0a0]/10' :
-                                'text-white/30 border-white/15 bg-white/5'
-                              }`}>{c.status}</span>
-                              <ExternalLink size={12} className="text-white/20" />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                <div className="mb-2 flex items-center justify-between">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-maa-38">
+                    {campaigns.length} campaign{campaigns.length !== 1 ? 's' : ''} · refreshes every 30s · drag to reschedule
+                  </p>
+                  <button onClick={fetchCampaigns} className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-38 transition-all hover:text-white">
+                    <RefreshCw size={10} aria-hidden="true" />Refresh
+                  </button>
+                </div>
+                <MiniCalendar
+                  campaigns={campaigns}
+                  onSelect={setSelectedCampaign}
+                  onReschedule={handleReschedule}
+                />
+                {campaigns.length === 0 && (
+                  <div className="py-12 text-center">
+                    <Calendar size={28} className="mx-auto mb-3 text-maa-38" aria-hidden="true" />
+                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-maa-38">No campaigns yet</p>
+                    <div className="mt-4 flex justify-center">
+                      <MaaButton variant="ghost" size="sm" onClick={() => setActiveTab('generate')}>
+                        <Plus size={11} aria-hidden="true" />Create First Campaign
+                      </MaaButton>
                     </div>
-                  </>
+                  </div>
                 )}
               </>
             )}
+          </>
+        )}
 
-          </div>
-        </div>
+        {/* ══ TAB: Performance ══ */}
+        {activeTab === 'performance' && (
+          <>
+            {loadingCampaigns ? (
+              <div className="flex h-64 items-center justify-center font-mono text-[11px] uppercase tracking-[0.14em] text-maa-38">
+                <Sparkles size={16} className="mr-2 animate-spin" aria-hidden="true" />Loading performance data…
+              </div>
+            ) : campaigns.length === 0 ? (
+              <div className="rounded-maa-card border border-maa bg-maa-panel py-20 text-center">
+                <BarChart3 size={32} className="mx-auto mb-3 text-maa-38" aria-hidden="true" />
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-maa-38">No campaigns to score yet</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-[1fr_320px] gap-6 maa-lg:grid-cols-1">
+                <div className="flex flex-col gap-6">
+                  {/* KPI baseline row */}
+                  {kpiMatrix && (
+                    <div>
+                      <div className="mb-3 flex items-center gap-2">
+                        <Target size={12} className="text-maa-accent-label" aria-hidden="true" />
+                        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">KPI Baselines — from /kpi-matrix</p>
+                      </div>
+                      <MetricWall
+                        columns={4}
+                        cells={[
+                          { label: 'Reach Target',  value: kpiMatrix.reach_target?.toLocaleString() ?? null },
+                          { label: 'Engagement',    value: kpiMatrix.engagement_rate_target ? `${kpiMatrix.engagement_rate_target}%` : null },
+                          { label: 'Leads',         value: kpiMatrix.leads_target?.toString() ?? null },
+                          { label: 'CPL',           value: kpiMatrix.cpl_target ? `AED ${kpiMatrix.cpl_target}` : null },
+                          { label: 'ROI Target',    value: kpiMatrix.roi_target ?? null, valueTone: 'success' },
+                        ]}
+                      />
+                    </div>
+                  )}
+
+                  {/* Campaign list — REAL campaigns from /api/campaigns, one card
+                      per campaign in its real status. The design's four example
+                      campaigns are deliberately not rendered. */}
+                  <div>
+                    <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
+                      Campaign Ranking — select a campaign for detail
+                    </p>
+                    <div className="flex flex-col gap-3">
+                      {campaigns.map((c, i) => {
+                        const done = c.status === 'completed';
+                        const needsDecision = c.status === 'paused';
+                        return (
+                          <MaaCard
+                            key={c.id}
+                            as="article"
+                            muted={done}
+                            highlighted={needsDecision}
+                            className="cursor-pointer"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCampaign(c)}
+                              className="flex w-full items-center gap-5 text-left"
+                              aria-label={`Open campaign detail for ${c.title}`}
+                            >
+                              <span className="w-7 shrink-0 font-sora text-[18px] font-light text-maa-38">#{i + 1}</span>
+                              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: PLATFORM_COLORS[c.platform] ?? 'var(--maa-accent)' }} />
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate font-sora text-[15px] font-normal text-white">{c.title}</span>
+                                <span className="block font-mono text-[10px] uppercase tracking-[0.12em] text-maa-45">
+                                  {c.platform} · {c.goal} · {c.start_date?.split('T')[0]}
+                                </span>
+                              </span>
+                              <span className="flex items-center gap-5">
+                                <span className="text-center">
+                                  <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">Score</span>
+                                  <span className="block font-sora text-[15px] font-light text-maa-accent-label">
+                                    {c.score !== undefined ? c.score : <NotComputed />}
+                                  </span>
+                                </span>
+                                <span className="text-center">
+                                  <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">Grade</span>
+                                  <span className={`block font-sora text-[15px] font-light ${c.rank?.startsWith('A') ? 'text-maa-success' : c.rank?.startsWith('B') ? 'text-maa-accent-label' : 'text-maa-warning'}`}>
+                                    {c.rank ?? <NotComputed />}
+                                  </span>
+                                </span>
+                                <span className={`rounded-maa-chip border px-2 py-[3px] font-mono text-[9px] uppercase leading-none tracking-[0.14em] ${
+                                  c.status === 'active' ? 'border-maa bg-maa-cell text-maa-success' :
+                                  c.status === 'scheduled' ? 'border-maa-accent bg-[rgba(232,176,75,0.06)] text-maa-accent-label' :
+                                  c.status === 'paused' ? 'border-maa-accent bg-[rgba(232,176,75,0.10)] text-maa-warning' :
+                                  'border-maa bg-maa-cell text-maa-38'
+                                }`}>{c.status}</span>
+                                <ExternalLink size={12} className="text-maa-38" aria-hidden="true" />
+                              </span>
+                            </button>
+                            {done && (
+                              <p className="mt-3 border-t border-maa pt-3 text-[11px] leading-relaxed text-maa-38">
+                                Completed. No outcome model is connected, so no result has been fed back
+                                into the opportunity that produced this campaign.
+                              </p>
+                            )}
+                          </MaaCard>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right rail — notes, no fabricated figures */}
+                <aside className="flex flex-col gap-5">
+                  <div className="rounded-maa-card border border-maa bg-maa-panel p-5">
+                    <h2 className="mb-3 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
+                      <DollarSign size={12} aria-hidden="true" /> Budget Allocation
+                    </h2>
+                    <p className="text-[11px] leading-relaxed text-maa-55">
+                      Budget is captured per campaign at creation time and stored with the
+                      campaign record. This app exposes no allocation or pacing endpoint, so
+                      no split, spend-to-date or reallocation is shown here.
+                    </p>
+                    <div className="mt-3">
+                      <FigureNote kind="not-connected" prefix="ALLOCATION" />
+                    </div>
+                  </div>
+
+                  <div className="rounded-maa-card border border-maa bg-maa-panel p-5">
+                    <h2 className="mb-3 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
+                      <TrendingUp size={12} aria-hidden="true" /> Every campaign has a parent
+                    </h2>
+                    <p className="text-[11px] leading-relaxed text-maa-55">
+                      A campaign should trace back to the opportunity that justified it. The
+                      campaign records returned by this API carry no parent-opportunity field,
+                      so that lineage cannot be displayed yet.
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      <FigureNote kind="not-connected" prefix="TRACEABILITY" />
+                      <MaaButton href="/market-opportunity" variant="ghost" size="sm">Open opportunities</MaaButton>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            )}
+          </>
+        )}
+
       </div>
     </div>
   );
 }
+
 
 /*
  * TEST CHECKLIST — campaigns/page.tsx

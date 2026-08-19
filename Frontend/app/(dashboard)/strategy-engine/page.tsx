@@ -1,11 +1,16 @@
 'use client';
 import React, { useState, useCallback, useEffect } from 'react';
 import {
-  Cpu, Zap, Target, BrainCircuit, BarChart3, ChevronRight, Menu,
+  Cpu, Zap, Target, BrainCircuit, BarChart3, ChevronRight,
   Sparkles, AlertCircle, CheckCircle, RefreshCw, Calendar, DollarSign,
   Users, TrendingUp, Database, ArrowRight, Shield, Star, FileDown,
   Globe, Clock, Award, MapPin, Languages, Lightbulb, Flag,
 } from 'lucide-react';
+import {
+  ScreenHeader, PipelineStrip, MaaCard, MaaButton, MetricWall,
+  SteppedTimeline, FigureNote, NotComputed,
+} from '@/components/maa';
+import type { TimelineStep } from '@/components/maa';
 import { MAA_CONSTANTS, supabase } from '@/lib/supabase';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import DominanceRadar from '@/components/day2/DominanceRadar';
@@ -532,8 +537,11 @@ export default function StrategyEngine() {
   const [competitorInsights, setCompetitorInsights] = useState<CompetitorInsight[] | null>(null);
   const [loadingCampaigns, setLoadingCampaigns]   = useState(false);
   const [campaignSuccess, setCampaignSuccess]     = useState<string | null>(null);
+  const [campaignError, setCampaignError]         = useState<string | null>(null);
   const [loadingIntel, setLoadingIntel]           = useState(false);
   const [intelLoaded, setIntelLoaded]             = useState(false);
+  // UI-only: local record that the user pressed Approve. No backend route exists.
+  const [approved, setApproved]                   = useState(false);
 
   const isArabic = form.language === 'ar';
   const TIMEFRAMES = ['30 days','60 days','90 days','6 months','12 months'];
@@ -556,7 +564,7 @@ export default function StrategyEngine() {
       return;
     }
     setLoading(true); setError(null); setStrategy(null);
-    setStrategyScore(null); setCompetitorInsights(null); setCampaignSuccess(null);
+    setStrategyScore(null); setCompetitorInsights(null); setCampaignSuccess(null); setApproved(false);
     try {
       let intelCtx = ''; let personaCtx = '';
       try {
@@ -608,7 +616,12 @@ export default function StrategyEngine() {
         set('current_challenges', `[Intel: ${(data as {summary?:string}).summary}]`);
         setIntelLoaded(true); setTimeout(() => setIntelLoaded(false), 3000);
       }
-    } catch (_) {} finally { setLoadingIntel(false); }
+      // Audit fix (2026-08-17): distinguish "load failed" from "no intel
+      // available yet" (no summary in a successful response) — only the
+      // latter is a benign empty state.
+    } catch (_) {
+      setError('Failed to load existing intelligence — you can still continue manually.');
+    } finally { setLoadingIntel(false); }
   }, [form.brand_name]);
 
   const handleScore = useCallback(async () => {
@@ -619,7 +632,13 @@ export default function StrategyEngine() {
         brand_name: form.brand_name, strategy, model: 'nvidia/nemotron-3-super-120b-a12b',
       });
       setStrategyScore(s);
-    } catch (_) {} finally { setLoadingScore(false); }
+    } catch (_) {
+      // Audit fix (2026-08-17): surface scoring failure near the AI action
+      // bar instead of silently leaving strategyScore null with no
+      // indication anything went wrong.
+      setCampaignError('Strategy scoring failed — please try again.');
+      setTimeout(() => setCampaignError(null), 6000);
+    } finally { setLoadingScore(false); }
   }, [strategy, form.brand_name]);
 
   const handleCompetitor = useCallback(async () => {
@@ -632,12 +651,18 @@ export default function StrategyEngine() {
         analysis_type: 'competitor_counter_strategy', model: 'deepseek-ai/deepseek-v3.2',
       });
       setCompetitorInsights(d.competitor_insights ?? []);
-    } catch (_) {} finally { setLoadingCompetitor(false); }
+    } catch (_) {
+      // Audit fix (2026-08-17): surface competitor-analysis failure
+      // instead of silently leaving competitorInsights null.
+      setCampaignError('Competitor analysis failed — please try again.');
+      setTimeout(() => setCampaignError(null), 6000);
+    } finally { setLoadingCompetitor(false); }
   }, [strategy, form]);
 
   const handleForwardToCampaigns = useCallback(async () => {
     if (!strategy) return;
     setLoadingCampaigns(true);
+    setCampaignError(null);
     try {
       const d = await apiFetch<{campaign_id?:string}>('/api/campaigns/create', {
         brand_name: form.brand_name, industry: form.industry, budget: form.budget,
@@ -647,55 +672,69 @@ export default function StrategyEngine() {
         platform: form.channels.split(',')[0].trim(), goal: form.goals,
       });
       setCampaignSuccess(d.campaign_id ? `Campaign created — ID: ${d.campaign_id}` : 'Strategy forwarded!');
-    } catch (_) {} finally { setLoadingCampaigns(false); }
+    } catch (_) {
+      // Audit fix (2026-08-17): previously a failed campaign creation was
+      // silently swallowed with no error state at all — the "Forward to
+      // Campaigns" button would just stop loading with zero feedback,
+      // giving no indication the strategy was never actually forwarded.
+      setCampaignError('Failed to forward strategy to Campaigns — please try again.');
+    } finally { setLoadingCampaigns(false); }
   }, [strategy, form, strategyScore]);
+
+  // Design's "Approve" control has no navigation target and no backend route.
+  // Implemented as in-place state only — no invented API call.
+  const approveStrategy = () => {
+    setApproved(true);
+    console.warn('approveStrategy(): approval workflow not yet implemented — no backend call made.');
+  };
+
+  // Reasoning-trace steps. State is derived from REAL pipeline progress
+  // (intelligence import → generation → scoring); the labels come from the design.
+  const reasoningSteps: TimelineStep[] = [
+    { id:'voc',      label:'Voice of customer',  state: intelLoaded || !!strategy ? 'done' : 'pending' },
+    { id:'gap',      label:'Competitive gap',    state: (strategy?.competitor_gaps_to_exploit?.length ?? 0) > 0 ? 'done' : strategy ? 'pending' : 'pending' },
+    { id:'timing',   label:'Timing',             state: strategy ? 'done' : loading ? 'running' : 'pending' },
+    { id:'proof',    label:'Operational proof',  state: strategyScore ? 'done' : loadingScore ? 'running' : 'pending' },
+  ];
+
+  const topRisk = strategy?.risk_factors?.[0] ?? null;
 
   const scoreColor = (s:number) => s >= 8 ? '#10B981' : s >= 6.5 ? '#F97316' : '#EF4444';
 
-  // ── Shared card style ──────────────────────────────────────────────────────
-  const cardCls = "bg-black/60 backdrop-blur-md border border-white/15 rounded-2xl";
-  const inputCls = "w-full bg-black/50 border border-white/20 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/25 outline-none focus:border-[#7ce0a0]/60 transition-colors";
+  // ── Shared card style — MAA design-system surfaces ────────────────────────
+  const cardCls = "border border-maa bg-maa-panel rounded-maa-card";
+  const inputCls = "w-full bg-maa-cell border border-maa rounded-maa-control px-4 py-2.5 text-sm text-white placeholder:text-maa-38 outline-none focus:border-maa-accent transition-colors";
 
+  // SCROLL OWNERSHIP: the dashboard group layout is overflow-hidden; this page
+  // owns its own scroll (h-full + min-h-0 + overflow-y-auto).
   return (
     <div
-      className="relative w-full min-h-screen overflow-y-auto"
-      style={{ fontFamily: isArabic ? "'Cairo',sans-serif" : "sans-serif" }}
+      className="flex h-full min-h-0 w-full flex-col overflow-y-auto bg-maa-bg"
+      dir={isArabic ? 'rtl' : 'ltr'}
+      style={{ fontFamily: isArabic ? "var(--font-plex-arabic), sans-serif" : undefined }}
     >
-      {/* Background */}
-      <div className="fixed inset-0 -z-10 bg-cover bg-center"
-        style={{ backgroundImage:"url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/34.jpg')" }} />
-      <div className="fixed inset-0 -z-10 bg-black/65" />
-
-      {/* Sidebar */}
-      <div className="fixed left-0 top-0 bottom-0 w-16 z-20 flex flex-col items-center justify-center">
-        <div className="w-10 h-10 rounded-xl bg-black/60 border border-white/20 flex items-center justify-center">
-          <Menu size={18} className="text-[#7ce0a0]" />
-        </div>
-      </div>
-
-      {/* Main scroll container */}
-      <div
-        className="relative z-10 ml-16 flex justify-center"
-        dir={isArabic ? 'rtl' : 'ltr'}
-      >
-        <div className="w-full max-w-[1600px] px-6 pt-8 pb-16 flex flex-col gap-5">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-6 pb-16 pt-8 maa-md:px-4">
 
           {/* Header */}
-          <div className="flex flex-col items-center pb-4 border-b border-white/15">
-            <div className="flex items-center gap-2 mb-1">
-              <BrainCircuit className="text-[#7ce0a0] w-4 h-4 animate-pulse" />
-              <span className="text-[10px] uppercase tracking-[0.4em] text-[#7ce0a0]/70 font-bold">Neural OS · MENA Strategy Engine</span>
-            </div>
-            <h1 className="text-4xl font-black tracking-tighter uppercase italic text-white">Strategy Engine</h1>
-            <p className="text-[#7ce0a0]/50 font-mono text-[10px] tracking-widest mt-1">nemotron-70b · gpt-oss-120b · deepseek-v3.2 · 12 languages · MENA-calibrated</p>
-          </div>
+          <ScreenHeader
+            system="STRATEGY SYSTEM"
+            route="/strategy-engine"
+            title="Strategy Engine"
+            status={{
+              text: loading ? 'GENERATING' : strategy ? 'STRATEGY READY' : 'AWAITING BRIEF',
+              tone: loading ? 'warning' : strategy ? 'success' : 'neutral',
+            }}
+            showLanguageToggle={false}
+          />
+
+          <PipelineStrip reachedThrough="RECOMMENDATION" />
 
           {/* Intelligence banner */}
           <div className={`${cardCls} px-5 py-3 flex items-center gap-4`}>
-            <Database size={13} className="text-[#7ce0a0]/60 shrink-0" />
-            <p className="text-[9px] text-white/35 uppercase tracking-widest flex-1">Import intelligence from the Intelligence Hub to enrich strategy accuracy</p>
+            <Database size={13} className="text-maa-accent-label shrink-0" />
+            <p className="text-[9px] text-maa-38 uppercase tracking-widest flex-1">Import intelligence from the Intelligence Hub to enrich strategy accuracy</p>
             <button onClick={handleLoadIntel} disabled={loadingIntel}
-              className="flex items-center gap-2 px-4 py-1.5 bg-[#7ce0a0]/10 border border-[#7ce0a0]/25 text-[#7ce0a0] text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-[#7ce0a0]/20 transition-all disabled:opacity-50">
+              className="flex items-center gap-2 px-4 py-1.5 bg-[rgba(232,176,75,0.10)] border border-maa-accent text-maa-accent-label text-[10px] font-medium uppercase tracking-widest rounded-maa-control hover:bg-[rgba(232,176,75,0.10)] transition-all disabled:opacity-50">
               {loadingIntel ? <><Sparkles size={11} className="animate-spin" />Loading...</>
                : intelLoaded ? <><CheckCircle size={11} />Loaded!</>
                : <><Database size={11} />Import Intelligence</>}
@@ -705,18 +744,18 @@ export default function StrategyEngine() {
           {/* Input panel */}
           <div className={`${cardCls} p-6`}>
             <div className="flex items-center justify-between mb-5">
-              <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest">Strategy Parameters</h3>
+              <h3 className="text-[11px] font-medium text-maa-accent-label uppercase tracking-widest">Strategy Parameters</h3>
               {/* Language toggle */}
-              <div className="flex items-center gap-1 bg-black/40 border border-white/15 rounded-xl p-1">
+              <div className="flex items-center gap-1 bg-black/40 border border-maa rounded-maa-control p-1">
                 {[['en','🇺🇸 EN'],['ar','🇦🇪 AR']].map(([lang,label])=>(
                   <button key={lang} onClick={()=>set('language',lang)}
-                    className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${form.language===lang?'bg-[#7ce0a0]/20 border border-[#7ce0a0]/50 text-[#7ce0a0]':'text-white/40 hover:text-white'}`}>{label}</button>
+                    className={`px-4 py-1.5 rounded-maa-control text-[10px] font-medium uppercase transition-all ${form.language===lang?'bg-[rgba(232,176,75,0.10)] border border-maa-accent text-maa-accent-label':'text-maa-45 hover:text-white'}`}>{label}</button>
                 ))}
               </div>
             </div>
 
             {profileLoading && (
-              <p className="text-[#7ce0a0]/50 text-[10px] font-mono mb-3">Loading your brand profile…</p>
+              <p className="text-maa-accent-label text-[10px] font-mono mb-3">Loading your brand profile…</p>
             )}
             <div className="grid grid-cols-3 gap-4 mb-4">
               {[
@@ -728,24 +767,26 @@ export default function StrategyEngine() {
                 {k:'channels',    label:isArabic?'قنوات التسويق':'Marketing Channels',        placeholder:'Instagram, TikTok, LinkedIn, Snapchat…', locked:false},
               ].map(({k,label,placeholder,wide,locked})=>(
                 <div key={k} className={wide?'col-span-2':''}>
-                  <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">
+                  {/* a11y: was a <p>, so the control had no accessible name —
+                      a placeholder is not a label (design handoff §11). */}
+                  <label htmlFor={`brief-${k}`} className="block text-[9px] text-maa-45 uppercase tracking-widest mb-1.5">
                     {label}
-                    {locked && <span className="ml-2 text-[#7ce0a0]/50 normal-case tracking-normal font-normal">auto-loaded</span>}
-                  </p>
-                  <input value={(form as Record<string,string>)[k]} onChange={e=>set(k,e.target.value)}
+                    {locked && <span className="ml-2 text-maa-accent-label normal-case tracking-normal font-normal">auto-loaded</span>}
+                  </label>
+                  <input id={`brief-${k}`} value={(form as Record<string,string>)[k]} onChange={e=>set(k,e.target.value)}
                     placeholder={placeholder}
                     readOnly={locked && !!(form as Record<string,string>)[k]}
                     dir={isArabic&&k!=='channels'&&k!=='budget'?'rtl':'ltr'}
-                    className={`${inputCls} ${locked && (form as Record<string,string>)[k] ? 'border-[#7ce0a0]/30 cursor-default' : ''}`} />
+                    className={`${inputCls} ${locked && (form as Record<string,string>)[k] ? 'border-maa-accent cursor-default' : ''}`} />
                 </div>
               ))}
             </div>
 
             <div className="mb-5">
-              <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">
+              <label htmlFor="brief-current_challenges" className="block text-[9px] text-maa-45 uppercase tracking-widest mb-1.5">
                 {isArabic?'التحديات الحالية':'Current Challenges (increases plan specificity)'}
-              </p>
-              <input value={form.current_challenges} onChange={e=>set('current_challenges',e.target.value)}
+              </label>
+              <input id="brief-current_challenges" value={form.current_challenges} onChange={e=>set('current_challenges',e.target.value)}
                 dir={isArabic?'rtl':'ltr'}
                 placeholder={isArabic?'مثال: تفاعل منخفض على انستغرام...':'e.g. Low Instagram engagement, losing to Competitor X...'}
                 className={inputCls} />
@@ -755,18 +796,18 @@ export default function StrategyEngine() {
               <div className="flex gap-2 flex-wrap">
                 {TIMEFRAMES.map(t=>(
                   <button key={t} onClick={()=>set('timeframe',t)}
-                    className={`px-4 py-2 rounded-lg text-[10px] font-bold uppercase border transition-all ${form.timeframe===t?'bg-[#7ce0a0]/20 border-[#7ce0a0]/50 text-[#7ce0a0]':'bg-black/30 border-white/15 text-white/40 hover:text-white'}`}>{t}</button>
+                    className={`px-4 py-2 rounded-maa-control text-[10px] font-bold uppercase border transition-all ${form.timeframe===t?'bg-[rgba(232,176,75,0.10)] border-maa-accent text-maa-accent-label':'bg-black/30 border-maa text-maa-45 hover:text-white'}`}>{t}</button>
                 ))}
               </div>
               <div className="ml-auto flex items-center gap-3">
                 {strategy && (
                   <button onClick={()=>{setStrategy(null);setStrategyScore(null);setCompetitorInsights(null);setCampaignSuccess(null);}}
-                    className="p-3 bg-black/40 border border-white/15 text-white/50 rounded-xl hover:text-white transition-colors">
+                    className="p-3 bg-black/40 border border-maa text-maa-55 rounded-maa-control hover:text-white transition-colors">
                     <RefreshCw size={16} />
                   </button>
                 )}
                 <button onClick={handleGenerate} disabled={loading}
-                  className="px-7 py-3 bg-[#7ce0a0] text-black font-black uppercase tracking-widest text-sm rounded-xl hover:bg-[#14B8A6] active:scale-95 transition-all disabled:opacity-60 flex items-center gap-3 shadow-[0_0_30px_rgba(45,212,191,0.35)]">
+                  className="px-7 py-3 bg-[rgba(232,176,75,0.10)] text-black font-medium uppercase tracking-widest text-sm rounded-maa-control hover:bg-[#14B8A6] active:scale-95 transition-all disabled:opacity-60 flex items-center gap-3 shadow-[0_0_30px_rgba(45,212,191,0.35)]">
                   {loading?<><Sparkles size={16} className="animate-spin"/>{isArabic?'جاري التوليد...':'Generating...'}</>:<><Zap size={16}/>{isArabic?'توليد الاستراتيجية':'Generate Strategy'}</>}
                 </button>
               </div>
@@ -775,7 +816,7 @@ export default function StrategyEngine() {
 
           {/* Error */}
           {error && (
-            <div className="flex items-center gap-3 bg-red-500/15 border border-red-500/30 rounded-xl px-5 py-3">
+            <div className="flex items-center gap-3 bg-red-500/15 border border-red-500/30 rounded-maa-control px-5 py-3">
               <AlertCircle size={14} className="text-red-400 shrink-0" />
               <p className="text-red-300 text-sm">{error}</p>
             </div>
@@ -784,12 +825,12 @@ export default function StrategyEngine() {
           {/* Loading */}
           {loading && (
             <div className={`${cardCls} px-5 py-4 flex items-center gap-4`}>
-              <Sparkles size={18} className="text-[#7ce0a0] animate-spin shrink-0" />
+              <Sparkles size={18} className="text-maa-accent-label animate-spin shrink-0" />
               <div>
-                <p className="text-[#7ce0a0] text-sm font-black">
+                <p className="text-maa-accent-label text-sm font-medium">
                   {isArabic?'نيموترون يبني خطتك المفصلة الكاملة بالعربية...':'Neural OS building your deeply detailed week-by-week strategy...'}
                 </p>
-                <p className="text-[#7ce0a0]/50 text-xs mt-1">
+                <p className="text-maa-accent-label text-xs mt-1">
                   {isArabic?'nemotron-70b · تحليل السوق الخليجي · قد يستغرق 45-60 ثانية':'nemotron-70b · MENA market calibration · full detail mode · ~45-60 seconds'}
                 </p>
               </div>
@@ -800,42 +841,141 @@ export default function StrategyEngine() {
           {strategy && (
             <div className="flex flex-col gap-5" dir={isArabic?'rtl':'ltr'}>
 
+              {/* ── Decision layer (design: strategy cards + reasoning trace) ──
+                  Rendered from REAL generated-strategy data only. The design's
+                  alternative + rejected strategy cards have no backend: this app
+                  generates exactly one strategy per run, so inventing three more
+                  would be fabricated content. They are omitted and disclosed
+                  below rather than mocked. */}
+              <div className="grid grid-cols-[1.35fr_1fr] gap-5 maa-lg:grid-cols-1">
+
+                <MaaCard highlighted as="section">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">
+                    Strategy 01 · Recommended
+                  </p>
+                  <h2 className="mt-2 font-sora text-[18px] leading-snug text-white">
+                    {strategy.strategy_title || form.brand_name}
+                  </h2>
+                  {strategy.executive_summary && (
+                    <p className="mt-2 text-sm leading-relaxed text-maa-72 line-clamp-4">{strategy.executive_summary}</p>
+                  )}
+
+                  <MetricWall
+                    className="mt-5"
+                    columns={3}
+                    cells={[
+                      {
+                        label: 'Expected Impact',
+                        // No impact estimate exists on /api/strategy/generate's response.
+                        value: null,
+                        note: 'not-computed',
+                      },
+                      {
+                        label: 'Cost to run',
+                        // Real: the budget the user briefed. Not a projection.
+                        value: form.budget || null,
+                        caption: form.budget ? 'Briefed monthly budget' : undefined,
+                        note: form.budget ? undefined : 'not-computed',
+                      },
+                      {
+                        label: 'Confidence',
+                        // Real: /api/strategy/score confidence, when scoring ran.
+                        value: strategyScore ? `${strategyScore.confidence}%` : null,
+                        valueTone: 'accent',
+                        caption: strategyScore ? 'Model confidence · /api/strategy/score' : undefined,
+                        note: strategyScore ? undefined : 'not-computed',
+                      },
+                    ]}
+                  />
+
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                    <MaaButton href="/market-opportunity" variant="ghost" size="sm">Open the evidence</MaaButton>
+                    <MaaButton href="/vision-lab" variant="ghost" size="sm">Brief the creative</MaaButton>
+                    <MaaButton size="sm" onClick={approveStrategy} aria-pressed={approved}>
+                      {approved ? 'Approved (local)' : 'Approve'}
+                    </MaaButton>
+                  </div>
+                  {approved && (
+                    <p className="mt-2 flex flex-wrap items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">
+                      Approval recorded in this view only <FigureNote kind="not-connected" />
+                    </p>
+                  )}
+                  <p className="mt-3 text-[11px] leading-relaxed text-maa-45">
+                    Alternative and rejected strategies shown in the design are not produced by
+                    this engine — one strategy is generated per run, so no alternatives are
+                    displayed rather than mocked.
+                  </p>
+                </MaaCard>
+
+                <div className="flex flex-col gap-5">
+                  {/* Reasoning trace — states reflect REAL pipeline progress. */}
+                  <div className={`${cardCls} p-6`}>
+                    <p className="mb-4 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-55">
+                      Reasoning Trace
+                    </p>
+                    <SteppedTimeline steps={reasoningSteps} />
+                    <p className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">
+                      Step detail <FigureNote kind="not-connected" />
+                    </p>
+                  </div>
+
+                  {/* If The Assumption Breaks — REAL risk_factors when present. */}
+                  <div className={`${cardCls} p-6`}>
+                    <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-55">
+                      If The Assumption Breaks
+                    </p>
+                    {topRisk ? (
+                      <>
+                        <p className="text-sm leading-relaxed text-maa-72">{topRisk.risk}</p>
+                        <p className="mt-2 text-[12px] leading-relaxed text-maa-55">
+                          <span className="text-maa-accent-label">Mitigation · </span>{topRisk.mitigation}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-sm text-maa-45">
+                        No risk factors returned for this strategy. <NotComputed />
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               {/* Summary card */}
-              <div className="bg-[#7ce0a0]/10 border border-[#7ce0a0]/30 rounded-2xl p-6">
+              <div className="bg-[rgba(232,176,75,0.10)] border border-maa-accent rounded-maa-card p-6">
                 <div className="flex items-start gap-3 mb-3 flex-wrap">
-                  <CheckCircle size={16} className="text-[#7ce0a0] shrink-0 mt-0.5" />
-                  <h3 className="font-black text-[#7ce0a0] uppercase tracking-widest text-sm flex-1 leading-snug">
+                  <CheckCircle size={16} className="text-maa-accent-label shrink-0 mt-0.5" />
+                  <h3 className="font-medium text-maa-accent-label uppercase tracking-widest text-sm flex-1 leading-snug">
                     {strategy.strategy_title}
                   </h3>
                   {strategy._model_used && (
-                    <span className="text-[9px] text-white/20 font-mono hidden lg:block">{strategy._model_used.split('/').pop()}</span>
+                    <span className="text-[9px] text-maa-38 font-mono hidden lg:block">{strategy._model_used.split('/').pop()}</span>
                   )}
                   <QualityScoreBadge score={strategy._quality_score} modelUsed={strategy._model_used} complexity={strategy._complexity} compact />
                   {/* PDF Export */}
                   <button
                     onClick={()=>exportStrategyPDF(strategy, form.brand_name, strategyScore, form.language)}
-                    className="flex items-center gap-2 px-5 py-2 bg-[#F97316]/15 border border-[#F97316]/40 text-[#F97316] text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-[#F97316]/25 transition-all shadow-[0_0_15px_rgba(249,115,22,0.15)]">
+                    className="flex items-center gap-2 px-5 py-2 bg-[#F97316]/15 border border-[#F97316]/40 text-[#F97316] text-[10px] font-medium uppercase tracking-widest rounded-maa-control hover:bg-[#F97316]/25 transition-all shadow-[0_0_15px_rgba(249,115,22,0.15)]">
                     <FileDown size={13} />
                     {isArabic?'تصدير PDF':'Export PDF'}
                   </button>
                 </div>
-                <p className="text-white/80 text-sm leading-relaxed mb-3">{strategy.executive_summary}</p>
+                <p className="text-maa-72 text-sm leading-relaxed mb-3">{strategy.executive_summary}</p>
                 {strategy.competitive_positioning && (
-                  <p className="text-[#7ce0a0]/70 text-xs leading-relaxed border-t border-white/10 pt-3">
-                    <span className="font-bold text-[#7ce0a0]">{isArabic?'التموضع التنافسي: ':'Positioning: '}</span>{strategy.competitive_positioning}
+                  <p className="text-maa-accent-label text-xs leading-relaxed border-t border-maa pt-3">
+                    <span className="font-bold text-maa-accent-label">{isArabic?'التموضع التنافسي: ':'Positioning: '}</span>{strategy.competitive_positioning}
                   </p>
                 )}
 
                 {/* Quick wins */}
                 {(strategy.quick_wins_first_week?.length??0)>0 && (
-                  <div className="mt-4 pt-4 border-t border-white/10">
-                    <p className="text-[#7ce0a0] text-[10px] uppercase tracking-widest font-black mb-3">
+                  <div className="mt-4 pt-4 border-t border-maa">
+                    <p className="text-maa-accent-label text-[10px] uppercase tracking-widest font-medium mb-3">
                       🚀 {isArabic?'افعل هذا هذا الأسبوع':'Do These This Week'}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                       {(strategy.quick_wins_first_week??[]).map((w,i)=>(
-                        <div key={i} className="flex items-start gap-2 text-xs text-white/80 bg-black/40 border border-white/10 rounded-xl p-3">
-                          <span className="text-[#7ce0a0] font-black shrink-0">{i+1}.</span>{w}
+                        <div key={i} className="flex items-start gap-2 text-xs text-maa-72 bg-black/40 border border-maa rounded-maa-control p-3">
+                          <span className="text-maa-accent-label font-medium shrink-0">{i+1}.</span>{w}
                         </div>
                       ))}
                     </div>
@@ -844,19 +984,19 @@ export default function StrategyEngine() {
 
                 {/* 90-day milestones */}
                 {(strategy['90_day_milestones']?.length??0)>0 && (
-                  <div className="mt-4 pt-4 border-t border-white/10">
-                    <p className="text-[#7ce0a0] text-[10px] uppercase tracking-widest font-black mb-3">
+                  <div className="mt-4 pt-4 border-t border-maa">
+                    <p className="text-maa-accent-label text-[10px] uppercase tracking-widest font-medium mb-3">
                       📅 {isArabic?'معالم 90 يوم':'90-Day Milestones'}
                     </p>
                     <div className="flex gap-3">
                       {(strategy['90_day_milestones']??[]).map((m,i)=>(
-                        <div key={i} className="flex-1 bg-black/40 border border-white/10 rounded-xl overflow-hidden">
-                          <div className="px-3 py-1.5 text-[10px] font-black text-black" style={{ background: MAA_COLOR }}>
+                        <div key={i} className="flex-1 bg-black/40 border border-maa rounded-maa-control overflow-hidden">
+                          <div className="px-3 py-1.5 text-[10px] font-medium text-black" style={{ background: MAA_COLOR }}>
                             {isArabic?'يوم':'Day'} {m.day}{m.owner?` · ${m.owner}`:''}
                           </div>
                           <div className="p-3">
-                            <p className="text-xs text-white/80 font-bold mb-1">{m.milestone}</p>
-                            <p className="text-[10px] text-white/40">{m.success_metric}</p>
+                            <p className="text-xs text-maa-72 font-bold mb-1">{m.milestone}</p>
+                            <p className="text-[10px] text-maa-45">{m.success_metric}</p>
                           </div>
                         </div>
                       ))}
@@ -867,59 +1007,67 @@ export default function StrategyEngine() {
 
               {/* AI action bar */}
               <div className={`${cardCls} p-4 flex items-center gap-3 flex-wrap`}>
-                <span className="text-[9px] text-white/30 uppercase tracking-widest font-black">AI Actions:</span>
+                <span className="text-[9px] text-maa-38 uppercase tracking-widest font-medium">AI Actions:</span>
                 <button onClick={handleScore} disabled={loadingScore}
-                  className="flex items-center gap-2 px-5 py-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-amber-500/20 transition-all disabled:opacity-50">
+                  className="flex items-center gap-2 px-5 py-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-medium uppercase tracking-widest rounded-maa-control hover:bg-amber-500/20 transition-all disabled:opacity-50">
                   {loadingScore?<><Sparkles size={12} className="animate-spin"/>Scoring...</>
                    :strategyScore?<><Star size={12}/>{strategyScore.grade} · {strategyScore.overall_score.toFixed(1)}/10</>
                    :<><Target size={12}/>Score (Nemotron)</>}
                 </button>
                 <button onClick={handleCompetitor} disabled={loadingCompetitor}
-                  className="flex items-center gap-2 px-5 py-2 bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-blue-500/20 transition-all disabled:opacity-50">
+                  className="flex items-center gap-2 px-5 py-2 bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[10px] font-medium uppercase tracking-widest rounded-maa-control hover:bg-blue-500/20 transition-all disabled:opacity-50">
                   {loadingCompetitor?<><Sparkles size={12} className="animate-spin"/>Analyzing...</>:<><Shield size={12}/>Competitor Intel</>}
                 </button>
                 <button
                   onClick={()=>exportStrategyPDF(strategy, form.brand_name, strategyScore, form.language)}
-                  className="flex items-center gap-2 px-5 py-2 bg-[#F97316]/10 border border-[#F97316]/30 text-[#F97316] text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-[#F97316]/20 transition-all">
+                  className="flex items-center gap-2 px-5 py-2 bg-[#F97316]/10 border border-[#F97316]/30 text-[#F97316] text-[10px] font-medium uppercase tracking-widest rounded-maa-control hover:bg-[#F97316]/20 transition-all">
                   <FileDown size={12}/>{isArabic?'تصدير PDF بالترويسة':'Export PDF + Letterhead'}
                 </button>
                 <button onClick={handleForwardToCampaigns} disabled={loadingCampaigns}
-                  className="ml-auto flex items-center gap-2 px-6 py-2 bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-emerald-500/30 transition-all disabled:opacity-50">
+                  className="ml-auto flex items-center gap-2 px-6 py-2 bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-[10px] font-medium uppercase tracking-widest rounded-maa-control hover:bg-emerald-500/30 transition-all disabled:opacity-50">
                   {loadingCampaigns?<><Sparkles size={12} className="animate-spin"/>Forwarding...</>
                    :campaignSuccess?<><CheckCircle size={12}/>Sent!</>
                    :<><ArrowRight size={12}/>Forward to Campaigns</>}
                 </button>
               </div>
 
+              {/* Audit fix (2026-08-17): render the action-bar error state
+                  set by handleScore/handleCompetitor/handleForwardToCampaigns. */}
+              {campaignError && (
+                <div className="text-[11px] text-red-400 bg-red-500/10 border border-red-500/30 rounded-maa-control px-4 py-2">
+                  {campaignError}
+                </div>
+              )}
+
               {/* Score card */}
               {strategyScore && (
-                <div className="bg-amber-500/8 border border-amber-500/20 rounded-2xl p-5">
+                <div className="bg-amber-500/8 border border-amber-500/20 rounded-maa-card p-5">
                   <div className="flex items-center gap-3 mb-4">
                     <Award size={16} className="text-amber-400" />
-                    <h4 className="text-[11px] font-black text-amber-400 uppercase tracking-widest flex-1">
+                    <h4 className="text-[11px] font-medium text-amber-400 uppercase tracking-widest flex-1">
                       Nemotron Strategy Score — {strategyScore.grade} · {strategyScore.overall_score.toFixed(1)}/10
                     </h4>
-                    <span className="text-[9px] text-white/30 font-mono">{strategyScore.confidence}% confidence</span>
+                    <span className="text-[9px] text-maa-38 font-mono">{strategyScore.confidence}% confidence</span>
                   </div>
                   <div className="grid grid-cols-2 gap-5">
                     <div className="space-y-3">
                       {(strategyScore.dimensions??[]).map((dim,i)=>(
                         <div key={i}>
                           <div className="flex justify-between mb-1">
-                            <p className="text-[10px] text-white/50 uppercase tracking-widest">{dim.label}</p>
-                            <p className="text-[10px] font-mono font-black" style={{color:scoreColor(dim.score)}}>{dim.score.toFixed(1)}</p>
+                            <p className="text-[10px] text-maa-55 uppercase tracking-widest">{dim.label}</p>
+                            <p className="text-[10px] font-mono font-medium" style={{color:scoreColor(dim.score)}}>{dim.score.toFixed(1)}</p>
                           </div>
                           <div className="h-1.5 bg-white/10 rounded-full">
                             <div className="h-full rounded-full" style={{width:`${dim.score*10}%`,background:scoreColor(dim.score)}} />
                           </div>
-                          {dim.comment&&<p className="text-[9px] text-white/25 mt-0.5 italic">{dim.comment}</p>}
+                          {dim.comment&&<p className="text-[9px] text-maa-38 mt-0.5 italic">{dim.comment}</p>}
                         </div>
                       ))}
                     </div>
                     <div className="space-y-2">
                       {(strategyScore.recommendations??[]).map((rec,i)=>(
-                        <div key={i} className="flex items-start gap-2 text-xs text-white/60 bg-black/30 rounded-xl p-2.5">
-                          <span className="text-amber-400 font-black text-[9px] shrink-0">{i+1}.</span>{rec}
+                        <div key={i} className="flex items-start gap-2 text-xs text-maa-62 bg-black/30 rounded-maa-control p-2.5">
+                          <span className="text-amber-400 font-medium text-[9px] shrink-0">{i+1}.</span>{rec}
                         </div>
                       ))}
                     </div>
@@ -929,19 +1077,19 @@ export default function StrategyEngine() {
 
               {/* Competitor insights */}
               {competitorInsights && competitorInsights.length>0 && (
-                <div className="bg-blue-500/8 border border-blue-500/20 rounded-2xl p-5">
+                <div className="bg-blue-500/8 border border-blue-500/20 rounded-maa-card p-5">
                   <div className="flex items-center gap-3 mb-4">
                     <Shield size={14} className="text-blue-400" />
-                    <h4 className="text-[11px] font-black text-blue-400 uppercase tracking-widest">DeepSeek Competitor Counter-Tactics</h4>
+                    <h4 className="text-[11px] font-medium text-blue-400 uppercase tracking-widest">DeepSeek Competitor Counter-Tactics</h4>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     {competitorInsights.map((ci,i)=>(
-                      <div key={i} className="bg-black/40 border border-white/10 rounded-xl p-4">
+                      <div key={i} className="bg-black/40 border border-maa rounded-maa-control p-4">
                         <div className="flex items-center justify-between mb-2">
-                          <p className="text-sm font-black text-white/80">{ci.gap}</p>
+                          <p className="text-sm font-medium text-maa-72">{ci.gap}</p>
                           <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${ci.priority==='High'?'bg-red-400/20 text-red-400':ci.priority==='Medium'?'bg-amber-400/20 text-amber-400':'bg-green-400/20 text-green-400'}`}>{ci.priority}</span>
                         </div>
-                        <p className="text-xs text-white/50 leading-relaxed">{ci.tactic}</p>
+                        <p className="text-xs text-maa-55 leading-relaxed">{ci.tactic}</p>
                       </div>
                     ))}
                   </div>
@@ -958,7 +1106,7 @@ export default function StrategyEngine() {
                   if(s.id==='dominance'&&!strategy.dominance_radar) return null;
                   return (
                     <button key={s.id} onClick={()=>setActiveSection(s.id)}
-                      className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${activeSection===s.id?'bg-[#7ce0a0]/20 border-[#7ce0a0]/50 text-[#7ce0a0]':'bg-black/40 border-white/15 text-white/40 hover:text-white'}`}>
+                      className={`flex items-center gap-2 px-4 py-2 rounded-maa-control text-[10px] font-medium uppercase tracking-widest border transition-all ${activeSection===s.id?'bg-[rgba(232,176,75,0.10)] border-maa-accent text-maa-accent-label':'bg-black/40 border-maa text-maa-45 hover:text-white'}`}>
                       <s.icon size={12}/>{s.label}
                     </button>
                   );
@@ -971,11 +1119,11 @@ export default function StrategyEngine() {
                   <div className="col-span-3 space-y-2">
                     {strategy.week_by_week_actions!.map((w,i)=>(
                       <button key={i} onClick={()=>setActiveWeek(i)}
-                        className={`w-full text-${isArabic?'right':'left'} p-4 rounded-xl border transition-all ${activeWeek===i?'bg-[#7ce0a0]/15 border-[#7ce0a0]/50':'bg-black/50 border-white/10 hover:bg-black/60'}`}>
-                        <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${activeWeek===i?'text-[#7ce0a0]':'text-white/50'}`}>
+                        className={`w-full text-${isArabic?'right':'left'} p-4 rounded-maa-control border transition-all ${activeWeek===i?'bg-[rgba(232,176,75,0.10)] border-maa-accent':'bg-black/50 border-maa hover:bg-black/60'}`}>
+                        <p className={`text-[10px] font-medium uppercase tracking-widest mb-1 ${activeWeek===i?'text-maa-accent-label':'text-maa-55'}`}>
                           {isArabic?'الأسبوع':'Week'} {w.week}
                         </p>
-                        <p className="text-xs text-white/70 font-medium leading-snug">{w.focus}</p>
+                        <p className="text-xs text-maa-72 font-medium leading-snug">{w.focus}</p>
                         <p className="text-[9px] text-[#F97316] font-mono mt-1">{w.budget_this_week}</p>
                       </button>
                     ))}
@@ -986,7 +1134,7 @@ export default function StrategyEngine() {
                       return (
                         <div>
                           <div className="flex items-start justify-between mb-5 gap-3 flex-wrap">
-                            <h4 className="font-black text-white text-lg leading-snug flex-1">{w.focus}</h4>
+                            <h4 className="font-medium text-white text-lg leading-snug flex-1">{w.focus}</h4>
                             <div className="flex gap-3 flex-wrap">
                               <span className="text-[10px] text-[#F97316] font-mono bg-[#F97316]/10 border border-[#F97316]/30 px-3 py-1 rounded-full">{w.budget_this_week}</span>
                               <span className="text-[10px] text-emerald-400 font-mono bg-emerald-400/10 border border-emerald-400/20 px-3 py-1 rounded-full">{w.expected_output}</span>
@@ -994,25 +1142,25 @@ export default function StrategyEngine() {
                           </div>
                           <div className="space-y-2 mb-4">
                             {w.actions?.map((a,i)=>(
-                              <div key={i} className="flex items-start gap-3 p-3.5 bg-black/40 border border-white/8 rounded-xl">
-                                <span className="w-6 h-6 rounded-lg bg-[#7ce0a0]/20 text-[#7ce0a0] text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">{i+1}</span>
-                                <p className="text-sm text-white/80 leading-relaxed">{a}</p>
+                              <div key={i} className="flex items-start gap-3 p-3.5 bg-black/40 border border-maa rounded-maa-control">
+                                <span className="w-6 h-6 rounded-maa-control bg-[rgba(232,176,75,0.10)] text-maa-accent-label text-[10px] font-medium flex items-center justify-center shrink-0 mt-0.5">{i+1}</span>
+                                <p className="text-sm text-maa-72 leading-relaxed">{a}</p>
                               </div>
                             ))}
                           </div>
                           {w.content_examples?.length && (
-                            <div className="bg-emerald-500/8 border border-emerald-500/20 rounded-xl p-4 mb-3">
-                              <p className="text-[10px] font-black text-emerald-400 uppercase tracking-widest mb-2">
+                            <div className="bg-emerald-500/8 border border-emerald-500/20 rounded-maa-control p-4 mb-3">
+                              <p className="text-[10px] font-medium text-emerald-400 uppercase tracking-widest mb-2">
                                 {isArabic?'أمثلة المحتوى':'Content Examples'}
                               </p>
                               {w.content_examples.map((ex,i)=>(
-                                <p key={i} className="text-xs text-white/65 mb-1 leading-relaxed">"{ex}"</p>
+                                <p key={i} className="text-xs text-maa-62 mb-1 leading-relaxed">"{ex}"</p>
                               ))}
                             </div>
                           )}
                           {w.kpi_checkpoints?.length && (
-                            <div className="bg-blue-500/8 border border-blue-500/20 rounded-xl p-3">
-                              <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-1">KPI Checkpoints</p>
+                            <div className="bg-blue-500/8 border border-blue-500/20 rounded-maa-control p-3">
+                              <p className="text-[10px] font-medium text-blue-400 uppercase tracking-widest mb-1">KPI Checkpoints</p>
                               <div className="flex flex-wrap gap-2">
                                 {w.kpi_checkpoints.map((kpi,i)=>(
                                   <span key={i} className="text-[10px] bg-blue-400/10 text-blue-300 px-3 py-1 rounded-full border border-blue-400/20">{kpi}</span>
@@ -1035,10 +1183,10 @@ export default function StrategyEngine() {
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-3">
                           <div className="w-3 h-3 rounded-full" style={{background:CH_COLORS[ch.channel]||'#7ce0a0'}} />
-                          <h4 className="font-black text-white uppercase">{ch.channel}</h4>
-                          {ch.arabic_content_ratio&&<span className="text-[9px] text-[#7ce0a0] bg-[#7ce0a0]/10 px-2 py-0.5 rounded-full">{ch.arabic_content_ratio}</span>}
+                          <h4 className="font-medium text-white uppercase">{ch.channel}</h4>
+                          {ch.arabic_content_ratio&&<span className="text-[9px] text-maa-accent-label bg-[rgba(232,176,75,0.10)] px-2 py-0.5 rounded-full">{ch.arabic_content_ratio}</span>}
                         </div>
-                        <span className="text-[#F97316] font-black text-lg">{ch.budget_percent}%</span>
+                        <span className="text-[#F97316] font-medium text-lg">{ch.budget_percent}%</span>
                       </div>
                       <div className="h-1.5 bg-white/10 rounded-full mb-4">
                         <div className="h-full rounded-full" style={{width:`${ch.budget_percent}%`,background:CH_COLORS[ch.channel]||'#7ce0a0'}} />
@@ -1052,23 +1200,23 @@ export default function StrategyEngine() {
                           ch.monthly_content_plan?[isArabic?'الخطة الشهرية':'Monthly Plan', ch.monthly_content_plan]:null,
                         ].filter(Boolean).map((row,j)=>(
                           <div key={j} className="flex gap-2">
-                            <span className="text-white/30 uppercase tracking-widest text-[9px] w-24 shrink-0">{(row as string[])[0]}</span>
+                            <span className="text-maa-38 uppercase tracking-widest text-[9px] w-24 shrink-0">{(row as string[])[0]}</span>
                             <span className="text-sm leading-snug" style={{color:(row as string[])[2]||'rgba(255,255,255,0.7)'}}>{(row as string[])[1]}</span>
                           </div>
                         ))}
                       </div>
                       {ch.growth_tactics?.length && (
-                        <div className="bg-[#7ce0a0]/8 border border-[#7ce0a0]/15 rounded-xl p-3 mb-3">
-                          <p className="text-[9px] text-[#7ce0a0] uppercase tracking-widest font-black mb-2">{isArabic?'تكتيكات النمو':'Growth Tactics'}</p>
+                        <div className="bg-[rgba(232,176,75,0.10)] border border-maa-accent rounded-maa-control p-3 mb-3">
+                          <p className="text-[9px] text-maa-accent-label uppercase tracking-widest font-medium mb-2">{isArabic?'تكتيكات النمو':'Growth Tactics'}</p>
                           {ch.growth_tactics.map((t,j)=>(
-                            <p key={j} className="text-xs text-white/65 mb-1">• {t}</p>
+                            <p key={j} className="text-xs text-maa-62 mb-1">• {t}</p>
                           ))}
                         </div>
                       )}
                       {ch.specific_content_types?.length&&(
                         <div className="flex flex-wrap gap-1">
                           {ch.specific_content_types.map((t,j)=>(
-                            <span key={j} className="bg-black/40 border border-white/10 rounded-lg px-2 py-0.5 text-[9px] text-white/50">{t}</span>
+                            <span key={j} className="bg-black/40 border border-maa rounded-maa-control px-2 py-0.5 text-[9px] text-maa-55">{t}</span>
                           ))}
                         </div>
                       )}
@@ -1083,22 +1231,22 @@ export default function StrategyEngine() {
                   {(strategy.content_pillars??[]).map((p,i)=>(
                     <div key={i} className={`${cardCls} p-5`}>
                       <div className="flex justify-between items-center mb-3">
-                        <h4 className="font-black text-white text-sm">{p.pillar}</h4>
-                        <span className="px-3 py-1 rounded-full text-sm font-black" style={{background:`${MAA_COLOR}22`,color:MAA_COLOR}}>{p.percentage}%</span>
+                        <h4 className="font-medium text-white text-sm">{p.pillar}</h4>
+                        <span className="px-3 py-1 rounded-full text-sm font-medium" style={{background:`${MAA_COLOR}22`,color:MAA_COLOR}}>{p.percentage}%</span>
                       </div>
-                      {p.reason&&<p className="text-xs text-white/40 italic mb-3">{p.reason}</p>}
-                      {p.arabic_angle&&<p className="text-xs text-[#7ce0a0]/70 mb-3">🕌 {p.arabic_angle}</p>}
+                      {p.reason&&<p className="text-xs text-maa-45 italic mb-3">{p.reason}</p>}
+                      {p.arabic_angle&&<p className="text-xs text-maa-accent-label mb-3">🕌 {p.arabic_angle}</p>}
                       {p.engagement_tactics&&<p className="text-xs text-amber-400/70 mb-3">⚡ {p.engagement_tactics}</p>}
                       {p.content_formats?.length&&(
                         <div className="flex flex-wrap gap-1 mb-3">
                           {p.content_formats.map((f,j)=>(
-                            <span key={j} className="bg-[#7ce0a0]/10 border border-[#7ce0a0]/20 text-[#7ce0a0] text-[9px] px-2 py-0.5 rounded-full">{f}</span>
+                            <span key={j} className="bg-[rgba(232,176,75,0.10)] border border-maa-accent text-maa-accent-label text-[9px] px-2 py-0.5 rounded-full">{f}</span>
                           ))}
                         </div>
                       )}
                       <div className="space-y-2">
                         {p.example_content_ideas.map((idea,j)=>(
-                          <div key={j} className="flex items-start gap-2 text-xs text-white/70 bg-black/40 border border-white/8 rounded-lg p-2">
+                          <div key={j} className="flex items-start gap-2 text-xs text-maa-72 bg-black/40 border border-maa rounded-maa-control p-2">
                             <span className="text-[#F97316] shrink-0">→</span>{idea}
                           </div>
                         ))}
@@ -1111,28 +1259,28 @@ export default function StrategyEngine() {
               {/* ── Content calendar ── */}
               {activeSection==='calendar' && strategy.content_calendar_week1?.length && (
                 <div className={`${cardCls} p-6`}>
-                  <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest mb-5">
+                  <h3 className="text-[11px] font-medium text-maa-accent-label uppercase tracking-widest mb-5">
                     {isArabic?'جدول محتوى الأسبوع الأول':'Week 1 Content Calendar'}
                   </h3>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs">
                       <thead>
-                        <tr className="border-b border-white/10">
+                        <tr className="border-b border-maa">
                           {[isArabic?'اليوم':'Day', isArabic?'المنصة':'Platform', isArabic?'النوع':'Type', isArabic?'الموضوع':'Topic', isArabic?'اتجاه الكابشن':'Caption Direction'].map(h=>(
-                            <th key={h} className="text-[9px] text-white/40 uppercase tracking-widest font-black pb-3 text-left px-2">{h}</th>
+                            <th key={h} className="text-[9px] text-maa-45 uppercase tracking-widest font-medium pb-3 text-left px-2">{h}</th>
                           ))}
                         </tr>
                       </thead>
                       <tbody>
                         {strategy.content_calendar_week1.map((row,i)=>(
-                          <tr key={i} className="border-b border-white/5 hover:bg-white/3 transition-colors">
-                            <td className="py-3 px-2 font-bold text-white/80 whitespace-nowrap">{row.day}</td>
+                          <tr key={i} className="border-b border-maa hover:bg-white/3 transition-colors">
+                            <td className="py-3 px-2 font-bold text-maa-72 whitespace-nowrap">{row.day}</td>
                             <td className="py-3 px-2">
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{background:`${CH_COLORS[row.platform]||'#555'}25`,color:CH_COLORS[row.platform]||'#aaa',border:`1px solid ${CH_COLORS[row.platform]||'#555'}40`}}>{row.platform}</span>
                             </td>
-                            <td className="py-3 px-2 text-white/50">{row.content_type}</td>
-                            <td className="py-3 px-2 text-white/75 font-medium">{row.topic}</td>
-                            <td className="py-3 px-2 text-white/50 italic max-w-xs">{row.caption_direction}</td>
+                            <td className="py-3 px-2 text-maa-55">{row.content_type}</td>
+                            <td className="py-3 px-2 text-maa-72 font-medium">{row.topic}</td>
+                            <td className="py-3 px-2 text-maa-55 italic max-w-xs">{row.caption_direction}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1146,8 +1294,8 @@ export default function StrategyEngine() {
                 <div className="grid grid-cols-2 gap-4">
                   {Object.entries(strategy.mena_specific_tactics).filter(([,v])=>v).map(([key,val])=>(
                     <div key={key} className={`${cardCls} border-[#F97316]/20 p-5`}>
-                      <p className="text-[9px] uppercase tracking-widest font-black mb-2" style={{color:MAA_COLOR}}>{key.replace(/_/g,' ')}</p>
-                      <p className="text-sm text-white/75 leading-relaxed">{val as string}</p>
+                      <p className="text-[9px] uppercase tracking-widest font-medium mb-2" style={{color:MAA_COLOR}}>{key.replace(/_/g,' ')}</p>
+                      <p className="text-sm text-maa-72 leading-relaxed">{val as string}</p>
                     </div>
                   ))}
                 </div>
@@ -1156,14 +1304,14 @@ export default function StrategyEngine() {
               {/* ── Budget ── */}
               {activeSection==='budget' && strategy.budget_breakdown && (
                 <div className={`${cardCls} p-7`}>
-                  <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest mb-5">
+                  <h3 className="text-[11px] font-medium text-maa-accent-label uppercase tracking-widest mb-5">
                     {isArabic?'توزيع الميزانية':'Budget Breakdown'}
                   </h3>
                   <div className="grid grid-cols-3 gap-4">
                     {Object.entries(strategy.budget_breakdown).map(([k,v])=>(
-                      <div key={k} className="bg-black/50 border border-white/10 rounded-xl p-4">
-                        <p className="text-[9px] text-white/30 uppercase tracking-widest mb-1">{k.replace(/_/g,' ')}</p>
-                        <p className="text-lg font-black leading-snug" style={{color:MAA_COLOR}}>{v}</p>
+                      <div key={k} className="bg-black/50 border border-maa rounded-maa-control p-4">
+                        <p className="text-[9px] text-maa-38 uppercase tracking-widest mb-1">{k.replace(/_/g,' ')}</p>
+                        <p className="text-lg font-medium leading-snug" style={{color:MAA_COLOR}}>{v}</p>
                       </div>
                     ))}
                   </div>
@@ -1175,12 +1323,12 @@ export default function StrategyEngine() {
                 <div className="grid grid-cols-2 gap-5">
                   {Object.entries(strategy.kpi_targets).map(([period,targets])=>(
                     <div key={period} className={`${cardCls} p-6`}>
-                      <h4 className="font-black text-[#7ce0a0] uppercase tracking-widest text-sm mb-4">{period.replace(/_/g,' ')}</h4>
+                      <h4 className="font-medium text-maa-accent-label uppercase tracking-widest text-sm mb-4">{period.replace(/_/g,' ')}</h4>
                       <div className="grid grid-cols-2 gap-3">
                         {Object.entries(targets as Record<string,string>).map(([k,v])=>(
-                          <div key={k} className="bg-black/50 border border-white/10 rounded-xl p-3">
-                            <p className="text-[9px] text-white/30 uppercase tracking-widest">{k.replace(/_/g,' ')}</p>
-                            <p className="font-black text-white text-sm mt-0.5">{v}</p>
+                          <div key={k} className="bg-black/50 border border-maa rounded-maa-control p-3">
+                            <p className="text-[9px] text-maa-38 uppercase tracking-widest">{k.replace(/_/g,' ')}</p>
+                            <p className="font-medium text-white text-sm mt-0.5">{v}</p>
                           </div>
                         ))}
                       </div>
@@ -1194,18 +1342,18 @@ export default function StrategyEngine() {
                 <div className="grid grid-cols-2 gap-5">
                   {(strategy.risk_factors?.length??0)>0 && (
                     <div className={`${cardCls} p-6`}>
-                      <h4 className="font-black text-red-400 uppercase tracking-widest text-sm mb-4">
+                      <h4 className="font-medium text-red-400 uppercase tracking-widest text-sm mb-4">
                         {isArabic?'عوامل المخاطرة':'Risk Factors'}
                       </h4>
                       <div className="space-y-3">
                         {strategy.risk_factors!.map((r,i)=>(
-                          <div key={i} className="bg-red-500/8 border border-red-500/20 rounded-xl p-4">
+                          <div key={i} className="bg-red-500/8 border border-red-500/20 rounded-maa-control p-4">
                             <div className="flex items-center justify-between mb-2">
-                              <p className="text-sm font-black text-white/80">{r.risk}</p>
+                              <p className="text-sm font-medium text-maa-72">{r.risk}</p>
                               <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${r.probability==='High'||r.probability==='مرتفع'?'bg-red-400/20 text-red-400':r.probability==='Medium'||r.probability==='متوسط'?'bg-amber-400/20 text-amber-400':'bg-green-400/20 text-green-400'}`}>{r.probability}</span>
                             </div>
-                            <p className="text-xs text-white/55 mb-1"><span className="font-bold">{isArabic?'الحل:':'Mitigation:'}</span> {r.mitigation}</p>
-                            {r.impact&&<p className="text-[10px] text-white/35 italic mb-1">{r.impact}</p>}
+                            <p className="text-xs text-maa-55 mb-1"><span className="font-bold">{isArabic?'الحل:':'Mitigation:'}</span> {r.mitigation}</p>
+                            {r.impact&&<p className="text-[10px] text-maa-38 italic mb-1">{r.impact}</p>}
                             {r.timeline&&<p className="text-[10px] text-amber-400/60">⏱ {r.timeline}</p>}
                           </div>
                         ))}
@@ -1214,14 +1362,14 @@ export default function StrategyEngine() {
                   )}
                   {(strategy.competitor_gaps_to_exploit?.length??0)>0 && (
                     <div className={`${cardCls} p-6`}>
-                      <h4 className="font-black text-emerald-400 uppercase tracking-widest text-sm mb-4">
+                      <h4 className="font-medium text-emerald-400 uppercase tracking-widest text-sm mb-4">
                         {isArabic?'فجوات المنافسين':'Competitor Gaps'}
                       </h4>
                       <div className="space-y-3">
                         {strategy.competitor_gaps_to_exploit!.map((g,i)=>(
-                          <div key={i} className="flex items-start gap-3 bg-emerald-500/8 border border-emerald-500/20 rounded-xl p-4">
-                            <span className="text-emerald-400 font-black text-sm shrink-0">{i+1}.</span>
-                            <p className="text-sm text-white/80">{g}</p>
+                          <div key={i} className="flex items-start gap-3 bg-emerald-500/8 border border-emerald-500/20 rounded-maa-control p-4">
+                            <span className="text-emerald-400 font-medium text-sm shrink-0">{i+1}.</span>
+                            <p className="text-sm text-maa-72">{g}</p>
                           </div>
                         ))}
                       </div>
@@ -1233,26 +1381,26 @@ export default function StrategyEngine() {
               {/* ── Success Framework ── */}
               {activeSection==='framework' && strategy.success_framework && (
                 <div className={`${cardCls} p-6`}>
-                  <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest mb-5">
+                  <h3 className="text-[11px] font-medium text-maa-accent-label uppercase tracking-widest mb-5">
                     {isArabic?'إطار القياس والنجاح':'Success & Measurement Framework'}
                   </h3>
                   <div className="grid grid-cols-3 gap-4">
-                    <div className="bg-black/50 border border-white/10 rounded-xl p-4">
-                      <p className="text-[9px] text-white/30 uppercase tracking-widest mb-2">{isArabic?'جدول القياس':'Measurement Cadence'}</p>
-                      <p className="text-sm text-white/75 leading-relaxed">{strategy.success_framework.measurement_cadence}</p>
+                    <div className="bg-black/50 border border-maa rounded-maa-control p-4">
+                      <p className="text-[9px] text-maa-38 uppercase tracking-widest mb-2">{isArabic?'جدول القياس':'Measurement Cadence'}</p>
+                      <p className="text-sm text-maa-72 leading-relaxed">{strategy.success_framework.measurement_cadence}</p>
                     </div>
-                    <div className="bg-black/50 border border-white/10 rounded-xl p-4">
-                      <p className="text-[9px] text-white/30 uppercase tracking-widest mb-2">{isArabic?'أدوات التتبع':'Reporting Tools'}</p>
+                    <div className="bg-black/50 border border-maa rounded-maa-control p-4">
+                      <p className="text-[9px] text-maa-38 uppercase tracking-widest mb-2">{isArabic?'أدوات التتبع':'Reporting Tools'}</p>
                       <div className="flex flex-wrap gap-1.5 mt-1">
                         {(strategy.success_framework.reporting_tools??[]).map((t,i)=>(
                           <span key={i} className="text-[10px] bg-blue-400/10 text-blue-300 px-2 py-0.5 rounded-full border border-blue-400/20">{t}</span>
                         ))}
                       </div>
                     </div>
-                    <div className="bg-black/50 border border-white/10 rounded-xl p-4">
-                      <p className="text-[9px] text-white/30 uppercase tracking-widest mb-2">{isArabic?'محفزات التحول':'Pivot Triggers'}</p>
+                    <div className="bg-black/50 border border-maa rounded-maa-control p-4">
+                      <p className="text-[9px] text-maa-38 uppercase tracking-widest mb-2">{isArabic?'محفزات التحول':'Pivot Triggers'}</p>
                       {(strategy.success_framework.pivot_triggers??[]).map((t,i)=>(
-                        <p key={i} className="text-xs text-white/65 mb-1.5">⚡ {t}</p>
+                        <p key={i} className="text-xs text-maa-62 mb-1.5">⚡ {t}</p>
                       ))}
                     </div>
                   </div>
@@ -1262,7 +1410,7 @@ export default function StrategyEngine() {
               {/* ── Dominance Radar (Day 2, Sprint 2.5) ── */}
               {activeSection==='dominance' && strategy.dominance_radar && (
                 <div className={`${cardCls} p-6 flex flex-col items-center`}>
-                  <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest mb-5 self-start">
+                  <h3 className="text-[11px] font-medium text-maa-accent-label uppercase tracking-widest mb-5 self-start">
                     {isArabic?'مؤشر السيطرة السوقية (8 أبعاد)':'Market Dominance Radar (8 dimensions)'}
                   </h3>
                   <DominanceRadar data={strategy.dominance_radar} />
@@ -1275,22 +1423,21 @@ export default function StrategyEngine() {
           {/* Placeholder */}
           {!strategy && !loading && (
             <div className={`${cardCls} p-10 text-center`}>
-              <BrainCircuit size={48} className="text-[#7ce0a0]/20 mx-auto mb-4" />
-              <p className="text-white/40 text-sm font-mono">
+              <BrainCircuit size={48} className="text-maa-accent-label mx-auto mb-4" />
+              <p className="text-maa-45 text-sm font-mono">
                 {isArabic?'أدخل بيانات علامتك التجارية وانقر على توليد الاستراتيجية':'Fill in your brand details above and click Generate Strategy'}
               </p>
               <div className="flex items-center justify-center gap-8 mt-6">
                 {[['17','NVIDIA Models'],['MENA','Calibrated'],['Arabic','Native'],['PDF','Letterhead'],['Deep','Detail Mode']].map(([val,label])=>(
                   <div key={val} className="text-center">
-                    <div className="text-lg font-black text-[#7ce0a0]">{val}</div>
-                    <div className="text-[9px] text-white/25 uppercase tracking-widest">{label}</div>
+                    <div className="text-lg font-medium text-maa-accent-label">{val}</div>
+                    <div className="text-[9px] text-maa-38 uppercase tracking-widest">{label}</div>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-        </div>
       </div>
     </div>
   );

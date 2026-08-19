@@ -3,6 +3,7 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { Eye, Image as ImageIcon, Sparkles, SlidersHorizontal, CheckCircle2, Star, TrendingUp, AlertTriangle, ChevronRight } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
+import { ScreenHeader, MaaButton, FigureNote, NotComputed } from '@/components/maa';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -104,26 +105,26 @@ function deriveGrade(scores: ScoreMetric[]): string {
 const PLATFORM_META: Record<string, { label: string; color: string; borderColor: string; description: string }> = {
   instagram: {
     label: 'Instagram',
-    color: 'text-pink-300',
-    borderColor: 'border-pink-500/40',
+    color: 'text-maa-accent-label',
+    borderColor: 'border-maa-accent-strong',
     description: 'High-aesthetics, lifestyle & editorial content',
   },
   tiktok: {
     label: 'TikTok',
-    color: 'text-cyan-300',
-    borderColor: 'border-cyan-500/40',
+    color: 'text-maa-success',
+    borderColor: 'border-maa-strong',
     description: 'Dynamic, vertical, UGC-style content',
   },
   linkedin: {
     label: 'LinkedIn',
-    color: 'text-blue-300',
-    borderColor: 'border-blue-500/40',
+    color: 'text-maa-violet-text',
+    borderColor: 'border-[rgba(141,124,232,0.40)]',
     description: 'Professional, B2B & corporate branding',
   },
   facebook: {
     label: 'Facebook',
-    color: 'text-indigo-300',
-    borderColor: 'border-indigo-500/40',
+    color: 'text-maa-62',
+    borderColor: 'border-maa',
     description: 'Broad B2C reach & product/lifestyle ads',
   },
 };
@@ -143,6 +144,12 @@ export default function VisionLab() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isAutoFixing, setIsAutoFixing] = useState(false);
   const [error,        setError]        = useState<string | null>(null);
+
+  // Design handoff shows an Output panel with "Send to campaigns". This app
+  // exposes no vision-lab -> campaign endpoint, so this is an explicitly
+  // named local-only stub: it flips in-page state and nothing else. Do not
+  // wire it to a backend call that does not exist.
+  const [sentToCampaigns, setSentToCampaigns] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isProcessing = isAnalyzing || isGenerating || isAutoFixing;
@@ -267,6 +274,7 @@ export default function VisionLab() {
   }, [runPipeline]);
 
   const handleUploadClick = useCallback(() => fileInputRef.current?.click(), []);
+  const handleSendToCampaigns = useCallback(() => setSentToCampaigns(true), []);
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const file = e.dataTransfer.files?.[0];
@@ -307,30 +315,41 @@ export default function VisionLab() {
   // ─────────────────────────────────────────────────────────────────────────
   // RENDER
   // ─────────────────────────────────────────────────────────────────────────
+  // SCROLL OWNERSHIP: the (dashboard) group layout is overflow-hidden; this
+  // page owns its own scroll (h-full + min-h-0 + overflow-y-auto).
   return (
-    <div className="relative w-full h-full min-h-screen flex flex-col p-8 overflow-hidden bg-black text-white">
-
-      {/* Background */}
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-40 grayscale-[0.2]"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/31.jpg')" }}
-      />
-
-      <div className="relative z-10 w-full max-w-[1600px] mx-auto flex flex-col h-full gap-6 transform scale-[0.85] origin-top">
+    <div className="flex h-full min-h-0 w-full flex-col overflow-y-auto bg-maa-bg text-white">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 px-6 pb-16 pt-8 maa-md:px-4">
 
         {/* Header */}
-        <div className="flex justify-between items-center border-b border-white/10 pb-4">
-          <h1 className="text-3xl font-black uppercase tracking-widest flex items-center gap-3">
-            <Eye className="text-pink-400" /> Vision Lab
-          </h1>
-          <button
-            onClick={handleUploadClick}
-            disabled={isProcessing}
-            aria-label="Upload a creative image for AI analysis"
-            className="px-6 py-2 bg-pink-600 text-white rounded-full text-xs font-bold uppercase hover:bg-pink-500 transition-all shadow-[0_0_15px_rgba(236,72,153,0.4)] disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {isProcessing ? 'Processing...' : 'Upload Creative'}
-          </button>
+        <ScreenHeader
+          system="CREATIVE SYSTEM"
+          route="/vision-lab"
+          title="Vision Lab"
+          status={{
+            text: statusLabel.toUpperCase(),
+            tone: isProcessing ? 'warning' : analysis ? 'success' : 'neutral',
+          }}
+          showLanguageToggle={false}
+        />
+
+        {/* Brief panel — inherited context. The design shows an opportunity
+            brief here; this app has no opportunity→vision-lab handoff, so we
+            state the real input contract instead of inventing a brief. */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-maa-card border border-maa bg-maa-panel px-5 py-4">
+          <div className="flex items-center gap-3">
+            <Eye className="h-4 w-4 text-maa-accent-label" aria-hidden="true" />
+            <p className="text-[12px] leading-relaxed text-maa-62">
+              Upload a creative and it is scored by the vision model, then re-rendered by the image model.
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <MaaButton href="/market-opportunity" variant="ghost" size="sm">Back to opportunity</MaaButton>
+            <MaaButton onClick={handleUploadClick} disabled={isProcessing} size="sm">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              {isProcessing ? 'Processing…' : 'Upload Creative'}
+            </MaaButton>
+          </div>
           <input
             ref={fileInputRef} type="file" accept="image/*"
             className="hidden" onChange={handleFileChange} aria-hidden="true"
@@ -339,89 +358,112 @@ export default function VisionLab() {
 
         {/* Error banner — only for hard errors (500, network failures) */}
         {error && (
-          <div className="bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-2 text-xs text-red-300 font-mono leading-relaxed break-words">
+          <div className="break-words rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3 font-mono text-[11px] leading-relaxed text-maa-warning">
+            <AlertTriangle className="mr-2 inline h-3.5 w-3.5" aria-hidden="true" />
             {error}
           </div>
         )}
 
         {/* Main content */}
-        <div className="flex flex-col lg:flex-row gap-6 h-full">
+        <div className="flex gap-6 maa-lg:flex-col">
 
-          {/* ── Left: Preview panel ── */}
+          {/* ── Left: Preview panel (real render target) ── */}
           <div
-            className="flex-1 bg-transparent border border-white/10 rounded-3xl p-6 flex flex-col relative shadow-[0_0_30px_rgba(0,0,0,0.3)]"
+            className="flex flex-1 flex-col rounded-maa-card border border-maa bg-maa-panel p-6"
             onDrop={handleDrop} onDragOver={handleDragOver}
             role="region" aria-label="Creative preview and drop zone"
           >
-            {/* Status badge */}
-            <div className="absolute top-4 right-4 bg-transparent border border-pink-500/30 px-3 py-1 rounded-full text-[10px] font-mono flex items-center gap-2 text-pink-400">
-              <Sparkles size={12} className={isProcessing ? 'animate-pulse' : ''} />
-              {statusLabel}
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
+                {generatedB64 ? 'Generated Render' : 'Uploaded Creative'}
+              </h2>
+              <span className="inline-flex items-center gap-2 rounded-maa-chip border border-maa px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-62">
+                <Sparkles size={10} className={isProcessing ? 'maa-pulse' : ''} aria-hidden="true" />
+                {statusLabel}
+              </span>
             </div>
 
             {/* Image preview */}
-            <div className="flex-1 border border-dashed border-white/20 rounded-2xl bg-transparent flex items-center justify-center relative overflow-hidden group min-h-[300px]">
+            <div className="group relative flex min-h-[340px] flex-1 items-center justify-center overflow-hidden rounded-maa-control border border-dashed border-maa bg-maa-cell">
               {previewUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={previewUrl}
                   alt={generatedB64 ? 'AI-generated creative' : 'Uploaded creative'}
-                  className="w-full h-full object-contain rounded-2xl"
+                  className="h-full w-full rounded-maa-control object-contain"
                 />
               ) : (
-                <div className="flex flex-col items-center gap-3 text-white/20">
-                  <ImageIcon size={64} />
-                  <p className="text-xs uppercase tracking-widest font-bold">Drop image or click Upload</p>
+                <div className="flex flex-col items-center gap-3 text-maa-38">
+                  <ImageIcon size={48} aria-hidden="true" />
+                  <p className="font-mono text-[10px] uppercase tracking-[0.16em]">Drop image or click Upload</p>
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-pink-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
               {isProcessing && (
-                <div className="absolute top-0 left-0 w-full h-1 bg-pink-500 shadow-[0_0_15px_rgba(236,72,153,1)] animate-[scan_3s_ease-in-out_infinite] z-20" />
+                <div className="absolute left-0 top-0 z-20 h-px w-full animate-[scan_3s_ease-in-out_infinite] bg-[var(--maa-accent)]" />
               )}
             </div>
 
             {/* Analysis metadata */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
+            <div className="mt-6 grid grid-cols-4 gap-px overflow-hidden rounded-maa-card border border-maa bg-[var(--maa-border)] maa-md:grid-cols-1">
               {[
                 { label: 'Overall Verdict',  value: analysis?.overall_verdict },
                 { label: 'Engagement',       value: analysis?.engagement_prediction },
                 { label: 'Brand Alignment',  value: analysis?.brand_alignment },
                 { label: 'CTA Strength',     value: analysis?.cta_effectiveness },
               ].map(({ label, value }) => (
-                <div key={label} className="bg-white/5 border border-white/10 rounded-xl px-3 py-2">
-                  <p className="text-[9px] text-white/30 uppercase tracking-widest mb-0.5">{label}</p>
-                  <p className="text-[11px] text-pink-300 font-mono leading-relaxed line-clamp-2">
-                    {isAnalyzing ? '…' : (value ?? '—')}
+                <div key={label} className="bg-maa-cell px-4 py-3">
+                  <p className="mb-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">{label}</p>
+                  <p className="line-clamp-2 text-[11px] leading-relaxed text-maa-72">
+                    {isAnalyzing ? '…' : (value ?? <NotComputed />)}
                   </p>
                 </div>
               ))}
             </div>
+
+            {/* Output panel */}
+            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-maa pt-5">
+              <MaaButton
+                variant="ghost"
+                size="sm"
+                onClick={handleSendToCampaigns}
+                disabled={!generatedB64}
+                aria-pressed={sentToCampaigns}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {sentToCampaigns ? 'Marked for campaigns' : 'Send to campaigns'}
+              </MaaButton>
+              <FigureNote kind="not-connected" prefix="SEND TO CAMPAIGNS" />
+              <p className="basis-full text-[11px] leading-relaxed text-maa-38">
+                &ldquo;Send to campaigns&rdquo; is a local marker only — this app exposes no
+                vision-lab&nbsp;→&nbsp;campaign handoff endpoint, so nothing is transmitted.
+              </p>
+            </div>
           </div>
 
           {/* ── Right: Scoring + Recommendations ── */}
-          <div className="w-full lg:w-96 flex flex-col gap-6">
+          <div className="flex w-96 flex-col gap-6 maa-lg:w-full">
 
             {/* Creative Scoring */}
-            <div className="bg-transparent border border-white/10 rounded-3xl p-6 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-white/50 mb-4 flex items-center gap-2">
-                <SlidersHorizontal size={14} /> Creative Scoring
+            <div className="rounded-maa-card border border-maa bg-maa-panel p-6">
+              <h2 className="mb-4 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
+                <SlidersHorizontal size={12} aria-hidden="true" /> Creative Scoring
                 {grade && (
-                  <span className="ml-auto text-pink-400 font-black text-xs">{grade}</span>
+                  <span className="ml-auto font-sora text-[15px] font-light text-maa-accent-label">{grade}</span>
                 )}
-              </h3>
+              </h2>
 
               <div className="space-y-4" aria-label="Creative scoring metrics">
                 {displayScores.map((s, i) => (
                   <div key={i} aria-label={`${s.metric}: ${s.score} out of 100`}>
-                    <div className="flex justify-between text-xs mb-1 font-mono uppercase tracking-tighter">
-                      <span>{s.metric}</span>
-                      <span className="text-pink-400 font-bold">
+                    <div className="mb-1.5 flex justify-between font-mono text-[10px] uppercase tracking-[0.14em]">
+                      <span className="text-maa-62">{s.metric}</span>
+                      <span className="text-maa-accent-label">
                         {isAnalyzing ? '—' : `${s.score}/100`}
                       </span>
                     </div>
-                    <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden">
+                    <div className="h-[3px] w-full overflow-hidden bg-maa-cell">
                       <div
-                        className="h-full bg-pink-500 transition-all duration-700"
+                        className="h-full bg-[var(--maa-accent)] transition-all duration-700"
                         style={{ width: `${isAnalyzing ? 0 : s.score}%` }}
                       />
                     </div>
@@ -429,26 +471,29 @@ export default function VisionLab() {
                 ))}
               </div>
 
+              <p className="mt-4 text-[10px] leading-relaxed text-maa-38">
+                Scores are derived in the browser from the vision API&apos;s qualitative fields
+                (design quality, brand alignment, readability) — they are not returned as numbers by the model.
+              </p>
+
               {/* ── Recommended Platform ── */}
               {recommendedPlatform && !isAnalyzing && (() => {
                 const meta = PLATFORM_META[recommendedPlatform] ?? {
                   label: recommendedPlatform,
-                  color: 'text-pink-300',
-                  borderColor: 'border-pink-500/40',
+                  color: 'text-maa-accent-label',
+                  borderColor: 'border-maa-accent',
                   description: '',
                 };
                 return (
-                  <div className="mt-5 pt-4 border-t border-white/10">
-                    <p className="text-[9px] text-white/30 uppercase tracking-widest mb-2 flex items-center gap-1">
-                      <Star size={9} className="text-yellow-400" /> Recommended Platform
+                  <div className="mt-5 border-t border-maa pt-4">
+                    <p className="mb-2.5 flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">
+                      <Star size={9} className="text-maa-accent-label" aria-hidden="true" /> Why this creative wins
                     </p>
-                    <div className={`flex items-start gap-3 p-3 rounded-xl border bg-white/5 ${meta.borderColor}`}>
-                      <div className="flex-1">
-                        <p className={`text-sm font-bold uppercase tracking-wider ${meta.color}`}>{meta.label}</p>
-                        <p className="text-[10px] text-white/50 mt-0.5 leading-relaxed">
-                          {analysis?.recommended_platform_reason || meta.description}
-                        </p>
-                      </div>
+                    <div className={`rounded-maa-control border bg-maa-cell p-3.5 ${meta.borderColor}`}>
+                      <p className={`font-mono text-[11px] uppercase tracking-[0.14em] ${meta.color}`}>{meta.label}</p>
+                      <p className="mt-1.5 text-[11px] leading-relaxed text-maa-55">
+                        {analysis?.recommended_platform_reason || meta.description}
+                      </p>
                     </div>
                   </div>
                 );
@@ -456,8 +501,8 @@ export default function VisionLab() {
 
               {/* Platform suitability pills */}
               {analysis?.platform_suitability && !isAnalyzing && (
-                <div className="mt-4 pt-3 border-t border-white/10">
-                  <p className="text-[9px] text-white/30 uppercase tracking-widest mb-2">Platform Fit</p>
+                <div className="mt-4 border-t border-maa pt-3">
+                  <p className="mb-2.5 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">Platform Fit</p>
                   <div className="flex flex-wrap gap-1.5">
                     {Object.entries(analysis.platform_suitability).map(([platform, suitable]) => {
                       const meta = PLATFORM_META[platform];
@@ -466,15 +511,15 @@ export default function VisionLab() {
                         <span
                           key={platform}
                           title={meta?.description}
-                          className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border flex items-center gap-1 ${
+                          className={`flex items-center gap-1 rounded-maa-chip border px-2 py-[3px] font-mono text-[9px] uppercase tracking-[0.12em] ${
                             suitable
                               ? isRecommended
-                                ? `${meta?.color ?? 'text-pink-300'} ${meta?.borderColor ?? 'border-pink-500/40'} bg-white/10`
-                                : 'text-pink-300 border-pink-500/30 bg-pink-500/10'
-                              : 'text-white/20 border-white/10 bg-white/5'
+                                ? `${meta?.color ?? 'text-maa-accent-label'} ${meta?.borderColor ?? 'border-maa-accent'} bg-[rgba(232,176,75,0.08)]`
+                                : 'border-maa-accent bg-[rgba(232,176,75,0.05)] text-maa-accent-label'
+                              : 'border-maa bg-maa-cell text-maa-38'
                           }`}
                         >
-                          {isRecommended && <Star size={8} className="text-yellow-400" />}
+                          {isRecommended && <Star size={8} aria-hidden="true" />}
                           {meta?.label ?? platform}
                         </span>
                       );
@@ -486,15 +531,16 @@ export default function VisionLab() {
 
             {/* Detailed dimension feedback — how to reach 100% per metric */}
             {analysis && scores.length > 0 && !isAnalyzing && (
-              <div className="bg-transparent border border-white/10 rounded-3xl p-5 shadow-[0_0_20px_rgba(0,0,0,0.2)]">
-                <h3 className="text-xs font-bold uppercase tracking-widest text-white/50 mb-3 flex items-center gap-2">
-                  <TrendingUp size={13} className="text-pink-400" /> How to Reach 100%
-                </h3>
+              <div className="rounded-maa-card border border-maa bg-maa-panel p-5">
+                <h2 className="mb-3 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
+                  <TrendingUp size={12} className="text-maa-accent-label" aria-hidden="true" /> How to Reach 100%
+                </h2>
                 <div className="space-y-3">
                   {[
                     {
                       label: 'Attention Capture',
                       score: scores[0]?.score ?? 0,
+                      derived: false,
                       actions: [
                         'Add a bold hero element in the top-left quadrant.',
                         'Use contrasting colors to create an instant focal point.',
@@ -504,6 +550,7 @@ export default function VisionLab() {
                     {
                       label: 'Brand Consistency',
                       score: scores[1]?.score ?? 0,
+                      derived: false,
                       actions: [
                         'Ensure brand colors appear in at least 40% of the visual.',
                         'Add a logo watermark at 10–15% opacity as a secondary touchpoint.',
@@ -513,6 +560,7 @@ export default function VisionLab() {
                     {
                       label: 'Text Readability',
                       score: scores[2]?.score ?? 0,
+                      derived: false,
                       actions: [
                         'Minimum font size: 28px for headlines, 16px for body copy.',
                         'Add a semi-transparent overlay behind text on busy backgrounds.',
@@ -522,29 +570,35 @@ export default function VisionLab() {
                     {
                       label: 'CTA Effectiveness',
                       score: analysis.cta_effectiveness?.toLowerCase().includes('strong') ? 85 : analysis.cta_effectiveness?.toLowerCase().includes('moderate') ? 65 : 40,
+                      derived: true,
                       actions: [
                         'Place CTA button with at least 48px padding for mobile tap targets.',
                         'Use action verbs: "Get", "Start", "Unlock" — not "Click here".',
                         'Surround CTA with negative space to draw the eye.',
                       ],
                     },
-                  ].map(({ label, score, actions }) => (
-                    <div key={label} className="bg-white/5 rounded-xl p-3 border border-white/8">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[10px] font-bold text-pink-300 uppercase tracking-wider">{label}</span>
-                        <span className={`text-[10px] font-mono ${score >= 80 ? 'text-emerald-400' : score >= 60 ? 'text-amber-400' : 'text-red-400'}`}>{score}/100</span>
+                  ].map(({ label, score, derived, actions }) => (
+                    <div key={label} className="rounded-maa-control border border-maa bg-maa-cell p-3.5">
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-maa-62">{label}</span>
+                        <span className={`font-mono text-[10px] ${score >= 80 ? 'text-maa-success' : score >= 60 ? 'text-maa-accent-label' : 'text-maa-warning'}`}>{score}/100</span>
                       </div>
+                      {derived && (
+                        <div className="mb-2">
+                          <FigureNote kind="local-demo" prefix="BANDED IN BROWSER" />
+                        </div>
+                      )}
                       {score < 100 && (
-                        <div className="mt-1.5 space-y-1">
+                        <div className="mt-2 space-y-1.5">
                           {actions.slice(0, score < 60 ? 3 : 2).map((a, i) => (
-                            <div key={i} className="flex items-start gap-1.5 text-[10px] text-white/50 leading-relaxed">
-                              <ChevronRight size={10} className="text-pink-400 shrink-0 mt-0.5" />{a}
+                            <div key={i} className="flex items-start gap-1.5 text-[10px] leading-relaxed text-maa-45">
+                              <ChevronRight size={10} className="mt-0.5 shrink-0 text-maa-accent-label" aria-hidden="true" />{a}
                             </div>
                           ))}
                         </div>
                       )}
                       {score >= 100 && (
-                        <p className="text-[10px] text-emerald-400 mt-1">✓ Optimal — no action needed</p>
+                        <p className="mt-1 text-[10px] text-maa-success">Optimal — no action needed</p>
                       )}
                     </div>
                   ))}
@@ -553,37 +607,37 @@ export default function VisionLab() {
             )}
 
             {/* AI Recommendations */}
-            <div className="flex-1 bg-transparent border border-white/10 rounded-3xl p-6 flex flex-col shadow-[0_0_20px_rgba(0,0,0,0.2)]">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-white/50 mb-4">
+            <div className="flex flex-1 flex-col rounded-maa-card border border-maa bg-maa-panel p-6">
+              <h2 className="mb-4 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
                 AI Recommendations
-              </h3>
+              </h2>
               <div
-                className="space-y-3 flex-1 overflow-y-auto pr-2 scrollbar-hide"
+                className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-2"
                 role="list" aria-label="AI recommendations"
               >
                 {displayRecommendations.slice(0, 5).map((rec, i) => (
                   <div
                     key={i}
-                    className="flex gap-3 bg-white/5 p-3 rounded-xl border border-white/5 hover:border-pink-500/20 transition-all"
+                    className="flex gap-3 rounded-maa-control border border-maa bg-maa-cell p-3.5"
                     role="listitem"
                   >
-                    <CheckCircle2 size={16} className="text-pink-400 shrink-0 mt-0.5" aria-hidden />
-                    <p className="text-xs text-white/70 leading-relaxed italic">{rec}</p>
+                    <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-maa-accent-label" aria-hidden="true" />
+                    <p className="text-[11px] leading-relaxed text-maa-62">{rec}</p>
                   </div>
                 ))}
 
                 {isAnalyzing && (
-                  <div className="flex gap-3 bg-white/3 p-3 rounded-xl border border-pink-500/10 animate-pulse">
-                    <Sparkles size={16} className="text-pink-400/50 shrink-0 mt-0.5" />
-                    <p className="text-xs text-white/30 leading-relaxed italic">
+                  <div className="maa-pulse flex gap-3 rounded-maa-control border border-maa bg-maa-cell p-3.5">
+                    <Sparkles size={14} className="mt-0.5 shrink-0 text-maa-accent-label" aria-hidden="true" />
+                    <p className="text-[11px] leading-relaxed text-maa-38">
                       Llama Vision is analyzing your creative…
                     </p>
                   </div>
                 )}
                 {isGenerating && (
-                  <div className="flex gap-3 bg-white/3 p-3 rounded-xl border border-pink-500/10 animate-pulse">
-                    <Sparkles size={16} className="text-pink-400/50 shrink-0 mt-0.5" />
-                    <p className="text-xs text-white/30 leading-relaxed italic">
+                  <div className="maa-pulse flex gap-3 rounded-maa-control border border-maa bg-maa-cell p-3.5">
+                    <Sparkles size={14} className="mt-0.5 shrink-0 text-maa-accent-label" aria-hidden="true" />
+                    <p className="text-[11px] leading-relaxed text-maa-38">
                       Flux is generating the optimized creative…
                     </p>
                   </div>
@@ -591,14 +645,15 @@ export default function VisionLab() {
               </div>
 
               {/* Auto-Fix button */}
-              <button
+              <MaaButton
+                className="mt-4 w-full"
+                variant="ghost"
                 onClick={handleAutoFix}
                 disabled={isAutoFixing || isProcessing || !analysis}
                 aria-label="Auto-fix creative using AI recommendations"
-                className="w-full mt-4 py-3 bg-transparent hover:bg-pink-500/10 border border-white/20 hover:border-pink-500/40 rounded-xl text-xs font-bold uppercase tracking-widest transition-all disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {isAutoFixing ? 'Fixing…' : 'Auto-Fix Creative'}
-              </button>
+              </MaaButton>
             </div>
 
           </div>

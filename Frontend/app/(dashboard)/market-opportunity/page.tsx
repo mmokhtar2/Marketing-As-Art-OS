@@ -12,6 +12,9 @@ import {
 import { MAA_CONSTANTS, supabase } from '@/lib/supabase';
 import { getBrandContext } from '@/lib/api';
 import { useBrandContext } from '@/components/brand/BrandContextProvider';
+import {
+  ScreenHeader, MaaCard, MaaButton, MaaField, MetricWall,
+} from '@/components/maa';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -91,10 +94,10 @@ const DATA_SOURCE_OPTIONS = [
   'App Store', 'Google Play', 'Support Tickets', 'Surveys / NPS',
 ];
 const CATEGORY_COLOR: Record<string, string> = {
-  Product: 'border-cyan-500/30 bg-cyan-500/5',
-  Marketing: 'border-purple-500/30 bg-purple-500/5',
-  Service: 'border-emerald-500/30 bg-emerald-500/5',
-  Pricing: 'border-amber-500/30 bg-amber-500/5',
+  Product: 'border-maa-strong bg-maa-cell',
+  Marketing: 'border-[rgba(141,124,232,0.30)] bg-[rgba(141,124,232,0.05)]',
+  Service: 'border-[rgba(124,224,160,0.28)] bg-[rgba(124,224,160,0.04)]',
+  Pricing: 'border-maa-accent bg-[rgba(232,176,75,0.05)]',
 };
 const THEME_ICONS = [Star, Heart, MessageSquare, Package, ShoppingBag, Globe, Users, Activity];
 
@@ -124,67 +127,87 @@ function fmtAED(n: number | undefined): string {
 // ─── Small UI Components ──────────────────────────────────────────────────────
 
 const Skeleton = ({ className = '' }: { className?: string }) => (
-  <div className={`animate-pulse bg-white/5 rounded-2xl ${className}`} />
+  <div className={`maa-pulse rounded-maa-card border border-maa bg-maa-cell ${className}`} />
 );
 
 const EmptyNote = ({ children }: { children: React.ReactNode }) => (
-  <p className="text-white/30 text-xs">{children}</p>
+  <p className="text-[11px] leading-relaxed text-maa-38">{children}</p>
+);
+
+const SectionTitle = ({ children }: { children: React.ReactNode }) => (
+  <h2 className="mb-4 flex items-center gap-2.5 font-sora text-[15px] font-normal text-white">
+    {children}
+  </h2>
+);
+
+const Panel = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
+  <div className={`rounded-maa-card border border-maa bg-maa-panel p-6 ${className}`}>{children}</div>
+);
+
+const PanelLabel = ({ children }: { children: React.ReactNode }) => (
+  <h3 className="mb-4 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">{children}</h3>
 );
 
 const ThreatBadge = ({ level }: { level: ThreatLevel }) => {
   const cls = level === 'high'
-    ? 'text-red-400 bg-red-500/10 border-red-500/30'
+    ? 'text-maa-warning border-maa-accent bg-[rgba(232,176,75,0.08)]'
     : level === 'medium'
-    ? 'text-amber-400 bg-amber-500/10 border-amber-500/30'
-    : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30';
-  return <span className={`text-xs font-bold px-2 py-0.5 rounded-full border uppercase ${cls}`}>{level} threat</span>;
+    ? 'text-maa-accent-label border-maa-accent bg-[rgba(232,176,75,0.05)]'
+    : 'text-maa-success border-maa bg-[rgba(255,255,255,0.02)]';
+  return (
+    <span className={`rounded-maa-chip border px-2 py-[3px] font-mono text-[9px] uppercase leading-none tracking-[0.14em] ${cls}`}>
+      {level} threat
+    </span>
+  );
 };
 
-const SeverityDot = ({ severity }: { severity: Severity }) => {
-  const cls = severity === 'high' ? 'bg-red-400' : severity === 'medium' ? 'bg-amber-400' : 'bg-emerald-400';
-  return <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${cls}`} />;
-};
-
-const StatCard = ({ label, value, color = 'text-amber-400' }: { label: string; value: string; color?: string }) => (
-  <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
-    <div className={`text-xl font-black ${color}`}>{value}</div>
-    <div className="text-white/50 text-[10px] font-mono uppercase tracking-wider mt-1">{label}</div>
-  </div>
+const SeverityDot = ({ severity }: { severity: Severity }) => (
+  <span
+    aria-hidden="true"
+    className="h-1.5 w-1.5 shrink-0 rounded-full"
+    style={{
+      background:
+        severity === 'high' ? 'var(--maa-warning)'
+          : severity === 'medium' ? 'var(--maa-accent)'
+          : 'var(--maa-success)',
+    }}
+  />
 );
 
 const Gauge0to100 = ({ value, label }: { value: number; label: string }) => {
   const r = 70, c = 2 * Math.PI * r;
   const pct = Math.max(0, Math.min(100, value));
   const offset = c - (pct / 100) * c;
-  const color = pct >= 70 ? '#34d399' : pct >= 40 ? '#fbbf24' : '#f87171';
+  const color = pct >= 70 ? 'var(--maa-success)' : pct >= 40 ? 'var(--maa-accent)' : 'var(--maa-warning)';
   return (
     <div className="flex flex-col items-center">
-      <div className="relative w-40 h-40">
-        <svg className="w-full h-full -rotate-90" viewBox="0 0 160 160">
-          <circle cx="80" cy="80" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
-          <circle cx="80" cy="80" r={r} fill="none" stroke={color} strokeWidth="10"
+      <div className="relative h-40 w-40">
+        <svg className="h-full w-full -rotate-90" viewBox="0 0 160 160" aria-hidden="true">
+          <circle cx="80" cy="80" r={r} fill="none" stroke="var(--maa-border)" strokeWidth="6" />
+          <circle cx="80" cy="80" r={r} fill="none" stroke={color} strokeWidth="6"
             strokeDasharray={c} strokeDashoffset={offset} strokeLinecap="round" />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-3xl font-black text-white">{pct}</span>
-          <span className="text-white/30 text-[10px] font-mono">/100</span>
+          <span className="font-sora text-[34px] font-light leading-none text-white">{pct}</span>
+          <span className="mt-1 font-mono text-[9px] tracking-[0.14em] text-maa-38">/100</span>
         </div>
       </div>
-      <div className="text-white/50 text-xs font-mono uppercase tracking-wider mt-3">{label}</div>
+      <div className="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">{label}</div>
     </div>
   );
 };
 
 const ErrorRetry = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
-  <div className="bg-red-500/5 border border-red-500/20 rounded-2xl p-6 text-center">
-    <AlertCircle className="w-8 h-8 text-red-400 mx-auto mb-3" />
-    <p className="text-red-300 text-sm mb-4">{message}</p>
-    <button onClick={onRetry} className="px-4 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-bold hover:bg-red-500/20 transition-all inline-flex items-center gap-2">
-      <RefreshCw className="w-4 h-4" /> Retry
-    </button>
+  <div className="rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.05)] p-6 text-center">
+    <AlertCircle className="mx-auto mb-3 h-5 w-5 text-maa-warning" aria-hidden="true" />
+    <p className="mb-4 text-sm text-maa-72">{message}</p>
+    <MaaButton variant="ghost" size="sm" onClick={onRetry}>
+      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Retry
+    </MaaButton>
   </div>
 );
 
+// ─── Main Page ────────────────────────────────────────────────────────────────
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function MarketOpportunityPage() {
@@ -359,202 +382,222 @@ export default function MarketOpportunityPage() {
 
   const maxThemeFreq = Math.max(1, ...analysis.customer_voice.top_themes.map(t => t.frequency));
 
+  // SCROLL OWNERSHIP: the (dashboard) group layout is overflow-hidden; this
+  // page owns its own scroll (h-full + min-h-0 + overflow-y-auto).
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white">
-      {/* HEADER + ANALYZE FORM */}
-      <div className="border-b border-white/10 px-6 py-6">
-        <div className="max-w-8xl mx-auto">
-          <h1 className="text-2xl font-black flex items-center gap-3">
-            <TrendingUp className="w-7 h-7 text-amber-400" />
-            AI Market Opportunity & Innovation Engine
-          </h1>
-          <p className="text-white/40 text-sm mt-1">
-            {analysis.opportunities.length > 0
-              ? `${analysis.opportunities.length} opportunities · ${analysis.competitor_scores.length} competitors scored · AED market size ${fmtAED(analysis.market_size_aed)}`
-              : 'Run an analysis to generate real customer & competitor intelligence · تحليل حقيقي بالذكاء الاصطناعي'}
-          </p>
+    <div className="flex h-full min-h-0 w-full flex-col overflow-y-auto bg-maa-bg text-white">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-8 px-6 pb-16 pt-8 maa-md:px-4">
 
-          <div className="mt-6 bg-white/5 border border-white/10 rounded-2xl p-5 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="text-white/40 text-xs font-mono uppercase tracking-wider">Brand Name</label>
-                <input value={brandName} onChange={e => setBrandName(e.target.value)}
-                  className="w-full mt-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none focus:border-amber-500/40" />
-              </div>
-              <div>
-                <label className="text-white/40 text-xs font-mono uppercase tracking-wider">Industry</label>
-                <input value={industry} onChange={e => setIndustry(e.target.value)}
-                  className="w-full mt-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none focus:border-amber-500/40" />
-              </div>
-              <div>
-                <label className="text-white/40 text-xs font-mono uppercase tracking-wider">Target Market</label>
-                <input value={targetMarket} onChange={e => setTargetMarket(e.target.value)}
-                  className="w-full mt-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none focus:border-amber-500/40" />
-              </div>
+        {/* HEADER + ANALYZE FORM */}
+        <ScreenHeader
+          system="MARKET OPPORTUNITY"
+          route="/market-opportunity"
+          title="AI Market Opportunity & Innovation Engine"
+          status={{
+            text: analyzing
+              ? 'ANALYSING'
+              : analysis.opportunities.length > 0
+              ? `${analysis.opportunities.length} OPPORTUNITIES · ${analysis.competitor_scores.length} COMPETITORS`
+              : 'AWAITING ANALYSIS',
+            tone: analyzing ? 'warning' : analysis.opportunities.length > 0 ? 'success' : 'neutral',
+          }}
+          showLanguageToggle={false}
+        />
+
+        <p className="-mt-4 text-[12px] leading-relaxed text-maa-45">
+          {analysis.opportunities.length > 0
+            ? `${analysis.opportunities.length} opportunities · ${analysis.competitor_scores.length} competitors scored · AED market size ${fmtAED(analysis.market_size_aed)}`
+            : 'Run an analysis to generate real customer & competitor intelligence · تحليل حقيقي بالذكاء الاصطناعي'}
+        </p>
+
+        <Panel className="space-y-5">
+          <PanelLabel>Analysis Parameters</PanelLabel>
+
+          <div className="grid grid-cols-3 gap-4 maa-md:grid-cols-1">
+            <MaaField label="Brand Name" value={brandName} onChange={e => setBrandName(e.target.value)} />
+            <MaaField label="Industry" value={industry} onChange={e => setIndustry(e.target.value)} />
+            <MaaField label="Target Market" value={targetMarket} onChange={e => setTargetMarket(e.target.value)} />
+          </div>
+
+          <div>
+            <div className="flex items-end gap-2">
+              <MaaField
+                className="flex-1"
+                label="Competitor URLs"
+                value={competitorInput}
+                onChange={e => setCompetitorInput(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addCompetitorUrl(); } }}
+                placeholder="https://competitor.com"
+              />
+              <button
+                type="button"
+                onClick={addCompetitorUrl}
+                aria-label="Add competitor URL"
+                className="maa-ghost inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
-
-            <div>
-              <label className="text-white/40 text-xs font-mono uppercase tracking-wider">Competitor URLs</label>
-              <div className="flex gap-2 mt-1">
-                <input value={competitorInput} onChange={e => setCompetitorInput(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addCompetitorUrl(); } }}
-                  placeholder="https://competitor.com"
-                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none focus:border-amber-500/40" />
-                <button onClick={addCompetitorUrl} className="px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-sm hover:bg-white/15 transition-all">
-                  <Plus className="w-4 h-4" />
-                </button>
+            {competitorUrls.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {competitorUrls.map(url => (
+                  <span key={url} className="flex items-center gap-2 rounded-maa-chip border border-maa bg-maa-cell px-3 py-1 text-[11px] text-maa-72">
+                    {url}
+                    <button
+                      type="button"
+                      onClick={() => removeCompetitorUrl(url)}
+                      aria-label={`Remove competitor ${url}`}
+                      className="text-maa-38 transition-colors hover:text-white"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
               </div>
-              {competitorUrls.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {competitorUrls.map(url => (
-                    <span key={url} className="flex items-center gap-1.5 text-xs bg-white/10 border border-white/10 rounded-full px-3 py-1 text-white/70">
-                      {url}
-                      <button onClick={() => removeCompetitorUrl(url)}><X className="w-3 h-3 text-white/40 hover:text-white" /></button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+            )}
+          </div>
 
-            <div>
-              <label className="text-white/40 text-xs font-mono uppercase tracking-wider">Data Sources</label>
-              <div className="flex flex-wrap gap-2 mt-1">
-                {DATA_SOURCE_OPTIONS.map(src => (
-                  <button key={src} onClick={() => toggleDataSource(src)}
-                    className={`text-xs px-3 py-1.5 rounded-full border font-semibold transition-all ${
-                      dataSources.includes(src)
-                        ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
-                        : 'bg-white/5 border-white/10 text-white/40 hover:bg-white/10'
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">Data Sources</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {DATA_SOURCE_OPTIONS.map(src => {
+                const on = dataSources.includes(src);
+                return (
+                  <button key={src} type="button" onClick={() => toggleDataSource(src)} aria-pressed={on}
+                    className={`rounded-maa-chip border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-all ${
+                      on
+                        ? 'border-maa-accent bg-[rgba(232,176,75,0.10)] text-maa-accent-label'
+                        : 'border-maa bg-maa-cell text-maa-45 hover:text-white'
                     }`}>
                     {src}
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
-
-            <button
-              onClick={runAnalysis}
-              disabled={analyzing}
-              className="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-amber-500 text-black text-sm font-bold hover:bg-amber-400 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
-              {analyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-              {analyzing ? ANALYZE_STEPS[analyzeStep] : 'Run Market Analysis'}
-            </button>
           </div>
-        </div>
-      </div>
 
-      <div className="max-w-8xl mx-auto p-6 space-y-10">
+          <MaaButton onClick={runAnalysis} disabled={analyzing}>
+            {analyzing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
+            {analyzing ? ANALYZE_STEPS[analyzeStep] : 'Run Market Analysis'}
+          </MaaButton>
+        </Panel>
+
         {error && <ErrorRetry message={error} onRetry={loadLatest} />}
 
         {/* ── 1. CUSTOMER VOICE INTELLIGENCE ── */}
         <section>
-          <h2 className="text-xl font-black mb-4 flex items-center gap-2"><Users className="w-5 h-5 text-cyan-400" /> Customer Voice Intelligence</h2>
+          <SectionTitle><Users className="h-4 w-4 text-maa-accent-label" aria-hidden="true" /> Customer Voice Intelligence</SectionTitle>
           {loadingLatest ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Skeleton className="h-56" /><Skeleton className="h-56 md:col-span-2" />
+            <div className="grid grid-cols-3 gap-5 maa-md:grid-cols-1">
+              <Skeleton className="h-56" /><Skeleton className="col-span-2 h-56 maa-md:col-span-1" />
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white/5 border border-white/10 rounded-2xl p-6 flex items-center justify-center">
+              <div className="grid grid-cols-3 gap-5 maa-md:grid-cols-1">
+                <Panel className="flex items-center justify-center">
                   <Gauge0to100 value={analysis.customer_voice.satisfaction_score} label="Satisfaction Score" />
-                </div>
-                <div className="md:col-span-2 bg-white/5 border border-white/10 rounded-2xl p-6">
-                  <h3 className="font-bold mb-4 text-sm text-white/70">Sentiment Breakdown</h3>
+                </Panel>
+                <Panel className="col-span-2 maa-md:col-span-1">
+                  <PanelLabel>Sentiment Breakdown</PanelLabel>
                   {(['positive', 'neutral', 'negative'] as const).map(k => {
                     const val = analysis.customer_voice.sentiment_breakdown[k];
-                    const color = k === 'positive' ? '#34d399' : k === 'neutral' ? '#9ca3af' : '#f87171';
+                    const color = k === 'positive' ? 'var(--maa-success)' : k === 'neutral' ? 'var(--maa-text-45)' : 'var(--maa-warning)';
                     return (
-                      <div key={k} className="mb-3">
-                        <div className="flex justify-between text-xs text-white/60 mb-1 capitalize"><span>{k}</span><span>{val}%</span></div>
-                        <div className="h-2.5 bg-white/10 rounded-full overflow-hidden">
-                          <div className="h-full rounded-full transition-all" style={{ width: `${val}%`, backgroundColor: color }} />
+                      <div key={k} className="mb-4">
+                        <div className="mb-1.5 flex justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-maa-55">
+                          <span>{k}</span><span>{val}%</span>
+                        </div>
+                        <div className="h-[3px] overflow-hidden bg-maa-cell">
+                          <div className="h-full transition-all" style={{ width: `${val}%`, backgroundColor: color }} />
                         </div>
                       </div>
                     );
                   })}
-                </div>
+                </Panel>
               </div>
 
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-6 mt-6">
-                <h3 className="font-bold mb-4 text-sm text-white/70">Top Themes</h3>
+              <Panel className="mt-5">
+                <PanelLabel>Top Themes</PanelLabel>
                 {analysis.customer_voice.top_themes.length === 0 ? (
                   <EmptyNote>No themes yet — run an analysis to populate customer signal data.</EmptyNote>
                 ) : (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-4 gap-4 maa-lg:grid-cols-2 maa-md:grid-cols-1">
                     {analysis.customer_voice.top_themes.map((t, i) => {
                       const Icon = THEME_ICONS[i % THEME_ICONS.length];
                       return (
-                        <div key={i} className="bg-black/20 rounded-xl p-3">
-                          <Icon className="w-4 h-4 text-amber-400 mb-2" />
-                          <div className="text-sm font-semibold text-white/80">{t.theme}</div>
-                          <div className="h-1.5 bg-white/10 rounded-full mt-2">
-                            <div className="h-full bg-amber-500/70 rounded-full" style={{ width: `${(t.frequency / maxThemeFreq) * 100}%` }} />
+                        <div key={i} className="bg-maa-cell p-4">
+                          <Icon className="mb-2 h-3.5 w-3.5 text-maa-accent-label" aria-hidden="true" />
+                          <div className="text-[13px] text-maa-72">{t.theme}</div>
+                          <div className="mt-2.5 h-[3px] bg-[var(--maa-border)]">
+                            <div className="h-full bg-[var(--maa-accent)]" style={{ width: `${(t.frequency / maxThemeFreq) * 100}%` }} />
                           </div>
                         </div>
                       );
                     })}
                   </div>
                 )}
-              </div>
+              </Panel>
 
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-6 mt-6">
-                <h3 className="font-bold mb-4 text-sm text-red-400">Pain Points</h3>
+              <Panel className="mt-5">
+                <PanelLabel>Pain Points</PanelLabel>
                 {analysis.customer_voice.pain_points.length === 0 ? (
                   <EmptyNote>No pain points detected yet.</EmptyNote>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     {analysis.customer_voice.pain_points.map((p, i) => (
-                      <div key={i} className="flex items-center gap-3 text-sm">
+                      <div key={i} className="flex items-center gap-3 text-[13px]">
                         <SeverityDot severity={p.severity} />
-                        <span className="text-white/80 flex-1">{p.issue}</span>
-                        <span className="text-white/30 text-xs uppercase font-mono">{p.severity}</span>
+                        <span className="flex-1 text-maa-72">{p.issue}</span>
+                        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">{p.severity}</span>
                       </div>
                     ))}
                   </div>
                 )}
-              </div>
+              </Panel>
             </>
           )}
         </section>
 
         {/* ── 2. COMPETITOR SCORING ── */}
         <section>
-          <h2 className="text-xl font-black mb-4 flex items-center gap-2"><Target className="w-5 h-5 text-purple-400" /> Competitor Scoring</h2>
+          <SectionTitle><Target className="h-4 w-4 text-maa-accent-label" aria-hidden="true" /> Competitor Scoring</SectionTitle>
           {loadingLatest ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-4 maa-md:grid-cols-1">
               <Skeleton className="h-48" /><Skeleton className="h-48" /><Skeleton className="h-48" />
             </div>
           ) : analysis.competitor_scores.length === 0 ? (
             <EmptyNote>No competitor data yet — add competitor URLs above and run an analysis.</EmptyNote>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-4 maa-md:grid-cols-1">
               {analysis.competitor_scores.map((c, i) => (
-                <div key={i} className="bg-white/5 border border-white/10 rounded-2xl p-5">
-                  <div className="flex items-center justify-between mb-3 gap-2">
-                    <h3 className="font-black text-white">{c.name}</h3>
+                <MaaCard key={i} as="article">
+                  <div className="mb-4 flex items-center justify-between gap-2">
+                    <h3 className="font-sora text-[16px] font-normal text-white">{c.name}</h3>
                     <ThreatBadge level={c.threat_level} />
                   </div>
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="flex-1 h-2.5 bg-white/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-purple-400 rounded-full" style={{ width: `${c.overall_score}%` }} />
+                  <div className="mb-5 flex items-center gap-3">
+                    <div className="h-[3px] flex-1 overflow-hidden bg-maa-cell">
+                      <div className="h-full bg-[var(--maa-violet)]" style={{ width: `${c.overall_score}%` }} />
                     </div>
-                    <span className="text-white font-black text-sm">{c.overall_score}</span>
+                    <span className="font-sora text-[15px] font-light text-white">{c.overall_score}</span>
                   </div>
-                  <div className="mb-3">
-                    <div className="text-xs text-white/30 font-mono mb-1.5">STRENGTHS</div>
+                  <div className="mb-4">
+                    <div className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Strengths</div>
                     <div className="flex flex-wrap gap-1.5">
-                      {c.strengths.map((s, si) => <span key={si} className="text-xs bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-full px-2 py-0.5">{s}</span>)}
+                      {c.strengths.map((s, si) => (
+                        <span key={si} className="rounded-maa-chip border border-maa bg-maa-cell px-2 py-[3px] text-[11px] text-maa-success">{s}</span>
+                      ))}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-white/30 font-mono mb-1.5">WEAKNESSES</div>
+                    <div className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Weaknesses</div>
                     <div className="flex flex-wrap gap-1.5">
-                      {c.weaknesses.map((w, wi) => <span key={wi} className="text-xs bg-red-500/10 border border-red-500/20 text-red-400 rounded-full px-2 py-0.5">{w}</span>)}
+                      {c.weaknesses.map((w, wi) => (
+                        <span key={wi} className="rounded-maa-chip border border-maa bg-maa-cell px-2 py-[3px] text-[11px] text-maa-warning">{w}</span>
+                      ))}
                     </div>
                   </div>
-                </div>
+                </MaaCard>
               ))}
             </div>
           )}
@@ -562,75 +605,79 @@ export default function MarketOpportunityPage() {
 
         {/* ── 3. GAP DETECTION ── */}
         <section>
-          <h2 className="text-xl font-black mb-4 flex items-center gap-2"><Package className="w-5 h-5 text-emerald-400" /> Gap Detection</h2>
+          <SectionTitle><Package className="h-4 w-4 text-maa-accent-label" aria-hidden="true" /> Gap Detection</SectionTitle>
           {loadingLatest ? <Skeleton className="h-40" /> : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-                <h3 className="font-bold mb-3 text-sm text-white/70">Unmet Needs</h3>
+            <div className="grid grid-cols-3 gap-5 maa-md:grid-cols-1">
+              <Panel>
+                <PanelLabel>Unmet Needs</PanelLabel>
                 {analysis.gap_analysis.unmet_needs.length === 0 ? (
                   <EmptyNote>None detected yet.</EmptyNote>
                 ) : (
-                  <ul className="space-y-2">
+                  <ul className="space-y-2.5">
                     {analysis.gap_analysis.unmet_needs.map((n, i) => (
-                      <li key={i} className="text-sm text-white/70 flex items-start gap-2">
-                        <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />{n}
+                      <li key={i} className="flex items-start gap-2 text-[13px] leading-snug text-maa-72">
+                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-maa-accent-label" aria-hidden="true" />{n}
                       </li>
                     ))}
                   </ul>
                 )}
-              </div>
-              <div className="bg-blue-500/5 border border-blue-500/20 rounded-2xl p-6">
-                <h3 className="font-bold mb-3 text-sm text-blue-400">Blue Ocean Opportunities</h3>
+              </Panel>
+              <Panel>
+                <PanelLabel>Blue Ocean Opportunities</PanelLabel>
                 {analysis.gap_analysis.blue_ocean_opportunities.length === 0 ? (
                   <EmptyNote>None detected yet.</EmptyNote>
                 ) : (
-                  <ul className="space-y-2">
+                  <ul className="space-y-2.5">
                     {analysis.gap_analysis.blue_ocean_opportunities.map((n, i) => (
-                      <li key={i} className="text-sm text-blue-200/80 flex items-start gap-2">
-                        <Rocket className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />{n}
+                      <li key={i} className="flex items-start gap-2 text-[13px] leading-snug text-maa-violet-text">
+                        <Rocket className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />{n}
                       </li>
                     ))}
                   </ul>
                 )}
-              </div>
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-6 flex flex-col items-center justify-center">
-                <Gauge className="w-6 h-6 text-amber-400 mb-2" />
-                <div className="text-4xl font-black text-amber-400">{analysis.gap_analysis.urgency_score}</div>
-                <div className="text-white/40 text-xs font-mono uppercase tracking-wider mt-1">Gap Urgency Score</div>
-              </div>
+              </Panel>
+              <Panel className="flex flex-col items-center justify-center">
+                <Gauge className="mb-3 h-5 w-5 text-maa-accent-label" aria-hidden="true" />
+                <div className="font-sora text-[40px] font-light leading-none text-maa-accent-label">{analysis.gap_analysis.urgency_score}</div>
+                <div className="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">Gap Urgency Score</div>
+              </Panel>
             </div>
           )}
         </section>
 
-        {/* ── 4. OPPORTUNITY KANBAN ── */}
+        {/* ── 4. OPPORTUNITY KANBAN ──
+            The design handoff shows an "Opportunity 01" card routing to a
+            detail view. No /market-opportunity/[id] route exists in this app,
+            so the existing drag-to-triage board is preserved unchanged rather
+            than pointing rows at a route that would 404. */}
         <section>
-          <h2 className="text-xl font-black mb-4 flex items-center gap-2"><Layers className="w-5 h-5 text-amber-400" /> Opportunity Board</h2>
+          <SectionTitle><Layers className="h-4 w-4 text-maa-accent-label" aria-hidden="true" /> Opportunity Board</SectionTitle>
           {loadingLatest ? <Skeleton className="h-64" /> : analysis.opportunities.length === 0 ? (
             <EmptyNote>No opportunities yet — run a market analysis to populate the board.</EmptyNote>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-4 gap-4 maa-lg:grid-cols-2 maa-md:grid-cols-1">
               {KANBAN_COLUMNS.map(col => (
                 <div key={col}
                   onDragOver={e => e.preventDefault()}
                   onDrop={() => { if (draggedId) { moveOpportunity(draggedId, col); setDraggedId(null); } }}
-                  className="bg-white/3 border border-white/10 rounded-2xl p-4 min-h-[200px]"
+                  className="min-h-[200px] rounded-maa-card border border-maa bg-maa-panel p-4"
                 >
-                  <div className="text-sm font-black text-white/70 mb-3">{col}</div>
+                  <div className="mb-3 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">{col}</div>
                   <div className="space-y-3">
                     {analysis.opportunities.filter(o => getStatus(o.id) === col).map(opp => (
                       <div key={opp.id}
                         draggable
                         onDragStart={() => setDraggedId(opp.id)}
-                        className={`border rounded-xl p-3 cursor-grab active:cursor-grabbing text-white/80 ${CATEGORY_COLOR[opp.category] || 'border-white/10 bg-white/5'}`}
+                        className={`cursor-grab rounded-maa-control border p-3 active:cursor-grabbing ${CATEGORY_COLOR[opp.category] || 'border-maa bg-maa-cell'}`}
                       >
-                        <div className="flex items-start justify-between gap-2 mb-1">
-                          <span className="text-white text-xs font-bold leading-tight">{opp.title}</span>
-                          <GripVertical className="w-3.5 h-3.5 text-white/20 shrink-0" />
+                        <div className="mb-1.5 flex items-start justify-between gap-2">
+                          <span className="text-[12px] leading-tight text-white">{opp.title}</span>
+                          <GripVertical className="h-3.5 w-3.5 shrink-0 text-maa-38" aria-hidden="true" />
                         </div>
-                        <p className="text-white/50 text-[11px] leading-snug mb-2 line-clamp-2">{opp.description}</p>
-                        <div className="flex items-center justify-between text-[10px] font-mono">
-                          <span className="text-emerald-400 font-bold">{fmtAED(opp.revenue_potential_aed)}</span>
-                          <span className="text-white/30">I:{opp.impact_score} E:{opp.effort_score}</span>
+                        <p className="mb-2.5 line-clamp-2 text-[11px] leading-snug text-maa-45">{opp.description}</p>
+                        <div className="flex items-center justify-between font-mono text-[9px] tracking-[0.1em]">
+                          <span className="text-maa-success">{fmtAED(opp.revenue_potential_aed)}</span>
+                          <span className="text-maa-38">I:{opp.impact_score} E:{opp.effort_score}</span>
                         </div>
                       </div>
                     ))}
@@ -643,77 +690,85 @@ export default function MarketOpportunityPage() {
 
         {/* ── 5. REVENUE IMPACT SIMULATOR ── */}
         <section>
-          <h2 className="text-xl font-black mb-4 flex items-center gap-2"><DollarSign className="w-5 h-5 text-emerald-400" /> Revenue Impact Simulator</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-5 space-y-4 h-fit">
-              <div>
-                <label className="text-white/40 text-xs font-mono uppercase tracking-wider">Opportunity</label>
-                <select value={selectedOppId} onChange={e => setSelectedOppId(e.target.value)}
-                  className="w-full mt-1 bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-sm outline-none">
+          <SectionTitle><DollarSign className="h-4 w-4 text-maa-accent-label" aria-hidden="true" /> Revenue Impact Simulator</SectionTitle>
+          <div className="grid grid-cols-3 gap-5 maa-md:grid-cols-1">
+            <Panel className="h-fit space-y-5">
+              <div className="flex flex-col gap-2">
+                <label htmlFor="sim-opportunity" className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">Opportunity</label>
+                <select id="sim-opportunity" value={selectedOppId} onChange={e => setSelectedOppId(e.target.value)}
+                  className="maa-field px-3.5 py-3 text-sm outline-none">
                   <option value="">Select an opportunity…</option>
                   {analysis.opportunities.map(o => <option key={o.id} value={o.id}>{o.title}</option>)}
                 </select>
               </div>
-              <div>
-                <label className="text-white/40 text-xs font-mono uppercase tracking-wider">Investment (AED)</label>
-                <input type="number" min={0} value={investmentAed} onChange={e => setInvestmentAed(Number(e.target.value))}
-                  className="w-full mt-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none focus:border-emerald-500/40" />
-              </div>
-              <div>
-                <label className="text-white/40 text-xs font-mono uppercase tracking-wider">Timeframe: {TIMEFRAMES[timeframeIdx]} months</label>
-                <input type="range" min={0} max={3} step={1} value={timeframeIdx}
+              <MaaField
+                label="Investment (AED)"
+                type="number"
+                min={0}
+                value={investmentAed}
+                onChange={e => setInvestmentAed(Number(e.target.value))}
+              />
+              <div className="flex flex-col gap-2">
+                <label htmlFor="sim-timeframe" className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">
+                  Timeframe: {TIMEFRAMES[timeframeIdx]} months
+                </label>
+                <input id="sim-timeframe" type="range" min={0} max={3} step={1} value={timeframeIdx}
                   onChange={e => setTimeframeIdx(Number(e.target.value))}
-                  className="w-full mt-2 accent-emerald-500" />
-                <div className="flex justify-between text-[10px] text-white/30 font-mono mt-1">
+                  className="w-full accent-[var(--maa-accent)]" />
+                <div className="flex justify-between font-mono text-[9px] tracking-[0.1em] text-maa-38">
                   {TIMEFRAMES.map(t => <span key={t}>{t}m</span>)}
                 </div>
               </div>
-              <button onClick={runSimulation} disabled={!selectedOppId || simLoading}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 text-black text-sm font-bold hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
-                {simLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+              <MaaButton onClick={runSimulation} disabled={!selectedOppId || simLoading} className="w-full">
+                {simLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Zap className="h-4 w-4" aria-hidden="true" />}
                 Simulate
-              </button>
-            </div>
+              </MaaButton>
+            </Panel>
 
-            <div className="md:col-span-2">
+            <div className="col-span-2 maa-md:col-span-1">
               {simError && <ErrorRetry message={simError} onRetry={runSimulation} />}
               {simLoading && <Skeleton className="h-64" />}
               {!simLoading && simResult && (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                    <StatCard label="Projected Revenue" value={fmtAED(simResult.projected_revenue_aed)} color="text-emerald-400" />
-                    <StatCard label="ROI" value={`${simResult.roi_percentage}%`} color="text-amber-400" />
-                    <StatCard label="Payback" value={`${simResult.payback_months}mo`} color="text-cyan-400" />
-                    <StatCard label="CAC Impact" value={simResult.cac_impact} color="text-purple-400" />
-                    <StatCard label="LTV Impact" value={simResult.ltv_impact} color="text-purple-400" />
-                  </div>
+                  <MetricWall
+                    columns={4}
+                    cells={[
+                      { label: 'Projected Revenue', value: fmtAED(simResult.projected_revenue_aed), valueTone: 'success' },
+                      { label: 'ROI', value: `${simResult.roi_percentage}%`, valueTone: 'accent' },
+                      { label: 'Payback', value: `${simResult.payback_months}mo` },
+                      { label: 'CAC Impact', value: simResult.cac_impact, valueTone: 'violet' },
+                      { label: 'LTV Impact', value: simResult.ltv_impact, valueTone: 'violet' },
+                    ]}
+                  />
                   {simResult.monthly_breakdown?.length > 0 && (
-                    <div className="bg-white/5 border border-white/10 rounded-2xl p-4 h-64">
+                    <div className="h-64 rounded-maa-card border border-maa bg-maa-panel p-4">
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={simResult.monthly_breakdown}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                          <XAxis dataKey="month" tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 11 }} tickFormatter={(m) => `M${m}`} />
-                          <YAxis tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 11 }} />
-                          <Tooltip contentStyle={{ background: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12 }} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--maa-border)" />
+                          <XAxis dataKey="month" tick={{ fill: 'rgba(255,255,255,0.45)', fontSize: 11 }} tickFormatter={(m) => `M${m}`} />
+                          <YAxis tick={{ fill: 'rgba(255,255,255,0.45)', fontSize: 11 }} />
+                          <Tooltip contentStyle={{ background: 'var(--maa-bg-panel)', border: '1px solid var(--maa-border)', borderRadius: 4 }} />
                           <Legend wrapperStyle={{ fontSize: 11 }} />
-                          <Line type="monotone" dataKey="revenue" stroke="#34d399" strokeWidth={2} name="Monthly Revenue" dot={false} />
-                          <Line type="monotone" dataKey="cumulative" stroke="#fbbf24" strokeWidth={2} name="Cumulative" dot={false} />
+                          <Line type="monotone" dataKey="revenue" stroke="var(--maa-success)" strokeWidth={2} name="Monthly Revenue" dot={false} />
+                          <Line type="monotone" dataKey="cumulative" stroke="var(--maa-accent)" strokeWidth={2} name="Cumulative" dot={false} />
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
                   )}
                   {simResult.risk_factors?.length > 0 && (
-                    <div className="bg-red-500/5 border border-red-500/20 rounded-2xl p-4">
-                      <div className="flex items-center gap-2 mb-2 text-red-400 text-xs font-bold uppercase font-mono"><ShieldAlert className="w-3.5 h-3.5" /> Risk Factors</div>
-                      <ul className="space-y-1">
-                        {simResult.risk_factors.map((r, i) => <li key={i} className="text-white/60 text-sm">• {r}</li>)}
+                    <div className="rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.05)] p-4">
+                      <div className="mb-2.5 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-warning">
+                        <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" /> Risk Factors
+                      </div>
+                      <ul className="space-y-1.5">
+                        {simResult.risk_factors.map((r, i) => <li key={i} className="text-[13px] text-maa-62">• {r}</li>)}
                       </ul>
                     </div>
                   )}
                 </div>
               )}
               {!simLoading && !simResult && !simError && (
-                <div className="h-full flex items-center justify-center text-white/30 text-sm border border-white/10 border-dashed rounded-2xl p-10">
+                <div className="flex h-full items-center justify-center rounded-maa-card border border-dashed border-maa p-10 text-[12px] text-maa-38">
                   Select an opportunity and run a simulation to see projected revenue impact.
                 </div>
               )}
@@ -723,49 +778,66 @@ export default function MarketOpportunityPage() {
 
         {/* ── 6. AI ACTION CENTER ── */}
         <section>
-          <h2 className="text-xl font-black mb-4 flex items-center gap-2"><Zap className="w-5 h-5 text-amber-400" /> AI Action Center</h2>
+          <SectionTitle><Zap className="h-4 w-4 text-maa-accent-label" aria-hidden="true" /> AI Action Centre</SectionTitle>
           {loadingLatest ? <Skeleton className="h-40" /> : topActions.length === 0 ? (
             <EmptyNote>No prioritized actions yet — run a market analysis first.</EmptyNote>
           ) : (
             <div className="space-y-4">
               {topActions.map(opp => {
                 const urgency = opp.confidence >= 80 ? 'URGENT' : opp.confidence >= 60 ? 'HIGH' : 'MEDIUM';
-                const urgencyCls = urgency === 'URGENT' ? 'text-red-400 bg-red-500/10 border-red-500/30'
-                  : urgency === 'HIGH' ? 'text-amber-400 bg-amber-500/10 border-amber-500/30'
-                  : 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30';
+                const urgencyCls = urgency === 'URGENT'
+                  ? 'text-maa-warning border-maa-accent bg-[rgba(232,176,75,0.10)]'
+                  : urgency === 'HIGH'
+                  ? 'text-maa-accent-label border-maa-accent bg-[rgba(232,176,75,0.06)]'
+                  : 'text-maa-62 border-maa bg-maa-cell';
                 return (
-                  <div key={opp.id} className="bg-white/5 border border-white/10 rounded-2xl p-6">
-                    <div className="flex flex-col md:flex-row items-start gap-4">
+                  <MaaCard key={opp.id} as="article" highlighted={urgency === 'URGENT'}>
+                    <div className="flex items-start gap-5 maa-md:flex-col">
                       <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${urgencyCls}`}>{urgency}</span>
-                          <span className="text-xs text-white/30 font-mono">{opp.category}</span>
+                        <div className="mb-2.5 flex items-center gap-3">
+                          <span className={`rounded-maa-chip border px-2 py-[3px] font-mono text-[9px] uppercase leading-none tracking-[0.14em] ${urgencyCls}`}>{urgency}</span>
+                          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">{opp.category}</span>
                         </div>
-                        <h3 className="text-white font-black mb-1">{opp.title}</h3>
-                        <p className="text-white/60 text-sm mb-3">{opp.description}</p>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                          <div><span className="text-white/30 font-mono">EXPECTED IMPACT</span><p className="text-emerald-400 font-bold mt-1">{fmtAED(opp.revenue_potential_aed)} · Impact {opp.impact_score}/100</p></div>
-                          <div><span className="text-white/30 font-mono">SUGGESTED KPIs</span><p className="text-white/70 mt-1">Adoption rate, Revenue lift, Confidence {opp.confidence}%</p></div>
-                          <div><span className="text-white/30 font-mono">EFFORT</span><p className="text-white/70 mt-1">{opp.effort_score}/100</p></div>
+                        <h3 className="mb-2 font-sora text-[17px] font-normal text-white">{opp.title}</h3>
+                        <p className="mb-4 text-[13px] leading-relaxed text-maa-62">{opp.description}</p>
+                        <div className="grid grid-cols-3 gap-5 maa-md:grid-cols-1">
+                          <div>
+                            <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Expected Impact</span>
+                            <p className="mt-1.5 text-[12px] text-maa-success">{fmtAED(opp.revenue_potential_aed)} · Impact {opp.impact_score}/100</p>
+                          </div>
+                          <div>
+                            <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Suggested KPIs</span>
+                            <p className="mt-1.5 text-[12px] text-maa-72">Adoption rate, Revenue lift, Confidence {opp.confidence}%</p>
+                          </div>
+                          <div>
+                            <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Effort</span>
+                            <p className="mt-1.5 text-[12px] text-maa-72">{opp.effort_score}/100</p>
+                          </div>
                         </div>
                       </div>
-                      <button onClick={() => saveToStrategy(opp)}
+                      <MaaButton
+                        variant={savedActions[opp.id] ? 'ghost' : 'cta'}
+                        size="sm"
+                        className="shrink-0"
+                        onClick={() => saveToStrategy(opp)}
                         disabled={savedActions[opp.id]}
-                        className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                          savedActions[opp.id]
-                            ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-400'
-                            : 'bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500/20'
-                        }`}>
-                        {savedActions[opp.id] ? <CheckCircle className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
+                        aria-pressed={!!savedActions[opp.id]}
+                      >
+                        {savedActions[opp.id] ? <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" /> : <Save className="h-3.5 w-3.5" aria-hidden="true" />}
                         {savedActions[opp.id] ? 'Saved' : 'Save to Strategy'}
-                      </button>
+                      </MaaButton>
                     </div>
-                  </div>
+                  </MaaCard>
                 );
               })}
             </div>
           )}
         </section>
+
+        <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">
+          <TrendingUp className="h-3 w-3" aria-hidden="true" />
+          Every figure on this screen is returned by the market-opportunity API. Nothing here is demonstration content.
+        </p>
       </div>
     </div>
   );

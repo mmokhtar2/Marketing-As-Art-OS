@@ -10,10 +10,22 @@
  *     setProjections() expected ({projections:[{year,val,rev}]}), so the
  *     chart has only ever shown hardcoded placeholder bars.
  *  2. A vs-actuals accuracy trend strip from GET /api/forecast/accuracy-trend.
+ *
+ * UI migration note: the design handoff marks this whole screen
+ * "MODEL · NOT CONNECTED". That is NOT applied as a blanket chip here,
+ * because /api/forecast/scenario is a real endpoint that returns real
+ * projections. Disclosure is instead driven by `isUsingPlaceholders`, which
+ * already tracks precisely which values have no backend source.
  */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { BarChart3, TrendingUp, BrainCircuit, Calendar, DollarSign, Activity, Menu, SlidersHorizontal } from 'lucide-react';
+import { TrendingUp, DollarSign, SlidersHorizontal } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
+import {
+  ScreenHeader,
+  MaaCard,
+  MaaButton,
+  FigureNote,
+} from '@/components/maa';
 
 interface ForecastProjection {
   year: string;
@@ -144,163 +156,218 @@ export default function GrowthForecast() {
       .catch(() => setAccuracyTrend([]));
   }, [loadForecastData, loadScenario]);
 
+  const maxBar = Math.max(...projections.map(p => p.val), 1);
+
   return (
-    <div
-      className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
-      style={{
-        fontFamily: "'Wealth-Flow', sans-serif",
-        transform: 'scale(0.78)',
-        transformOrigin: 'top left',
-        width: 'calc(100% / 0.78)',
-        height: 'calc(100% / 0.78)'
-      }}
-    >
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/9.jpg')",
-          backgroundSize: 'cover',
-        }}
-      />
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-maa-bg px-8 py-8 maa-md:px-4 maa-md:py-6">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
 
-      <div className="absolute left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center gap-8">
-        <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-[2px] border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#10B981]" />
+        {/* ── Header ── */}
+        <ScreenHeader
+          system="ANALYTICS SYSTEM"
+          route="/forecast"
+          title="Growth Forecast"
+          status={
+            loading
+              ? { text: 'RECALIBRATING', tone: 'warning' }
+              : isUsingPlaceholders
+                ? { text: 'SCENARIO NOT LOADED', tone: 'warning' }
+                : { text: 'SCENARIO LIVE', tone: 'success' }
+          }
+        />
+
+        <div className="flex flex-wrap items-center gap-3">
+          <MaaButton onClick={loadForecastData} disabled={loading}>
+            {loading ? 'Recalibrating…' : 'Recalibrate engine (AI)'}
+          </MaaButton>
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
+            Sliders post live to /api/forecast/scenario
+          </p>
         </div>
-      </div>
 
-      <div className="absolute inset-0 z-10 overflow-y-auto">
-        <div className="flex justify-center min-h-full">
-          <div className="flex flex-col w-full max-w-[1800px] mx-auto gap-8 px-8 pt-20 pb-8">
+        {error ? (
+          <p role="alert" className="font-mono text-[11px] text-maa-warning">
+            {error}
+          </p>
+        ) : null}
 
-            <div className="flex flex-col items-center border-b border-white/20 pb-6">
-              <h1 className="text-4xl font-black tracking-widest uppercase italic text-center text-[#F8FAFC] flex items-center gap-4">
-                <BrainCircuit className="text-[#10B981]" size={36}/> Growth Forecast
-              </h1>
-              <div className="flex gap-4 mt-4">
-                <button
-                  onClick={loadForecastData}
-                  disabled={loading}
-                  className={`px-6 py-2 bg-[#10B981] text-[#064E3B] font-black text-[10px] rounded-full uppercase italic hover:scale-105 transition-transform shadow-lg ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
-                >
-                  {loading ? 'Recalibrating...' : 'Recalibrate Engine (AI)'}
-                </button>
+        {/* Only the values that genuinely have no source get chipped. */}
+        {isUsingPlaceholders && (
+          <MaaCard highlighted className="flex flex-col gap-2.5">
+            <FigureNote kind="local-simulation" className="self-start" />
+            <p className="text-[12px] leading-relaxed text-maa-72">
+              The scenario endpoint has not returned projections in this session, so the
+              curve and confidence figure below are placeholder estimates, not model
+              output. Move a slider to request a live scenario.
+            </p>
+          </MaaCard>
+        )}
+
+        <div className="grid grid-cols-12 gap-3.5">
+          {/* ── Projected revenue curve + sliders ── */}
+          <div className="col-span-12 lg:col-span-8">
+            <MaaCard className="flex flex-col gap-8">
+              <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                <DollarSign size={13} aria-hidden="true" /> Projected revenue curve
+              </p>
+
+              <ul className="flex h-[280px] w-full items-end justify-between gap-4">
+                {projections.map((bar, i) => (
+                  <li key={i} className="group relative flex flex-1 flex-col items-center">
+                    <span className="mb-2 font-mono text-[10px] text-maa-accent-label opacity-0 transition-opacity group-hover:opacity-100">
+                      {bar.rev}
+                    </span>
+                    <div
+                      className="w-full rounded-t-[6px] border-t border-maa-accent bg-[linear-gradient(to_top,rgba(232,176,75,0.10),rgba(232,176,75,0.38))] transition-all duration-300"
+                      style={{ height: `${(bar.val / maxBar) * 200}px` }}
+                    />
+                    <span className="mt-4 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
+                      {bar.year}
+                    </span>
+                    <span className="sr-only">{bar.rev}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Day 4.2: scenario sliders — real labelled range inputs */}
+              <div className="flex flex-col gap-6 border-t border-maa pt-6">
+                <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                  <SlidersHorizontal size={12} aria-hidden="true" /> Scenario simulator
+                </p>
+
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <label
+                      htmlFor="forecast-budget-multiplier"
+                      className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55"
+                    >
+                      Ad spend velocity
+                    </label>
+                    <span className="font-mono text-[11px] text-maa-accent-label">
+                      {budgetMultiplier.toFixed(1)}x
+                    </span>
+                  </div>
+                  <input
+                    id="forecast-budget-multiplier"
+                    type="range"
+                    min={0.5}
+                    max={3}
+                    step={0.1}
+                    value={budgetMultiplier}
+                    onChange={(e) => onSliderChange(parseFloat(e.target.value), aggressiveness)}
+                    className="maa-focus w-full accent-[var(--maa-accent)]"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <label
+                      htmlFor="forecast-aggressiveness"
+                      className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55"
+                    >
+                      Growth aggressiveness
+                    </label>
+                    <span className="font-mono text-[11px] text-maa-accent-label">
+                      {Math.round(aggressiveness * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    id="forecast-aggressiveness"
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={aggressiveness}
+                    onChange={(e) => onSliderChange(budgetMultiplier, parseFloat(e.target.value))}
+                    className="maa-focus w-full accent-[var(--maa-accent)]"
+                  />
+                </div>
               </div>
-              {error && <p className="text-red-400 text-xs mt-2 font-mono">{error}</p>}
-            </div>
 
-            <div className="grid grid-cols-12 gap-6">
-              {isUsingPlaceholders && (
-                <div className="col-span-12 p-4 border border-amber-500/30 bg-amber-500/10 rounded-lg">
-                  <p className="text-amber-400 font-mono text-sm leading-relaxed">
-                    📊 LOCAL SIMULATION · These projections are placeholder estimates based on historical patterns.
-                    Adjust the sliders below or connect to the forecast backend to see live model predictions.
+              {/* Day 4.2: vs-actuals accuracy trend */}
+              {accuracyTrend.length > 0 && (
+                <div className="flex flex-col gap-4 border-t border-maa pt-6">
+                  <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                    <TrendingUp size={12} aria-hidden="true" /> Forecast accuracy vs. actuals
                   </p>
+                  <ul className="flex h-16 items-end gap-1">
+                    {accuracyTrend.map((p, i) => (
+                      <li
+                        key={i}
+                        className="flex-1 rounded-t-[3px] bg-[rgba(232,176,75,0.42)]"
+                        style={{ height: `${Math.max(p.accuracy, 4)}%` }}
+                        title={`${p.accuracy}% (n=${p.sample_size})`}
+                      >
+                        <span className="sr-only">{`${p.accuracy}% accuracy, sample size ${p.sample_size}`}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
-              <div className="col-span-12 lg:col-span-8 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-8">
-                <h3 className="text-[11px] font-black text-[#D1FAE5]/60 uppercase tracking-[0.2em] mb-10 flex items-center gap-2">
-                  <DollarSign size={14} className="text-[#10B981]"/> Projected Revenue Curve
-                </h3>
-                <div className="h-[300px] w-full flex items-end justify-between gap-4 relative">
-                  <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:100%_40px]" />
-                  {projections.map((bar, i) => (
-                    <div key={i} className="flex-1 flex flex-col items-center group relative z-10">
-                      <div className="text-[10px] font-mono text-[#10B981] mb-2 opacity-0 group-hover:opacity-100 transition-opacity">{bar.rev}</div>
-                      <div
-                        className="w-full bg-gradient-to-t from-[#10B981]/20 to-[#10B981]/60 border-t border-[#10B981]/50 rounded-t-lg transition-all duration-300"
-                        style={{ height: `${bar.val * 2.5}px` }}
-                      />
-                      <div className="text-[10px] font-mono text-[#D1FAE5]/50 mt-4 uppercase tracking-widest">{bar.year}</div>
-                    </div>
+            </MaaCard>
+          </div>
+
+          {/* ── Side rail ── */}
+          <div className="col-span-12 flex flex-col gap-3.5 lg:col-span-4">
+            <MaaCard className="flex flex-col gap-2.5">
+              <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                {isUsingPlaceholders ? 'Sample confidence' : 'AI confidence score'}
+              </p>
+              <p className="font-sora text-[40px] font-light leading-none text-white">
+                {confidence}
+                <span className="text-[20px] text-maa-45">%</span>
+              </p>
+              <p className="text-[11px] leading-relaxed text-maa-55">
+                {isUsingPlaceholders
+                  ? 'Placeholder estimate · adjust sliders to recalibrate'
+                  : 'Recalculated live from the scenario sliders above.'}
+              </p>
+              {isUsingPlaceholders ? (
+                <FigureNote kind="local-simulation" className="self-start" />
+              ) : null}
+            </MaaCard>
+
+            <MaaCard className="flex flex-col gap-4">
+              <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Dynamic variables
+              </p>
+              <ul className="flex flex-col gap-3.5">
+                {variables.map((v, i) => (
+                  <li key={i} className="flex items-center justify-between gap-3">
+                    <span className="text-[13px] text-maa-72">{v.name}</span>
+                    <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-success">
+                      {v.status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {isUsingPlaceholders ? (
+                <FigureNote kind="local-simulation" className="self-start" />
+              ) : null}
+            </MaaCard>
+
+            {aiContext && (
+              <MaaCard className="flex flex-col gap-3">
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                  AI analysis
+                </p>
+                <ul className="flex flex-col gap-1.5">
+                  {aiContext.opportunities.slice(0, 3).map((o, i) => (
+                    <li key={`o-${i}`} className="text-[12px] leading-relaxed text-maa-72">
+                      <span className="text-maa-success">+</span> {o}
+                    </li>
                   ))}
-                </div>
-
-                {/* Day 4.2: scenario sliders */}
-                <div className="mt-10 pt-6 border-t border-white/10 space-y-6">
-                  <h4 className="text-[10px] font-black text-[#D1FAE5]/60 uppercase tracking-[0.2em] flex items-center gap-2">
-                    <SlidersHorizontal size={12} className="text-[#10B981]" /> Scenario Sliders
-                  </h4>
-                  <div>
-                    <div className="flex justify-between text-[10px] font-mono text-[#D1FAE5]/70 mb-1">
-                      <span>Ad Spend Velocity</span><span>{budgetMultiplier.toFixed(1)}x</span>
-                    </div>
-                    <input
-                      type="range" min={0.5} max={3} step={0.1} value={budgetMultiplier}
-                      onChange={(e) => onSliderChange(parseFloat(e.target.value), aggressiveness)}
-                      className="w-full accent-[#10B981]"
-                    />
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-[10px] font-mono text-[#D1FAE5]/70 mb-1">
-                      <span>Growth Aggressiveness</span><span>{Math.round(aggressiveness * 100)}%</span>
-                    </div>
-                    <input
-                      type="range" min={0} max={1} step={0.05} value={aggressiveness}
-                      onChange={(e) => onSliderChange(budgetMultiplier, parseFloat(e.target.value))}
-                      className="w-full accent-[#10B981]"
-                    />
-                  </div>
-                </div>
-
-                {/* Day 4.2: vs-actuals accuracy trend */}
-                {accuracyTrend.length > 0 && (
-                  <div className="mt-8 pt-6 border-t border-white/10">
-                    <h4 className="text-[10px] font-black text-[#D1FAE5]/60 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                      <TrendingUp size={12} className="text-[#10B981]" /> Forecast Accuracy vs. Actuals
-                    </h4>
-                    <div className="h-16 flex items-end gap-1">
-                      {accuracyTrend.map((p, i) => (
-                        <div key={i} className="flex-1 bg-[#10B981]/40 rounded-t" style={{ height: `${Math.max(p.accuracy, 4)}%` }} title={`${p.accuracy}% (n=${p.sample_size})`} />
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="col-span-12 lg:col-span-4 space-y-6">
-                <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6">
-                  <h3 className="text-[11px] font-black text-[#10B981] uppercase tracking-widest mb-4">
-                    {isUsingPlaceholders ? 'Sample Confidence' : 'AI Confidence Score'}
-                  </h3>
-                  <div className="text-5xl font-black italic text-[#F8FAFC] mb-2">
-                    {confidence}<span className="text-2xl text-[#D1FAE5]/40">%</span>
-                  </div>
-                  <p className="text-[10px] text-[#D1FAE5]/60 font-mono leading-relaxed">
-                    {isUsingPlaceholders
-                      ? 'Placeholder estimate · adjust sliders to recalibrate'
-                      : 'Recalculated live from the scenario sliders above.'
-                    }
-                  </p>
-                </div>
-
-                <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6">
-                  <h3 className="text-[11px] font-black text-[#D1FAE5]/60 uppercase tracking-widest mb-4">Dynamic Variables</h3>
-                  <div className="space-y-4">
-                    {variables.map((v, i) => (
-                      <div key={i} className="flex justify-between items-center">
-                        <span className="text-xs text-[#D1FAE5]/80">{v.name}</span>
-                        <span className="text-[10px] font-mono text-[#10B981] uppercase">{v.status}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {aiContext && (
-                  <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6">
-                    <h3 className="text-[11px] font-black text-[#D1FAE5]/60 uppercase tracking-widest mb-4">AI Analysis</h3>
-                    {aiContext.opportunities.slice(0, 3).map((o, i) => (
-                      <p key={i} className="text-[10px] text-[#D1FAE5]/70 mb-1">+ {o}</p>
-                    ))}
-                    {aiContext.threats.slice(0, 2).map((t, i) => (
-                      <p key={i} className="text-[10px] text-red-300/70 mb-1">- {t}</p>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+                  {aiContext.threats.slice(0, 2).map((t, i) => (
+                    <li key={`t-${i}`} className="text-[12px] leading-relaxed text-maa-62">
+                      <span className="text-maa-warning">−</span> {t}
+                    </li>
+                  ))}
+                </ul>
+              </MaaCard>
+            )}
           </div>
         </div>
+
       </div>
     </div>
   );

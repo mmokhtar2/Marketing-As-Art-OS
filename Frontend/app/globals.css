@@ -2,14 +2,238 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   MAA DESIGN SYSTEM — tokens extracted from the platform design prototype
+   (design_handoff_platform/SCREEN_EXTRACTION.md §01, README §04).
+   Values are copied from the source, not invented.
+
+   These are CSS custom properties rather than Tailwind theme literals so the
+   palette has exactly one definition. tailwind.config.js maps utility names
+   onto these same variables (see MIGRATION_LOG.md, decision D-001).
+   ========================================================================== */
+:root {
+  /* --- surfaces --- */
+  --maa-bg: #06070a;          /* app background */
+  --maa-bg-panel: #07080b;    /* drawer, elevated dark panels */
+  --maa-bg-cell: #08090d;     /* KPI/metric grid cells */
+
+  /* --- accent ramp --- */
+  --maa-accent: #e8b04b;        /* primary, active states, gradient end */
+  --maa-accent-light: #f6cd7d;  /* link hover, active nav text, gradient start */
+  --maa-accent-label: #f0c574;  /* badges, highlighted labels */
+
+  /* --- semantic --- */
+  --maa-success: #7ce0a0;  /* connected, positive, live pulse */
+  --maa-warning: #e8a05b;  /* degraded / threat */
+  --maa-violet: #8d7ce8;   /* secondary + AI-reasoning accent */
+  --maa-violet-text: #c3b8f5;
+  --maa-cyan: #4fd6e8;     /* tertiary chart series */
+
+  /* --- text --- */
+  --maa-text: #ffffff;
+  /* Muted text opacity varies by hierarchy depth in the source (.38–.72).
+     Exposed as a ramp rather than one value so screens pick a level
+     deliberately instead of hand-typing rgba() per element. */
+  --maa-text-38: rgba(255, 255, 255, 0.38);
+  --maa-text-45: rgba(255, 255, 255, 0.45);
+  --maa-text-55: rgba(255, 255, 255, 0.55);
+  --maa-text-62: rgba(255, 255, 255, 0.62);
+  --maa-text-72: rgba(255, 255, 255, 0.72);
+
+  /* --- borders --- */
+  --maa-border: rgba(255, 255, 255, 0.12);
+  --maa-border-soft: rgba(255, 255, 255, 0.07);
+  --maa-border-strong: rgba(255, 255, 255, 0.16);
+  --maa-border-accent: rgba(232, 176, 75, 0.3);
+  --maa-border-accent-strong: rgba(232, 176, 75, 0.45);
+
+  /* --- radius (source: chips 6–9, fields/buttons 9–14, cards 13–20) --- */
+  --maa-radius-chip: 8px;
+  --maa-radius-control: 11px;
+  --maa-radius-card: 15px;
+
+  /* --- motion --- */
+  --maa-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --maa-dur-fast: 0.2s;
+  --maa-dur: 0.3s;
+  --maa-dur-screen: 0.5s;
+
+  /* --- elevation (the one confirmed shadow in the source) --- */
+  --maa-glow-cta: 0 14px 40px rgba(232, 176, 75, 0.28);
+
+  /* --- type families ---
+     Faces are self-hosted via @fontsource; the @font-face rules are pulled in
+     by app/fonts.ts (imported from app/layout.tsx). These variables are what
+     tailwind.config.js `fontFamily` resolves to. See MIGRATION_LOG.md D-007
+     for why this is not next/font/google. */
+  --font-sora: 'Sora';
+  --font-plex-mono: 'IBM Plex Mono';
+  --font-plex-arabic: 'IBM Plex Sans Arabic';
+}
+
 html,
 body {
   padding: 0;
   margin: 0;
-  background-color: #05070a;
-  color: #ffffff;
+  background-color: var(--maa-bg);
+  color: var(--maa-text);
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* ==========================================================================
+   SHARED COMPONENT CLASSES
+   The prototype applied these as inline styles on <div>s. Here they are real
+   classes, applied by real semantic elements (<button>, <a>, <input>) from
+   components/maa/*. See SCREEN_EXTRACTION.md §11 — the prototype had no
+   focus states or semantics at all, so the :focus-visible rules below are
+   new, required baseline, not optional polish.
+   ========================================================================== */
+@layer components {
+  /* Universal card hover lift. Source: translateY(-3px) + accent border. */
+  .maa-lift {
+    transition: transform var(--maa-dur) var(--maa-ease),
+      border-color var(--maa-dur) var(--maa-ease);
+  }
+  .maa-lift:hover {
+    transform: translateY(-3px);
+    border-color: rgba(232, 176, 75, 0.42);
+  }
+
+  /* Primary CTA — gradient, dark text. */
+  .maa-cta {
+    background: linear-gradient(120deg, var(--maa-accent-light), var(--maa-accent));
+    color: #1a1204;
+    border-radius: var(--maa-radius-control);
+    transition: transform var(--maa-dur-fast) var(--maa-ease),
+      box-shadow var(--maa-dur-fast) var(--maa-ease);
+  }
+  .maa-cta:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: var(--maa-glow-cta);
+  }
+  .maa-cta:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Secondary / outline. */
+  .maa-ghost {
+    background: transparent;
+    border: 1px solid var(--maa-border-strong);
+    color: var(--maa-text);
+    border-radius: var(--maa-radius-control);
+    transition: border-color var(--maa-dur-fast) var(--maa-ease),
+      color var(--maa-dur-fast) var(--maa-ease);
+  }
+  .maa-ghost:hover:not(:disabled) {
+    border-color: rgba(232, 176, 75, 0.5);
+    color: var(--maa-accent-light);
+  }
+  .maa-ghost:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Form control. */
+  .maa-field {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: var(--maa-radius-control);
+    color: var(--maa-text);
+    transition: border-color var(--maa-dur-fast) var(--maa-ease);
+  }
+  .maa-field:hover {
+    border-color: rgba(232, 176, 75, 0.35);
+  }
+  .maa-field::placeholder {
+    color: var(--maa-text-38);
+  }
+
+  /* Sidebar nav item. Active accent bar mirrors under RTL (§09). */
+  .maa-nav {
+    transition: background-color var(--maa-dur-fast) var(--maa-ease),
+      color var(--maa-dur-fast) var(--maa-ease);
+  }
+  .maa-nav:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .maa-nav[data-active='true'] {
+    background: rgba(232, 176, 75, 0.13);
+    color: var(--maa-accent-light);
+    box-shadow: inset 2px 0 0 var(--maa-accent);
+  }
+  [dir='rtl'] .maa-nav[data-active='true'] {
+    box-shadow: inset -2px 0 0 var(--maa-accent);
+  }
+
+  /* Focus ring — NOT in the prototype. Added per §11 as the a11y baseline. */
+  .maa-cta:focus-visible,
+  .maa-ghost:focus-visible,
+  .maa-field:focus-visible,
+  .maa-nav:focus-visible,
+  .maa-focus:focus-visible {
+    outline: 2px solid var(--maa-accent-light);
+    outline-offset: 2px;
+  }
+}
+
+/* ==========================================================================
+   ANIMATION
+   ========================================================================== */
+@keyframes maa-screen-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes maa-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
+}
+@keyframes maa-fill {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+.maa-on {
+  animation: maa-screen-in var(--maa-dur-screen) var(--maa-ease);
+}
+.maa-pulse {
+  animation: maa-pulse 1.8s ease-in-out infinite;
+}
+.maa-fill {
+  transform-origin: left center;
+  animation: maa-fill 1.4s ease-out;
+}
+[dir='rtl'] .maa-fill {
+  transform-origin: right center;
+}
+
+/* Source disables ALL animation/transition globally under this query.
+   SCREEN_EXTRACTION.md §01 and §11 both flag preserving this as mandatory. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .maa-lift:hover {
+    transform: none;
+  }
+}
+
+/* Hover lift is disabled on touch (source mobile media query). */
+@media (max-width: 900px) {
+  .maa-lift:hover {
+    transform: none;
+  }
+  /* Hard 44px floor on primary/secondary controls (§11 — preserve). */
+  .maa-cta,
+  .maa-ghost {
+    min-height: 44px;
+  }
 }

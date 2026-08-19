@@ -3,7 +3,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Zap, Rocket, Crown, ShieldCheck, Building2 } from 'lucide-react';
-import Image from 'next/image';
+import { MaaButton, MaaCard, FigureNote } from '@/components/maa';
 
 // ─────────────────────────────────────────────
 // DODO PAYMENT LINKS — live product IDs (updated July 2026)
@@ -23,6 +23,23 @@ const DODO_LINKS = {
 } as const;
 
 type PlanId = 'creator' | 'growth' | 'pro';
+
+// Onboarding wizard tracker (§03). This is a STATIC sequence label describing
+// the six-screen onboarding path — it is not live progress state, and the app
+// has no step-state source. Step 1 is the current screen.
+const WIZARD_STEPS = [
+  'PLAN',
+  'PAYMENT',
+  'BRAND DNA',
+  'AUDIENCE',
+  'ECOSYSTEM',
+  'INITIALIZE',
+];
+
+// The design's "fit score" for the Growth recommendation. There is NO scoring
+// model behind this in the application — it is demo content in the handoff.
+// It therefore renders with a FigureNote and is never presented as computed.
+const GROWTH_FIT_PERCENT = 78;
 
 const plans: {
   id: PlanId; name: string; price: string; currency: string;
@@ -85,8 +102,67 @@ const plans: {
   },
 ];
 
+const ENTERPRISE_FEATURES = [
+  'Everything in Pro',
+  'Dedicated GPU Infrastructure',
+  'Private AI Environment',
+  'Custom Brand Model Fine-Tuning',
+  'SSO / Azure AD Enforcement',
+  'Unlimited Brand Workspaces',
+  'White-Labeling',
+  'Named Technical Account Manager',
+  'Custom SLAs & Compliance Modules',
+  'Audit Logging (12+ months)',
+  'Unlimited Everything',
+];
+
+function FeatureList({ features }: { features: string[] }) {
+  return (
+    <ul className="mb-7 mt-5 flex-1 space-y-2">
+      {features.map((f) => (
+        <li key={f} className="flex items-start gap-2.5 text-[11px] leading-snug text-maa-62">
+          <Check size={12} className="mt-[3px] shrink-0 text-maa-accent-label" aria-hidden="true" />
+          <span>{f}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function WizardTracker() {
+  return (
+    <nav aria-label="Onboarding progress" className="w-full max-w-5xl">
+      <div className="mb-3 flex items-center justify-center gap-3">
+        <span className="font-mono text-[10px] uppercase tracking-[0.32em] text-maa-45">Onboarding</span>
+        <FigureNote kind="local-demo" prefix="SEQUENCE LABEL" />
+      </div>
+      <ol className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2">
+        {WIZARD_STEPS.map((step, i) => {
+          const isCurrent = i === 0;
+          return (
+            <li key={step} className="flex items-center gap-2">
+              <span
+                aria-current={isCurrent ? 'step' : undefined}
+                className={`rounded-maa-chip border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] ${
+                  isCurrent ? 'border-maa-accent text-maa-accent-label' : 'border-maa text-maa-55'
+                }`}
+              >
+                {i + 1} {step}
+              </span>
+              {i < WIZARD_STEPS.length - 1 ? (
+                <span aria-hidden="true" className="font-mono text-[10px] text-maa-38">→</span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
 export default function PlanSelectionPage() {
   const router = useRouter();
+  void router; // preserved from the pre-migration file; checkout navigation uses window.location (external URL)
 
   // ── PAID FLOW — direct subscribe → Dodo checkout ────────────────────
   const handleSubscribe = (planId: PlanId, planName: string) => {
@@ -109,163 +185,194 @@ export default function PlanSelectionPage() {
   };
 
   return (
-    <div className="relative min-h-screen w-full" style={{ fontFamily: "'Prism-Web', sans-serif" }}>
-
-      {/* Background */}
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-maa-bg text-white">
+      {/* Ambient hero wash + grid texture (decorative) */}
       <div
-        className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/20.jpg')" }}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0"
+        style={{
+          backgroundImage:
+            'radial-gradient(60% 45% at 18% 12%, rgba(232,176,75,0.16), transparent 70%), radial-gradient(55% 45% at 84% 8%, rgba(139,92,246,0.14), transparent 72%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 opacity-[0.35]"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)',
+          backgroundSize: '64px 64px',
+        }}
       />
 
-      {/* Scale wrapper */}
-      <div
-        className="relative w-full"
-        style={{ transform: 'scale(0.78)', transformOrigin: 'top left', width: 'calc(100% / 0.78)', minHeight: 'calc(100vh / 0.78)' }}
-      >
-        <div className="relative z-10 flex items-center justify-center min-h-screen px-8">
-          <div className="w-full max-w-7xl flex flex-col items-center justify-center">
+      <main className="relative z-10 mx-auto flex w-full max-w-[1400px] flex-col items-center px-8 py-14 maa-md:px-5 maa-sm:px-4 maa-sm:py-10">
 
-            {/* Header */}
-            <div className="flex items-center gap-6 mb-12 border-l-[3px] border-[#A855F7] pl-10">
-              <div className="relative w-16 h-16 shrink-0">
-                <Image
-                  src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg"
-                  alt="MAA Icon" fill
-                  className="rounded-lg object-cover border border-white/20"
-                />
-              </div>
-              <div className="flex flex-col">
-                <h1 className="text-5xl font-black text-[#F8FAFC] italic tracking-tighter uppercase leading-none">
-                  Marketing As Art
-                </h1>
-                <p className="text-[#A855F7] font-mono text-[12px] tracking-[0.9em] uppercase mt-2">
-                  Right Move. Right Time. Every Time.
-                </p>
-              </div>
+        {/* Header */}
+        <header className="mb-10 flex w-full flex-col items-center gap-6 text-center">
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg"
+              alt="Marketing As Art logo"
+              className="h-10 w-10 rounded-maa-chip object-cover"
+            />
+            <div className="text-left">
+              <h1 className="font-sora text-3xl font-semibold tracking-wide text-white maa-sm:text-2xl">
+                Choose Your Plan
+              </h1>
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.32em] text-maa-45">
+                Right Move. Right Time. Every Time.
+              </p>
             </div>
-
-            {/* Plan cards */}
-            <div className="grid grid-cols-4 gap-5 w-full items-stretch">
-              {plans.map((plan) => (
-                <div
-                  key={plan.id}
-                  className={`relative flex flex-col p-8 bg-white/10 border border-white/20 transition-all duration-300 hover:bg-white/15 ${
-                    plan.highlight ? 'ring-2 ring-[#A855F7] shadow-xl shadow-[#A855F7]/20' : ''
-                  }`}
-                  style={{ borderTop: '3px solid #A855F7' }}
-                >
-                  {plan.highlight && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#A855F7] text-white text-[8px] font-black uppercase tracking-wider px-3 py-1">
-                      RECOMMENDED
-                    </div>
-                  )}
-
-                  <div className="flex justify-between items-center mb-6">
-                    <span className="text-[9px] font-black uppercase tracking-[5px] text-[#DDD6FE]/60">{plan.name}</span>
-                    <div className="text-[#A855F7]">{plan.icon}</div>
-                  </div>
-
-                  <div className="mb-2">
-                    <div className="flex items-baseline gap-2">
-                      <h2 className="text-5xl font-black text-[#F8FAFC] italic tracking-tighter">${plan.price}</h2>
-                      <span className="text-[11px] font-bold text-[#DDD6FE] uppercase tracking-[2px]">{plan.currency}</span>
-                    </div>
-                    <p className="text-[10px] text-[#DDD6FE]/60 font-mono mt-1">{plan.period}</p>
-                    {plan.hasTrial && (
-                      <p className="text-[9px] text-[#A855F7] font-bold uppercase tracking-wider mt-1">7 Days Free Trial Available</p>
-                    )}
-                  </div>
-
-                  <ul className="space-y-2 mb-8 flex-1 mt-6">
-                    {plan.features.map((f, i) => (
-                      <li key={i} className="flex items-start gap-3 text-[9px] font-bold text-[#DDD6FE]/70 uppercase tracking-tighter">
-                        <Check size={12} className="text-[#A855F7] shrink-0 mt-0.5" />{f}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="space-y-3">
-                    {/* FREE TRIAL — 7-day trial via Dodo */}
-                    {plan.hasTrial && (
-                      <button
-                        onClick={() => handleFreeTrial(plan.id, plan.name)}
-                        className={`w-full py-4 font-black uppercase tracking-[0.3em] text-[10px] transition-all ${
-                          plan.highlight
-                            ? 'bg-[#A855F7] text-white hover:bg-[#9333EA]'
-                            : 'bg-white/20 text-[#F8FAFC] hover:bg-white/30'
-                        }`}
-                      >
-                        Start Free Trial →
-                      </button>
-                    )}
-
-                    {/* SUBSCRIBE NOW — direct payment via Dodo */}
-                    <button
-                      onClick={() => handleSubscribe(plan.id, plan.name)}
-                      className="w-full py-3 border border-white/20 text-[#DDD6FE]/60 font-black uppercase tracking-[0.2em] text-[8px] hover:text-[#F8FAFC] hover:border-white/50 transition-all"
-                    >
-                      Subscribe Now (No Trial)
-                    </button>
-                  </div>
-                </div>
-              ))}
-
-              {/* ── ENTERPRISE CARD ── */}
-              <div
-                className="relative flex flex-col p-8 bg-white/10 border border-white/20 transition-all duration-300 hover:bg-white/15"
-                style={{ borderTop: '3px solid #C9A84C' }}
-              >
-                <div className="flex justify-between items-center mb-6">
-                  <span className="text-[9px] font-black uppercase tracking-[5px] text-[#C9A84C]/70">Enterprise</span>
-                  <div className="text-[#C9A84C]"><Building2 size={22} /></div>
-                </div>
-
-                <div className="mb-2">
-                  <h2 className="text-3xl font-black text-[#F8FAFC] italic tracking-tighter leading-tight">Custom<br />Pricing</h2>
-                  <p className="text-[10px] text-[#DDD6FE]/60 font-mono mt-1">From ~$5,000 / month</p>
-                  <p className="text-[9px] text-[#C9A84C] font-bold uppercase tracking-wider mt-1">Dedicated Infrastructure</p>
-                </div>
-
-                <ul className="space-y-2 mb-8 flex-1 mt-6">
-                  {[
-                    'Everything in Pro',
-                    'Dedicated GPU Infrastructure',
-                    'Private AI Environment',
-                    'Custom Brand Model Fine-Tuning',
-                    'SSO / Azure AD Enforcement',
-                    'Unlimited Brand Workspaces',
-                    'White-Labeling',
-                    'Named Technical Account Manager',
-                    'Custom SLAs & Compliance Modules',
-                    'Audit Logging (12+ months)',
-                    'Unlimited Everything',
-                  ].map((f, i) => (
-                    <li key={i} className="flex items-start gap-3 text-[9px] font-bold text-[#DDD6FE]/70 uppercase tracking-tighter">
-                      <Check size={12} className="text-[#C9A84C] shrink-0 mt-0.5" />{f}
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="space-y-3">
-                  <a
-                    href="mailto:contact@marketingasart.art?subject=Enterprise%20Quote%20Request"
-                    className="block w-full py-4 text-center font-black uppercase tracking-[0.3em] text-[10px] transition-all bg-[#C9A84C] text-black hover:bg-[#f0cc70]"
-                  >
-                    Request a Quote →
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="mt-12 flex items-center gap-8 opacity-40">
-              <ShieldCheck size={16} className="text-[#A855F7]" />
-              <span className="text-[8px] font-black uppercase tracking-[12px] text-[#F8FAFC]">NEURAL_ENCRYPTION_V4.2</span>
-            </div>
-
           </div>
+
+          <WizardTracker />
+        </header>
+
+        {/* Plan cards — repeat(4, 1fr), collapsing responsively */}
+        <div className="grid w-full grid-cols-4 items-stretch gap-5 maa-lg:grid-cols-2 maa-sm:grid-cols-1">
+          {plans.map((plan) => (
+            <MaaCard
+              key={plan.id}
+              as="section"
+              highlighted={plan.highlight}
+              className="relative flex flex-col"
+            >
+              {plan.highlight && (
+                <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-maa-chip border border-maa-accent bg-[rgba(232,176,75,0.14)] px-2.5 py-[3px] font-mono text-[9px] uppercase leading-none tracking-[0.18em] text-maa-accent-label">
+                  Recommended
+                </span>
+              )}
+
+              <div className="mb-5 flex items-center justify-between">
+                <h2 className="font-mono text-[10px] uppercase tracking-[0.3em] text-maa-55">{plan.name}</h2>
+                <span className="text-maa-accent-label" aria-hidden="true">{plan.icon}</span>
+              </div>
+
+              <div>
+                <div className="flex items-baseline gap-2">
+                  <span className="font-sora text-4xl font-semibold tracking-tight text-white">${plan.price}</span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-maa-55">{plan.currency}</span>
+                </div>
+                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-45">{plan.period}</p>
+                {plan.hasTrial && (
+                  <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-accent-label">
+                    7 Days Free Trial Available
+                  </p>
+                )}
+              </div>
+
+              <FeatureList features={plan.features} />
+
+              <div className="flex flex-col gap-2.5">
+                {/* FREE TRIAL — 7-day trial via Dodo */}
+                {plan.hasTrial && (
+                  <MaaButton
+                    variant={plan.highlight ? 'cta' : 'ghost'}
+                    size="md"
+                    className="w-full"
+                    onClick={() => handleFreeTrial(plan.id, plan.name)}
+                  >
+                    Start Free Trial →
+                  </MaaButton>
+                )}
+
+                {/* SUBSCRIBE NOW — direct payment via Dodo */}
+                <MaaButton
+                  variant="ghost"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => handleSubscribe(plan.id, plan.name)}
+                >
+                  Subscribe Now (No Trial)
+                </MaaButton>
+              </div>
+            </MaaCard>
+          ))}
+
+          {/* ── ENTERPRISE CARD ── */}
+          <MaaCard as="section" className="relative flex flex-col">
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="font-mono text-[10px] uppercase tracking-[0.3em] text-maa-55">Enterprise</h2>
+              <span className="text-maa-accent-label" aria-hidden="true"><Building2 size={22} /></span>
+            </div>
+
+            <div>
+              <p className="font-sora text-2xl font-semibold leading-tight tracking-tight text-white">
+                Custom Pricing
+              </p>
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-45">
+                From ~$5,000 / month
+              </p>
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-accent-label">
+                Dedicated Infrastructure
+              </p>
+            </div>
+
+            <FeatureList features={ENTERPRISE_FEATURES} />
+
+            <div className="flex flex-col gap-2.5">
+              {/* Real mailto link — href preserved verbatim from the pre-migration file. */}
+              <a
+                href="mailto:contact@marketingasart.art?subject=Enterprise%20Quote%20Request"
+                className="maa-cta inline-flex w-full cursor-pointer select-none items-center justify-center gap-2 px-5 py-3 font-mono text-xs font-medium uppercase tracking-[0.14em]"
+              >
+                Request a Quote →
+              </a>
+            </div>
+          </MaaCard>
         </div>
-      </div>
+
+        {/* ── WHY GROWTH IS RECOMMENDED ──
+            Demo content from the design handoff. No scoring model exists in the
+            application, so the fit bar is explicitly labelled NOT CONNECTED and
+            is never described as a computed score. */}
+        <MaaCard as="section" className="mt-10 w-full">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.3em] text-maa-accent-label">
+              Why Growth Is Recommended
+            </h2>
+            <FigureNote kind="not-connected" prefix="FIT SCORE" />
+          </div>
+
+          <p className="mt-3 max-w-3xl text-[12px] leading-relaxed text-maa-55">
+            Growth is the default recommendation in the product design because it is the first
+            tier that includes the full strategy engine, CRM pipeline and multi-channel
+            integrations. This is an editorial recommendation, not a personalised result — no
+            scoring model has evaluated your account.
+          </p>
+
+          <div className="mt-5">
+            <div className="mb-2 flex items-baseline justify-between">
+              <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-maa-45">
+                Illustrative fit
+              </span>
+              <span className="font-mono text-[11px] text-maa-62">{GROWTH_FIT_PERCENT}%</span>
+            </div>
+            <div
+              role="progressbar"
+              aria-valuenow={GROWTH_FIT_PERCENT}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Illustrative Growth plan fit — demo value, not computed"
+              className="h-2 w-full overflow-hidden rounded-maa-chip border border-maa bg-[rgba(255,255,255,0.03)]"
+            >
+              <div
+                className="h-full rounded-maa-chip bg-[var(--maa-accent)]"
+                style={{ width: `${GROWTH_FIT_PERCENT}%` }}
+              />
+            </div>
+          </div>
+        </MaaCard>
+
+        {/* Footer */}
+        <div className="mt-12 flex items-center gap-4 opacity-50">
+          <ShieldCheck size={14} className="text-maa-accent-label" aria-hidden="true" />
+          <span className="font-mono text-[9px] uppercase tracking-[0.4em] text-maa-45">
+            NEURAL_ENCRYPTION_V4.2
+          </span>
+        </div>
+      </main>
     </div>
   );
 }

@@ -1,9 +1,16 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
-import { CheckCircle, ArrowRight, Activity, ExternalLink, Lock, Unlock, Info, Send, Calendar as CalendarIcon, BarChart2, X, Loader } from 'lucide-react';
+import { CheckCircle, ArrowRight, Activity, Lock, Unlock, Info, Send, Calendar as CalendarIcon, BarChart2, X, Loader } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
+import {
+  MaaButton,
+  MaaCard,
+  MaaField,
+  ScreenHeader,
+  FigureNote,
+  NotComputed,
+} from '@/components/maa';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -133,10 +140,11 @@ type Platform = {
 };
 
 function AuthBadge({ type }: { type: string }) {
-  if (type === 'connected')    return <span className="text-[8px] font-bold uppercase tracking-widest text-green-400 bg-green-400/10 border border-green-400/30 px-2 py-0.5 rounded-full">Connected</span>;
-  if (type === 'oauth')        return <span className="text-[8px] font-bold uppercase tracking-widest text-[#8B5CF6] bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 px-2 py-0.5 rounded-full flex items-center gap-1"><Unlock size={8}/> OAuth</span>;
-  if (type === 'api_key')      return <span className="text-[8px] font-bold uppercase tracking-widest text-amber-400 bg-amber-400/10 border border-amber-400/30 px-2 py-0.5 rounded-full flex items-center gap-1"><Lock size={8}/> API Key</span>;
-  if (type === 'coming_soon')  return <span className="text-[8px] font-bold uppercase tracking-widest text-white/30 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full">Soon</span>;
+  const base = 'inline-flex items-center gap-1 rounded-maa-chip border px-2 py-[3px] font-mono text-[9px] uppercase leading-none tracking-[0.14em]';
+  if (type === 'connected')   return <span className={`${base} border-maa-success text-maa-success`}>Connected</span>;
+  if (type === 'oauth')       return <span className={`${base} border-maa-accent text-maa-accent-label`}><Unlock size={8} aria-hidden="true" /> OAuth</span>;
+  if (type === 'api_key')     return <span className={`${base} border-maa-accent text-maa-accent-label`}><Lock size={8} aria-hidden="true" /> API key</span>;
+  if (type === 'coming_soon') return <span className={`${base} border-dashed border-maa text-maa-38`}>Roadmap</span>;
   return null;
 }
 
@@ -387,309 +395,395 @@ function EcosystemConnectContent() {
 
   const connectedItems = PLATFORMS.flatMap(cat => cat.items).filter(p => connected.has(p.id));
 
+
+  // Design §03 tile state, derived only from real app state — never hardcoded.
+  const tileState = (platform: Platform): 'connected' | 'connect' | 'roadmap' =>
+    connected.has(platform.id)
+      ? 'connected'
+      : platform.authType === 'coming_soon'
+        ? 'roadmap'
+        : 'connect';
+
   return (
-    <div className="relative min-h-screen w-full" style={{ fontFamily: "'Violet-Void', sans-serif" }}>
+    <main className="min-h-screen bg-maa-bg px-6 py-10 maa-md:px-4 maa-md:py-6">
+      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8">
 
-      {/* ✅ BG + Logo OUTSIDE transform */}
-      <div className="fixed inset-0 -z-10 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/24.jpg')" }} />
-      <div className="fixed inset-0 -z-10 bg-black/45" />
+        <ScreenHeader
+          system="ECOSYSTEM CONNECT"
+          route="/ecosystem-connect"
+          title="Connect your marketing ecosystem"
+          status={{ text: 'ONBOARDING STAGE 05', tone: 'neutral' }}
+        />
 
-      <div className="fixed top-5 left-6 z-50 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full overflow-hidden border border-white/30 shadow-lg">
-          <Image src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg"
-            alt="MAA" width={40} height={40} className="object-cover" />
-        </div>
-        <div>
-          <h2 className="text-sm font-black uppercase tracking-wider text-[#F8FAFC]">Marketing As Art</h2>
-          <p className="text-[8px] font-mono text-[#C4B5FD] tracking-wide">Ecosystem Connect // Stage 04</p>
-        </div>
-      </div>
-
-      {/* Scale wrapper */}
-      <div className="relative w-full"
-        style={{ transform: 'scale(0.78)', transformOrigin: 'top left', width: 'calc(100% / 0.78)', minHeight: 'calc(100vh / 0.78)' }}>
-
-        <div className="relative z-10 flex flex-col min-h-screen px-12 pt-24 pb-10 gap-6">
-
-          {/* Title */}
-          <div className="text-center">
-            <h1 className="text-5xl font-black tracking-[0.3em] text-[#F8FAFC]">ECOSYSTEM</h1>
-            <p className="text-[#8B5CF6] text-xs tracking-[0.4em] mt-2 font-mono">CONNECT YOUR MARKETING TOOLS // STAGE 04</p>
-
-            {/* OAuth status message */}
-            {oauthMessage && (
-              <div className={`mt-3 mx-auto max-w-md px-4 py-2 rounded-lg text-xs font-mono border ${
-                oauthMessage.startsWith('✓')
-                  ? 'bg-green-400/10 border-green-400/30 text-green-400'
-                  : 'bg-red-400/10 border-red-400/30 text-red-400'
-              }`}>
-                {oauthMessage}
-              </div>
-            )}
-
-            {/* Google OAuth status indicator */}
-            {googleOAuthStatus === 'connected' && (
-              <div className="mt-2 mx-auto max-w-md px-3 py-1.5 rounded-lg bg-green-400/10 border border-green-400/30 text-green-400 text-[10px] font-mono flex items-center justify-center gap-2">
-                <CheckCircle size={10} /> Google Connected · Gmail · Sheets · Analytics · Calendar · YouTube · Search Console
-              </div>
-            )}
-
-            <div className="flex items-center justify-center gap-6 mt-3">
-              <span className="flex items-center gap-1.5 text-[10px] text-green-400 font-mono"><CheckCircle size={11}/> {connected.size} connected</span>
-              <span className="flex items-center gap-1.5 text-[10px] text-[#8B5CF6] font-mono"><Unlock size={11}/> OAuth = real account link</span>
-              <span className="flex items-center gap-1.5 text-[10px] text-amber-400 font-mono"><Lock size={11}/> API Key = enter your key</span>
-              <span className="flex items-center gap-1.5 text-[10px] text-white/30 font-mono"><Info size={11}/> Soon = launching next sprint</span>
-            </div>
+        {/* OAuth status message — preserved verbatim from the pre-migration screen */}
+        {oauthMessage && (
+          <div
+            role="status"
+            className={`rounded-maa-card border px-4 py-3 font-mono text-[11px] leading-relaxed ${
+              oauthMessage.startsWith('✓')
+                ? 'border-maa-success bg-[rgba(74,168,110,0.10)] text-maa-success'
+                : 'border-maa-warning bg-[rgba(224,138,74,0.10)] text-maa-warning'
+            }`}
+          >
+            {oauthMessage}
           </div>
+        )}
 
-          <div className="flex gap-8 flex-1">
+        {/* Google OAuth status indicator — preserved */}
+        {googleOAuthStatus === 'connected' && (
+          <div className="flex items-center gap-2 rounded-maa-card border border-maa-success bg-[rgba(74,168,110,0.08)] px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-success">
+            <CheckCircle size={11} aria-hidden="true" />
+            Google connected · Gmail · Sheets · Analytics · Calendar · YouTube · Search Console
+          </div>
+        )}
 
-            {/* LEFT — Category tabs + grid */}
-            <div className="flex-1 flex flex-col gap-4">
+        {/* Legend */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[10px] uppercase tracking-[0.14em]">
+          <span className="flex items-center gap-1.5 text-maa-success"><CheckCircle size={11} aria-hidden="true" /> {connected.size} connected</span>
+          <span className="flex items-center gap-1.5 text-maa-accent-label"><Unlock size={11} aria-hidden="true" /> OAuth = real account link</span>
+          <span className="flex items-center gap-1.5 text-maa-accent-label"><Lock size={11} aria-hidden="true" /> API key = enter your key</span>
+          <span className="flex items-center gap-1.5 text-maa-38"><Info size={11} aria-hidden="true" /> Roadmap = launching next sprint</span>
+        </div>
 
-              {/* Category tabs */}
-              <div className="flex gap-2 flex-wrap">
-                {PLATFORMS.map(p => {
-                  const connCount = p.items.filter(i => connected.has(i.id)).length;
-                  return (
-                    <button key={p.category} onClick={() => setActiveCategory(p.category)}
-                      className={`px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
-                        activeCategory === p.category
-                          ? 'bg-[#8B5CF6] border-[#8B5CF6] text-white shadow-[0_0_15px_rgba(139,92,246,0.4)]'
-                          : 'bg-white/10 border-white/20 text-[#C4B5FD] hover:border-[#8B5CF6]/50'
-                      }`}>
-                      {p.category}
-                      {connCount > 0 && (
-                        <span className="ml-2 bg-green-400/20 text-green-400 px-1.5 py-0.5 rounded-full text-[8px]">{connCount}</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,320px)] gap-8 maa-lg:grid-cols-1">
 
-              {/* Platform tiles */}
-              <div className="grid grid-cols-3 gap-4">
-                {currentCategory?.items.map((platform) => {
-                  const isConnected   = connected.has(platform.id);
-                  const isComingSoon  = platform.authType === 'coming_soon';
-                  const isApiKey      = platform.authType === 'api_key';
-                  const showInput     = showApiInput === platform.id;
+          {/* ───────────── LEFT: category tabs + integration grid ───────────── */}
+          <section className="flex flex-col gap-5">
 
-                  return (
-                    <div key={platform.id} className="flex flex-col">
-                      <div
+            <div role="tablist" aria-label="Integration categories" className="flex flex-wrap gap-2">
+              {PLATFORMS.map(p => {
+                const connCount = p.items.filter(i => connected.has(i.id)).length;
+                const active = activeCategory === p.category;
+                return (
+                  <button
+                    key={p.category}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveCategory(p.category)}
+                    className={`maa-focus rounded-maa-chip border px-4 py-2 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors ${
+                      active
+                        ? 'maa-on border-maa-accent bg-[rgba(232,176,75,0.16)] text-maa-accent-label'
+                        : 'border-maa text-maa-55 hover:text-maa-72'
+                    }`}
+                  >
+                    {p.category}
+                    {connCount > 0 && (
+                      <span className="ml-2 rounded-maa-chip bg-[rgba(74,168,110,0.16)] px-1.5 py-0.5 text-[9px] text-maa-success">
+                        {connCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-3 gap-4 maa-lg:grid-cols-2 maa-sm:grid-cols-1">
+              {currentCategory?.items.map((platform) => {
+                const state         = tileState(platform);
+                const isConnected   = state === 'connected';
+                const isComingSoon  = platform.authType === 'coming_soon';
+                const isApiKey      = platform.authType === 'api_key';
+                const showInput     = showApiInput === platform.id;
+
+                return (
+                  <div key={platform.id} className="flex flex-col gap-1.5">
+                    <div
+                      className={`rounded-maa-card border p-5 transition-colors ${
+                        isConnected
+                          ? 'border-maa-accent bg-[rgba(232,176,75,0.06)]'
+                          : isComingSoon
+                            ? 'border-dashed border-maa opacity-60'
+                            : 'maa-lift border-maa bg-[rgba(255,255,255,0.02)]'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        disabled={isComingSoon}
                         onClick={() => !isComingSoon && handleConnect(platform)}
-                        className={`relative flex items-center justify-between p-5 rounded-2xl border transition-all ${
-                          isConnected
-                            ? 'bg-[#8B5CF6]/15 border-[#8B5CF6] shadow-[0_0_12px_rgba(139,92,246,0.25)]'
-                            : isComingSoon
-                              ? 'bg-white/3 border-white/10 cursor-default opacity-60'
-                              : 'bg-white/5 border-white/15 hover:border-[#8B5CF6]/50 hover:bg-white/10 cursor-pointer'
-                        }`}>
-                        <div className="flex items-center gap-3">
-                          <span className="text-2xl">{platform.icon}</span>
-                          <div>
-                            <p className="text-xs font-black uppercase tracking-wide text-[#F8FAFC]">{platform.name}</p>
-                            <p className="text-[9px] font-mono text-[#C4B5FD] mt-0.5">{platform.sub}</p>
-                            <div className="mt-1.5"><AuthBadge type={platform.authType} /></div>
-                          </div>
-                        </div>
-                        <div className="flex flex-col items-center gap-1">
-                          <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
-                            isConnected ? 'bg-[#8B5CF6] border-[#8B5CF6]' : 'border-white/30'
-                          }`}>
-                            {isConnected && <CheckCircle size={14} className="text-white" />}
-                          </div>
-                          {isConnected && platform.authType !== 'connected' && (
-                            <button onClick={e => { e.stopPropagation(); disconnect(platform.id); }}
-                              className="text-[8px] text-white/30 hover:text-red-400 transition-colors font-mono">
-                              disconnect
-                            </button>
-                          )}
-                        </div>
-                      </div>
+                        className="maa-focus flex w-full items-start justify-between gap-3 text-left disabled:cursor-default"
+                      >
+                        <span className="flex items-start gap-3">
+                          <span className="text-2xl" aria-hidden="true">{platform.icon}</span>
+                          <span className="block">
+                            <span className="block font-sora text-[13px] text-white">{platform.name}</span>
+                            <span className="mt-0.5 block font-mono text-[10px] text-maa-45">{platform.sub}</span>
+                            <span className="mt-2 block"><AuthBadge type={platform.authType} /></span>
+                          </span>
+                        </span>
+                        <span
+                          className={`font-mono text-[9px] uppercase tracking-[0.14em] ${
+                            isConnected ? 'text-maa-success' : isComingSoon ? 'text-maa-38' : 'text-maa-accent-label'
+                          }`}
+                        >
+                          {isConnected ? 'Connected' : isComingSoon ? 'Roadmap' : 'Connect'}
+                        </span>
+                      </button>
 
-                      {/* Action buttons for connected platforms */}
-                      {isConnected && !isComingSoon && (
-                        <div className="flex gap-1 mt-1.5">
-                          <button onClick={e => { e.stopPropagation(); setActionModal({type: 'post', platform}); setPostContent(''); setActionMessage(''); }}
-                            className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#C4B5FD] text-[8px] font-black uppercase hover:bg-[#8B5CF6]/40 transition-all">
-                            <Send size={8} /> Post
-                          </button>
-                          <button onClick={e => { e.stopPropagation(); setActionModal({type: 'schedule', platform}); setPostContent(''); setScheduleTime(''); setActionMessage(''); }}
-                            className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg bg-blue-500/20 border border-blue-500/30 text-blue-300 text-[8px] font-black uppercase hover:bg-blue-500/40 transition-all">
-                            <CalendarIcon size={8} /> Schedule
-                          </button>
-                          <button onClick={e => { e.stopPropagation(); setActionModal({type: 'analyze', platform}); handleAnalyze(platform); }}
-                            className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg bg-green-500/20 border border-green-500/30 text-green-300 text-[8px] font-black uppercase hover:bg-green-500/40 transition-all">
-                            <BarChart2 size={8} /> Analyze
-                          </button>
-                        </div>
-                      )}
-
-                      {/* API Key input — expands below tile */}
-                      {isApiKey && showInput && (
-                        <div className="bg-[#1a0020] border border-[#8B5CF6]/40 rounded-xl p-3 mt-1 flex gap-2">
-                          <input
-                            type="text"
-                            placeholder={`Enter ${platform.name} API key...`}
-                            value={apiKeys[platform.id] || ''}
-                            onChange={e => setApiKeys(prev => ({ ...prev, [platform.id]: e.target.value }))}
-                            className="flex-1 bg-white/5 border border-white/20 rounded-lg px-3 py-2 text-white text-[10px] outline-none font-mono placeholder:text-white/30"
-                          />
-                          <button onClick={() => saveApiKey(platform.id)}
-                            className="bg-[#8B5CF6] text-white text-[9px] font-black uppercase px-3 rounded-lg hover:bg-[#7C3AED] transition-colors">
-                            Save
+                      {isConnected && platform.authType !== 'connected' && (
+                        <div className="mt-3 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => disconnect(platform.id)}
+                            aria-label={`Disconnect ${platform.name}`}
+                            className="maa-focus font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38 transition-colors hover:text-maa-warning"
+                          >
+                            Disconnect
                           </button>
                         </div>
                       )}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
 
-            {/* RIGHT — Status + actions */}
-            <div className="w-[280px] flex flex-col gap-4">
-
-              {/* Connected list */}
-              <div className="bg-white/5 border border-white/15 rounded-2xl p-6 flex-1 overflow-y-auto max-h-[420px]">
-                <h3 className="text-sm font-black uppercase tracking-widest text-[#F8FAFC] mb-4 flex items-center gap-2">
-                  <Activity size={16} className="text-[#8B5CF6]" /> Connected ({connected.size})
-                </h3>
-                {connectedItems.length === 0 ? (
-                  <p className="text-xs text-[#C4B5FD] font-mono tracking-wider leading-relaxed opacity-60">
-                    Click any platform to connect it to your AI system.
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {connectedItems.map(p => (
-                      <div key={p.id} className="flex items-center gap-3 text-[10px] font-mono text-[#C4B5FD] uppercase tracking-wider">
-                        <span className="text-base">{p.icon}</span>
-                        <span className="flex-1 text-[#F8FAFC]">{p.name}</span>
-                        <CheckCircle size={12} className="text-[#8B5CF6]" />
+                    {/* Action buttons for connected platforms — behaviour unchanged */}
+                    {isConnected && !isComingSoon && (
+                      <div className="flex gap-1.5">
+                        <MaaButton
+                          variant="ghost"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => { setActionModal({ type: 'post', platform }); setPostContent(''); setActionMessage(''); }}
+                        >
+                          <Send size={10} aria-hidden="true" /> Post
+                        </MaaButton>
+                        <MaaButton
+                          variant="ghost"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => { setActionModal({ type: 'schedule', platform }); setPostContent(''); setScheduleTime(''); setActionMessage(''); }}
+                        >
+                          <CalendarIcon size={10} aria-hidden="true" /> Schedule
+                        </MaaButton>
+                        <MaaButton
+                          variant="ghost"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => { setActionModal({ type: 'analyze', platform }); handleAnalyze(platform); }}
+                        >
+                          <BarChart2 size={10} aria-hidden="true" /> Analyze
+                        </MaaButton>
                       </div>
-                    ))}
+                    )}
+
+                    {/* API key input — identical wiring, now a real labelled field */}
+                    {isApiKey && showInput && (
+                      <div className="rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.05)] p-4">
+                        <MaaField
+                          label={`${platform.name} API key`}
+                          type="text"
+                          placeholder={`Enter ${platform.name} API key...`}
+                          value={apiKeys[platform.id] || ''}
+                          onChange={e => setApiKeys(prev => ({ ...prev, [platform.id]: e.target.value }))}
+                          hint="Stored server-side and encrypted before storage."
+                        />
+                        <MaaButton
+                          size="sm"
+                          className="mt-3 w-full"
+                          onClick={() => saveApiKey(platform.id)}
+                        >
+                          Save key
+                        </MaaButton>
+                        {actionMessage && !actionModal && (
+                          <p role="alert" className="mt-2 font-mono text-[10px] leading-relaxed text-maa-warning">
+                            {actionMessage}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-
-              {/* Note */}
-              <div className="bg-[#8B5CF6]/10 border border-[#8B5CF6]/20 rounded-xl p-4">
-                <p className="text-[9px] text-[#C4B5FD] font-mono leading-relaxed">
-                  <span className="text-[#8B5CF6] font-bold block mb-1">OAuth platforms</span>
-                  Redirects to provider login. After you authorize, you're returned here automatically.
-                </p>
-                <p className="text-[9px] text-[#C4B5FD] font-mono leading-relaxed mt-2">
-                  <span className="text-amber-400 font-bold block mb-1">API Key platforms</span>
-                  Enter your key from the provider's developer settings. Keys are encrypted before storage.
-                </p>
-              </div>
-
-              {/* Actions */}
-              <div className="flex flex-col gap-3">
-                <button onClick={() => router.push('/pending-review')}
-                  disabled={connected.size === 0}
-                  className={`w-full p-4 font-black uppercase text-[11px] tracking-[0.3em] flex items-center justify-between rounded-xl transition-all ${
-                    connected.size > 0
-                      ? 'bg-[#8B5CF6] text-white hover:bg-[#7C3AED] shadow-[0_0_20px_rgba(139,92,246,0.4)]'
-                      : 'bg-white/10 text-white/30 cursor-not-allowed'
-                  }`}>
-                  <span>Launch War Room</span>
-                  <ArrowRight size={16} />
-                </button>
-                <button onClick={() => router.push('/pending-review')}
-                  className="w-full p-3 border border-white/20 text-[#C4B5FD]/60 font-black uppercase text-[10px] tracking-[0.3em] rounded-xl hover:text-white hover:border-white/40 transition-all text-center">
-                  Skip for now
-                </button>
-              </div>
-
+                );
+              })}
             </div>
-          </div>
+          </section>
+
+          {/* ───────────── RIGHT: connected list, notes, actions ───────────── */}
+          <aside className="flex flex-col gap-5">
+
+            <MaaCard as="section" className="max-h-[440px] overflow-y-auto">
+              <h2 className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">
+                <Activity size={13} aria-hidden="true" className="text-maa-accent-label" />
+                Connected ({connected.size})
+              </h2>
+              {connectedItems.length === 0 ? (
+                <p className="mt-4 text-[12px] leading-relaxed text-maa-45">
+                  Select any platform to connect it to your marketing system.
+                </p>
+              ) : (
+                <ul className="mt-4 flex flex-col gap-2.5">
+                  {connectedItems.map(p => (
+                    <li key={p.id} className="flex items-center gap-3 font-mono text-[11px] text-maa-72">
+                      <span className="text-base" aria-hidden="true">{p.icon}</span>
+                      <span className="flex-1 text-white">{p.name}</span>
+                      <CheckCircle size={12} aria-hidden="true" className="text-maa-success" />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </MaaCard>
+
+            {/* §03 ingestion sparkline ("4 SOURCES STREAMING") is intentionally
+                NOT rendered: there is no backend feed behind it, and inventing
+                a stream rate would be fabricated telemetry. The normalisation
+                note below is design copy with no backend behind it either, so
+                it carries a FigureNote. */}
+            <MaaCard as="section">
+              <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Signal normalisation
+              </h2>
+              <p className="mt-2 text-[12px] leading-relaxed text-maa-55">
+                Design intent: many platform formats reduced to one signal schema. No
+                normalisation pipeline reports to this screen yet, so no count is shown.
+              </p>
+              <div className="mt-3"><FigureNote kind="not-connected" prefix="INGESTION" /></div>
+            </MaaCard>
+
+            <MaaCard as="section">
+              <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+                OAuth platforms
+              </h2>
+              <p className="mt-2 text-[12px] leading-relaxed text-maa-55">
+                Redirects to the provider login. After you authorize, you&apos;re returned here
+                automatically.
+              </p>
+              <h3 className="mt-4 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+                API key platforms
+              </h3>
+              <p className="mt-2 text-[12px] leading-relaxed text-maa-55">
+                Enter your key from the provider&apos;s developer settings. Keys are encrypted
+                before storage.
+              </p>
+            </MaaCard>
+
+            <div className="flex flex-col gap-3">
+              <MaaButton
+                onClick={() => router.push('/initialize')}
+                disabled={connected.size === 0}
+                className="w-full justify-between"
+              >
+                <span>Build my intelligence profile</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </MaaButton>
+              <MaaButton variant="ghost" onClick={() => router.push('/initialize')} className="w-full">
+                Skip for now
+              </MaaButton>
+              <MaaButton variant="ghost" href="/swot-workspace" className="w-full">
+                Back
+              </MaaButton>
+            </div>
+          </aside>
         </div>
       </div>
 
-      {/* ── Post / Schedule / Analyze Modal ─────────────────────────────── */}
+      {/* ── Post / Schedule / Analyze modal ─────────────────────────────── */}
       {actionModal && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setActionModal(null)} />
-          <div className="relative bg-[#0D0118] border border-[#8B5CF6]/40 rounded-2xl p-6 w-[480px] max-w-[90vw] z-10 shadow-[0_0_40px_rgba(139,92,246,0.3)]">
-            <div className="flex items-center justify-between mb-5">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center px-4">
+          <div
+            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+            onClick={() => setActionModal(null)}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${actionModal.platform.name} ${actionModal.type}`}
+            className="relative z-10 w-[480px] max-w-full rounded-maa-card border border-maa bg-maa-panel p-6"
+          >
+            <div className="mb-5 flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">
-                <span className="text-2xl">{actionModal.platform.icon}</span>
+                <span className="text-2xl" aria-hidden="true">{actionModal.platform.icon}</span>
                 <div>
-                  <p className="text-sm font-black uppercase tracking-wide text-white">{actionModal.platform.name}</p>
-                  <p className="text-[9px] font-mono text-[#8B5CF6] capitalize tracking-widest">{actionModal.type === 'analyze' ? 'Analytics Dashboard' : actionModal.type === 'schedule' ? 'Schedule Post' : 'Create Post'}</p>
+                  <p className="font-sora text-[14px] text-white">{actionModal.platform.name}</p>
+                  <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-accent-label">
+                    {actionModal.type === 'analyze' ? 'Analytics' : actionModal.type === 'schedule' ? 'Schedule post' : 'Create post'}
+                  </p>
                 </div>
               </div>
-              <button onClick={() => setActionModal(null)} className="text-white/30 hover:text-white transition-colors p-1">
-                <X size={18} />
+              <button
+                type="button"
+                onClick={() => setActionModal(null)}
+                aria-label="Close dialog"
+                className="maa-focus p-1 text-maa-38 transition-colors hover:text-white"
+              >
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
             {actionModal.type !== 'analyze' ? (
               <>
+                <label htmlFor="maa-post-content" className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">
+                  Post content
+                </label>
                 <textarea
+                  id="maa-post-content"
                   value={postContent}
                   onChange={e => setPostContent(e.target.value)}
                   placeholder={`Write your post for ${actionModal.platform.name}...`}
                   rows={4}
-                  className="w-full bg-white/5 border border-white/20 rounded-xl px-4 py-3 text-white text-xs font-mono outline-none focus:border-[#8B5CF6]/60 resize-none placeholder:text-white/30 transition-colors"
+                  className="maa-field mt-2 w-full resize-none px-3.5 py-3 text-sm outline-none"
                 />
-                <div className="flex items-center justify-between mt-2 text-[9px] text-white/30 font-mono">
+                <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-maa-38">
                   <span>{postContent.length} chars</span>
                   <span>{actionModal.platform.name} · {actionModal.type}</span>
                 </div>
                 {actionModal.type === 'schedule' && (
-                  <input
-                    type="datetime-local"
-                    value={scheduleTime}
-                    onChange={e => setScheduleTime(e.target.value)}
-                    min={new Date().toISOString().slice(0, 16)}
-                    className="mt-3 w-full bg-white/5 border border-white/20 rounded-xl px-4 py-2.5 text-white text-xs font-mono outline-none focus:border-[#8B5CF6]/60 transition-colors"
-                  />
+                  <div className="mt-3">
+                    <MaaField
+                      label="Scheduled time"
+                      type="datetime-local"
+                      value={scheduleTime}
+                      onChange={e => setScheduleTime(e.target.value)}
+                      min={new Date().toISOString().slice(0, 16)}
+                    />
+                  </div>
                 )}
                 {actionMessage && (
-                  <div className={`mt-3 px-3 py-2 rounded-lg text-[10px] font-mono border ${
-                    actionMessage.startsWith('✓')
-                      ? 'bg-green-400/10 text-green-400 border-green-400/20'
-                      : 'bg-red-400/10 text-red-400 border-red-400/20'
-                  }`}>{actionMessage}</div>
+                  <div
+                    role="alert"
+                    className={`mt-3 rounded-maa-control border px-3 py-2 font-mono text-[10px] leading-relaxed ${
+                      actionMessage.startsWith('✓')
+                        ? 'border-maa-success bg-[rgba(74,168,110,0.10)] text-maa-success'
+                        : 'border-maa-warning bg-[rgba(224,138,74,0.10)] text-maa-warning'
+                    }`}
+                  >
+                    {actionMessage}
+                  </div>
                 )}
-                <button
+                <MaaButton
+                  className="mt-4 w-full"
                   onClick={() => actionModal.type === 'schedule' ? handleSchedule(actionModal.platform) : handlePost(actionModal.platform)}
                   disabled={actionLoading || !postContent.trim() || (actionModal.type === 'schedule' && !scheduleTime)}
-                  className="mt-4 w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#8B5CF6] text-white text-xs font-black uppercase tracking-wider disabled:opacity-40 hover:bg-[#7C3AED] transition-all">
+                >
                   {actionLoading
-                    ? <><Loader size={14} className="animate-spin" /> Processing...</>
+                    ? <><Loader size={14} aria-hidden="true" className="animate-spin" /> Processing...</>
                     : actionModal.type === 'schedule'
-                      ? <><CalendarIcon size={14} /> Schedule Post</>
-                      : <><Send size={14} /> Publish Now</>
+                      ? <><CalendarIcon size={14} aria-hidden="true" /> Schedule post</>
+                      : <><Send size={14} aria-hidden="true" /> Publish now</>
                   }
-                </button>
+                </MaaButton>
               </>
             ) : (
-              <div className="min-h-[160px] flex flex-col">
+              <div className="flex min-h-[160px] flex-col">
                 {actionLoading ? (
-                  <div className="flex-1 flex items-center justify-center gap-2 text-[#8B5CF6]">
-                    <Loader size={16} className="animate-spin" />
-                    <span className="text-xs font-mono">Fetching analytics...</span>
+                  <div className="flex flex-1 items-center justify-center gap-2 text-maa-accent-label">
+                    <Loader size={16} aria-hidden="true" className="animate-spin" />
+                    <span className="font-mono text-[11px]">Fetching analytics...</span>
                   </div>
                 ) : analyticsData ? (
-                  <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                  <div className="max-h-[300px] space-y-2 overflow-y-auto pr-1">
                     {Object.entries(analyticsData).slice(0, 12).map(([k, v]) => (
-                      <div key={k} className="flex justify-between items-center px-3 py-2 rounded-lg bg-white/5 border border-white/10">
-                        <span className="text-[10px] font-mono text-[#C4B5FD] capitalize">{k.replace(/_/g, ' ')}</span>
-                        <span className="text-[10px] font-black text-white">{String(v)}</span>
+                      <div key={k} className="flex items-center justify-between rounded-maa-control border border-maa px-3 py-2">
+                        <span className="font-mono text-[11px] capitalize text-maa-55">{k.replace(/_/g, ' ')}</span>
+                        <span className="font-sora text-[12px] text-white">{String(v)}</span>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="flex-1 flex items-center justify-center text-center">
+                  <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
                     {actionMessage
-                      ? <p className="text-xs font-mono text-red-400">{actionMessage}</p>
-                      : <p className="text-xs font-mono text-white/30">No analytics data available yet.<br/>Connect your account to start tracking.</p>
+                      ? <p role="alert" className="font-mono text-[11px] leading-relaxed text-maa-warning">{actionMessage}</p>
+                      : <>
+                          <p className="font-sora text-[22px] text-maa-38"><NotComputed /></p>
+                          <FigureNote kind="not-computed" />
+                        </>
                     }
                   </div>
                 )}
@@ -698,7 +792,7 @@ function EcosystemConnectContent() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }
 

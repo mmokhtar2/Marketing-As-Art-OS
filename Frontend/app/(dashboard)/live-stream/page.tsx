@@ -1,8 +1,31 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Radio, Activity, Eye, MessageSquare, Share2, Globe, Menu, Zap } from 'lucide-react';
+/**
+ * /live-stream — real-time activity feed (Supabase Realtime).
+ *
+ * UI migration note (2026-08-19): restyled onto the MAA design system in
+ * place. Every Supabase query, realtime channel subscription, normalisation
+ * branch and piece of state below is unchanged from the pre-migration file.
+ *
+ * TRUTHFULNESS — read before "finishing" this screen:
+ * The design handoff shows an actual-vs-forecast-band area chart with an
+ * "INSIDE BAND" verdict. There is no forecast series anywhere in this app's
+ * data: Supabase returns logged events only. So the chart below plots the
+ * REAL event volume per time bucket derived from the logs actually fetched,
+ * the forecast band is omitted, and the band verdict renders NotComputed with
+ * a disclosure chip rather than a fabricated "INSIDE BAND".
+ */
+
+import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import {
+  ScreenHeader,
+  MetricWall,
+  MaaCard,
+  FigureNote,
+  NotComputed,
+  type MetricCellData,
+} from '@/components/maa';
 
 interface ActivityLog {
   id: string;
@@ -140,114 +163,200 @@ export default function LiveStream() {
     { id: '0', event_type: 'default', description: 'MAA OS Neural Layer Online — Waiting for activity…', created_at: new Date().toISOString() },
   ];
 
+  // ── Derived, from REAL fetched rows only ──────────────────────────────────
+  const eventClasses = useMemo(
+    () => Array.from(new Set(logs.map(l => l.event_type))),
+    [logs]
+  );
+
+  const lastHour = useMemo(() => {
+    const cutoff = Date.now() - 3_600_000;
+    return logs.filter(l => new Date(l.created_at).getTime() >= cutoff).length;
+  }, [logs]);
+
+  /**
+   * Actual-volume series: the fetched logs bucketed into 12 equal slices
+   * across the window they span. Purely a re-expression of real timestamps —
+   * no smoothing, no synthetic points. Empty when there are no logs.
+   */
+  const series = useMemo(() => {
+    if (logs.length === 0) return [];
+    const times = logs.map(l => new Date(l.created_at).getTime()).filter(Number.isFinite);
+    if (times.length === 0) return [];
+    const min = Math.min(...times);
+    const max = Math.max(...times);
+    const span = Math.max(1, max - min);
+    const buckets = new Array(12).fill(0);
+    for (const t of times) {
+      const i = Math.min(11, Math.floor(((t - min) / span) * 12));
+      buckets[i] += 1;
+    }
+    return buckets;
+  }, [logs]);
+
+  const peak = series.length ? Math.max(...series, 1) : 1;
+  const areaPath = useMemo(() => {
+    if (series.length === 0) return '';
+    const pts = series.map((v, i) => {
+      const x = (i / (series.length - 1 || 1)) * 100;
+      const y = 100 - (v / peak) * 100;
+      return `${x.toFixed(2)},${y.toFixed(2)}`;
+    });
+    return `M0,100 L${pts.join(' L')} L100,100 Z`;
+  }, [series, peak]);
+
+  const cells: MetricCellData[] = [
+    {
+      label: 'Events captured',
+      value: count.toLocaleString(),
+      caption: 'Supabase — live count',
+      valueTone: 'default',
+    },
+    {
+      label: 'Events last hour',
+      value: logs.length > 0 ? lastHour.toLocaleString() : null,
+      caption: logs.length > 0 ? 'From fetched log timestamps' : 'No log rows returned',
+      valueTone: 'success',
+    },
+    {
+      label: 'Event classes',
+      value: logs.length > 0 ? String(eventClasses.length) : null,
+      caption: 'Distinct event_type values in stream',
+      valueTone: 'violet',
+    },
+    {
+      label: 'Variance vs forecast',
+      value: null,
+      caption: 'No forecast series exists for the live stream.',
+      note: 'not-computed',
+    },
+  ];
+
   return (
-    <div
-      className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
-      style={{
-        fontFamily: "'Danger-Close', sans-serif",
-        transform: 'scale(0.78)',
-        transformOrigin: 'top left',
-        width: 'calc(100% / 0.78)',
-        height: 'calc(100% / 0.78)'
-      }}
-    >
-      {/* Background */}
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/23.jpg')" }}
-      />
-      <div className="absolute inset-0 z-0 bg-black/40" />
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-maa-bg px-8 py-8 maa-md:px-4 maa-md:py-6">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
 
-      {/* Sidebar */}
-      <div className="absolute left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center gap-8">
-        <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-[2px] border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#EF4444]" />
-        </div>
-      </div>
+        <ScreenHeader
+          system="EXECUTION SYSTEM"
+          route="/live-stream"
+          title="Live stream"
+          status={{
+            text: logs.length > 0 ? `${count.toLocaleString()} EVENTS · STREAMING` : 'WAITING FOR ACTIVITY',
+            tone: logs.length > 0 ? 'success' : 'neutral',
+          }}
+        />
 
-      {/* Content */}
-      <div className="absolute inset-0 z-10 flex items-center justify-center">
-        <div className="flex flex-col w-full max-w-[1600px] mx-auto h-full gap-4 px-8 pt-20 pb-8 pl-28">
-
-          {/* Header */}
-          <div className="flex-shrink-0 flex flex-col items-center gap-4">
-            <h1 className="text-4xl font-black tracking-widest uppercase italic text-white text-center">Live Stream</h1>
-            <p className="text-[#FECACA]/60 text-[10px] font-mono uppercase tracking-wider text-center">Real-time Activity Feed — Supabase Realtime</p>
+        {/* ── Volume chart ── */}
+        <MaaCard as="section" className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+              Event volume · actual
+            </h2>
+            <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-55">
+              Band status <NotComputed />
+              <FigureNote kind="not-computed" prefix="FORECAST BAND" />
+            </span>
           </div>
 
-          {/* Status bar */}
-          <div className="flex-shrink-0 flex justify-between items-center bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-4">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 px-3 py-1 bg-[#EF4444] rounded-full shadow-lg">
-                <Radio size={12} className="animate-pulse" />
-                <span className="text-[10px] font-black uppercase tracking-widest text-white">Live Feed</span>
-              </div>
-              <span className="text-[10px] font-mono text-[#FECACA]/50 uppercase tracking-tighter">Supabase Realtime · Auto-updating</span>
-            </div>
-            <div className="flex gap-8">
-              <div className="flex items-center gap-2"><Eye size={14} className="text-[#FECACA]/50"/><span className="text-xs font-bold font-mono text-white">{count}</span></div>
-              <div className="flex items-center gap-2"><Zap size={14} className="text-[#FECACA]/50"/><span className="text-xs font-bold font-mono text-white">Live</span></div>
-            </div>
-          </div>
+          {areaPath ? (
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="h-40 w-full"
+              role="img"
+              aria-label={`Event volume across the fetched log window, peaking at ${peak} events per bucket`}
+            >
+              <path d={areaPath} fill="rgba(232,176,75,0.16)" />
+              <polyline
+                points={series
+                  .map((v, i) => `${(i / (series.length - 1 || 1)) * 100},${100 - (v / peak) * 100}`)
+                  .join(' ')}
+                fill="none"
+                stroke="var(--maa-accent)"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          ) : (
+            <p className="py-10 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-maa-45">
+              — NO EVENTS TO PLOT —
+            </p>
+          )}
 
-          {/* Main grid */}
-          <div className="flex-1 grid grid-cols-12 gap-6 min-h-0">
+          <p className="text-[12px] leading-relaxed text-maa-55">
+            Plotted from the timestamps of the log rows actually returned by Supabase. The
+            handoff&apos;s forecast band and its inside/outside verdict are omitted: no forecast
+            series exists for this stream, and inventing one would misrepresent the reading.
+          </p>
+        </MaaCard>
 
-            {/* Primary feed */}
-            <div className="col-span-12 lg:col-span-8 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl relative overflow-hidden">
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Activity size={80} className="text-[#FECACA]/10" />
-                <div className="absolute bottom-10 left-10 right-10">
-                  <h3 className="text-xl font-black uppercase italic tracking-tighter text-white">Neural Activity Monitor</h3>
-                  <p className="text-[10px] font-mono text-[#EF4444] mt-1 uppercase tracking-widest">
-                    {count > 0 ? `${count} events captured · streaming live` : 'Waiting for activity…'}
-                  </p>
-                  <div className="mt-3 space-y-2 max-h-40 overflow-hidden">
-                    {displayLogs.slice(0, 5).map((log, i) => (
-                      <div key={log.id} className="flex items-center gap-3 opacity-50" style={{ opacity: 0.8 - i * 0.15 }}>
-                        <div
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: EVENT_COLORS[log.event_type] || EVENT_COLORS.default }}
-                        />
-                        <p className="text-[11px] text-white/70 font-mono truncate">{log.description}</p>
-                        <span className="text-[9px] text-white/30 font-mono ml-auto shrink-0">{timeAgo(log.created_at)}</span>
-                      </div>
-                    ))}
+        {/* ── Metric wall ── */}
+        <MetricWall cells={cells} columns={4} />
+
+        <div className="grid grid-cols-[1fr_360px] gap-6 maa-lg:grid-cols-1">
+          {/* ── Event stream ── */}
+          <MaaCard as="section" className="flex min-h-0 flex-col gap-3">
+            <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+              Event stream
+            </h2>
+            <ul className="flex max-h-[440px] flex-col gap-3 overflow-y-auto pr-1">
+              {displayLogs.map(log => (
+                <li key={log.id} className="flex items-start gap-3 border-b border-maa pb-3 last:border-b-0">
+                  <span
+                    aria-hidden="true"
+                    className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: EVENT_COLORS[log.event_type] || EVENT_COLORS.default }}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[12px] leading-relaxed text-maa-72">{log.description}</p>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-maa-38">
+                      {log.event_type} · {timeAgo(log.created_at)}
+                    </p>
                   </div>
-                </div>
-              </div>
-            </div>
+                </li>
+              ))}
+            </ul>
+          </MaaCard>
 
-            {/* Side log stream */}
-            <div className="col-span-12 lg:col-span-4 flex flex-col gap-4 overflow-hidden h-full">
-              <div className="flex-1 min-h-0 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6 flex flex-col overflow-hidden">
-                <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FECACA]/60 mb-4 flex items-center gap-2">
-                  <Globe size={14} className="text-[#EF4444]" /> Event Stream
-                </h3>
-                <div className="space-y-3 flex-1 overflow-y-auto pr-2">
-                  {displayLogs.map(log => (
-                    <div key={log.id} className="flex gap-3 items-start border-b border-white/10 pb-3 hover:border-white/20 transition-colors">
-                      <div
-                        className="w-1.5 h-1.5 rounded-full shrink-0 mt-1.5"
-                        style={{ backgroundColor: EVENT_COLORS[log.event_type] || EVENT_COLORS.default }}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[11px] leading-relaxed text-[#FECACA]/80 truncate">{log.description}</p>
-                        <span className="text-[9px] font-mono text-white/30">{timeAgo(log.created_at)}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+          {/* ── Right rail ── */}
+          <aside className="flex flex-col gap-4">
+            <MaaCard as="section" highlighted className="flex flex-col gap-2.5">
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Early read
+              </h2>
+              {logs.length > 0 ? (
+                <p className="text-[13px] leading-relaxed text-maa-72">
+                  {lastHour} of the {logs.length} most recent events landed in the past hour,
+                  across {eventClasses.length} event {eventClasses.length === 1 ? 'class' : 'classes'}.
+                  Whether that pace is above or below plan cannot be stated — there is no plan
+                  series to compare against.
+                </p>
+              ) : (
+                <p className="text-[13px] leading-relaxed text-maa-55">
+                  No events have been returned yet, so there is nothing to read early.
+                </p>
+              )}
+            </MaaCard>
 
-              <div className="h-32 flex-shrink-0 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-5 flex flex-col justify-center">
-                <span className="text-[10px] font-black text-[#FECACA]/60 uppercase mb-1 tracking-[0.2em]">Total Events</span>
-                <div className="text-3xl font-black italic text-white">{count.toLocaleString()}</div>
-                <p className="text-[9px] text-[#EF4444]/70 font-mono mt-1 uppercase tracking-widest">Real data · Supabase live</p>
+            <MaaCard as="section" className="flex flex-col gap-2.5">
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Watching for
+              </h2>
+              <ul className="flex list-disc flex-col gap-1.5 pl-4 text-[12px] leading-relaxed text-maa-62">
+                <li>A stall — no new inserts arriving on the realtime channel.</li>
+                <li>A single event class crowding out the rest of the stream.</li>
+                <li>Log rows arriving without a usable timestamp, which drop out of the chart.</li>
+              </ul>
+              <p className="text-[11px] leading-relaxed text-maa-45">
+                These are watch conditions, not measured alerts — no alerting backend is wired.
+              </p>
+              <div>
+                <FigureNote kind="not-connected" prefix="ALERTS" />
               </div>
-            </div>
-          </div>
+            </MaaCard>
+          </aside>
         </div>
+
       </div>
     </div>
   );

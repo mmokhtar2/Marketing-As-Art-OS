@@ -1,7 +1,17 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { LayoutGrid, ArrowUpRight, ArrowDownRight, Target, Users, MousePointer2, CreditCard, Menu, Trophy, Filter } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Trophy, Filter } from 'lucide-react';
+import {
+  ScreenHeader,
+  MetricWall,
+  MaaCard,
+  ReasoningCardSet,
+  FigureNote,
+  NotComputed,
+  type MetricCellData,
+  type ReasoningCard,
+} from '@/components/maa';
 
 interface KPICard {
   label: string;
@@ -68,13 +78,18 @@ async function fetchWithRetry(url: string, options: RequestInit, retries = 3, de
   throw new Error('Max retries reached');
 }
 
-const iconMapping: Record<string, React.ElementType> = {
-  'Customer Acquisition Cost': Target,
-  'Lifetime Value (LTV)': Users,
-  'Click-Through Rate': MousePointer2,
-  'ROAS (Aggregated)': CreditCard,
-  'Default': LayoutGrid
-};
+/**
+ * Parse a formatted figure ("AED 12,345", "3.2x", "12%") to a number.
+ * Returns null when the string carries no parseable numeric content — the
+ * chart then omits that row rather than plotting a fabricated zero.
+ */
+function parseFigure(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const m = String(raw).replace(/,/g, '').match(/-?\d+(\.\d+)?/);
+  if (!m) return null;
+  const n = Number(m[0]);
+  return Number.isFinite(n) ? n : null;
+}
 
 export default function KPIMatrix() {
   const [timeframe, setTimeframe] = useState<'Daily' | 'Weekly' | 'Monthly'>('Daily');
@@ -97,7 +112,7 @@ export default function KPIMatrix() {
         headers: { 'Content-Type': 'application/json' }
       });
       const data: KPIResponse = await response.json();
-      
+
       if (data.cards?.length) setCards(data.cards);
       if (data.matrix?.length) setMatrixData(data.matrix);
     } catch (err) {
@@ -124,181 +139,318 @@ export default function KPIMatrix() {
       .then(d => setFunnel(d.funnel || [])).catch(() => setFunnel([]));
   }, []);
 
+  // ── Derived, real-data-only view models ───────────────────────────────────
+  // The handoff shows an eight-cell metric wall. We render the cells the
+  // backend actually returned — no padding with invented metrics.
+  const metricCells: MetricCellData[] = useMemo(
+    () =>
+      cards.map(card => ({
+        label: card.label,
+        value: card.val ?? null,
+        valueTone: card.up ? ('success' as const) : ('warning' as const),
+        caption: card.trend ? `${card.up ? '▲' : '▼'} ${card.trend}` : undefined,
+      })),
+    [cards],
+  );
+
+  // Revenue-vs-efficiency divergence, computed from the real matrix rows.
+  const divergence = useMemo(() => {
+    const rows = matrixData
+      .map(r => ({ source: r.source, rev: parseFigure(r.rev), eff: parseFigure(r.eff) }))
+      .filter((r): r is { source: string; rev: number; eff: number } => r.rev !== null && r.eff !== null);
+    if (rows.length === 0) return null;
+    const maxRev = Math.max(...rows.map(r => r.rev), 0) || 1;
+    const maxEff = Math.max(...rows.map(r => r.eff), 0) || 1;
+    const scored = rows.map(r => ({
+      ...r,
+      revPct: (r.rev / maxRev) * 100,
+      effPct: (r.eff / maxEff) * 100,
+    }));
+    // The annotated marker: the source where revenue share and efficiency
+    // share pull apart the most.
+    const marker = scored.reduce((a, b) =>
+      Math.abs(b.revPct - b.effPct) > Math.abs(a.revPct - a.effPct) ? b : a,
+    );
+    return { rows: scored, marker };
+  }, [matrixData]);
+
+  // "The one number this month" — highest revenue-attribution source.
+  const oneNumber = useMemo(() => {
+    const rows = matrixData
+      .map(r => ({ source: r.source, rev: parseFigure(r.rev), raw: r.rev }))
+      .filter((r): r is { source: string; rev: number; raw: string } => r.rev !== null);
+    if (rows.length === 0) return null;
+    return rows.reduce((a, b) => (b.rev > a.rev ? b : a));
+  }, [matrixData]);
+
+  const reasoningCards: ReasoningCard[] = useMemo(() => {
+    const moved: ReasoningCard = divergence
+      ? {
+          kicker: 'WHAT MOVED EACH METRIC',
+          body: `${divergence.marker.source} shows the widest gap between revenue attribution and efficiency across the ${matrixData.length} platform sources returned for this ${timeframe.toLowerCase()} window. Every figure on this screen is read straight from /api/kpi-matrix.`,
+        }
+      : {
+          kicker: 'WHAT MOVED EACH METRIC',
+          body: 'No attribution rows were returned for this window, so no per-metric movement can be attributed yet.',
+          note: 'not-computed',
+        };
+
+    const recommend: ReasoningCard = roiCards.length
+      ? {
+          kicker: 'WHAT WE RECOMMEND',
+          body: roiCards
+            .slice(0, 3)
+            .map(c => `#${c.rank} ${c.name}: ${c.recommended_action}`)
+            .join(' · '),
+        }
+      : {
+          kicker: 'WHAT WE RECOMMEND',
+          body: 'Ranked recommendations come from the ROI action-card service, which is not wired to a backend route in this build. No recommendation is generated in its place.',
+          note: 'not-connected',
+        };
+
+    return [moved, recommend];
+  }, [divergence, matrixData.length, timeframe, roiCards]);
+
   return (
-    <div
-      className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
-      style={{ 
-        fontFamily: "'Sky-Horizon', sans-serif",
-        transform: 'scale(0.78)',
-        transformOrigin: 'top left',
-        width: 'calc(100% / 0.78)',
-        height: 'calc(100% / 0.78)'
-      }}
-    >
-      {/* Background - Full frame cover */}
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/40.jpg')",
-          backgroundSize: 'cover',
-        }}
-      />
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-maa-bg px-8 py-8 maa-md:px-4 maa-md:py-6">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
 
-      {/* Sidebar Placeholder - Left Side */}
-      <div className="absolute left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center gap-8">
-        <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-[2px] border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#38BDF8]" />
+        {/* ── Header ── */}
+        <ScreenHeader
+          system="ANALYTICS SYSTEM"
+          route="/kpi-matrix"
+          title="KPI Matrix"
+          status={
+            loading
+              ? { text: 'LOADING', tone: 'warning' }
+              : error
+                ? { text: 'NOT CONNECTED', tone: 'warning' }
+                : { text: `${matrixData.length} SOURCES · ${cards.length} METRICS`, tone: 'success' }
+          }
+        />
+
+        {/* ── Timeframe control ── */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="group"
+            aria-label="Reporting timeframe"
+            className="inline-flex items-center rounded-maa-chip border border-maa p-0.5"
+          >
+            {(['Daily', 'Weekly', 'Monthly'] as const).map(tf => (
+              <button
+                key={tf}
+                type="button"
+                onClick={() => setTimeframe(tf)}
+                aria-pressed={timeframe === tf}
+                className={`maa-focus rounded-[6px] px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors ${
+                  timeframe === tf
+                    ? 'bg-[rgba(232,176,75,0.16)] text-maa-accent-label'
+                    : 'text-maa-45 hover:text-maa-72'
+                }`}
+              >
+                {tf}
+              </button>
+            ))}
+          </div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
+            Deep-core performance attribution
+          </p>
         </div>
-      </div>
 
-      {/* Content Layer - Centered with padding for sidebar */}
-      <div className="absolute inset-0 z-10 overflow-y-auto">
-        <div className="flex justify-center min-h-full">
-          <div className="flex flex-col w-full max-w-[1800px] mx-auto h-full gap-6 px-8 pt-20 pb-8">
-            
-            {/* HEADER - Centered Title */}
-            <div className="flex-shrink-0 flex flex-col items-center border-b border-white/20 pb-6">
-              <h1 className="text-4xl font-black tracking-widest uppercase italic text-[#FFFFFF] text-center">KPI Matrix</h1>
-              <p className="text-[#38BDF8] font-mono text-[10px] mt-2 tracking-[0.3em] uppercase text-center">Deep-Core Performance Attribution</p>
-              
-              {error && <p className="text-red-400 text-xs mt-2 font-mono">{error}</p>}
-              
-              <div className="flex bg-white/10 backdrop-blur-[2px] rounded-full p-1 border border-white/20 mt-4">
-                {(['Daily', 'Weekly', 'Monthly'] as const).map(tf => (
-                  <button 
-                    key={tf}
-                    onClick={() => setTimeframe(tf)}
-                    className={`px-4 py-1.5 rounded-full text-[10px] font-bold uppercase transition-all ${
-                      timeframe === tf 
-                        ? 'bg-[#38BDF8] text-[#0C4A6E]' 
-                        : 'text-[#E0F2FE]/60 hover:text-[#FFFFFF]'
-                    }`}
-                  >
-                    {tf}
-                  </button>
-                ))}
-              </div>
-            </div>
+        {error ? (
+          <p role="alert" className="font-mono text-[11px] text-maa-warning">
+            {error}
+          </p>
+        ) : null}
 
-            {/* TOP KPI CARDS - Minimum Blur */}
-            {!loading && cards.length === 0 && (
-              <div className="flex-shrink-0 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6 text-center">
-                <span className="text-xs font-mono uppercase tracking-widest text-[#E0F2FE]/50">
-                  {error ? `NOT CONNECTED · ${error}` : 'NO DATA AVAILABLE · No KPI data recorded yet'}
-                </span>
-              </div>
-            )}
-            <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 flex-shrink-0 transition-opacity duration-300 ${loading ? 'opacity-50' : 'opacity-100'}`}>
-              {cards.map((card, i) => {
-                const Icon = iconMapping[card.label] || iconMapping['Default'];
+        {/* ── Metric wall ── */}
+        {metricCells.length > 0 ? (
+          <div className={`transition-opacity duration-300 ${loading ? 'opacity-50' : 'opacity-100'}`}>
+            <MetricWall cells={metricCells} columns={4} />
+          </div>
+        ) : !loading ? (
+          <MaaCard className="text-center">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-maa-45">
+              {error ? `Not connected · ${error}` : 'No KPI data recorded yet'}
+            </p>
+          </MaaCard>
+        ) : null}
+
+        {/* ── The one number this month ── */}
+        <MaaCard highlighted className="flex flex-col gap-2.5">
+          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+            The one number this month
+          </p>
+          {oneNumber ? (
+            <>
+              <p className="font-sora text-[34px] font-light leading-none text-white">
+                {oneNumber.raw}
+              </p>
+              <p className="text-[12px] leading-relaxed text-maa-55">
+                Highest revenue attribution this {timeframe.toLowerCase()} window — {oneNumber.source}.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-sora text-[34px] font-light leading-none text-white">
+                <NotComputed />
+              </p>
+              <p className="text-[12px] leading-relaxed text-maa-55">
+                No attribution rows returned, so there is no single headline number to show.
+              </p>
+              <FigureNote kind="not-computed" className="self-start" />
+            </>
+          )}
+        </MaaCard>
+
+        {/* ── Revenue vs efficiency divergence ── */}
+        <MaaCard className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+              Revenue vs efficiency divergence
+            </p>
+            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
+              Bars normalised to the highest value in each series
+            </p>
+          </div>
+
+          {divergence ? (
+            <ul className="flex flex-col gap-3.5">
+              {divergence.rows.map(row => {
+                const isMarker = row.source === divergence.marker.source;
                 return (
-                  <div key={i} className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6 hover:bg-white/15 transition-all group">
-                    <div className="flex justify-between mb-4">
-                      <div className="p-3 bg-[#38BDF8]/20 rounded-xl text-[#38BDF8] group-hover:scale-110 transition-transform duration-500">
-                        <Icon size={20}/>
+                  <li key={row.source} className="flex flex-col gap-1.5">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className={`font-sora text-[13px] ${isMarker ? 'text-maa-accent-label' : 'text-maa-72'}`}>
+                        {row.source}
+                        {isMarker ? (
+                          <span className="ml-2 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-accent-label">
+                            ◂ widest divergence
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="font-mono text-[10px] text-maa-45">
+                        {Math.round(row.revPct)}% rev · {Math.round(row.effPct)}% eff
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[rgba(255,255,255,0.06)]">
+                        <div
+                          className="h-full rounded-full bg-maa-accent"
+                          style={{ width: `${Math.max(0, Math.min(100, row.revPct))}%` }}
+                        />
                       </div>
-                      <div className={`flex items-center gap-1 text-[10px] font-black ${card.up ? 'text-[#38BDF8]' : 'text-[#F43F5E]'}`}>
-                        {card.up ? <ArrowUpRight size={14} className="animate-bounce" /> : <ArrowDownRight size={14}/>} {card.trend}
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[rgba(255,255,255,0.06)]">
+                        <div
+                          className="h-full rounded-full bg-maa-cyan"
+                          style={{ width: `${Math.max(0, Math.min(100, row.effPct))}%` }}
+                        />
                       </div>
                     </div>
-                    <span className="text-[10px] text-[#E0F2FE]/60 uppercase tracking-widest mb-1 block font-bold">{card.label}</span>
-                    <span className="text-4xl font-black font-mono tracking-tighter text-[#FFFFFF]">{card.val}</span>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
-
-            {/* DETAILED MATRIX TABLE - Minimum Blur */}
-            <div className={`flex-1 min-h-0 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl overflow-hidden flex flex-col transition-opacity duration-300 ${loading ? 'opacity-50' : 'opacity-100'}`}>
-              <div className="overflow-y-auto flex-1">
-                <table className="w-full text-left border-collapse">
-                  <thead className="sticky top-0 z-20">
-                    <tr className="bg-white/15 text-[10px] uppercase tracking-widest text-[#E0F2FE]/80">
-                      <th className="p-5 font-black border-b border-white/20">Platform Source</th>
-                      <th className="p-5 font-black border-b border-white/20">Impressions</th>
-                      <th className="p-5 font-black border-b border-white/20">Conversions</th>
-                      <th className="p-5 font-black border-b border-white/20">Spend</th>
-                      <th className="p-5 font-black border-b border-white/20">Rev Attribution</th>
-                      <th className="p-5 font-black border-b border-white/20 text-right">Efficiency</th>
-                    </tr>
-                  </thead>
-                  <tbody className="text-xs font-mono">
-                    {!loading && matrixData.length === 0 && (
-                      <tr>
-                        <td colSpan={6} className="p-8 text-center text-[#E0F2FE]/40 uppercase tracking-widest">
-                          {error ? `NOT CONNECTED · ${error}` : '— NO DATA AVAILABLE —'}
-                        </td>
-                      </tr>
-                    )}
-                    {matrixData.map((row, i) => (
-                      <tr key={i} className="border-t border-white/10 hover:bg-white/10 transition-colors group">
-                        <td className="p-5 font-black text-[#FFFFFF] italic group-hover:text-[#38BDF8]">{row.source}</td>
-                        <td className="p-5 text-[#E0F2FE]/70">{row.imp}</td>
-                        <td className="p-5 text-[#E0F2FE]/70">{row.conv}</td>
-                        <td className="p-5 text-[#E0F2FE]/70">{row.spend}</td>
-                        <td className="p-5 text-[#38BDF8] font-bold">{row.rev}</td>
-                        <td className="p-5 text-right font-black text-[#38BDF8] group-hover:animate-pulse">{row.eff}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Day 4.2: RANKED ROI ACTION CARDS */}
-            {roiCards.length > 0 && (
-              <div className="flex-shrink-0 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6">
-                <h3 className="text-[11px] font-black text-[#38BDF8] uppercase tracking-widest mb-4 flex items-center gap-2">
-                  <Trophy size={14} /> Ranked ROI Action Cards
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-                  {roiCards.map((c) => (
-                    <div key={c.campaign_id} className="bg-white/5 border border-white/10 rounded-xl p-4">
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="text-[10px] font-black text-[#38BDF8]">#{c.rank}</span>
-                        <span className="text-[9px] text-[#E0F2FE]/50 uppercase">{c.platform}</span>
-                      </div>
-                      <p className="text-xs font-bold text-white truncate mb-1">{c.name}</p>
-                      <p className="text-[10px] text-[#38BDF8] font-mono mb-2">AED {Number(c.revenue).toLocaleString()}</p>
-                      <p className="text-[9px] text-[#E0F2FE]/60 leading-tight">{c.recommended_action}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Day 4.2: FUNNEL PER CHANNEL */}
-            {funnel.length > 0 && (
-              <div className="flex-shrink-0 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-6">
-                <h3 className="text-[11px] font-black text-[#38BDF8] uppercase tracking-widest mb-4 flex items-center gap-2">
-                  <Filter size={14} /> Funnel Per Channel
-                </h3>
-                <div className="space-y-3">
-                  {funnel.map((f) => (
-                    <div key={f.channel} className="flex items-center gap-3">
-                      <span className="text-[10px] w-28 truncate text-[#E0F2FE]/70 uppercase">{f.channel}</span>
-                      <div className="flex-1 flex gap-1">
-                        {Object.entries(f.stages).map(([stage, count]) => (
-                          <div key={stage} className="flex-1 bg-[#38BDF8]/20 rounded text-center py-1" title={`${stage}: ${count}`}>
-                            <span className="text-[9px] text-[#38BDF8] font-mono">{count}</span>
-                          </div>
-                        ))}
-                      </div>
-                      <span className="text-[10px] text-white font-black w-12 text-right">{f.total}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* FOOTER */}
-            <div className="flex-shrink-0 text-center opacity-40 pb-2">
-              <p className="text-[8px] font-mono tracking-[0.8em] uppercase italic text-[#FFFFFF]">
-                Neural Performance Layer // Sync: 100%
+            </ul>
+          ) : (
+            <div className="flex flex-col items-start gap-2.5 py-4">
+              <p className="text-[12px] text-maa-55">
+                No numeric revenue/efficiency pairs available to plot.
               </p>
+              <FigureNote kind="not-computed" />
             </div>
+          )}
+        </MaaCard>
+
+        {/* ── Detailed attribution matrix ── */}
+        <MaaCard className={`flex flex-col gap-4 transition-opacity duration-300 ${loading ? 'opacity-50' : 'opacity-100'}`}>
+          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+            Attribution matrix
+          </p>
+          <div className="-mx-1 overflow-x-auto px-1">
+            <table className="w-full min-w-[720px] border-collapse text-left">
+              <thead>
+                <tr className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">
+                  <th scope="col" className="border-b border-maa px-3 py-3 font-medium">Platform source</th>
+                  <th scope="col" className="border-b border-maa px-3 py-3 font-medium">Impressions</th>
+                  <th scope="col" className="border-b border-maa px-3 py-3 font-medium">Conversions</th>
+                  <th scope="col" className="border-b border-maa px-3 py-3 font-medium">Spend</th>
+                  <th scope="col" className="border-b border-maa px-3 py-3 font-medium">Rev attribution</th>
+                  <th scope="col" className="border-b border-maa px-3 py-3 text-right font-medium">Efficiency</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono text-[12px]">
+                {!loading && matrixData.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-3 py-8 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-maa-38">
+                      {error ? `Not connected · ${error}` : '— No data available —'}
+                    </td>
+                  </tr>
+                )}
+                {matrixData.map((row, i) => (
+                  <tr key={i} className="border-t border-maa transition-colors hover:bg-maa-cell">
+                    <td className="px-3 py-3.5 font-sora text-[13px] text-white">{row.source}</td>
+                    <td className="px-3 py-3.5 text-maa-62">{row.imp}</td>
+                    <td className="px-3 py-3.5 text-maa-62">{row.conv}</td>
+                    <td className="px-3 py-3.5 text-maa-62">{row.spend}</td>
+                    <td className="px-3 py-3.5 text-maa-accent-label">{row.rev}</td>
+                    <td className="px-3 py-3.5 text-right text-maa-cyan">{row.eff}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
+        </MaaCard>
+
+        {/* ── What moved each metric / what we recommend ── */}
+        <ReasoningCardSet cards={reasoningCards} />
+
+        {/* Day 4.2: RANKED ROI ACTION CARDS */}
+        {roiCards.length > 0 && (
+          <MaaCard className="flex flex-col gap-4">
+            <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+              <Trophy size={13} aria-hidden="true" /> Ranked ROI action cards
+            </p>
+            <ul className="grid grid-cols-1 gap-3.5 md:grid-cols-3 lg:grid-cols-5">
+              {roiCards.map((c) => (
+                <li key={c.campaign_id} className="rounded-maa-control border border-maa bg-maa-cell p-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="font-mono text-[10px] text-maa-accent-label">#{c.rank}</span>
+                    <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">{c.platform}</span>
+                  </div>
+                  <p className="mb-1 truncate font-sora text-[13px] text-white">{c.name}</p>
+                  <p className="mb-2 font-mono text-[11px] text-maa-cyan">AED {Number(c.revenue).toLocaleString()}</p>
+                  <p className="text-[11px] leading-snug text-maa-55">{c.recommended_action}</p>
+                </li>
+              ))}
+            </ul>
+          </MaaCard>
+        )}
+
+        {/* Day 4.2: FUNNEL PER CHANNEL */}
+        {funnel.length > 0 && (
+          <MaaCard className="flex flex-col gap-4">
+            <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+              <Filter size={13} aria-hidden="true" /> Funnel per channel
+            </p>
+            <ul className="flex flex-col gap-3">
+              {funnel.map((f) => (
+                <li key={f.channel} className="flex items-center gap-3">
+                  <span className="w-28 shrink-0 truncate font-mono text-[10px] uppercase tracking-[0.14em] text-maa-62">{f.channel}</span>
+                  <div className="flex flex-1 gap-1">
+                    {Object.entries(f.stages).map(([stage, count]) => (
+                      <div key={stage} className="flex-1 rounded-[4px] bg-[rgba(232,176,75,0.14)] py-1 text-center" title={`${stage}: ${count}`}>
+                        <span className="font-mono text-[10px] text-maa-accent-label">{count}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <span className="w-12 shrink-0 text-right font-mono text-[11px] text-white">{f.total}</span>
+                </li>
+              ))}
+            </ul>
+          </MaaCard>
+        )}
+
       </div>
     </div>
   );

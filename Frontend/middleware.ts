@@ -57,6 +57,13 @@ const PUBLIC_PATHS = [
 // before the redirect stub ever runs, defeating its purpose.
 const EXACT_PUBLIC_PATHS = [
   '/',
+  // Legal documents are linked from the SIGNUP FORM — a visitor checks these
+  // before creating an account, so they must be reachable pre-authentication.
+  // (They previously had no route at all and 404'd; see MIGRATION_LOG.md D-010.)
+  '/privacy',
+  '/terms',
+  '/legal/privacy',
+  '/legal/terms',
   '/auth/signup',
   '/auth/signup/plan-selection',
   '/auth/signup/payment-confirm',

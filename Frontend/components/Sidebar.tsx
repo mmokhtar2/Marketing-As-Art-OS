@@ -96,6 +96,14 @@ const menuSections = [
       },
       { name: "Strategy Engine", href: "/strategy-engine", icon: Target },
       { name: "Market Opportunity", href: "/market-opportunity", icon: Sparkles },
+      // Added by the UI migration (design handoff §04 intelligence cluster).
+      // These four routes exist but had no inbound link — the navigation audit
+      // flagged them as unreachable. No backend is wired to them yet, so every
+      // value they render is explicitly NotComputed / not-connected.
+      { name: "What Changed", href: "/what-changed", icon: Brain },
+      { name: "Customer Intelligence", href: "/customer-intelligence", icon: Brain },
+      { name: "Voice of Customer", href: "/voice-of-customer", icon: Brain },
+      { name: "Competitor Radar", href: "/competitor-radar", icon: Target },
     ],
   },
   {

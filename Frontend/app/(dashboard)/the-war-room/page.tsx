@@ -25,9 +25,12 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Shield, Activity, TrendingUp, TrendingDown, AlertTriangle, Zap,
   RefreshCw, BarChart2, Users, DollarSign, Eye, Target, Loader, Brain,
-  Bell, BellOff, Menu, Radio,
+  Bell, BellOff, Radio,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import {
+  ScreenHeader, MetricWall, ReasoningCardSet, MaaCard, MaaButton, FigureNote,
+} from '@/components/maa';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 const POLL_INTERVAL_MS   = 30_000;  // KPI polling interval — configurable
@@ -223,6 +226,8 @@ export default function WarRoom() {
   const [dataError, setDataError] = useState(false);
   const [lastGood, setLastGood]   = useState('');
   const [wsStatus, setWsStatus]   = useState<'connected' | 'polling' | 'error'>('polling');
+  // UI-only: no approval endpoint exists on the backend (see approveDecision below).
+  const [decisionApproved, setDecisionApproved] = useState(false);
 
   const wsRef   = useRef<WebSocket | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -435,479 +440,489 @@ export default function WarRoom() {
   };
 
   // ── Render ────────────────────────────────────────────────────────────────
+  // ── Decision approval (UI-only) ───────────────────────────────────────────
+  /**
+   * Stub. There is no approval endpoint on the backend today, so this does NOT
+   * post anywhere. It flips local state only and logs the gap. Wire this to a
+   * real endpoint before treating an approval as durable.
+   */
+  const approveDecision = useCallback(() => {
+    console.warn('approveDecision(): approval workflow not yet implemented — no backend call was made.');
+    setDecisionApproved(true);
+  }, []);
+
+  // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="relative min-h-screen w-full" style={{ fontFamily: "'Night-Tactical', sans-serif" }}>
-      {/* Background — same visual language as /chat */}
-      <div
-        className="fixed inset-0 -z-10 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/32.jpg')" }}
-      />
-      <div className="fixed inset-0 -z-10 bg-black/40" />
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-maa-bg px-8 py-8 maa-md:px-4 maa-md:py-6">
+      <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-7">
 
-      {/* Sidebar icon */}
-      <div className="fixed left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center">
-        <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#6366F1]" />
-        </div>
-      </div>
+        <ScreenHeader
+          system="COMMAND"
+          route="/war-room"
+          title="War Room"
+          status={{
+            text: dataError
+              ? 'CACHED DATA · BACKEND UNREACHABLE'
+              : `${wsStatus.toUpperCase()}${lastGood ? ` · UPDATED ${lastGood}` : ''}`,
+            tone: dataError ? 'warning' : wsStatus === 'connected' ? 'success' : 'neutral',
+          }}
+          showLanguageToggle={false}
+        />
 
-      {/* Scale wrapper — same approach as /chat */}
-      <div
-        className="relative w-full"
-        style={{ transform: 'scale(0.78)', transformOrigin: 'top left', width: 'calc(100% / 0.78)', minHeight: 'calc(100vh / 0.78)' }}
-      >
-        <div className="flex flex-col w-full h-screen max-w-[1700px] mx-auto gap-5 px-8 pt-6 pb-6 pl-24">
-
-          {/* ── Top bar ── */}
-          <header className="flex items-center justify-between shrink-0" aria-label="War Room header">
-            <div className="flex items-center gap-4">
-              <div className="w-2 h-2 rounded-full bg-[#6366F1] animate-pulse" aria-hidden />
-              <h1 className="text-xs font-black uppercase tracking-widest text-[#F1F5F9]">
-                MAA War Room · Command Center
-              </h1>
-              {dataError && (
-                <span
-                  role="status"
-                  className="text-[9px] font-mono text-amber-400/80 border border-amber-400/30 rounded px-2 py-0.5"
-                >
-                  ⚠ Showing cached data
-                </span>
-              )}
-              {lastGood && !dataError && (
-                <span className="text-[9px] font-mono text-white/25" aria-label={`Last updated at ${lastGood}`}>
-                  Updated {lastGood}
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-3">
-              {/* Connection status */}
-              <div className="flex items-center gap-1.5" aria-label={`Data source: ${wsStatus}`}>
-                <Radio
-                  size={10}
-                  className={wsStatus === 'connected' ? 'text-emerald-400' : 'text-amber-400'}
-                  aria-hidden
-                />
-                <span className="text-[9px] font-mono text-white/30 uppercase">{wsStatus}</span>
-              </div>
-
-              {/* Mute alerts */}
+        {/* ── Controls ── */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            className="inline-flex overflow-hidden rounded-maa-control border border-maa"
+            role="tablist"
+            aria-label="Dashboard view"
+          >
+            {(['executive', 'tactical'] as View[]).map((v) => (
               <button
-                onClick={() => setAlertsMuted(v => !v)}
-                aria-label={alertsMuted ? 'Unmute alerts' : 'Mute alerts'}
-                aria-pressed={alertsMuted}
-                className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-all ${
-                  alertsMuted
-                    ? 'bg-white/5 border-white/15 text-white/30'
-                    : 'bg-[#6366F1]/20 border-[#6366F1]/40 text-[#6366F1]'
+                key={v}
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => setView(v)}
+                className={`px-4 py-2 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors ${
+                  view === v ? 'maa-on text-maa-accent-label' : 'text-maa-45 hover:text-maa-72'
                 }`}
               >
-                {alertsMuted ? <BellOff size={11} /> : <Bell size={11} />}
+                {v}
               </button>
+            ))}
+          </div>
 
-              {/* Manual refresh */}
-              <button
-                onClick={fetchKPIs}
-                aria-label="Refresh KPI data"
-                className="w-7 h-7 rounded-lg bg-white/5 border border-white/15 flex items-center justify-center hover:bg-white/10 transition-all text-white/40 hover:text-white/70"
-              >
-                <RefreshCw size={11} />
-              </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setAlertsMuted((m) => !m)}
+              aria-label={alertsMuted ? 'Unmute alerts' : 'Mute alerts'}
+              aria-pressed={alertsMuted}
+              className={`flex h-9 w-9 items-center justify-center rounded-maa-control border border-maa transition-colors ${
+                alertsMuted ? 'text-maa-38' : 'text-maa-accent-label'
+              }`}
+            >
+              {alertsMuted ? <BellOff size={13} aria-hidden /> : <Bell size={13} aria-hidden />}
+            </button>
+            <button
+              onClick={fetchKPIs}
+              aria-label="Refresh KPI data"
+              className="flex h-9 w-9 items-center justify-center rounded-maa-control border border-maa text-maa-55 transition-colors hover:text-white"
+            >
+              <RefreshCw size={13} aria-hidden />
+            </button>
+          </div>
+        </div>
 
-              {/* Executive / Tactical toggle */}
-              <div
-                className="flex bg-white/5 border border-white/15 rounded-lg overflow-hidden"
-                role="tablist"
-                aria-label="Dashboard view"
-              >
-                <button
-                  role="tab"
-                  aria-selected={view === 'executive'}
-                  onClick={() => setView('executive')}
-                  className={`px-3 py-1.5 text-[9px] font-mono uppercase tracking-widest transition-all ${
-                    view === 'executive'
-                      ? 'bg-[#6366F1]/30 text-[#C7D2FE]'
-                      : 'text-white/30 hover:text-white/60'
-                  }`}
-                >
-                  Executive
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={view === 'tactical'}
-                  onClick={() => setView('tactical')}
-                  className={`px-3 py-1.5 text-[9px] font-mono uppercase tracking-widest transition-all ${
-                    view === 'tactical'
-                      ? 'bg-[#6366F1]/30 text-[#C7D2FE]'
-                      : 'text-white/30 hover:text-white/60'
-                  }`}
-                >
-                  Tactical
-                </button>
-              </div>
-            </div>
-          </header>
+        {view === 'executive' && (
+          <div className="flex flex-col gap-7" role="tabpanel" aria-label="Executive overview">
 
-          {/* ── Executive Overview ── */}
-          {view === 'executive' && (
-            <div className="flex-1 flex gap-5 overflow-hidden min-h-0" role="tabpanel" aria-label="Executive overview">
-              {/* Left column */}
-              <div className="flex-1 flex flex-col gap-5 overflow-y-auto min-w-0">
+            {/* ── Metric wall (§03) ── */}
+            <MetricWall
+              columns={4}
+              cells={[
+                {
+                  label: 'Revenue (current period)',
+                  value: fmt('revenue', kpis.revenue.value),
+                  valueTone: 'default',
+                  caption: `${kpis.revenue.delta >= 0 ? '+' : ''}${kpis.revenue.delta.toFixed(1)}% vs last period`,
+                  note: dataError ? 'not-connected' : undefined,
+                },
+                {
+                  // No ROAS source exists in the backend contract for this screen.
+                  label: 'ROAS',
+                  value: null,
+                  caption: 'No spend/return source connected.',
+                  note: 'not-connected',
+                },
+                {
+                  label: 'Qualified pipeline (leads)',
+                  value: realCounts.leads.toLocaleString(),
+                  valueTone: 'accent',
+                  caption: 'Live count from your CRM records.',
+                },
+                {
+                  // No decision-confidence model runs today.
+                  label: 'Decision confidence',
+                  value: null,
+                  caption: 'No confidence model has run.',
+                  note: 'not-computed',
+                },
+              ]}
+            />
 
-                {/* ── Real Supabase Activity Counts ── */}
-                <section aria-label="Activity counts from your account" className="grid grid-cols-3 gap-3 shrink-0">
-                  {[
-                    { label: 'Strategies Generated', value: realCounts.strategies, icon: <BarChart2 size={13} /> },
-                    { label: 'Content Pieces',       value: realCounts.content,    icon: <Zap size={13} /> },
-                    { label: 'Leads in CRM',         value: realCounts.leads,      icon: <Users size={13} /> },
-                  ].map(({ label, value, icon }) => (
-                    <div key={label} className="bg-[#6366F1]/10 border border-[#6366F1]/25 rounded-xl px-4 py-3 flex items-center gap-3">
-                      <span className="text-[#6366F1]">{icon}</span>
-                      <div>
-                        <p className="text-[9px] text-white/40 uppercase tracking-widest">{label}</p>
-                        <p className="text-xl font-black text-[#F1F5F9]">{value.toLocaleString()}</p>
-                      </div>
+            {/* ── Account activity (real Supabase counts) ── */}
+            <section aria-label="Activity counts from your account">
+              <h2 className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-45">
+                Account activity
+              </h2>
+              <ul className="grid grid-cols-3 gap-3.5 maa-md:grid-cols-1">
+                {[
+                  { label: 'Strategies generated', value: realCounts.strategies, icon: <BarChart2 size={13} aria-hidden /> },
+                  { label: 'Content pieces', value: realCounts.content, icon: <Zap size={13} aria-hidden /> },
+                  { label: 'Leads in CRM', value: realCounts.leads, icon: <Users size={13} aria-hidden /> },
+                ].map(({ label, value, icon }) => (
+                  <MaaCard as="li" key={label} className="flex items-center gap-3">
+                    <span className="text-maa-accent-label">{icon}</span>
+                    <div>
+                      <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">{label}</p>
+                      <p className="mt-1 font-sora text-[22px] font-light leading-none text-white">
+                        {value.toLocaleString()}
+                      </p>
                     </div>
-                  ))}
-                </section>
+                  </MaaCard>
+                ))}
+              </ul>
+            </section>
 
-                {/* KPI command cards */}
-                <section aria-label="KPI metrics" className="grid grid-cols-4 gap-3 shrink-0">
-                  {KPI_META.map(({ key, label, icon, good }) => {
-                    const kpi    = kpis[key];
-                    const isUp   = kpi.delta >= 0;
-                    const isGood = (good === 'up' && isUp) || (good === 'down' && !isUp);
-                    const alert  = alerts.find(a => a.metric === key);
-                    return (
-                      <article
-                        key={key}
-                        aria-label={`${label}: ${fmt(key, kpi.value)}`}
-                        className={`bg-white/8 backdrop-blur-md border rounded-xl p-4 flex flex-col gap-2 transition-all ${
-                          alert?.severity === 'critical' ? 'border-red-500/50 bg-red-500/5'   :
-                          alert?.severity === 'warning'  ? 'border-amber-400/40 bg-amber-400/5' :
-                          'border-white/15'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5 text-white/40">
-                            {icon}
-                            <span className="text-[9px] uppercase tracking-widest font-bold text-white/40">{label}</span>
-                          </div>
-                          {alert && !alertsMuted && (
-                            <AlertTriangle
-                              size={10}
-                              aria-label={alert.message}
-                              className={alert.severity === 'critical' ? 'text-red-400' : 'text-amber-400'}
-                            />
-                          )}
-                        </div>
-                        <div className="flex items-end justify-between">
-                          <span className="text-xl font-black text-[#F1F5F9]">{fmt(key, kpi.value)}</span>
-                          <Sparkline
-                            data={kpi.trend}
-                            color={isGood ? '#34d399' : '#f87171'}
+            {/* ── Revenue trend ── */}
+            <MaaCard as="section" className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">
+                  Revenue trend
+                </h2>
+                <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">
+                  Last {kpis.revenue.trend.length} periods
+                </span>
+              </div>
+              <div className="flex items-end gap-4">
+                <Sparkline
+                  data={kpis.revenue.trend}
+                  color={kpis.revenue.delta >= 0 ? '#34d399' : '#f87171'}
+                  width={420}
+                  height={90}
+                />
+                <span className="font-sora text-[26px] font-light leading-none text-white">
+                  {fmt('revenue', kpis.revenue.value)}
+                </span>
+              </div>
+              <p className="text-[11px] leading-snug text-maa-55">
+                Observed revenue series from the analytics feed. The design&rsquo;s model baseline and
+                confidence band are not rendered — no forecast model output exists on the backend.
+              </p>
+              <div>
+                <FigureNote kind="not-computed" prefix="MODEL BASELINE + CONFIDENCE BAND" />
+              </div>
+            </MaaCard>
+
+            {/* ── Decision 01 ── */}
+            <MaaCard as="section" highlighted className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">
+                  Decision 01
+                </h2>
+                <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">
+                  gpt-oss-120b
+                </span>
+              </div>
+              {briefingLoading ? (
+                <p className="flex items-center gap-2 text-[13px] text-maa-55" aria-live="polite">
+                  <Loader size={12} className="animate-spin" aria-hidden /> Generating intelligence brief…
+                </p>
+              ) : (
+                <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-maa-72">
+                  {briefing || 'Connect backend to receive your AI-generated daily briefing.'}
+                </p>
+              )}
+              <p className="text-[11px] leading-snug text-maa-45">
+                Expected-impact ranking is not rendered — no ranking model runs on the backend.
+              </p>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <MaaButton
+                  variant="cta"
+                  size="sm"
+                  onClick={approveDecision}
+                  disabled={decisionApproved}
+                >
+                  {decisionApproved ? 'Approved (local only)' : 'Approve'}
+                </MaaButton>
+                <MaaButton variant="ghost" size="sm" href="/chat">
+                  Ask why
+                </MaaButton>
+                <FigureNote kind="not-connected" prefix="APPROVAL WORKFLOW" />
+              </div>
+            </MaaCard>
+
+            {/* ── KPI grid + anomalies ── */}
+            <div className="grid grid-cols-[1fr_320px] gap-3.5 maa-lg:grid-cols-1">
+              <section aria-label="KPI metrics" className="grid grid-cols-4 gap-3.5 maa-lg:grid-cols-2 maa-sm:grid-cols-1">
+                {KPI_META.map(({ key, label, icon, good }) => {
+                  const kpi = kpis[key];
+                  const isUp = kpi.delta >= 0;
+                  const isGood = (good === 'up' && isUp) || (good === 'down' && !isUp);
+                  const alert = alerts.find(a => a.metric === key);
+                  return (
+                    <MaaCard
+                      as="article"
+                      key={key}
+                      highlighted={!!alert && !alertsMuted}
+                      className="flex flex-col gap-2"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 text-maa-45">
+                          {icon}
+                          <span className="font-mono text-[9px] uppercase tracking-[0.16em]">{label}</span>
+                        </span>
+                        {alert && !alertsMuted && (
+                          <AlertTriangle
+                            size={11}
+                            aria-label={alert.message}
+                            className={alert.severity === 'critical' ? 'text-red-400' : 'text-maa-warning'}
                           />
-                        </div>
-                        <div className={`flex items-center gap-1 text-[9px] font-mono ${isGood ? 'text-emerald-400' : 'text-red-400'}`}>
-                          {isUp
-                            ? <TrendingUp size={9} aria-hidden />
-                            : <TrendingDown size={9} aria-hidden />
-                          }
-                          {isUp ? '+' : ''}{kpi.delta.toFixed(1)}% vs last period
-                        </div>
-                      </article>
-                    );
-                  })}
-                </section>
-
-                {/* AI Daily Briefing — gpt-oss-120b */}
-                <section
-                  aria-label="AI Daily Briefing"
-                  className="bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl p-5 flex flex-col gap-3 shrink-0"
-                >
-                  <div className="flex items-center gap-2">
-                    <Brain size={14} className="text-[#6366F1]" aria-hidden />
-                    <h2 className="text-xs font-black uppercase tracking-widest text-[#C7D2FE]/80">
-                      AI Daily Briefing
-                    </h2>
-                    <span className="text-[8px] font-mono text-white/25 border border-white/10 rounded px-1.5 py-0.5">
-                      gpt-oss-120b
-                    </span>
-                  </div>
-                  {briefingLoading ? (
-                    <div className="flex items-center gap-2 text-[#C7D2FE]/40 text-xs" aria-live="polite">
-                      <Loader size={12} className="animate-spin" aria-hidden /> Generating intelligence brief…
-                    </div>
-                  ) : (
-                    <p className="text-sm text-[#C7D2FE]/80 leading-relaxed" style={{ whiteSpace: 'pre-wrap' }}>
-                      {briefing || 'Connect backend to receive your AI-generated daily briefing.'}
-                    </p>
-                  )}
-                </section>
-
-                {/* AI Insight Engine — gpt-oss-120b streaming */}
-                <section
-                  aria-label="AI Insight Engine"
-                  className="bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl p-5 flex flex-col gap-3 flex-1 min-h-0"
-                >
-                  <div className="flex items-center justify-between shrink-0">
-                    <div className="flex items-center gap-2">
-                      <Zap size={14} className="text-[#6366F1]" aria-hidden />
-                      <h2 className="text-xs font-black uppercase tracking-widest text-[#C7D2FE]/80">
-                        AI Insight Engine
-                      </h2>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={regenerate}
-                        disabled={insightLoading}
-                        aria-label="Regenerate with a different analytical angle"
-                        className="flex items-center gap-1.5 text-[9px] font-mono text-[#C7D2FE]/50 hover:text-[#C7D2FE] bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-1.5 transition-all disabled:opacity-40"
-                      >
-                        <RefreshCw size={9} /> Regenerate
-                      </button>
-                      <button
-                        onClick={() => generateInsight()}
-                        disabled={insightLoading}
-                        aria-label="Generate AI insight from current KPIs"
-                        className="flex items-center gap-1.5 text-[9px] font-mono text-white bg-[#6366F1] hover:bg-[#4F46E5] rounded-lg px-3 py-1.5 transition-all disabled:opacity-40"
-                      >
-                        {insightLoading
-                          ? <Loader size={9} className="animate-spin" aria-hidden />
-                          : <Brain size={9} aria-hidden />
-                        }
-                        Generate Insight
-                      </button>
-                    </div>
-                  </div>
-
-                  <p className="text-[9px] font-mono text-white/25 shrink-0">
-                    Angle: {INSIGHT_ANGLES[angleIdx]}
-                  </p>
-
-                  <div className="flex-1 overflow-y-auto" aria-live="polite" aria-label="Insight output">
-                    {insightLoading && !insight && (
-                      <div className="flex items-center gap-2 text-[#C7D2FE]/40 text-xs">
-                        <Loader size={12} className="animate-spin" aria-hidden /> Analyzing KPIs with gpt-oss-120b…
+                        )}
                       </div>
-                    )}
-                    {insight ? (
-                      <p className="text-sm text-[#C7D2FE]/80 leading-relaxed" style={{ whiteSpace: 'pre-wrap' }}>
-                        {insight}
-                      </p>
-                    ) : !insightLoading ? (
-                      <p className="text-xs text-white/20 italic">
-                        Click Generate Insight to receive an AI analysis of your current KPIs.
-                      </p>
-                    ) : null}
-                  </div>
-                </section>
-              </div>
+                      <div className="flex items-end justify-between gap-2">
+                        <span className="font-sora text-[22px] font-light leading-none text-white">
+                          {fmt(key, kpi.value)}
+                        </span>
+                        <Sparkline data={kpi.trend} color={isGood ? '#34d399' : '#f87171'} />
+                      </div>
+                      <span className={`flex items-center gap-1 font-mono text-[10px] ${isGood ? 'text-maa-success' : 'text-red-400'}`}>
+                        {isUp ? <TrendingUp size={9} aria-hidden /> : <TrendingDown size={9} aria-hidden />}
+                        {isUp ? '+' : ''}{kpi.delta.toFixed(1)}% vs last period
+                      </span>
+                    </MaaCard>
+                  );
+                })}
+              </section>
 
-              {/* Right column — Alerts + sub-system status */}
-              <aside
-                aria-label="Alert center"
-                className="w-72 shrink-0 flex flex-col bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl overflow-hidden"
-              >
-                <div className="p-4 border-b border-white/15 flex items-center justify-between">
-                  <h2 className="text-xs font-black uppercase tracking-widest text-[#F1F5F9] flex items-center gap-2">
-                    <AlertTriangle size={12} className="text-amber-400" aria-hidden /> Alert Center
+              {/* Anomalies / alert center */}
+              <MaaCard as="section" className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">
+                    <AlertTriangle size={12} aria-hidden /> Anomalies
                   </h2>
                   <span
                     aria-live="polite"
-                    className={`text-[9px] font-mono px-2 py-0.5 rounded-full ${
-                      alerts.length > 0
-                        ? 'bg-amber-400/20 text-amber-400'
-                        : 'bg-emerald-400/20 text-emerald-400'
+                    className={`rounded-maa-chip px-2 py-[3px] font-mono text-[9px] uppercase tracking-[0.14em] ${
+                      alerts.length > 0 ? 'text-maa-warning' : 'text-maa-success'
                     }`}
                   >
                     {alerts.length} active
                   </span>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-3 space-y-2" role="list" aria-label="Active alerts">
-                  {!alertsMuted && alerts.length > 0
-                    ? alerts.map((a, i) => (
-                      <div
+                <ul className="flex flex-col gap-2.5" aria-label="Active alerts">
+                  {!alertsMuted && alerts.length > 0 ? (
+                    alerts.map((a, i) => (
+                      <li
                         key={i}
-                        role="listitem"
                         aria-label={`${a.severity}: ${a.message}`}
-                        className={`p-3 rounded-xl border text-xs ${
-                          a.severity === 'critical'
-                            ? 'bg-red-500/10 border-red-500/30'
-                            : 'bg-amber-400/10 border-amber-400/30'
-                        }`}
+                        className="rounded-maa-control border border-maa p-3"
                       >
-                        <div className="flex items-center gap-1.5 mb-1">
-                          <AlertTriangle
-                            size={10}
-                            className={a.severity === 'critical' ? 'text-red-400' : 'text-amber-400'}
-                            aria-hidden
-                          />
-                          <span className={`font-bold text-[10px] uppercase ${
-                            a.severity === 'critical' ? 'text-red-300' : 'text-amber-300'
-                          }`}>
-                            {a.severity}
-                          </span>
-                        </div>
-                        <p className="text-[#C7D2FE]/70 text-[10px] leading-relaxed">{a.message}</p>
-                        <p className="text-white/30 text-[9px] mt-1 font-mono">
+                        <span className={`font-mono text-[9px] uppercase tracking-[0.16em] ${
+                          a.severity === 'critical' ? 'text-red-400' : 'text-maa-warning'
+                        }`}>
+                          {a.severity}
+                        </span>
+                        <p className="mt-1 text-[11px] leading-relaxed text-maa-72">{a.message}</p>
+                        <p className="mt-1 font-mono text-[9px] text-maa-38">
                           {a.score} vs {a.threshold} threshold
                         </p>
-                      </div>
+                      </li>
                     ))
-                    : (
-                      <div className="flex flex-col items-center justify-center h-full gap-2 py-8">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-400/10 border border-emerald-400/20 flex items-center justify-center">
-                          <Shield size={18} className="text-emerald-400" aria-hidden />
-                        </div>
-                        <p className="text-[10px] text-white/30 text-center">
-                          {alertsMuted ? 'Alerts muted' : 'All systems nominal'}
-                        </p>
-                      </div>
-                    )
-                  }
-                </div>
+                  ) : (
+                    <li className="flex flex-col items-center gap-2 py-8 text-center">
+                      <Shield size={18} className="text-maa-success" aria-hidden />
+                      <p className="text-[11px] text-maa-45">
+                        {alertsMuted ? 'Alerts muted' : 'All systems nominal'}
+                      </p>
+                    </li>
+                  )}
+                </ul>
 
-                {/* Sub-system health */}
-                <div className="p-4 border-t border-white/15">
-                  <p className="text-[9px] uppercase tracking-widest text-white/30 font-bold mb-3">
-                    System Status
+                <div className="border-t border-maa pt-3">
+                  <p className="mb-2.5 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">
+                    System status
                   </p>
-                  <div className="space-y-2" role="list" aria-label="System status">
+                  <ul className="flex flex-col gap-2" aria-label="System status">
                     {[
-                      { name: 'Brand Engine',    ok: true },
+                      { name: 'Brand Engine', ok: true },
                       { name: 'Strategy Engine', ok: true },
-                      { name: 'Content Engine',  ok: true },
-                      { name: 'Campaign API',    ok: !dataError },
-                      { name: 'Live Feed',       ok: wsStatus === 'connected' },
+                      { name: 'Content Engine', ok: true },
+                      { name: 'Campaign API', ok: !dataError },
+                      { name: 'Live Feed', ok: wsStatus === 'connected' },
                     ].map(({ name, ok }) => (
-                      <div key={name} role="listitem" className="flex items-center justify-between">
-                        <span className="text-[9px] font-mono text-white/40">{name}</span>
-                        <div
-                          className={`w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-400' : 'bg-amber-400'}`}
+                      <li key={name} className="flex items-center justify-between">
+                        <span className="font-mono text-[10px] text-maa-45">{name}</span>
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${ok ? 'bg-maa-success' : 'bg-maa-warning'}`}
                           aria-label={ok ? `${name} operational` : `${name} degraded`}
                         />
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
-              </aside>
+              </MaaCard>
             </div>
-          )}
 
-          {/* ── Tactical View ── */}
-          {view === 'tactical' && (
-            <div className="flex-1 flex gap-5 overflow-hidden min-h-0" role="tabpanel" aria-label="Tactical view">
+            {/* ── Reasoning row (§03) ── */}
+            <ReasoningCardSet
+              cards={[
+                {
+                  kicker: "WHAT'S HAPPENING",
+                  body: alerts.length > 0
+                    ? `${alerts.length} metric${alerts.length === 1 ? '' : 's'} crossed an alert threshold. The live feed is ${wsStatus}.`
+                    : `No metric has crossed an alert threshold. The live feed is ${wsStatus}.`,
+                },
+                {
+                  kicker: 'WHY IT MATTERS',
+                  body: dataError
+                    ? 'The analytics backend is unreachable, so the figures above are the last values received rather than current ones.'
+                    : 'Thresholds are scored on each KPI refresh, so a flagged metric reflects the most recent data received.',
+                  note: dataError ? 'not-connected' : undefined,
+                },
+                {
+                  kicker: 'WHAT HAPPENS NEXT',
+                  body: 'Generate an insight below for a written read of the current KPIs, or open the tactical view for live campaign detail.',
+                },
+              ]}
+            />
 
-              {/* Live campaign table */}
-              <div className="flex-1 flex flex-col bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl overflow-hidden min-w-0">
-                <div className="p-4 border-b border-white/15 flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-2">
-                    <Radio size={12} className="text-emerald-400 animate-pulse" aria-hidden />
-                    <h2 className="text-xs font-black uppercase tracking-widest text-[#C7D2FE]/80">
-                      Live Campaign Monitor
-                    </h2>
-                  </div>
-                  <span className="text-[9px] font-mono text-white/25">
-                    Auto-refreshes every 60s
-                  </span>
-                </div>
-
-                <div className="flex-1 overflow-auto p-4" role="region" aria-label="Live campaign metrics">
-                  {liveCampaigns.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full gap-3 text-center">
-                      <BarChart2 size={32} className="text-white/20" aria-hidden />
-                      <p className="text-xs text-white/30">
-                        No active campaigns — connect your ad platforms via /ecosystem-connect
-                      </p>
-                    </div>
-                  ) : (
-                    <table className="w-full text-xs" aria-label="Active campaign performance">
-                      <thead>
-                        <tr className="text-[9px] uppercase tracking-widest text-white/30 font-bold border-b border-white/10">
-                          <th scope="col" className="text-left pb-2 pr-4">Campaign</th>
-                          <th scope="col" className="text-left pb-2 pr-4">Platform</th>
-                          <th scope="col" className="text-right pb-2 pr-4">Impressions</th>
-                          <th scope="col" className="text-right pb-2 pr-4">CTR</th>
-                          <th scope="col" className="text-right pb-2 pr-4">Spend</th>
-                          <th scope="col" className="text-right pb-2">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/5">
-                        {liveCampaigns.map(c => (
-                          <tr key={c.id} className="text-[#C7D2FE]/70 hover:bg-white/5 transition-colors">
-                            <td className="py-2.5 pr-4 font-mono truncate max-w-[160px]">{c.name}</td>
-                            <td className="py-2.5 pr-4">{c.platform}</td>
-                            <td className="py-2.5 pr-4 text-right">{c.impressions.toLocaleString()}</td>
-                            <td className="py-2.5 pr-4 text-right">{c.ctr.toFixed(2)}%</td>
-                            <td className="py-2.5 pr-4 text-right">${c.spend.toLocaleString()}</td>
-                            <td className="py-2.5 text-right">
-                              <span className={`text-[8px] font-mono px-1.5 py-0.5 rounded-full ${
-                                c.status === 'active' ? 'bg-emerald-400/20 text-emerald-400' :
-                                c.status === 'paused' ? 'bg-amber-400/20 text-amber-400'    :
-                                'bg-white/10 text-white/30'
-                              }`}>
-                                {c.status}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
+            {/* ── AI Insight Engine ── */}
+            <MaaCard as="section" className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">
+                  <Zap size={13} aria-hidden /> AI Insight Engine
+                </h2>
+                <div className="flex items-center gap-2">
+                  <MaaButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={regenerate}
+                    disabled={insightLoading}
+                    aria-label="Regenerate with a different analytical angle"
+                  >
+                    <RefreshCw size={10} aria-hidden /> Regenerate
+                  </MaaButton>
+                  <MaaButton
+                    variant="cta"
+                    size="sm"
+                    onClick={() => generateInsight()}
+                    disabled={insightLoading}
+                    aria-label="Generate AI insight from current KPIs"
+                  >
+                    {insightLoading
+                      ? <Loader size={10} className="animate-spin" aria-hidden />
+                      : <Brain size={10} aria-hidden />}
+                    Generate insight
+                  </MaaButton>
                 </div>
               </div>
 
-              {/* Real-time KPI strips */}
-              <aside
-                aria-label="Real-time KPI feed"
-                className="w-72 shrink-0 flex flex-col bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl overflow-hidden"
-              >
-                <div className="p-4 border-b border-white/15">
-                  <h2 className="text-xs font-black uppercase tracking-widest text-[#C7D2FE]/80 flex items-center gap-2">
-                    <Activity size={12} className="text-[#6366F1]" aria-hidden /> Real-Time KPIs
-                  </h2>
-                </div>
-                <div className="flex-1 overflow-y-auto p-3 space-y-2" role="list">
-                  {KPI_META.map(({ key, label, icon, good }) => {
-                    const kpi    = kpis[key];
-                    const isUp   = kpi.delta >= 0;
-                    const isGood = (good === 'up' && isUp) || (good === 'down' && !isUp);
-                    return (
-                      <div
-                        key={key}
-                        role="listitem"
-                        aria-label={`${label}: ${fmt(key, kpi.value)}`}
-                        className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="text-white/30" aria-hidden>{icon}</span>
-                          <div>
-                            <p className="text-[9px] uppercase tracking-widest text-white/40 font-bold">{label}</p>
-                            <p className="text-sm font-black text-[#F1F5F9]">{fmt(key, kpi.value)}</p>
-                          </div>
-                        </div>
-                        <div className="flex flex-col items-end gap-1">
-                          <Sparkline
-                            data={kpi.trend}
-                            color={isGood ? '#34d399' : '#f87171'}
-                            width={50}
-                            height={18}
-                          />
-                          <span className={`text-[8px] font-mono ${isGood ? 'text-emerald-400' : 'text-red-400'}`}>
-                            {isUp ? '+' : ''}{kpi.delta.toFixed(1)}%
-                          </span>
+              <p className="font-mono text-[10px] text-maa-38">Angle: {INSIGHT_ANGLES[angleIdx]}</p>
+
+              <div aria-live="polite" aria-label="Insight output">
+                {insightLoading && !insight && (
+                  <p className="flex items-center gap-2 text-[13px] text-maa-55">
+                    <Loader size={12} className="animate-spin" aria-hidden /> Analyzing KPIs with gpt-oss-120b…
+                  </p>
+                )}
+                {insight ? (
+                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-maa-72">{insight}</p>
+                ) : !insightLoading ? (
+                  <p className="text-[12px] text-maa-38">
+                    Click Generate insight to receive an AI analysis of your current KPIs.
+                  </p>
+                ) : null}
+              </div>
+            </MaaCard>
+          </div>
+        )}
+
+        {view === 'tactical' && (
+          <div className="grid grid-cols-[1fr_320px] gap-3.5 maa-lg:grid-cols-1" role="tabpanel" aria-label="Tactical view">
+
+            <MaaCard as="section" className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">
+                  <Radio size={12} aria-hidden /> Live campaign monitor
+                </h2>
+                <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">
+                  Auto-refreshes every 60s
+                </span>
+              </div>
+
+              <div className="overflow-x-auto" role="region" aria-label="Live campaign metrics">
+                {liveCampaigns.length === 0 ? (
+                  <div className="flex flex-col items-center gap-3 py-12 text-center">
+                    <BarChart2 size={28} className="text-maa-38" aria-hidden />
+                    <p className="text-[12px] text-maa-45">
+                      No active campaigns — connect your ad platforms via /ecosystem-connect
+                    </p>
+                  </div>
+                ) : (
+                  <table className="w-full text-[12px]" aria-label="Active campaign performance">
+                    <thead>
+                      <tr className="border-b border-maa font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">
+                        <th scope="col" className="pb-2 pr-4 text-left">Campaign</th>
+                        <th scope="col" className="pb-2 pr-4 text-left">Platform</th>
+                        <th scope="col" className="pb-2 pr-4 text-right">Impressions</th>
+                        <th scope="col" className="pb-2 pr-4 text-right">CTR</th>
+                        <th scope="col" className="pb-2 pr-4 text-right">Spend</th>
+                        <th scope="col" className="pb-2 text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="text-maa-72">
+                      {liveCampaigns.map(c => (
+                        <tr key={c.id} className="border-b border-maa">
+                          <td className="max-w-[160px] truncate py-2.5 pr-4 font-mono">{c.name}</td>
+                          <td className="py-2.5 pr-4">{c.platform}</td>
+                          <td className="py-2.5 pr-4 text-right">{c.impressions.toLocaleString()}</td>
+                          <td className="py-2.5 pr-4 text-right">{c.ctr.toFixed(2)}%</td>
+                          <td className="py-2.5 pr-4 text-right">${c.spend.toLocaleString()}</td>
+                          <td className="py-2.5 text-right">
+                            <span className={`font-mono text-[9px] uppercase tracking-[0.14em] ${
+                              c.status === 'active' ? 'text-maa-success' :
+                              c.status === 'paused' ? 'text-maa-warning' : 'text-maa-38'
+                            }`}>
+                              {c.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </MaaCard>
+
+            <MaaCard as="section" className="flex flex-col gap-3">
+              <h2 className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">
+                <Activity size={12} aria-hidden /> Real-time KPIs
+              </h2>
+              <ul className="flex flex-col gap-2.5">
+                {KPI_META.map(({ key, label, icon, good }) => {
+                  const kpi = kpis[key];
+                  const isUp = kpi.delta >= 0;
+                  const isGood = (good === 'up' && isUp) || (good === 'down' && !isUp);
+                  return (
+                    <li
+                      key={key}
+                      aria-label={`${label}: ${fmt(key, kpi.value)}`}
+                      className="flex items-center justify-between rounded-maa-control border border-maa p-3"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-maa-38" aria-hidden>{icon}</span>
+                        <div>
+                          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">{label}</p>
+                          <p className="mt-1 font-sora text-[15px] font-light leading-none text-white">
+                            {fmt(key, kpi.value)}
+                          </p>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              </aside>
-            </div>
-          )}
+                      <div className="flex flex-col items-end gap-1">
+                        <Sparkline data={kpi.trend} color={isGood ? '#34d399' : '#f87171'} width={50} height={18} />
+                        <span className={`font-mono text-[9px] ${isGood ? 'text-maa-success' : 'text-red-400'}`}>
+                          {isUp ? '+' : ''}{kpi.delta.toFixed(1)}%
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </MaaCard>
+          </div>
+        )}
 
-        </div>
       </div>
     </div>
   );

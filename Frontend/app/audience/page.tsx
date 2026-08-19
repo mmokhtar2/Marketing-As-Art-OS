@@ -1,7 +1,7 @@
 'use client';
 import React, { useState } from 'react';
-import { Target, Users, ArrowRight, ArrowLeft, Sparkles, CheckCircle, AlertCircle, Brain, Info } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { MaaButton, MaaCard, ScreenHeader, FigureNote } from '@/components/maa';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -151,57 +151,115 @@ type Persona = {
   buying_behavior: string; content_preferences: string;
 };
 
-function PersonaCard({ persona, index }: { persona: Persona; index: number }) {
-  const colors = ['#A855F7','#7C3AED','#6D28D9'];
-  const color = colors[index % 3];
+/** Chip multi-select group — same toggle semantics and max-limit behaviour as before. */
+function ChipGroup({
+  legend, hint, options, selected, onToggle, max,
+}: {
+  legend: string; hint: string; options: string[];
+  selected: string[]; onToggle: (v: string) => void; max: number;
+}) {
   return (
-    <div className="bg-white/10 border border-white/20 rounded-2xl p-5 flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-[#F8FAFC] font-black text-sm uppercase tracking-wider">Audience Type</p>
-          <p className="text-[#E9D5FF] text-[10px] font-mono mt-0.5">{persona.name}</p>
-          <p className="text-[#E9D5FF] text-[10px] font-mono mt-0.5">{persona.age_range} · {persona.occupation}</p>
-        </div>
-        <span className="text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-lg border"
-          style={{ color, borderColor: color, backgroundColor: `${color}20` }}>
-          {persona.income_level}
+    <fieldset className="mb-6 border-0 p-0">
+      <legend className="mb-2 flex w-full items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">
+        <span>{legend}</span>
+        <span className="text-maa-45 normal-case tracking-normal">{hint}</span>
+        <span className="ml-auto text-maa-accent-label" aria-live="polite">
+          {selected.length}/{max}
         </span>
+      </legend>
+      <div className="mt-2 flex max-h-[150px] flex-wrap gap-2 overflow-y-auto pr-1">
+        {options.map(opt => {
+          const on = selected.includes(opt);
+          const atLimit = !on && selected.length >= max;
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => onToggle(opt)}
+              aria-pressed={on}
+              className={[
+                'rounded-maa-chip border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors',
+                on
+                  ? 'maa-on border-maa-accent text-maa-accent-label'
+                  : atLimit
+                    ? 'border-maa text-maa-38 cursor-not-allowed'
+                    : 'border-maa text-maa-62 hover:border-maa-accent hover:text-maa-accent-label',
+              ].join(' ')}
+            >
+              {opt}
+            </button>
+          );
+        })}
       </div>
-      <div>
-        <p className="text-[#A855F7] text-[9px] uppercase tracking-widest font-bold mb-1">Pain Points</p>
-        <div className="flex flex-wrap gap-1">
-          {persona.pain_points?.slice(0, 2).map((p, i) => (
-            <span key={i} className="bg-white/10 text-[#E9D5FF] text-[9px] px-2 py-0.5 rounded-md">{p}</span>
-          ))}
-        </div>
-      </div>
-      <div>
-        <p className="text-[#A855F7] text-[9px] uppercase tracking-widest font-bold mb-1">Platforms</p>
-        <div className="flex flex-wrap gap-1">
-          {persona.preferred_platforms?.map((p, i) => (
-            <span key={i} className="bg-[#A855F7]/20 text-[#DDD6FE] text-[9px] px-2 py-0.5 rounded-md border border-[#A855F7]/30">{p}</span>
-          ))}
-        </div>
-      </div>
-      <p className="text-[#E9D5FF]/60 text-[9px] leading-relaxed italic">{persona.buying_behavior}</p>
+    </fieldset>
+  );
+}
+
+/** Single-select dropdown — real <label htmlFor> + native <select>. */
+function SelectField({
+  id, label, hint, value, onChange, options,
+}: {
+  id: string; label: string; hint: string; value: string;
+  onChange: (v: string) => void; options: string[];
+}) {
+  return (
+    <div className="mb-5 flex flex-col gap-2">
+      <label htmlFor={id} className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        aria-describedby={`${id}-hint`}
+        className="maa-field w-full px-3.5 py-3 text-sm outline-none"
+      >
+        <option value="">— Select —</option>
+        {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+      </select>
+      <p id={`${id}-hint`} className="text-[11px] text-maa-45">{hint}</p>
     </div>
   );
 }
 
-function Tip({ text }: { text: string }) {
-  const [show, setShow] = useState(false);
+function PersonaCard({ persona }: { persona: Persona }) {
   return (
-    <div className="relative inline-block">
-      <button onMouseEnter={() => setShow(true)} onMouseLeave={() => setShow(false)}
-        className="text-[#A855F7]/60 hover:text-[#A855F7] transition-colors">
-        <Info size={12} />
-      </button>
-      {show && (
-        <div className="absolute left-5 top-0 z-50 w-52 bg-[#1a0020]/95 border border-[#A855F7]/30 rounded-xl p-3 text-[10px] text-[#E9D5FF] leading-relaxed shadow-xl">
-          {text}
+    <MaaCard as="article" className="flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">Audience type</p>
+          <p className="mt-1 font-sora text-base text-white">{persona.name}</p>
+          <p className="mt-1 font-mono text-[10px] text-maa-55">
+            {persona.age_range} · {persona.occupation}
+          </p>
         </div>
-      )}
-    </div>
+        {persona.income_level ? (
+          <span className="rounded-maa-chip border border-maa-accent px-2 py-[3px] font-mono text-[9px] uppercase leading-none tracking-[0.14em] text-maa-accent-label">
+            {persona.income_level}
+          </span>
+        ) : null}
+      </div>
+
+      <div>
+        <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-45">Pain points</p>
+        <div className="flex flex-wrap gap-1">
+          {persona.pain_points?.slice(0, 2).map((p, i) => (
+            <span key={i} className="rounded-maa-chip border border-maa px-2 py-[3px] text-[10px] text-maa-62">{p}</span>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-45">Platforms</p>
+        <div className="flex flex-wrap gap-1">
+          {persona.preferred_platforms?.map((p, i) => (
+            <span key={i} className="rounded-maa-chip border border-maa-accent px-2 py-[3px] text-[10px] text-maa-accent-label">{p}</span>
+          ))}
+        </div>
+      </div>
+
+      <p className="text-[11px] leading-relaxed text-maa-55">{persona.buying_behavior}</p>
+    </MaaCard>
   );
 }
 
@@ -282,272 +340,155 @@ export default function AudiencePage() {
   };
 
   return (
-    <div className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent flex flex-col items-center justify-center"
-      style={{ fontFamily: "'Sleek Glass', sans-serif" }}>
-      <div className="absolute inset-0 z-0 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/2.jpg')" }} />
-      <div className="absolute inset-0 z-10 bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[size:50px_50px]" />
+    <main className="min-h-screen bg-maa-bg px-6 py-10 maa-md:px-4 maa-md:py-6">
+      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8">
 
-      <div className="relative z-20 w-full max-w-[1400px] flex flex-col items-center h-full py-4 scale-[0.78] origin-top">
+        <ScreenHeader
+          system="PERSONA ENGINE"
+          route="/audience"
+          title="Audience"
+          status={{ text: 'ONBOARDING STAGE 03', tone: 'neutral' }}
+        />
 
-        {/* Header */}
-        <div className="text-center mb-5">
-          <h1 className="text-5xl font-black text-[#F8FAFC] tracking-[0.3em] drop-shadow-2xl italic uppercase">Audience</h1>
-          <p className="text-[#A855F7] text-xs tracking-[0.5em] mt-1 font-bold uppercase">Neural Targeting System // Stage 03</p>
-        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,420px)] gap-8 maa-lg:grid-cols-1">
 
-        {/* Back */}
-        <button onClick={() => router.push('/brand-dna')}
-          className="absolute top-2 left-10 flex items-center gap-2 text-[#F8FAFC] hover:text-[#A855F7] transition-all uppercase text-[10px] tracking-widest font-black px-4 py-2 bg-white/10 backdrop-blur-md rounded-full border border-white/20">
-          <ArrowLeft size={14} /> Back
-        </button>
+          {/* LEFT — structured audience inputs */}
+          <MaaCard as="section" className="bg-maa-panel">
+            <h2 className="mb-6 font-sora text-[17px] text-white">Audience target</h2>
 
-        <div className="flex w-full justify-between gap-8">
+            <ChipGroup
+              legend="1. Who is your customer?"
+              hint="Choose up to 5."
+              options={CUSTOMER_OPTIONS}
+              selected={selectedCustomers}
+              onToggle={toggleCustomer}
+              max={5}
+            />
+            <ChipGroup
+              legend="2. What type of business are you?"
+              hint="Choose up to 3."
+              options={BUSINESS_TYPE_OPTIONS}
+              selected={selectedBusinessTypes}
+              onToggle={toggleBusinessType}
+              max={3}
+            />
+            <ChipGroup
+              legend="3. What do you sell or offer?"
+              hint="Choose up to 3."
+              options={OFFER_OPTIONS}
+              selected={selectedOffers}
+              onToggle={toggleOffer}
+              max={3}
+            />
+            <ChipGroup
+              legend="4. Where are your customers?"
+              hint="Choose up to 3."
+              options={GEO_OPTIONS}
+              selected={selectedGeos}
+              onToggle={toggleGeo}
+              max={3}
+            />
+            <ChipGroup
+              legend="5. What drives your customer?"
+              hint="Most important. Choose up to 5."
+              options={DRIVER_OPTIONS}
+              selected={selectedDrivers}
+              onToggle={toggleDriver}
+              max={5}
+            />
 
-          {/* LEFT — Input Card */}
-          <div className="w-[500px] bg-white/10 backdrop-blur-xl border-2 border-[#A855F7]/30 rounded-[2.5rem] p-7 shadow-2xl overflow-y-auto max-h-[680px]">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="p-2 bg-[#A855F7] rounded-xl shadow-[0_0_15px_#A855F7]">
-                <Target className="text-white" size={22} />
-              </div>
-              <h2 className="text-lg font-black text-[#F8FAFC] uppercase tracking-tighter italic">Audience_Target</h2>
+            <div className="grid grid-cols-2 gap-x-6 maa-sm:grid-cols-1">
+              <SelectField
+                id="audience-pain-points"
+                label="6. Main pain points / challenges"
+                hint="Select the most pressing issue."
+                value={painPoints}
+                onChange={setPainPoints}
+                options={PAIN_POINTS_OPTIONS}
+              />
+              <SelectField
+                id="audience-goals"
+                label="7. Goals & desired outcomes"
+                hint="What does success look like?"
+                value={goals}
+                onChange={setGoals}
+                options={GOALS_OPTIONS}
+              />
+              <SelectField
+                id="audience-channels"
+                label="8. Preferred channels & sources"
+                hint="Where do they consume information?"
+                value={channels}
+                onChange={setChannels}
+                options={CHANNELS_OPTIONS}
+              />
+              <SelectField
+                id="audience-buying-behavior"
+                label="9. Buying behaviour / stage"
+                hint="How do they make purchase decisions?"
+                value={buyingBehavior}
+                onChange={setBuyingBehavior}
+                options={BUYING_BEHAVIOR_OPTIONS}
+              />
+              <SelectField
+                id="audience-technographics"
+                label="10. Technographics (tech usage)"
+                hint="What technology do they use or prefer?"
+                value={technographics}
+                onChange={setTechnographics}
+                options={TECHNOGRAPHICS_OPTIONS}
+              />
             </div>
+          </MaaCard>
 
-            {/* 1. Who Is Your Customer? (max 5) */}
-            <div className="mb-4">
-              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                1. Who Is Your Customer?
-                <Tip text="Choose up to 5." />
-                <span className="text-[#A855F7]/60 ml-auto">{selectedCustomers.length}/5</span>
-              </label>
-              <div className="flex flex-wrap gap-2 mt-2 max-h-[140px] overflow-y-auto pr-1">
-                {CUSTOMER_OPTIONS.map(opt => (
-                  <button key={opt} onClick={() => toggleCustomer(opt)}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
-                      selectedCustomers.includes(opt)
-                        ? 'bg-[#A855F7] border-[#A855F7] text-white'
-                        : selectedCustomers.length >= 5
-                          ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
-                          : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
-                    }`}>
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 2. Business Type (max 3) */}
-            <div className="mb-4">
-              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                2. What Type of Business Are You?
-                <Tip text="Choose up to 3." />
-                <span className="text-[#A855F7]/60 ml-auto">{selectedBusinessTypes.length}/3</span>
-              </label>
-              <div className="flex flex-wrap gap-2 mt-2 max-h-[140px] overflow-y-auto pr-1">
-                {BUSINESS_TYPE_OPTIONS.map(opt => (
-                  <button key={opt} onClick={() => toggleBusinessType(opt)}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
-                      selectedBusinessTypes.includes(opt)
-                        ? 'bg-[#A855F7] border-[#A855F7] text-white'
-                        : selectedBusinessTypes.length >= 3
-                          ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
-                          : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
-                    }`}>
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 3. Offer (max 3) */}
-            <div className="mb-4">
-              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                3. What Do You Sell or Offer?
-                <Tip text="Choose up to 3." />
-                <span className="text-[#A855F7]/60 ml-auto">{selectedOffers.length}/3</span>
-              </label>
-              <div className="flex flex-wrap gap-2 mt-2 max-h-[140px] overflow-y-auto pr-1">
-                {OFFER_OPTIONS.map(opt => (
-                  <button key={opt} onClick={() => toggleOffer(opt)}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
-                      selectedOffers.includes(opt)
-                        ? 'bg-[#A855F7] border-[#A855F7] text-white'
-                        : selectedOffers.length >= 3
-                          ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
-                          : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
-                    }`}>
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 4. Geography (max 3) */}
-            <div className="mb-4">
-              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                4. Where Are Your Customers?
-                <Tip text="Choose up to 3." />
-                <span className="text-[#A855F7]/60 ml-auto">{selectedGeos.length}/3</span>
-              </label>
-              <div className="flex flex-wrap gap-2 mt-2 max-h-[140px] overflow-y-auto pr-1">
-                {GEO_OPTIONS.map(opt => (
-                  <button key={opt} onClick={() => toggleGeo(opt)}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
-                      selectedGeos.includes(opt)
-                        ? 'bg-[#A855F7] border-[#A855F7] text-white'
-                        : selectedGeos.length >= 3
-                          ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
-                          : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
-                    }`}>
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 5. Drivers (max 5) */}
-            <div className="mb-4">
-              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                5. What Drives Your Customer?
-                <Tip text="Most important. Choose up to 5." />
-                <span className="text-[#A855F7]/60 ml-auto">{selectedDrivers.length}/5</span>
-              </label>
-              <div className="flex flex-wrap gap-2 mt-2 max-h-[140px] overflow-y-auto pr-1">
-                {DRIVER_OPTIONS.map(opt => (
-                  <button key={opt} onClick={() => toggleDriver(opt)}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wide border transition-all ${
-                      selectedDrivers.includes(opt)
-                        ? 'bg-[#A855F7] border-[#A855F7] text-white'
-                        : selectedDrivers.length >= 5
-                          ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed'
-                          : 'bg-white/10 border-white/20 text-[#E9D5FF] hover:border-[#A855F7]/50'
-                    }`}>
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 6‑10: Dropdowns */}
-            <div className="mb-4">
-              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                6. Main Pain Points / Challenges
-                <Tip text="Select the most pressing issue." />
-              </label>
-              <select value={painPoints} onChange={e => setPainPoints(e.target.value)}
-                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
-                <option value="" className="bg-[#1a0020]">— Select —</option>
-                {PAIN_POINTS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
-              </select>
-            </div>
-
-            <div className="mb-4">
-              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                7. Goals & Desired Outcomes
-                <Tip text="What does success look like?" />
-              </label>
-              <select value={goals} onChange={e => setGoals(e.target.value)}
-                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
-                <option value="" className="bg-[#1a0020]">— Select —</option>
-                {GOALS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
-              </select>
-            </div>
-
-            <div className="mb-4">
-              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                8. Preferred Channels & Sources
-                <Tip text="Where do they consume information?" />
-              </label>
-              <select value={channels} onChange={e => setChannels(e.target.value)}
-                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
-                <option value="" className="bg-[#1a0020]">— Select —</option>
-                {CHANNELS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
-              </select>
-            </div>
-
-            <div className="mb-4">
-              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                9. Buying Behavior / Stage
-                <Tip text="How do they make purchase decisions?" />
-              </label>
-              <select value={buyingBehavior} onChange={e => setBuyingBehavior(e.target.value)}
-                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
-                <option value="" className="bg-[#1a0020]">— Select —</option>
-                {BUYING_BEHAVIOR_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
-              </select>
-            </div>
-
-            <div className="mb-2">
-              <label className="text-[9px] text-[#E9D5FF] font-black uppercase mb-1 flex items-center gap-2 tracking-[0.2em]">
-                10. Technographics (Tech Usage)
-                <Tip text="What technology do they use or prefer?" />
-              </label>
-              <select value={technographics} onChange={e => setTechnographics(e.target.value)}
-                className="w-full bg-white/10 border-b-2 border-[#A855F7]/50 p-3 text-[#F8FAFC] text-[11px] font-bold outline-none rounded-t-lg">
-                <option value="" className="bg-[#1a0020]">— Select —</option>
-                {TECHNOGRAPHICS_OPTIONS.map(opt => <option key={opt} value={opt} className="bg-[#1a0020]">{opt}</option>)}
-              </select>
-            </div>
-          </div>
-
-          {/* RIGHT — Outcome Card */}
-          <div className="w-[440px] bg-white/10 backdrop-blur-xl border-2 border-[#F8FAFC]/20 rounded-[2.5rem] p-7 flex flex-col justify-between shadow-2xl overflow-y-auto max-h-[680px]">
+          {/* RIGHT — personas outcome */}
+          <section className="flex flex-col gap-4" aria-label="Generated personas">
 
             {error && (
-              <div className="flex items-start gap-3 bg-red-500/10 border border-red-500/30 rounded-2xl p-4 mb-4">
-                <AlertCircle size={16} className="text-red-400 mt-0.5 shrink-0" />
-                <p className="text-red-300 text-xs leading-relaxed">{error}</p>
+              <div role="alert" className="rounded-maa-card border border-[rgba(220,80,80,0.45)] bg-[rgba(220,80,80,0.08)] p-4">
+                <p className="text-xs leading-relaxed text-[#ffb4b4]">{error}</p>
               </div>
             )}
 
             {personas ? (
-              <div className="space-y-4 flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <CheckCircle size={16} className="text-green-400" />
-                  <span className="text-green-400 text-xs font-black uppercase tracking-widest">3 Audience Types Generated</span>
-                </div>
-                {personas.slice(0, 3).map((p, i) => <PersonaCard key={i} persona={p} index={i} />)}
+              <div className="flex flex-col gap-4">
+                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-success">
+                  3 audience types generated
+                </p>
+                {personas.slice(0, 3).map((p, i) => <PersonaCard key={i} persona={p} />)}
               </div>
             ) : (
-              <div className="text-center flex-1 flex flex-col items-center justify-center">
-                <div className="relative w-24 h-24 mx-auto mb-6">
-                  <div className={`absolute inset-0 border-t-4 border-[#A855F7] rounded-full ${loading ? 'animate-spin' : ''} shadow-[0_0_20px_#A855F7]`} />
-                  {loading ? <Brain className="w-full h-full p-7 text-[#A855F7]" /> : <Users className="w-full h-full p-7 text-[#A855F7]/60" />}
-                </div>
-                <h3 className="text-[#F8FAFC] font-black text-xl uppercase tracking-tighter italic mb-3">
-                  {loading ? 'Building Personas...' : 'Neural_Preview'}
-                </h3>
-                <p className="text-[10px] text-[#E9D5FF] font-bold tracking-widest uppercase opacity-70">
-                  {loading ? 'AI is mapping your target market...' : 'Select your audience above, then click Generate'}
+              <MaaCard className="flex flex-col items-start gap-3 bg-maa-panel">
+                <p className="font-sora text-[17px] text-white">
+                  {loading ? 'Building personas…' : 'Persona preview'}
                 </p>
-              </div>
+                <p className="text-[12px] leading-relaxed text-maa-55">
+                  {loading
+                    ? 'Mapping your target market…'
+                    : 'Select your audience inputs, then generate personas.'}
+                </p>
+                <FigureNote kind="not-computed" />
+              </MaaCard>
             )}
 
-            <div className="flex flex-col gap-3 mt-6">
-              <button onClick={handleGenerate} disabled={loading}
-                className="group relative w-full overflow-hidden bg-[#A855F7] p-5 rounded-xl shadow-lg transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-between">
-                <div className="absolute inset-0 w-0 bg-white group-hover:w-full transition-all duration-500 ease-out z-0" />
-                <span className="relative z-10 font-black uppercase text-xs tracking-[0.3em] text-white group-hover:text-[#581C87]">
-                  {loading ? 'Generating...' : personas ? 'Regenerate Personas' : 'Generate Personas'}
-                </span>
-                <Sparkles size={18} className={`relative z-10 text-white group-hover:text-[#581C87] ${loading ? 'animate-spin' : ''}`} />
-              </button>
+            <div className="mt-2 flex flex-wrap gap-3">
+              <MaaButton variant="cta" onClick={handleGenerate} disabled={loading}>
+                {loading ? 'Generating…' : personas ? 'Regenerate personas' : 'Generate personas'}
+              </MaaButton>
 
               {personas && (
-                <button onClick={() => router.push('/swot-workspace')}
-                  className="w-full p-4 border-2 border-[#A855F7]/50 text-[#E9D5FF] font-black uppercase text-xs tracking-[0.3em] rounded-xl hover:bg-[#A855F7]/20 transition-all flex items-center justify-between">
-                  <span>Next: SWOT Analysis</span>
-                  <ArrowRight size={16} />
-                </button>
+                <MaaButton variant="cta" onClick={() => router.push('/swot-workspace')}>
+                  Save personas and continue
+                </MaaButton>
               )}
-            </div>
-          </div>
-        </div>
 
-        <div className="mt-6">
-          <p className="text-[#581C87] text-[9px] font-black uppercase tracking-[1em] opacity-60">MAA // Neural_Targeting_v4</p>
+              <MaaButton variant="ghost" onClick={() => router.push('/brand-dna')}>
+                Back
+              </MaaButton>
+            </div>
+          </section>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

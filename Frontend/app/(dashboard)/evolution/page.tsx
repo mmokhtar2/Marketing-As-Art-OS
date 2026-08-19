@@ -1,8 +1,17 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Milestone, ShieldCheck, Zap, History, ChevronRight, Menu, Sparkles, TrendingUp, AlertCircle, RefreshCw, Database, Gauge } from 'lucide-react';
+import { ShieldCheck, Zap, History, ChevronRight, Sparkles, TrendingUp, AlertCircle, RefreshCw, Database, Gauge } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
+import {
+  ScreenHeader,
+  MaaCard,
+  MaaButton,
+  MetricWall,
+  FigureNote,
+  NotComputed,
+  type MetricCellData,
+} from '@/components/maa';
 
 const BACKEND       = MAA_CONSTANTS.BACKEND_URL;
 const SUPABASE_URL  = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -34,11 +43,13 @@ async function fetchWithRetry(url: string, options: RequestInit, retries = 3, de
 
 function ScoreBadge({ score }: { score: string }) {
   const val = parseFloat(score);
-  const color = val > 0 ? 'text-emerald-400 border-emerald-400/40 bg-emerald-400/10'
-    : val < 0 ? 'text-red-400 border-red-400/40 bg-red-400/10'
-    : 'text-amber-400 border-amber-400/40 bg-amber-400/10';
+  const tone = val > 0
+    ? 'text-maa-success border-maa-accent bg-[rgba(74,222,128,0.10)]'
+    : val < 0
+      ? 'text-maa-warning border-maa-accent bg-[rgba(248,113,113,0.10)]'
+      : 'text-maa-accent-label border-maa-accent bg-[rgba(232,176,75,0.10)]';
   return (
-    <span className={`text-xs font-black font-mono px-3 py-1 rounded-full border ${color}`}>
+    <span className={`inline-flex rounded-maa-chip border px-3 py-1 font-mono text-[11px] ${tone}`}>
       {val > 0 ? '+' : ''}{score}
     </span>
   );
@@ -95,181 +106,296 @@ export default function BrandEvolution() {
   const circumference = 2 * Math.PI * 70;
   const offset = circumference - (equityScore / 100) * circumference;
 
+  // Learning-corpus cells. Real values from /api/evolution/corpus-stats;
+  // null (→ NotComputed) where the backend itself returns null.
+  const corpusCells: MetricCellData[] = corpus
+    ? [
+        { label: 'Corpus size', value: String(corpus.corpus_size) },
+        {
+          label: 'Avg quality',
+          value: corpus.avg_quality_score === null ? null : String(corpus.avg_quality_score),
+        },
+        { label: 'Quality trend', value: corpus.quality_trend, valueTone: 'success' },
+        { label: 'Few-shot eligible', value: String(corpus.injected_examples_eligible) },
+      ]
+    : [];
+
   return (
-    <div className="relative min-h-screen w-full" style={{ fontFamily: "'Bio-Metric', sans-serif" }}>
-      <div className="fixed inset-0 -z-10 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/13.jpg')" }} />
-      <div className="fixed inset-0 -z-10 bg-black/35" />
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-maa-bg px-8 py-8 maa-md:px-4 maa-md:py-6">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
 
-      <div className="fixed left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center">
-        <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#84CC16]" />
+        {/* ── Header ── */}
+        <ScreenHeader
+          system="EVOLUTION SYSTEM"
+          route="/evolution"
+          title="Brand Evolution"
+          status={
+            loading
+              ? { text: 'LOADING HISTORY', tone: 'warning' }
+              : { text: `${strategies.length} STRATEGIES LOGGED`, tone: strategies.length ? 'success' : 'neutral' }
+          }
+        />
+
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
+            AI learning &amp; strategy progression — nemotron-70b-reward
+          </p>
+          <button
+            type="button"
+            onClick={fetchStrategies}
+            aria-label="Refresh strategy history"
+            className="maa-focus rounded-maa-chip border border-maa p-2 text-maa-45 transition-colors hover:text-maa-accent-label"
+          >
+            <RefreshCw size={12} aria-hidden="true" />
+          </button>
         </div>
-      </div>
 
-      <div className="relative w-full"
-        style={{ transform: 'scale(0.78)', transformOrigin: 'top left', width: 'calc(100% / 0.78)', minHeight: 'calc(100vh / 0.78)' }}>
-        <div className="relative z-10 flex justify-center min-h-screen">
-          <div className="flex flex-col w-full max-w-[1600px] mx-auto gap-8 px-8 pt-20 pb-8 pl-24">
+        {error && (
+          <MaaCard className="flex items-center gap-3">
+            <AlertCircle size={14} className="shrink-0 text-maa-warning" aria-hidden="true" />
+            <p role="alert" className="text-[12px] text-maa-warning">{error}</p>
+          </MaaCard>
+        )}
 
-            {/* Header */}
-            <div className="flex flex-col items-center border-b border-white/20 pb-6">
-              <h1 className="text-4xl font-black tracking-widest uppercase italic text-white">Brand Evolution</h1>
-              <p className="text-[#84CC16] font-mono text-[10px] mt-2 tracking-[0.3em] uppercase">
-                AI Learning & Strategy Progression — nemotron-70b-reward
+        <div className="grid grid-cols-12 gap-3.5">
+
+          {/* ── Equity growth index ── */}
+          <div className="col-span-12 lg:col-span-4">
+            <MaaCard className="flex h-full flex-col items-center gap-5">
+              <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Equity growth index
               </p>
-              <div className="flex items-center gap-4 bg-white/10 border border-white/20 px-4 py-2 rounded-full mt-4">
-                <span className="text-[10px] font-bold text-[#ECFCCB]/60 uppercase">Strategies Logged:</span>
-                <span className="text-xs font-black text-[#84CC16]">{strategies.length}</span>
-                <button onClick={fetchStrategies} className="text-[#84CC16]/60 hover:text-[#84CC16] transition-colors">
-                  <RefreshCw size={12} />
-                </button>
-              </div>
-            </div>
-
-            {error && (
-              <div className="flex items-center gap-3 bg-red-500/10 border border-red-500/30 rounded-xl px-5 py-3">
-                <AlertCircle size={14} className="text-red-400 shrink-0" />
-                <p className="text-red-300 text-xs">{error}</p>
-              </div>
-            )}
-
-            <div className="grid grid-cols-12 gap-6">
-
-              {/* Equity Score */}
-              <div className="col-span-12 lg:col-span-4 bg-white/8 backdrop-blur-md border border-white/20 rounded-2xl p-8 flex flex-col items-center justify-center relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#84CC16]/50 to-transparent" />
-                <h3 className="text-[11px] font-black text-[#ECFCCB]/60 uppercase tracking-widest mb-6">Equity Growth Index</h3>
-                <div className="relative w-44 h-44 flex items-center justify-center">
-                  <svg className="w-full h-full -rotate-90" viewBox="0 0 160 160">
-                    <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="6" />
-                    <circle cx="80" cy="80" r="70" fill="none" stroke="#84CC16" strokeWidth="6"
-                      strokeDasharray={circumference} strokeDashoffset={offset} strokeLinecap="round"
-                      style={{ transition: 'stroke-dashoffset 1.5s ease' }} />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-5xl font-black italic text-white">{equityScore}</span>
-                    <span className="text-[10px] font-mono text-[#84CC16]">+{strategies.length * 8}% growth</span>
-                  </div>
+              <div className="relative flex h-44 w-44 items-center justify-center">
+                <svg className="h-full w-full -rotate-90" viewBox="0 0 160 160" aria-hidden="true">
+                  <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="6" />
+                  <circle cx="80" cy="80" r="70" fill="none" stroke="var(--maa-accent)" strokeWidth="6"
+                    strokeDasharray={circumference} strokeDashoffset={offset} strokeLinecap="round"
+                    style={{ transition: 'stroke-dashoffset 1.5s ease' }} />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="font-sora text-[42px] font-light leading-none text-white">{equityScore}</span>
+                  <span className="mt-1 font-mono text-[10px] text-maa-accent-label">
+                    +{strategies.length * 8}% growth
+                  </span>
                 </div>
-
-                {/* Score button */}
-                <button onClick={scoreLatest} disabled={scoring || strategies.length < 2}
-                  className="mt-6 w-full py-3 bg-[#84CC16]/20 border border-[#84CC16]/40 text-[#84CC16] font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-[#84CC16]/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-                  {scoring ? <><Sparkles size={13} className="animate-spin" /> Scoring...</> : <><TrendingUp size={13} /> Score Latest vs Previous</>}
-                </button>
-
-                {score && (
-                  <div className="mt-4 w-full bg-white/5 border border-white/15 rounded-xl p-4 text-center">
-                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-2">Reward Score</p>
-                    <ScoreBadge score={score.reward_score} />
-                    <p className="text-[9px] text-white/30 font-mono mt-2">{score.comparison}</p>
-                  </div>
-                )}
-
-                <p className="text-[10px] text-[#ECFCCB]/50 font-mono mt-4 text-center italic leading-relaxed">
-                  {loading ? 'Loading strategy history...' : strategies.length === 0 ? 'No strategies generated yet. Run Strategy Engine first.' : '"Brand authority evolving with each AI iteration."'}
-                </p>
               </div>
+              {/* This index is a local heuristic over the strategy count, not a
+                  modelled equity figure — disclose rather than imply it is. */}
+              <FigureNote kind="local-simulation" />
 
-              {/* Timeline */}
-              <div className="col-span-12 lg:col-span-8 bg-white/8 backdrop-blur-md border border-white/20 rounded-2xl p-8">
-                <h3 className="text-[11px] font-black text-[#84CC16] uppercase tracking-widest mb-6 flex items-center gap-2">
-                  <History size={14} /> Strategy Progression Timeline
-                </h3>
-
-                {loading ? (
-                  <div className="flex items-center justify-center h-48">
-                    <Sparkles size={24} className="text-[#84CC16] animate-spin" />
-                  </div>
-                ) : strategies.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-48 gap-3">
-                    <Zap size={32} className="text-[#84CC16]/30" />
-                    <p className="text-white/40 text-sm">No strategies yet — go to Strategy Engine and generate your first one.</p>
-                  </div>
+              <MaaButton
+                onClick={scoreLatest}
+                disabled={scoring || strategies.length < 2}
+                className="w-full"
+              >
+                {scoring ? (
+                  <><Sparkles size={13} className="animate-spin" aria-hidden="true" /> Scoring…</>
                 ) : (
-                  <div className="space-y-4 overflow-y-auto max-h-[400px] pr-2">
-                    {strategies.map((s, i) => {
-                      const data = s.strategy_data as Record<string, unknown>;
-                      const isExpanded = expanded === s.id;
-                      return (
-                        <div key={s.id} onClick={() => setExpanded(isExpanded ? null : s.id)}
-                          className={`flex items-start gap-6 p-5 rounded-xl border cursor-pointer transition-all ${
-                            i === 0 ? 'border-[#84CC16]/40 bg-[#84CC16]/8' : 'border-white/15 bg-white/5 hover:bg-white/8'
-                          }`}>
-                          <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-                            i === 0 ? 'bg-[#84CC16]/20 text-[#84CC16] animate-pulse' : 'bg-white/10 text-white/40'
-                          }`}>
-                            {i === 0 ? <Zap size={18} /> : <ShieldCheck size={18} />}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex justify-between items-center mb-1">
-                              <h4 className="text-sm font-black uppercase text-white truncate">{s.brand_name}</h4>
-                              <span className="text-[9px] font-mono text-[#ECFCCB]/40 shrink-0 ml-2">
+                  <><TrendingUp size={13} aria-hidden="true" /> Score latest vs previous</>
+                )}
+              </MaaButton>
+
+              {score && (
+                <div className="w-full rounded-maa-control border border-maa bg-maa-cell p-4 text-center">
+                  <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">Reward score</p>
+                  <ScoreBadge score={score.reward_score} />
+                  <p className="mt-2 font-mono text-[9px] text-maa-38">{score.comparison}</p>
+                </div>
+              )}
+
+              <p className="text-center text-[11px] leading-relaxed text-maa-55">
+                {loading
+                  ? 'Loading strategy history…'
+                  : strategies.length === 0
+                    ? 'No strategies generated yet. Run Strategy Engine first.'
+                    : 'Brand authority evolving with each AI iteration.'}
+              </p>
+            </MaaCard>
+          </div>
+
+          {/* ── Strategy progression timeline ── */}
+          <div className="col-span-12 lg:col-span-8">
+            <MaaCard className="flex h-full flex-col gap-5">
+              <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                <History size={13} aria-hidden="true" /> Strategy progression timeline
+              </p>
+
+              {loading ? (
+                <div className="flex h-48 items-center justify-center">
+                  <Sparkles size={22} className="animate-spin text-maa-accent-label" aria-hidden="true" />
+                  <span className="sr-only">Loading</span>
+                </div>
+              ) : strategies.length === 0 ? (
+                <div className="flex h-48 flex-col items-center justify-center gap-3">
+                  <Zap size={28} className="text-maa-38" aria-hidden="true" />
+                  <p className="text-[13px] text-maa-45">
+                    No strategies yet — go to Strategy Engine and generate your first one.
+                  </p>
+                </div>
+              ) : (
+                <ul className="flex max-h-[400px] flex-col gap-3.5 overflow-y-auto pr-2">
+                  {strategies.map((s, i) => {
+                    const data = s.strategy_data as Record<string, unknown>;
+                    const isExpanded = expanded === s.id;
+                    return (
+                      <li key={s.id}>
+                        <button
+                          type="button"
+                          onClick={() => setExpanded(isExpanded ? null : s.id)}
+                          aria-expanded={isExpanded}
+                          className={`maa-focus flex w-full items-start gap-5 rounded-maa-control border p-5 text-left transition-colors ${
+                            i === 0
+                              ? 'border-maa-accent bg-[rgba(232,176,75,0.06)]'
+                              : 'border-maa bg-maa-cell hover:border-maa-strong'
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                              i === 0 ? 'bg-[rgba(232,176,75,0.16)] text-maa-accent-label' : 'bg-[rgba(255,255,255,0.06)] text-maa-45'
+                            }`}
+                          >
+                            {i === 0 ? <Zap size={17} /> : <ShieldCheck size={17} />}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="mb-1 flex items-center justify-between gap-2">
+                              <span className="truncate font-sora text-[14px] text-white">{s.brand_name}</span>
+                              <span className="shrink-0 font-mono text-[9px] text-maa-38">
                                 {new Date(s.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                               </span>
-                            </div>
-                            <p className="text-xs text-[#ECFCCB]/60 leading-relaxed">
+                            </span>
+                            <span className="block text-[12px] leading-relaxed text-maa-62">
                               {String(data.executive_summary || data.strategy_title || 'Strategy generated')}
-                            </p>
+                            </span>
                             {isExpanded && Boolean(data.kpi_targets) && (
-                              <div className="mt-3 grid grid-cols-3 gap-2">
+                              <span className="mt-3 grid grid-cols-3 gap-2 maa-sm:grid-cols-1">
                                 {Object.entries(data.kpi_targets as Record<string, string>).slice(0, 3).map(([k, v]) => (
-                                  <div key={k} className="bg-white/5 border border-white/10 rounded-lg p-2 text-center">
-                                    <p className="text-[8px] text-white/30 uppercase tracking-widest">{k.replace(/_/g, ' ')}</p>
-                                    <p className="text-[11px] font-black text-[#84CC16] mt-0.5">{String(v)}</p>
-                                  </div>
+                                  <span key={k} className="block rounded-maa-control border border-maa bg-maa-cell p-2 text-center">
+                                    <span className="block font-mono text-[8px] uppercase tracking-[0.16em] text-maa-38">
+                                      {k.replace(/_/g, ' ')}
+                                    </span>
+                                    <span className="mt-0.5 block font-mono text-[11px] text-maa-accent-label">{String(v)}</span>
+                                  </span>
                                 ))}
-                              </div>
+                              </span>
                             )}
-                          </div>
-                          <ChevronRight size={16} className={`text-[#ECFCCB]/30 self-center shrink-0 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Day 4.2: Learning Corpus / LoRA progress */}
-            {corpus && (
-              <div className="bg-white/8 backdrop-blur-md border border-white/20 rounded-2xl p-8">
-                <h3 className="text-[11px] font-black text-[#84CC16] uppercase tracking-widest mb-6 flex items-center gap-2">
-                  <Database size={14} /> Learning Corpus
-                </h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-6">
-                  <div>
-                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1">Corpus Size</p>
-                    <p className="text-2xl font-black text-white">{corpus.corpus_size}</p>
-                  </div>
-                  <div>
-                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1">Avg Quality</p>
-                    <p className="text-2xl font-black text-white">{corpus.avg_quality_score ?? '--'}</p>
-                  </div>
-                  <div>
-                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1">Trend</p>
-                    <p className="text-sm font-black text-[#84CC16] uppercase mt-2">{corpus.quality_trend}</p>
-                  </div>
-                  <div>
-                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1">Few-Shot Eligible</p>
-                    <p className="text-2xl font-black text-white">{corpus.injected_examples_eligible}</p>
-                  </div>
-                </div>
-                <div>
-                  <div className="flex justify-between text-[10px] font-mono text-[#ECFCCB]/60 mb-2">
-                    <span className="flex items-center gap-1"><Gauge size={11} /> NeMo LoRA Fine-Tuning Progress</span>
-                    <span>{corpus.lora_progress.current} / {corpus.lora_progress.target} ({corpus.lora_progress.percent}%)</span>
-                  </div>
-                  <div className="w-full h-3 bg-white/10 rounded-full overflow-hidden">
-                    <div className="h-full bg-gradient-to-r from-[#84CC16]/50 to-[#84CC16] transition-all duration-1000"
-                      style={{ width: `${corpus.lora_progress.percent}%` }} />
-                  </div>
-                </div>
-              </div>
-            )}
+                          </span>
+                          <ChevronRight
+                            size={16}
+                            aria-hidden="true"
+                            className={`shrink-0 self-center text-maa-38 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+                          />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </MaaCard>
           </div>
         </div>
+
+        {/* ── Forecast error over time ── */}
+        <MaaCard className="flex flex-col gap-3">
+          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+            Forecast error over time
+          </p>
+          <p className="font-sora text-[26px] font-light leading-none text-white">
+            <NotComputed />
+          </p>
+          <p className="text-[12px] leading-relaxed text-maa-55">
+            No forecast-error history is exposed to this screen — nothing in the evolution
+            system returns per-period error against actuals, so no series is drawn.
+          </p>
+          <FigureNote kind="not-computed" className="self-start" />
+        </MaaCard>
+
+        {/* ── What the system learned ── */}
+        <MaaCard className="flex flex-col gap-4">
+          <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+            <Database size={13} aria-hidden="true" /> What the system learned
+          </p>
+          {corpus ? (
+            <>
+              <MetricWall cells={corpusCells} columns={4} />
+              <ul className="flex flex-col gap-2 text-[12px] leading-relaxed text-maa-72">
+                <li>
+                  {corpus.corpus_size} scored examples are in the learning corpus; {corpus.injected_examples_eligible} of
+                  them are eligible for few-shot injection.
+                </li>
+                <li>Corpus quality trend is currently reported as “{corpus.quality_trend}”.</li>
+                {strategies.length > 0 ? (
+                  <li>{strategies.length} strategy versions are logged against this workspace.</li>
+                ) : null}
+              </ul>
+            </>
+          ) : (
+            <div className="flex flex-col items-start gap-2.5">
+              <p className="text-[12px] text-maa-55">
+                Corpus statistics are unavailable, so no learning summary can be produced.
+              </p>
+              <FigureNote kind="not-computed" />
+            </div>
+          )}
+        </MaaCard>
+
+        <div className="grid grid-cols-2 gap-3.5 maa-md:grid-cols-1">
+          {/* ── Brand drift watch ── */}
+          <MaaCard className="flex flex-col gap-3">
+            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+              Brand drift watch
+            </p>
+            <p className="font-sora text-[26px] font-light leading-none text-white">
+              <NotComputed />
+            </p>
+            <p className="text-[12px] leading-relaxed text-maa-55">
+              Drift between the brand DNA of record and generated output is not measured
+              by any endpoint this screen can reach.
+            </p>
+            <FigureNote kind="not-computed" className="self-start" />
+          </MaaCard>
+
+          {/* ── Next model update ── */}
+          <MaaCard className="flex flex-col gap-3">
+            <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+              <Gauge size={12} aria-hidden="true" /> Next model update
+            </p>
+            {corpus ? (
+              <>
+                <p className="font-sora text-[26px] font-light leading-none text-white">
+                  {corpus.lora_progress.percent}%
+                </p>
+                <p className="font-mono text-[11px] text-maa-55">
+                  NeMo LoRA fine-tuning · {corpus.lora_progress.current} / {corpus.lora_progress.target} examples
+                </p>
+                <div
+                  className="h-2.5 w-full overflow-hidden rounded-full bg-[rgba(255,255,255,0.08)]"
+                  role="progressbar"
+                  aria-valuenow={corpus.lora_progress.percent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="NeMo LoRA fine-tuning progress"
+                >
+                  <div
+                    className="h-full bg-maa-accent transition-all duration-1000"
+                    style={{ width: `${corpus.lora_progress.percent}%` }}
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="font-sora text-[26px] font-light leading-none text-white">
+                  <NotComputed />
+                </p>
+                <p className="text-[12px] leading-relaxed text-maa-55">
+                  Fine-tuning progress is unavailable while corpus statistics cannot be read.
+                </p>
+                <FigureNote kind="not-computed" className="self-start" />
+              </>
+            )}
+          </MaaCard>
+        </div>
+
       </div>
     </div>
   );

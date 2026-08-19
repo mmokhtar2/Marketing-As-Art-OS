@@ -13,8 +13,9 @@
 'use client';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useBrandContext } from '@/components/brand/BrandContextProvider';
+import { ScreenHeader, MaaButton, FigureNote, NotComputed } from '@/components/maa';
 import {
-  Sparkles, Send, Bot, User, Plus, Trash2, Loader,
+  Sparkles, Send, User, Plus, Trash2, Loader,
   Mic, MicOff, Volume2, VolumeX, ChevronDown, Zap, Brain,
   AlertCircle, WifiOff,
 } from 'lucide-react';
@@ -123,6 +124,8 @@ export default function AIChat() {
   const [brandMemory,   setBrandMemory]   = useState<BrandMemory>({});
   const [activeModel,   setActiveModel]   = useState('meta/llama-3.3-70b-instruct');
   const [backendError,  setBackendError]  = useState<string | null>(null);
+  // UI-only: index of the assistant message whose routing trace is expanded.
+  const [openTrace,     setOpenTrace]     = useState<number | null>(null);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef  = useRef<HTMLInputElement>(null);
@@ -354,150 +357,139 @@ export default function AIChat() {
 
   const modelLabel = MODEL_LABELS[activeModel] ?? activeModel.split('/').pop() ?? activeModel;
 
+  // Presentation-only: which assistant turn has its routing trace expanded.
+  // No backend involvement — purely a disclosure toggle over data already held.
+  const contextSources = Object.entries(brandMemory)
+    .filter(([, v]) => typeof v === 'string' && v.trim().length > 0) as [string, string][];
+  const hasBrandMemory = contextSources.length > 0;
+
   // ── Render ─────────────────────────────────────────────────────────────────
-  // Root is h-full — fills the space given by dashboard layout
+  // SCROLL OWNERSHIP: the dashboard group layout is overflow-hidden. This root
+  // fills that box (h-full min-h-0) and does NOT scroll — the message list and
+  // the two rails own their own scroll via overflow-y-auto + min-h-0.
   return (
-    <div
-      className="flex w-full h-full gap-5"
-      style={{
-        fontFamily: "'Night-Tactical', sans-serif",
-        backgroundImage: `url(https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/24.jpg)`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
-    >
+    <div className="flex h-full min-h-0 w-full gap-4 overflow-hidden bg-maa-bg p-4 font-sora maa-lg:gap-3 maa-md:flex-col maa-md:overflow-y-auto">
 
-      {/* ── Thread sidebar ────────────────────────────────────────────────── */}
-      <div className="w-72 shrink-0 bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl flex flex-col overflow-hidden">
+      {/* ── Thread rail ───────────────────────────────────────────────────── */}
+      <aside className="flex w-64 min-h-0 shrink-0 flex-col rounded-maa-card border border-maa bg-maa-panel maa-lg:w-56 maa-md:w-full maa-md:shrink">
 
-        <div className="p-4 border-b border-white/15 flex items-center justify-between shrink-0">
-          <h2 className="text-xs font-black uppercase tracking-widest text-[#F1F5F9] flex items-center gap-2">
-            <Bot size={14} className="text-[#6366F1]" /> AI Nexus
-          </h2>
-          <button onClick={newThread} aria-label="Start new session"
-            className="w-7 h-7 rounded-lg bg-[#6366F1]/20 border border-[#6366F1]/30 flex items-center justify-center hover:bg-[#6366F1]/40 transition-colors">
-            <Plus size={13} className="text-[#6366F1]" />
+        <div className="flex shrink-0 items-center justify-between border-b border-maa px-4 py-3">
+          <h2 className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-55">Sessions</h2>
+          <button
+            onClick={newThread}
+            aria-label="Start new session"
+            className="maa-ghost inline-flex h-7 w-7 items-center justify-center rounded-maa-control"
+          >
+            <Plus size={13} aria-hidden="true" />
           </button>
         </div>
 
         {/* Thread list — scrolls independently */}
-        <div className="flex-1 overflow-y-auto py-3 space-y-1 px-3 min-h-0">
+        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3">
           {threads.map(t => (
             <div key={t.id} onClick={() => setActiveId(t.id)} role="button" tabIndex={0}
               aria-selected={t.id === activeId} onKeyDown={e => e.key === 'Enter' && setActiveId(t.id)}
-              className={`group flex items-center justify-between p-3 rounded-xl cursor-pointer border transition-all text-xs font-mono ${
-                t.id === activeId ? 'bg-[#6366F1]/20 border-[#6366F1]/40 text-[#F1F5F9]' : 'border-transparent text-[#C7D2FE]/60 hover:bg-white/8 hover:text-[#F1F5F9]'
+              className={`group flex cursor-pointer items-center justify-between gap-2 rounded-maa-control border px-3 py-2.5 font-mono text-[11px] transition-colors ${
+                t.id === activeId
+                  ? 'border-maa-accent bg-[rgba(232,176,75,0.10)] text-maa-accent-label'
+                  : 'border-transparent text-maa-45 hover:border-maa hover:text-maa-72'
               }`}>
-              <span className="truncate flex-1"># {t.title}</span>
+              <span className="flex-1 truncate">{t.title}</span>
               {threads.length > 1 && (
                 <button onClick={e => { e.stopPropagation(); deleteThread(t.id); }}
                   aria-label={`Delete session: ${t.title}`}
-                  className="opacity-0 group-hover:opacity-100 text-white/30 hover:text-red-400 transition-all">
-                  <Trash2 size={11} />
+                  className="shrink-0 text-maa-38 opacity-0 transition-opacity hover:text-maa-warning group-hover:opacity-100">
+                  <Trash2 size={11} aria-hidden="true" />
                 </button>
               )}
             </div>
           ))}
         </div>
 
-        {/* Model selector */}
-        <div className="p-4 border-t border-white/15 shrink-0">
-          <p className="text-[9px] uppercase tracking-widest text-white/30 font-bold mb-2">Model Preference</p>
-          <div className="relative">
-            <button onClick={() => setShowModelMenu(v => !v)} aria-expanded={showModelMenu}
-              aria-haspopup="listbox" aria-label="Select AI model"
-              className="w-full flex items-center justify-between text-[9px] font-mono text-[#C7D2FE]/60 bg-white/5 border border-white/10 rounded-lg px-3 py-2 hover:bg-white/10 transition-all">
-              <span className="truncate">{modelOverride ? MODEL_LABELS[modelOverride] ?? modelOverride : '⚡ Auto-route'}</span>
-              <ChevronDown size={10} className={`shrink-0 ml-1 transition-transform ${showModelMenu ? 'rotate-180' : ''}`} />
-            </button>
-            {showModelMenu && (
-              <div role="listbox" aria-label="Model options"
-                className="absolute bottom-full mb-1 left-0 right-0 bg-[#0d0d1a]/95 border border-white/20 rounded-lg overflow-hidden z-30">
-                <button role="option" aria-selected={modelOverride === null}
-                  onClick={() => { setModelOverride(null); setShowModelMenu(false); }}
-                  className="w-full text-left text-[9px] font-mono text-[#C7D2FE]/70 hover:bg-[#6366F1]/20 px-3 py-2 transition-colors flex items-center gap-2">
-                  <Zap size={9} className="text-[#6366F1]" /> Auto-route (recommended)
-                </button>
-                {Object.entries(MODEL_LABELS).map(([m, label]) => (
-                  <button key={m} role="option" aria-selected={modelOverride === m}
-                    onClick={() => { setModelOverride(m); setShowModelMenu(false); }}
-                    className={`w-full text-left text-[9px] font-mono px-3 py-2 transition-colors flex items-center gap-2 ${modelOverride === m ? 'text-[#6366F1] bg-[#6366F1]/10' : 'text-[#C7D2FE]/60 hover:bg-white/8'}`}>
-                    <Brain size={9} /> {label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
         {/* Quick commands */}
-        <div className="p-4 border-t border-white/15 shrink-0">
-          <p className="text-[9px] uppercase tracking-widest text-white/30 font-bold mb-3">Quick Commands</p>
+        <div className="shrink-0 border-t border-maa p-4">
+          <p className="mb-2.5 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-38">Quick Commands</p>
           <div className="space-y-2">
             {SUGGESTED.slice(0, 2).map((s, i) => (
               <button key={i} onClick={() => sendMessage(s)}
-                className="w-full text-left text-[9px] text-[#C7D2FE]/50 hover:text-[#C7D2FE] bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-2 transition-all leading-relaxed">
+                className="w-full rounded-maa-control border border-maa bg-maa-cell px-3 py-2 text-left text-[10px] leading-relaxed text-maa-45 transition-colors hover:text-maa-72">
                 {s}
               </button>
             ))}
           </div>
         </div>
-      </div>
+      </aside>
 
-      {/* ── Main chat panel ───────────────────────────────────────────────── */}
-      <div className="flex-1 flex flex-col bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl overflow-hidden min-w-0">
+      {/* ── Conversation column ───────────────────────────────────────────── */}
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-maa-card border border-maa bg-maa-panel">
 
         {/* Header */}
-        <div className="h-14 border-b border-white/15 flex items-center justify-between px-6 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-2 h-2 rounded-full bg-[#6366F1] animate-pulse" />
-            <h3 className="text-xs font-bold uppercase tracking-widest text-[#C7D2FE]/80">{active.title}</h3>
-          </div>
-          <div className="flex items-center gap-3">
+        <div className="shrink-0 border-b border-maa px-5 py-4">
+          <ScreenHeader
+            system="ADVISOR"
+            route="/chat"
+            title={active.title || 'New Session'}
+            status={{ text: streaming ? 'STREAMING' : 'READY', tone: streaming ? 'warning' : 'success' }}
+            showLanguageToggle={false}
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {/* Badges reflect REAL local state only. The design's PARAKEET ASR /
+                MAGPIE TTS model names are not verifiable from this app's
+                /api/voice/* contract, so they are not claimed here. */}
             <button onClick={() => setVoiceInput(v => !v)} aria-pressed={voiceInput}
               aria-label={voiceInput ? 'Disable voice input' : 'Enable voice input'}
-              className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-all ${voiceInput ? 'bg-[#6366F1]/30 border-[#6366F1]/50 text-[#6366F1]' : 'bg-white/5 border-white/15 text-white/30 hover:text-white/60'}`}>
-              {voiceInput ? <Mic size={11} /> : <MicOff size={11} />}
+              className={`inline-flex items-center gap-1.5 rounded-maa-chip border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] transition-colors ${
+                voiceInput ? 'maa-on border-maa-accent text-maa-accent-label' : 'border-maa text-maa-45'
+              }`}>
+              {voiceInput ? <Mic size={10} aria-hidden="true" /> : <MicOff size={10} aria-hidden="true" />} Voice In
             </button>
             <button onClick={() => setVoiceOutput(v => !v)} aria-pressed={voiceOutput}
               aria-label={voiceOutput ? 'Disable voice output' : 'Enable voice output'}
-              className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-all ${voiceOutput ? 'bg-[#6366F1]/30 border-[#6366F1]/50 text-[#6366F1]' : 'bg-white/5 border-white/15 text-white/30 hover:text-white/60'}`}>
-              {voiceOutput ? <Volume2 size={11} /> : <VolumeX size={11} />}
+              className={`inline-flex items-center gap-1.5 rounded-maa-chip border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] transition-colors ${
+                voiceOutput ? 'maa-on border-maa-accent text-maa-accent-label' : 'border-maa text-maa-45'
+              }`}>
+              {voiceOutput ? <Volume2 size={10} aria-hidden="true" /> : <VolumeX size={10} aria-hidden="true" />} Voice Out
             </button>
-            <span className="text-[9px] font-mono text-white/30 uppercase">{modelLabel} · streaming</span>
+            <span className={`inline-flex items-center gap-1.5 rounded-maa-chip border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] ${
+              hasBrandMemory ? 'border-maa-accent text-maa-accent-label' : 'border-maa text-maa-45'
+            }`}>
+              <Brain size={10} aria-hidden="true" /> Memory {hasBrandMemory ? 'On' : 'Off'}
+            </span>
+            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">{modelLabel}</span>
           </div>
         </div>
 
         {/* Error banner — shown when backend fails */}
         {backendError && (
-          <div className="mx-4 mt-3 shrink-0 flex items-start gap-3 bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3">
+          <div className="mx-4 mt-3 flex shrink-0 items-start gap-3 rounded-maa-control border border-maa-accent bg-[rgba(232,176,75,0.08)] px-4 py-3">
             {backendError.includes('offline') || backendError.includes('Cannot reach')
-              ? <WifiOff size={13} className="text-red-400 shrink-0 mt-0.5" />
-              : <AlertCircle size={13} className="text-red-400 shrink-0 mt-0.5" />}
-            <p className="text-[10px] text-red-300 leading-relaxed flex-1">{backendError}</p>
-            <button onClick={() => setBackendError(null)} className="text-white/30 hover:text-white/60 shrink-0">
-              <span className="text-[10px]">✕</span>
+              ? <WifiOff size={13} className="mt-0.5 shrink-0 text-maa-warning" aria-hidden="true" />
+              : <AlertCircle size={13} className="mt-0.5 shrink-0 text-maa-warning" aria-hidden="true" />}
+            <p className="flex-1 text-[11px] leading-relaxed text-maa-72">{backendError}</p>
+            <button onClick={() => setBackendError(null)} aria-label="Dismiss error"
+              className="shrink-0 text-maa-38 hover:text-maa-72">
+              <span aria-hidden="true" className="text-[11px]">✕</span>
             </button>
           </div>
         )}
 
-        {/* Messages — only this div scrolls */}
-        <div className="flex-1 p-6 overflow-y-auto space-y-6 min-h-0" role="log" aria-live="polite" aria-label="Chat messages">
+        {/* Messages — ONLY this div scrolls */}
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6" role="log" aria-live="polite" aria-label="Chat messages">
 
           {/* Empty state */}
           {active.messages.length === 0 && !streaming && (
-            <div className="flex flex-col items-center justify-center h-full gap-6">
-              <div className="w-16 h-16 rounded-2xl bg-[#6366F1]/20 border border-[#6366F1]/30 flex items-center justify-center">
-                <Sparkles size={28} className="text-[#6366F1]" />
+            <div className="flex h-full flex-col items-center justify-center gap-6">
+              <div className="flex h-14 w-14 items-center justify-center rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.08)]">
+                <Sparkles size={24} className="text-maa-accent-label" aria-hidden="true" />
               </div>
               <div className="text-center">
-                <h3 className="text-white font-black text-xl mb-2">MAA AI Intel</h3>
-                <p className="text-white/40 text-sm">Your AI marketing strategist. Ask anything.</p>
+                <p className="font-sora text-lg text-white">Brief the advisor.</p>
+                <p className="mt-1 text-sm text-maa-45">It answers with its reasoning, not just an answer.</p>
               </div>
-              <div className="grid grid-cols-2 gap-3 max-w-xl w-full">
+              <div className="grid w-full max-w-xl grid-cols-2 gap-3 maa-sm:grid-cols-1">
                 {SUGGESTED.map((s, i) => (
                   <button key={i} onClick={() => sendMessage(s)}
-                    className="text-left text-xs text-[#C7D2FE]/70 bg-white/5 hover:bg-white/10 border border-white/15 hover:border-[#6366F1]/40 rounded-xl px-4 py-3 transition-all leading-relaxed">
+                    className="rounded-maa-control border border-maa bg-maa-cell px-4 py-3 text-left text-xs leading-relaxed text-maa-55 transition-colors hover:border-maa-accent hover:text-maa-72">
                     {s}
                   </button>
                 ))}
@@ -507,36 +499,78 @@ export default function AIChat() {
 
           {/* Messages */}
           {active.messages.map((m, i) => (
-            <div key={i} className={`flex gap-4 max-w-3xl ${m.role === 'user' ? 'ml-auto flex-row-reverse' : ''}`}>
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border ${m.role === 'user' ? 'bg-white/10 border-white/20' : 'bg-[#6366F1]/20 border-[#6366F1]/40'}`}>
-                {m.role === 'user' ? <User size={14} className="text-[#F1F5F9]" /> : <Sparkles size={14} className="text-[#6366F1]" />}
+            <div key={i} className={`flex max-w-3xl gap-3 ${m.role === 'user' ? 'ml-auto flex-row-reverse' : ''}`}>
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${
+                m.role === 'user' ? 'border-maa bg-[rgba(255,255,255,0.06)]' : 'border-maa-accent bg-[rgba(232,176,75,0.08)]'
+              }`}>
+                {m.role === 'user'
+                  ? <User size={13} className="text-maa-62" aria-hidden="true" />
+                  : <Sparkles size={13} className="text-maa-accent-label" aria-hidden="true" />}
               </div>
-              <div className={`flex flex-col gap-1 ${m.role === 'user' ? 'items-end' : ''}`}>
-                <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${m.role === 'user' ? 'bg-[#6366F1]/30 border border-[#6366F1]/40 text-[#F1F5F9]' : 'bg-white/8 border border-white/15 text-[#C7D2FE]/90'}`}
-                  style={{ whiteSpace: 'pre-wrap' }}>
+
+              <div className={`flex min-w-0 flex-col gap-1.5 ${m.role === 'user' ? 'items-end' : ''}`}>
+                {m.role === 'assistant' && (
+                  <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-maa-accent-label">
+                    Answer · With Reasoning
+                  </p>
+                )}
+                <div
+                  className={`rounded-maa-card border px-4 py-3 text-sm leading-relaxed ${
+                    m.role === 'user'
+                      ? 'border-maa bg-[rgba(255,255,255,0.06)] text-white'
+                      : 'border-maa-accent bg-[rgba(232,176,75,0.06)] text-maa-72'
+                  }`}
+                  style={{ whiteSpace: 'pre-wrap' }}
+                >
                   {m.content}
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[9px] font-mono text-white/25">{m.ts}</span>
-                  {m.model && m.role === 'assistant' && (
-                    <span className="text-[8px] font-mono text-[#6366F1]/40">{m.model.split('/').pop()}</span>
-                  )}
-                </div>
+
+                {m.role === 'assistant' && (
+                  <>
+                    {/* Evidence footnote — the design shows cited sources here.
+                        No evidence/citation field exists on this app's chat
+                        response, so the line is disclosed, not fabricated. */}
+                    <p className="flex flex-wrap items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">
+                      Evidence <FigureNote kind="not-connected" />
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <MaaButton href="/strategy-engine" variant="ghost" size="sm">
+                        Turn into a decision
+                      </MaaButton>
+                      <MaaButton
+                        variant="ghost"
+                        size="sm"
+                        aria-expanded={openTrace === i}
+                        onClick={() => setOpenTrace(openTrace === i ? null : i)}
+                      >
+                        {openTrace === i ? 'Hide the traces' : 'Show the traces'}
+                      </MaaButton>
+                    </div>
+                    {openTrace === i && (
+                      <div className="rounded-maa-control border border-maa bg-maa-cell px-3 py-2 font-mono text-[10px] text-maa-55">
+                        <p>Model · {m.model ? (MODEL_LABELS[m.model] ?? m.model) : <NotComputed />}</p>
+                        <p>Turn at · {m.ts || <NotComputed />}</p>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                <span className="font-mono text-[9px] text-maa-38">{m.ts}</span>
               </div>
             </div>
           ))}
 
           {/* Streaming bubble */}
           {streaming && (
-            <div className="flex gap-4 max-w-3xl" aria-label="AI is responding">
-              <div className="w-8 h-8 rounded-full bg-[#6366F1]/20 border border-[#6366F1]/40 flex items-center justify-center shrink-0">
-                <Loader size={14} className="text-[#6366F1] animate-spin" />
+            <div className="flex max-w-3xl gap-3" aria-label="AI is responding">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-maa-accent bg-[rgba(232,176,75,0.08)]">
+                <Loader size={13} className="animate-spin text-maa-accent-label" aria-hidden="true" />
               </div>
-              <div className="px-4 py-3 rounded-2xl bg-white/8 border border-white/15 text-sm text-[#C7D2FE]/90 leading-relaxed max-w-2xl" style={{ whiteSpace: 'pre-wrap' }}>
+              <div className="max-w-2xl rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3 text-sm leading-relaxed text-maa-72" style={{ whiteSpace: 'pre-wrap' }}>
                 {currentAI || (
                   <span className="flex gap-1">
                     {[0, 1, 2].map(i => (
-                      <span key={i} className="w-1.5 h-1.5 bg-[#6366F1]/60 rounded-full animate-bounce"
+                      <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-maa-accent"
                         style={{ animationDelay: `${i * 0.15}s` }} />
                     ))}
                   </span>
@@ -548,8 +582,8 @@ export default function AIChat() {
         </div>
 
         {/* Input bar */}
-        <div className="p-5 border-t border-white/15 shrink-0">
-          <div className="flex items-center gap-3 bg-white/8 border border-white/20 rounded-full p-1.5 pl-5 focus-within:border-[#6366F1]/50 transition-all">
+        <div className="shrink-0 border-t border-maa p-4">
+          <div className="flex items-center gap-3 rounded-maa-control border border-maa bg-maa-cell px-4 py-2 focus-within:border-maa-accent">
             <input
               ref={inputRef}
               type="text"
@@ -561,29 +595,107 @@ export default function AIChat() {
                   sendMessage();
                 }
               }}
-              placeholder="Command the AI... (type anything)"
+              placeholder="Brief by text, or hold to speak"
               disabled={streaming}
               aria-label="Message input"
-              className="flex-1 bg-transparent outline-none text-sm text-[#F1F5F9] placeholder:text-[#C7D2FE]/30 font-mono disabled:opacity-50"
+              className="flex-1 bg-transparent font-mono text-sm text-white outline-none placeholder:text-maa-38 disabled:opacity-50"
             />
+            {/* VOICE — real: MediaRecorder + POST /api/voice/transcribe.
+                Only rendered once the user enables voice input, as before. */}
             {voiceInput && (
               <button onClick={toggleRecording} disabled={streaming}
                 aria-label={isRecording ? 'Stop recording' : 'Start voice recording'} aria-pressed={isRecording}
-                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all disabled:opacity-40 ${isRecording ? 'bg-red-500 text-white animate-pulse' : 'bg-white/10 text-[#C7D2FE]/60 hover:bg-white/20 border border-white/20'}`}>
-                <Mic size={14} />
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors disabled:opacity-40 ${
+                  isRecording ? 'maa-pulse border-maa-accent bg-[rgba(232,176,75,0.20)] text-maa-accent-label' : 'border-maa text-maa-55 hover:text-maa-72'
+                }`}>
+                <Mic size={14} aria-hidden="true" />
               </button>
             )}
-            
             <button disabled={streaming || !input.trim()} onClick={() => sendMessage()} aria-label="Send message"
-              className="w-9 h-9 rounded-full bg-[#6366F1] flex items-center justify-center text-white hover:bg-[#4F46E5] active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-lg">
-              <Send size={14} className="ml-0.5" />
+              className="maa-cta inline-flex h-9 w-9 items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-40">
+              <Send size={14} aria-hidden="true" />
             </button>
           </div>
-          <p className="text-[9px] text-white/20 font-mono text-center mt-2">
-            {modelOverride ? `${MODEL_LABELS[modelOverride] ?? modelOverride} · NVIDIA NIM` : 'Auto-routing to optimal model · NVIDIA NIM'}
+          <p className="mt-2 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">
+            {modelOverride ? `${MODEL_LABELS[modelOverride] ?? modelOverride} · routed` : 'Auto-routing to optimal model'}
           </p>
         </div>
-      </div>
+      </section>
+
+      {/* ── Right rail ────────────────────────────────────────────────────── */}
+      <aside className="flex w-72 min-h-0 shrink-0 flex-col gap-4 overflow-y-auto maa-lg:w-60 maa-md:w-full maa-md:shrink">
+
+        {/* Context In This Answer — REAL brand memory from BrandContextProvider */}
+        <div className="rounded-maa-card border border-maa bg-maa-panel p-4">
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-55">Context In This Answer</p>
+          <div className="mt-3 space-y-2">
+            {contextSources.length > 0 ? (
+              contextSources.map(([k, v]) => (
+                <div key={k} className="rounded-maa-control border border-maa bg-maa-cell px-3 py-2">
+                  <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">{k.replace(/_/g, ' ')}</p>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-maa-62">{v}</p>
+                </div>
+              ))
+            ) : (
+              <p className="text-[11px] text-maa-45">
+                No brand memory loaded for this session. <NotComputed />
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Routing For This Turn — REAL model routing state */}
+        <div className="rounded-maa-card border border-maa bg-maa-panel p-4">
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-55">Routing For This Turn</p>
+          <div className="relative mt-3">
+            <button onClick={() => setShowModelMenu(v => !v)} aria-expanded={showModelMenu}
+              aria-haspopup="listbox" aria-label="Select AI model"
+              className="flex w-full items-center justify-between gap-2 rounded-maa-control border border-maa bg-maa-cell px-3 py-2 font-mono text-[10px] text-maa-62">
+              <span className="truncate">{modelOverride ? MODEL_LABELS[modelOverride] ?? modelOverride : 'Auto-route'}</span>
+              <ChevronDown size={10} aria-hidden="true" className={`ml-1 shrink-0 transition-transform ${showModelMenu ? 'rotate-180' : ''}`} />
+            </button>
+            {showModelMenu && (
+              <div role="listbox" aria-label="Model options"
+                className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-maa-control border border-maa bg-maa-bg">
+                <button role="option" aria-selected={modelOverride === null}
+                  onClick={() => { setModelOverride(null); setShowModelMenu(false); }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left font-mono text-[10px] text-maa-62 hover:bg-maa-cell">
+                  <Zap size={9} aria-hidden="true" className="text-maa-accent-label" /> Auto-route (recommended)
+                </button>
+                {Object.entries(MODEL_LABELS).map(([m, label]) => (
+                  <button key={m} role="option" aria-selected={modelOverride === m}
+                    onClick={() => { setModelOverride(m); setShowModelMenu(false); }}
+                    className={`flex w-full items-center gap-2 px-3 py-2 text-left font-mono text-[10px] hover:bg-maa-cell ${
+                      modelOverride === m ? 'text-maa-accent-label' : 'text-maa-55'
+                    }`}>
+                    <Brain size={9} aria-hidden="true" /> {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <ul className="mt-3 space-y-2">
+            {Object.entries(MODEL_LABELS).map(([m, label]) => {
+              const [name, role] = label.split(' · ');
+              const isActive = m === activeModel;
+              return (
+                <li key={m} className={`rounded-maa-control border px-3 py-2 ${
+                  isActive ? 'border-maa-accent bg-[rgba(232,176,75,0.06)]' : 'border-maa bg-maa-cell'
+                }`}>
+                  <p className={`font-mono text-[10px] ${isActive ? 'text-maa-accent-label' : 'text-maa-62'}`}>{name}</p>
+                  <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">
+                    {role ?? 'Model'}{isActive ? ' · Selected' : ''}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">
+            Routing is chosen client-side by task type.
+          </p>
+        </div>
+      </aside>
     </div>
   );
 }

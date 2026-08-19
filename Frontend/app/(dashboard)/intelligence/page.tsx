@@ -1,12 +1,17 @@
 'use client';
 import React, { useState, useCallback, useEffect } from 'react';
 import {
-  BrainCircuit, TrendingUp, Activity, Zap, Menu, Sparkles,
+  TrendingUp, Activity, Zap, Sparkles,
   AlertCircle, CheckCircle, RefreshCw, Target, ArrowRight,
   Globe, LineChart, Shield, Database, BarChart3, Eye,
 } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { useUserProfile } from '@/hooks/useUserProfile';
+import {
+  ScreenHeader, PipelineStrip, ReasoningCardSet, MaaCard, MaaButton,
+  MaaField, FigureNote, NotComputed,
+  type ReasoningCard,
+} from '@/components/maa';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
@@ -95,16 +100,32 @@ async function apiFetch<T>(
 
 // ─── Small helpers ────────────────────────────────────────────────────────────
 function sentimentColor(score: number) {
-  if (score > 0.3) return '#10B981';
-  if (score < -0.3) return '#EF4444';
-  return '#F59E0B';
+  if (score > 0.3) return 'var(--maa-success)';
+  if (score < -0.3) return 'var(--maa-warning)';
+  return 'var(--maa-accent)';
 }
 
 function gradeColor(grade: string) {
-  if (grade.startsWith('A')) return '#10B981';
-  if (grade.startsWith('B')) return '#7ce0a0';
-  if (grade.startsWith('C')) return '#F59E0B';
-  return '#EF4444';
+  if (grade.startsWith('A')) return 'var(--maa-success)';
+  if (grade.startsWith('B')) return 'var(--maa-success)';
+  if (grade.startsWith('C')) return 'var(--maa-accent)';
+  return 'var(--maa-warning)';
+}
+
+function trendTone(direction: TrendItem['direction']) {
+  return direction === 'up'
+    ? 'text-maa-success'
+    : direction === 'down'
+      ? 'text-maa-warning'
+      : 'text-maa-accent-label';
+}
+
+function trendBar(direction: TrendItem['direction']) {
+  return direction === 'up'
+    ? 'var(--maa-success)'
+    : direction === 'down'
+      ? 'var(--maa-warning)'
+      : 'var(--maa-accent)';
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -265,499 +286,559 @@ export default function IntelligencePage() {
     { id: 'scoring'    as const, label: 'Scoring',    icon: Target,      active: Boolean(scoring) },
   ];
 
+  // ── Design §03 reasoning row. Bodies come from live results where the app has
+  // them; a card with no live source is chip-marked NOT CONNECTED rather than
+  // filled with the design's demo copy. ──
+  const leadInsight = analysis?.insights?.[0] ?? null;
+  const trendCount = analysis?.trends?.length ?? null;
+  const topRecommendation =
+    scoring?.recommendations?.[0] ?? analysis?.market_opportunities?.[0] ?? null;
+
+  const reasoningCards: ReasoningCard[] = [
+    {
+      kicker: 'WHAT HAPPENED',
+      body: trendCount !== null
+        ? `deepseek-v3.2 returned ${trendCount} market trend${trendCount === 1 ? '' : 's'} for ${form.brand_name || 'this brand'}.`
+        : 'No market analysis has been run in this session, so there is nothing observed to report.',
+      ...(trendCount === null ? { note: 'not-connected' as const } : {}),
+    },
+    {
+      kicker: 'WHY IT MATTERS',
+      body: analysis?.sentiment
+        ? `Market sentiment reads ${analysis.sentiment.label} at ${(analysis.sentiment.overall_score * 100).toFixed(0)} on a −100…+100 scale.`
+        : 'Sentiment has not been computed, so the significance of the signals is not established.',
+      ...(analysis?.sentiment ? {} : { note: 'not-connected' as const }),
+    },
+    {
+      kicker: 'WHAT WE RECOMMEND',
+      body: topRecommendation
+        ?? 'No recommendation has been produced — run Scoring (Nemotron) or Analysis to generate one.',
+      ...(topRecommendation ? {} : { note: 'not-connected' as const }),
+    },
+  ];
+
+  const modelsReasoning = [
+    loadingAnalysis   ? 'deepseek-v3.2'          : null,
+    loadingPrediction ? 'gpt-oss-120b'           : null,
+    loadingScoring    ? 'nemotron-super-120b'    : null,
+  ].filter(Boolean) as string[];
+
   // ─────────────────────────────────────────────────────────────────────────────
   return (
-    <div className="relative min-h-screen w-full" style={{ fontFamily: "'Teal-Tactical', sans-serif" }}>
-      {/* Background image + overlay — DO NOT CHANGE */}
-      <div
-        className="fixed inset-0 -z-10 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/20.jpg')" }}
-      />
-      <div className="fixed inset-0 -z-10 bg-black/45" />
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-maa-bg px-8 py-8 maa-md:px-4 maa-md:py-6">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
 
-      {/* Sidebar icon — DO NOT CHANGE */}
-      <div className="fixed left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center">
-        <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#7ce0a0]" />
-        </div>
-      </div>
+        {/* ── Header ── */}
+        <ScreenHeader
+          system="INTELLIGENCE SYSTEM"
+          route="/intelligence"
+          title="Intelligence Hub"
+          status={
+            modelsReasoning.length > 0
+              ? { text: 'MODELS REASONING', tone: 'warning' }
+              : hasAnyResult
+                ? { text: 'RESULTS LOADED', tone: 'success' }
+                : { text: 'IDLE', tone: 'neutral' }
+          }
+        />
 
-      {/* Scale wrapper — DO NOT CHANGE */}
-      <div
-        className="relative w-full"
-        style={{ transform: 'scale(0.78)', transformOrigin: 'top left', width: 'calc(100% / 0.78)', minHeight: 'calc(100vh / 0.78)' }}
-      >
-        <div className="relative z-10 flex justify-center min-h-screen">
-          <div className="flex flex-col w-full max-w-[1800px] mx-auto gap-6 px-8 pt-20 pb-8 pl-24">
+        {/* ── Pipeline strip (§03). No backend contract drives stage state (§02),
+             so the literal is chip-marked rather than implying live state. ── */}
+        <section aria-label="Processing pipeline" className="flex flex-wrap items-center gap-3">
+          <PipelineStrip reachedThrough="RECOMMENDATION" />
+          <FigureNote kind="not-connected" prefix="PIPELINE STAGE" />
+        </section>
 
-            {/* ── Header ── */}
-            <div className="flex flex-col items-center border-b border-white/20 pb-5">
-              <div className="flex items-center gap-2 mb-2">
-                <BrainCircuit className="text-[#7ce0a0] w-4 h-4 animate-pulse" />
-                <span className="text-[10px] uppercase tracking-[0.5em] text-[#7ce0a0]/70 font-bold">Neural OS Intelligence Layer</span>
-              </div>
-              <h1 className="text-5xl font-black tracking-tighter uppercase italic text-white">Intelligence Hub</h1>
-              <p className="text-[#7ce0a0]/60 font-mono text-[10px] mt-1 tracking-widest">deepseek-v3.2 · gpt-oss-120b · nemotron-super-120b — Market Signal Analysis</p>
-            </div>
+        {/* ── Model-state note ── */}
+        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
+          {modelsReasoning.length > 0
+            ? `Reasoning now — ${modelsReasoning.join(' · ')}`
+            : 'Models available — deepseek-v3.2 (analysis) · gpt-oss-120b (prediction) · nemotron-super-120b (scoring). None reasoning.'}
+        </p>
 
-            {/* ── Input Panel ── */}
-            <div className="bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl p-7">
-              <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest mb-5">
-                Intelligence Parameters — Brand + Market + Competitors
-              </h3>
-              {profileLoading && (
-                <p className="text-[#7ce0a0]/50 text-[10px] font-mono mb-3">Loading your brand profile…</p>
-              )}
-              <div className="grid grid-cols-3 gap-4 mb-4">
-                {[
-                  { k: 'brand_name',     label: 'Brand Name',        placeholder: 'Your brand name',                  fromProfile: !!profile.brand_name },
-                  { k: 'industry',       label: 'Industry / Niche',   placeholder: 'e.g. Luxury Fashion, SaaS, F&B…', fromProfile: !!profile.industry },
-                  { k: 'market_segment', label: 'Market Segment',     placeholder: 'e.g. UAE premium consumers, SMEs…', fromProfile: false },
-                ].map(({ k, label, placeholder, fromProfile }) => (
-                  <div key={k}>
-                    <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">
-                      {label}
-                      {fromProfile && <span className="ml-2 text-[#7ce0a0]/60 normal-case tracking-normal font-normal">auto-loaded</span>}
-                    </p>
-                    <input
-                      value={(form as Record<string, string>)[k]}
-                      onChange={e => set(k, e.target.value)}
-                      placeholder={placeholder}
-                      className={`w-full bg-white/5 border rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors ${fromProfile ? 'border-[#7ce0a0]/30' : 'border-white/15'}`}
-                    />
-                  </div>
-                ))}
-              </div>
-              <div className="grid grid-cols-2 gap-4 mb-5">
-                <div>
-                  <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Competitor URLs (comma-separated)</p>
-                  <input
-                    value={form.competitor_urls}
-                    onChange={e => set('competitor_urls', e.target.value)}
-                    placeholder="e.g. competitor1.com, competitor2.ae"
-                    className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors"
-                  />
-                </div>
-                <div>
-                  <p className="text-[9px] text-white/40 uppercase tracking-widest mb-1.5">Keywords to Monitor (comma-separated)</p>
-                  <input
-                    value={form.keywords}
-                    onChange={e => set('keywords', e.target.value)}
-                    placeholder="e.g. luxury, sustainable, UAE market..."
-                    className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-white/20 outline-none focus:border-[#7ce0a0]/50 transition-colors"
-                  />
-                </div>
-              </div>
+        {/* ── Reasoning row (§03) ── */}
+        <ReasoningCardSet cards={reasoningCards} />
 
-              {/* ── Action buttons ── */}
-              <div className="flex items-center gap-3 flex-wrap">
-                {/* 1. DeepSeek Analysis */}
-                <button
-                  onClick={handleAnalyze}
-                  disabled={loadingAnalysis}
-                  className="flex items-center gap-2 px-6 py-3 bg-[#7ce0a0] text-black font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-[#14B8A6] active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-[0_0_30px_rgba(45,212,191,0.3)]"
-                >
-                  {loadingAnalysis
-                    ? <><Sparkles size={14} className="animate-spin" />Analyzing Market...</>
-                    : <><Globe size={14} />Analyze Market (DeepSeek)</>}
-                </button>
+        {/* ── Lead insight callout (§03) ── */}
+        <MaaCard highlighted={Boolean(leadInsight)} className="flex flex-col gap-2">
+          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+            Lead insight
+          </p>
+          {leadInsight ? (
+            <p className="text-[13px] leading-relaxed text-maa-72">{leadInsight}</p>
+          ) : (
+            <p className="text-[13px] leading-relaxed text-maa-45">
+              <NotComputed /> No insight has been generated yet.
+            </p>
+          )}
+        </MaaCard>
 
-                {/* 2. GPT-OSS Prediction */}
-                <button
-                  onClick={handlePredict}
-                  disabled={loadingPrediction}
-                  className="flex items-center gap-2 px-6 py-3 bg-white/10 border border-white/20 text-white font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-white/15 active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  {loadingPrediction
-                    ? <><Sparkles size={14} className="animate-spin" />Predicting...</>
-                    : <><LineChart size={14} />Predict Growth (GPT-OSS)</>}
-                </button>
+        {/* ── Honesty callout (§03) ── */}
+        <MaaCard muted className="flex flex-col gap-2">
+          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+            What the system does not know
+          </p>
+          <ul className="list-disc space-y-1 pl-4 text-[12px] leading-relaxed text-maa-55">
+            <li>Signal volume and signal-class distribution are not tracked — no counted signal feed exists behind this screen.</li>
+            <li>Pipeline stage state is not reported by the backend; the strip above is a static literal.</li>
+            <li>Every result below is produced live by a language model from the parameters you enter — it is not a measurement of your market.</li>
+            <li>Nothing is persisted between sessions unless you send it to the Strategy Engine.</li>
+          </ul>
+        </MaaCard>
 
-                {/* 3. Nemotron Scoring */}
-                <button
-                  onClick={handleScore}
-                  disabled={loadingScoring || (!analysis && !prediction)}
-                  className="flex items-center gap-2 px-6 py-3 bg-white/10 border border-white/20 text-white font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-white/15 active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  {loadingScoring
-                    ? <><Sparkles size={14} className="animate-spin" />Scoring...</>
-                    : <><Target size={14} />Score Intelligence (Nemotron)</>}
-                </button>
-
-                {/* Reset */}
-                {hasAnyResult && (
-                  <button
-                    onClick={() => { setAnalysis(null); setPrediction(null); setScoring(null); setErrorAnalysis(null); setErrorPrediction(null); setErrorScoring(null); }}
-                    className="p-3 bg-white/8 border border-white/15 text-white/60 rounded-xl hover:text-white transition-colors"
-                  >
-                    <RefreshCw size={16} />
-                  </button>
-                )}
-
-                {/* Send to Strategy Engine */}
-                {analysis && (
-                  <button
-                    onClick={handleSendToStrategy}
-                    disabled={loadingSend}
-                    className="ml-auto flex items-center gap-2 px-6 py-3 bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-black uppercase tracking-widest text-[11px] rounded-xl hover:bg-emerald-500/30 active:scale-95 transition-all disabled:opacity-60"
-                  >
-                    {loadingSend
-                      ? <><Sparkles size={14} className="animate-spin" />Sending...</>
-                      : sendSuccess
-                        ? <><CheckCircle size={14} />Sent to Strategy Engine!</>
-                        : <><ArrowRight size={14} />Send to Strategy Engine</>}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* ── Error messages ── */}
-            {[errorAnalysis, errorPrediction, errorScoring].filter(Boolean).map((msg, i) => (
-              <div key={i} className="flex items-center gap-3 bg-red-500/10 border border-red-500/30 rounded-xl px-5 py-3">
-                <AlertCircle size={14} className="text-red-400 shrink-0" />
-                <p className="text-red-300 text-sm">{msg}</p>
-              </div>
+        {/* ── Input Panel ── */}
+        <MaaCard className="flex flex-col gap-5">
+          <h2 className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">
+            Intelligence Parameters — Brand + Market + Competitors
+          </h2>
+          {profileLoading && (
+            <p className="font-mono text-[10px] text-maa-45">Loading your brand profile…</p>
+          )}
+          <div className="grid grid-cols-3 gap-4 maa-md:grid-cols-1">
+            {[
+              { k: 'brand_name',     label: 'Brand Name',        placeholder: 'Your brand name',                  fromProfile: !!profile.brand_name },
+              { k: 'industry',       label: 'Industry / Niche',   placeholder: 'e.g. Luxury Fashion, SaaS, F&B…', fromProfile: !!profile.industry },
+              { k: 'market_segment', label: 'Market Segment',     placeholder: 'e.g. UAE premium consumers, SMEs…', fromProfile: false },
+            ].map(({ k, label, placeholder, fromProfile }) => (
+              <MaaField
+                key={k}
+                label={label}
+                hint={fromProfile ? 'Auto-loaded from your brand profile' : undefined}
+                value={(form as Record<string, string>)[k]}
+                onChange={e => set(k, e.target.value)}
+                placeholder={placeholder}
+                inputClassName={fromProfile ? 'border-maa-accent' : ''}
+              />
             ))}
+          </div>
+          <div className="grid grid-cols-2 gap-4 maa-md:grid-cols-1">
+            <MaaField
+              label="Competitor URLs (comma-separated)"
+              value={form.competitor_urls}
+              onChange={e => set('competitor_urls', e.target.value)}
+              placeholder="e.g. competitor1.com, competitor2.ae"
+            />
+            <MaaField
+              label="Keywords to Monitor (comma-separated)"
+              value={form.keywords}
+              onChange={e => set('keywords', e.target.value)}
+              placeholder="e.g. luxury, sustainable, UAE market..."
+            />
+          </div>
 
-            {/* ── Loading hints ── */}
-            {loadingAnalysis && (
-              <div className="bg-[#7ce0a0]/10 border border-[#7ce0a0]/20 rounded-xl px-5 py-3 flex items-center gap-3">
-                <Sparkles size={14} className="text-[#7ce0a0] animate-spin" />
-                <p className="text-[#7ce0a0] text-xs">deepseek-v3.2 analyzing market signals, competitor landscape, and trend data… (~20 seconds)</p>
-              </div>
-            )}
-            {loadingPrediction && (
-              <div className="bg-[#7ce0a0]/10 border border-[#7ce0a0]/20 rounded-xl px-5 py-3 flex items-center gap-3">
-                <Sparkles size={14} className="text-[#7ce0a0] animate-spin" />
-                <p className="text-[#7ce0a0] text-xs">gpt-oss-120b generating forward-looking predictions and growth scenarios… (~30 seconds)</p>
-              </div>
-            )}
-            {loadingScoring && (
-              <div className="bg-[#7ce0a0]/10 border border-[#7ce0a0]/20 rounded-xl px-5 py-3 flex items-center gap-3">
-                <Sparkles size={14} className="text-[#7ce0a0] animate-spin" />
-                <p className="text-[#7ce0a0] text-xs">nemotron-super-120b scoring intelligence quality across multiple dimensions… (~15 seconds)</p>
-              </div>
-            )}
+          {/* ── Action buttons ── */}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* 1. DeepSeek Analysis */}
+            <MaaButton onClick={handleAnalyze} disabled={loadingAnalysis} className="gap-2">
+              {loadingAnalysis
+                ? <><Sparkles size={14} className="animate-spin" aria-hidden="true" />Analyzing Market...</>
+                : <><Globe size={14} aria-hidden="true" />Analyze Market (DeepSeek)</>}
+            </MaaButton>
 
-            {/* ── Results Panel ── */}
+            {/* 2. GPT-OSS Prediction */}
+            <MaaButton variant="ghost" onClick={handlePredict} disabled={loadingPrediction} className="gap-2">
+              {loadingPrediction
+                ? <><Sparkles size={14} className="animate-spin" aria-hidden="true" />Predicting...</>
+                : <><LineChart size={14} aria-hidden="true" />Predict Growth (GPT-OSS)</>}
+            </MaaButton>
+
+            {/* 3. Nemotron Scoring */}
+            <MaaButton
+              variant="ghost"
+              onClick={handleScore}
+              disabled={loadingScoring || (!analysis && !prediction)}
+              className="gap-2"
+            >
+              {loadingScoring
+                ? <><Sparkles size={14} className="animate-spin" aria-hidden="true" />Scoring...</>
+                : <><Target size={14} aria-hidden="true" />Score Intelligence (Nemotron)</>}
+            </MaaButton>
+
+            {/* Reset */}
             {hasAnyResult && (
-              <div className="space-y-5">
-                {/* Section tabs */}
-                <div className="flex gap-2 flex-wrap">
-                  {TABS.map(tab => (
-                    <button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
-                      disabled={!tab.active}
-                      className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
-                        !tab.active
-                          ? 'bg-white/3 border-white/8 text-white/20 cursor-not-allowed'
-                          : activeTab === tab.id
-                            ? 'bg-[#7ce0a0]/20 border-[#7ce0a0]/50 text-[#7ce0a0]'
-                            : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
-                      }`}
-                    >
-                      <tab.icon size={12} />{tab.label}
-                      {tab.active && <span className="w-1.5 h-1.5 rounded-full bg-[#7ce0a0] ml-1" />}
-                    </button>
-                  ))}
-                </div>
+              <MaaButton
+                variant="ghost"
+                aria-label="Reset all intelligence results"
+                title="Reset all intelligence results"
+                onClick={() => { setAnalysis(null); setPrediction(null); setScoring(null); setErrorAnalysis(null); setErrorPrediction(null); setErrorScoring(null); }}
+              >
+                <RefreshCw size={16} aria-hidden="true" />
+              </MaaButton>
+            )}
 
-                {/* ── Trends Tab ── */}
-                {activeTab === 'trends' && analysis && (
-                  <div className="grid grid-cols-12 gap-5">
-                    {/* Trends list */}
-                    <div className="col-span-7 bg-white/8 border border-white/15 rounded-2xl p-6">
-                      <div className="flex items-center gap-3 mb-5">
-                        <TrendingUp size={14} className="text-[#7ce0a0]" />
-                        <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest">Top Market Trends</h3>
+            {/* Send to Strategy Engine */}
+            {analysis && (
+              <MaaButton
+                variant="ghost"
+                onClick={handleSendToStrategy}
+                disabled={loadingSend}
+                className="ml-auto gap-2 border-maa-accent text-maa-success"
+              >
+                {loadingSend
+                  ? <><Sparkles size={14} className="animate-spin" aria-hidden="true" />Sending...</>
+                  : sendSuccess
+                    ? <><CheckCircle size={14} aria-hidden="true" />Sent to Strategy Engine!</>
+                    : <><ArrowRight size={14} aria-hidden="true" />Send to Strategy Engine</>}
+              </MaaButton>
+            )}
+          </div>
+        </MaaCard>
+
+        {/* ── Error messages ── */}
+        {[errorAnalysis, errorPrediction, errorScoring].filter(Boolean).map((msg, i) => (
+          <div
+            key={i}
+            role="alert"
+            className="flex items-center gap-3 rounded-maa-card border border-maa-accent bg-maa-cell px-5 py-3"
+          >
+            <AlertCircle size={14} className="shrink-0 text-maa-warning" aria-hidden="true" />
+            <p className="text-sm text-maa-warning">{msg}</p>
+          </div>
+        ))}
+
+        {/* ── Loading hints ── */}
+        {loadingAnalysis && (
+          <div className="flex items-center gap-3 rounded-maa-card border border-maa bg-maa-panel px-5 py-3">
+            <Sparkles size={14} className="animate-spin text-maa-accent-label" aria-hidden="true" />
+            <p className="text-xs text-maa-72">deepseek-v3.2 analyzing market signals, competitor landscape, and trend data… (~20 seconds)</p>
+          </div>
+        )}
+        {loadingPrediction && (
+          <div className="flex items-center gap-3 rounded-maa-card border border-maa bg-maa-panel px-5 py-3">
+            <Sparkles size={14} className="animate-spin text-maa-accent-label" aria-hidden="true" />
+            <p className="text-xs text-maa-72">gpt-oss-120b generating forward-looking predictions and growth scenarios… (~30 seconds)</p>
+          </div>
+        )}
+        {loadingScoring && (
+          <div className="flex items-center gap-3 rounded-maa-card border border-maa bg-maa-panel px-5 py-3">
+            <Sparkles size={14} className="animate-spin text-maa-accent-label" aria-hidden="true" />
+            <p className="text-xs text-maa-72">nemotron-super-120b scoring intelligence quality across multiple dimensions… (~15 seconds)</p>
+          </div>
+        )}
+
+        {/* ── Results Panel ── */}
+        {hasAnyResult && (
+          <div className="flex flex-col gap-5">
+            {/* Section tabs */}
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Intelligence result sections">
+              {TABS.map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  disabled={!tab.active}
+                  className={`flex items-center gap-2 rounded-maa-control border px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.16em] transition-all ${
+                    !tab.active
+                      ? 'cursor-not-allowed border-maa bg-maa-cell text-maa-38'
+                      : activeTab === tab.id
+                        ? 'maa-on border-maa-accent text-maa-accent-label'
+                        : 'border-maa bg-maa-panel text-maa-55 hover:text-white'
+                  }`}
+                >
+                  <tab.icon size={12} aria-hidden="true" />{tab.label}
+                  {tab.active && <span className="ml-1 h-1.5 w-1.5 rounded-full bg-maa-accent" aria-hidden="true" />}
+                </button>
+              ))}
+            </div>
+
+            {/* ── Trends Tab ── */}
+            {activeTab === 'trends' && analysis && (
+              <div className="grid grid-cols-12 gap-5 maa-md:grid-cols-1">
+                {/* Trends list */}
+                <MaaCard className="col-span-7 maa-md:col-span-1">
+                  <div className="mb-5 flex items-center gap-3">
+                    <TrendingUp size={14} className="text-maa-accent-label" aria-hidden="true" />
+                    <h3 className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">Top Market Trends</h3>
+                  </div>
+                  {(analysis.trends ?? []).length === 0 && (
+                    <p className="text-sm text-maa-45">No trend data returned — check backend response.</p>
+                  )}
+                  <div className="flex flex-col gap-3">
+                    {(analysis.trends ?? []).map((trend, i) => (
+                      <div key={i} className="rounded-maa-control border border-maa bg-maa-cell p-4">
+                        <div className="mb-2 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2">
+                            <span className={`font-mono text-xs ${trendTone(trend.direction)}`} aria-hidden="true">
+                              {trend.direction === 'up' ? '↑' : trend.direction === 'down' ? '↓' : '→'}
+                            </span>
+                            <p className="font-sora text-sm text-white">{trend.name}</p>
+                            {trend.category && (
+                              <span className="rounded-maa-chip border border-maa px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">{trend.category}</span>
+                            )}
+                          </div>
+                          <span className="font-mono text-sm text-maa-accent-label">{trend.score}</span>
+                        </div>
+                        <div className="mb-2 h-1 rounded-full bg-maa-cell">
+                          <div
+                            className="h-full rounded-full transition-all"
+                            style={{
+                              width: `${Math.min(trend.score, 100)}%`,
+                              backgroundColor: trendBar(trend.direction),
+                            }}
+                          />
+                        </div>
+                        <p className="text-xs leading-relaxed text-maa-55">{trend.description}</p>
                       </div>
-                      {(analysis.trends ?? []).length === 0 && (
-                        <p className="text-white/40 text-sm">No trend data returned — check backend response.</p>
-                      )}
-                      <div className="space-y-3">
-                        {(analysis.trends ?? []).map((trend, i) => (
-                          <div key={i} className="bg-white/5 border border-white/8 rounded-xl p-4">
-                            <div className="flex items-center justify-between mb-2">
-                              <div className="flex items-center gap-2">
-                                <span className={`text-xs font-black ${
-                                  trend.direction === 'up' ? 'text-emerald-400' :
-                                  trend.direction === 'down' ? 'text-red-400' : 'text-amber-400'
-                                }`}>
-                                  {trend.direction === 'up' ? '↑' : trend.direction === 'down' ? '↓' : '→'}
-                                </span>
-                                <p className="text-sm font-black text-white">{trend.name}</p>
-                                {trend.category && (
-                                  <span className="text-[9px] bg-white/10 border border-white/15 rounded px-2 py-0.5 text-white/40 uppercase tracking-widest">{trend.category}</span>
-                                )}
-                              </div>
-                              <span className="text-[#7ce0a0] font-black text-sm font-mono">{trend.score}</span>
-                            </div>
-                            <div className="h-1 bg-white/10 rounded-full mb-2">
-                              <div
-                                className="h-full rounded-full transition-all"
-                                style={{
-                                  width: `${Math.min(trend.score, 100)}%`,
-                                  backgroundColor: trend.direction === 'up' ? '#10B981' : trend.direction === 'down' ? '#EF4444' : '#F59E0B',
-                                }}
-                              />
-                            </div>
-                            <p className="text-xs text-white/55 leading-relaxed">{trend.description}</p>
+                    ))}
+                  </div>
+                </MaaCard>
+
+                {/* Insights + Gaps */}
+                <div className="col-span-5 flex flex-col gap-4 maa-md:col-span-1">
+                  {/* Market insights */}
+                  {(analysis.insights ?? []).length > 0 && (
+                    <MaaCard>
+                      <div className="mb-4 flex items-center gap-2">
+                        <Eye size={13} className="text-maa-accent-label" aria-hidden="true" />
+                        <h4 className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">AI Insights</h4>
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        {analysis.insights.map((insight, i) => (
+                          <div key={i} className="flex items-start gap-2 text-xs text-maa-72">
+                            <span className="shrink-0 text-maa-accent-label" aria-hidden="true">◆</span>
+                            <p className="leading-relaxed">{insight}</p>
                           </div>
                         ))}
                       </div>
-                    </div>
-
-                    {/* Insights + Gaps */}
-                    <div className="col-span-5 space-y-4">
-                      {/* Market insights */}
-                      {(analysis.insights ?? []).length > 0 && (
-                        <div className="bg-white/8 border border-white/15 rounded-2xl p-5">
-                          <div className="flex items-center gap-2 mb-4">
-                            <Eye size={13} className="text-[#7ce0a0]" />
-                            <h4 className="text-[10px] font-black text-[#7ce0a0] uppercase tracking-widest">AI Insights</h4>
-                          </div>
-                          <div className="space-y-2">
-                            {analysis.insights.map((insight, i) => (
-                              <div key={i} className="flex items-start gap-2 text-xs text-white/70">
-                                <span className="text-[#7ce0a0] font-black shrink-0">◆</span>
-                                <p className="leading-relaxed">{insight}</p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      {/* Competitor gaps */}
-                      {(analysis.competitor_gaps ?? []).length > 0 && (
-                        <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-2xl p-5">
-                          <div className="flex items-center gap-2 mb-4">
-                            <Shield size={13} className="text-emerald-400" />
-                            <h4 className="text-[10px] font-black text-emerald-400 uppercase tracking-widest">Competitor Gaps</h4>
-                          </div>
-                          <div className="space-y-2">
-                            {analysis.competitor_gaps.map((gap, i) => (
-                              <div key={i} className="flex items-start gap-2 text-xs text-white/70">
-                                <span className="text-emerald-400 font-black shrink-0">{i + 1}.</span>
-                                <p className="leading-relaxed">{gap}</p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      {/* Market opportunities */}
-                      {(analysis.market_opportunities ?? []).length > 0 && (
-                        <div className="bg-[#7ce0a0]/5 border border-[#7ce0a0]/20 rounded-2xl p-5">
-                          <div className="flex items-center gap-2 mb-4">
-                            <Zap size={13} className="text-[#7ce0a0]" />
-                            <h4 className="text-[10px] font-black text-[#7ce0a0] uppercase tracking-widest">Market Opportunities</h4>
-                          </div>
-                          <div className="space-y-2">
-                            {analysis.market_opportunities.map((opp, i) => (
-                              <div key={i} className="flex items-start gap-2 text-xs text-white/70">
-                                <span className="text-[#7ce0a0] font-black shrink-0">{i + 1}.</span>
-                                <p className="leading-relaxed">{opp}</p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* ── Sentiment Tab ── */}
-                {activeTab === 'sentiment' && analysis?.sentiment && (
-                  <div className="grid grid-cols-2 gap-5">
-                    {/* Overall score gauge */}
-                    <div className="bg-white/8 border border-white/15 rounded-2xl p-6">
-                      <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest mb-5">Overall Market Sentiment</h3>
-                      <div className="flex items-center gap-6 mb-6">
-                        <div className="w-24 h-24 rounded-full border-4 flex items-center justify-center"
-                          style={{ borderColor: sentimentColor(analysis.sentiment.overall_score) }}>
-                          <span className="text-2xl font-black text-white">
-                            {analysis.sentiment.overall_score > 0 ? '+' : ''}{(analysis.sentiment.overall_score * 100).toFixed(0)}
-                          </span>
-                        </div>
-                        <div>
-                          <p className="text-2xl font-black" style={{ color: sentimentColor(analysis.sentiment.overall_score) }}>
-                            {analysis.sentiment.label}
-                          </p>
-                          <p className="text-white/40 text-xs mt-1">Market sentiment score for {form.brand_name || 'your brand'}</p>
-                        </div>
+                    </MaaCard>
+                  )}
+                  {/* Competitor gaps */}
+                  {(analysis.competitor_gaps ?? []).length > 0 && (
+                    <MaaCard>
+                      <div className="mb-4 flex items-center gap-2">
+                        <Shield size={13} className="text-maa-success" aria-hidden="true" />
+                        <h4 className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-success">Competitor Gaps</h4>
                       </div>
-                      {/* Breakdown bars */}
-                      {Object.entries(analysis.sentiment.breakdown ?? {}).length > 0 && (
-                        <div className="space-y-3">
-                          {Object.entries(analysis.sentiment.breakdown).map(([key, val]) => (
-                            <div key={key}>
-                              <div className="flex items-center justify-between mb-1">
-                                <p className="text-[9px] text-white/40 uppercase tracking-widest">{key.replace(/_/g, ' ')}</p>
-                                <p className="text-xs text-white/70 font-mono">{typeof val === 'number' ? `${(val * 100).toFixed(0)}%` : String(val)}</p>
-                              </div>
-                              {typeof val === 'number' && (
-                                <div className="h-1.5 bg-white/10 rounded-full">
-                                  <div className="h-full rounded-full" style={{ width: `${Math.abs(val) * 100}%`, backgroundColor: sentimentColor(val) }} />
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                      <ol className="flex flex-col gap-2">
+                        {analysis.competitor_gaps.map((gap, i) => (
+                          <li key={i} className="flex items-start gap-2 text-xs text-maa-72">
+                            <span className="shrink-0 font-mono text-maa-success">{i + 1}.</span>
+                            <p className="leading-relaxed">{gap}</p>
+                          </li>
+                        ))}
+                      </ol>
+                    </MaaCard>
+                  )}
+                  {/* Market opportunities */}
+                  {(analysis.market_opportunities ?? []).length > 0 && (
+                    <MaaCard>
+                      <div className="mb-4 flex items-center gap-2">
+                        <Zap size={13} className="text-maa-accent-label" aria-hidden="true" />
+                        <h4 className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">Market Opportunities</h4>
+                      </div>
+                      <ol className="flex flex-col gap-2">
+                        {analysis.market_opportunities.map((opp, i) => (
+                          <li key={i} className="flex items-start gap-2 text-xs text-maa-72">
+                            <span className="shrink-0 font-mono text-maa-accent-label">{i + 1}.</span>
+                            <p className="leading-relaxed">{opp}</p>
+                          </li>
+                        ))}
+                      </ol>
+                    </MaaCard>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ── Sentiment Tab ── */}
+            {activeTab === 'sentiment' && analysis?.sentiment && (
+              <div className="grid grid-cols-2 gap-5 maa-md:grid-cols-1">
+                {/* Overall score gauge */}
+                <MaaCard>
+                  <h3 className="mb-5 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">Overall Market Sentiment</h3>
+                  <div className="mb-6 flex items-center gap-6">
+                    <div
+                      className="flex h-24 w-24 items-center justify-center rounded-full border-4"
+                      style={{ borderColor: sentimentColor(analysis.sentiment.overall_score) }}
+                    >
+                      <span className="font-sora text-2xl text-white">
+                        {analysis.sentiment.overall_score > 0 ? '+' : ''}{(analysis.sentiment.overall_score * 100).toFixed(0)}
+                      </span>
                     </div>
-                    {/* Key themes */}
-                    <div className="bg-white/8 border border-white/15 rounded-2xl p-6">
-                      <h3 className="text-[11px] font-black text-[#7ce0a0] uppercase tracking-widest mb-5">Key Sentiment Themes</h3>
-                      {(analysis.sentiment.key_themes ?? []).length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {analysis.sentiment.key_themes!.map((theme, i) => (
-                            <span key={i} className="px-3 py-1.5 bg-[#7ce0a0]/10 border border-[#7ce0a0]/25 rounded-lg text-xs text-[#7ce0a0] font-medium">
-                              {theme}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-white/30 text-sm">No key themes extracted.</p>
-                      )}
+                    <div>
+                      <p className="font-sora text-2xl" style={{ color: sentimentColor(analysis.sentiment.overall_score) }}>
+                        {analysis.sentiment.label}
+                      </p>
+                      <p className="mt-1 text-xs text-maa-45">Market sentiment score for {form.brand_name || 'your brand'}</p>
                     </div>
                   </div>
-                )}
-
-                {/* ── Prediction Tab ── */}
-                {activeTab === 'prediction' && prediction && (
-                  <div className="space-y-5">
-                    <div className="grid grid-cols-2 gap-4">
-                      {(prediction.predictions ?? []).map((p, i) => (
-                        <div key={i} className="bg-white/8 border border-white/15 rounded-2xl p-5">
-                          <div className="flex items-center justify-between mb-3">
-                            <h4 className="text-sm font-black text-white">{p.metric}</h4>
-                            <span className="text-[9px] bg-[#7ce0a0]/10 border border-[#7ce0a0]/25 text-[#7ce0a0] rounded-full px-2 py-0.5 font-mono">
-                              {p.confidence}% confidence
-                            </span>
+                  {/* Breakdown bars */}
+                  {Object.entries(analysis.sentiment.breakdown ?? {}).length > 0 && (
+                    <div className="flex flex-col gap-3">
+                      {Object.entries(analysis.sentiment.breakdown).map(([key, val]) => (
+                        <div key={key}>
+                          <div className="mb-1 flex items-center justify-between">
+                            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">{key.replace(/_/g, ' ')}</p>
+                            <p className="font-mono text-xs text-maa-72">{typeof val === 'number' ? `${(val * 100).toFixed(0)}%` : String(val)}</p>
                           </div>
-                          <div className="flex items-center gap-4 mb-3">
-                            <div className="text-center">
-                              <p className="text-[9px] text-white/30 uppercase tracking-widest">Current</p>
-                              <p className="text-lg font-black text-white/60">{p.current}</p>
+                          {typeof val === 'number' && (
+                            <div className="h-1.5 rounded-full bg-maa-cell">
+                              <div className="h-full rounded-full" style={{ width: `${Math.abs(val) * 100}%`, backgroundColor: sentimentColor(val) }} />
                             </div>
-                            <ArrowRight size={16} className="text-[#7ce0a0] shrink-0" />
-                            <div className="text-center">
-                              <p className="text-[9px] text-white/30 uppercase tracking-widest">Predicted</p>
-                              <p className="text-lg font-black text-emerald-400">{p.predicted}</p>
-                            </div>
-                          </div>
-                          <p className="text-xs text-white/50 leading-relaxed">{p.reasoning}</p>
-                          <div className="mt-2 h-1.5 bg-white/10 rounded-full">
-                            <div className="h-full bg-[#7ce0a0] rounded-full" style={{ width: `${p.confidence}%` }} />
-                          </div>
+                          )}
                         </div>
                       ))}
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      {(prediction.opportunities ?? []).length > 0 && (
-                        <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-2xl p-5">
-                          <h4 className="text-[10px] font-black text-emerald-400 uppercase tracking-widest mb-3">Forward Opportunities</h4>
-                          {prediction.opportunities.map((o, i) => (
-                            <div key={i} className="flex items-start gap-2 text-xs text-white/70 mb-2">
-                              <span className="text-emerald-400 font-black shrink-0">{i + 1}.</span>
-                              <p>{o}</p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      {(prediction.threats ?? []).length > 0 && (
-                        <div className="bg-red-500/5 border border-red-500/20 rounded-2xl p-5">
-                          <h4 className="text-[10px] font-black text-red-400 uppercase tracking-widest mb-3">Predicted Threats</h4>
-                          {prediction.threats.map((t, i) => (
-                            <div key={i} className="flex items-start gap-2 text-xs text-white/70 mb-2">
-                              <span className="text-red-400 font-black shrink-0">{i + 1}.</span>
-                              <p>{t}</p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                  )}
+                </MaaCard>
+                {/* Key themes */}
+                <MaaCard>
+                  <h3 className="mb-5 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">Key Sentiment Themes</h3>
+                  {(analysis.sentiment.key_themes ?? []).length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {analysis.sentiment.key_themes!.map((theme, i) => (
+                        <span key={i} className="rounded-maa-chip border border-maa-accent px-3 py-1.5 text-xs text-maa-accent-label">
+                          {theme}
+                        </span>
+                      ))}
                     </div>
-                  </div>
-                )}
-
-                {/* ── Scoring Tab ── */}
-                {activeTab === 'scoring' && scoring && (
-                  <div className="grid grid-cols-12 gap-5">
-                    {/* Score card */}
-                    <div className="col-span-4 bg-white/8 border border-white/15 rounded-2xl p-6 flex flex-col items-center justify-center">
-                      <p className="text-[10px] text-white/40 uppercase tracking-widest mb-3">Nemotron Intelligence Score</p>
-                      <div
-                        className="w-28 h-28 rounded-full border-4 flex items-center justify-center mb-4"
-                        style={{ borderColor: gradeColor(scoring.grade) }}
-                      >
-                        <div className="text-center">
-                          <p className="text-4xl font-black" style={{ color: gradeColor(scoring.grade) }}>{scoring.grade}</p>
-                        </div>
-                      </div>
-                      <p className="text-3xl font-black text-white mb-1">{scoring.overall_score.toFixed(1)}<span className="text-white/30 text-lg">/10</span></p>
-                      <p className="text-[9px] text-white/30 font-mono">{scoring.confidence}% model confidence</p>
-                    </div>
-
-                    {/* Dimensions */}
-                    <div className="col-span-4 bg-white/8 border border-white/15 rounded-2xl p-6">
-                      <h4 className="text-[10px] font-black text-[#7ce0a0] uppercase tracking-widest mb-4">Intelligence Dimensions</h4>
-                      <div className="space-y-3">
-                        {(scoring.dimensions ?? []).map((dim, i) => (
-                          <div key={i}>
-                            <div className="flex justify-between mb-1">
-                              <p className="text-[9px] text-white/50 uppercase tracking-widest">{dim.label}</p>
-                              <p className="text-xs text-[#7ce0a0] font-mono">{dim.score.toFixed(1)}</p>
-                            </div>
-                            <div className="h-1.5 bg-white/10 rounded-full">
-                              <div className="h-full rounded-full bg-[#7ce0a0]" style={{ width: `${(dim.score / 10) * 100}%` }} />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Recommendations */}
-                    <div className="col-span-4 bg-white/8 border border-white/15 rounded-2xl p-6">
-                      <h4 className="text-[10px] font-black text-[#7ce0a0] uppercase tracking-widest mb-4">
-                        <Database size={11} className="inline mr-1" />Nemotron Recommendations
-                      </h4>
-                      <div className="space-y-2">
-                        {(scoring.recommendations ?? []).map((rec, i) => (
-                          <div key={i} className="flex items-start gap-2 text-xs text-white/70 bg-white/3 border border-white/8 rounded-xl p-3">
-                            <span className="text-[#7ce0a0] font-black shrink-0">{i + 1}.</span>
-                            <p className="leading-relaxed">{rec}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
+                  ) : (
+                    <p className="text-sm text-maa-38">No key themes extracted.</p>
+                  )}
+                </MaaCard>
               </div>
             )}
 
-            {/* ── Default placeholder ── */}
-            {!hasAnyResult && !loadingAnalysis && !loadingPrediction && !loadingScoring && (
-              <div className="bg-white/8 border border-white/15 rounded-2xl p-10 text-center">
-                <BarChart3 size={40} className="text-[#7ce0a0]/30 mx-auto mb-4" />
-                <p className="text-white/40 text-sm font-mono">
-                  Enter brand and market details above, then run Analysis, Prediction, or Scoring
-                </p>
-                <div className="flex items-center justify-center gap-6 mt-6">
-                  {[
-                    { label: 'DeepSeek', sub: 'Market Analysis', color: 'text-[#7ce0a0]' },
-                    { label: 'GPT-OSS', sub: 'Growth Prediction', color: 'text-emerald-400' },
-                    { label: 'Nemotron-Super', sub: 'Intelligence Scoring', color: 'text-amber-400' },
-                  ].map((m, i) => (
-                    <div key={i} className="flex flex-col items-center gap-1">
-                      <span className={`text-xs font-black uppercase tracking-widest ${m.color}`}>{m.label}</span>
-                      <span className="text-[9px] text-white/30">{m.sub}</span>
-                    </div>
+            {/* ── Prediction Tab ── */}
+            {activeTab === 'prediction' && prediction && (
+              <div className="flex flex-col gap-5">
+                <div className="grid grid-cols-2 gap-4 maa-md:grid-cols-1">
+                  {(prediction.predictions ?? []).map((p, i) => (
+                    <MaaCard key={i}>
+                      <div className="mb-3 flex items-center justify-between gap-3">
+                        <h4 className="font-sora text-sm text-white">{p.metric}</h4>
+                        <span className="rounded-maa-chip border border-maa-accent px-2 py-0.5 font-mono text-[9px] text-maa-accent-label">
+                          {p.confidence}% confidence
+                        </span>
+                      </div>
+                      <div className="mb-3 flex items-center gap-4">
+                        <div className="text-center">
+                          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Current</p>
+                          <p className="font-sora text-lg text-maa-62">{p.current}</p>
+                        </div>
+                        <ArrowRight size={16} className="shrink-0 text-maa-accent-label" aria-hidden="true" />
+                        <div className="text-center">
+                          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Predicted</p>
+                          <p className="font-sora text-lg text-maa-success">{p.predicted}</p>
+                        </div>
+                      </div>
+                      <p className="text-xs leading-relaxed text-maa-55">{p.reasoning}</p>
+                      <div className="mt-2 h-1.5 rounded-full bg-maa-cell">
+                        <div className="h-full rounded-full bg-maa-accent" style={{ width: `${p.confidence}%` }} />
+                      </div>
+                    </MaaCard>
                   ))}
+                </div>
+                <div className="grid grid-cols-2 gap-4 maa-md:grid-cols-1">
+                  {(prediction.opportunities ?? []).length > 0 && (
+                    <MaaCard>
+                      <h4 className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-success">Forward Opportunities</h4>
+                      <ol>
+                        {prediction.opportunities.map((o, i) => (
+                          <li key={i} className="mb-2 flex items-start gap-2 text-xs text-maa-72">
+                            <span className="shrink-0 font-mono text-maa-success">{i + 1}.</span>
+                            <p>{o}</p>
+                          </li>
+                        ))}
+                      </ol>
+                    </MaaCard>
+                  )}
+                  {(prediction.threats ?? []).length > 0 && (
+                    <MaaCard>
+                      <h4 className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-warning">Predicted Threats</h4>
+                      <ol>
+                        {prediction.threats.map((t, i) => (
+                          <li key={i} className="mb-2 flex items-start gap-2 text-xs text-maa-72">
+                            <span className="shrink-0 font-mono text-maa-warning">{i + 1}.</span>
+                            <p>{t}</p>
+                          </li>
+                        ))}
+                      </ol>
+                    </MaaCard>
+                  )}
                 </div>
               </div>
             )}
 
+            {/* ── Scoring Tab ── */}
+            {activeTab === 'scoring' && scoring && (
+              <div className="grid grid-cols-12 gap-5 maa-md:grid-cols-1">
+                {/* Score card */}
+                <MaaCard className="col-span-4 flex flex-col items-center justify-center maa-md:col-span-1">
+                  <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">Nemotron Intelligence Score</p>
+                  <div
+                    className="mb-4 flex h-28 w-28 items-center justify-center rounded-full border-4"
+                    style={{ borderColor: gradeColor(scoring.grade) }}
+                  >
+                    <p className="font-sora text-4xl" style={{ color: gradeColor(scoring.grade) }}>{scoring.grade}</p>
+                  </div>
+                  <p className="mb-1 font-sora text-3xl text-white">
+                    {scoring.overall_score.toFixed(1)}<span className="text-lg text-maa-38">/10</span>
+                  </p>
+                  <p className="font-mono text-[9px] text-maa-38">{scoring.confidence}% model confidence</p>
+                </MaaCard>
+
+                {/* Dimensions */}
+                <MaaCard className="col-span-4 maa-md:col-span-1">
+                  <h4 className="mb-4 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">Intelligence Dimensions</h4>
+                  <div className="flex flex-col gap-3">
+                    {(scoring.dimensions ?? []).map((dim, i) => (
+                      <div key={i}>
+                        <div className="mb-1 flex justify-between">
+                          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-55">{dim.label}</p>
+                          <p className="font-mono text-xs text-maa-accent-label">{dim.score.toFixed(1)}</p>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-maa-cell">
+                          <div className="h-full rounded-full bg-maa-accent" style={{ width: `${(dim.score / 10) * 100}%` }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </MaaCard>
+
+                {/* Recommendations */}
+                <MaaCard className="col-span-4 maa-md:col-span-1">
+                  <h4 className="mb-4 flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">
+                    <Database size={11} aria-hidden="true" />Nemotron Recommendations
+                  </h4>
+                  <ol className="flex flex-col gap-2">
+                    {(scoring.recommendations ?? []).map((rec, i) => (
+                      <li key={i} className="flex items-start gap-2 rounded-maa-control border border-maa bg-maa-cell p-3 text-xs text-maa-72">
+                        <span className="shrink-0 font-mono text-maa-accent-label">{i + 1}.</span>
+                        <p className="leading-relaxed">{rec}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </MaaCard>
+              </div>
+            )}
           </div>
-        </div>
+        )}
+
+        {/* ── Default placeholder ── */}
+        {!hasAnyResult && !loadingAnalysis && !loadingPrediction && !loadingScoring && (
+          <MaaCard className="p-10 text-center">
+            <BarChart3 size={40} className="mx-auto mb-4 text-maa-38" aria-hidden="true" />
+            <p className="font-mono text-sm text-maa-45">
+              Enter brand and market details above, then run Analysis, Prediction, or Scoring
+            </p>
+            <div className="mt-6 flex items-center justify-center gap-6 maa-sm:flex-col">
+              {[
+                { label: 'DeepSeek', sub: 'Market Analysis', color: 'text-maa-accent-label' },
+                { label: 'GPT-OSS', sub: 'Growth Prediction', color: 'text-maa-success' },
+                { label: 'Nemotron-Super', sub: 'Intelligence Scoring', color: 'text-maa-violet-text' },
+              ].map((m, i) => (
+                <div key={i} className="flex flex-col items-center gap-1">
+                  <span className={`font-mono text-xs uppercase tracking-[0.16em] ${m.color}`}>{m.label}</span>
+                  <span className="text-[9px] text-maa-38">{m.sub}</span>
+                </div>
+              ))}
+            </div>
+          </MaaCard>
+        )}
+
       </div>
     </div>
   );

@@ -44,20 +44,154 @@
  * webhook fires, the user's tier stays whatever get_user_tier() already
  * resolves as its default (free/no paid entitlement) — never granted by
  * this page.
+ *
+ * UI MIGRATION (design handoff §03, full-bleed): restyled onto the MAA
+ * design system IN PLACE. Every behaviour above is unchanged — same
+ * searchParams reads, same supabase.auth.getUser() identity check and its
+ * truthful failure path, same sessionStorage read/clear, same
+ * 'verifying' | 'success' | 'error' machine, same router.push('/brand-dna'),
+ * same Suspense boundary, and still ZERO client-side writes of plan_tier /
+ * subscriptions / any paid entitlement.
+ *
+ * The design's order-summary panel is rendered, but truthfully:
+ *   - the PLAN LINE is derived from the real `maa_plan_id` sessionStorage
+ *     selection; when nothing was stashed it renders NotComputed rather
+ *     than a fabricated plan;
+ *   - the price / VAT / total are CATALOGUE list figures computed locally
+ *     from the same table /plan-selection renders. This page never receives
+ *     Dodo's receipt, so those figures carry a FigureNote and are never
+ *     presented as the amount actually charged;
+ *   - trial signups show NotComputed for "due today" — trial billing terms
+ *     are set by Dodo, not knowable here.
+ * The design's card-number / expiry / CVC inputs are deliberately NOT
+ * rendered as functional inputs: card entry happens on Dodo's hosted
+ * checkout and this screen is the RETURN destination, so real card fields
+ * here would collect card data into a form that goes nowhere. The payment
+ * method is shown as a read-only, not-connected row instead.
  */
 
 import React, { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircle2, Cpu, ArrowRight, AlertCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { MaaButton, MaaCard, FigureNote, NotComputed } from '@/components/maa';
 
 type PlanTier = 'creator' | 'growth' | 'pro';
+
+/**
+ * Catalogue list prices, mirroring the table rendered by /plan-selection.
+ * These are NOT the amount Dodo charged — see the FigureNote on the summary.
+ */
+const PLAN_CATALOGUE: Record<PlanTier, { name: string; monthlyUsd: number }> = {
+  creator: { name: 'Creator', monthlyUsd: 399 },
+  growth: { name: 'Growth', monthlyUsd: 799 },
+  pro: { name: 'Pro', monthlyUsd: 1899 },
+};
+
+const VAT_RATE = 0.05;
+
+const usd = (n: number) =>
+  `USD ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+function SummaryRow({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: React.ReactNode;
+  strong?: boolean;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-2.5">
+      <span
+        className={`font-mono text-[10px] uppercase tracking-[0.18em] ${
+          strong ? 'text-maa-72' : 'text-maa-55'
+        }`}
+      >
+        {label}
+      </span>
+      <span
+        className={
+          strong
+            ? 'font-sora text-lg text-maa-accent-light'
+            : 'font-mono text-[12px] text-maa-72'
+        }
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Order summary (design §03). Figures are catalogue-derived, never a receipt.
+ */
+function OrderSummary({
+  planTier,
+  planKnown,
+  isTrial,
+}: {
+  planTier: PlanTier;
+  planKnown: boolean;
+  isTrial: boolean;
+}) {
+  const plan = PLAN_CATALOGUE[planTier];
+  const net = plan.monthlyUsd;
+  const vat = net * VAT_RATE;
+  const total = net + vat;
+
+  return (
+    <MaaCard as="section" highlighted className="bg-maa-panel/60 text-left">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-mono text-[10px] uppercase tracking-[0.28em] text-maa-accent-label">
+          Order Summary
+        </h2>
+        <FigureNote kind="not-connected" prefix="CATALOGUE PRICE, NOT A RECEIPT" />
+      </div>
+
+      <div className="divide-y divide-[rgba(255,255,255,0.06)]">
+        <SummaryRow
+          label="Plan"
+          value={planKnown ? `${plan.name} · monthly` : <NotComputed />}
+        />
+        <SummaryRow
+          label="Subtotal"
+          value={planKnown ? usd(net) : <NotComputed />}
+        />
+        <SummaryRow
+          label="VAT (5%)"
+          value={planKnown ? usd(vat) : <NotComputed />}
+        />
+        <SummaryRow
+          label={isTrial ? 'Due today (trial)' : 'Total due today'}
+          value={isTrial ? <NotComputed /> : planKnown ? usd(total) : <NotComputed />}
+          strong
+        />
+        <SummaryRow
+          label="Payment method"
+          value={<NotComputed />}
+        />
+      </div>
+
+      <p className="mt-3 text-[11px] leading-relaxed text-maa-45">
+        {isTrial
+          ? 'Trial billing terms are set by Dodo at checkout — this screen never receives the charged amount.'
+          : 'Card details were entered on Dodo’s hosted checkout. This screen is the return destination and never sees your card or the final charged amount.'}
+      </p>
+    </MaaCard>
+  );
+}
 
 function PaymentConfirmContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying');
   const [message, setMessage] = useState('Validating payment…');
+  // Display-only mirrors of the recovered selection. Never persisted anywhere.
+  const [planTier, setPlanTier] = useState<PlanTier>('creator');
+  const [planKnown, setPlanKnown] = useState(false);
+  const [trial, setTrial] = useState(true);
 
   // Dodo Payments redirects back with one of these on success.
   const checkoutId = searchParams.get('checkout_id');
@@ -97,13 +231,15 @@ function PaymentConfirmContent() {
       // written to the database from here. The account's real plan_tier is
       // set server-side by the Dodo webhook handler once it verifies the
       // payment/subscription event, never by this page.
-      let planTier: PlanTier = 'creator';
+      let planTierLocal: PlanTier = 'creator';
+      let planKnownLocal = false;
       let isTrial = true;
       try {
         const storedPlan = sessionStorage.getItem('maa_plan_id');
         const storedTrial = sessionStorage.getItem('maa_trial');
         if (storedPlan === 'creator' || storedPlan === 'growth' || storedPlan === 'pro') {
-          planTier = storedPlan;
+          planTierLocal = storedPlan;
+          planKnownLocal = true;
         }
         if (storedTrial !== null) {
           isTrial = storedTrial !== 'false';
@@ -111,7 +247,6 @@ function PaymentConfirmContent() {
       } catch {
         /* sessionStorage unavailable — fall back to defaults above */
       }
-      void planTier;
 
       // SECURITY: no client-side write of plan_tier/subscriptions here.
       // We only acknowledge that Dodo redirected back with a reference —
@@ -127,6 +262,9 @@ function PaymentConfirmContent() {
         /* ignore */
       }
 
+      setPlanTier(planTierLocal);
+      setPlanKnown(planKnownLocal);
+      setTrial(isTrial);
       setStatus('success');
       setMessage(
         isTrial
@@ -147,100 +285,127 @@ function PaymentConfirmContent() {
     router.push('/brand-dna');
   };
 
+  const heading =
+    status === 'success'
+      ? 'Checkout Received'
+      : status === 'error'
+        ? 'Verification Failed'
+        : 'Confirming Checkout';
+
   return (
-    <div
-      className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
-      style={{
-        fontFamily: "'Evolutionary', sans-serif",
-        transform: 'scale(0.78)',
-        transformOrigin: 'top left',
-        width: 'calc(100% / 0.78)',
-        height: 'calc(100% / 0.78)',
-      }}
-    >
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-maa-bg text-white">
+      {/* Full-bleed atmosphere: amber + violet wash over grid-line texture. */}
       <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0"
         style={{
           backgroundImage:
-            "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/8.jpg')",
+            'radial-gradient(60% 45% at 18% 12%, rgba(232,176,75,0.16), transparent 70%), radial-gradient(55% 45% at 84% 8%, rgba(139,92,246,0.14), transparent 72%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 opacity-[0.35]"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)',
+          backgroundSize: '64px 64px',
         }}
       />
 
-      <div className="absolute inset-0 z-10 flex items-center justify-end pr-12">
-        <div className="w-full max-w-md">
-          <div className="bg-black/40 backdrop-blur-xl border border-white/20 rounded-3xl p-10 text-center shadow-2xl">
-            {status === 'verifying' && (
-              <div className="space-y-8 py-10">
-                <div className="relative w-20 h-20 mx-auto">
-                  <div className="absolute inset-0 border-4 border-[#A855F7]/20 rounded-full" />
-                  <div className="absolute inset-0 border-4 border-[#A855F7] rounded-full border-t-transparent animate-spin" />
-                  <Cpu className="absolute inset-0 m-auto text-[#A855F7]" size={28} />
-                </div>
-                <h2 className="text-xl font-black uppercase italic tracking-widest text-white">
-                  {message}
-                </h2>
-                <p className="text-xs text-white/40">Confirming your transaction with Dodo Payments</p>
-              </div>
-            )}
-
-            {status === 'success' && (
-              <div className="space-y-6 animate-in fade-in zoom-in duration-700">
-                <div className="w-20 h-20 bg-[#A855F7]/20 rounded-full flex items-center justify-center mx-auto border border-[#A855F7]/40 shadow-lg">
-                  <CheckCircle2 className="text-[#A855F7]" size={40} />
-                </div>
-                <div>
-                  {/* Release closure fix (2026-08-17): this previously said
-                      "Payment Confirmed", which is false — this page only
-                      knows Dodo redirected back, not that payment actually
-                      succeeded (that's confirmed asynchronously, server-side,
-                      by the Dodo webhook). Wording now accurately reflects
-                      that entitlement is pending webhook processing. */}
-                  <h1 className="text-3xl font-black uppercase italic tracking-tighter text-white">
-                    Checkout Received
-                  </h1>
-                  <p className="text-xs text-[#DDD6FE]/70 mt-3 max-w-sm mx-auto leading-relaxed">
-                    {message}
-                  </p>
-                  <p className="text-[10px] text-white/35 mt-2 max-w-sm mx-auto leading-relaxed">
-                    Your plan activates automatically once Dodo confirms the payment — usually within a minute or two.
-                  </p>
-                </div>
-
-                <button
-                  onClick={handleContinue}
-                  className="w-full mt-4 py-4 bg-[#A855F7] text-white font-black uppercase tracking-widest text-[11px] rounded-xl flex items-center justify-center gap-2 hover:bg-[#9333EA] transition-all shadow-lg"
-                >
-                  Begin Onboarding <ArrowRight size={16} />
-                </button>
-              </div>
-            )}
-
-            {status === 'error' && (
-              <div className="space-y-6">
-                <div className="w-20 h-20 bg-red-500/20 rounded-full flex items-center justify-center mx-auto border border-red-500/40">
-                  <AlertCircle className="text-red-500" size={40} />
-                </div>
-                <h1 className="text-xl font-black uppercase italic text-white">Verification Failed</h1>
-                <p className="text-xs text-red-200/60">{message}</p>
-                <div className="space-y-2 mt-4">
-                  <button
-                    onClick={() => router.push('/plan-selection')}
-                    className="w-full py-3 bg-[#A855F7] text-white font-bold uppercase text-[10px] rounded-xl hover:bg-[#9333EA] transition-colors"
-                  >
-                    Back to Plans
-                  </button>
-                  <button
-                    onClick={() => router.push('/')}
-                    className="w-full py-3 border border-white/20 text-white font-bold uppercase text-[10px] rounded-xl hover:bg-white/5 transition-colors"
-                  >
-                    Return to Base
-                  </button>
-                </div>
-              </div>
-            )}
+      <main className="relative z-10 mx-auto flex w-full max-w-3xl flex-col px-6 py-16 maa-sm:px-4 maa-sm:py-10">
+        <header className="mb-8 text-center">
+          <div className="mb-3 font-mono text-[10px] uppercase tracking-[0.32em] text-maa-45">
+            Acquisition · Step 03
           </div>
-        </div>
-      </div>
+          <h1 className="font-sora text-3xl leading-tight maa-sm:text-2xl">{heading}</h1>
+        </header>
+
+        {/* Status region — announced when the state machine advances. */}
+        <section aria-live="polite" aria-busy={status === 'verifying'}>
+          {status === 'verifying' && (
+            <MaaCard as="div" className="text-center">
+              <div className="relative mx-auto mb-6 mt-2 flex h-16 w-16 items-center justify-center">
+                <span
+                  aria-hidden="true"
+                  className="absolute h-16 w-16 animate-spin rounded-full border-2 border-maa-accent-strong border-t-transparent"
+                />
+                <Cpu className="text-maa-accent-light" size={24} aria-hidden="true" />
+              </div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-maa-72">
+                {message}
+              </p>
+              <p className="mt-2 text-[11px] text-maa-45">
+                Confirming your transaction with Dodo Payments
+              </p>
+            </MaaCard>
+          )}
+
+          {status === 'success' && (
+            <div className="flex flex-col gap-5">
+              <MaaCard as="div" className="text-center">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-maa-accent-strong bg-[rgba(124,224,160,0.10)]">
+                  <CheckCircle2 className="text-maa-success" size={26} aria-hidden="true" />
+                </div>
+                {/* Release closure fix (2026-08-17): this previously said
+                    "Payment Confirmed", which is false — this page only
+                    knows Dodo redirected back, not that payment actually
+                    succeeded (that's confirmed asynchronously, server-side,
+                    by the Dodo webhook). Wording now accurately reflects
+                    that entitlement is pending webhook processing. The
+                    heading itself lives in the single <h1> above and still
+                    reads "Checkout Received", never "Payment Confirmed". */}
+                <p className="mx-auto max-w-md text-[13px] leading-relaxed text-maa-72">
+                  {message}
+                </p>
+                <p className="mx-auto mt-2 max-w-md text-[11px] leading-relaxed text-maa-45">
+                  Your plan activates automatically once Dodo confirms the payment — usually within
+                  a minute or two.
+                </p>
+              </MaaCard>
+
+              <OrderSummary planTier={planTier} planKnown={planKnown} isTrial={trial} />
+
+              <div className="flex flex-col items-center gap-3">
+                <MaaButton variant="cta" size="md" onClick={handleContinue} className="w-full">
+                  Begin Onboarding
+                  <ArrowRight size={14} aria-hidden="true" />
+                </MaaButton>
+                <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-maa-38">
+                  Secured by 3D Secure · Cancel any time
+                </p>
+              </div>
+            </div>
+          )}
+
+          {status === 'error' && (
+            <MaaCard as="div" className="text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-red-500/40 bg-red-500/10">
+                <AlertCircle className="text-red-400" size={26} aria-hidden="true" />
+              </div>
+              <p className="mx-auto max-w-md text-[13px] leading-relaxed text-maa-72">{message}</p>
+              <div className="mt-6 flex flex-col gap-3">
+                <MaaButton
+                  variant="cta"
+                  size="md"
+                  onClick={() => router.push('/plan-selection')}
+                  className="w-full"
+                >
+                  Back to Plans
+                </MaaButton>
+                <MaaButton
+                  variant="ghost"
+                  size="md"
+                  onClick={() => router.push('/')}
+                  className="w-full"
+                >
+                  Return to Base
+                </MaaButton>
+              </div>
+            </MaaCard>
+          )}
+        </section>
+      </main>
     </div>
   );
 }
@@ -249,8 +414,12 @@ export default function PaymentConfirm() {
   return (
     <Suspense
       fallback={
-        <div className="fixed inset-0 bg-black flex items-center justify-center">
-          <div className="border-4 border-[#A855F7] border-t-transparent rounded-full w-10 h-10 animate-spin" />
+        <div className="flex min-h-screen items-center justify-center bg-maa-bg">
+          <span
+            aria-hidden="true"
+            className="h-10 w-10 animate-spin rounded-full border-2 border-maa-accent-strong border-t-transparent"
+          />
+          <span className="sr-only">Loading checkout confirmation…</span>
         </div>
       }
     >

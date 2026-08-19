@@ -1,0 +1,1530 @@
+Marketing As Art OS
+COMPLETE PAGE ARCHITECTURE & FEATURE INTELLIGENCE
+114 Features · 14 Systems · 24 Pages · 17 AI Models · Full OS Mapping
+www.marketingasart.art  ·  contact@marketingasart.art  ·  Confidential 2026
+────────────────────────────────────────────────────────────────────────────────
+🗺️  FULL OS MAP — FRONTEND ARCHITECTURE
+Every page. Every system. Every data flow. The complete operating layer of Marketing As Art OS.
+MAA OS is structured as a 9-system operating environment. Each system serves a specific intelligence function. Data flows forward through the system — from brand identity → intelligence → strategy → execution → analytics → evolution — completing a closed-loop that compounds intelligence with every cycle.
+
+🌌 GATEWAY   ·   /login
+    Authenticates user, initializes full system state, preloads brand memory. Zero cold start.
+💳 ACQUISITION   ·   /plan-selection  ·  /payment-confirm
+    Converts user to paying customer. Defines feature scope per tier. Activates subscription.
+🧠 ONBOARDING ENGINE   ·   /brand-dna  ·  /audience  ·  /swot-workspace  ·  /ecosystem-connect
+    Builds the Brand Brain. Generates personas. Runs competitor analysis. Connects external platforms.
+🛡️ COMMAND HUB   ·   /war-room  ·  /chat
+    Real-time monitoring + AI CMO advisor. Decision engine and conversational intelligence layer.
+🧬 INTELLIGENCE SYSTEM   ·   /intelligence  ·  /strategy-engine
+    Market signals, competitor radar, trend detection, AI strategy generation with scoring.
+🎨 CREATIVE   ·   /vision-lab
+    AI image generation, creative analysis, brand visual alignment. Visual intelligence layer.
+🚀 EXECUTION SYSTEM   ·   /campaigns  ·  /landing-pages  ·  /automation  ·  /live-stream
+    Campaign creation, bilingual landing pages, autonomous execution, real-time monitoring.
+💼 PIPELINE SYSTEM   ·   /leads  ·  /crm
+    AI lead scoring, Arabic intent extraction, deal pipeline, AED revenue attribution.
+📊 ANALYTICS SYSTEM   ·   /kpi-matrix  ·  /forecast  ·  /evolution
+    KPI dashboard, scenario simulation, performance forecasting, self-improvement loop.
+💾 MEMORY SYSTEM   ·   /archive  ·  /logs
+    Persistent intelligence storage. Full audit trail. Brand memory retrieval on demand.
+⚙️ CONTROL LAYER   ·   /settings  ·  /admin  ·  /upgrade
+    User config, system management, monetization. Operational control layer.
+🔌 MARKET OPPORTUNITY   ·   /market-opportunity
+    9-section innovation engine: customer voice, competitor scoring, gap detection, Revenue Impact Simulator, AI Action Center.
+📱 WHATSAPP LAYER   ·   /leads  ·  /crm  ·  /automation
+    Native WhatsApp inbox, Arabic commitment extraction, outbound messaging, hot lead alerts.
+🧠 ML INFRASTRUCTURE   ·   System-wide
+    Brand memory injection, Nemotron quality gate, RLHF loop, NeMo fine-tuning, few-shot injection.
+────────────────────────────────────────────────────────────────────────────────
+⚡  CLOSED-LOOP DATA FLOW
+User Input → Brand DNA → Audience Personas → Market Intelligence → Strategy Engine → Campaign Creation → Execution → Real-time Signals → RLHF Learning → Strategy Improvement
+Every loop makes the system smarter. Prediction accuracy compounds: ±40% Day 1 → ±10% post-NeMo fine-tuning. The intelligence gap vs. any new competitor grows with every campaign.
+────────────────────────────────────────────────────────────────────────────────
+📄  FULL PAGE MISSIONS — ORCHESTRATED VERSION
+🌌  /login  —  Gateway
+CORE ROLE: Authenticate user and initialize full system state — memory, permissions, and brand context. Zero cold start.
+INPUT REQUIRED
+▸  Email / OAuth (User)
+▸  Session token (System)
+▸  Stored profile + memory (DB)
+FUNCTIONAL MODULES
+▸  Auth (login / signup)
+▸  Session validation
+▸  User state detection (new vs returning)
+▸  Memory preload trigger — brand DNA, personas, past campaigns injected before first page load
+AI LAYER
+▸  meta/llama-3.3-70b → context initialization
+▸  nvidia/nemotron-mini-4b → fast session classification
+DATA FLOW
+User → Auth → DB → Load memory → Inject into system → Route to /war-room
+OUTCOME
+User enters system with full brand context — no re-entering brand info, no cold start, no repeated onboarding questions.
+────────────────────────────────────────────────────────────────────────────────
+💳  /plan-selection  +  /payment-confirm  —  Acquisition + Activation
+CORE ROLE: Convert user into paying customer, define feature scope per tier, validate payment, activate subscription.
+FUNCTIONAL MODULES
+▸  Plan UI — Creator ($199), Growth ($499), Pro ($1,299), Enterprise ($5,000+)
+▸  Feature gating — AI model access, workspace count, NeMo activation tier
+▸  Upgrade logic — upgrades available at any point from /upgrade
+▸  Payment processing — DODO Payments integration
+▸  Subscription activation — plan-based feature unlocking in real-time
+▸  Error handling + retry flows
+AI LAYER
+▸  meta/llama3-8b → fast plan recommendation (optional upsell)
+OUTCOME
+Activated account with correct plan-based feature access. Plan controls AI model depth, workspace isolation, and NeMo fine-tuning eligibility.
+────────────────────────────────────────────────────────────────────────────────
+🧬  /brand-dna  —  Brand Intelligence Core
+CORE ROLE: Transform brand inputs into a structured AI-operable identity injected into every single AI call system-wide.
+FEATURES ON THIS PAGE
+▸  [F01] Brand DNA Analysis — Psychographic modeling + brand voice + positioning + tone guidelines encoded as structured JSON
+▸  [F71] Brand Memory Injection — Brand context injected into every AI call automatically. Not a toggle — always active. System-wide.
+▸  Persistent Brand Brain — stored in Supabase, referenced by /strategy-engine, /campaigns, /chat, /leads, /crm, and /vision-lab
+▸  Voice/tone builder — Professional, Bold, Empathetic, Innovative, Regional (MENA) profiles
+▸  Positioning generator — brand narrative, category positioning, competitive differentiation statement
+▸  Brand safety rules — what AI must never say, never reference, never associate with the brand
+AI LAYER
+▸  openai/gpt-oss-120b → deep positioning and narrative generation
+▸  meta/llama-3.3-70b → structure and tone encoding
+▸  nvidia/nemotron-mini-4b → clarity refinement
+▸  llama-nemotron-safety-guard → brand compliance filter
+DATA FLOW
+User → AI structuring → JSON Brand Model → Stored in Supabase → Injected into every subsequent AI call across all 24 pages.
+OUTCOME
+Persistent, reusable Brand Brain. Once set, brand voice, tone, and positioning are enforced system-wide without repetition. Never asked again.
+────────────────────────────────────────────────────────────────────────────────
+👥  /audience  —  Persona Engine
+CORE ROLE: Generate high-accuracy psychographic customer personas used across campaign creation, strategy, and content generation.
+FEATURES ON THIS PAGE
+▸  [F02] Audience Persona Generation — 5+ dimensions: demographics, psychographics, behavioral patterns, pain points, purchase drivers
+▸  Segmentation engine — primary audience, secondary audience, B2B/B2C split
+▸  Behavior mapping — platform preferences, content consumption patterns, engagement timing
+▸  Persona persistence — saved personas used by /strategy-engine, /campaigns, /leads scoring, /chat
+▸  Multiple persona management — up to 5 distinct personas per brand workspace
+AI LAYER
+▸  openai/gpt-oss-120b → psychographic modeling and behavioral depth
+▸  meta/llama-3.3-70b → structuring and formatting
+▸  nvidia/nemotron-mini-4b → segmentation refinement
+OUTCOME
+Clear, actionable audience targeting profiles stored and used automatically in every downstream AI task. Zero re-entry of audience data.
+────────────────────────────────────────────────────────────────────────────────
+⚔️  /swot-workspace  —  Competitive Intelligence
+CORE ROLE: Automate competitor + market analysis. Generate SWOT with dynamic scoring across 8 competitive dimensions.
+FEATURES ON THIS PAGE
+▸  [F04] Competitor Intelligence — 8-dimension analysis: positioning, content, pricing, audience, engagement, gaps, threats, counter-strategies
+▸  [F05] SWOT Analysis — AI-generated SWOT with confidence scoring per quadrant, updated dynamically as market shifts
+▸  [F06] Sentiment Analysis — brand and competitor sentiment tracked across platforms
+▸  [F13] Competitor Map — interactive competitor profile cards with overlap scoring
+▸  [F17] Competitor Voice Intelligence — side-by-side brand vs. competitor scoring across 10 customer dimensions
+▸  [F64] Competitive Counter-Strategy — generates specific tactics to outmaneuver each competitor
+▸  URL input — accepts competitor domains for automated research
+▸  Screenshot analysis — vision model reads competitor ads and landing pages
+▸  Competitor export to Strategy Engine — persists analysis for automatic strategy context
+AI LAYER
+▸  deepseek-ai/deepseek-v3.2 → chain-of-thought competitor reasoning + gap detection
+▸  meta/llama-3.2-90b-vision → visual ad and landing page analysis
+▸  openai/gpt-oss-120b → counter-strategy generation
+▸  nvidia/nemotron-nano-30b → competitive ranking and scoring
+OUTCOME
+Strategic competitive advantage. Specific competitor gaps turned into campaign opportunities. Counter-strategies ready for the Strategy Engine.
+────────────────────────────────────────────────────────────────────────────────
+🔌  /ecosystem-connect  —  Data Layer — 17 Platform Integrations
+CORE ROLE: Connect external platforms and ingest real performance data. The integration backbone for attribution, automation, and RLHF.
+PLATFORM INTEGRATIONS
+▸  [F77] Meta (Facebook + Instagram) — OAuth, ad management, creative publishing, real-time webhook signals
+▸  [F78] TikTok — OAuth, post publishing, campaign webhooks, performance data for RLHF
+▸  [F79] Twitter / X — OAuth, post scheduling, engagement tracking
+▸  [F80] LinkedIn — OAuth, publishing, lead data extraction for B2B pipeline
+▸  [F81] Pinterest — OAuth, visual content distribution
+▸  [F82] YouTube — OAuth, content publishing, view analytics
+▸  [F83] HubSpot CRM — two-way deal and contact sync
+▸  [F84] Zoho CRM — two-way deal and contact sync
+▸  [F85] Salesforce — enterprise-grade two-way CRM sync
+▸  [F86] Shopify — e-commerce revenue attribution and product targeting
+▸  [F87] WooCommerce — e-commerce data validation and conversion attribution
+▸  [F88] Google Analytics 4 — full reporting integration
+▸  [F89] Google Ads — campaign performance and ROAS data
+▸  [F90] Custom Domain Email via Resend — branded email delivery
+▸  [F91] DODO Payments — MENA-native subscription billing
+▸  [F92] Supabase Storage — file uploads, logo, image hosting
+▸  [F93] Redis Cache (Upstash) — sub-10ms data access and session caching
+AI LAYER
+▸  NVIDIA AI-Q Blueprint → routes incoming data to correct platform modules
+▸  Data normalization layer → standardizes signals from 17 platforms into unified format
+OUTCOME
+Real-time data-driven system. Attribution closes the loop from ad spend → lead → deal → revenue. Webhook signals power the RLHF learning loop.
+────────────────────────────────────────────────────────────────────────────────
+🛡️  /war-room  —  Command Center
+CORE ROLE: Real-time marketing command center. Executive KPI overview + tactical decision engine. The operational heartbeat of MAA OS.
+FEATURES ON THIS PAGE
+▸  [F53] KPI Dashboard — all core metrics in one view with trend indicators. One screen replaces 6 tool dashboards.
+▸  [F59] AI Insights Generation — auto-generated strategic insights ranked by impact confidence
+▸  [F60] Automated Daily Briefings — AI-written performance summaries delivered automatically
+▸  [F105] Anomaly Detection — AI flags unusual system behavior or performance shifts automatically
+▸  Executive view — revenue, ROAS, pipeline, campaign health at a glance
+▸  Tactical view — active campaigns, live alerts, content calendar, pending actions
+▸  Alert system — high-priority notifications for budget exhaustion, campaign stalls, hot leads
+▸  AI-powered decision recommendations — next 3 actions ranked by expected ROI
+AI LAYER
+▸  openai/gpt-oss-120b → strategic insights and decision recommendations
+▸  nvidia/nemotron-mini-4b → fast anomaly scoring and alert generation
+▸  meta/llama3-8b → instant UI response and dashboard language
+OUTCOME
+Instant decision-making capability. Senior leadership has full system visibility. Anomalies detected before they become problems.
+────────────────────────────────────────────────────────────────────────────────
+💬  /chat  —  AI CMO Advisor
+CORE ROLE: Multi-model conversational AI CMO. Speaks your brand, knows your history, advises with full context. Available by text or voice in 12 languages.
+FEATURES ON THIS PAGE
+▸  [F66] Conversational AI CMO Advisor — full brand and campaign context-aware chat. Asks the right questions, not generic prompts.
+▸  [F67] Voice Input (ASR) — NVIDIA Riva multilingual speech recognition. Brief by voice in 12 languages.
+▸  [F68] Voice Output (TTS) — NVIDIA Magpie TTS. Fully conversational — like briefing a senior strategist.
+▸  [F69] Multi-Model Task Routing — automatically routes to the right AI model by complexity. You never manage model selection.
+▸  [F70] Cross-session Memory — retains full conversation and strategy history. AI knows brand history and past campaigns. Never resets.
+▸  Context retention — brand DNA, audience personas, past campaigns injected into every conversation turn
+▸  12-language cognitive support — Arabic, English, French, Spanish, German, Portuguese, Chinese, Japanese, Korean, Hindi, Turkish, Russian
+AI LAYER
+▸  NVIDIA Riva ASR → voice input in 12 languages
+▸  meta/llama-3.3-70b → main conversational brain with memory
+▸  z-ai/glm4.7 → Arabic and bilingual content generation
+▸  openai/gpt-oss-120b → deep reasoning queries (conditional routing)
+▸  meta/llama3-8b → fast lightweight responses
+▸  nvidia/nemotron-mini-4b → output optimization
+▸  llama-nemotron-safety-guard → content filtering
+▸  NVIDIA Magpie TTS → voice output
+OUTCOME
+Hands-free AI marketing advisor. Accessible by voice or text. Every response calibrated to your specific brand, personas, and campaign history.
+────────────────────────────────────────────────────────────────────────────────
+🧬  /intelligence  —  Market Intelligence Hub
+CORE ROLE: Aggregate and analyze market signals, competitor data, sentiment, and trends. Forward-looking intelligence for strategy generation.
+FEATURES ON THIS PAGE
+▸  [F03] Market Intelligence — real-time market signal aggregation and trend synthesis
+▸  [F06] Sentiment Analysis — overall brand and market sentiment score (−1 to +1) with dimension breakdown
+▸  [F07] Market Opportunity Scanning — identifies untapped market gaps with difficulty and revenue scoring
+▸  [F08] Innovation Ideation — evidence-based new product, service, and positioning idea generation
+▸  [F09] Trend Signal Detection — emerging trends identified before they peak
+▸  [F10] Market Forecasting — 3-year market size and revenue projections
+▸  [F11] Deep Research — multi-source synthesis on any business or competitive topic
+▸  [F14] AI Insights Engine — insights ranked by impact confidence
+▸  4 intelligence tabs: Market Analysis · Sentiment · Competitor · Predict
+▸  Competitor URL input — comma-separated competitor domains for automated research
+▸  Keyword monitoring — tracks specific market terms in the signal analysis
+▸  Send to Strategy Engine — persists intelligence so /strategy-engine fetches it automatically
+AI LAYER
+▸  deepseek-ai/deepseek-v3.2 → market analysis with visible chain-of-thought reasoning
+▸  openai/gpt-oss-120b → growth prediction with confidence intervals
+▸  nvidia/nemotron-super-120b → intelligence quality scoring across 5 dimensions
+OUTCOME
+Forward-looking market intelligence. Opportunities and threats identified before competitors notice. Auto-feeds the Strategy Engine for real-time calibrated strategy.
+────────────────────────────────────────────────────────────────────────────────
+🔍  /market-opportunity  —  Market Opportunity & Innovation Engine
+CORE ROLE: The world's first AI-powered market opportunity engine inside a marketing OS. Turns customer signals into revenue-ready innovation roadmaps.
+9-SECTION FULL EXPERIENCE
+▸  [F15] Customer Satisfaction Trend Tracking — 12-month satisfaction score with monthly resolution. Spots erosion before churn.
+▸  [F16] Customer Voice Intelligence — emotion analysis, pain point ranking, purchase motivation, loyalty drivers, churn risk signals
+▸  [F17] Competitor Voice Intelligence — 10-dimension side-by-side scoring: brand vs. each competitor
+▸  [F18] Feature & Product Gap Detection — missing products, services, features with demand and revenue scoring
+▸  [F19] AI Innovation Lab — 6 idea categories: product / service / marketing / packaging / pricing / hidden demand
+▸  [F20] Opportunity Prioritization Board — 4-column Kanban: Quick Wins / Medium-Term / Strategic / Long-Term
+▸  [F21] Revenue Impact Simulator — projects revenue, profit, retention, CLV, and ROI per opportunity before commitment
+▸  [F22] AI Action Center — prioritized actions with ROI, evidence, departments, timelines, KPIs, live status tracking
+▸  20+ data source connectors — Google Reviews, Instagram, TikTok, Noon, App Store, surveys, and more
+▸  AI Executive Summary — overall satisfaction score, sentiment score, confidence metrics
+AI LAYER
+▸  deepseek-ai/deepseek-v3.2 → customer signal analysis and gap reasoning
+▸  openai/gpt-oss-120b → revenue projections and innovation synthesis
+▸  nvidia/nemotron-70b-reward → opportunity scoring and prioritization
+OUTCOME
+Every market gap becomes a product opportunity. Every customer complaint becomes an innovation brief. Every competitor weakness becomes an acquisition strategy. All with projected financial impact before committing.
+────────────────────────────────────────────────────────────────────────────────
+⚙️  /strategy-engine  —  Strategic Brain
+CORE ROLE: Generate executable marketing strategies with AI. Full 90-day plans — channels, budgets, timelines, KPIs — calibrated to brand, audience, and market.
+FEATURES ON THIS PAGE
+▸  [F61] Full Marketing Strategy Generation — week-by-week go-to-market plan with specific tasks, budgets, measurable outputs per week
+▸  [F62] Budget Allocation — recommends channel split for maximum ROI calibrated to brand stage and competitive position
+▸  [F63] Channel Planning — identifies priority platforms with reasoning, frequency, and first-30-day action
+▸  [F64] Competitive Counter-Strategy — 4 specific counter-tactics per competitor gap with priority ratings
+▸  [F65] Dominance Scoring — rates competitive position across 8 dimensions, tracks improvement over time
+▸  5 timeframe options — 30 days, 60 days, 90 days, 6 months, 12 months
+▸  Content pillars with example ideas and brand-specific reasoning
+▸  KPI targets — Month 1 and Month 3: reach, engagement, leads, CPL, revenue, ROI
+▸  Quick wins list — immediate actions for this week
+▸  Risk factors — probability ratings and specific mitigation plans
+▸  Nemotron auto-scoring — strategy graded immediately across 5 dimensions on generation
+▸  Import Intelligence — pulls latest market data from /intelligence automatically
+▸  Forward to Campaigns — sends full strategy directly to /campaigns in one click
+▸  Silent intelligence pre-fetch — brand context loaded before generation begins
+AI LAYER
+▸  openai/gpt-oss-120b → core multi-step strategy generation and financial modeling
+▸  gpt-oss-120b function calling → structured JSON output for campaign pipeline
+▸  deepseek-ai/deepseek-v3.2 → competitor counter-logic with explainable reasoning
+▸  nvidia/nemotron-super-120b → strategy evaluation and scoring
+OUTCOME
+Actionable strategy ready for execution. 60 seconds from brief to full 90-day marketing plan. Auto-forwarded to campaigns. Self-improving: each strategy is scored and outcome-tracked.
+────────────────────────────────────────────────────────────────────────────────
+🎨  /vision-lab  —  Creative AI Lab
+CORE ROLE: Analyze and generate marketing creatives. AI visual scoring, brand alignment check, and NVIDIA Picasso generation.
+FEATURES ON THIS PAGE
+▸  [F21] AI Image Generation — marketing visuals via NVIDIA Picasso and FLUX.1. Brand-aligned, campaign-specific.
+▸  [F22] Image Analysis — analyzes uploaded creatives for brand alignment and predicted conversion performance
+▸  [F23] Creative Scoring — rates visual assets by predicted conversion performance before launch
+▸  [F24] Visual Brand Alignment Check — ensures all creatives match Brand DNA voice and aesthetic
+AI LAYER
+▸  meta/llama-3.2-90b-vision → visual analysis — messaging, audience targeting, brand consistency
+▸  NVIDIA Picasso → marketing creative generation (images, ad visuals, product shots)
+▸  nvidia/nemotron-70b-reward → creative scoring and performance prediction
+OUTCOME
+High-performing visual assets scored before budget is spent. Brand visual consistency enforced systematically — not by eye.
+────────────────────────────────────────────────────────────────────────────────
+🚀  /campaigns  —  Execution Engine
+CORE ROLE: Convert strategy into deployable campaigns. Bilingual content, multi-platform, AI-scored, calendar-managed. Launch-ready in seconds.
+CONTENT GENERATOR TAB FEATURES
+▸  [F13] AI Campaign Creation — full campaigns from a brief: copy, visuals, targeting, schedule, channel mix
+▸  [F14] Multi-Platform Content Generation — Instagram, TikTok, Facebook, LinkedIn, Twitter/X, YouTube simultaneously
+▸  [F15] Bilingual Content Generation — Arabic and English with cultural calibration. GLM4.7 generates natively — not translation.
+▸  [F16] Campaign Scoring — Nemotron 70B scores all variants before launch. Quality gate: below 0.35 = auto-regenerate.
+▸  6 campaign goal types — Drive Sales, Brand Awareness, Engagement, Lead Generation, Product Launch, Event Promotion
+▸  Quantity selector — 1, 3, 5, or 10 pieces per run
+▸  Per-post engagement prediction — high / medium / low
+▸  Best posting time per piece (platform-specific, not generic averages)
+▸  CTA per piece, hashtag generation, one-click copy
+CAMPAIGN CALENDAR TAB FEATURES
+▸  [F17] Campaign Scheduling & Calendar — month / week / day views with drag-and-drop rescheduling
+▸  [F18] Post Scheduling — schedule social posts across all platforms from one dashboard
+▸  [F19] A/B Testing — generates multiple variants, auto-selects winner based on live data
+▸  [F20] Campaign Performance Tracking — real-time monitoring of all live campaigns
+▸  Campaign detail drawer — status, goal, dates, AI model metadata, Nemotron score on demand
+▸  KPI targets pulled from /api/kpi-matrix — campaign targets visible in context
+AI LAYER
+▸  z-ai/glm4.7 → Arabic and bilingual content generation (cultural, not translated)
+▸  meta/llama-3.3-70b → personalization and brand voice enforcement
+▸  openai/gpt-oss-120b → content refinement for strategic alignment
+▸  nvidia/nemotron-70b-reward → pre-delivery output ranking and quality gate
+▸  llama-nemotron-safety-guard → compliance filtering before delivery
+OUTCOME
+Launch-ready campaigns. Every output scored. Bilingual. Brand-calibrated. Scheduled. Fully traceable back to strategy origin.
+────────────────────────────────────────────────────────────────────────────────
+🧲  /landing-pages  —  Conversion Asset Builder
+CORE ROLE: Generate high-converting bilingual landing pages with WhatsApp lead capture, A/B testing, and pixel configuration. In seconds.
+FEATURES ON THIS PAGE
+▸  [F25] AI Landing Page Generation — full pages from campaign briefs. Copywriting, layout, conversion structure. No designer needed.
+▸  [F26] Bilingual RTL/LTR Pages — Arabic (right-to-left) and English natively. Culturally adapted, not flipped. Only platform with this.
+▸  [F27] A/B Variant Builder — generates multiple page variants, scores them before traffic is sent
+▸  [F28] WhatsApp Lead Capture Forms — mandatory WhatsApp integration for MENA lead capture. Captures where MENA communicates.
+▸  [F29] Tracking Pixel Setup — Meta Pixel, Google Tag, TikTok Pixel auto-configured with campaigns. Attribution Day 1.
+▸  [F30] Conversion Optimization — AI recommends layout and copy changes based on performance data over time
+AI LAYER
+▸  z-ai/glm4.7 → culturally calibrated Arabic copy generation
+▸  openai/gpt-oss-120b → conversion-optimized English copy
+▸  NVIDIA Picasso → hero visual asset generation
+▸  nvidia/nemotron-70b-reward → A/B variant scoring and winner recommendation
+OUTCOME
+Live, brand-aligned conversion asset capturing leads instantly via WhatsApp. Attribution tracks every lead back to source campaign. Best variant selected by AI, not guesswork.
+────────────────────────────────────────────────────────────────────────────────
+🎯  /leads  —  Intelligence Scoring & Nurture
+CORE ROLE: Real-time lead capture, AI intent scoring across 5 dimensions, and automated cross-channel nurture sequence dispatch.
+FEATURES ON THIS PAGE
+▸  [F36] Lead Capture — captures from landing pages, WhatsApp, LinkedIn, Google Ads into unified pipeline
+▸  [F37] AI Lead Scoring 0–100 — 5-dimension intent scoring: urgency, budget, timeline, company fit, engagement
+▸  [F38] Arabic Intent Extraction — extracts intent signals from Arabic WhatsApp conversations. Cultural patterns, not keywords. Unique to MAA OS.
+▸  [F39] B2B Fit Analysis — company profile, industry, size, deal fit analysis against ideal customer profile
+▸  [F40] Hot Lead WhatsApp Alerts — instant alert when lead scores 75+. Speed-to-lead drives B2B close rates.
+▸  [F41] AI Lead Summaries — 3-line summary + suggested first response per lead. Context before first call.
+▸  Real-time scoring dashboard — live lead feed with scores, sources, and nurture status
+▸  5-step nurture sequence tracker — automated multi-channel follow-up with timeline view
+▸  [F31] Automation Rule Engine — trigger → condition → action workflows for lead management
+AI LAYER
+▸  z-ai/glm4.7 → Arabic intent signal extraction from WhatsApp conversations
+▸  deepseek-ai/deepseek-v3.2 → B2B company and deal fit analysis
+▸  nvidia/nemotron-70b-reward → 5-dimension lead scoring 0–100
+▸  openai/gpt-oss-120b → 3-line lead summaries and first response suggestions
+OUTCOME
+A highly prioritized pipeline where hot leads are engaged autonomously within minutes. Arabic-speaking leads understood natively — not translated.
+────────────────────────────────────────────────────────────────────────────────
+🤝  /crm  —  Pipeline & Attribution Matrix
+CORE ROLE: Manage contacts, track deals in a Kanban pipeline, and close the loop on AED revenue attribution.
+FEATURES ON THIS PAGE
+▸  [F42] Deal Pipeline Kanban — drag-and-drop deal tracking across pipeline stages. Visual, real-time, AI-enhanced.
+▸  [F43] Win Probability Scoring — dynamically recalculates close probability as deal progresses. Live AI scoring.
+▸  [F44] Next-Best-Action Recommendations — exact next step per deal based on stage, score, stall signals, and win patterns
+▸  [F45] Stall Detection — alerts when deals go cold. Proactive intervention before deals are lost.
+▸  [F46] AED Revenue Attribution — traces every AED of ad spend to specific deal close. Closed-loop attribution.
+▸  [F47] CRM Sync — two-way sync with HubSpot, Zoho, Salesforce. MAA OS intelligence layer above existing CRM.
+▸  Contact profiling and activity timeline — full interaction history per contact
+▸  [F49] Commitment & Objection Extraction — AI reads WhatsApp logs and surfaces commitments and blocking objections
+▸  RLHF signal trigger — won deals fire revenue attribution signal back to the learning loop
+AI LAYER
+▸  nvidia/nemotron-70b-reward → dynamic win probability recalculation
+▸  openai/gpt-oss-120b → next-best-action recommendations
+▸  z-ai/glm4.7 → commitment and objection extraction from Arabic WhatsApp logs
+OUTCOME
+Full visibility on true ROAS. Deals tracked from first lead to closed revenue. Won deals fire learning signals back to the strategy and campaign engines — completing the closed loop.
+────────────────────────────────────────────────────────────────────────────────
+🤖  /automation  —  Autonomous Engine
+CORE ROLE: Execute and optimize campaigns automatically. Rule engine, A/B testing, budget rebalancing, and real-time campaign adjustment.
+FEATURES ON THIS PAGE
+▸  [F31] Automation Rule Engine — define trigger → condition → action workflows for any marketing process
+▸  [F32] Lead Nurture Sequences — automated 5-step multi-channel follow-up deployed on lead capture
+▸  [F33] Budget Optimization — auto-reallocates ad spend to best-performing channels and ads in real-time
+▸  [F34] Campaign Auto-Adjustment — real-time campaign changes based on live performance signals. No manual management.
+▸  [F35] Background Cron Jobs — lead nurturing, metrics aggregation, competitor refresh, GA4 sync — automated on schedule
+▸  [F19] A/B Testing — generates variants, tracks performance, auto-selects winner
+▸  Visual rule builder — no code required for workflow construction
+AI LAYER
+▸  meta/llama-3.1-70b → automation logic, decision trees, budget optimization rules
+▸  gpt-oss-120b function calling → structured execution of automation pipelines
+OUTCOME
+Self-running marketing system. Budget follows performance automatically. Leads are nurtured without human triggers. A/B winners are selected by data, not preference.
+────────────────────────────────────────────────────────────────────────────────
+📊  /kpi-matrix  —  Analytics Core
+CORE ROLE: Analyze performance, visualize the full funnel, and surface AI-generated action recommendations.
+FEATURES ON THIS PAGE
+▸  [F53] KPI Dashboard — all core marketing metrics with trend indicators. One view replaces 6 dashboards.
+▸  [F54] Funnel Analysis — awareness → lead → deal → revenue tracking across every channel
+▸  [F55] Google Analytics 4 Integration — website behavior flows into marketing attribution
+▸  [F56] Revenue & ROAS Reporting — full attribution by campaign, channel, and ad at AED level
+▸  [F59] AI Insights Generation — auto-generated performance summaries and strategic briefings
+▸  Action recommendations — AI surfaces 3 highest-impact next actions ranked by expected ROI
+▸  KPI grid — per-metric performance vs. target with trend direction
+▸  Funnel view — visual representation of stage-by-stage conversion rates
+AI LAYER
+▸  openai/gpt-oss-120b → strategic insights and action recommendations
+▸  nvidia/nemotron-70b-reward → action prioritization scoring
+▸  NVIDIA RAPIDS → GPU-accelerated KPI computation for large datasets
+OUTCOME
+Clear performance decisions. Every metric understood in context. Next actions generated, not guessed.
+────────────────────────────────────────────────────────────────────────────────
+📈  /forecast  —  Prediction Engine
+CORE ROLE: Simulate future performance across budget scenarios. 12-month revenue forecasting with confidence intervals and multi-channel attribution.
+FEATURES ON THIS PAGE
+▸  [F57] Performance Forecasting — predicts future revenue based on current trajectory. Calibrated forecasts that improve with every cycle.
+▸  [F58] Scenario Simulation — what-if modeling: change budget, channel mix, targeting → see projected outcome before committing
+▸  [F10] Market Forecasting — 3-year market size and revenue projections per category
+▸  12-month horizon forecasting with monthly resolution and confidence intervals
+▸  Multi-channel revenue attribution — traces revenue contribution per platform
+▸  Budget impact modeling — shows ROI change across budget level scenarios
+▸  Forecast vs. actuals comparison — prediction accuracy tracked per cycle, shown to user
+AI LAYER
+▸  openai/gpt-oss-120b → multi-step financial modeling and scenario generation
+▸  nvidia/nemotron-super-120b → forecast validation and confidence scoring
+▸  NVIDIA RAPIDS → GPU-accelerated large dataset prediction processing
+OUTCOME
+Reliable forecasts that narrow in accuracy with every campaign cycle. Test scenarios before spending. Prediction accuracy: ±40% Day 1 → ±10% after NeMo activation.
+────────────────────────────────────────────────────────────────────────────────
+🧬  /evolution  —  Self-Improvement & Learning Engine
+CORE ROLE: The 5-loop RLHF system that makes MAA OS smarter with every campaign. The moat that compounds with use.
+THE 5-LOOP RLHF SYSTEM
+▸  [F73] Loop 1 — Generate + Quality Gate: Nemotron 70B scores all outputs pre-delivery. Below 0.35 threshold = auto-regenerate. FewShot Injector inserts top past examples. You only see quality-gated content. Always.
+▸  [F57] Loop 2 — Predict + Pre-Score: Before launch, MAA predicts reach, engagement, conversions. Confidence intervals shown. Brand baseline applied.
+▸  [F74] Loop 3 — Measure Reality: Platform webhooks return actual data 1–72h post-publish. Delta: (actual − predicted) / predicted. Weighted: conversions 50%, engagement 30%, reach 20%.
+▸  Loop 4 — Learn + Recalibrate: Bias correction updated weekly. Top performers added to few-shot pool. Model router reallocated based on live performance.
+▸  [F76] Loop 5 — NeMo Fine-Tuning: After 500+ examples, LoRA fine-tuning (rank 16–32) creates brand-specific model checkpoint. Deployed as primary. Irreplaceable brand brain.
+▸  [F72] Pre-delivery Output Scoring — every output scored 0–1 before user sees it. Below 0.35 = auto-regenerate.
+▸  [F75] Few-Shot Prompt Injection — top-performing past examples injected into prompts to raise output quality
+▸  [F71] Brand Memory Injection — brand context in every AI call. System-wide. Always active.
+▸  [F76] Performance Corpus — growing database of scored campaigns used to improve future outputs
+INTELLIGENCE COMPOUNDING TIMELINE
+▸  Day 1–7: Baseline — industry benchmarks. First quality gates active.
+▸  Week 2: +15% accuracy — first 15 campaigns scored. Bias correction begins.
+▸  Week 3–4: +30% — 50+ campaigns processed. Brand-specific routing begins.
+▸  Month 2: +50% — forecast accuracy at ±25%. Brand voice recognizable in outputs.
+▸  Month 3: +65% — 250+ examples. Forecast at ±15%. Users stop editing outputs frequently.
+▸  Month 4–6: +80% — NeMo LoRA activated at 500+ examples. Forecast ±10%. 75%+ no-edit acceptance rate.
+OUTCOME
+Self-improving AI system. Prediction accuracy improves monotonically. After NeMo activation, outputs are indistinguishable from a senior brand expert — built on months of proprietary performance data.
+────────────────────────────────────────────────────────────────────────────────
+💾  /archive  +  /logs  —  Memory System + Observability
+CORE ROLE: Persistent intelligence storage and full system audit trail. Brand memory retrieval on demand. Transparent system operations.
+ARCHIVE FEATURES
+▸  Stores all outputs: strategies, campaigns, analyses, intelligence reports
+▸  Full campaign history — every piece of content, every score, every outcome
+▸  Retrieval on demand — AI-Q routes brand memory queries to the correct memory store
+▸  Brand evolution tracking — see how brand DNA and strategy has changed over time
+LOGS + OBSERVABILITY FEATURES
+▸  [F104] Observability & System Logging — all events logged with full history
+▸  [F105] Anomaly Detection — AI flags unusual system behavior automatically
+▸  [F112] Activity Log — full audit trail of all user and system actions
+▸  Live logs — real-time system event stream
+▸  Historical logs — searchable history of all events
+▸  Error tracking — proactive identification of API failures, model errors, webhook issues
+OUTCOME
+Persistent intelligence layer. Complete audit trail for compliance and debugging. System operations fully transparent.
+────────────────────────────────────────────────────────────────────────────────
+⚙️  /settings  +  /admin  +  /upgrade  —  Control Layer
+CORE ROLE: User configuration, system management, and monetization. Operational control layer.
+AUTH & USER MANAGEMENT FEATURES
+▸  [F94] Email/Password Authentication — sign up and login with email verification
+▸  [F95] Google OAuth — one-click login
+▸  [F96] LinkedIn OAuth — one-click login, native for B2B users
+▸  [F97] Slack OAuth — team-native authentication
+▸  [F98] Microsoft Azure OAuth — enterprise SSO
+▸  [F99] Plan-based Feature Gating — Creator / Growth / Pro tier access control enforced at system level
+▸  [F100] GDPR Data Export — portable data download on request
+▸  [F101] Account Deletion — full data wipe for GDPR / PDPL compliance
+▸  [F102] Session Management — PKCE-based secure sessions
+▸  [F103] API Key Management — generate and manage keys for external integrations
+▸  [F110] Security Settings — password management, 2FA, session control
+▸  [F111] Notification Settings — granular control over alerts per user
+SYSTEM & INFRASTRUCTURE FEATURES
+▸  [F106] Admin Panel — internal system management and user oversight
+▸  [F107] API Health Monitor — live status of all connected APIs and services
+▸  [F108] Webhook Processing — Meta, WhatsApp, TikTok, Google webhook handling at infrastructure level
+▸  [F109] Neural OS API — exposes OpenAI-compatible /v1/chat/completions endpoint. MAA OS as a programmable API.
+▸  [F113] Caching Layer — Redis-backed response caching for sub-10ms performance
+▸  [F114] File Storage & Upload — logo, image, and document management
+OUTCOME
+Controlled system customization. Enterprise-grade security. Full operational control. Neural OS API enables third-party integrations and developer access.
+────────────────────────────────────────────────────────────────────────────────
+🧠  MODEL → PAGE → MAXIMUM FEATURE MAPPING
+Every AI model. Every page it serves. Every maximum capability it unlocks. Non-redundant, high-impact assignments.
+
+openai/gpt-oss-120b
+Pages: /strategy-engine, /forecast, /kpi-matrix, /war-room, /intelligence, /crm, /leads
+Maximum Feature: Deep multi-step reasoning — full 90-day strategy, financial modeling, KPI diagnostics, decision recommendations, research synthesis, lead summaries
+openai/gpt-oss-120b (function calling)
+Pages: /strategy-engine, /automation, /campaigns
+Maximum Feature: Structured JSON outputs — generate execution pipelines, automation rules, campaign plans ready for system processing
+deepseek-ai/deepseek-v3.2
+Pages: /intelligence, /swot-workspace, /market-opportunity, /leads
+Maximum Feature: Chain-of-thought competitor analysis, market gap detection, B2B fit analysis, visible reasoning — users see HOW the AI reached conclusions
+z-ai/glm4.7 (thinking mode)
+Pages: /campaigns, /chat, /landing-pages, /leads, /crm
+Maximum Feature: Arabic-native + bilingual generation — full content calendars, WhatsApp intent extraction, landing page copy, persona-specific messaging. Cultural, not translated.
+meta/llama-3.3-70b-instruct
+Pages: /chat, /brand-dna, /audience
+Maximum Feature: Conversational AI with memory — persona-aware responses, brand-consistent outputs, multi-turn dialogue with full context retention across sessions
+meta/llama3-8b-instruct
+Pages: /chat, /war-room
+Maximum Feature: Fast lightweight responses — instant UI suggestions, cost optimization layer, fallback model for quick queries
+meta/llama-3.1-70b-instruct
+Pages: /automation
+Maximum Feature: Automation logic — A/B testing frameworks, budget optimization rules, trigger-based decision trees, self-adjusting campaign systems
+meta/llama-3.2-90b-vision
+Pages: /vision-lab, /swot-workspace, /campaigns
+Maximum Feature: Visual intelligence — analyze ads, landing pages, brand consistency, competitor creatives. Detect messaging, audience targeting, visual quality.
+nvidia/nemotron-70b-reward
+Pages: /campaigns, /evolution, /leads, /crm
+Maximum Feature: Quality gate — scores ALL outputs pre-delivery (0–1), 0.35 threshold enforcement, win probability, lead scoring. The system's conscience.
+nvidia/nemotron-super-120b
+Pages: /strategy-engine, /evolution, /forecast, /intelligence
+Maximum Feature: High-precision evaluation — strategy scoring, intelligence quality grading, forecast validation, decision optimization
+nvidia/nemotron-nano-30b
+Pages: /campaigns, /live-stream
+Maximum Feature: Real-time lightweight scoring — fast ranking without latency, live campaign performance assessment
+nvidia/nemotron-mini-4b-instruct
+Pages: /war-room, /chat, /login
+Maximum Feature: Ultra-fast micro-decisions — instant UI hints, session classification, anomaly detection, fallback scoring at 95% lower cost than 70B
+llama-nemotron-safety-guard-8b
+Pages: /campaigns, /chat, /automation, /landing-pages
+Maximum Feature: Brand safety + compliance — filters content for regulatory compliance, brand safety, cultural sensitivity before delivery
+NVIDIA Riva ASR
+Pages: /chat
+Maximum Feature: Voice input in 12 languages — Arabic, English, French, Spanish, German, Portuguese, Chinese, Japanese, Korean, Hindi, Turkish, Russian
+NVIDIA Magpie TTS
+Pages: /chat
+Maximum Feature: Voice output — spoken strategy outputs, AI voice responses, fully conversational interface
+NVIDIA Picasso
+Pages: /vision-lab, /campaigns, /landing-pages
+Maximum Feature: Marketing creative generation — ad images, product visuals, social graphics, landing page hero assets from text prompts
+NVIDIA NeMo (LoRA fine-tuning)
+Pages: System-wide (post 500+ examples)
+Maximum Feature: Brand-specific model checkpoint — irreplaceable. LoRA rank 16–32. Makes outputs indistinguishable from senior brand expert. Ultimate switching cost moat.
+NVIDIA RAPIDS
+Pages: /forecast, /kpi-matrix, /intelligence
+Maximum Feature: GPU-accelerated analytics — real-time KPI computation, large dataset processing, ultra-fast market signal predictions
+NVIDIA AI-Q Blueprint
+Pages: ALL pages
+Maximum Feature: Multi-agent orchestrator — routes tasks to correct models, manages agent coordination, routes memory queries, system intelligence backbone
+Always-On Memory Agent
+Pages: ALL pages
+Maximum Feature: Persistent cross-session memory — stores user behavior, past campaigns, brand evolution, improving outputs over time without re-entering context
+RAG (Retrieval) Agent
+Pages: /chat, /strategy-engine, /intelligence
+Maximum Feature: Retrieval-augmented generation — pulls real brand data, campaign history, and market docs into AI responses for accuracy over generic outputs
+Knowledge Graph Builder
+Pages: /intelligence, /strategy-engine
+Maximum Feature: Connects brand, audience, campaigns, and performance into graph intelligence — enabling multi-hop reasoning across brand knowledge
+────────────────────────────────────────────────────────────────────────────────
+📋  COMPLETE FEATURE INDEX — ALL 114 FEATURES
+Every feature. Its system. Its page. Its differentiation from any existing platform.
+[01]  Brand DNA Analysis   ·   🧠 AI & Intelligence   ·   /brand-dna
+    Transforms brand inputs into structured AI identity injected system-wide. Not a profile — an operational model used in every AI call.
+[02]  Audience Persona Generation   ·   🧠 AI & Intelligence   ·   /audience
+    Psychographic modeling + behavioral segmentation. 5+ dimensions. Stored and reused across all pages.
+[03]  Market Intelligence   ·   🧠 AI & Intelligence   ·   /intelligence
+    Real-time market signal aggregation. Trends, directions, category tags. Forward-looking.
+[04]  Competitor Intelligence   ·   🧠 AI & Intelligence   ·   /swot-workspace
+    8-dimension analysis. Positioning, content, pricing, audience, engagement, gaps, threats, counter-strategies. Continuous.
+[05]  SWOT Analysis   ·   🧠 AI & Intelligence   ·   /swot-workspace
+    AI-generated SWOT with confidence scoring per quadrant. Dynamic — not a static document.
+[06]  Sentiment Analysis   ·   🧠 AI & Intelligence   ·   /intelligence
+    Brand and competitor sentiment across platforms. Score −1 to +1 with dimension breakdown.
+[07]  Market Opportunity Scanning   ·   🧠 AI & Intelligence   ·   /intelligence
+    Untapped market gaps with difficulty and revenue scoring.
+[08]  Innovation Ideation   ·   🧠 AI & Intelligence   ·   /market-opportunity
+    Evidence-based new ideas across 6 categories (product, service, marketing, packaging, pricing, hidden demand).
+[09]  Trend Signal Detection   ·   🧠 AI & Intelligence   ·   /intelligence
+    Identifies emerging trends before they peak. First-mover positioning advantage.
+[10]  Market Forecasting   ·   🧠 AI & Intelligence   ·   /forecast
+    3-year market size and revenue projections calibrated to brand, category, and MENA context.
+[11]  Deep Research   ·   🧠 AI & Intelligence   ·   /intelligence
+    Multi-source synthesis on any topic. Replaces hours of manual research in seconds.
+[12]  AI Safety Guard   ·   🧠 AI & Intelligence   ·   System-wide
+    Filters ALL AI outputs for brand safety, compliance, and quality before delivery. Always active.
+[13]  Competitor Map   ·   🧠 AI & Intelligence   ·   /swot-workspace
+    Interactive competitor profile cards with strengths, weaknesses, and overlap scoring.
+[14]  AI Insights Engine   ·   🧠 AI & Intelligence   ·   /intelligence, /war-room
+    Strategic insights ranked by impact confidence. Surfaces 3 most likely actions to move business forward.
+[15]  Customer Satisfaction Tracking   ·   🧠 AI & Intelligence   ·   /market-opportunity
+    12-month satisfaction trending with monthly resolution. Spots erosion months before churn.
+[16]  Customer Voice Intelligence   ·   🧠 AI & Intelligence   ·   /market-opportunity
+    Emotion analysis, pain points, purchase motivation, loyalty drivers, churn risk signals from real data.
+[17]  Competitor Voice Intelligence   ·   🧠 AI & Intelligence   ·   /market-opportunity
+    10-dimension brand vs. competitor scoring from real market signals. Not assumptions.
+[18]  Feature & Product Gap Detection   ·   🧠 AI & Intelligence   ·   /market-opportunity
+    Missing products, services, features with demand and revenue scoring. Turns competitor weaknesses into your roadmap.
+[19]  AI Innovation Lab   ·   🧠 AI & Intelligence   ·   /market-opportunity
+    6 idea categories from real customer evidence. Evidence-based innovation — not brainstorming.
+[20]  Opportunity Prioritization Board   ·   🧠 AI & Intelligence   ·   /market-opportunity
+    4-column Kanban: Quick Wins / Medium-Term / Strategic / Long-Term. Auto-organized by effort and impact.
+[21]  Revenue Impact Simulator   ·   🧠 AI & Intelligence   ·   /market-opportunity
+    Projects revenue, profit, retention, CLV, ROI per opportunity BEFORE committing resources.
+[22]  AI Action Center   ·   🧠 AI & Intelligence   ·   /market-opportunity
+    Prioritized actions with ROI, evidence, departments, timelines, KPIs, live status tracking.
+[C01]  AI Campaign Creation   ·   📣 Campaign & Content   ·   /campaigns
+    Full campaigns from a brief in 60 seconds. Replaces a team of 8. Bilingual. Multi-platform. Scored.
+[C02]  Multi-Platform Content   ·   📣 Campaign & Content   ·   /campaigns
+    6 platforms simultaneously. Format-adapted per platform. Brand-calibrated per Brand DNA.
+[C03]  Bilingual Content Generation   ·   📣 Campaign & Content   ·   /campaigns, /landing-pages
+    Arabic + English with cultural calibration. GLM4.7 generates natively — not translation. Only platform with this.
+[C04]  Campaign Scoring   ·   📣 Campaign & Content   ·   /campaigns
+    Nemotron 70B scores all variants before launch. Below 0.35 = auto-regenerate. Quality guaranteed.
+[C05]  Campaign Calendar   ·   📣 Campaign & Content   ·   /campaigns
+    Multi-channel calendar with auto-scheduling. Month / week / day views.
+[C06]  Post Scheduling   ·   📣 Campaign & Content   ·   /campaigns
+    Schedule social posts across all platforms from one dashboard. No switching tools.
+[C07]  A/B Testing   ·   📣 Campaign & Content   ·   /campaigns, /automation
+    Generates variants, tracks performance, auto-selects winner. No manual analysis required.
+[C08]  Campaign Performance Tracking   ·   📣 Campaign & Content   ·   /campaigns, /kpi-matrix
+    Real-time monitoring of all live campaigns — impressions, clicks, conversions, ROAS.
+[CR1]  AI Image Generation   ·   🎨 Creative   ·   /vision-lab, /campaigns
+    Marketing visuals via NVIDIA Picasso + FLUX.1. Brand-aligned. Campaign-specific. No designer needed.
+[CR2]  Image Analysis   ·   🎨 Creative   ·   /vision-lab
+    Analyzes uploaded creatives for brand alignment and predicted conversion performance before spend.
+[CR3]  Creative Scoring   ·   🎨 Creative   ·   /vision-lab
+    Rates visual assets by predicted conversion performance. Every creative scored, not guessed.
+[CR4]  Visual Brand Alignment   ·   🎨 Creative   ·   /vision-lab
+    Ensures all creatives match Brand DNA. Consistency enforced systematically — not by eye.
+[LP1]  AI Landing Page Generation   ·   🏗️ Landing Pages   ·   /landing-pages
+    Full pages from campaign briefs. No designer, no developer. Conversion-optimized by default.
+[LP2]  Bilingual RTL/LTR Pages   ·   🏗️ Landing Pages   ·   /landing-pages
+    Arabic RTL and English LTR natively. Culturally adapted, not flipped. No competitor has this.
+[LP3]  A/B Variant Builder   ·   🏗️ Landing Pages   ·   /landing-pages
+    Multiple page variants generated and scored before traffic is sent. Optimize before spending.
+[LP4]  WhatsApp Lead Capture   ·   🏗️ Landing Pages   ·   /landing-pages
+    MENA-native. Captures leads where MENA audiences communicate. Mandatory integration built in.
+[LP5]  Tracking Pixel Setup   ·   🏗️ Landing Pages   ·   /landing-pages
+    Meta, Google, TikTok pixels auto-configured. Attribution works from Day 1 without manual setup.
+[LP6]  Conversion Optimization   ·   🏗️ Landing Pages   ·   /landing-pages
+    AI recommends layout and copy changes based on performance data to improve CVR over time.
+[AU1]  Automation Rule Engine   ·   🤖 Automation   ·   /automation
+    Trigger → condition → action workflows for any marketing process. No code required.
+[AU2]  Lead Nurture Sequences   ·   🤖 Automation   ·   /automation, /leads
+    5-step multi-channel follow-up deployed on lead capture. Consistent follow-up without human effort.
+[AU3]  Budget Optimization   ·   🤖 Automation   ·   /automation
+    Auto-reallocates ad spend to best-performing channels and ads in real-time. Budget follows performance.
+[AU4]  Campaign Auto-Adjustment   ·   🤖 Automation   ·   /automation
+    Real-time campaign changes based on live signals. No manual campaign management required.
+[AU5]  Background Cron Jobs   ·   🤖 Automation   ·   /automation
+    Lead nurturing, metrics aggregation, competitor refresh, GA4 sync — automated on schedule.
+[36]  Lead Capture   ·   💼 Pipeline & CRM   ·   /leads
+    Captures from landing pages, WhatsApp, LinkedIn, Google Ads into unified pipeline. No lead lost.
+[37]  AI Lead Scoring 0–100   ·   💼 Pipeline & CRM   ·   /leads
+    5-dimension intent scoring: urgency, budget, timeline, fit, engagement. Prioritizes deals that close.
+[38]  Arabic Intent Extraction   ·   💼 Pipeline & CRM   ·   /leads
+    Extracts intent signals from Arabic WhatsApp. Cultural communication patterns, not keywords. Unique to MAA OS.
+[39]  B2B Fit Analysis   ·   💼 Pipeline & CRM   ·   /leads
+    Company profile, industry, deal fit against ICP. Automated qualification at scale.
+[40]  Hot Lead WhatsApp Alerts   ·   💼 Pipeline & CRM   ·   /leads
+    Instant alert when lead scores 75+. Speed-to-lead is the biggest B2B close rate driver.
+[41]  AI Lead Summaries   ·   💼 Pipeline & CRM   ·   /leads
+    3-line summary + first response suggestion per lead. Context before first call, not during.
+[42]  Deal Pipeline Kanban   ·   💼 Pipeline & CRM   ·   /crm
+    Drag-and-drop deal tracking. Visual, real-time, AI-scored at every stage.
+[43]  Win Probability Scoring   ·   💼 Pipeline & CRM   ·   /crm
+    Dynamic recalculation as deal progresses. Live AI scoring, not static manual estimates.
+[44]  Next-Best-Action   ·   💼 Pipeline & CRM   ·   /crm
+    Exact next step per deal based on stage, score, stall signals, and historical win patterns.
+[45]  Stall Detection   ·   💼 Pipeline & CRM   ·   /crm
+    Alerts when deals go cold. Proactive intervention before deals are lost.
+[46]  AED Revenue Attribution   ·   💼 Pipeline & CRM   ·   /crm
+    Traces every AED of spend to specific deal close. Closed-loop attribution built into data model.
+[47]  CRM Sync   ·   💼 Pipeline & CRM   ·   /crm
+    Two-way sync with HubSpot, Zoho, Salesforce. MAA OS intelligence above existing CRM.
+[W1]  WhatsApp Business Inbox   ·   📱 WhatsApp   ·   /leads, /crm
+    Native inbox inside MAA OS. No switching to WhatsApp Business app.
+[W2]  Commitment & Objection Extraction   ·   📱 WhatsApp   ·   /crm
+    AI reads WhatsApp logs, surfaces commitments and blocking objections. Sales intelligence from chat.
+[W3]  Outbound Messaging   ·   📱 WhatsApp   ·   /automation
+    Send WhatsApp messages programmatically — follow-ups, announcements, lead nurture.
+[W4]  Conversation Stats   ·   📱 WhatsApp   ·   /kpi-matrix
+    Response rates, volume, engagement, sentiment — WhatsApp analytics most platforms don't touch.
+[W5]  Real-time Webhooks   ·   📱 WhatsApp   ·   /leads
+    Instant inbound processing — leads enter pipeline the moment they message. Zero delay.
+[53]  KPI Dashboard   ·   📊 Analytics   ·   /kpi-matrix
+    All core metrics in one view with trend indicators. Replaces 6 separate tool dashboards.
+[54]  Funnel Analysis   ·   📊 Analytics   ·   /kpi-matrix
+    Awareness → lead → deal → revenue tracking. See exactly where the funnel leaks.
+[55]  GA4 Integration   ·   📊 Analytics   ·   /kpi-matrix
+    Website behavior + campaign performance unified in one view.
+[56]  Revenue & ROAS Reporting   ·   📊 Analytics   ·   /kpi-matrix, /crm
+    Full attribution by campaign, channel, and ad at AED level.
+[57]  Performance Forecasting   ·   📊 Analytics   ·   /forecast
+    Future revenue prediction from current trajectory. Compounds in accuracy with every cycle.
+[58]  Scenario Simulation   ·   📊 Analytics   ·   /forecast
+    What-if modeling — change budget or targeting, see projected outcome before committing spend.
+[59]  AI Insights Generation   ·   📊 Analytics   ·   /war-room, /kpi-matrix
+    Auto-generated performance summaries. 3-hour analyst task done in seconds.
+[60]  Automated Briefings   ·   📊 Analytics   ·   /war-room
+    Daily/weekly AI-written performance reports delivered automatically. Zero manual effort.
+[61]  Full Marketing Strategy   ·   🔄 Strategy   ·   /strategy-engine
+    90-day go-to-market plan: channels, budgets, KPIs, timelines. 60 seconds from brief to full strategy.
+[62]  Budget Allocation   ·   🔄 Strategy   ·   /strategy-engine
+    Optimal channel spend split calibrated to brand stage, category, and competitive position.
+[63]  Channel Planning   ·   🔄 Strategy   ·   /strategy-engine
+    Priority platforms, reasoning, posting frequency, first-30-day action per channel.
+[64]  Competitive Counter-Strategy   ·   🔄 Strategy   ·   /strategy-engine, /swot-workspace
+    4 specific counter-tactics per competitor gap. Targeted moves, not generic positioning.
+[65]  Dominance Scoring   ·   🔄 Strategy   ·   /strategy-engine
+    Competitive position rated across 8 dimensions. Tracked over time as you execute.
+[66]  Conversational AI CMO   ·   💬 AI Chat & Voice   ·   /chat
+    Full brand context-aware AI advisor. Knows brand history, past campaigns. Context never resets.
+[67]  Voice Input (ASR)   ·   💬 AI Chat & Voice   ·   /chat
+    NVIDIA Riva — 12-language speech recognition. Brief by voice. Hands-free strategy creation.
+[68]  Voice Output (TTS)   ·   💬 AI Chat & Voice   ·   /chat
+    NVIDIA Magpie TTS. Fully conversational. Like briefing a senior strategist face to face.
+[69]  Multi-Model Task Routing   ·   💬 AI Chat & Voice   ·   /chat
+    Routes every query to correct AI model by complexity. You never manage model selection.
+[70]  Cross-session Memory   ·   💬 AI Chat & Voice   ·   /chat
+    Full conversation and strategy history retained across sessions. Never resets. Always builds context.
+[71]  Brand Memory Injection   ·   🧠 ML Infrastructure   ·   System-wide
+    Brand context in every AI call. System-wide. Always active. Never needs to be toggled.
+[72]  Pre-delivery Output Scoring   ·   🧠 ML Infrastructure   ·   System-wide
+    Every output scored 0–1 before user sees it. Below 0.35 = auto-regenerate. Quality guaranteed always.
+[73]  Outcome-based RLHF   ·   🧠 ML Infrastructure   ·   /evolution
+    Real campaign outcomes (conversions, ROAS) retrain system via webhooks. Learns from reality, not simulations.
+[74]  Prediction vs. Reality Loop   ·   🧠 ML Infrastructure   ·   /evolution, /forecast
+    Narrows gap between forecasts and outcomes. Delta: (actual−predicted)/predicted. Compounds with every cycle.
+[75]  Few-Shot Injection   ·   🧠 ML Infrastructure   ·   System-wide
+    Top-performing past examples injected into every prompt. Winners teach future outputs. Self-improving quality.
+[76]  Performance Corpus + NeMo   ·   🧠 ML Infrastructure   ·   /evolution
+    500+ examples → LoRA fine-tuning (rank 16–32) → brand-specific model checkpoint. Irreplaceable moat.
+[77]  Meta Integration   ·   🔌 Integrations   ·   /ecosystem-connect, /campaigns
+    OAuth, ad management, webhook signals for RLHF and real-time attribution.
+[78]  TikTok Integration   ·   🔌 Integrations   ·   /ecosystem-connect, /campaigns
+    OAuth, post publishing, webhooks, performance data for learning loop.
+[79]  Twitter/X Integration   ·   🔌 Integrations   ·   /ecosystem-connect
+    OAuth, post scheduling, engagement tracking.
+[80]  LinkedIn Integration   ·   🔌 Integrations   ·   /ecosystem-connect, /leads
+    OAuth, publishing, B2B lead data extraction.
+[81]  Pinterest Integration   ·   🔌 Integrations   ·   /ecosystem-connect
+    OAuth, visual content distribution.
+[82]  YouTube Integration   ·   🔌 Integrations   ·   /ecosystem-connect
+    OAuth, content publishing, view analytics.
+[83]  HubSpot CRM Sync   ·   🔌 Integrations   ·   /crm
+    Two-way deal and contact sync.
+[84]  Zoho CRM Sync   ·   🔌 Integrations   ·   /crm
+    Two-way deal and contact sync.
+[85]  Salesforce Sync   ·   🔌 Integrations   ·   /crm
+    Enterprise-grade two-way CRM sync.
+[86]  Shopify Integration   ·   🔌 Integrations   ·   /ecosystem-connect
+    E-commerce revenue attribution and product targeting.
+[87]  WooCommerce Integration   ·   🔌 Integrations   ·   /ecosystem-connect
+    E-commerce data validation and conversion attribution.
+[88]  Google Analytics 4   ·   🔌 Integrations   ·   /kpi-matrix
+    Full reporting integration — website + campaign performance unified.
+[89]  Google Ads   ·   🔌 Integrations   ·   /kpi-matrix
+    Campaign performance and ROAS data integration.
+[90]  Custom Domain Email   ·   🔌 Integrations   ·   /settings
+    Branded email delivery via Resend.
+[91]  DODO Payments   ·   🔌 Integrations   ·   /plan-selection
+    MENA-native subscription billing.
+[92]  Supabase Storage   ·   🔌 Integrations   ·   System-wide
+    File uploads, logo, image hosting — brand assets always available to AI models.
+[93]  Redis Cache (Upstash)   ·   🔌 Integrations   ·   System-wide
+    Sub-10ms data access and session caching.
+[94]  Email/Password Auth   ·   🔐 Auth   ·   /login
+    Sign up, login, email verification. Full session security with PKCE.
+[95]  Google OAuth   ·   🔐 Auth   ·   /login
+    One-click login. Zero friction onboarding.
+[96]  LinkedIn OAuth   ·   🔐 Auth   ·   /login
+    One-click login native for B2B users.
+[97]  Slack OAuth   ·   🔐 Auth   ·   /login
+    Team-native authentication.
+[98]  Microsoft Azure OAuth   ·   🔐 Auth   ·   /login
+    Enterprise SSO. Required for corporate adoption.
+[99]  Plan-based Feature Gating   ·   🔐 Auth   ·   System-wide
+    Creator / Growth / Pro access control enforced at system level. Revenue model protection.
+[100]  GDPR Data Export   ·   🔐 Auth   ·   /settings
+    Portable data download on request. GDPR/PDPL compliance.
+[101]  Account Deletion   ·   🔐 Auth   ·   /settings
+    Full data wipe on request. Built-in compliance.
+[102]  Session Management   ·   🔐 Auth   ·   /login, /settings
+    PKCE-based secure sessions. Enterprise-grade token security.
+[103]  API Key Management   ·   ⚙️ System   ·   /settings
+    Generate and manage API keys for external integrations. Developer access layer.
+[104]  Observability & Logging   ·   ⚙️ System   ·   /logs
+    All events logged with full history. Complete audit trail.
+[105]  Anomaly Detection   ·   ⚙️ System   ·   /logs, /war-room
+    AI flags unusual behavior automatically. Proactive protection.
+[106]  Admin Panel   ·   ⚙️ System   ·   /admin
+    Internal system management and user oversight.
+[107]  API Health Monitor   ·   ⚙️ System   ·   /admin
+    Live status of all connected APIs and services.
+[108]  Webhook Processing   ·   ⚙️ System   ·   System-wide
+    Meta, WhatsApp, TikTok, Google webhooks at infrastructure level.
+[109]  Neural OS API   ·   ⚙️ System   ·   System-wide
+    OpenAI-compatible /v1/chat/completions endpoint. MAA OS as a programmable intelligence API.
+[110]  Security Settings   ·   ⚙️ System   ·   /settings
+    Password management, 2FA, session control.
+[111]  Notification Settings   ·   ⚙️ System   ·   /settings
+    Granular control over alerts and delivery channels per user.
+[112]  Activity Log   ·   ⚙️ System   ·   /logs
+    Full audit trail of all user and system actions. Compliance-ready.
+[113]  Caching Layer   ·   ⚙️ System   ·   System-wide
+    Redis-backed response caching. Sub-10ms at scale.
+[114]  File Storage & Upload   ·   ⚙️ System   ·   System-wide
+    Logo, image, document management. Brand assets always available to AI models.
+
+
+Direct Links 
+
+https://www.marketingasart.art/login
+https://www.marketingasart.art/auth/signup/plan-selection
+https://www.marketingasart.art/auth/signup/brand-dna
+https://www.marketingasart.art/auth/signup/audience
+https://www.marketingasart.art/auth/signup/swot-workspace
+https://www.marketingasart.art/auth/signup/ecosystem-connect
+https://www.marketingasart.art/war-room
+https://www.marketingasart.art/chat
+https://www.marketingasart.art/intelligence
+https://www.marketingasart.art/strategy-engine
+https://www.marketingasart.art/market-opportunity
+https://www.marketingasart.art/vision-lab
+https://www.marketingasart.art/campaigns
+https://www.marketingasart.art/landing-pages
+https://www.marketingasart.art/automation
+https://www.marketingasart.art/live-stream
+https://www.marketingasart.art/leads
+https://www.marketingasart.art/crm
+https://www.marketingasart.art/whatsapp-inbox
+https://www.marketingasart.art/kpi-matrix
+https://www.marketingasart.art/forecast
+https://www.marketingasart.art/evolution
+https://www.marketingasart.art/archive
+https://www.marketingasart.art/logs
+https://www.marketingasart.art/settings
+https://www.marketingasart.art/admin
+https://www.marketingasart.art/upgrade
+
+
+**1. 🧬 SKB TREE** → *What the system knows*
+**2. 🧠 MODEL / AI TREE** → *What computes, predicts, generates and learns*
+**3. 🛡️ VALIDATION TREE** → *What is allowed to pass*
+**4. 🏗️ TECH / OS TREE** → *Where everything lives and how the platform operates*
+**5. 🚀 Full Archetexture map 
+
+
+
+
+full AI/ML/Technology tree** 
+
+# 🧠 MAA AI / ML / MODEL / TECHNOLOGY ARCHITECTURE
+
+```text
+MAA AI INTELLIGENCE & ML ARCHITECTURE
+┣━━ 🧠 AI ORCHESTRATION LAYER
+┃   ┣━━ Multi-Model Router
+┃   ┣━━ Multi-Agent Orchestrator
+┃   ┣━━ Task Classification
+┃   ┣━━ Model Selection
+┃   ┣━━ Complexity Routing
+┃   ┣━━ Agent Coordination
+┃   ┣━━ Context Routing
+┃   ┗━━ Memory Query Routing
+┃
+┣━━ 🤖 FOUNDATION / GENERATIVE MODELS
+┃   ┣━━ Strategic Reasoning Models
+┃   ┃   ┣━━ OpenAI GPT-OSS-120B
+┃   ┃   ┗━━ DeepSeek V3.2
+┃   ┣━━ Conversational Models
+┃   ┃   ┣━━ Llama 3.3 70B
+┃   ┃   ┣━━ GLM-4.7
+┃   ┃   ┗━━ Llama 3 8B
+┃   ┣━━ Fast / Lightweight Models
+┃   ┃   ┗━━ Nemotron Mini 4B
+┃   ┗━━ Safety Models
+┃       ┗━━ Llama Nemotron Safety Guard
+┃
+┣━━ 📚 KNOWLEDGE & RETRIEVAL INTELLIGENCE
+┃   ┣━━ SKB Retrieval
+┃   ┣━━ RAG Agent
+┃   ┣━━ Brand Knowledge Retrieval
+┃   ┣━━ Campaign History Retrieval
+┃   ┣━━ Market Research Retrieval
+┃   ┣━━ Evidence Retrieval
+┃   ┣━━ Knowledge Graph Builder
+┃   ┣━━ Multi-Hop Graph Reasoning
+┃   ┗━━ Few-Shot Example Retrieval
+┃
+┣━━ 🧬 BRAND & CONTEXT MODELS
+┃   ┣━━ Brand DNA Model
+┃   ┣━━ Audience Persona Model
+┃   ┣━━ Customer Behavior Model
+┃   ┣━━ Brand Memory Model
+┃   ┣━━ Campaign Memory
+┃   ┣━━ Historical Performance Context
+┃   ┣━━ Brand Baseline
+┃   ┗━━ Persistent Cross-Session Memory
+┃
+┣━━ 📊 MACHINE LEARNING / PREDICTIVE MODELS
+┃   ┣━━ Demand / Performance Prediction
+┃   ┣━━ Revenue Forecasting
+┃   ┣━━ Market Forecasting
+┃   ┣━━ Conversion Prediction
+┃   ┣━━ Engagement Prediction
+┃   ┣━━ Reach Prediction
+┃   ┣━━ Lead Scoring
+┃   ┣━━ Win Probability
+┃   ┣━━ Churn Risk
+┃   ┣━━ Opportunity Scoring
+┃   ┣━━ Anomaly Detection
+┃   ┣━━ Trend Detection
+┃   ┣━━ Sentiment Scoring
+┃   ┗━━ Confidence Estimation
+┃
+┣━━ 🔬 SCIENTIFIC / DETERMINISTIC MODELS
+┃   ┣━━ NBD-Dirichlet Solver
+┃   ┣━━ Double Jeopardy Constraints
+┃   ┣━━ 95-5 Econometric Allocator
+┃   ┣━━ ESOV / SOV-SOM Model
+┃   ┣━━ CEP / 7W Model
+┃   ┣━━ DBA / Distinctiveness Model
+┃   ┣━━ Stage-Gate Model
+┃   ┣━━ Multi-Objective Optimization
+┃   ┣━━ Rule-Based Decision Models
+┃   ┗━━ Constraint / Threshold Engines
+┃
+┣━━ 🔮 ADVANCED ANALYTICAL MODELS
+┃   ┣━━ Scenario Simulation
+┃   ┣━━ Monte Carlo Simulation
+┃   ┣━━ Structural Causal Models
+┃   ┣━━ Do-Calculus
+┃   ┣━━ Causal Intervention Models
+┃   ┣━━ Digital Twin
+┃   ┣━━ Counterfactual Reasoning
+┃   ┗━━ What-If Optimization
+┃
+┣━━ 🗣️ LANGUAGE / MULTIMODAL AI
+┃   ┣━━ NLP
+┃   ┣━━ Multilingual Generation
+┃   ┣━━ Arabic / RTL Intelligence
+┃   ┣━━ Speech Recognition
+┃   ┃   ┗━━ NVIDIA Riva ASR
+┃   ┣━━ Text-to-Speech
+┃   ┃   ┗━━ NVIDIA Magpie TTS
+┃   ┣━━ Creative Generation
+┃   ┃   ┗━━ NVIDIA Picasso
+┃   ┗━━ Multimodal Marketing Generation
+┃
+┣━━ 🎨 CREATIVE INTELLIGENCE
+┃   ┣━━ Campaign Concept Generation
+┃   ┣━━ Ad Creative Generation
+┃   ┣━━ Product Visual Generation
+┃   ┣━━ Social Creative Generation
+┃   ┣━━ Landing Page Generation
+┃   ┣━━ Brand Consistency Evaluation
+┃   ┣━━ DBA Compliance
+┃   ┣━━ CEP Coverage
+┃   ┗━━ Brand Safety Filtering
+┃
+┣━━ 🛡️ AI QUALITY / EVALUATION MODELS
+┃   ┣━━ Nemotron Quality Scoring
+┃   ┣━━ Output Quality Gate
+┃   ┣━━ Factual Fidelity Check
+┃   ┣━━ Schema Completeness Check
+┃   ┣━━ Confidence Calibration
+┃   ┣━━ Evidence Alignment
+┃   ┣━━ Standards Alignment
+┃   ┣━━ Objective Alignment
+┃   ┣━━ Safety / Compliance Check
+┃   ┗━━ Hallucination / Unsupported-Claim Detection
+┃
+┣━━ 🔄 LEARNING SYSTEM
+┃   ┣━━ RLHF Loop
+┃   ┣━━ Generate → Score
+┃   ┣━━ Predict → Pre-Score
+┃   ┣━━ Execute → Measure
+┃   ┣━━ Actual vs Prediction
+┃   ┣━━ Bias Correction
+┃   ┣━━ Model Recalibration
+┃   ┣━━ Model Router Reallocation
+┃   ┣━━ Few-Shot Pool Updates
+┃   ┗━━ Continuous Performance Learning
+┃
+┣━━ 🧪 MODEL TRAINING / ADAPTATION
+┃   ┣━━ Few-Shot Injection
+┃   ┣━━ Example Selection
+┃   ┣━━ Brand-Specific Training Data
+┃   ┣━━ NeMo Fine-Tuning
+┃   ┣━━ LoRA Fine-Tuning
+┃   ┣━━ Brand-Specific Checkpoint
+┃   ┣━━ Model Evaluation
+┃   ┣━━ Model Promotion
+┃   ┗━━ Model Rollback
+┃
+┣━━ ⚡ COMPUTE / DATA SCIENCE INFRASTRUCTURE
+┃   ┣━━ NVIDIA RAPIDS
+┃   ┣━━ GPU-Accelerated Analytics
+┃   ┣━━ Large Dataset Processing
+┃   ┣━━ Real-Time KPI Computation
+┃   ┣━━ Prediction Processing
+┃   ┣━━ Model Serving
+┃   ┣━━ Vector Retrieval
+┃   ┣━━ Knowledge Graph Storage
+┃   ┗━━ Persistent Data Layer
+┃
+┣━━ 🧑‍🤝‍🧑 AGENT INTELLIGENCE
+┃   ┣━━ Research Agent
+┃   ┣━━ Strategy Agent
+┃   ┣━━ Intelligence Agent
+┃   ┣━━ Creative Agent
+┃   ┣━━ Execution Agent
+┃   ┣━━ Governance Agent
+┃   ┣━━ QA Agent
+┃   ┣━━ Memory Agent
+┃   ┣━━ RAG Agent
+┃   ┗━━ Validation Agent
+┃
+┣━━ 🔐 AI GOVERNANCE
+┃   ┣━━ AI Constitution
+┃   ┣━━ Reasoning Contract
+┃   ┣━━ SKB Authority
+┃   ┣━━ Model Permissioning
+┃   ┣━━ Tool Permissioning
+┃   ┣━━ Decision Risk Classification
+┃   ┣━━ Human Approval Gates
+┃   ┣━━ Audit Logging
+┃   ┣━━ Model Versioning
+┃   ┗━━ Knowledge / Model Provenance
+┃
+┗━━ ♻️ CLOSED-LOOP INTELLIGENCE
+    ┣━━ User Input
+    ┣━━ Context Assembly
+    ┣━━ SKB Retrieval
+    ┣━━ Model / Agent Selection
+    ┣━━ Reasoning
+    ┣━━ Prediction
+    ┣━━ Validation
+    ┣━━ Decision
+    ┣━━ Execution
+    ┣━━ Real-World Outcome
+    ┣━━ Performance Delta
+    ┣━━ Learning
+    ┣━━ Recalibration
+    ┗━━ Improved Intelligence
+```
+
+==============================================================================================================
+
+
+MAA MODEL UNIVERSE
+┣━━ 🤖 GENERATIVE FOUNDATION MODELS
+┃   ┣━━ Large Reasoning LLM
+┃   ┣━━ Conversational LLM
+┃   ┣━━ Fast LLM
+┃   ┣━━ Multilingual LLM
+┃   ┣━━ Creative Generation Model
+┃   ┗━━ Safety Model
+│
+┣━━ 📈 PREDICTIVE ML MODELS
+┃   ┣━━ Revenue Prediction
+┃   ┣━━ Conversion Prediction
+┃   ┣━━ Reach Prediction
+┃   ┣━━ Engagement Prediction
+┃   ┣━━ Demand Prediction
+┃   ┣━━ Churn Prediction
+┃   ┣━━ Lead Scoring
+┃   ┣━━ Win Probability
+┃   ┗━━ Anomaly Detection
+│
+┣━━ 🔮 FORECASTING MODELS
+┃   ┣━━ Revenue Forecast
+┃   ┣━━ Market Forecast
+┃   ┣━━ KPI Forecast
+┃   ┣━━ Scenario Forecast
+┃   ┣━━ Budget Forecast
+┃   ┗━━ Multi-Channel Attribution
+│
+┣━━ 🔬 SCIENTIFIC MODELS
+┃   ┣━━ NBD-Dirichlet
+┃   ┣━━ Double Jeopardy
+┃   ┣━━ 95-5
+┃   ┣━━ ESOV
+┃   ┣━━ CEP / 7W
+┃   ┣━━ DBA
+┃   ┗━━ Stage-Gate
+│
+┣━━ 🧮 OPTIMIZATION MODELS
+┃   ┣━━ Multi-Objective Optimization
+┃   ┣━━ Budget Allocation
+┃   ┣━━ Channel Allocation
+┃   ┣━━ Audience Prioritization
+┃   ┣━━ Opportunity Prioritization
+┃   ┣━━ Campaign Optimization
+┃   ┗━━ Constraint Optimization
+│
+┣━━ 🧠 REPRESENTATION MODELS
+┃   ┣━━ Brand DNA
+┃   ┣━━ Audience Persona
+┃   ┣━━ Customer Model
+┃   ┣━━ Knowledge Objects
+┃   ┣━━ Universal Marketing Objects
+┃   ┣━━ Knowledge Graph
+┃   ┗━━ World Model
+│
+┣━━ 🧪 CAUSAL / SIMULATION MODELS
+┃   ┣━━ Structural Causal Models
+┃   ┣━━ Do-Calculus
+┃   ┣━━ Counterfactual Models
+┃   ┣━━ Monte Carlo
+┃   ┣━━ Digital Twins
+┃   ┗━━ Intervention Models
+│
+┣━━ 🛡️ EVALUATION MODELS
+┃   ┣━━ Quality Scoring
+┃   ┣━━ Confidence Calibration
+┃   ┣━━ Factuality
+┃   ┣━━ Evidence Alignment
+┃   ┣━━ Schema Validation
+┃   ┣━━ Safety
+┃   ┗━━ Compliance
+│
+┗━━ 🔄 LEARNING MODELS
+    ┣━━ RLHF
+    ┣━━ Bias Correction
+    ┣━━ Model Recalibration
+    ┣━━ Few-Shot Learning
+    ┣━━ LoRA Adaptation
+    ┣━━ Brand-Specific Fine-Tuning
+    ┗━━ Model Routing Optimization
+```
+
+### And then the models connect to the actual OS like this:
+
+```text
+USER / BUSINESS DATA
+        ↓
+┌───────────────────────────┐
+│ CONTEXT + MEMORY MODELS   │
+│ Brand • Audience • History│
+└─────────────┬─────────────┘
+              ↓
+┌───────────────────────────┐
+│ SKB / KNOWLEDGE MODELS    │
+│ UKOS • UMO • RAG • Graph  │
+└─────────────┬─────────────┘
+              ↓
+┌───────────────────────────┐
+│ SCIENTIFIC MODELS         │
+│ Dirichlet • CEP • DBA     │
+│ 95-5 • ESOV • Rules       │
+└─────────────┬─────────────┘
+              ↓
+┌───────────────────────────┐
+│ AI / REASONING MODELS     │
+│ LLMs • Agents • Reasoning │
+└─────────────┬─────────────┘
+              ↓
+┌───────────────────────────┐
+│ PREDICTIVE ML             │
+│ Forecast • Score • Detect │
+└─────────────┬─────────────┘
+              ↓
+┌───────────────────────────┐
+│ OPTIMIZATION              │
+│ Budget • Audience • Action │
+└─────────────┬─────────────┘
+              ↓
+┌───────────────────────────┐
+│ VALIDATION MODELS         │
+│ Quality • Facts • Safety  │
+└─────────────┬─────────────┘
+              ↓
+        VALIDATED DECISION
+              ↓
+          EXECUTION
+              ↓
+        ACTUAL OUTCOME
+              ↓
+┌───────────────────────────┐
+│ LEARNING / RLHF           │
+│ Delta • Bias • Recalibrate│
+└─────────────┬─────────────┘
+              ↓
+       MODEL IMPROVEMENT
+              ↺
+```
+
+
+
+
+MAA SCIENTIFIC KNOWLEDGE BASE — BACKEND
+┣━━ 🌐 EXTERNAL SCIENTIFIC KNOWLEDGE
+┃   ┣━━ Institutional Research
+┃   ┣━━ Peer-Reviewed Research
+┃   ┣━━ Academic Models & Laws
+┃   ┣━━ Empirical Marketing Evidence
+┃   ┗━━ Validated Industry Research
+┃
+┣━━ 🔎 SOURCE & EVIDENCE VALIDATION
+┃   ┣━━ Source Authority Verification
+┃   ┣━━ Scientific Principle Identification
+┃   ┣━━ Evidence Tier Classification
+┃   ┣━━ Primary / Secondary Source Mapping
+┃   ┣━━ Independent Evidence Cross-Check
+┃   ┣━━ Boundary Condition Detection
+┃   ┗━━ Counter-Evidence / Limitation Registry
+┃
+┣━━ 📚 SKB SCIENTIFIC EVIDENCE REGISTRY
+┃   ┣━━ Scientific Claim Registry
+┃   ┣━━ Source → Claim Traceability
+┃   ┣━━ Evidence Strength
+┃   ┣━━ Scientific Risk Register
+┃   ┣━━ Confidence / Uncertainty
+┃   ┣━━ Falsification Conditions
+┃   ┗━━ Evidence Status
+┃
+┣━━ 🧠 MAA KNOWLEDGE TRANSFORMATION
+┃   ┣━━ Scientific Principle
+┃   ┣━━ MAA Interpretation
+┃   ┣━━ MAA Synthesis
+┃   ┣━━ Methodological Transformation
+┃   ┣━━ Operationalization
+┃   ┗━━ Original MAA Architecture
+┃
+┣━━ 🧬 KNOWLEDGE OBJECT LAYER
+┃   ┣━━ UKOS — Universal Knowledge Objects
+┃   ┣━━ UMO — Universal Marketing Objects
+┃   ┣━━ Scientific Definitions
+┃   ┣━━ Variables
+┃   ┣━━ Inputs
+┃   ┣━━ Outputs
+┃   ┣━━ Dependencies
+┃   ┣━━ Evidence Provenance
+┃   ┣━━ Validation State
+┃   ┗━━ Version / Maturity
+┃
+┣━━ ⚖️ SCIENTIFIC LAW & RULE LAYER
+┃   ┣━━ Marketing Laws
+┃   ┣━━ Empirical Models
+┃   ┣━━ Mathematical Constraints
+┃   ┣━━ Deterministic Rules
+┃   ┣━━ IF / THEN Conditions
+┃   ┣━━ Thresholds
+┃   ┣━━ Objective Constraints
+┃   ┗━━ Applicability / Boundary Conditions
+┃
+┣━━ 🛡️ GOVERNANCE LAYER
+┃   ┣━━ AI Constitution
+┃   ┣━━ Reasoning Contract
+┃   ┣━━ Evidence Requirements
+┃   ┣━━ Rule Authorization
+┃   ┣━━ Rule Conflict Resolution
+┃   ┣━━ Validation Gates
+┃   ┣━━ Unsupported-Claim Blocking
+┃   ┗━━ Knowledge Version Control
+┃
+┣━━ 🧩 REASONING ENGINE
+┃   ┣━━ Objective Classification
+┃   ┣━━ Context Assembly
+┃   ┣━━ Relevant SKB Selection
+┃   ┣━━ Knowledge Object Retrieval
+┃   ┣━━ Rule / Constraint Retrieval
+┃   ┣━━ Evidence Retrieval
+┃   ┣━━ Reasoning Sequence
+┃   ┗━━ Decision Trace
+┃
+┣━━ 🧠 DECISION ENGINE
+┃   ┣━━ Strategic Decision Logic
+┃   ┣━━ Opportunity Evaluation
+┃   ┣━━ Prioritization
+┃   ┣━━ Recommendation Generation
+┃   ┣━━ Forecast / Scenario Logic
+┃   ┣━━ Constraint Checking
+┃   ┗━━ Decision Confidence
+┃
+┣━━ 🤖 AI AGENT ORCHESTRATION
+┃   ┣━━ Research Agent
+┃   ┣━━ Strategy Agent
+┃   ┣━━ Analysis Agent
+┃   ┣━━ Creative Agent
+┃   ┣━━ Execution Agent
+┃   ┣━━ QA / Validation Agent
+┃   ┗━━ Sequential Agent Validation
+┃
+┣━━ 🚀 EXECUTION
+┃   ┣━━ Campaign Execution
+┃   ┣━━ Marketing Actions
+┃   ┣━━ Customer / Audience Actions
+┃   ┣━━ Creative Deployment
+┃   ┣━━ Channel Activation
+┃   ┗━━ Execution Units
+┃
+┣━━ 📊 MEASUREMENT
+┃   ┣━━ KPI Collection
+┃   ┣━━ Outcome Measurement
+┃   ┣━━ Prediction vs Actual
+┃   ┣━━ Attribution
+┃   ┣━━ Performance Deviation
+┃   ┣━━ Model Performance
+┃   ┗━━ Evidence Capture
+┃
+┣━━ 🔄 LEARNING & FEEDBACK
+┃   ┣━━ Performance Learning
+┃   ┣━━ Model Delta Detection
+┃   ┣━━ Knowledge Performance
+┃   ┣━━ Rule Performance
+┃   ┣━━ Drift Detection
+┃   ┣━━ New Evidence Detection
+┃   ┗━━ Failed-Decision Analysis
+┃
+┗━━ ♻️ SKB OPTIMIZATION
+    ┣━━ Knowledge Object Update
+    ┣━━ Evidence Reassessment
+    ┣━━ Rule Review
+    ┣━━ Model Recalibration
+    ┣━━ Knowledge Deprecation
+    ┣━━ New Knowledge Integration
+    ┣━━ Version Control
+    ┗━━ Updated SKB → Reasoning Engine
+```
+
+### The core intellectual chain is therefore:
+
+```text
+EXTERNAL SCIENCE
+      ↓
+EVIDENCE VALIDATION
+      ↓
+SCIENTIFIC CLAIM
+      ↓
+MAA TRANSFORMATION
+      ↓
+UKOS / UMO
+      ↓
+LAW / RULE / CONSTRAINT
+      ↓
+AI CONSTITUTION + REASONING CONTRACT
+      ↓
+REASONING ENGINE
+      ↓
+DECISION ENGINE
+      ↓
+AI AGENT ORCHESTRATION
+      ↓
+EXECUTION
+      ↓
+MEASUREMENT
+      ↓
+LEARNING
+      ↓
+SKB OPTIMIZATION
+      ↺
+```
+
+========================================================================================
+
+
+# 2. 🛡️ MAA SYSTEM VALIDATION GATES — BACKEND CONTROL TREE
+
+MAA AI SYSTEM — VALIDATION GATE ARCHITECTURE
+┣━━ 👤 INPUT LAYER
+┃   ┗━━ User Input
+┃
+┣━━ 🎯 OBJECTIVE CLASSIFICATION
+┃   ┣━━ Identify Objective
+┃   ┣━━ Select Objective
+┃   ┗━━ Pick Per-Objective Weight Profile
+┃
+┣━━ 🛡️ PHASE 1 — AUTHORITY VALIDATION
+┃   ┃   BEFORE ANY MODEL CALL
+┃   ┣━━ 1. Objective Alignment
+┃   ┃   ┗━━ Target: 95% / 90%
+┃   ┣━━ 2. Standards Alignment
+┃   ┃   ┗━━ Target: 95% / 90%
+┃   ┣━━ 3. Authority Conflict
+┃   ┃   ┗━━ Required: 100% Pass
+┃   ┣━━ 4. Coverage KCS
+┃   ┃   ┗━━ Ideal: 0.85
+┃   ┗━━ KCS < 0.70
+┃       ┗━━ LLM NEVER RUNS
+┃           ┗━━ IKP
+┃
+┣━━ 🤖 CONSTRAINED LLM GENERATION
+┃   ┣━━ Authorized Context
+┃   ┣━━ Validated Standards
+┃   ┣━━ Approved Knowledge
+┃   ┣━━ Applicable Rules
+┃   ┗━━ Constrained Generation
+┃
+┣━━ ⚖️ PHASE 2 — DECISION VALIDATION
+┃   ┃   ON GENERATED OUTPUT
+┃   ┣━━ 5. Feasibility / Budget
+┃   ┃   ┗━━ Required: 100%
+┃   ┣━━ 6. DBA Presence
+┃   ┃   ┗━━ Required: 100%
+┃   ┣━━ 7. CEP / Distinctiveness
+┃   ┃   ┗━━ Threshold: ≤ 0.35
+┃   ┣━━ 8. Schema Completeness
+┃   ┃   ┗━━ Required: 100%
+┃   ┣━━ 9. Factual Fidelity
+┃   ┃   ┗━━ 100% / Zero Tolerance
+┃   ┣━━ 10. Confidence Calibration
+┃   ┃   ┗━━ 0 Deviation
+┃   │
+┃   ┣━━ 🔴 HARD GATES
+┃   │   ┗━━ Automatic Block
+┃   │
+┃   ┣━━ 🟢 SOFT COMPOSITE SCORE
+┃   │   ┣━━ ≥85 → PASS
+┃   │   ┣━━ 70–84 → FLAG
+┃   │   ┣━━ 50–69 → AUTO-REGENERATE ONCE
+┃   │   ┗━━ <50 → IKP
+┃   │
+┃   ┗━━ 🚫 IKP
+┃       ┣━━ Score <50
+┃       ┗━━ Any Hard Fail
+┃
+┣━━ ✅ VALIDATED OUTPUT
+┃   ┗━━ Output Released → User
+┃
+┣━━ 📈 PHASE 3 — RUNTIME EVALUATION LOOP
+┃   ┣━━ Performance Deviation
+┃   ┃   ┗━━ <10% vs Prediction
+┃   ┣━━ Freshness
+┃   ┃   ┣━━ Intelligence ≤90d
+┃   ┃   ┗━━ Market ≤180d
+┃   ┣━━ Pricing Freshness
+┃   ┃   ┗━━ ≤365d
+┃   ┣━━ Drift Monitoring
+┃   ┃   ┣━━ ≤15% → Auto-Promote
+┃   ┃   ┗━━ >15% → Quarantine
+┃   ┗━━ KQS Loop-Back
+┃       ┗━━ Every Evaluation Cycle
+┃
+┗━━ 🔄 FEEDBACK / RECALIBRATION
+    ┗━━ Recalibrates Objective Classification
+        ┗━━ Re-enters Validation Flow
+            ┗━━ Phase 1
+```
+
+---
+
+# 🔥 And if we combine both, the actual backend relationship is this
+
+MAA AI OPERATING SYSTEM
+│
+├── 🧬 SCIENTIFIC KNOWLEDGE LAYER
+│   │
+│   └── SKB BACKEND
+│       ├── External Science
+│       ├── Evidence Registry
+│       ├── Provenance
+│       ├── Scientific Claims
+│       ├── UKOS / UMO
+│       ├── Laws / Rules
+│       ├── AI Constitution
+│       └── Reasoning Contract
+│
+├── 🧠 INTELLIGENCE LAYER
+│   │
+│   ├── Objective Classification
+│   ├── Knowledge Retrieval
+│   ├── Reasoning
+│   ├── Decision Engine
+│   └── AI Agent Orchestration
+│
+├── 🛡️ VALIDATION LAYER
+│   │
+│   ├── PHASE 1
+│   │   └── Authority Validation
+│   │
+│   ├── CONSTRAINED GENERATION
+│   │   └── LLM
+│   │
+│   ├── PHASE 2
+│   │   └── Decision Validation
+│   │
+│   ├── IKP
+│   │   └── Block / Regenerate / Quarantine
+│   │
+│   └── PHASE 3
+│       └── Runtime Evaluation
+│
+├── 🚀 EXECUTION LAYER
+│   ├── Decisions
+│   ├── Campaigns
+│   ├── Actions
+│   └── Execution Units
+│
+└── 🔄 LEARNING LAYER
+    ├── Performance
+    ├── Prediction vs Actual
+    ├── Drift
+    ├── Freshness
+    ├── KQS
+    └── SKB Recalibration
+
+========================================================================================
+🚀 Full Archetexture map 
+
+MAA OS
+┣━━ 🌌 GATEWAY
+┃   ┗━━ /login
+┣━━ 💳 ACQUISITION
+┃   ┣━━ /plan-selection
+┃   ┗━━ /payment-confirm (modal)
+┣━━ 🧠 ONBOARDING ENGINE
+┃   ┣━━ /brand-dna
+┃   ┣━━ /audience
+┃   ┣━━ /swot-workspace
+┃   ┗━━ /ecosystem-connect
+┣━━ 🛡️ COMMAND HUB
+┃   ┣━━ /war-room (Executive | Tactical)
+┃   ┗━━ /chat
+┣━━ 🧬 INTELLIGENCE SYSTEM
+┃   ┣━━ /intelligence (Market | Sentiment | Competitor | Predict)
+┃   ┣━━ /strategy-engine
+┃   ┗━━ /market-opportunity
+┣━━ 🎨 CREATIVE
+┃   ┗━━ /vision-lab
+┣━━ 🚀 EXECUTION SYSTEM
+┃   ┣━━ /campaigns (Create | Calendar)
+┃   ┣━━ /landing-pages (AI Page Builder & Forms)
+┃   ┣━━ /automation
+┃   ┗━━ /live-stream
+┣━━ 💼 PIPELINE SYSTEM
+┃   ┣━━ /leads (AI Scoring & Nurture Sequences)
+┃   ┣━━ /crm (Deals, Win Probability & External Sync)
+┃   ┗━━ /whatsapp-inbox
+┣━━ 📊 ANALYTICS SYSTEM
+┃   ┣━━ /kpi-matrix (KPIs | Funnel | Actions)
+┃   ┣━━ /forecast (Forecast | Revenue Attribution)
+┃   ┗━━ /evolution
+┣━━ 💾 MEMORY SYSTEM
+┃   ┣━━ /archive
+┃   ┗━━ /logs (Live | History)
+┗━━ ⚙️ CONTROL LAYER
+    ┣━━ /settings (Integrations & Preferences)
+    ┣━━ /admin
+    ┗━━ /upgrade

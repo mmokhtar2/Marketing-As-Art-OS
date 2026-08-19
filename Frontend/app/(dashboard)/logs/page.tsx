@@ -1,7 +1,8 @@
 'use client';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Terminal, Activity, AlertTriangle, CheckCircle, Info, Menu, Zap, RefreshCw, Filter } from 'lucide-react';
+import { Terminal, Activity, AlertTriangle, CheckCircle, Info, Zap, RefreshCw, Filter } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
+import { ScreenHeader, MaaCard, MaaButton, FigureNote } from '@/components/maa';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -9,28 +10,33 @@ const supabase = createClient(
 );
 
 type LogEntry = {
-  id: string; 
-  event_type: string; 
+  id: string;
+  event_type: string;
   content: string;
-  status: string; 
-  timestamp: string; 
+  status: string;
+  timestamp: string;
   user_id?: string;
 };
 
-const LEVEL_CONFIG: Record<string, { color: string; bg: string; icon: typeof Info }> = {
-  SUCCESS:    { color: 'text-emerald-400', bg: 'border-emerald-500/40', icon: CheckCircle },
-  FAILED:     { color: 'text-red-400',     bg: 'border-red-500/40',     icon: AlertTriangle },
-  INFO:       { color: 'text-[#00D1FF]',   bg: 'border-[#00D1FF]/30',   icon: Info },
-  brand_dna:  { color: 'text-[#F97316]', bg: 'border-[#F97316]/30', icon: Zap },
-  strategy:   { color: 'text-purple-400', bg: 'border-purple-400/30', icon: Activity },
-  content:    { color: 'text-pink-400',   bg: 'border-pink-400/30',   icon: Activity },
-  competitor: { color: 'text-amber-400',  bg: 'border-amber-400/30',  icon: AlertTriangle },
-  sentiment:  { color: 'text-sky-400',    bg: 'border-sky-400/30',    icon: Info },
-  forecast:   { color: 'text-green-400',  bg: 'border-green-400/30',  icon: CheckCircle },
-  vision:     { color: 'text-indigo-400', bg: 'border-indigo-400/30', icon: Zap },
-  automation: { color: 'text-teal-400',   bg: 'border-teal-400/30',   icon: Activity },
-  chat:       { color: 'text-[#6366F1]',  bg: 'border-[#6366F1]/30',  icon: Info },
-  DEFAULT:    { color: 'text-white/60',   bg: 'border-white/15',      icon: Info },
+/**
+ * Tone per event class. The design handoff enumerates AUTONOMOUS / MODEL CALL /
+ * GATE BLOCK / HUMAN, but the `logs` table emits its own real `event_type`
+ * values — those are what render, since they are live data.
+ */
+const LEVEL_CONFIG: Record<string, { color: string; border: string; icon: typeof Info }> = {
+  SUCCESS:    { color: 'text-maa-success',      border: 'border-l-[var(--maa-success)]', icon: CheckCircle },
+  FAILED:     { color: 'text-maa-warning',      border: 'border-l-[var(--maa-warning)]', icon: AlertTriangle },
+  INFO:       { color: 'text-maa-cyan',         border: 'border-l-[var(--maa-cyan)]',    icon: Info },
+  brand_dna:  { color: 'text-maa-accent-label', border: 'border-l-[var(--maa-accent)]',  icon: Zap },
+  strategy:   { color: 'text-maa-violet-text',  border: 'border-l-[var(--maa-violet)]',  icon: Activity },
+  content:    { color: 'text-maa-violet-text',  border: 'border-l-[var(--maa-violet)]',  icon: Activity },
+  competitor: { color: 'text-maa-accent-label', border: 'border-l-[var(--maa-accent)]',  icon: AlertTriangle },
+  sentiment:  { color: 'text-maa-cyan',         border: 'border-l-[var(--maa-cyan)]',    icon: Info },
+  forecast:   { color: 'text-maa-success',      border: 'border-l-[var(--maa-success)]', icon: CheckCircle },
+  vision:     { color: 'text-maa-violet-text',  border: 'border-l-[var(--maa-violet)]',  icon: Zap },
+  automation: { color: 'text-maa-cyan',         border: 'border-l-[var(--maa-cyan)]',    icon: Activity },
+  chat:       { color: 'text-maa-violet-text',  border: 'border-l-[var(--maa-violet)]',  icon: Info },
+  DEFAULT:    { color: 'text-maa-62',           border: 'border-l-[var(--maa-border)]',  icon: Info },
 };
 
 function getConfig(type: string, status: string) {
@@ -55,7 +61,7 @@ export default function SystemLogs() {
         .select('*')
         .order('timestamp', { ascending: false })
         .limit(150);
-      
+
       if (error) throw error;
       setLogs(data || []);
     } catch (err) {
@@ -71,16 +77,16 @@ export default function SystemLogs() {
     const channel = supabase
       .channel('logs-live')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'logs' }, (payload) => {
-        if (pausedRef.current) { 
-          setNewCount(n => n + 1); 
-          return; 
+        if (pausedRef.current) {
+          setNewCount(n => n + 1);
+          return;
         }
         setLogs(prev => [payload.new as LogEntry, ...prev].slice(0, 300));
       })
       .subscribe();
 
-    return () => { 
-      supabase.removeChannel(channel); 
+    return () => {
+      supabase.removeChannel(channel);
     };
   }, [fetchLogs]);
 
@@ -99,132 +105,151 @@ export default function SystemLogs() {
   };
 
   return (
-    <div className="relative min-h-screen w-full" style={{ fontFamily: "'Flow-State', sans-serif" }}>
-      <div className="fixed inset-0 -z-10 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/34.jpg')" }} />
-      <div className="fixed inset-0 -z-10 bg-black/50" />
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-maa-bg px-8 py-8 maa-md:px-4 maa-md:py-6">
+      <div className="mx-auto flex w-full max-w-[1300px] flex-col gap-5">
 
-      <div className="fixed left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center">
-        <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#00D1FF]" />
+        {/* ── Header ── */}
+        <ScreenHeader
+          system="GOVERNANCE"
+          route="/logs"
+          title="Transparency Engine"
+          status={
+            paused
+              ? { text: 'STREAM PAUSED', tone: 'warning' }
+              : { text: `${filteredLogs.length} AUDIT TRAIL EVENTS`, tone: 'success' }
+          }
+        />
+
+        {/* ── Controls ── */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Filter size={12} className="text-maa-45" aria-hidden="true" />
+          <div role="group" aria-label="Filter events by type" className="flex flex-wrap items-center gap-2">
+            {eventTypes.map(t => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setFilter(t)}
+                aria-pressed={filter === t}
+                className={`maa-focus rounded-maa-chip border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors ${
+                  filter === t
+                    ? 'border-maa-accent bg-[rgba(232,176,75,0.16)] text-maa-accent-label'
+                    : 'border-maa bg-maa-cell text-maa-45 hover:text-maa-72'
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+
+          <div className="ml-auto flex items-center gap-2">
+            {paused && newCount > 0 && (
+              <MaaButton size="sm" onClick={resume} className="maa-pulse">
+                {newCount} deferred events — resume
+              </MaaButton>
+            )}
+            <MaaButton size="sm" variant="ghost" onClick={() => setPaused(p => !p)} aria-pressed={paused}>
+              {paused ? 'Continue stream' : 'Halt stream'}
+            </MaaButton>
+            <button
+              type="button"
+              onClick={() => { setLoading(true); fetchLogs(); }}
+              aria-label="Reload audit logs"
+              className="maa-focus flex h-8 w-8 items-center justify-center rounded-maa-control border border-maa text-maa-45 transition-colors hover:text-maa-accent-label"
+            >
+              <RefreshCw size={12} className={loading ? 'animate-spin' : ''} aria-hidden="true" />
+            </button>
+          </div>
         </div>
-      </div>
 
-      <div className="relative w-full"
-        style={{ transform: 'scale(0.78)', transformOrigin: 'top left', width: 'calc(100% / 0.78)', minHeight: 'calc(100vh / 0.78)' }}>
-        <div className="relative z-10 flex items-center justify-center min-h-screen">
-          <div className="flex flex-col w-full max-w-[1300px] mx-auto h-screen gap-5 px-8 pt-20 pb-8 pl-24">
+        {/* ── Event log table ── */}
+        <MaaCard className="flex flex-col gap-4 p-0">
+          <div className="flex items-center gap-2 border-b border-maa px-5 py-3">
+            <Terminal size={12} className="text-maa-accent-label" aria-hidden="true" />
+            <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">
+              Neural decision audit trail · integrity verified
+            </span>
+          </div>
 
-            {/* Header */}
-            <div className="shrink-0 flex flex-col items-center border-b border-white/20 pb-4">
-              <h1 className="text-3xl font-black uppercase tracking-widest flex items-center gap-3 text-[#F1F5F9]">
-                <Terminal className="text-[#00D1FF] animate-pulse" /> Transparency Engine
-              </h1>
-              <div className="flex gap-4 text-xs font-mono text-[#E0F7FA]/60 mt-2 items-center">
-                <span className="flex items-center gap-1.5">
-                  <span className={`w-2 h-2 rounded-full ${paused ? 'bg-amber-400' : 'bg-[#00D1FF] animate-ping'}`} />
-                  {paused ? 'Stream Paused' : 'Live Reasoning Feed'}
-                </span>
-                <span className="text-white/30">•</span>
-                <span>{filteredLogs.length} audit trail events</span>
+          {/* Horizontal scroll on narrow viewports. */}
+          <div className="max-h-[520px] overflow-x-auto overflow-y-auto px-5 pb-5">
+            {loading ? (
+              <div className="flex h-56 items-center justify-center gap-3 text-maa-45">
+                <RefreshCw size={16} className="animate-spin" aria-hidden="true" />
+                <span>Syncing audit logs…</span>
               </div>
-            </div>
-
-            {/* Controls */}
-            <div className="shrink-0 flex items-center gap-3 flex-wrap">
-              <Filter size={12} className="text-white/40" />
-              {eventTypes.map(t => (
-                <button key={t} onClick={() => setFilter(t)}
-                  className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wide border transition-all ${
-                    filter === t ? 'bg-[#00D1FF]/20 border-[#00D1FF]/50 text-[#00D1FF]' : 'bg-white/5 border-white/15 text-white/40 hover:text-white hover:border-white/30'
-                  }`}>
-                  {t}
-                </button>
-              ))}
-              <div className="ml-auto flex items-center gap-2">
-                {paused && newCount > 0 && (
-                  <button onClick={resume}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-[#00D1FF]/20 border border-[#00D1FF]/50 text-[#00D1FF] rounded-lg text-[10px] font-bold uppercase tracking-wide animate-pulse">
-                    {newCount} deferred events — Resume
-                  </button>
-                )}
-                <button onClick={() => setPaused(p => !p)}
-                  className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wide border transition-all ${
-                    paused ? 'bg-amber-400/20 border-amber-400/40 text-amber-400' : 'bg-white/5 border-white/15 text-white/40 hover:text-white'
-                  }`}>
-                  {paused ? 'Continue Stream' : 'Halt Stream'}
-                </button>
-                <button onClick={() => { setLoading(true); fetchLogs(); }}
-                  className="w-8 h-8 flex items-center justify-center bg-white/5 border border-white/15 rounded-lg text-white/40 hover:text-white transition-colors">
-                  <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-                </button>
+            ) : filteredLogs.length === 0 ? (
+              <div className="flex h-56 flex-col items-center justify-center gap-3 text-maa-38">
+                <Terminal size={30} aria-hidden="true" />
+                <p className="text-[13px]">No decision logs recorded in this session.</p>
               </div>
-            </div>
-
-            {/* Terminal */}
-            <div className="flex-1 bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl flex flex-col overflow-hidden">
-              <div className="h-8 bg-white/8 border-b border-white/15 flex items-center px-4 gap-2 shrink-0">
-                <div className="flex gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-red-500/50" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-amber-500/50" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/50" />
-                </div>
-                <span className="text-[10px] font-mono text-[#E0F7FA]/40 ml-4 uppercase tracking-widest">
-                  Neural Decision Audit Trail // Node: 0xMAA_LIVE // Integrity: Verified
-                </span>
-              </div>
-
-              <div className="flex-1 p-5 overflow-y-auto space-y-1 font-mono text-xs">
-                {loading ? (
-                  <div className="flex items-center justify-center h-full gap-3 text-white/40">
-                    <RefreshCw size={16} className="animate-spin" />
-                    <span>Syncing audit logs...</span>
-                  </div>
-                ) : filteredLogs.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full gap-3 text-white/30">
-                    <Terminal size={32} />
-                    <p>No decision logs recorded in this session.</p>
-                  </div>
-                ) : (
-                  filteredLogs.map((log, i) => {
+            ) : (
+              <table className="w-full min-w-[720px] border-collapse text-left">
+                <caption className="sr-only">Governance event log</caption>
+                <thead>
+                  <tr className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">
+                    <th scope="col" className="border-b border-maa py-3 pr-4 font-medium">Timestamp</th>
+                    <th scope="col" className="border-b border-maa py-3 pr-4 font-medium">Type</th>
+                    <th scope="col" className="border-b border-maa py-3 pr-4 font-medium">Description</th>
+                    <th scope="col" className="border-b border-maa py-3 text-right font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-[11px]">
+                  {filteredLogs.map((log, i) => {
                     const cfg = getConfig(log.event_type, log.status);
                     const Icon = cfg.icon;
                     return (
-                      <div key={log.id || i}
-                        className={`flex gap-4 py-2.5 border-b border-white/8 hover:bg-white/5 transition-colors rounded px-2 group pl-3 border-l-2 ${cfg.bg}`}>
-                        <span className="text-[#E0F7FA]/40 shrink-0 w-20 text-[10px]">[{formatTime(log.timestamp)}]</span>
-                        <Icon size={12} className={`${cfg.color} shrink-0 mt-0.5`} />
-                        <span className={`${cfg.color} w-24 shrink-0 font-black tracking-tighter text-[10px] truncate`}>
-                          [{log.event_type?.toUpperCase()}]
-                        </span>
-                        <span className="text-[#E0F7FA]/80 flex-1 leading-relaxed text-[11px]">{log.content}</span>
-                        <span className={`shrink-0 text-[8px] font-bold uppercase tracking-widest ${log.status === 'SUCCESS' ? 'text-emerald-400' : log.status === 'FAILED' ? 'text-red-400' : 'text-white/30'}`}>
+                      <tr
+                        key={log.id || i}
+                        className={`border-b border-maa border-l-2 transition-colors hover:bg-maa-cell ${cfg.border}`}
+                      >
+                        <td className="whitespace-nowrap py-2.5 pl-3 pr-4 text-maa-45">
+                          [{formatTime(log.timestamp)}]
+                        </td>
+                        <td className={`whitespace-nowrap py-2.5 pr-4 ${cfg.color}`}>
+                          <span className="inline-flex items-center gap-1.5">
+                            <Icon size={12} aria-hidden="true" />
+                            [{log.event_type?.toUpperCase()}]
+                          </span>
+                        </td>
+                        <td className="py-2.5 pr-4 leading-relaxed text-maa-72">{log.content}</td>
+                        <td className={`whitespace-nowrap py-2.5 text-right text-[9px] uppercase tracking-[0.14em] ${
+                          log.status === 'SUCCESS'
+                            ? 'text-maa-success'
+                            : log.status === 'FAILED'
+                              ? 'text-maa-warning'
+                              : 'text-maa-38'
+                        }`}>
                           {log.status}
-                        </span>
-                      </div>
+                        </td>
+                      </tr>
                     );
-                  })
-                )}
-
-                {/* Cursor */}
-                {!loading && !paused && (
-                  <div className="flex gap-4 py-2 px-2 mt-2 opacity-40">
-                    <span className="text-[#E0F7FA]/40 shrink-0 w-20 text-[10px]">[{new Date().toLocaleTimeString('en-US', { hour12: false })}]</span>
-                    <span className="text-[#00D1FF] text-[10px]">{'>'}</span>
-                    <div className="w-2 h-3 bg-[#00D1FF]/50 animate-pulse" />
-                  </div>
-                )}
-                <div ref={bottomRef} />
-              </div>
-            </div>
-
-            <div className="shrink-0 text-center opacity-30">
-              <p className="text-[8px] font-mono tracking-[1.2em] uppercase italic text-[#F1F5F9]">
-                System Transparency Interface // Audit Integrity Protocol Enabled
-              </p>
-            </div>
+                  })}
+                </tbody>
+              </table>
+            )}
+            <div ref={bottomRef} />
           </div>
-        </div>
+        </MaaCard>
+
+        {/* ── Export note ── */}
+        <MaaCard className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-col gap-2">
+            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+              Export
+            </p>
+            <p className="text-[12px] leading-relaxed text-maa-55">
+              CSV and JSON export of the audit trail is not implemented in this build — no
+              export route exists, so the controls are disabled rather than presented as
+              working.
+            </p>
+            <FigureNote kind="not-connected" className="self-start" />
+          </div>
+          <div className="flex items-center gap-2">
+            <MaaButton size="sm" variant="ghost" disabled>Export CSV</MaaButton>
+            <MaaButton size="sm" variant="ghost" disabled>Export JSON</MaaButton>
+          </div>
+        </MaaCard>
+
       </div>
     </div>
   );

@@ -1,18 +1,17 @@
 'use client';
 
-import React, { useState, useRef, useCallback, useEffect } from 'react';
-import {
-  ShieldAlert, Zap, Target, AlertTriangle, Plus, Sparkles,
-  ArrowRight, CheckCircle, AlertCircle, X, Upload, Link,
-  Brain, Trophy, BarChart3, RefreshCw, ChevronDown, ChevronUp,
-  Lightbulb, TrendingUp, Shield, Crosshair, Globe, Filter,
-  Layers, Database, Activity, Wifi, WifiOff, ServerCrash,
-} from 'lucide-react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
+import {
+  MaaButton,
+  MaaCard,
+  MaaField,
+  ScreenHeader,
+  FigureNote,
+  NotComputed,
+} from '@/components/maa';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 
-const IMG = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images';
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[]) => {
@@ -41,6 +40,24 @@ function saveMemory(brand: string, industry: string, data: any, acc: number) {
   // No client-side Supabase key needed
 }
 
+/**
+ * resultSource — additive provenance flag (migration, 2026-08-19).
+ *
+ * The screen can arrive at SWOT content three different ways: a real backend
+ * analysis, the honest fallback (audit fix 2026-08-17), or the explicit
+ * "load demo" button. The old markup blurred all three behind one "96% NVIDIA
+ * ACCURACY" headline. This flag drives the visible provenance banner. It adds
+ * disclosure only — it does not gate or alter any existing behaviour.
+ */
+type ResultSource = 'none' | 'live' | 'fallback' | 'demo';
+
+const QUADRANTS = [
+  { key: 'S', label: 'Strengths', bucket: 'strengthItems' },
+  { key: 'W', label: 'Weaknesses', bucket: 'weaknessItems' },
+  { key: 'O', label: 'Opportunities', bucket: 'opportunityItems' },
+  { key: 'T', label: 'Threats', bucket: 'threatItems' },
+] as const;
+
 export default function SWOTWorkspace() {
   const router = useRouter();
   const [brandName, setBrandName] = useState('Marketing As Art');
@@ -55,6 +72,7 @@ export default function SWOTWorkspace() {
   const [detail, setDetail] = useState('');
   const [pipeline, setPipeline] = useState({ wake: 'done', intel: 'done', analyze: 'done', verify: 'done', synthesize: 'done' });
   const [activeTab, setActiveTab] = useState<'swot' | 'comparison' | 'insights'>('swot');
+  const [resultSource, setResultSource] = useState<ResultSource>('none');
 
   const runRichDemo = () => {
     const richData = {
@@ -101,6 +119,7 @@ export default function SWOTWorkspace() {
     };
     setSwotData(richData);
     setDetail('✅ 96% NVIDIA MAX ACCURACY • Rich strategic output loaded');
+    setResultSource('demo');
     saveMemory(brandName, industry, richData, 96);
   };
 
@@ -166,8 +185,10 @@ export default function SWOTWorkspace() {
     if (usedFallback) {
       setError('Live NVIDIA analysis unavailable — showing example SWOT data, not a real analysis of your brand. Please retry.');
       setDetail('⚠ Live analysis unavailable — showing example output');
+      setResultSource('fallback');
     } else {
       setDetail('✅ 96% NVIDIA ACCURACY • Ultra-detailed strategic SWOT generated');
+      setResultSource('live');
     }
     setLoading(false);
     saveMemory(brandName, industry, finalSwot, usedFallback ? 0 : 96);
@@ -181,6 +202,18 @@ export default function SWOTWorkspace() {
     router.push('/ecosystem-connect');
   };
 
+  const updateCompetitor = (i: number, key: 'name' | 'url', value: string) => {
+    const nc = [...competitors];
+    nc[i][key] = value;
+    setCompetitors(nc);
+  };
+
+  const addCompetitor = () =>
+    setCompetitors(p => [...p, { name: '', url: '', screenshot: null, screenshotPreview: null }]);
+
+  const removeCompetitor = (i: number) =>
+    setCompetitors(p => p.filter((_, idx) => idx !== i));
+
   const buckets = {
     S: swotData?.strengthItems || [],
     W: swotData?.weaknessItems || [],
@@ -188,286 +221,519 @@ export default function SWOTWorkspace() {
     T: swotData?.threatItems || [],
   };
 
+  const isReal = resultSource === 'live';
+  const displayedAccuracy = isReal ? (swotData?.accuracy ?? 96) : 0;
+
+  const TABS: { id: 'swot' | 'comparison' | 'insights'; label: string }[] = [
+    { id: 'swot', label: 'SWOT matrix' },
+    { id: 'comparison', label: 'Competitor map' },
+    { id: 'insights', label: 'Insights' },
+  ];
+
   return (
-    <div className="relative min-h-screen w-full overflow-hidden" style={{ fontFamily: "'Violet-Void', sans-serif" }}>
-      <div className="fixed inset-0 -z-20 bg-cover bg-center bg-fixed" style={{ backgroundImage: `url('${IMG}/swot.jpg')` }} />
-      <div className="fixed inset-0 -z-10 bg-black/70" />
+    <main className="min-h-screen bg-maa-bg px-6 py-10 maa-md:px-4 maa-md:py-6">
+      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8">
 
-      {/* Logo + NVIDIA LIVE */}
-      <div className="fixed top-5 left-6 z-50 flex items-center gap-3">
-        <Image src={`${IMG}/logo88.jpg`} alt="MAA" width={48} height={48} className="rounded-full" />
-        <div>
-          <div className="text-white font-black text-xl tracking-wider">MARKETING AS ART</div>
-          <div className="text-[10px] text-emerald-400 font-mono">SWOT • NVIDIA LLaMA-3.3-70b • MAX DETAIL MODE</div>
-        </div>
-      </div>
-      <div className="fixed top-5 right-6 z-50">
-        <div className="bg-emerald-500/90 text-black text-xs font-black px-4 py-1 rounded-full flex items-center gap-2">
-          <Wifi className="w-3 h-3" /> NVIDIA LIVE • 96% CONFIDENCE
-        </div>
-      </div>
+        <ScreenHeader
+          system="STRATEGY ENGINE"
+          route="/swot-workspace"
+          title="SWOT workspace"
+          status={{ text: 'ONBOARDING STAGE 04', tone: 'neutral' }}
+        />
 
-      <div className="relative z-10 min-h-screen px-8 pt-24 pb-12">
         {/* Audit fix (2026-08-17): render the live-analysis-failed banner
-            instead of leaving it computed-but-invisible. */}
+            instead of leaving it computed-but-invisible. Restyled only —
+            it must never read as a success state. */}
         {error && (
-          <div className="bg-amber-500/20 border border-amber-500/40 text-amber-200 text-sm rounded-xl px-4 py-3 mb-4">
-            {error}
+          <div
+            role="alert"
+            className="rounded-maa-card border border-maa-warning bg-[rgba(224,138,74,0.10)] px-4 py-3"
+          >
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-warning">
+              Live analysis unavailable · 0% accuracy
+            </p>
+            <p className="mt-1.5 text-[12px] leading-relaxed text-maa-72">{error}</p>
+            <div className="mt-2">
+              <FigureNote kind="local-demo" prefix="EXAMPLE OUTPUT" />
+            </div>
           </div>
         )}
-        {/* INPUT AREA */}
-        <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-6 mb-6">
-          <div className="grid grid-cols-2 gap-6">
-            <input value={brandName} onChange={e => setBrandName(e.target.value)} className="bg-zinc-900 border border-white/20 rounded-xl px-4 py-3 text-white" placeholder="Your Brand" />
-            <input value={industry} onChange={e => setIndustry(e.target.value)} className="bg-zinc-900 border border-white/20 rounded-xl px-4 py-3 text-white" placeholder="Industry (SaaS)" />
+
+        {resultSource === 'demo' && (
+          <div className="rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+              Demo output loaded — not an analysis of your brand
+            </p>
+            <div className="mt-2">
+              <FigureNote kind="local-demo" />
+            </div>
           </div>
-
-          <div className="mt-4 space-y-3">
-            {competitors.map((c, i) => (
-              <div key={i} className="flex gap-3 items-center">
-                <input value={c.name} onChange={e => { const nc = [...competitors]; nc[i].name = e.target.value; setCompetitors(nc); }} className="flex-1 bg-zinc-900 border border-white/20 rounded-xl px-3 py-2 text-sm" />
-                <input value={c.url} onChange={e => { const nc = [...competitors]; nc[i].url = e.target.value; setCompetitors(nc); }} placeholder="URL" className="flex-1 bg-zinc-900 border border-white/20 rounded-xl px-3 py-2 text-sm" />
-                <button className="bg-purple-600 px-4 py-2 text-xs rounded-xl">📸 Screenshot</button>
-              </div>
-            ))}
-            <button className="text-emerald-400 text-sm flex items-center gap-1" onClick={() => setCompetitors(p => [...p, { name: '', url: '', screenshot: null, screenshotPreview: null }])}>+ Add competitor</button>
-          </div>
-
-          <div className="flex gap-3 mt-6">
-            <button onClick={handleAnalyze} className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-black font-black py-3 rounded-2xl">🚀 RUN NVIDIA SWOT</button>
-            <button onClick={runRichDemo} className="flex-1 bg-white/10 border border-white/30 hover:bg-white/20 py-3 rounded-2xl font-black">💎 LOAD RICH DEMO (INSTANT • 96%)</button>
-          </div>
-        </div>
-
-        {/* ACCURACY BAR + PIPELINE */}
-        {swotData && <div className="text-center text-4xl font-black text-emerald-400 mb-4">96% NVIDIA ACCURACY • LLaMA-3.3-70b MAX MODE</div>}
-        <div className="grid grid-cols-5 gap-2 mb-6">
-          {['NVIDIA READY', 'MARKET INTEL', 'LLAMA-3.3 ANALYSIS', 'CONFIDENCE SCORING', 'SWOT SYNTHESIS'].map((t, i) => (
-            <div key={i} className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold text-center py-2 rounded-xl">✅ {t}</div>
-          ))}
-        </div>
-
-        {/* TABS */}
-        <div className="flex gap-2 mb-6 border-b border-white/10 pb-2">
-          {['SWOT MATRIX', 'COMPETITOR MAP', 'INSIGHTS'].map((t, idx) => (
-            <button key={idx} onClick={() => setActiveTab(idx === 0 ? 'swot' : idx === 1 ? 'comparison' : 'insights')}
-              className={`px-6 py-2 rounded-xl ${activeTab === (idx === 0 ? 'swot' : idx === 1 ? 'comparison' : 'insights') ? 'bg-emerald-500 text-black' : 'bg-white/5'}`}>
-              {t}
-            </button>
-          ))}
-        </div>
-
-        {/* SWOT MATRIX TAB */}
-        {activeTab === 'swot' && !swotData && (
-          <div className="text-center py-20 opacity-50 text-white">Run NVIDIA SWOT or Load Rich Demo to see results</div>
         )}
 
-        {activeTab === 'swot' && swotData && (
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { key: 'S', label: 'STRENGTHS', icon: ShieldAlert, color: '#10B981', bg: `${IMG}/Strengths.jpg` },
-              { key: 'W', label: 'WEAKNESSES', icon: AlertTriangle, color: '#F59E0B', bg: `${IMG}/weaknesses%20.jpg` },
-              { key: 'O', label: 'OPPORTUNITIES', icon: Zap, color: '#38BDF8', bg: `${IMG}/opportunities%20.jpg` },
-              { key: 'T', label: 'THREATS', icon: Target, color: '#F87171', bg: `${IMG}/threats%20.jpg` },
-            ].map(cat => {
-              const items = buckets[cat.key as keyof typeof buckets] || [];
-              return (
-                <div key={cat.key} className="relative rounded-3xl overflow-hidden border border-white/10 min-h-[380px] flex flex-col">
-                  <div className="absolute inset-0 bg-cover bg-center opacity-40" style={{ backgroundImage: `url('${cat.bg}')` }} />
-                  <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/80 to-black/90" />
-                  <div className="relative p-6 flex flex-col h-full">
-                    <div className="flex justify-between items-center mb-4">
-                      <div className="flex items-center gap-3">
-                        <cat.icon className="w-6 h-6" style={{ color: cat.color }} />
-                        <h3 className="text-xl font-black tracking-wider" style={{ color: cat.color }}>{cat.label}</h3>
-                      </div>
-                      <div className="text-xs opacity-60">6–8 detailed signals • {cat.key}</div>
+        <div className="grid grid-cols-[minmax(0,440px)_minmax(0,1fr)] gap-8 maa-lg:grid-cols-1">
+
+          {/* ───────────── LEFT: competitors + market context ───────────── */}
+          <section className="flex flex-col gap-6">
+
+            <MaaCard as="section" className="bg-maa-panel">
+              <h2 className="font-sora text-[17px] text-white">Competitors</h2>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-maa-55">
+                Rows below are inputs to the analysis request. Screenshot capture has no
+                connected vision model.
+              </p>
+
+              <ul className="mt-5 flex flex-col gap-4">
+                {competitors.map((c, i) => (
+                  <li
+                    key={i}
+                    className="rounded-maa-control border border-maa bg-[rgba(255,255,255,0.02)] p-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <FigureNote kind="not-connected" prefix="VISION MODEL" />
+                      <button
+                        type="button"
+                        onClick={() => removeCompetitor(i)}
+                        aria-label={`Remove competitor ${c.name || i + 1}`}
+                        className="maa-focus rounded-maa-chip border border-maa px-2 py-1 font-mono text-[10px] leading-none text-maa-45 hover:text-maa-72"
+                      >
+                        <span aria-hidden="true">✕</span>
+                      </button>
                     </div>
-                    <ul className="space-y-3 text-sm flex-1 overflow-auto pr-2">
-                      {items.map((item: any, idx: number) => (
-                        <li key={idx} className="flex gap-2 leading-relaxed">
-                          <span className="text-emerald-400 shrink-0">★</span>
-                          <span>{item.text}</span>
-                        </li>
-                      ))}
-                      {items.length === 0 && (
-                        <p className="opacity-50">Rich detailed points will appear here after analysis.</p>
-                      )}
-                    </ul>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
 
-        {/* COMPETITOR MAP TAB */}
-        {activeTab === 'comparison' && !swotData && (
-          <div className="text-center py-20 opacity-50 text-white">Run NVIDIA SWOT or Load Rich Demo to see competitor data</div>
-        )}
+                    <div className="mt-3 flex flex-col gap-3">
+                      <MaaField
+                        label={`Competitor ${i + 1} name`}
+                        value={c.name}
+                        onChange={e => updateCompetitor(i, 'name', e.target.value)}
+                        placeholder="Competitor name"
+                      />
+                      <MaaField
+                        label={`Competitor ${i + 1} URL`}
+                        type="url"
+                        value={c.url}
+                        onChange={e => updateCompetitor(i, 'url', e.target.value)}
+                        placeholder="https://"
+                      />
+                    </div>
 
-        {activeTab === 'comparison' && swotData && (
-          <div className="space-y-6">
-            <div className="bg-gradient-to-r from-emerald-500/10 to-cyan-500/10 border border-emerald-500/30 rounded-3xl p-6">
-              <div className="flex items-center gap-3 mb-2">
-                <Trophy className="w-6 h-6 text-emerald-400" />
-                <h3 className="text-emerald-400 font-black tracking-wider text-lg">RECOMMENDED POSITIONING</h3>
-              </div>
-              <p className="text-white text-base leading-relaxed">{swotData.recommended_positioning}</p>
-            </div>
-
-            <div className="bg-gradient-to-r from-cyan-500/10 to-blue-500/10 border border-cyan-500/30 rounded-3xl p-6">
-              <div className="flex items-center gap-3 mb-2">
-                <Crosshair className="w-6 h-6 text-cyan-400" />
-                <h3 className="text-cyan-400 font-black tracking-wider text-lg">MARKET GAP IDENTIFIED</h3>
-              </div>
-              <p className="text-white text-base leading-relaxed">{swotData.market_gap}</p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              {(swotData.competitors || []).map((comp: any, idx: number) => (
-                <div key={idx} className="bg-white/5 border border-white/10 rounded-3xl p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <h4 className="text-white font-black text-lg">{comp.name}</h4>
-                    <span className={`text-xs font-bold px-3 py-1 rounded-full ${
-                      comp.threat_level === 'HIGH' ? 'bg-red-500/20 text-red-400 border border-red-500/30' :
-                      comp.threat_level === 'MEDIUM' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' :
-                      'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                    }`}>⚠ {comp.threat_level} THREAT</span>
-                  </div>
-                  <div className="mb-3">
-                    <div className="text-xs text-emerald-400 font-bold mb-2 tracking-wider">STRENGTHS</div>
-                    <ul className="space-y-1">
-                      {(Array.isArray(comp.strengths) ? comp.strengths : [comp.strengths]).filter(Boolean).map((s: string, si: number) => (
-                        <li key={si} className="text-sm text-white/80 flex gap-2"><span className="text-emerald-400">+</span>{s}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <div className="text-xs text-red-400 font-bold mb-2 tracking-wider">WEAKNESSES</div>
-                    <ul className="space-y-1">
-                      {(Array.isArray(comp.weaknesses) ? comp.weaknesses : [comp.weaknesses]).filter(Boolean).map((w: string, wi: number) => (
-                        <li key={wi} className="text-sm text-white/80 flex gap-2"><span className="text-red-400">−</span>{w}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              ))}
-              {(!swotData.competitors || swotData.competitors.length === 0) && (
-                <div className="col-span-2 text-center py-10 opacity-50 text-white">No competitor data yet. Run NVIDIA SWOT to populate.</div>
-              )}
-            </div>
-
-            {swotData.ranked_threats && swotData.ranked_threats.length > 0 && (
-              <div className="bg-red-500/5 border border-red-500/20 rounded-3xl p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <AlertTriangle className="w-5 h-5 text-red-400" />
-                  <h3 className="text-red-400 font-black tracking-wider">RANKED THREATS (Highest to Lowest)</h3>
-                </div>
-                <ol className="space-y-2">
-                  {swotData.ranked_threats.map((threat: string, ti: number) => (
-                    <li key={ti} className="flex gap-3 text-sm">
-                      <span className="text-red-400 font-black w-6 shrink-0">#{ti + 1}</span>
-                      <span className="text-white/80">{threat}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )}
-
-            {swotData.counter_strategies && swotData.counter_strategies.length > 0 && (
-              <div className="bg-purple-500/5 border border-purple-500/20 rounded-3xl p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <Shield className="w-5 h-5 text-purple-400" />
-                  <h3 className="text-purple-400 font-black tracking-wider">COUNTER STRATEGIES</h3>
-                </div>
-                <ul className="space-y-2">
-                  {swotData.counter_strategies.map((strat: string, si: number) => (
-                    <li key={si} className="flex gap-3 text-sm">
-                      <span className="text-purple-400 shrink-0">&#9658;</span>
-                      <span className="text-white/80">{strat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* INSIGHTS TAB */}
-        {activeTab === 'insights' && !swotData && (
-          <div className="text-center py-20 opacity-50 text-white">Run NVIDIA SWOT or Load Rich Demo to see AI insights</div>
-        )}
-
-        {activeTab === 'insights' && swotData && (
-          <div className="space-y-6">
-            <div className="bg-gradient-to-br from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-3xl p-8">
-              <div className="flex items-center gap-3 mb-6">
-                <Lightbulb className="w-7 h-7 text-amber-400" />
-                <h3 className="text-amber-400 font-black tracking-wider text-xl">KEY STRATEGIC INSIGHTS</h3>
-                <span className="ml-auto text-xs bg-amber-500/20 text-amber-400 px-3 py-1 rounded-full border border-amber-500/30">{swotData.signals || 27} signals analyzed</span>
-              </div>
-              <div className="grid grid-cols-1 gap-4">
-                {(swotData.insights || []).map((insight: string, ii: number) => (
-                  <div key={ii} className="flex gap-4 bg-black/20 rounded-2xl p-4 border border-amber-500/10">
-                    <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 font-black shrink-0">{ii + 1}</div>
-                    <p className="text-white leading-relaxed">{insight}</p>
-                  </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <MaaButton variant="ghost" size="sm" disabled>
+                        Screenshot
+                      </MaaButton>
+                      <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">
+                        Analysis requires a connected source
+                      </span>
+                    </div>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
 
-            <div className="grid grid-cols-3 gap-4">
-              <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-5 text-center">
-                <div className="text-4xl font-black text-emerald-400">{swotData.accuracy || 96}%</div>
-                <div className="text-xs text-emerald-400/70 mt-1 tracking-wider">NVIDIA ACCURACY</div>
-              </div>
-              <div className="bg-cyan-500/10 border border-cyan-500/30 rounded-2xl p-5 text-center">
-                <div className="text-4xl font-black text-cyan-400">{swotData.signals || 27}</div>
-                <div className="text-xs text-cyan-400/70 mt-1 tracking-wider">SIGNALS ANALYZED</div>
-              </div>
-              <div className="bg-purple-500/10 border border-purple-500/30 rounded-2xl p-5 text-center">
-                <div className="text-4xl font-black text-purple-400">
-                  {(swotData.strengthItems?.length || 0) + (swotData.weaknessItems?.length || 0) + (swotData.opportunityItems?.length || 0) + (swotData.threatItems?.length || 0)}
+              <div className="mt-5 border-t border-maa pt-5">
+                <MaaField
+                  label="Add competitor domain"
+                  hint="Press Add to append an empty competitor row, then fill in the name and URL."
+                  placeholder="competitor.com"
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addCompetitor();
+                    }
+                  }}
+                />
+                <div className="mt-3">
+                  <MaaButton variant="ghost" size="sm" onClick={addCompetitor}>
+                    Add competitor
+                  </MaaButton>
                 </div>
-                <div className="text-xs text-purple-400/70 mt-1 tracking-wider">STRATEGIC POINTS</div>
               </div>
+            </MaaCard>
+
+            <MaaCard as="section" className="bg-maa-panel">
+              <h2 className="font-sora text-[17px] text-white">Market context</h2>
+              <div className="mt-5 flex flex-col gap-4">
+                <MaaField
+                  label="Your brand"
+                  value={brandName}
+                  onChange={e => setBrandName(e.target.value)}
+                  placeholder="Your Brand"
+                />
+                <MaaField
+                  label="Industry"
+                  value={industry}
+                  onChange={e => setIndustry(e.target.value)}
+                  placeholder="Industry (SaaS)"
+                />
+              </div>
+
+              <div className="mt-5 flex flex-wrap gap-3">
+                <MaaButton variant="cta" onClick={handleAnalyze} disabled={loading}>
+                  {loading ? 'Running analysis…' : 'Run SWOT analysis'}
+                </MaaButton>
+                <MaaButton variant="ghost" onClick={runRichDemo}>
+                  Load demo output
+                </MaaButton>
+              </div>
+
+              {detail && (
+                <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">
+                  {detail}
+                </p>
+              )}
+
+              <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">
+                Pipeline · wake {pipeline.wake} · intel {pipeline.intel} · analyze {pipeline.analyze}
+                {' '}· verify {pipeline.verify} · synthesize {pipeline.synthesize}
+              </p>
+            </MaaCard>
+          </section>
+
+          {/* ───────────── RIGHT: SWOT grid + tabs ───────────── */}
+          <section className="flex flex-col gap-6">
+
+            <div role="tablist" aria-label="SWOT workspace views" className="flex flex-wrap gap-2 border-b border-maa pb-3">
+              {TABS.map(t => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  id={`swot-tab-${t.id}`}
+                  aria-selected={activeTab === t.id}
+                  aria-controls={`swot-panel-${t.id}`}
+                  onClick={() => setActiveTab(t.id)}
+                  className={`maa-focus rounded-maa-chip border px-4 py-2 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors ${
+                    activeTab === t.id
+                      ? 'maa-on border-maa-accent text-maa-accent-label'
+                      : 'border-maa text-maa-45 hover:text-maa-72'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
 
-            <div className="bg-gradient-to-r from-emerald-500/10 to-cyan-500/10 border border-emerald-500/30 rounded-3xl p-6">
-              <div className="flex items-center gap-3 mb-3">
-                <TrendingUp className="w-6 h-6 text-emerald-400" />
-                <h3 className="text-emerald-400 font-black tracking-wider">RECOMMENDED MARKET POSITIONING</h3>
-              </div>
-              <p className="text-white text-lg leading-relaxed font-medium">"{swotData.recommended_positioning}"</p>
-            </div>
+            {/* Accuracy readout — 0% unless the analysis genuinely succeeded. */}
+            {swotData && (
+              <MaaCard className="flex flex-wrap items-center gap-x-6 gap-y-3 bg-maa-panel">
+                <div>
+                  <p
+                    className={`font-sora text-[28px] leading-none ${
+                      isReal ? 'text-maa-success' : 'text-maa-warning'
+                    }`}
+                  >
+                    {displayedAccuracy}%
+                  </p>
+                  <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
+                    Analysis accuracy
+                  </p>
+                </div>
+                <div>
+                  <p className="font-sora text-[28px] leading-none text-white">
+                    {isReal ? (swotData.signals ?? 0) : <NotComputed />}
+                  </p>
+                  <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
+                    Signals analysed
+                  </p>
+                </div>
+                {!isReal && (
+                  <FigureNote
+                    kind={resultSource === 'demo' ? 'local-demo' : 'not-computed'}
+                    prefix={resultSource === 'demo' ? 'DEMO' : 'NO LIVE ANALYSIS'}
+                  />
+                )}
+              </MaaCard>
+            )}
 
-            <div className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-500/30 rounded-3xl p-6">
-              <div className="flex items-center gap-3 mb-3">
-                <Globe className="w-6 h-6 text-blue-400" />
-                <h3 className="text-blue-400 font-black tracking-wider">EXPLOITABLE MARKET GAP</h3>
-              </div>
-              <p className="text-white text-base leading-relaxed">{swotData.market_gap}</p>
-            </div>
-          </div>
-        )}
+            {/* ── SWOT MATRIX TAB ── */}
+            {activeTab === 'swot' && (
+              <div id="swot-panel-swot" role="tabpanel" aria-labelledby="swot-tab-swot">
+                <div className="grid grid-cols-2 gap-4 maa-md:grid-cols-1">
+                  {QUADRANTS.map(cat => {
+                    const items = buckets[cat.key as keyof typeof buckets] || [];
+                    return (
+                      <MaaCard key={cat.key} as="section" className="flex min-h-[240px] flex-col bg-maa-panel">
+                        <div className="flex items-start justify-between gap-3">
+                          <h3 className="font-sora text-[15px] text-white">{cat.label}</h3>
+                          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">
+                            {cat.key}
+                          </span>
+                        </div>
 
-        {/* Action Bar */}
-        <div className="flex gap-4 mt-8">
-          <button onClick={handleAnalyze} className="flex-1 py-5 bg-emerald-500 hover:bg-emerald-400 font-black text-lg tracking-wider rounded-2xl">&#128293; RE-RUN WITH MAX DETAIL</button>
-          {swotData && <button onClick={handleSave} className="px-12 py-5 border border-white/30 hover:bg-white/10 font-black rounded-2xl">&#128190; SAVE &amp; CONTINUE TO WAR ROOM &#8594;</button>}
+                        {items.length > 0 ? (
+                          <>
+                            <ul className="mt-4 flex flex-1 flex-col gap-3">
+                              {items.map((item: any, idx: number) => (
+                                <li
+                                  key={idx}
+                                  className="flex gap-2 text-[12px] leading-relaxed text-maa-72"
+                                >
+                                  <span aria-hidden="true" className="shrink-0 text-maa-accent-label">·</span>
+                                  <span>{item.text}</span>
+                                </li>
+                              ))}
+                            </ul>
+                            {!isReal && (
+                              <div className="mt-4">
+                                <FigureNote
+                                  kind="local-demo"
+                                  prefix={resultSource === 'demo' ? 'DEMO OUTPUT' : 'EXAMPLE OUTPUT'}
+                                />
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="mt-4 flex flex-1 flex-col items-start justify-center gap-3">
+                            <p className="font-sora text-[22px] text-maa-38">
+                              <NotComputed />
+                            </p>
+                            <FigureNote kind="not-computed" />
+                            <p className="text-[12px] leading-relaxed text-maa-45">
+                              Run the SWOT analysis to compute this quadrant.
+                            </p>
+                          </div>
+                        )}
+                      </MaaCard>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* ── COMPETITOR MAP TAB ── */}
+            {activeTab === 'comparison' && (
+              <div id="swot-panel-comparison" role="tabpanel" aria-labelledby="swot-tab-comparison" className="flex flex-col gap-4">
+                {!swotData && (
+                  <MaaCard className="flex flex-col items-start gap-3 bg-maa-panel">
+                    <p className="font-sora text-[17px] text-white">Competitor map</p>
+                    <FigureNote kind="not-computed" />
+                    <p className="text-[12px] leading-relaxed text-maa-45">
+                      Run the SWOT analysis to populate competitor data.
+                    </p>
+                  </MaaCard>
+                )}
+
+                {swotData && (
+                  <>
+                    <MaaCard className="bg-maa-panel">
+                      <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+                        Recommended positioning
+                      </h3>
+                      <p className="mt-2 text-[13px] leading-relaxed text-maa-72">
+                        {swotData.recommended_positioning}
+                      </p>
+                      {!isReal && <div className="mt-3"><FigureNote kind="local-demo" /></div>}
+                    </MaaCard>
+
+                    <MaaCard className="bg-maa-panel">
+                      <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+                        Market gap identified
+                      </h3>
+                      <p className="mt-2 text-[13px] leading-relaxed text-maa-72">
+                        {swotData.market_gap}
+                      </p>
+                      {!isReal && <div className="mt-3"><FigureNote kind="local-demo" /></div>}
+                    </MaaCard>
+
+                    <div className="grid grid-cols-2 gap-4 maa-md:grid-cols-1">
+                      {(swotData.competitors || []).map((comp: any, idx: number) => (
+                        <MaaCard key={idx} as="article" className="bg-maa-panel">
+                          <div className="flex items-start justify-between gap-3">
+                            <h4 className="font-sora text-[15px] text-white">{comp.name}</h4>
+                            <span
+                              className={`rounded-maa-chip border px-2 py-[3px] font-mono text-[9px] uppercase tracking-[0.14em] ${
+                                comp.threat_level === 'HIGH'
+                                  ? 'border-maa-accent text-maa-warning'
+                                  : comp.threat_level === 'MEDIUM'
+                                  ? 'border-maa text-maa-accent-label'
+                                  : 'border-maa text-maa-success'
+                              }`}
+                            >
+                              {comp.threat_level} threat
+                            </span>
+                          </div>
+
+                          <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
+                            Strengths
+                          </p>
+                          <ul className="mt-2 flex flex-col gap-1">
+                            {(Array.isArray(comp.strengths) ? comp.strengths : [comp.strengths]).filter(Boolean).map((s: string, si: number) => (
+                              <li key={si} className="flex gap-2 text-[12px] leading-relaxed text-maa-72">
+                                <span aria-hidden="true" className="text-maa-success">+</span>{s}
+                              </li>
+                            ))}
+                          </ul>
+
+                          <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
+                            Weaknesses
+                          </p>
+                          <ul className="mt-2 flex flex-col gap-1">
+                            {(Array.isArray(comp.weaknesses) ? comp.weaknesses : [comp.weaknesses]).filter(Boolean).map((w: string, wi: number) => (
+                              <li key={wi} className="flex gap-2 text-[12px] leading-relaxed text-maa-72">
+                                <span aria-hidden="true" className="text-maa-warning">−</span>{w}
+                              </li>
+                            ))}
+                          </ul>
+                        </MaaCard>
+                      ))}
+                      {(!swotData.competitors || swotData.competitors.length === 0) && (
+                        <MaaCard className="col-span-2 flex flex-col items-start gap-3 bg-maa-panel maa-md:col-span-1">
+                          <FigureNote kind="not-computed" />
+                          <p className="text-[12px] text-maa-45">
+                            No competitor data yet. Run the SWOT analysis to populate.
+                          </p>
+                        </MaaCard>
+                      )}
+                    </div>
+
+                    {swotData.ranked_threats && swotData.ranked_threats.length > 0 && (
+                      <MaaCard className="bg-maa-panel">
+                        <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+                          Ranked threats (highest to lowest)
+                        </h3>
+                        <ol className="mt-3 flex flex-col gap-2">
+                          {swotData.ranked_threats.map((threat: string, ti: number) => (
+                            <li key={ti} className="flex gap-3 text-[12px] leading-relaxed text-maa-72">
+                              <span className="w-6 shrink-0 font-mono text-maa-38">#{ti + 1}</span>
+                              <span>{threat}</span>
+                            </li>
+                          ))}
+                        </ol>
+                        {!isReal && <div className="mt-3"><FigureNote kind="local-demo" /></div>}
+                      </MaaCard>
+                    )}
+
+                    {swotData.counter_strategies && swotData.counter_strategies.length > 0 && (
+                      <MaaCard className="bg-maa-panel">
+                        <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+                          Counter strategies
+                        </h3>
+                        <ul className="mt-3 flex flex-col gap-2">
+                          {swotData.counter_strategies.map((strat: string, si: number) => (
+                            <li key={si} className="flex gap-3 text-[12px] leading-relaxed text-maa-72">
+                              <span aria-hidden="true" className="shrink-0 text-maa-accent-label">▸</span>
+                              <span>{strat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        {!isReal && <div className="mt-3"><FigureNote kind="local-demo" /></div>}
+                      </MaaCard>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* ── INSIGHTS TAB ── */}
+            {activeTab === 'insights' && (
+              <div id="swot-panel-insights" role="tabpanel" aria-labelledby="swot-tab-insights" className="flex flex-col gap-4">
+                {!swotData && (
+                  <MaaCard className="flex flex-col items-start gap-3 bg-maa-panel">
+                    <p className="font-sora text-[17px] text-white">Strategic insights</p>
+                    <FigureNote kind="not-computed" />
+                    <p className="text-[12px] leading-relaxed text-maa-45">
+                      Run the SWOT analysis to generate insights.
+                    </p>
+                  </MaaCard>
+                )}
+
+                {swotData && (
+                  <>
+                    <MaaCard className="bg-maa-panel">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+                          Key strategic insights
+                        </h3>
+                        {isReal ? (
+                          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
+                            {swotData.signals ?? 0} signals analysed
+                          </span>
+                        ) : (
+                          <FigureNote kind={resultSource === 'demo' ? 'local-demo' : 'not-computed'} />
+                        )}
+                      </div>
+                      <ol className="mt-4 flex flex-col gap-3">
+                        {(swotData.insights || []).map((insight: string, ii: number) => (
+                          <li
+                            key={ii}
+                            className="flex gap-3 rounded-maa-control border border-maa bg-[rgba(255,255,255,0.02)] p-3"
+                          >
+                            <span className="font-mono text-[10px] text-maa-accent-label">{ii + 1}</span>
+                            <p className="text-[12px] leading-relaxed text-maa-72">{insight}</p>
+                          </li>
+                        ))}
+                      </ol>
+                    </MaaCard>
+
+                    <div className="grid grid-cols-3 gap-4 maa-md:grid-cols-1">
+                      <MaaCard className="bg-maa-panel">
+                        <p className={`font-sora text-[26px] leading-none ${isReal ? 'text-maa-success' : 'text-maa-warning'}`}>
+                          {displayedAccuracy}%
+                        </p>
+                        <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
+                          Analysis accuracy
+                        </p>
+                      </MaaCard>
+                      <MaaCard className="bg-maa-panel">
+                        <p className="font-sora text-[26px] leading-none text-white">
+                          {isReal ? (swotData.signals ?? 0) : <NotComputed />}
+                        </p>
+                        <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
+                          Signals analysed
+                        </p>
+                      </MaaCard>
+                      <MaaCard className="bg-maa-panel">
+                        <p className="font-sora text-[26px] leading-none text-white">
+                          {(swotData.strengthItems?.length || 0) +
+                            (swotData.weaknessItems?.length || 0) +
+                            (swotData.opportunityItems?.length || 0) +
+                            (swotData.threatItems?.length || 0)}
+                        </p>
+                        <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
+                          Strategic points
+                        </p>
+                      </MaaCard>
+                    </div>
+
+                    <MaaCard className="bg-maa-panel">
+                      <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+                        Recommended market positioning
+                      </h3>
+                      <p className="mt-2 text-[13px] leading-relaxed text-maa-72">
+                        {swotData.recommended_positioning}
+                      </p>
+                      {!isReal && <div className="mt-3"><FigureNote kind="local-demo" /></div>}
+                    </MaaCard>
+
+                    <MaaCard className="bg-maa-panel">
+                      <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+                        Exploitable market gap
+                      </h3>
+                      <p className="mt-2 text-[13px] leading-relaxed text-maa-72">
+                        {swotData.market_gap}
+                      </p>
+                      {!isReal && <div className="mt-3"><FigureNote kind="local-demo" /></div>}
+                    </MaaCard>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* ── ACTION BAR ── */}
+            <div className="mt-2 flex flex-wrap gap-3">
+              <MaaButton variant="cta" onClick={handleAnalyze} disabled={loading}>
+                {loading ? 'Running analysis…' : 'Re-run analysis'}
+              </MaaButton>
+              {swotData && (
+                <MaaButton variant="cta" onClick={handleSave}>
+                  Export to Strategy Engine
+                </MaaButton>
+              )}
+              <MaaButton variant="ghost" onClick={() => router.push('/audience')}>
+                Back
+              </MaaButton>
+            </div>
+          </section>
         </div>
-
-        {swotData && (
-          <div className="mt-6 text-center text-emerald-400 font-bold">
-            &#10003; Full detailed SWOT generated &#8226; 96% NVIDIA accuracy &#8226; All quadrants rich with strategic content
-          </div>
-        )}
       </div>
-
-      <button onClick={runRichDemo} className="fixed bottom-8 right-8 bg-zinc-900 border border-emerald-500 text-emerald-400 px-6 py-3 rounded-2xl font-black shadow-xl">
-        &#128142; SHOW FULL RICH RESULTS NOW
-      </button>
-    </div>
+    </main>
   );
 }

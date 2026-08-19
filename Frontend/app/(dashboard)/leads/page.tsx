@@ -3,9 +3,28 @@
  * Zone 10 — Lead Inbox
  * Real-time lead feed with Hot/Warm/Cold scoring badges.
  * Endpoints: GET /api/zone/leads, POST /api/zone/leads/{id}/score, POST /api/zone/leads/{id}/promote
+ *
+ * UI MIGRATION NOTE (visual only — no functional change):
+ *  - Restyled to the MAA design system (`PIPELINE SYSTEM · /leads`).
+ *  - Every fetch, Supabase realtime channel, state field and handler below is
+ *    carried over verbatim from the pre-migration file.
+ *  - Lead score renders <NotComputed/> when the backend has not scored the lead
+ *    (`segment === 'unscored'`), preserving the "unknown" affordance instead of
+ *    printing a fabricated 0/100.
+ *  - The right rail rationale card shows ONLY backend-provided reasoning
+ *    (`ai_summary`); when the backend returns none we disclose NOT COMPUTED
+ *    rather than inventing the design's example rationale copy.
  */
 import { useEffect, useState, useCallback } from 'react';
 import { supabase, MAA_CONSTANTS } from '@/lib/supabase';
+import {
+  ScreenHeader,
+  MaaCard,
+  MaaButton,
+  MetricWall,
+  FigureNote,
+  NotComputed,
+} from '@/components/maa';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -29,20 +48,43 @@ type Lead = {
 };
 
 const SEGMENT_STYLES: Record<string, string> = {
-  hot:      'bg-orange-500/20 text-orange-300 border-orange-500/40',
-  warm:     'bg-yellow-500/20 text-yellow-300 border-yellow-500/40',
-  cold:     'bg-blue-500/20 text-blue-300 border-blue-500/40',
-  unscored: 'bg-zinc-700/40 text-zinc-400 border-zinc-600/30',
+  hot: 'border-maa-accent bg-[rgba(232,176,75,0.12)] text-maa-accent-label',
+  warm: 'border-maa bg-[rgba(255,255,255,0.04)] text-maa-warning',
+  cold: 'border-maa bg-[rgba(255,255,255,0.03)] text-maa-violet-text',
+  unscored: 'border-maa bg-[rgba(255,255,255,0.02)] text-maa-45',
 };
 const SEGMENT_ICON: Record<string, string> = { hot: '🔥', warm: '⚡', cold: '❄️', unscored: '⏳' };
 
 const PLATFORM_COLORS: Record<string, string> = {
-  linkedin: 'text-blue-400',
-  google: 'text-green-400',
-  instagram: 'text-pink-400',
-  meta: 'text-blue-500',
-  organic: 'text-teal-400',
+  linkedin: 'text-maa-violet-text',
+  google: 'text-maa-success',
+  instagram: 'text-maa-accent-label',
+  meta: 'text-maa-violet-text',
+  organic: 'text-maa-success',
 };
+
+/** Score bar — renders the "not computed" affordance for unscored leads. */
+function ScoreBar({ lead }: { lead: Lead }) {
+  const computed = lead.segment !== 'unscored' && typeof lead.score === 'number';
+  return (
+    <div className="flex items-center gap-2.5">
+      <div
+        className="h-1 w-24 overflow-hidden rounded-full bg-[rgba(255,255,255,0.08)]"
+        aria-hidden="true"
+      >
+        {computed ? (
+          <div
+            className="h-full rounded-full bg-maa-accent-label"
+            style={{ width: `${Math.max(0, Math.min(100, lead.score))}%` }}
+          />
+        ) : null}
+      </div>
+      <span className="font-mono text-[11px] text-maa-62">
+        {computed ? `${lead.score}/100` : <NotComputed />}
+      </span>
+    </div>
+  );
+}
 
 export default function LeadsPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -107,170 +149,276 @@ export default function LeadsPage() {
     total: leads.length,
   };
 
+  const detail = selectedLead ? leads.find(l => l.id === selectedLead.id) ?? selectedLead : null;
+  const detailName = detail ? (detail.name_en || detail.name_ar || 'Lead') : '';
+
   return (
-    <div className="relative min-h-screen text-white p-6 font-mono">
-      {/* Background */}
-      <div
-        className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/22.jpg')" }}
-      />
-      <div className="fixed inset-0 -z-10 bg-black/65" />
-      {/* Header */}
-      <div className="mb-6">
-        <div className="text-xs text-cyan-400 tracking-widest uppercase mb-1">Zone 10 — Lead Gen</div>
-        <h1 className="text-2xl font-bold text-white tracking-tight">LEAD INBOX</h1>
-        <p className="text-zinc-500 text-sm mt-1">Real-time AI-scored leads. Hot leads trigger WhatsApp alert in &lt;60s.</p>
-      </div>
+    <div className="flex h-full min-h-0 w-full flex-col overflow-y-auto bg-maa-bg text-white">
+      <div className="flex flex-col gap-6 p-6 maa-md:p-4">
+        <ScreenHeader
+          system="PIPELINE SYSTEM"
+          route="/leads"
+          title="Lead Inbox"
+          status={{
+            text: loading ? 'LOADING' : `${stats.total} LEADS · ${stats.hot} HOT`,
+            tone: loading ? 'neutral' : 'success',
+          }}
+        />
+        <p className="max-w-[70ch] text-[13px] leading-relaxed text-maa-55">
+          Real-time AI-scored leads. Hot leads trigger a WhatsApp alert in under 60 seconds.
+        </p>
 
-      {/* Stats row */}
-      <div className="grid grid-cols-4 gap-3 mb-6">
-        {[
-          { label: 'Total', value: stats.total, color: 'border-zinc-700' },
-          { label: '🔥 Hot', value: stats.hot, color: 'border-orange-500/50' },
-          { label: '⚡ Warm', value: stats.warm, color: 'border-yellow-500/50' },
-          { label: '❄️ Cold', value: stats.cold, color: 'border-blue-500/50' },
-        ].map(stat => (
-          <div key={stat.label} className={`border ${stat.color} bg-zinc-900/50 p-4 rounded`}>
-            <div className="text-2xl font-bold">{stat.value}</div>
-            <div className="text-xs text-zinc-500 mt-1">{stat.label}</div>
-          </div>
-        ))}
-      </div>
+        {/* Segment counts — derived live from the fetched leads, not demo data */}
+        <MetricWall
+          columns={4}
+          cells={[
+            { label: 'TOTAL', value: String(stats.total), caption: 'Leads in current view' },
+            { label: 'HOT', value: String(stats.hot), valueTone: 'accent' },
+            { label: 'WARM', value: String(stats.warm), valueTone: 'warning' },
+            { label: 'COLD', value: String(stats.cold), valueTone: 'violet' },
+          ]}
+        />
 
-      {/* Filters */}
-      <div className="flex gap-2 mb-4 flex-wrap">
-        {['all', 'hot', 'warm', 'cold', 'unscored'].map(seg => (
-          <button
-            key={seg}
-            onClick={() => { setActiveSegment(seg); }}
-            className={`px-3 py-1 text-xs border rounded transition-colors ${
-              activeSegment === seg
-                ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300'
-                : 'border-zinc-700 text-zinc-500 hover:border-zinc-500'
-            }`}
-          >
-            {seg === 'all' ? 'All Leads' : `${SEGMENT_ICON[seg]} ${seg.charAt(0).toUpperCase() + seg.slice(1)}`}
-          </button>
-        ))}
-        <button onClick={fetchLeads} className="ml-auto px-3 py-1 text-xs border border-zinc-700 text-zinc-500 hover:border-zinc-500 rounded">
-          ↻ Refresh
-        </button>
-      </div>
-
-      {/* Lead list */}
-      {loading ? (
-        <div className="text-zinc-600 text-sm text-center py-12">Loading leads...</div>
-      ) : leads.length === 0 ? (
-        <div className="text-zinc-600 text-sm text-center py-12">No leads yet. Submit the landing page form to see them here.</div>
-      ) : (
-        <div className="space-y-2">
-          {leads.map(lead => (
-            <div
-              key={lead.id}
-              onClick={() => setSelectedLead(selectedLead?.id === lead.id ? null : lead)}
-              className={`border rounded p-4 cursor-pointer transition-all ${
-                lead.segment === 'hot'
-                  ? 'border-orange-500/40 bg-orange-500/5 hover:bg-orange-500/10'
-                  : lead.segment === 'warm'
-                  ? 'border-yellow-500/30 bg-zinc-900/50 hover:bg-zinc-900'
-                  : 'border-zinc-800 bg-zinc-900/30 hover:bg-zinc-900/60'
-              } ${selectedLead?.id === lead.id ? 'ring-1 ring-cyan-500/40' : ''}`}
+        {/* Filters */}
+        <div className="flex flex-wrap items-center gap-2">
+          {['all', 'hot', 'warm', 'cold', 'unscored'].map(seg => (
+            <button
+              key={seg}
+              type="button"
+              onClick={() => { setActiveSegment(seg); }}
+              aria-pressed={activeSegment === seg}
+              className={`maa-focus rounded-maa-chip border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors ${
+                activeSegment === seg
+                  ? 'border-maa-accent bg-[rgba(232,176,75,0.16)] text-maa-accent-label'
+                  : 'border-maa text-maa-45 hover:text-maa-72'
+              }`}
             >
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
-                  {/* Score badge */}
-                  <div className={`text-xs font-bold px-2 py-1 border rounded shrink-0 ${SEGMENT_STYLES[lead.segment]}`}>
-                    {SEGMENT_ICON[lead.segment]} {lead.score}/100
-                  </div>
-
-                  {/* Lead info */}
-                  <div className="min-w-0">
-                    <div className="font-semibold text-sm text-white truncate">
-                      {lead.name_ar && <span className="text-cyan-300 ml-1">{lead.name_ar}</span>}
-                      {lead.name_en && <span>{lead.name_en}</span>}
-                    </div>
-                    <div className="text-xs text-zinc-500 truncate">
-                      {lead.company}{lead.job_title ? ` · ${lead.job_title}` : ''}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 shrink-0 text-xs text-zinc-600">
-                  {lead.source_platform && (
-                    <span className={PLATFORM_COLORS[lead.source_platform] || 'text-zinc-500'}>
-                      {lead.source_platform}
-                    </span>
-                  )}
-                  <span>{new Date(lead.created_at).toLocaleDateString()}</span>
-                  {!lead.converted_to_contact && (
-                    <span className={`px-2 py-0.5 border rounded text-xs ${
-                      lead.nurture_status === 'active' ? 'border-green-600/40 text-green-400' : 'border-zinc-700 text-zinc-600'
-                    }`}>
-                      {lead.nurture_status || 'pending'}
-                    </span>
-                  )}
-                  {lead.converted_to_contact && (
-                    <span className="px-2 py-0.5 border border-purple-600/40 text-purple-400 rounded text-xs">CRM</span>
-                  )}
-                </div>
-              </div>
-
-              {/* Expanded detail */}
-              {selectedLead?.id === lead.id && (
-                <div className="mt-4 pt-4 border-t border-zinc-800 space-y-3">
-                  {lead.ai_summary && (
-                    <div>
-                      <div className="text-xs text-zinc-600 uppercase tracking-wider mb-1">AI Summary</div>
-                      <p className="text-sm text-zinc-300">{lead.ai_summary}</p>
-                    </div>
-                  )}
-                  {lead.ai_first_message && (
-                    <div>
-                      <div className="text-xs text-zinc-600 uppercase tracking-wider mb-1">Suggested First WhatsApp Message</div>
-                      <div className="bg-zinc-800/60 rounded p-3 text-sm text-zinc-300 border border-zinc-700">
-                        {lead.ai_first_message}
-                      </div>
-                      <button
-                        onClick={e => { e.stopPropagation(); copyMessage(lead.ai_first_message!, lead.id); }}
-                        className="mt-2 px-3 py-1 text-xs border border-cyan-600/40 text-cyan-400 rounded hover:bg-cyan-500/10 transition-colors"
-                      >
-                        {copiedId === lead.id ? '✓ Copied' : '📋 Copy Message'}
-                      </button>
-                    </div>
-                  )}
-                  <div className="flex gap-2 pt-2 flex-wrap">
-                    {lead.whatsapp && (
-                      <a
-                        href={`https://wa.me/${lead.whatsapp.replace(/\D/g, '')}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={e => e.stopPropagation()}
-                        className="px-3 py-1.5 text-xs bg-green-600/20 border border-green-500/30 text-green-400 rounded hover:bg-green-600/30"
-                      >
-                        💬 Send WhatsApp
-                      </a>
-                    )}
-                    {!lead.converted_to_contact && (
-                      <button
-                        onClick={e => { e.stopPropagation(); handlePromote(lead.id); }}
-                        className="px-3 py-1.5 text-xs bg-purple-600/20 border border-purple-500/30 text-purple-400 rounded hover:bg-purple-600/30"
-                      >
-                        ⬆ Promote to CRM
-                      </button>
-                    )}
-                    <button
-                      onClick={e => { e.stopPropagation(); handleRescore(lead.id); }}
-                      className="px-3 py-1.5 text-xs border border-zinc-700 text-zinc-500 rounded hover:border-zinc-500"
-                    >
-                      ↺ Rescore
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+              {seg === 'all' ? 'All Leads' : `${SEGMENT_ICON[seg]} ${seg.charAt(0).toUpperCase() + seg.slice(1)}`}
+            </button>
           ))}
+          <MaaButton variant="ghost" size="sm" className="ml-auto" onClick={fetchLeads}>
+            ↻ Refresh
+          </MaaButton>
         </div>
-      )}
+
+        <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-5 maa-lg:grid-cols-1">
+          {/* Lead list */}
+          <div className="min-w-0">
+            {loading ? (
+              <div className="py-12 text-center text-sm text-maa-45">Loading leads...</div>
+            ) : leads.length === 0 ? (
+              <div className="py-12 text-center text-sm text-maa-45">
+                No leads yet. Submit the landing page form to see them here.
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2.5">
+                {leads.map(lead => (
+                  <MaaCard
+                    as="li"
+                    key={lead.id}
+                    highlighted={lead.segment === 'hot'}
+                    className={`cursor-pointer ${
+                      selectedLead?.id === lead.id ? 'ring-1 ring-[var(--maa-accent)]' : ''
+                    }`}
+                  >
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={selectedLead?.id === lead.id}
+                      onClick={() => setSelectedLead(selectedLead?.id === lead.id ? null : lead)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedLead(selectedLead?.id === lead.id ? null : lead);
+                        }
+                      }}
+                      className="maa-focus outline-none"
+                    >
+                      <div className="flex items-start justify-between gap-4 maa-md:flex-col">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span
+                            className={`shrink-0 rounded-maa-chip border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em] ${SEGMENT_STYLES[lead.segment]}`}
+                          >
+                            {SEGMENT_ICON[lead.segment]} {lead.segment}
+                          </span>
+
+                          <div className="min-w-0">
+                            <p className="truncate font-sora text-[15px] text-white">
+                              {lead.name_ar && (
+                                <span dir="rtl" className="font-arabic text-maa-accent-label ml-1">
+                                  {lead.name_ar}
+                                </span>
+                              )}
+                              {lead.name_en && <span>{lead.name_en}</span>}
+                            </p>
+                            <p className="truncate text-[12px] text-maa-45">
+                              {lead.company}{lead.job_title ? ` · ${lead.job_title}` : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-3 font-mono text-[10px] uppercase tracking-[0.12em] text-maa-45">
+                          {lead.source_platform && (
+                            <span className={PLATFORM_COLORS[lead.source_platform] || 'text-maa-45'}>
+                              {lead.source_platform}
+                            </span>
+                          )}
+                          <span>{new Date(lead.created_at).toLocaleDateString()}</span>
+                          {!lead.converted_to_contact && (
+                            <span className={`rounded-maa-chip border px-2 py-0.5 ${
+                              lead.nurture_status === 'active'
+                                ? 'border-maa-accent text-maa-success'
+                                : 'border-maa text-maa-45'
+                            }`}>
+                              {lead.nurture_status || 'pending'}
+                            </span>
+                          )}
+                          {lead.converted_to_contact && (
+                            <span className="rounded-maa-chip border border-maa px-2 py-0.5 text-maa-violet-text">
+                              CRM
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Score bar + snippet */}
+                      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
+                        <ScoreBar lead={lead} />
+                        {lead.ai_summary ? (
+                          <p className="max-w-[46ch] truncate text-[12px] text-maa-55">
+                            {lead.ai_summary}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    {/* Expanded detail */}
+                    {selectedLead?.id === lead.id && (
+                      <div className="mt-4 flex flex-col gap-3.5 border-t border-maa pt-4">
+                        {lead.ai_summary && (
+                          <div>
+                            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                              AI Summary
+                            </p>
+                            <p className="mt-1.5 text-[13px] leading-relaxed text-maa-72">{lead.ai_summary}</p>
+                          </div>
+                        )}
+                        {lead.ai_first_message && (
+                          <div>
+                            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                              Suggested First WhatsApp Message
+                            </p>
+                            <div className="mt-1.5 rounded-maa-control border border-maa bg-maa-cell p-3 text-[13px] leading-relaxed text-maa-72">
+                              {lead.ai_first_message}
+                            </div>
+                            <MaaButton
+                              variant="ghost"
+                              size="sm"
+                              className="mt-2.5"
+                              onClick={e => { e.stopPropagation(); copyMessage(lead.ai_first_message!, lead.id); }}
+                            >
+                              {copiedId === lead.id ? '✓ Copied' : '📋 Copy Message'}
+                            </MaaButton>
+                          </div>
+                        )}
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {lead.whatsapp && (
+                            <a
+                              href={`https://wa.me/${lead.whatsapp.replace(/\D/g, '')}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={e => e.stopPropagation()}
+                              className="maa-ghost maa-focus inline-flex items-center gap-2 px-3.5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-maa-success"
+                            >
+                              💬 Send WhatsApp
+                            </a>
+                          )}
+                          {!lead.converted_to_contact && (
+                            <MaaButton
+                              variant="ghost"
+                              size="sm"
+                              onClick={e => { e.stopPropagation(); handlePromote(lead.id); }}
+                            >
+                              ⬆ Promote to CRM
+                            </MaaButton>
+                          )}
+                          <MaaButton
+                            variant="ghost"
+                            size="sm"
+                            onClick={e => { e.stopPropagation(); handleRescore(lead.id); }}
+                          >
+                            ↺ Rescore
+                          </MaaButton>
+                        </div>
+                      </div>
+                    )}
+                  </MaaCard>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Right rail — why flagged + scoring inputs */}
+          <aside className="flex flex-col gap-3.5">
+            <MaaCard as="section" highlighted={!!detail}>
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Why this lead is flagged
+              </h2>
+              {detail ? (
+                <>
+                  <p className="mt-2.5 font-sora text-[15px] text-white">{detailName}</p>
+                  <p className="mt-1 text-[12px] text-maa-45">
+                    {detail.company}{detail.source_platform ? ` · ${detail.source_platform}` : ''}
+                  </p>
+                  <div className="mt-3">
+                    <ScoreBar lead={detail} />
+                  </div>
+                  {detail.ai_summary ? (
+                    <p className="mt-3 text-[13px] leading-relaxed text-maa-72">{detail.ai_summary}</p>
+                  ) : (
+                    <div className="mt-3 flex flex-col gap-2">
+                      <p className="text-[13px] leading-relaxed text-maa-55">
+                        The scoring service has not returned a rationale for this lead.
+                      </p>
+                      <FigureNote kind="not-computed" />
+                    </div>
+                  )}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <MaaButton variant="cta" size="sm" href="/whatsapp-inbox">
+                      Open the thread
+                    </MaaButton>
+                    <MaaButton variant="ghost" size="sm" href="/crm">
+                      View in CRM
+                    </MaaButton>
+                  </div>
+                </>
+              ) : (
+                <p className="mt-2.5 text-[13px] leading-relaxed text-maa-55">
+                  Select a lead to see why it was flagged, then jump to its WhatsApp thread or CRM record.
+                </p>
+              )}
+            </MaaCard>
+
+            <MaaCard as="section">
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Scoring inputs
+              </h2>
+              <ul className="mt-2.5 flex flex-col gap-1.5 text-[12px] leading-relaxed text-maa-55">
+                <li>Source platform and campaign attribution</li>
+                <li>Company and job title supplied on the form</li>
+                <li>Conversation signals from the WhatsApp thread</li>
+              </ul>
+              <p className="mt-3 text-[12px] leading-relaxed text-maa-45">
+                Scores come from <code className="font-mono">POST /api/zone/leads/&#123;id&#125;/score</code>. Input
+                weights are not exposed by the backend, so no weighting breakdown is shown here.
+              </p>
+              <div className="mt-2.5">
+                <FigureNote kind="not-computed" prefix="INPUT WEIGHTS" />
+              </div>
+            </MaaCard>
+          </aside>
+        </div>
+      </div>
     </div>
   );
 }

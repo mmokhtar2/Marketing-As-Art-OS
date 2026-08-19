@@ -28,7 +28,15 @@ const nextConfig: NextConfig = {
   // https://www.marketingasart.art/ with no visible /landing.html.
   async rewrites() {
     return {
-      beforeFiles: [{ source: '/', destination: '/landing.html' }],
+      beforeFiles: [
+        { source: '/', destination: '/landing.html' },
+        // /privacy and /terms are linked from the signup form and the
+        // coming-soon page. Before this they had no route at all and 404'd —
+        // found by the navigation-graph audit. They resolve to the shared
+        // legal document route. See MIGRATION_LOG.md D-010.
+        { source: '/privacy', destination: '/legal/privacy' },
+        { source: '/terms', destination: '/legal/terms' },
+      ],
       afterFiles: [],
       fallback: [],
     };

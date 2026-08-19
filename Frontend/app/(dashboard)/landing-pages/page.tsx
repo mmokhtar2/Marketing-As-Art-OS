@@ -9,10 +9,27 @@
  *   PATCH  /api/zone/landing-pages/{id}/status
  *   DELETE /api/zone/landing-pages/{id}
  *   POST   /api/zone/landing-pages/{id}/duplicate
+ *
+ * UI MIGRATION NOTE (visual only — no functional change):
+ *  - Restyled to the MAA design system (`EXECUTION SYSTEM · /landing-pages`).
+ *  - The side-by-side AR (RTL, primary) / EN (LTR, secondary) preview in the
+ *    builder is rendered from the CURRENT FORM STATE the user is typing, not
+ *    from invented copy. Empty fields show a neutral placeholder string.
+ *  - TRUTHFULNESS: the handoff's conversion comparison (AR 6.4% vs EN 3.1%,
+ *    "1,900 sessions") has no source in this app — there is no analytics or
+ *    per-language session endpoint — so those figures are NOT rendered. The
+ *    comparison uses each page's real `conversion_rate` / `leads_count` from
+ *    GET /api/zone/landing-pages, and the per-language split and session
+ *    volume are disclosed as NOT COMPUTED / NOT CONNECTED.
+ *  - Every fetch (URL, method, headers, body keys), confirm()/alert() guards,
+ *    busyId gating, modal state and clipboard handler are carried over verbatim.
+ *  - ACCESSIBILITY: the builder's field labels are now real <label htmlFor>
+ *    bound to control ids (they were unbound <label> elements before).
  */
 import { useEffect, useState } from 'react';
 import { Plus, X, Copy, Check, Loader2, Trash2, Layers, Send } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
+import { ScreenHeader, MaaCard, MaaButton, FigureNote, NotComputed } from '@/components/maa';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -56,9 +73,9 @@ const PAGE_TYPE_LABELS: Record<string, string> = {
   lead_capture: 'Lead Capture', product: 'Product', event: 'Event', service: 'Service',
 };
 const STATUS_STYLES: Record<string, string> = {
-  draft:     'border-zinc-600/40 text-zinc-400 bg-zinc-800/40',
-  published: 'border-green-500/40 text-green-400 bg-green-500/10',
-  archived:  'border-zinc-700/40 text-zinc-600 bg-zinc-900/40',
+  draft:     'border-maa text-maa-55',
+  published: 'border-maa-accent text-maa-success',
+  archived:  'border-maa text-maa-38',
 };
 
 const DEFAULT_FORM: BuildFormState = {
@@ -72,6 +89,63 @@ const DEFAULT_FORM: BuildFormState = {
   primary_color: '#7c3aed',
   secondary_color: '#0f0f14',
 };
+
+const FIELD_CLASS = 'maa-field w-full px-3 py-2 text-sm outline-none';
+const LABEL_CLASS = 'mb-1 block font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55';
+
+/**
+ * Preview panel — mirrors whatever the user has typed into the builder.
+ * `dir`/`font-arabic` on the Arabic side; the English side is marked
+ * data-no-ar so localisation passes leave it in English.
+ */
+function PreviewPanel({
+  lang,
+  form,
+}: {
+  lang: 'ar' | 'en';
+  form: BuildFormState;
+}) {
+  const ar = lang === 'ar';
+  const headline = form.headline || (ar ? 'العنوان الرئيسي' : 'Your headline');
+  const subhead = form.subheadline || (ar ? 'النص الفرعي' : 'Your subheadline');
+  const cta = form.cta_text || (ar ? 'ابدأ الآن' : 'Get Started');
+
+  return (
+    <section
+      dir={ar ? 'rtl' : 'ltr'}
+      {...(ar ? {} : { 'data-no-ar': 'true' })}
+      className={`rounded-maa-card border p-5 ${
+        ar ? 'border-maa-accent bg-[rgba(232,176,75,0.06)]' : 'border-maa bg-[rgba(255,255,255,0.02)]'
+      }`}
+    >
+      <p className={`font-mono text-[9px] uppercase tracking-[0.16em] ${ar ? 'text-maa-accent-label' : 'text-maa-45'}`}>
+        {ar ? 'AR · PRIMARY' : 'EN · SECONDARY'}
+      </p>
+      <div
+        className="mt-3 flex h-24 items-center justify-center rounded-maa-control border border-dashed border-maa text-[10px] uppercase tracking-[0.14em] text-maa-38"
+        aria-label={ar ? 'Arabic hero image placeholder' : 'English hero image placeholder'}
+        role="img"
+      >
+        Image placeholder
+      </div>
+      <h4 className={`mt-3 font-sora text-[17px] leading-snug text-white ${ar ? 'font-arabic' : ''}`}>
+        {headline}
+      </h4>
+      <p className={`mt-1.5 text-[13px] leading-relaxed text-maa-55 ${ar ? 'font-arabic' : ''}`}>
+        {subhead}
+      </p>
+      <span
+        className={`mt-3 inline-flex rounded-maa-control px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] ${
+          ar
+            ? 'border border-maa-accent bg-[rgba(232,176,75,0.16)] text-maa-accent-label font-arabic'
+            : 'border border-maa text-maa-72'
+        }`}
+      >
+        {cta}
+      </span>
+    </section>
+  );
+}
 
 export default function LandingPagesPage() {
   const brandId = MAA_CONSTANTS.BRAND_ID;
@@ -198,299 +272,404 @@ export default function LandingPagesPage() {
     setTimeout(() => setCopied(null), 1500);
   };
 
+  // Real conversion comparison inputs, straight from the pages list.
+  const arPages = pages.filter(p => p.language === 'ar');
+  const enPages = pages.filter(p => p.language === 'en');
+  const avgCvr = (list: LandingPage[]) =>
+    list.length ? list.reduce((s, p) => s + (p.conversion_rate || 0), 0) / list.length : null;
+  const arCvr = avgCvr(arPages);
+  const enCvr = avgCvr(enPages);
+  const totalLeads = pages.reduce((s, p) => s + (p.leads_count || 0), 0);
+
   return (
-    <div className="min-h-screen bg-black text-white p-6 font-mono">
-      {/* Header */}
-      <div className="mb-6 flex items-start justify-between">
-        <div>
-          <div className="text-xs text-violet-400 tracking-widest uppercase mb-1">Zone 10 — Landing Pages</div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">AI LANDING PAGE BUILDER</h1>
-          <p className="text-zinc-500 text-sm mt-1">Bilingual AR/EN pages with WhatsApp CTA &amp; lead capture, generated instantly.</p>
+    <div className="flex h-full min-h-0 w-full flex-col overflow-y-auto bg-maa-bg text-white">
+      <div className="flex flex-col gap-5 p-6 maa-md:p-4">
+        <ScreenHeader
+          system="EXECUTION SYSTEM"
+          route="/landing-pages"
+          title="AI Landing Page Builder"
+          status={{
+            text: loading ? 'LOADING' : `${pages.length} PAGES · ${totalLeads} LEADS`,
+            tone: loading ? 'neutral' : 'success',
+          }}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-[70ch] text-[13px] leading-relaxed text-maa-55">
+            Bilingual AR/EN pages with WhatsApp CTA &amp; lead capture, generated instantly.
+          </p>
+          <MaaButton variant="cta" size="sm" onClick={openBuilder}>
+            <Plus size={14} aria-hidden="true" /> New Page
+          </MaaButton>
         </div>
-        <button
-          onClick={openBuilder}
-          className="flex items-center gap-2 px-4 py-2 border border-violet-500/40 bg-violet-500/10 text-violet-300 text-sm rounded-lg hover:bg-violet-500/20 transition-colors"
-        >
-          <Plus size={16} /> New Page
-        </button>
-      </div>
 
-      {/* Pages grid */}
-      {loading ? (
-        <div className="text-zinc-600 text-sm py-16 text-center">Loading landing pages...</div>
-      ) : pages.length === 0 ? (
-        <div className="border border-dashed border-zinc-800 rounded-xl py-16 text-center">
-          <Layers className="mx-auto mb-3 text-zinc-700" size={32} />
-          <p className="text-zinc-500 text-sm mb-4">No landing pages yet.</p>
-          <button
-            onClick={openBuilder}
-            className="px-5 py-2 bg-violet-500/20 border border-violet-500/40 text-violet-300 text-sm rounded-lg hover:bg-violet-500/30 transition-colors"
-          >
-            Build Your First Landing Page
-          </button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {pages.map(page => (
-            <div key={page.id} className="border border-zinc-800 bg-zinc-900/50 rounded-xl p-4 flex flex-col gap-3 hover:border-violet-500/30 transition-colors">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-white truncate">{page.campaign_name}</div>
-                  <div className="text-xs text-zinc-500 truncate">{page.brand_name}</div>
+        {/* Pages grid */}
+        {loading ? (
+          <div className="py-16 text-center text-sm text-maa-45">Loading landing pages...</div>
+        ) : pages.length === 0 ? (
+          <div className="rounded-maa-card border border-dashed border-maa py-16 text-center">
+            <Layers className="mx-auto mb-3 text-maa-38" size={32} aria-hidden="true" />
+            <p className="mb-4 text-sm text-maa-45">No landing pages yet.</p>
+            <MaaButton variant="cta" size="sm" onClick={openBuilder}>
+              Build Your First Landing Page
+            </MaaButton>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-3 gap-4 maa-lg:grid-cols-2 maa-md:grid-cols-1">
+            {pages.map(page => (
+              <MaaCard as="li" key={page.id} className="flex flex-col gap-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="truncate font-sora text-[15px] text-white">{page.campaign_name}</h2>
+                    <p className="truncate text-[12px] text-maa-45">{page.brand_name}</p>
+                  </div>
+                  <span className={`shrink-0 rounded-maa-chip border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] ${STATUS_STYLES[page.status] || STATUS_STYLES.draft}`}>
+                    {page.status}
+                  </span>
                 </div>
-                <span className={`px-2 py-0.5 border rounded uppercase text-[10px] shrink-0 ${STATUS_STYLES[page.status] || STATUS_STYLES.draft}`}>
-                  {page.status}
-                </span>
-              </div>
 
-              <div className="flex items-center gap-2 flex-wrap text-[10px]">
-                <span className="px-2 py-0.5 border border-violet-500/30 text-violet-300 rounded uppercase">
-                  {LANGUAGE_LABELS[page.language] || page.language}
-                </span>
-                <span className="px-2 py-0.5 border border-zinc-700 text-zinc-400 rounded uppercase">
-                  {PAGE_TYPE_LABELS[page.page_type] || page.page_type}
-                </span>
-              </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-maa-chip border border-maa-accent px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-accent-label">
+                    {LANGUAGE_LABELS[page.language] || page.language}
+                  </span>
+                  <span className="rounded-maa-chip border border-maa px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-55">
+                    {PAGE_TYPE_LABELS[page.page_type] || page.page_type}
+                  </span>
+                </div>
 
-              <div className="flex items-center gap-4 text-xs text-zinc-400">
-                <span>{page.leads_count} leads</span>
-                <span>{page.conversion_rate}% CVR</span>
-              </div>
+                <div className="flex items-center gap-4 font-mono text-[11px] text-maa-62">
+                  <span>{page.leads_count} leads</span>
+                  <span>{page.conversion_rate}% CVR</span>
+                </div>
 
-              <div className="flex items-center gap-2 flex-wrap mt-auto pt-2 border-t border-zinc-800">
-                <button
-                  onClick={() => handlePreview(page)}
-                  disabled={busyId === page.id}
-                  className="px-2 py-1 text-xs border border-zinc-700 text-zinc-300 rounded hover:border-violet-500/40 disabled:opacity-50"
-                >
-                  Preview
-                </button>
-                {page.status !== 'published' ? (
-                  <button
-                    onClick={() => handleStatusChange(page.id, 'published')}
+                <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-maa pt-3">
+                  <MaaButton variant="ghost" size="sm" onClick={() => handlePreview(page)} disabled={busyId === page.id}>
+                    Preview
+                  </MaaButton>
+                  {page.status !== 'published' ? (
+                    <MaaButton variant="ghost" size="sm" onClick={() => handleStatusChange(page.id, 'published')} disabled={busyId === page.id}>
+                      Publish
+                    </MaaButton>
+                  ) : (
+                    <MaaButton variant="ghost" size="sm" onClick={() => handleStatusChange(page.id, 'draft')} disabled={busyId === page.id}>
+                      Unpublish
+                    </MaaButton>
+                  )}
+                  <MaaButton variant="ghost" size="sm" onClick={() => handleDuplicate(page.id)} disabled={busyId === page.id}>
+                    Duplicate
+                  </MaaButton>
+                  <MaaButton
+                    variant="ghost"
+                    size="sm"
+                    className="ml-auto"
+                    onClick={() => handleDelete(page.id)}
                     disabled={busyId === page.id}
-                    className="px-2 py-1 text-xs border border-green-600/40 text-green-400 rounded hover:bg-green-500/10 disabled:opacity-50"
+                    aria-label={`Archive landing page ${page.campaign_name}`}
                   >
-                    Publish
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => handleStatusChange(page.id, 'draft')}
-                    disabled={busyId === page.id}
-                    className="px-2 py-1 text-xs border border-amber-600/40 text-amber-400 rounded hover:bg-amber-500/10 disabled:opacity-50"
-                  >
-                    Unpublish
-                  </button>
-                )}
-                <button
-                  onClick={() => handleDuplicate(page.id)}
-                  disabled={busyId === page.id}
-                  className="px-2 py-1 text-xs border border-zinc-700 text-zinc-400 rounded hover:border-zinc-500 disabled:opacity-50"
-                >
-                  Duplicate
-                </button>
-                <button
-                  onClick={() => handleDelete(page.id)}
-                  disabled={busyId === page.id}
-                  className="px-2 py-1 text-xs border border-red-600/30 text-red-400 rounded hover:bg-red-500/10 disabled:opacity-50 ml-auto"
-                >
-                  <Trash2 size={12} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Builder Modal */}
-      {showBuilder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-zinc-950 border border-violet-500/30 rounded-xl p-6">
-            <div className="flex items-center justify-between mb-5">
-              <div className="text-xs text-violet-400 tracking-widest uppercase">New Landing Page</div>
-              <button onClick={() => setShowBuilder(false)} className="text-zinc-500 hover:text-white">
-                <X size={18} />
-              </button>
-            </div>
-
-            {!buildResult ? (
-              <>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="col-span-2">
-                    <label className="block text-xs text-zinc-500 mb-1">Campaign Name *</label>
-                    <input
-                      type="text"
-                      value={form.campaign_name}
-                      onChange={e => setForm(prev => ({ ...prev, campaign_name: e.target.value }))}
-                      placeholder="Ramadan Lead Gen Push"
-                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500/50"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs text-zinc-500 mb-1">Language</label>
-                    <select
-                      value={form.language}
-                      onChange={e => setForm(prev => ({ ...prev, language: e.target.value as BuildFormState['language'] }))}
-                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50"
-                    >
-                      <option value="en">English</option>
-                      <option value="ar">Arabic</option>
-                      <option value="both">Bilingual (AR + EN)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs text-zinc-500 mb-1">Page Type</label>
-                    <select
-                      value={form.page_type}
-                      onChange={e => setForm(prev => ({ ...prev, page_type: e.target.value as BuildFormState['page_type'] }))}
-                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500/50"
-                    >
-                      <option value="lead_capture">Lead Capture</option>
-                      <option value="product">Product</option>
-                      <option value="event">Event</option>
-                      <option value="service">Service</option>
-                    </select>
-                  </div>
-
-                  <div className="col-span-2">
-                    <label className="block text-xs text-zinc-500 mb-1">Headline</label>
-                    <input
-                      type="text"
-                      value={form.headline}
-                      onChange={e => setForm(prev => ({ ...prev, headline: e.target.value }))}
-                      placeholder="Grow Your Brand With AI-Powered Marketing"
-                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500/50"
-                    />
-                  </div>
-
-                  <div className="col-span-2">
-                    <label className="block text-xs text-zinc-500 mb-1">Subheadline</label>
-                    <input
-                      type="text"
-                      value={form.subheadline}
-                      onChange={e => setForm(prev => ({ ...prev, subheadline: e.target.value }))}
-                      placeholder="Book a free strategy call today"
-                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500/50"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs text-zinc-500 mb-1">CTA Text</label>
-                    <input
-                      type="text"
-                      value={form.cta_text}
-                      onChange={e => setForm(prev => ({ ...prev, cta_text: e.target.value }))}
-                      placeholder="Get Started"
-                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500/50"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs text-zinc-500 mb-1">WhatsApp Number</label>
-                    <input
-                      type="text"
-                      value={form.whatsapp_number}
-                      onChange={e => setForm(prev => ({ ...prev, whatsapp_number: e.target.value.replace(/[^0-9]/g, '') }))}
-                      placeholder="971501234567"
-                      className="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500/50"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs text-zinc-500 mb-1">Primary Color</label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={form.primary_color}
-                        onChange={e => setForm(prev => ({ ...prev, primary_color: e.target.value }))}
-                        className="w-10 h-9 bg-zinc-900 border border-zinc-700 rounded cursor-pointer"
-                      />
-                      <span className="text-xs text-zinc-500">{form.primary_color}</span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs text-zinc-500 mb-1">Background Color</label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={form.secondary_color}
-                        onChange={e => setForm(prev => ({ ...prev, secondary_color: e.target.value }))}
-                        className="w-10 h-9 bg-zinc-900 border border-zinc-700 rounded cursor-pointer"
-                      />
-                      <span className="text-xs text-zinc-500">{form.secondary_color}</span>
-                    </div>
-                  </div>
+                    <Trash2 size={12} aria-hidden="true" />
+                  </MaaButton>
                 </div>
+              </MaaCard>
+            ))}
+          </ul>
+        )}
 
-                <div className="flex gap-3 mt-5">
-                  <button
-                    onClick={handleBuild}
-                    disabled={building}
-                    className="flex items-center gap-2 px-5 py-2 bg-violet-500/20 border border-violet-500/40 text-violet-300 text-sm rounded-lg hover:bg-violet-500/30 disabled:opacity-50 transition-colors"
-                  >
-                    {building ? (<><Loader2 size={14} className="animate-spin" /> Generating...</>) : 'Generate Page'}
-                  </button>
-                  <button onClick={() => setShowBuilder(false)} className="px-4 py-2 border border-zinc-700 text-zinc-500 text-sm rounded-lg">
-                    Cancel
-                  </button>
-                </div>
-              </>
-            ) : (
+        {/* Conversion comparison — real values only */}
+        {!loading && pages.length > 0 && (
+          <MaaCard as="section">
+            <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+              Conversion comparison
+            </h2>
+            <div className="mt-3 grid grid-cols-3 gap-5 maa-md:grid-cols-1">
               <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="text-xs text-green-400 tracking-widest uppercase">Page Generated</div>
-                </div>
-                <div className="border border-zinc-800 rounded-lg overflow-hidden bg-white mb-4" style={{ height: 420 }}>
-                  <iframe title="Landing page preview" srcDoc={buildResult.html_content} className="w-full h-full" sandbox="allow-forms allow-scripts" />
-                </div>
-                {buildResult.whatsapp_url && (
-                  <div className="flex items-center gap-2 mb-4 text-xs">
-                    <span className="text-zinc-500">WhatsApp CTA:</span>
-                    <code className="text-green-400 truncate flex-1">{buildResult.whatsapp_url}</code>
-                    <button
-                      onClick={() => copyText(buildResult.whatsapp_url as string, 'wa-build')}
-                      className="p-1 border border-zinc-700 rounded text-zinc-400 hover:text-white"
-                    >
-                      {copied === 'wa-build' ? <Check size={12} /> : <Copy size={12} />}
-                    </button>
-                  </div>
-                )}
-                <div className="flex gap-3">
-                  <button
-                    onClick={async () => { await handleStatusChange(buildResult.page_id, 'published'); setShowBuilder(false); }}
-                    className="flex items-center gap-2 px-5 py-2 bg-green-500/20 border border-green-500/40 text-green-300 text-sm rounded-lg hover:bg-green-500/30 transition-colors"
-                  >
-                    <Send size={14} /> Publish
-                  </button>
-                  <button onClick={() => setShowBuilder(false)} className="px-4 py-2 border border-zinc-700 text-zinc-500 text-sm rounded-lg">
-                    Close
-                  </button>
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">
+                  Arabic pages · avg CVR
+                </p>
+                <p className="mt-1 font-sora text-[22px] font-light text-white">
+                  {arCvr === null ? <NotComputed /> : `${arCvr.toFixed(1)}%`}
+                </p>
+                <p className="mt-1 text-[11px] text-maa-45">{arPages.length} page(s)</p>
+              </div>
+              <div data-no-ar="true">
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">
+                  English pages · avg CVR
+                </p>
+                <p className="mt-1 font-sora text-[22px] font-light text-white">
+                  {enCvr === null ? <NotComputed /> : `${enCvr.toFixed(1)}%`}
+                </p>
+                <p className="mt-1 text-[11px] text-maa-45">{enPages.length} page(s)</p>
+              </div>
+              <div>
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">Sessions</p>
+                <p className="mt-1 font-sora text-[22px] font-light text-white">
+                  <NotComputed />
+                </p>
+                <div className="mt-2">
+                  <FigureNote kind="not-connected" prefix="ANALYTICS" />
                 </div>
               </div>
-            )}
-          </div>
-        </div>
-      )}
+            </div>
+            <p className="mt-3 text-[12px] leading-relaxed text-maa-45">
+              CVR figures are the averages of each page&apos;s stored <code className="font-mono">conversion_rate</code>.
+              Bilingual pages are excluded because the API reports one rate per page, not per language,
+              and no session volume is available.
+            </p>
+          </MaaCard>
+        )}
 
-      {/* Preview Modal */}
-      {previewHtml && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-3xl max-h-[90vh] bg-zinc-950 border border-violet-500/30 rounded-xl p-4 flex flex-col">
-            <div className="flex items-center justify-between mb-3">
-              <div className="text-xs text-violet-400 tracking-widest uppercase">Page Preview</div>
-              <button onClick={() => setPreviewHtml(null)} className="text-zinc-500 hover:text-white">
-                <X size={18} />
-              </button>
-            </div>
-            <div className="border border-zinc-800 rounded-lg overflow-hidden bg-white flex-1" style={{ minHeight: 480 }}>
-              <iframe title="Landing page preview" srcDoc={previewHtml.html} className="w-full h-full" sandbox="allow-forms allow-scripts" />
+        {/* Page intelligence note */}
+        <MaaCard as="section">
+          <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+            Page intelligence
+          </h2>
+          <p className="mt-2.5 text-[13px] leading-relaxed text-maa-55">
+            Copy, layout and colours are produced by the build endpoint at generation time. There is no
+            ongoing page-performance model scoring these pages after publish, so no recommendation,
+            heat-map or variant-lift figure is shown.
+          </p>
+          <div className="mt-2.5">
+            <FigureNote kind="not-computed" prefix="PAGE INTELLIGENCE" />
+          </div>
+        </MaaCard>
+
+        {/* Builder Modal */}
+        {showBuilder && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="New landing page"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          >
+            <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-maa-card border border-maa-accent bg-maa-panel p-6">
+              <div className="mb-5 flex items-center justify-between">
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+                  New Landing Page
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowBuilder(false)}
+                  aria-label="Close builder"
+                  className="maa-focus text-maa-45 hover:text-white"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+
+              {!buildResult ? (
+                <>
+                  <div className="grid grid-cols-2 gap-4 maa-md:grid-cols-1">
+                    <div className="col-span-2 maa-md:col-span-1">
+                      <label htmlFor="lp-campaign-name" className={LABEL_CLASS}>Campaign Name *</label>
+                      <input
+                        id="lp-campaign-name"
+                        type="text"
+                        required
+                        value={form.campaign_name}
+                        onChange={e => setForm(prev => ({ ...prev, campaign_name: e.target.value }))}
+                        placeholder="Ramadan Lead Gen Push"
+                        className={FIELD_CLASS}
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="lp-language" className={LABEL_CLASS}>Language</label>
+                      <select
+                        id="lp-language"
+                        value={form.language}
+                        onChange={e => setForm(prev => ({ ...prev, language: e.target.value as BuildFormState['language'] }))}
+                        className={FIELD_CLASS}
+                      >
+                        <option value="en">English</option>
+                        <option value="ar">Arabic</option>
+                        <option value="both">Bilingual (AR + EN)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label htmlFor="lp-page-type" className={LABEL_CLASS}>Page Type</label>
+                      <select
+                        id="lp-page-type"
+                        value={form.page_type}
+                        onChange={e => setForm(prev => ({ ...prev, page_type: e.target.value as BuildFormState['page_type'] }))}
+                        className={FIELD_CLASS}
+                      >
+                        <option value="lead_capture">Lead Capture</option>
+                        <option value="product">Product</option>
+                        <option value="event">Event</option>
+                        <option value="service">Service</option>
+                      </select>
+                    </div>
+
+                    <div className="col-span-2 maa-md:col-span-1">
+                      <label htmlFor="lp-headline" className={LABEL_CLASS}>Headline</label>
+                      <input
+                        id="lp-headline"
+                        type="text"
+                        value={form.headline}
+                        onChange={e => setForm(prev => ({ ...prev, headline: e.target.value }))}
+                        placeholder="Grow Your Brand With AI-Powered Marketing"
+                        className={FIELD_CLASS}
+                      />
+                    </div>
+
+                    <div className="col-span-2 maa-md:col-span-1">
+                      <label htmlFor="lp-subheadline" className={LABEL_CLASS}>Subheadline</label>
+                      <input
+                        id="lp-subheadline"
+                        type="text"
+                        value={form.subheadline}
+                        onChange={e => setForm(prev => ({ ...prev, subheadline: e.target.value }))}
+                        placeholder="Book a free strategy call today"
+                        className={FIELD_CLASS}
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="lp-cta-text" className={LABEL_CLASS}>CTA Text</label>
+                      <input
+                        id="lp-cta-text"
+                        type="text"
+                        value={form.cta_text}
+                        onChange={e => setForm(prev => ({ ...prev, cta_text: e.target.value }))}
+                        placeholder="Get Started"
+                        className={FIELD_CLASS}
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="lp-whatsapp" className={LABEL_CLASS}>WhatsApp Number</label>
+                      <input
+                        id="lp-whatsapp"
+                        type="text"
+                        inputMode="numeric"
+                        value={form.whatsapp_number}
+                        onChange={e => setForm(prev => ({ ...prev, whatsapp_number: e.target.value.replace(/[^0-9]/g, '') }))}
+                        placeholder="971501234567"
+                        className={FIELD_CLASS}
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="lp-primary-color" className={LABEL_CLASS}>Primary Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="lp-primary-color"
+                          type="color"
+                          value={form.primary_color}
+                          onChange={e => setForm(prev => ({ ...prev, primary_color: e.target.value }))}
+                          className="h-9 w-10 cursor-pointer rounded-maa-control border border-maa bg-maa-cell"
+                        />
+                        <span className="font-mono text-[11px] text-maa-45">{form.primary_color}</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="lp-secondary-color" className={LABEL_CLASS}>Background Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="lp-secondary-color"
+                          type="color"
+                          value={form.secondary_color}
+                          onChange={e => setForm(prev => ({ ...prev, secondary_color: e.target.value }))}
+                          className="h-9 w-10 cursor-pointer rounded-maa-control border border-maa bg-maa-cell"
+                        />
+                        <span className="font-mono text-[11px] text-maa-45">{form.secondary_color}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Side-by-side AR (primary) / EN (secondary) preview of the typed content */}
+                  <div className="mt-5">
+                    <h3 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                      Preview — Arabic primary · English secondary
+                    </h3>
+                    <div className="mt-2.5 grid grid-cols-2 gap-4 maa-md:grid-cols-1">
+                      <PreviewPanel lang="ar" form={form} />
+                      <PreviewPanel lang="en" form={form} />
+                    </div>
+                    <p className="mt-2 text-[11px] leading-relaxed text-maa-45">
+                      This is a layout preview of what you have typed. The final page is rendered by the
+                      build endpoint; Arabic copy is not machine-translated here.
+                    </p>
+                  </div>
+
+                  <div className="mt-5 flex gap-3">
+                    <MaaButton variant="cta" size="md" onClick={handleBuild} disabled={building}>
+                      {building ? (<><Loader2 size={14} className="animate-spin" aria-hidden="true" /> Generating...</>) : 'Generate Page'}
+                    </MaaButton>
+                    <MaaButton variant="ghost" size="md" onClick={() => setShowBuilder(false)}>
+                      Cancel
+                    </MaaButton>
+                  </div>
+                </>
+              ) : (
+                <div>
+                  <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-success">
+                    Page Generated
+                  </p>
+                  <div className="mb-4 overflow-hidden rounded-maa-card border border-maa bg-white" style={{ height: 420 }}>
+                    <iframe title="Landing page preview" srcDoc={buildResult.html_content} className="h-full w-full" sandbox="allow-forms allow-scripts" />
+                  </div>
+                  {buildResult.whatsapp_url && (
+                    <div className="mb-4 flex items-center gap-2 text-xs">
+                      <span className="text-maa-45">WhatsApp CTA:</span>
+                      <code className="flex-1 truncate font-mono text-maa-success">{buildResult.whatsapp_url}</code>
+                      <button
+                        type="button"
+                        onClick={() => copyText(buildResult.whatsapp_url as string, 'wa-build')}
+                        aria-label="Copy WhatsApp CTA link"
+                        className="maa-focus rounded-maa-control border border-maa p-1 text-maa-55 hover:text-white"
+                      >
+                        {copied === 'wa-build' ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+                      </button>
+                    </div>
+                  )}
+                  <div className="flex gap-3">
+                    <MaaButton
+                      variant="cta"
+                      size="md"
+                      onClick={async () => { await handleStatusChange(buildResult.page_id, 'published'); setShowBuilder(false); }}
+                    >
+                      <Send size={14} aria-hidden="true" /> Publish
+                    </MaaButton>
+                    <MaaButton variant="ghost" size="md" onClick={() => setShowBuilder(false)}>
+                      Close
+                    </MaaButton>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        )}
+
+        {/* Preview Modal */}
+        {previewHtml && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Page preview"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          >
+            <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-maa-card border border-maa-accent bg-maa-panel p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
+                  Page Preview
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setPreviewHtml(null)}
+                  aria-label="Close preview"
+                  className="maa-focus text-maa-45 hover:text-white"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-hidden rounded-maa-card border border-maa bg-white" style={{ minHeight: 480 }}>
+                <iframe title="Landing page preview" srcDoc={previewHtml.html} className="h-full w-full" sandbox="allow-forms allow-scripts" />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

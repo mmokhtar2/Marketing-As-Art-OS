@@ -1,7 +1,14 @@
 'use client';
 
 import React from 'react';
-import { Users, Server, Key, ShieldCheck, Cpu, Database, ChevronRight } from 'lucide-react';
+import {
+  ScreenHeader,
+  MetricWall,
+  MaaCard,
+  FigureNote,
+  NotComputed,
+  type MetricCellData,
+} from '@/components/maa';
 
 // Truthfulness fix (2026-08-16): this page previously displayed fabricated
 // system stats (Active Users: 1,284, API Calls: 84.2M, etc.) and a fabricated
@@ -13,103 +20,169 @@ import { Users, Server, Key, ShieldCheck, Cpu, Database, ChevronRight } from 'lu
 // endpoint (a real backend/product decision, not something to invent here).
 // Per the "no fabricated data disguised as live" rule, this now shows an
 // explicit NOT CONNECTED state instead of fake numbers.
+//
+// UI migration note (2026-08-19): restyled onto the MAA design system and
+// extended toward the /admin handoff (metric wall, model utilisation, health
+// and residency notes). The extension is *structural only*. This screen still
+// has no metrics backend, so every figure the handoff shows — model call
+// counts, median latency, gate blocks, cache hit rate, token expiry dates —
+// renders NotComputed with a disclosure chip. Do not fill these in with
+// plausible values; wire `/api/admin/*` first, then replace the nulls.
 const ADMIN_METRICS_CONNECTED = false;
 
-const stats = [
-  { label: 'Active Users', icon: Users, color: 'text-[#00D1FF]' },
-  { label: 'API Calls', icon: Cpu, color: 'text-[#E0F7FA]' },
-  { label: 'DB Latency', icon: Database, color: 'text-[#F8FAFC]' },
-  { label: 'Active Keys', icon: Key, color: 'text-[#01579B]' },
+/**
+ * Model names are real: these are the model IDs this frontend actually sends
+ * in its generation requests (grep `model:` across app/). The *call counts*
+ * are not — nothing meters them client-side and no admin endpoint reports
+ * them — so each row renders an empty utilisation track and NotComputed.
+ */
+const MODELS = [
+  'meta/llama-3.1-70b-instruct',
+  'nvidia/nemotron-3-super-120b-a12b',
+  'deepseek-ai/deepseek-v3.2',
+  'openai/gpt-oss-120b',
+];
+
+const CELLS: MetricCellData[] = [
+  { label: 'Model calls · 24h', value: null, caption: 'No admin metrics endpoint', note: 'not-connected' },
+  { label: 'Median latency', value: null, caption: 'No admin metrics endpoint', note: 'not-connected' },
+  { label: 'Gate blocks', value: null, caption: 'No admin metrics endpoint', note: 'not-connected' },
+  { label: 'Cache hit rate', value: null, caption: 'Never computed — no cache instrumentation', note: 'not-computed' },
 ];
 
 export default function AdminPanel() {
   return (
-    <div
-      className="relative w-full min-h-screen flex flex-col justify-center items-center p-6 md:p-12 gap-8 overflow-x-hidden bg-transparent text-[#F8FAFC]"
-      style={{ fontFamily: "'Electric-Blue', sans-serif" }}
-    >
-      {/* BACKGROUND */}
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/15.jpg')",
-          backgroundAttachment: 'fixed'
-        }}
-      />
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-maa-bg px-8 py-8 maa-md:px-4 maa-md:py-6">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
 
-      <div className="relative z-10 flex flex-col w-full max-w-[1400px] mx-auto gap-10">
-
-        {/* HEADER - Shadowed for Legibility */}
-        <div className="flex justify-between items-end border-b-2 border-[#00D1FF]/40 pb-8 drop-shadow-2xl">
-          <div>
-            <h1 className="text-5xl md:text-6xl font-black tracking-tighter uppercase italic drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
-              Admin Nexus
-            </h1>
-            <p className="text-[#00D1FF] font-mono text-sm mt-3 tracking-[0.4em] uppercase font-bold drop-shadow-md">
-              Core System Governance Layer
-            </p>
-          </div>
-          <div className="flex items-center gap-3 px-6 py-3 bg-black/40 border-2 border-[#00D1FF] rounded-full text-[#00D1FF] backdrop-blur-sm">
-            <ShieldCheck size={20} />
-            <span className="text-xs font-black uppercase tracking-widest">Root Access Authenticated</span>
-          </div>
-        </div>
+        <ScreenHeader
+          system="CONTROL LAYER"
+          route="/admin"
+          title="Admin nexus"
+          status={
+            ADMIN_METRICS_CONNECTED
+              ? { text: 'METRICS LIVE', tone: 'success' }
+              : { text: 'NOT CONNECTED', tone: 'warning' }
+          }
+        />
 
         {!ADMIN_METRICS_CONNECTED && (
-          <div className="p-4 border-2 border-amber-500/40 bg-amber-500/10 rounded-2xl">
-            <p className="text-amber-400 font-mono text-sm leading-relaxed uppercase tracking-wide">
-              NOT CONNECTED · No admin metrics backend exists yet. The values below are placeholders until an
-              authenticated `/api/admin/*` endpoint is implemented and wired.
-            </p>
-          </div>
+          <p
+            role="status"
+            className="rounded-maa-control border border-maa-accent bg-[rgba(232,176,75,0.08)] px-4 py-3 text-[12px] leading-relaxed text-maa-accent-label"
+          >
+            NOT CONNECTED · No admin metrics backend exists yet. Every figure on this screen is
+            shown as not computed until an authenticated `/api/admin/*` endpoint is implemented
+            and wired.
+          </p>
         )}
 
-        {/* SYSTEM STATUS GRID - Semi-transparent Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {stats.map((stat, i) => (
-            <div key={i} className="bg-black/40 border-2 border-[#F8FAFC]/20 rounded-3xl p-8 hover:border-[#00D1FF]/60 transition-all backdrop-blur-[2px]">
-              <div className="flex justify-between items-start mb-6">
-                 <div className={`p-3 rounded-2xl bg-[#F8FAFC]/10 ${stat.color}`}><stat.icon size={24}/></div>
-                 <div className="w-3 h-3 rounded-full bg-white/20" />
-              </div>
-              <p className="text-xs text-[#E0F7FA] uppercase tracking-[0.2em] mb-2 font-bold">{stat.label}</p>
-              <p className="text-2xl font-black italic text-white/40 drop-shadow-md">NOT CONNECTED</p>
+        <MetricWall cells={CELLS} columns={4} />
+
+        <div className="grid grid-cols-[1fr_360px] gap-6 maa-lg:grid-cols-1">
+          {/* ── Model utilisation ── */}
+          <MaaCard as="section" className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Model utilisation
+              </h2>
+              <FigureNote kind="not-computed" prefix="CALL COUNTS" />
             </div>
-          ))}
+
+            <ul className="flex flex-col gap-3.5">
+              {MODELS.map(model => (
+                <li key={model} className="flex flex-col gap-1.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-mono text-[11px] text-maa-72">{model}</span>
+                    <span className="font-mono text-[11px] text-maa-45">
+                      <NotComputed /> calls
+                    </span>
+                  </div>
+                  <div
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-[rgba(255,255,255,0.06)]"
+                    aria-hidden="true"
+                  />
+                </li>
+              ))}
+            </ul>
+
+            <p className="text-[12px] leading-relaxed text-maa-55">
+              These are the model IDs the application actually requests. Utilisation tracks are
+              intentionally empty: no metering exists on either side of the call, so any bar
+              length drawn here would be decoration presented as measurement.
+            </p>
+          </MaaCard>
+
+          {/* ── Right rail ── */}
+          <aside className="flex flex-col gap-4">
+            <MaaCard as="section" className="flex flex-col gap-2.5">
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Integration health
+              </h2>
+              <p className="text-[13px] leading-relaxed text-maa-72">
+                The handoff surfaces a token-expiry warning here. The app has no integration
+                health or credential-expiry endpoint, so no connector state — healthy, degraded
+                or expiring — can be reported.
+              </p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-maa-45">
+                Tokens expiring: <NotComputed />
+              </p>
+              <div>
+                <FigureNote kind="not-connected" prefix="INTEGRATION HEALTH" />
+              </div>
+            </MaaCard>
+
+            <MaaCard as="section" className="flex flex-col gap-2.5">
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Data residency
+              </h2>
+              <p className="text-[13px] leading-relaxed text-maa-72">
+                Workspace data is isolated per brand workspace, and the platform is operated for
+                the UAE region. This is a stated deployment posture, not a value read back from
+                infrastructure at runtime.
+              </p>
+              <div>
+                <FigureNote kind="not-connected" prefix="REGION READBACK" />
+              </div>
+            </MaaCard>
+          </aside>
         </div>
 
-        {/* USER MANAGEMENT TABLE - Darker Overlay for Text Clarity */}
-        <div className="bg-black/50 border-2 border-[#F8FAFC]/20 rounded-[2.5rem] overflow-hidden backdrop-blur-[3px]">
-          <div className="p-8 border-b-2 border-[#F8FAFC]/10 flex justify-between items-center bg-white/5">
-            <h3 className="text-lg font-black uppercase tracking-widest flex items-center gap-3">
-              <Server size={22} className="text-[#00D1FF]"/> User Entitlements
-            </h3>
-            <button className="text-xs font-black uppercase tracking-widest text-[#00D1FF] hover:text-white transition-colors" disabled>
-              View All Users
-            </button>
-          </div>
-
+        {/* ── User entitlements ── */}
+        <MaaCard as="section" className="flex flex-col gap-3">
+          <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+            User entitlements
+          </h2>
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full border-collapse text-left">
+              <caption className="sr-only">User entitlements — not connected to a backend</caption>
               <thead>
-                <tr className="bg-[#01579B]/30 text-xs uppercase tracking-widest text-[#E0F7FA]">
-                  <th className="p-6 font-black">Identity</th>
-                  <th className="p-6 font-black">Access Level</th>
-                  <th className="p-6 font-black">Join Date</th>
-                  <th className="p-6 font-black">API Status</th>
-                  <th className="p-6 text-right font-black">Actions</th>
+                <tr className="border-b border-maa">
+                  {['Identity', 'Access level', 'Join date', 'API status'].map(h => (
+                    <th
+                      key={h}
+                      scope="col"
+                      className="px-3 py-2.5 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45"
+                    >
+                      {h}
+                    </th>
+                  ))}
                 </tr>
               </thead>
-              <tbody className="text-sm font-bold">
-                <tr className="border-t border-[#F8FAFC]/10">
-                  <td colSpan={5} className="p-10 text-center text-[#E0F7FA]/50 font-mono uppercase tracking-widest">
+              <tbody>
+                <tr>
+                  <td
+                    colSpan={4}
+                    className="px-3 py-8 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-maa-45"
+                  >
                     NOT CONNECTED · No user entitlements backend exists yet
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+        </MaaCard>
+
       </div>
     </div>
   );

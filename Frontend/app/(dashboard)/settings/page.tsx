@@ -1,14 +1,17 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { User, Shield, Zap, Bell, Globe, ChevronRight, Fingerprint, Cpu, Share2, Menu, Download, Trash2, LogOut } from 'lucide-react';
+import { Shield, Globe, Fingerprint, Share2, Download, Trash2, LogOut } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
 import { useRouter } from 'next/navigation';
+import { useBrandContext } from '@/components/brand/BrandContextProvider';
+import { ScreenHeader, MaaCard, MaaButton, FigureNote } from '@/components/maa';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
 export default function SettingsOverviewPage() {
   const router = useRouter();
+  const { brand } = useBrandContext();
   const [pdplStatus, setPdplStatus] = useState<'idle'|'exporting'|'exported'|'deleting'|'deleted'|'error'>('idle');
   const [pdplMsg, setPdplMsg]       = useState<string | null>(null);
   const [userEmail, setUserEmail]   = useState<string>('');
@@ -57,7 +60,7 @@ export default function SettingsOverviewPage() {
       a.click();
       URL.revokeObjectURL(url);
       setPdplStatus('exported');
-      setPdplMsg('Â£ Data exported. Check your downloads folder.');
+      setPdplMsg('Data exported. Check your downloads folder.');
     } catch (e: unknown) {
       setPdplStatus('error');
       setPdplMsg(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -112,220 +115,328 @@ export default function SettingsOverviewPage() {
     }
   };
 
+  const workspaceName = brand?.brandName || 'Marketing As Art';
+
   return (
-    <div
-      className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
-      style={{
-        fontFamily: "'Night-Vision', sans-serif",
-        transform: 'scale(0.78)',
-        transformOrigin: 'top left',
-        width: 'calc(100% / 0.78)',
-        height: 'calc(100% / 0.78)'
-      }}
-    >
-      {/* Background - Full frame cover */}
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: "url('https://ftqbsvzwewnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/22.jpg')",
-          backgroundSize: 'cover',
-        }}
-      />
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-maa-bg px-8 py-8 maa-md:px-4 maa-md:py-6">
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
 
-      {/* Sidebar Placeholder - Left Side */}
-      <div className="absolute left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center gap-8">
-        <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-[2px] border border-white/20 flex items-center justify-center">
-          <Menu size={20} className="text-[#6366F1]" />
-        </div>
-      </div>
+        {/* ── Header ── */}
+        <ScreenHeader
+          system="CONTROL LAYER"
+          route="/settings"
+          title="System Settings"
+          status={
+            userId
+              ? { text: 'ACCOUNT VERIFIED', tone: 'success' }
+              : { text: 'SESSION LOADING', tone: 'warning' }
+          }
+        />
 
-      {/* Content Layer - Centered */}
-      <div className="absolute inset-0 z-10 overflow-y-auto">
-        <div className="flex justify-center min-h-full">
-          <div className="p-8 max-w-[1200px] w-full mx-auto space-y-6 pt-24">
-            <h1 className="text-2xl font-bold tracking-[0.3em] text-[#F8FAFC] mb-8 uppercase flex items-center">
-              System Settings
-            </h1>
+        {/* ── Workspace switcher ──
+            Multi-tenant switching is explicitly not implemented (see
+            BrandContextProvider) — the control is disabled and chipped rather
+            than implying a workspace list exists. The name shown is real. */}
+        <MaaCard className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex min-w-[260px] flex-1 flex-col gap-2">
+            <label
+              htmlFor="settings-workspace"
+              className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55"
+            >
+              Workspace
+            </label>
+            <select
+              id="settings-workspace"
+              className="maa-field px-3.5 py-3 text-sm outline-none disabled:opacity-60"
+              value={workspaceName}
+              disabled
+              onChange={() => {}}
+            >
+              <option value={workspaceName}>{workspaceName}</option>
+            </select>
+          </div>
+          <div className="flex flex-col items-start gap-2">
+            <FigureNote kind="not-connected" />
+            <p className="max-w-[380px] text-[11px] leading-relaxed text-maa-55">
+              Only one workspace is resolvable from the brand context; there is no
+              workspace-switching endpoint, so the selector is read-only.
+            </p>
+          </div>
+        </MaaCard>
 
-            <div className="grid grid-cols-12 gap-6">
-              
-              {/* LEFT COLUMN */}
-              <div className="col-span-12 lg:col-span-8 space-y-6">
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Account Profile Card - Minimum Blur */}
-                  <div className="bg-white/10 backdrop-blur-[2px] p-5 rounded-xl relative overflow-hidden group border border-white/20">
-                    <div className="flex justify-between items-start mb-4">
-                      <h3 className="text-[#EEF2FF]/60 text-[10px] uppercase tracking-widest font-bold">Identity Core</h3>
-                      <Fingerprint className="w-4 h-4 text-[#6366F1]/50" />
-                    </div>
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className="w-14 h-14 rounded-full border border-[#6366F1]/50 p-1 bg-gradient-to-tr from-[#6366F1]/20 to-transparent">
-                        <img 
-                          src="https://i.pravatar.cc/150?u=maa_admin" 
-                          className="w-full h-full rounded-full grayscale group-hover:grayscale-0 transition-all duration-500 object-cover" 
-                          alt="User" 
-                        />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-md tracking-wide text-[#F8FAFC]">{userDisplay || 'Commander'}</h4>
-                        <p className="text-[10px] text-[#EEF2FF]/50 font-mono">{userEmail || 'Loading...'}</p>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center mt-6">
-                      <span className="text-[10px] text-[#6366F1] flex items-center gap-1 uppercase font-bold">
-                        <Shield className="w-3 h-3" /> {userId ? 'Account Verified' : 'NOT CONNECTED'}
-                      </span>
-                      <button className="text-[10px] uppercase font-bold px-3 py-1.5 bg-[#6366F1]/20 border border-[#6366F1]/30 rounded flex items-center hover:bg-[#6366F1]/30 transition-all text-[#6366F1]">
-                        Update Profile <ChevronRight className="w-3 h-3 ml-1" />
-                      </button>
-                    </div>
-                    <div className="mt-3">
-                      <button
-                        onClick={handleLogout}
-                        disabled={loggingOut}
-                        className="w-full text-[10px] uppercase font-bold px-3 py-1.5 bg-white/5 border border-white/20 rounded flex items-center justify-center gap-1 hover:bg-white/10 transition-all text-[#EEF2FF]/80 disabled:opacity-50"
-                      >
-                        <LogOut className="w-3 h-3" /> {loggingOut ? 'Logging out...' : 'Log Out'}
-                      </button>
-                    </div>
+        <div className="grid grid-cols-12 gap-3.5">
+
+          {/* ── LEFT COLUMN ── */}
+          <div className="col-span-12 flex flex-col gap-3.5 lg:col-span-8">
+
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+              {/* Identity core */}
+              <MaaCard className="flex flex-col gap-4">
+                <div className="flex items-start justify-between">
+                  <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                    Identity core
+                  </p>
+                  <Fingerprint className="h-4 w-4 text-maa-45" aria-hidden="true" />
+                </div>
+                <div className="flex items-center gap-4">
+                  <span className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-maa-accent p-1">
+                    <img
+                      src="https://i.pravatar.cc/150?u=maa_admin"
+                      className="h-full w-full rounded-full object-cover"
+                      alt=""
+                    />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-sora text-[15px] text-white">{userDisplay || 'Commander'}</p>
+                    <p className="truncate font-mono text-[10px] text-maa-45">{userEmail || 'Loading…'}</p>
                   </div>
+                </div>
+                <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-accent-label">
+                  <Shield className="h-3 w-3" aria-hidden="true" />
+                  {userId ? 'Account verified' : 'Not connected'}
+                </p>
+                <div className="flex flex-col gap-2">
+                  <MaaButton href="/brand-dna" variant="ghost" size="sm">
+                    Edit brand DNA
+                  </MaaButton>
+                  <MaaButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleLogout}
+                    disabled={loggingOut}
+                  >
+                    <LogOut className="h-3 w-3" aria-hidden="true" />
+                    {loggingOut ? 'Logging out…' : 'Log out'}
+                  </MaaButton>
+                </div>
+              </MaaCard>
 
-                  {/* Neural Automation Preferences - Minimum Blur */}
-                  <div className="bg-white/10 backdrop-blur-[2px] p-5 rounded-xl border border-white/20">
-                    <div className="flex justify-between items-center mb-4">
-                      <h3 className="text-[#EEF2FF]/60 text-[10px] uppercase tracking-widest font-bold">Neural Automation</h3>
-                      <div className="w-8 h-4 bg-[#6366F1]/20 rounded-full border border-[#6366F1]/40 relative cursor-pointer">
-                        <div className="absolute right-1 top-0.5 w-3 h-3 bg-[#6366F1] rounded-full shadow-lg"></div>
-                      </div>
-                    </div>
-                    <div className="space-y-4">
-                      <div className="flex justify-between text-[11px] items-center">
-                        <span className="text-[#EEF2FF]/80">Predictive Budget Scaling</span>
-                        <span className="text-white/40 font-bold">NOT CONNECTED</span>
-                      </div>
-                      <div className="w-full h-1.5 bg-white/10 rounded-full relative overflow-hidden">
-                        <div className="absolute left-0 top-0 h-full w-0 bg-gradient-to-r from-[#6366F1] to-[#6366F1] shadow-lg"></div>
-                      </div>
-                      <div className="flex justify-between text-[9px] font-mono text-[#EEF2FF]/50">
-                        <span>— no budget-scaling backend —</span>
-                      </div>
-                    </div>
+              {/* Language + Region */}
+              <MaaCard className="flex flex-col gap-4">
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                  Language &amp; region
+                </p>
+                {/* NOTE (decision D-006): this card and the per-screen EN/AR
+                    header toggle are deliberately independent. This sets the
+                    account default and the generated-content dialect; the
+                    header pill switches the current screen only. */}
+                <div className="flex flex-col gap-2">
+                  <label
+                    htmlFor="settings-language"
+                    className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55"
+                  >
+                    Interface language
+                  </label>
+                  <select
+                    id="settings-language"
+                    className="maa-field px-3.5 py-3 text-sm outline-none disabled:opacity-60"
+                    defaultValue="en"
+                    disabled
+                  >
+                    <option value="en">English (default)</option>
+                    <option value="ar">العربية — Arabic (RTL)</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label
+                    htmlFor="settings-dialect"
+                    className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55"
+                  >
+                    Generated Arabic dialect
+                  </label>
+                  <select
+                    id="settings-dialect"
+                    className="maa-field px-3.5 py-3 text-sm outline-none disabled:opacity-60"
+                    defaultValue="msa"
+                    disabled
+                  >
+                    <option value="msa">Modern Standard Arabic</option>
+                    <option value="gulf">Gulf</option>
+                    <option value="egyptian">Egyptian</option>
+                    <option value="levantine">Levantine</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 maa-sm:grid-cols-1">
+                  <div className="flex flex-col gap-2">
+                    <label
+                      htmlFor="settings-currency"
+                      className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55"
+                    >
+                      Currency
+                    </label>
+                    <select
+                      id="settings-currency"
+                      className="maa-field px-3.5 py-3 text-sm outline-none disabled:opacity-60"
+                      defaultValue="AED"
+                      disabled
+                    >
+                      <option value="AED">AED</option>
+                      <option value="SAR">SAR</option>
+                      <option value="USD">USD</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <label
+                      htmlFor="settings-timezone"
+                      className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55"
+                    >
+                      Timezone
+                    </label>
+                    <select
+                      id="settings-timezone"
+                      className="maa-field px-3.5 py-3 text-sm outline-none disabled:opacity-60"
+                      defaultValue="Asia/Dubai"
+                      disabled
+                    >
+                      <option value="Asia/Dubai">Asia/Dubai (GST)</option>
+                      <option value="Asia/Riyadh">Asia/Riyadh (AST)</option>
+                      <option value="UTC">UTC</option>
+                    </select>
                   </div>
                 </div>
 
-                {/* Brand Architecture (Middle Large Card) - Minimum Blur */}
-                <div className="bg-white/10 backdrop-blur-[2px] p-6 rounded-xl border border-white/20 relative overflow-hidden">
-                  <div className="absolute top-0 right-0 p-4 opacity-10">
-                     <Cpu className="w-24 h-24 text-[#6366F1]" />
-                  </div>
-                  <div className="flex justify-between items-start mb-8 relative z-10">
-                    <div>
-                      <h3 className="text-[#EEF2FF]/60 text-[10px] uppercase tracking-widest font-bold mb-1">Brand OS Configuration</h3>
-                      <h2 className="text-3xl font-black tracking-[.3em] text-transparent bg-clip-text bg-gradient-to-r from-[#F8FAFC] to-[#EEF2FF]/50 uppercase">
-                        Marketing As Art
-                      </h2>
-                    </div>
-                    <button className="text-[10px] uppercase font-bold px-4 py-2 border border-[#6366F1]/30 rounded bg-[#6366F1]/10 hover:bg-[#6366F1]/20 transition-all text-[#6366F1] tracking-tighter">
-                      Manage Ecosystem
-                    </button>
-                  </div>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
-                    <div className="space-y-1">
-                      <p className="text-[9px] text-[#EEF2FF]/50 uppercase font-bold">Primary Engine</p>
-                      <p className="text-xs text-[#F8FAFC]">Neural Content OS</p>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-[9px] text-[#EEF2FF]/50 uppercase font-bold">Deployment</p>
-                      <p className="text-xs text-[#F8FAFC]">Multi-Channel Alpha</p>
-                    </div>
-                    <div className="flex items-end justify-end gap-3">
-                      <div className="w-3 h-3 rounded-sm bg-[#6366F1] rotate-45 shadow-lg"></div>
-                      <div className="w-3 h-3 rounded-sm bg-black border border-white/20 rotate-45"></div>
-                      <div className="w-3 h-3 rounded-sm bg-[#6366F1] rotate-45"></div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* API Integrations Summary - Minimum Blur */}
-                <div className="bg-white/10 backdrop-blur-[2px] p-5 rounded-xl border border-white/20">
-                  <div className="flex items-center gap-2 mb-6">
-                    <Share2 className="w-3 h-3 text-[#6366F1]" />
-                    <h3 className="text-[#EEF2FF]/60 text-[10px] uppercase tracking-widest font-bold">Neural Bridge Integrations</h3>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-5">
-                    {[
-                      { name: 'Meta Intelligence', status: 'Syncing', color: 'text-[#6366F1]' },
-                      { name: 'Google Neural Ads', status: 'Active', color: 'text-[#6366F1]' },
-                      { name: 'TikTok Creative Engine', status: 'Active', color: 'text-[#6366F1]' },
-                      { name: 'Vector DB Memory', status: 'Optimizing', color: 'text-[#EEF2FF]' }
-                    ].map((api) => (
-                      <div key={api.name} className="flex justify-between items-center group cursor-crosshair">
-                        <span className="text-[11px] text-[#EEF2FF]/60 group-hover:text-[#F8FAFC] transition-colors">{api.name}</span>
-                        <div className="flex items-center gap-2">
-                          <span className={`text-[10px] font-bold uppercase ${api.color}`}>{api.status}</span>
-                          <div className={`w-1.5 h-1.5 rounded-full ${api.color === 'text-[#6366F1]' ? 'bg-[#6366F1] animate-pulse' : 'bg-current'}`}></div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* RIGHT COLUMN - Minimum Blur */}
-              <div className="col-span-12 lg:col-span-4 space-y-6">
-                <div className="bg-white/10 backdrop-blur-[2px] p-6 rounded-xl border border-white/20 h-full flex flex-col">
-                  <h3 className="text-[#EEF2FF]/60 text-[10px] uppercase tracking-widest font-bold mb-8">Protocol & Access</h3>
-                  
-                  <div className="space-y-8 flex-grow">
-                    <div className="p-4 bg-[#6366F1]/10 border border-[#6366F1]/30 rounded-lg relative group">
-                      <span className="text-[10px] text-[#6366F1] flex items-center gap-3 uppercase font-black tracking-tighter">
-                        <Shield className="w-5 h-5" /> Encryption: Level 7 Active
-                      </span>
-                    </div>
-
-                    <div className="space-y-6">
-                      <div className="flex items-center justify-between p-2 border-b border-white/10">
-                        <div className="flex items-center gap-3">
-                          <Globe className="w-4 h-4 text-[#6366F1]/50" />
-                          <div className="flex flex-col">
-                            <span className="text-[10px] text-[#F8FAFC] font-bold">Dubai, UAE</span>
-                            <span className="text-[9px] text-[#EEF2FF]/50 font-mono">Chrome / macOS v14.2</span>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                           <span className="text-[8px] text-[#6366F1] font-bold uppercase">Current</span>
-                           <span className="w-2 h-2 rounded-full bg-[#6366F1] shadow-lg"></span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between p-2 border-b border-white/10 opacity-60">
-                        <div className="flex items-center gap-3">
-                          <Zap className="w-4 h-4 text-[#6366F1]/50" />
-                          <div className="flex flex-col">
-                            <span className="text-[10px] text-[#F8FAFC]">Riyadh, KSA</span>
-                            <span className="text-[9px] text-[#EEF2FF]/50 font-mono">Mobile App / iOS</span>
-                          </div>
-                        </div>
-                        <span className="w-2 h-2 rounded-full bg-white/20"></span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-8 pt-6 border-t border-white/10 space-y-3">
-                    <button className="w-full py-3 bg-white/10 border border-white/20 rounded text-[10px] uppercase font-bold tracking-[.2em] hover:bg-white/20 transition-all text-[#EEF2FF]/80">
-                      Audit Access Logs
-                    </button>
-                    <button className="w-full py-3 bg-[#6366F1]/10 border border-[#6366F1]/30 rounded text-[10px] uppercase font-bold tracking-[.2em] hover:bg-[#6366F1]/20 transition-all text-[#6366F1]">
-                      Terminate All Sessions
-                    </button>
-                  </div>
-                </div>
-              </div>
+                <FigureNote kind="not-connected" className="self-start" />
+                <p className="text-[11px] leading-relaxed text-maa-55">
+                  No endpoint persists locale, currency, timezone or dialect preferences,
+                  so these controls are shown read-only rather than pretending to save.
+                </p>
+              </MaaCard>
             </div>
+
+            {/* Brand OS configuration + Brand Brain re-versioning */}
+            <MaaCard className="flex flex-col gap-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                    Brand OS configuration
+                  </p>
+                  <p className="font-sora text-[24px] font-light text-white">{workspaceName}</p>
+                </div>
+                <MaaButton href="/ecosystem-connect" variant="ghost" size="sm">
+                  Manage integrations
+                </MaaButton>
+              </div>
+
+              <div className="flex flex-col gap-2 border-t border-maa pt-5">
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                  Brand Brain re-versioning
+                </p>
+                <p className="text-[12px] leading-relaxed text-maa-72">
+                  Editing brand DNA creates a new Brand Brain version. Previously generated
+                  work stays attached to the version it was produced under, so history stays
+                  auditable rather than being rewritten in place.
+                </p>
+                <p className="text-[11px] leading-relaxed text-maa-55">
+                  Version numbers and re-versioning timestamps are not exposed to this screen.
+                </p>
+                <FigureNote kind="not-computed" className="self-start" />
+              </div>
+            </MaaCard>
+
+            {/* Integrations summary */}
+            <MaaCard className="flex flex-col gap-5">
+              <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                <Share2 className="h-3 w-3" aria-hidden="true" /> Neural bridge integrations
+              </p>
+              <ul className="grid grid-cols-1 gap-x-12 gap-y-4 sm:grid-cols-2">
+                {[
+                  { name: 'Meta Intelligence', status: 'Syncing' },
+                  { name: 'Google Neural Ads', status: 'Active' },
+                  { name: 'TikTok Creative Engine', status: 'Active' },
+                  { name: 'Vector DB Memory', status: 'Optimizing' },
+                ].map((api) => (
+                  <li key={api.name} className="flex items-center justify-between gap-3">
+                    <span className="text-[12px] text-maa-62">{api.name}</span>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-maa-45">
+                      {api.status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <FigureNote kind="not-connected" className="self-start" />
+              <p className="text-[11px] leading-relaxed text-maa-55">
+                These connection states are static demonstration content — this screen does
+                not read live integration status. Manage real connections from the ecosystem
+                screen.
+              </p>
+            </MaaCard>
+          </div>
+
+          {/* ── RIGHT COLUMN: Team & governance ── */}
+          <div className="col-span-12 lg:col-span-4">
+            <MaaCard className="flex h-full flex-col gap-6">
+              <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Team &amp; governance
+              </p>
+
+              <ul className="flex flex-col gap-4">
+                <li className="flex items-center justify-between gap-3 border-b border-maa pb-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Shield className="h-4 w-4 shrink-0 text-maa-45" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="truncate text-[12px] text-white">{userDisplay || 'Commander'}</p>
+                      <p className="truncate font-mono text-[10px] text-maa-45">
+                        {userEmail || 'Loading…'}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-accent-label">
+                    You
+                  </span>
+                </li>
+                <li className="flex flex-col gap-2">
+                  <div className="flex items-center gap-3">
+                    <Globe className="h-4 w-4 shrink-0 text-maa-45" aria-hidden="true" />
+                    <p className="text-[12px] text-maa-62">Additional seats &amp; roles</p>
+                  </div>
+                  <FigureNote kind="not-connected" className="self-start" />
+                  <p className="text-[11px] leading-relaxed text-maa-55">
+                    No team-membership endpoint is available, so only the signed-in account
+                    is listed. No other members are invented.
+                  </p>
+                </li>
+              </ul>
+
+              {/* PDPL data rights — real, implemented endpoints. */}
+              <div className="mt-auto flex flex-col gap-3 border-t border-maa pt-5">
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                  Your data (PDPL)
+                </p>
+                <MaaButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleExportData}
+                  disabled={pdplStatus === 'exporting' || pdplStatus === 'deleted'}
+                >
+                  <Download className="h-3 w-3" aria-hidden="true" />
+                  {pdplStatus === 'exporting' ? 'Exporting…' : 'Export my data'}
+                </MaaButton>
+                <MaaButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleDeleteAccount}
+                  disabled={pdplStatus === 'deleting' || pdplStatus === 'deleted'}
+                >
+                  <Trash2 className="h-3 w-3" aria-hidden="true" />
+                  {pdplStatus === 'deleting' ? 'Deleting…' : 'Delete my account'}
+                </MaaButton>
+                {pdplMsg ? (
+                  <p
+                    role="status"
+                    className={`text-[11px] leading-relaxed ${
+                      pdplStatus === 'error' ? 'text-maa-warning' : 'text-maa-success'
+                    }`}
+                  >
+                    {pdplMsg}
+                  </p>
+                ) : null}
+              </div>
+            </MaaCard>
           </div>
         </div>
+
       </div>
     </div>
   );
