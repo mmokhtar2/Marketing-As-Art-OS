@@ -85,7 +85,7 @@ export default function Dashboard() {
   ];
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '248px 1fr', minHeight: 960, background: '#08090d', color: '#fff' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '248px 1fr', minHeight: 960, background: 'var(--maa-bg)', color: '#fff' }}>
       <div />
       <div style={{ padding: '0 32px 56px' }}>
         <div
@@ -101,7 +101,7 @@ export default function Dashboard() {
             <div style={{ ...mono, fontSize: 10, fontWeight: 500, letterSpacing: '.18em', color: 'rgba(255,255,255,.4)' }}>
               COMMAND HUB · /dashboard
             </div>
-            <div style={{ ...sora, marginTop: 7, fontSize: 22, letterSpacing: '-.02em' }}>Executive dashboard</div>
+            <h1 style={{ ...sora, margin: 0, marginTop: 7, fontSize: 22, fontWeight: 400, letterSpacing: '-.02em' }}>Executive dashboard</h1>
           </div>
           <span
             style={{
@@ -144,7 +144,7 @@ export default function Dashboard() {
           }}
         >
           {tiles.map((t, i) => (
-            <div key={i} style={{ padding: 22, background: '#08090d' }}>
+            <div key={i} style={{ padding: 22, background: 'var(--maa-bg-cell)' }}>
               <div style={{ ...sora, fontSize: 11.5, fontWeight: 300, color: 'rgba(255,255,255,.5)' }}>{t.label}</div>
               <div style={{ ...mono, marginTop: 10, fontSize: 26, fontWeight: 400, color: t.valueColor }}>
                 {kpiLoading ? '…' : t.value ?? (kpiError ? 'UNAVAILABLE' : '—')}

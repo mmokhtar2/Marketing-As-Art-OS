@@ -205,7 +205,7 @@ export default function SWOTAnalysis() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white">
+    <div className="min-h-screen bg-maa-bg text-white">
       <div className="max-w-7xl mx-auto px-6 py-8">
 
         {/* Header */}
@@ -359,7 +359,7 @@ export default function SWOTAnalysis() {
 
                 {/* Expanded Detail */}
                 {selectedCompetitor === comp.name && (
-                  <div className="border-t border-white/10 p-5 grid grid-cols-3 gap-4 bg-black/20">
+                  <div className="border-t border-white/10 p-5 grid grid-cols-3 gap-4 bg-maa-glass-soft">
                     <div>
                       <div className="text-xs font-bold text-emerald-400 tracking-wider mb-2">✓ STRENGTHS</div>
                       <ul className="space-y-1.5">

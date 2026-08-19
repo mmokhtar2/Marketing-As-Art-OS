@@ -77,6 +77,8 @@ export default function MarketRadarPage() {
                   <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#E0F2FE]/50" />
                   <input 
                     type="text" 
+                    id="market-radar-scan"
+                    aria-label="Scan sector"
                     placeholder="SCAN SECTOR..." 
                     className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-lg pl-10 pr-4 py-2 text-[10px] tracking-widest text-[#FFFFFF] focus:outline-none focus:border-[#38BDF8]/50 transition-all w-64"
                   />

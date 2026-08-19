@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import {
-  ScreenHeader, MetricWall, ReasoningCardSet, MaaCard, MaaButton, FigureNote,
+  ScreenHeader, MetricWall, ReasoningCardSet, MaaCard, MaaButton, FigureNote, NotComputed,
 } from '@/components/maa';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
@@ -42,6 +42,9 @@ type KPIKey = 'traffic' | 'engagement_rate' | 'conversions' | 'revenue'
             | 'campaign_health' | 'brand_sentiment' | 'market_opportunity' | 'cac';
 
 type KPIEntry = { value: number; delta: number; trend: number[] };
+
+const KPI_KEYS: KPIKey[] = ['traffic', 'engagement_rate', 'conversions', 'revenue',
+  'campaign_health', 'brand_sentiment', 'market_opportunity', 'cac'];
 
 // Assumption: GET /api/analytics/kpis response shape
 type KPIData = Record<KPIKey, KPIEntry> & { last_updated: string };
@@ -93,17 +96,36 @@ const INSIGHT_ANGLES = [
 ];
 
 // ── Fallback KPI data (last-known-good pattern when backend is unreachable) ───
-const FALLBACK_KPI: KPIData = {
-  traffic:            { value: 42300,  delta:  8.2,  trend: [35000,36500,38000,37000,40000,41500,42300] },
-  engagement_rate:    { value:  3.7,   delta:  0.4,  trend: [2.8,3.0,3.2,3.5,3.4,3.6,3.7] },
-  conversions:        { value:  187,   delta: 12.1,  trend: [140,145,155,162,170,180,187] },
-  revenue:            { value: 54800,  delta:  9.5,  trend: [44000,46000,48500,50000,52000,53500,54800] },
-  campaign_health:    { value: 74,     delta: -3.0,  trend: [80,78,77,76,75,74,74] },
-  brand_sentiment:    { value: 68,     delta:  2.1,  trend: [62,63,65,66,67,67,68] },
-  market_opportunity: { value: 82,     delta:  5.0,  trend: [70,72,75,77,79,81,82] },
-  cac:                { value: 48,     delta: -6.2,  trend: [58,56,54,52,51,50,48] },
-  last_updated:       new Date().toISOString(),
-};
+/**
+ * PRODUCTION CORRECTION (2026-08-19).
+ *
+ * A hardcoded `FALLBACK_KPI` object used to seed this state with invented
+ * business figures (revenue 54800, traffic 42300, conversions 187, cac 48 …).
+ * Because it seeded `useState`, those numbers rendered on first paint and stayed
+ * on screen whenever the backend was slow or unreachable — indistinguishable
+ * from measured data. Verified in production: the live backend reports revenue
+ * 87290, while the UI displayed 54800. That is fabricated business data and it
+ * has been removed. `kpis` is now `null` until real data arrives.
+ */
+
+/**
+ * Runtime guard for the GET /api/analytics/kpis payload.
+ *
+ * Required because /ws/kpis does NOT emit this shape (see the WebSocket effect).
+ * Previously `ws.onmessage` cast every frame to KPIData and called setKpis()
+ * unconditionally; a frame of any other shape wiped every KPI key and the next
+ * render crashed on `kpis.revenue.value`. Nothing reaches setKpis without
+ * passing this check.
+ */
+function isKPIData(x: unknown): x is KPIData {
+  if (typeof x !== 'object' || x === null) return false;
+  const o = x as Record<string, unknown>;
+  return KPI_KEYS.every(k => {
+    const e = o[k] as Record<string, unknown> | undefined;
+    return !!e && typeof e.value === 'number' && typeof e.delta === 'number' && Array.isArray(e.trend);
+  });
+}
+
 
 // ── KPI display metadata ──────────────────────────────────────────────────────
 const KPI_META: {
@@ -214,7 +236,7 @@ function Sparkline({
 
 export default function WarRoom() {
   const [view, setView]           = useState<View>('executive');
-  const [kpis, setKpis]           = useState<KPIData>(FALLBACK_KPI);
+  const [kpis, setKpis]           = useState<KPIData | null>(null);
   const [alerts, setAlerts]       = useState<AlertScore[]>([]);
   const [alertsMuted, setAlertsMuted] = useState(false);
   const [insight, setInsight]     = useState('');
@@ -251,10 +273,12 @@ export default function WarRoom() {
         const leads      = leadsRes.status === 'fulfilled' ? (leadsRes.value.count ?? 0) : 0;
 
         // Overlay real Supabase counts onto the KPI state
-        setKpis(prev => ({
-          ...prev,
-          conversions: { ...prev.conversions, value: leads },
-        }));
+        // Existing business logic preserved: the CRM lead count overlays the
+        // `conversions` KPI. Skipped when no backend KPI payload has arrived —
+        // a partial object would not satisfy KPIData and must never be built.
+        setKpis(prev =>
+          prev ? { ...prev, conversions: { ...prev.conversions, value: leads } } : prev,
+        );
         setLastGood(new Date().toLocaleTimeString('en-US', { hour12: false }));
 
         // Expose counts for the executive header numbers
@@ -302,47 +326,128 @@ export default function WarRoom() {
   }, [scoreAlerts]);
 
   // ── WebSocket with polling fallback ───────────────────────────────────────
+  //
+  // PRODUCTION ROOT CAUSE (verified live on www.marketingasart.art, 2026-08-19):
+  //
+  //   /ws/kpis opens successfully (handshake OK, ~1.2s) and immediately emits
+  //   ONE frame of this shape:
+  //
+  //     {"type":"kpi_update","data":{brand_id, health_score, total_events,
+  //      success_events, forecast_accuracy, top_campaign_id, updated_at}}
+  //
+  //   That is a brand-health notification. It is NOT a KPIData payload — it
+  //   carries no revenue, traffic, conversions or any other KPI value.
+  //
+  //   The previous handler did `setKpis(JSON.parse(e.data) as KPIData)`, which
+  //   replaced the good REST payload with that envelope. Every KPI key became
+  //   undefined and the next render threw:
+  //
+  //     TypeError: Cannot read properties of undefined (reading 'value')
+  //
+  //   React then tore the screen down — that is the "War Room disconnects after
+  //   a few seconds and shows a reload state" report. The socket was healthy the
+  //   whole time; the client was mis-reading its contract.
+  //
+  // The backend contract is NOT changed. /api/analytics/kpis remains the KPI
+  // source of truth (verified 200, real data). The socket is used for what it
+  // actually is: a change SIGNAL that triggers a re-fetch. A frame that does
+  // happen to carry a full valid KPIData payload is still accepted directly.
   useEffect(() => {
     const wsUrl = BACKEND.replace(/^https?/, ws => ws === 'https' ? 'wss' : 'ws') + '/ws/kpis';
+
+    let disposed = false;
+    let attempt = 0;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
     const startPolling = () => {
       if (pollRef.current) return; // already polling
       pollRef.current = setInterval(fetchKPIs, POLL_INTERVAL_MS);
     };
+    const stopPolling = () => {
+      if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+    };
 
-    try {
-      const ws = new WebSocket(wsUrl);
+    const connect = () => {
+      if (disposed) return;
+      let ws: WebSocket;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch {
+        setWsStatus('polling');
+        startPolling();
+        scheduleReconnect();
+        return;
+      }
       wsRef.current = ws;
 
       ws.onopen = () => {
+        if (disposed) return;
+        attempt = 0;
         setWsStatus('connected');
-        // WebSocket live — stop redundant polling if it was running
-        if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+        // Socket is live — REST polling is redundant.
+        stopPolling();
       };
 
       ws.onmessage = e => {
-        try {
-          const data: KPIData = JSON.parse(e.data as string);
-          setKpis(data);
+        if (disposed) return;
+        let frame: unknown;
+        try { frame = JSON.parse(e.data as string); }
+        catch { return; }  // malformed frame — never touch state
+
+        // Case 1: a full KPI payload (accepted only if it really is one).
+        if (isKPIData(frame)) {
+          setKpis(frame);
           setLastGood(new Date().toLocaleTimeString('en-US', { hour12: false }));
           setDataError(false);
-          scoreAlerts(data);
-        } catch { /* malformed frame — ignore */ }
+          scoreAlerts(frame);
+          return;
+        }
+
+        // Case 2: the shape production actually emits — a change signal.
+        // Re-fetch the authoritative REST payload rather than trying to
+        // reinterpret a notification as metrics.
+        const env = frame as { type?: unknown };
+        if (typeof env?.type === 'string') {
+          fetchKPIs();
+          return;
+        }
+
+        // Anything else is ignored. Unrecognised frames must never overwrite
+        // known-good state — that was the original crash.
       };
 
-      ws.onerror = () => { setWsStatus('polling'); startPolling(); };
-      ws.onclose = () => { setWsStatus('polling'); startPolling(); };
-    } catch {
-      setWsStatus('polling');
-      startPolling();
-    }
+      const degrade = () => {
+        if (disposed) return;
+        setWsStatus('polling');
+        startPolling();       // fall back to REST immediately
+        scheduleReconnect();  // and keep trying to restore the live socket
+      };
 
-    // Initial data load
+      ws.onerror = degrade;
+      ws.onclose = degrade;
+    };
+
+    // Exponential backoff, capped, so a down backend is not hammered.
+    const scheduleReconnect = () => {
+      if (disposed || reconnectTimer) return;
+      const delay = Math.min(30_000, 2_000 * 2 ** attempt);
+      attempt += 1;
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        connect();
+      }, delay);
+    };
+
+    connect();
+
+    // Initial data load — REST is the source of truth on mount.
     fetchKPIs();
 
     return () => {
+      disposed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       wsRef.current?.close();
-      if (pollRef.current) clearInterval(pollRef.current);
+      stopPolling();
     };
   }, [fetchKPIs, scoreAlerts]);
 
@@ -461,10 +566,15 @@ export default function WarRoom() {
           route="/war-room"
           title="War Room"
           status={{
+            // "CACHED DATA" is only truthful if a payload was actually received
+            // at some point. With kpis === null there is nothing cached, so the
+            // pill must say so rather than implying stale-but-real figures.
             text: dataError
-              ? 'CACHED DATA · BACKEND UNREACHABLE'
-              : `${wsStatus.toUpperCase()}${lastGood ? ` · UPDATED ${lastGood}` : ''}`,
-            tone: dataError ? 'warning' : wsStatus === 'connected' ? 'success' : 'neutral',
+              ? (kpis ? 'CACHED DATA · BACKEND UNREACHABLE' : 'NO DATA · BACKEND UNREACHABLE')
+              : !kpis
+                ? 'CONNECTING · AWAITING DATA'
+                : `${wsStatus.toUpperCase()}${lastGood ? ` · UPDATED ${lastGood}` : ''}`,
+            tone: dataError || !kpis ? 'warning' : wsStatus === 'connected' ? 'success' : 'neutral',
           }}
           showLanguageToggle={false}
         />
@@ -521,10 +631,13 @@ export default function WarRoom() {
               cells={[
                 {
                   label: 'Revenue (current period)',
-                  value: fmt('revenue', kpis.revenue.value),
+                  // No payload yet -> em dash, never a placeholder figure.
+                  value: kpis ? fmt('revenue', kpis.revenue.value) : '—',
                   valueTone: 'default',
-                  caption: `${kpis.revenue.delta >= 0 ? '+' : ''}${kpis.revenue.delta.toFixed(1)}% vs last period`,
-                  note: dataError ? 'not-connected' : undefined,
+                  caption: kpis
+                    ? `${kpis.revenue.delta >= 0 ? '+' : ''}${kpis.revenue.delta.toFixed(1)}% vs last period`
+                    : 'Awaiting the analytics feed.',
+                  note: !kpis || dataError ? 'not-connected' : undefined,
                 },
                 {
                   // No ROAS source exists in the backend contract for this screen.
@@ -580,19 +693,27 @@ export default function WarRoom() {
                   Revenue trend
                 </h2>
                 <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">
-                  Last {kpis.revenue.trend.length} periods
+                  {kpis ? `Last ${kpis.revenue.trend.length} periods` : 'No series'}
                 </span>
               </div>
               <div className="flex items-end gap-4">
-                <Sparkline
-                  data={kpis.revenue.trend}
-                  color={kpis.revenue.delta >= 0 ? '#34d399' : '#f87171'}
-                  width={420}
-                  height={90}
-                />
-                <span className="font-sora text-[26px] font-light leading-none text-white">
-                  {fmt('revenue', kpis.revenue.value)}
-                </span>
+                {kpis ? (
+                  <>
+                    <Sparkline
+                      data={kpis.revenue.trend}
+                      color={kpis.revenue.delta >= 0 ? '#34d399' : '#f87171'}
+                      width={420}
+                      height={90}
+                    />
+                    <span className="font-sora text-[26px] font-light leading-none text-white">
+                      {fmt('revenue', kpis.revenue.value)}
+                    </span>
+                  </>
+                ) : (
+                  /* No sparkline is drawn without a real series — an invented
+                     curve would read as an observed trend. */
+                  <FigureNote kind="not-connected" prefix="REVENUE SERIES" />
+                )}
               </div>
               <p className="text-[11px] leading-snug text-maa-55">
                 Observed revenue series from the analytics feed. The design&rsquo;s model baseline and
@@ -645,8 +766,9 @@ export default function WarRoom() {
             <div className="grid grid-cols-[1fr_320px] gap-3.5 maa-lg:grid-cols-1">
               <section aria-label="KPI metrics" className="grid grid-cols-4 gap-3.5 maa-lg:grid-cols-2 maa-sm:grid-cols-1">
                 {KPI_META.map(({ key, label, icon, good }) => {
-                  const kpi = kpis[key];
-                  const isUp = kpi.delta >= 0;
+                  // Structure stays; values read '—' until the feed delivers.
+                  const kpi = kpis?.[key] ?? null;
+                  const isUp = (kpi?.delta ?? 0) >= 0;
                   const isGood = (good === 'up' && isUp) || (good === 'down' && !isUp);
                   const alert = alerts.find(a => a.metric === key);
                   return (
@@ -671,14 +793,18 @@ export default function WarRoom() {
                       </div>
                       <div className="flex items-end justify-between gap-2">
                         <span className="font-sora text-[22px] font-light leading-none text-white">
-                          {fmt(key, kpi.value)}
+                          {kpi ? fmt(key, kpi.value) : <NotComputed />}
                         </span>
-                        <Sparkline data={kpi.trend} color={isGood ? '#34d399' : '#f87171'} />
+                        {kpi && <Sparkline data={kpi.trend} color={isGood ? '#34d399' : '#f87171'} />}
                       </div>
-                      <span className={`flex items-center gap-1 font-mono text-[10px] ${isGood ? 'text-maa-success' : 'text-red-400'}`}>
-                        {isUp ? <TrendingUp size={9} aria-hidden /> : <TrendingDown size={9} aria-hidden />}
-                        {isUp ? '+' : ''}{kpi.delta.toFixed(1)}% vs last period
-                      </span>
+                      {kpi ? (
+                        <span className={`flex items-center gap-1 font-mono text-[10px] ${isGood ? 'text-maa-success' : 'text-red-400'}`}>
+                          {isUp ? <TrendingUp size={9} aria-hidden /> : <TrendingDown size={9} aria-hidden />}
+                          {isUp ? '+' : ''}{kpi.delta.toFixed(1)}% vs last period
+                        </span>
+                      ) : (
+                        <FigureNote kind="not-connected" />
+                      )}
                     </MaaCard>
                   );
                 })}
@@ -891,13 +1017,13 @@ export default function WarRoom() {
               </h2>
               <ul className="flex flex-col gap-2.5">
                 {KPI_META.map(({ key, label, icon, good }) => {
-                  const kpi = kpis[key];
-                  const isUp = kpi.delta >= 0;
+                  const kpi = kpis?.[key] ?? null;
+                  const isUp = (kpi?.delta ?? 0) >= 0;
                   const isGood = (good === 'up' && isUp) || (good === 'down' && !isUp);
                   return (
                     <li
                       key={key}
-                      aria-label={`${label}: ${fmt(key, kpi.value)}`}
+                      aria-label={`${label}: ${kpi ? fmt(key, kpi.value) : 'not computed'}`}
                       className="flex items-center justify-between rounded-maa-control border border-maa p-3"
                     >
                       <div className="flex items-center gap-2">
@@ -905,15 +1031,19 @@ export default function WarRoom() {
                         <div>
                           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">{label}</p>
                           <p className="mt-1 font-sora text-[15px] font-light leading-none text-white">
-                            {fmt(key, kpi.value)}
+                            {kpi ? fmt(key, kpi.value) : <NotComputed />}
                           </p>
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-1">
-                        <Sparkline data={kpi.trend} color={isGood ? '#34d399' : '#f87171'} width={50} height={18} />
-                        <span className={`font-mono text-[9px] ${isGood ? 'text-maa-success' : 'text-red-400'}`}>
-                          {isUp ? '+' : ''}{kpi.delta.toFixed(1)}%
-                        </span>
+                        {kpi && (
+                          <>
+                            <Sparkline data={kpi.trend} color={isGood ? '#34d399' : '#f87171'} width={50} height={18} />
+                            <span className={`font-mono text-[9px] ${isGood ? 'text-maa-success' : 'text-red-400'}`}>
+                              {isUp ? '+' : ''}{kpi.delta.toFixed(1)}%
+                            </span>
+                          </>
+                        )}
                       </div>
                     </li>
                   );

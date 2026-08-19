@@ -9,7 +9,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <EntitlementsProvider>
     <BrandContextProvider>
-    <div className="relative min-h-screen w-full bg-black text-white flex overflow-hidden">
+    <div className="relative min-h-screen w-full bg-maa-bg text-white flex overflow-hidden">
 
       {/* Sidebar */}
       <div className="relative z-30">

@@ -66,7 +66,7 @@ export default function MissionLogs() {
     <div className="relative min-h-screen w-full" style={{ fontFamily: "'Flow-State', sans-serif" }}>
       <div className="fixed inset-0 -z-10 bg-cover bg-center"
         style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/mission.jpg')" }} />
-      <div className="fixed inset-0 -z-10 bg-black/55" />
+      <div className="fixed inset-0 -z-10 bg-maa-glass-soft" />
 
       <div className="fixed left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center">
         <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">

@@ -746,7 +746,7 @@ export default function StrategyEngine() {
             <div className="flex items-center justify-between mb-5">
               <h3 className="text-[11px] font-medium text-maa-accent-label uppercase tracking-widest">Strategy Parameters</h3>
               {/* Language toggle */}
-              <div className="flex items-center gap-1 bg-black/40 border border-maa rounded-maa-control p-1">
+              <div className="flex items-center gap-1 bg-maa-glass border border-maa rounded-maa-control p-1">
                 {[['en','🇺🇸 EN'],['ar','🇦🇪 AR']].map(([lang,label])=>(
                   <button key={lang} onClick={()=>set('language',lang)}
                     className={`px-4 py-1.5 rounded-maa-control text-[10px] font-medium uppercase transition-all ${form.language===lang?'bg-[rgba(232,176,75,0.10)] border border-maa-accent text-maa-accent-label':'text-maa-45 hover:text-white'}`}>{label}</button>
@@ -796,13 +796,13 @@ export default function StrategyEngine() {
               <div className="flex gap-2 flex-wrap">
                 {TIMEFRAMES.map(t=>(
                   <button key={t} onClick={()=>set('timeframe',t)}
-                    className={`px-4 py-2 rounded-maa-control text-[10px] font-bold uppercase border transition-all ${form.timeframe===t?'bg-[rgba(232,176,75,0.10)] border-maa-accent text-maa-accent-label':'bg-black/30 border-maa text-maa-45 hover:text-white'}`}>{t}</button>
+                    className={`px-4 py-2 rounded-maa-control text-[10px] font-bold uppercase border transition-all ${form.timeframe===t?'bg-[rgba(232,176,75,0.10)] border-maa-accent text-maa-accent-label':'bg-maa-glass-soft border-maa text-maa-45 hover:text-white'}`}>{t}</button>
                 ))}
               </div>
               <div className="ml-auto flex items-center gap-3">
                 {strategy && (
                   <button onClick={()=>{setStrategy(null);setStrategyScore(null);setCompetitorInsights(null);setCampaignSuccess(null);}}
-                    className="p-3 bg-black/40 border border-maa text-maa-55 rounded-maa-control hover:text-white transition-colors">
+                    className="p-3 bg-maa-glass border border-maa text-maa-55 rounded-maa-control hover:text-white transition-colors">
                     <RefreshCw size={16} />
                   </button>
                 )}
@@ -974,7 +974,7 @@ export default function StrategyEngine() {
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                       {(strategy.quick_wins_first_week??[]).map((w,i)=>(
-                        <div key={i} className="flex items-start gap-2 text-xs text-maa-72 bg-black/40 border border-maa rounded-maa-control p-3">
+                        <div key={i} className="flex items-start gap-2 text-xs text-maa-72 bg-maa-glass border border-maa rounded-maa-control p-3">
                           <span className="text-maa-accent-label font-medium shrink-0">{i+1}.</span>{w}
                         </div>
                       ))}
@@ -990,7 +990,7 @@ export default function StrategyEngine() {
                     </p>
                     <div className="flex gap-3">
                       {(strategy['90_day_milestones']??[]).map((m,i)=>(
-                        <div key={i} className="flex-1 bg-black/40 border border-maa rounded-maa-control overflow-hidden">
+                        <div key={i} className="flex-1 bg-maa-glass border border-maa rounded-maa-control overflow-hidden">
                           <div className="px-3 py-1.5 text-[10px] font-medium text-black" style={{ background: MAA_COLOR }}>
                             {isArabic?'يوم':'Day'} {m.day}{m.owner?` · ${m.owner}`:''}
                           </div>
@@ -1066,7 +1066,7 @@ export default function StrategyEngine() {
                     </div>
                     <div className="space-y-2">
                       {(strategyScore.recommendations??[]).map((rec,i)=>(
-                        <div key={i} className="flex items-start gap-2 text-xs text-maa-62 bg-black/30 rounded-maa-control p-2.5">
+                        <div key={i} className="flex items-start gap-2 text-xs text-maa-62 bg-maa-glass-soft rounded-maa-control p-2.5">
                           <span className="text-amber-400 font-medium text-[9px] shrink-0">{i+1}.</span>{rec}
                         </div>
                       ))}
@@ -1084,7 +1084,7 @@ export default function StrategyEngine() {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     {competitorInsights.map((ci,i)=>(
-                      <div key={i} className="bg-black/40 border border-maa rounded-maa-control p-4">
+                      <div key={i} className="bg-maa-glass border border-maa rounded-maa-control p-4">
                         <div className="flex items-center justify-between mb-2">
                           <p className="text-sm font-medium text-maa-72">{ci.gap}</p>
                           <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${ci.priority==='High'?'bg-red-400/20 text-red-400':ci.priority==='Medium'?'bg-amber-400/20 text-amber-400':'bg-green-400/20 text-green-400'}`}>{ci.priority}</span>
@@ -1106,7 +1106,7 @@ export default function StrategyEngine() {
                   if(s.id==='dominance'&&!strategy.dominance_radar) return null;
                   return (
                     <button key={s.id} onClick={()=>setActiveSection(s.id)}
-                      className={`flex items-center gap-2 px-4 py-2 rounded-maa-control text-[10px] font-medium uppercase tracking-widest border transition-all ${activeSection===s.id?'bg-[rgba(232,176,75,0.10)] border-maa-accent text-maa-accent-label':'bg-black/40 border-maa text-maa-45 hover:text-white'}`}>
+                      className={`flex items-center gap-2 px-4 py-2 rounded-maa-control text-[10px] font-medium uppercase tracking-widest border transition-all ${activeSection===s.id?'bg-[rgba(232,176,75,0.10)] border-maa-accent text-maa-accent-label':'bg-maa-glass border-maa text-maa-45 hover:text-white'}`}>
                       <s.icon size={12}/>{s.label}
                     </button>
                   );
@@ -1119,7 +1119,7 @@ export default function StrategyEngine() {
                   <div className="col-span-3 space-y-2">
                     {strategy.week_by_week_actions!.map((w,i)=>(
                       <button key={i} onClick={()=>setActiveWeek(i)}
-                        className={`w-full text-${isArabic?'right':'left'} p-4 rounded-maa-control border transition-all ${activeWeek===i?'bg-[rgba(232,176,75,0.10)] border-maa-accent':'bg-black/50 border-maa hover:bg-black/60'}`}>
+                        className={`w-full text-${isArabic?'right':'left'} p-4 rounded-maa-control border transition-all ${activeWeek===i?'bg-[rgba(232,176,75,0.10)] border-maa-accent':'bg-maa-glass border-maa hover:bg-maa-glass-deep'}`}>
                         <p className={`text-[10px] font-medium uppercase tracking-widest mb-1 ${activeWeek===i?'text-maa-accent-label':'text-maa-55'}`}>
                           {isArabic?'الأسبوع':'Week'} {w.week}
                         </p>
@@ -1142,7 +1142,7 @@ export default function StrategyEngine() {
                           </div>
                           <div className="space-y-2 mb-4">
                             {w.actions?.map((a,i)=>(
-                              <div key={i} className="flex items-start gap-3 p-3.5 bg-black/40 border border-maa rounded-maa-control">
+                              <div key={i} className="flex items-start gap-3 p-3.5 bg-maa-glass border border-maa rounded-maa-control">
                                 <span className="w-6 h-6 rounded-maa-control bg-[rgba(232,176,75,0.10)] text-maa-accent-label text-[10px] font-medium flex items-center justify-center shrink-0 mt-0.5">{i+1}</span>
                                 <p className="text-sm text-maa-72 leading-relaxed">{a}</p>
                               </div>
@@ -1216,7 +1216,7 @@ export default function StrategyEngine() {
                       {ch.specific_content_types?.length&&(
                         <div className="flex flex-wrap gap-1">
                           {ch.specific_content_types.map((t,j)=>(
-                            <span key={j} className="bg-black/40 border border-maa rounded-maa-control px-2 py-0.5 text-[9px] text-maa-55">{t}</span>
+                            <span key={j} className="bg-maa-glass border border-maa rounded-maa-control px-2 py-0.5 text-[9px] text-maa-55">{t}</span>
                           ))}
                         </div>
                       )}
@@ -1246,7 +1246,7 @@ export default function StrategyEngine() {
                       )}
                       <div className="space-y-2">
                         {p.example_content_ideas.map((idea,j)=>(
-                          <div key={j} className="flex items-start gap-2 text-xs text-maa-72 bg-black/40 border border-maa rounded-maa-control p-2">
+                          <div key={j} className="flex items-start gap-2 text-xs text-maa-72 bg-maa-glass border border-maa rounded-maa-control p-2">
                             <span className="text-[#F97316] shrink-0">→</span>{idea}
                           </div>
                         ))}
@@ -1309,7 +1309,7 @@ export default function StrategyEngine() {
                   </h3>
                   <div className="grid grid-cols-3 gap-4">
                     {Object.entries(strategy.budget_breakdown).map(([k,v])=>(
-                      <div key={k} className="bg-black/50 border border-maa rounded-maa-control p-4">
+                      <div key={k} className="bg-maa-glass border border-maa rounded-maa-control p-4">
                         <p className="text-[9px] text-maa-38 uppercase tracking-widest mb-1">{k.replace(/_/g,' ')}</p>
                         <p className="text-lg font-medium leading-snug" style={{color:MAA_COLOR}}>{v}</p>
                       </div>
@@ -1326,7 +1326,7 @@ export default function StrategyEngine() {
                       <h4 className="font-medium text-maa-accent-label uppercase tracking-widest text-sm mb-4">{period.replace(/_/g,' ')}</h4>
                       <div className="grid grid-cols-2 gap-3">
                         {Object.entries(targets as Record<string,string>).map(([k,v])=>(
-                          <div key={k} className="bg-black/50 border border-maa rounded-maa-control p-3">
+                          <div key={k} className="bg-maa-glass border border-maa rounded-maa-control p-3">
                             <p className="text-[9px] text-maa-38 uppercase tracking-widest">{k.replace(/_/g,' ')}</p>
                             <p className="font-medium text-white text-sm mt-0.5">{v}</p>
                           </div>
@@ -1385,11 +1385,11 @@ export default function StrategyEngine() {
                     {isArabic?'إطار القياس والنجاح':'Success & Measurement Framework'}
                   </h3>
                   <div className="grid grid-cols-3 gap-4">
-                    <div className="bg-black/50 border border-maa rounded-maa-control p-4">
+                    <div className="bg-maa-glass border border-maa rounded-maa-control p-4">
                       <p className="text-[9px] text-maa-38 uppercase tracking-widest mb-2">{isArabic?'جدول القياس':'Measurement Cadence'}</p>
                       <p className="text-sm text-maa-72 leading-relaxed">{strategy.success_framework.measurement_cadence}</p>
                     </div>
-                    <div className="bg-black/50 border border-maa rounded-maa-control p-4">
+                    <div className="bg-maa-glass border border-maa rounded-maa-control p-4">
                       <p className="text-[9px] text-maa-38 uppercase tracking-widest mb-2">{isArabic?'أدوات التتبع':'Reporting Tools'}</p>
                       <div className="flex flex-wrap gap-1.5 mt-1">
                         {(strategy.success_framework.reporting_tools??[]).map((t,i)=>(
@@ -1397,7 +1397,7 @@ export default function StrategyEngine() {
                         ))}
                       </div>
                     </div>
-                    <div className="bg-black/50 border border-maa rounded-maa-control p-4">
+                    <div className="bg-maa-glass border border-maa rounded-maa-control p-4">
                       <p className="text-[9px] text-maa-38 uppercase tracking-widest mb-2">{isArabic?'محفزات التحول':'Pivot Triggers'}</p>
                       {(strategy.success_framework.pivot_triggers??[]).map((t,i)=>(
                         <p key={i} className="text-xs text-maa-62 mb-1.5">⚡ {t}</p>

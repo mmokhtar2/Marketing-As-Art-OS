@@ -5,7 +5,7 @@ import Sidebar from "@/components/Sidebar";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative min-h-screen w-full bg-black text-white flex overflow-hidden">
+    <div className="relative min-h-screen w-full bg-maa-bg text-white flex overflow-hidden">
       {/* 1. NAVIGATION LAYER (Top Level) */}
       <div className="relative z-30">
         <Sidebar />

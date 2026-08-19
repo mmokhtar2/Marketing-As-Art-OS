@@ -12,10 +12,31 @@
    onto these same variables (see MIGRATION_LOG.md, decision D-001).
    ========================================================================== */
 :root {
-  /* --- surfaces --- */
-  --maa-bg: #06070a;          /* app background */
-  --maa-bg-panel: #07080b;    /* drawer, elevated dark panels */
-  --maa-bg-cell: #08090d;     /* KPI/metric grid cells */
+  /* --- surfaces ---
+     APPROVED MAA CANVAS (production correction, 2026-08-19).
+
+     The values previously here (#06070a / #07080b / #08090d) were sampled from
+     the design prototype's raster export and are effectively neutral near-black:
+     their R/G/B channels are within 4 points of each other, so they carry no
+     hue at all. The approved MAA canvas is a deep BLUE-SPACE technical surface,
+     not a black one. The four values below are the approved palette and are the
+     ONLY place any app surface colour is defined.
+
+     Hierarchy (each step must stay visually distinguishable from the one above):
+       canvas  #060b13            — the app background, deepest layer
+       panel   #0a1120            — midnight dark blue; drawers, elevated panels
+       cell    #0f172a            — navy tech; KPI/metric grid cells, inner panels
+       glass   rgba(30,41,59,.5)  — translucent card/overlay above any of the above
+  */
+  --maa-bg: #060b13;                       /* primary canvas */
+  --maa-bg-panel: #0a1120;                 /* midnight dark blue panel */
+  --maa-bg-cell: #0f172a;                  /* navy tech / grid cell */
+  --maa-bg-glass: rgba(30, 41, 59, 0.5);   /* glass card / overlay */
+  /* Two extra depths so screens that previously stacked bg-black/20 next to
+     bg-black/40 keep their relative hierarchy instead of collapsing to one
+     value. Same slate hue family as --maa-bg-glass. */
+  --maa-bg-glass-soft: rgba(30, 41, 59, 0.3);
+  --maa-bg-glass-deep: rgba(15, 23, 42, 0.72);
 
   /* --- accent ramp --- */
   --maa-accent: #e8b04b;        /* primary, active states, gradient end */
