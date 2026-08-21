@@ -1,4 +1,5 @@
 {
     "claudeCode.useTerminal": false,
-    "claudeCode.disableLoginPrompt": true
+    "claudeCode.disableLoginPrompt": true,
+    "semgrep.scan.onlyGitDirty": false
 }
