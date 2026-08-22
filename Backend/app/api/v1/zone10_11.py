@@ -2,18 +2,182 @@
 Zone 10 (Lead Gen) + Zone 11 (CRM) -- FastAPI Router
 All new endpoints. Does NOT modify any existing routes in main.py.
 Include via: app.include_router(zone10_11_router, prefix="/api/zone")
+
+Security audit fix (2026-08-22): every endpoint in this file originally
+trusted a caller-supplied `brand_id` / `user_email` (or an object id such
+as `lead_id`, `deal_id`, `page_id`, `contact_id`) with no authentication
+and no verification that the identifier belonged to the caller. That is a
+textbook IDOR / broken-object-level-authorization + broken-tenant-isolation
+pattern repeated ~25 times across this router. The fixes below follow one
+consistent model, matching the pattern already established in main.py
+(get_current_user, _sign_oauth_state/_verify_oauth_state,
+_verify_meta_signature):
+
+  1. Every end-user-facing endpoint now requires
+     `current_user: dict = Depends(get_current_user)` and derives identity
+     (and, where the old code accepted `user_email`, the email) exclusively
+     from the verified session -- never from a request body/query param.
+  2. Every endpoint that operates on a `brand_id` verifies, via
+     `_verify_brand_ownership()`, that `businesses.user_id == current_user["id"]`
+     for that brand before doing anything -- fails closed (403/404), not
+     open.
+  3. Every endpoint that operates on an object id (`lead_id`, `deal_id`,
+     `page_id`, `contact_id`) first loads that object, resolves its
+     `brand_id`, and runs the same ownership check -- so a caller who owns
+     Brand A cannot act on Brand B's lead/deal/page just by guessing or
+     enumerating an id.
+  4. The three RLHF/intelligence endpoints no longer support an implicit
+     "no brand_id = query/update everything globally" mode for ordinary
+     callers. `brand_id` is now required + ownership-checked. The one
+     legitimate global/cross-tenant use case (a nightly batch job) is kept,
+     but moved behind a trusted scheduler credential (`X-Cron-Secret`
+     header checked against the server-only `CRON_SECRET` env var) instead
+     of being reachable by any unauthenticated caller. The same
+     cron-or-owner gate is used for the three pg_cron-proxy endpoints
+     (`/leads/pull`, `/leads/nurture/dispatch`, `/crm/pull-deals`).
+  5. The CRM OAuth flow now mints and verifies a signed, time-bound `state`
+     (HMAC over user_id + brand_id + platform + timestamp, same scheme as
+     main.py's `_sign_oauth_state`) instead of a raw unsigned
+     `"platform:brand_id"` string. The exchange step trusts brand_id/user
+     identity from the *verified state*, not from client-supplied fields,
+     so an authorization code obtained in one flow can no longer be
+     replayed/attached to an arbitrary brand.
+  6. The WhatsApp reply "webhook" now verifies `X-Hub-Signature-256`
+     (identical scheme to main.py's `_verify_meta_signature`) and confirms
+     `from_number` matches the stored lead's WhatsApp number before making
+     any mutation.
+  7. `/leads/submit` stays public (it's a public landing-page form, hit by
+     anonymous visitors -- there is no "caller identity" to check), but now
+     validates that the supplied `brand_id` actually exists and, if a
+     `landing_page_id` is supplied, that it genuinely belongs to that
+     `brand_id` -- closing the "attribute a fake lead to an arbitrary
+     brand / mismatched landing page" gap without breaking the public
+     submission flow itself.
+
+Everything else (business logic, background task wiring, request/response
+shapes) is unchanged.
 """
 from __future__ import annotations
-from typing import Optional, List
-from datetime import datetime
+
+import hashlib
+import hmac
 import os
+import time
 import urllib.parse
+from datetime import datetime
+from typing import Optional
 
 import httpx
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
+from app.core.auth import get_current_user, get_current_user_optional
+
 router = APIRouter(tags=["Zone 10/11 -- Lead Gen + CRM"])
+
+
+# -------------------------------------------------
+# SHARED AUTH / TENANT-OWNERSHIP HELPERS
+# -------------------------------------------------
+
+SUPABASE_SECRET = os.getenv("SUPABASE_SECRET_KEY", "")
+META_APP_SECRET = os.getenv("META_APP_SECRET", "") or os.getenv("WHATSAPP_APP_SECRET", "")
+CRON_SECRET = os.getenv("CRON_SECRET", "")
+
+_STATE_MAX_AGE_SECS = 600  # 10 minutes, same window main.py uses for OAuth state
+
+
+def _sign_state(user_id: str, brand_id: str, platform: str) -> str:
+    """HMAC-sign a CRM OAuth `state` as '<user_id>.<brand_id>.<platform>.<ts>.<sig>'.
+
+    Same scheme as main.py's _sign_oauth_state, extended with brand_id and
+    platform so the exchange step can recover *all* of the context it needs
+    from the verified state itself, instead of trusting client-echoed
+    brand_id/platform fields.
+    """
+    ts = str(int(time.time()))
+    payload = f"{user_id}.{brand_id}.{platform}.{ts}"
+    sig = hmac.new(SUPABASE_SECRET.encode(), payload.encode(), hashlib.sha256).hexdigest()
+    return f"{payload}.{sig}"
+
+
+def _verify_state(state: Optional[str]) -> Optional[dict]:
+    """Verify a state token minted by _sign_state(). Returns
+    {"user_id", "brand_id", "platform"} if valid and not expired, else None.
+    """
+    if not state or not SUPABASE_SECRET:
+        return None
+    parts = state.split(".")
+    if len(parts) != 5:
+        return None
+    user_id, brand_id, platform, ts, sig = parts
+    payload = f"{user_id}.{brand_id}.{platform}.{ts}"
+    expected = hmac.new(SUPABASE_SECRET.encode(), payload.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        return None
+    try:
+        if time.time() - int(ts) > _STATE_MAX_AGE_SECS:
+            return None
+    except ValueError:
+        return None
+    return {"user_id": user_id, "brand_id": brand_id, "platform": platform}
+
+
+def _verify_whatsapp_signature(body: bytes, signature_header: str) -> bool:
+    """Same X-Hub-Signature-256 scheme as main.py's _verify_meta_signature.
+    Fails closed if META_APP_SECRET isn't configured."""
+    if not META_APP_SECRET or not signature_header:
+        return False
+    if not signature_header.startswith("sha256="):
+        return False
+    expected = hmac.new(META_APP_SECRET.encode(), body, hashlib.sha256).hexdigest()
+    provided = signature_header.split("=", 1)[1]
+    return hmac.compare_digest(expected, provided)
+
+
+def _cron_authorized(x_cron_secret: Optional[str]) -> bool:
+    """True only if the caller presented the server-only scheduler secret."""
+    return bool(CRON_SECRET) and bool(x_cron_secret) and hmac.compare_digest(x_cron_secret, CRON_SECRET)
+
+
+async def _verify_brand_ownership(brand_id: str, current_user: dict) -> None:
+    """Raise 404 if brand_id doesn't exist, 403 if current_user doesn't own it."""
+    from app.services.supabase_client import db
+    res = db.table("businesses").select("user_id").eq("id", brand_id).single().execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Brand not found")
+    if res.data.get("user_id") != current_user["id"]:
+        raise HTTPException(status_code=403, detail="You do not have access to this brand")
+
+
+async def _require_lead_owner(lead_id: str, current_user: dict) -> dict:
+    """Load a lead by id and verify current_user owns its brand. Returns the lead row."""
+    from app.services.supabase_client import db
+    res = db.table("leads").select("*").eq("id", lead_id).single().execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    await _verify_brand_ownership(res.data["brand_id"], current_user)
+    return res.data
+
+
+async def _require_deal_owner(deal_id: str, current_user: dict) -> dict:
+    """Load a deal by id and verify current_user owns its brand. Returns the deal row."""
+    from app.services.supabase_client import db
+    res = db.table("deals").select("*").eq("id", deal_id).single().execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Deal not found")
+    await _verify_brand_ownership(res.data["brand_id"], current_user)
+    return res.data
+
+
+async def _require_page_owner(page_id: str, current_user: dict) -> dict:
+    """Load a landing page by id and verify current_user owns its brand. Returns the row."""
+    from app.services.supabase_client import db
+    res = db.table("landing_pages").select("*").eq("id", page_id).single().execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Landing page not found")
+    await _verify_brand_ownership(res.data["brand_id"], current_user)
+    return res.data
 
 
 # -------------------------------------------------
@@ -22,7 +186,6 @@ router = APIRouter(tags=["Zone 10/11 -- Lead Gen + CRM"])
 
 class BuildPageRequest(BaseModel):
     brand_id: str
-    user_email: str
     brand_name: str
     brand_voice: str = "professional"
     campaign_objective: str
@@ -33,7 +196,6 @@ class BuildPageRequest(BaseModel):
 
 class SubmitLeadRequest(BaseModel):
     brand_id: str
-    user_email: str
     name_ar: Optional[str] = None
     name_en: Optional[str] = None
     email: Optional[str] = None
@@ -54,7 +216,6 @@ class SubmitLeadRequest(BaseModel):
 class CreateDealRequest(BaseModel):
     contact_id: str
     brand_id: str
-    user_email: str
     title: str
     value_aed: float
     source_campaign_id: Optional[str] = None
@@ -62,7 +223,6 @@ class CreateDealRequest(BaseModel):
 
 class MoveDealRequest(BaseModel):
     new_stage: str
-    user_email: str
 
 class PromoteLeadRequest(BaseModel):
     brand_id: str
@@ -85,13 +245,23 @@ class PageViewRequest(BaseModel):
 # -------------------------------------------------
 
 @router.post("/landing-pages/build")
-async def build_landing_page(req: BuildPageRequest, background_tasks: BackgroundTasks):
-    """Phase 2: Generate bilingual AI landing page with A/B variants."""
+async def build_landing_page(
+    req: BuildPageRequest,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(get_current_user),
+):
+    """Phase 2: Generate bilingual AI landing page with A/B variants.
+
+    Audit fix: previously accepted brand_id + user_email straight from the
+    body with no auth. Now requires an authenticated session and verifies
+    current_user owns brand_id before creating anything under it.
+    """
+    await _verify_brand_ownership(req.brand_id, current_user)
     from app.engines.lead_gen_engine import build_landing_page as _build
     try:
         result = await _build(
             brand_id=req.brand_id,
-            user_email=req.user_email,
+            user_email=current_user["email"],
             brand_name=req.brand_name,
             brand_voice=req.brand_voice,
             campaign_objective=req.campaign_objective,
@@ -106,26 +276,47 @@ async def build_landing_page(req: BuildPageRequest, background_tasks: Background
 
 
 @router.get("/landing-pages")
-async def list_landing_pages(brand_id: str, user_email: str):
-    """List all landing pages for a brand."""
+async def list_landing_pages(brand_id: str, current_user: dict = Depends(get_current_user)):
+    """List all landing pages for a brand.
+
+    Audit fix: brand_id/user_email were the only filters, with no check
+    tying them to the requester. Now ownership-verified before querying.
+    """
+    await _verify_brand_ownership(brand_id, current_user)
     from app.engines.lead_gen_engine import get_landing_pages
-    pages = await get_landing_pages(brand_id, user_email)
+    pages = await get_landing_pages(brand_id, current_user["email"])
     return {"pages": pages, "count": len(pages)}
 
 
 @router.patch("/landing-pages/{page_id}/status")
-async def update_page_status(page_id: str, status: str):
-    """Publish or pause a landing page. status: draft|live|paused"""
+async def update_page_status(
+    page_id: str,
+    status: str,
+    current_user: dict = Depends(get_current_user),
+):
+    """Publish or pause a landing page. status: draft|live|paused
+
+    Audit fix: page_id flowed straight into an update with only
+    `.eq("id", page_id)` -- no ownership check, so any caller could target
+    any page by guessing/enumerating an id. Now the page is loaded first
+    and its owning brand's ownership is verified before the update.
+    """
     if status not in ("draft", "live", "paused"):
         raise HTTPException(status_code=400, detail="Status must be draft|live|paused")
-    from app.engines.lead_gen_engine import update_page_status
-    result = await update_page_status(page_id, status)
+    await _require_page_owner(page_id, current_user)
+    from app.engines.lead_gen_engine import update_page_status as _update
+    result = await _update(page_id, status)
     return {"status": "updated", "page": result}
 
 
 @router.post("/landing-pages/view")
 async def track_page_view(req: PageViewRequest, background_tasks: BackgroundTasks):
-    """Track a landing page view (non-blocking)."""
+    """Track a landing page view (non-blocking).
+
+    Intentionally left public/unauthenticated: this is fired by anonymous
+    visitors loading a public landing page, not by the tenant -- there is
+    no caller identity to authenticate here.
+    """
     from app.engines.lead_gen_engine import track_page_view
     background_tasks.add_task(track_page_view, req.page_id)
     return {"status": "tracked"}
@@ -140,9 +331,31 @@ async def submit_lead(req: SubmitLeadRequest, background_tasks: BackgroundTasks)
     """
     Inbound lead from landing page form submission.
     Inserts to leads table, triggers async scoring + nurture.
+
+    Intentionally left public: this is the public-facing form submission
+    endpoint, hit by anonymous site visitors, so there is no user session
+    to authenticate. Audit fix: previously any brand_id/landing_page_id
+    combination was accepted at face value, letting a caller attribute a
+    lead to an arbitrary brand or pair a real landing_page_id with an
+    unrelated brand_id. Now brand_id must reference a real brand, and if
+    landing_page_id is supplied it must actually belong to that brand.
     """
     from app.services.supabase_client import db
-    from datetime import datetime
+
+    brand_res = db.table("businesses").select("id").eq("id", req.brand_id).single().execute()
+    if not brand_res.data:
+        raise HTTPException(status_code=400, detail="Unknown brand_id")
+
+    if req.landing_page_id:
+        page_res = (
+            db.table("landing_pages")
+            .select("brand_id")
+            .eq("id", req.landing_page_id)
+            .single()
+            .execute()
+        )
+        if not page_res.data or page_res.data.get("brand_id") != req.brand_id:
+            raise HTTPException(status_code=400, detail="landing_page_id does not belong to brand_id")
 
     lead_row = req.dict()
     lead_row["score"] = 0
@@ -198,14 +411,23 @@ async def _score_and_nurture_lead(lead_id: str, brand_id: str):
 
 
 @router.get("/leads")
-async def list_leads(brand_id: str, user_email: str, segment: Optional[str] = None, limit: int = 50):
-    """Lead inbox with optional segment filter (hot|warm|cold|unscored)."""
+async def list_leads(
+    brand_id: str,
+    segment: Optional[str] = None,
+    limit: int = 50,
+    current_user: dict = Depends(get_current_user),
+):
+    """Lead inbox with optional segment filter (hot|warm|cold|unscored).
+
+    Audit fix: brand_id/user_email were caller-supplied filters with no
+    identity check. Now ownership-verified before querying.
+    """
+    await _verify_brand_ownership(brand_id, current_user)
     from app.services.supabase_client import db
     query = (
         db.table("leads")
         .select("*")
         .eq("brand_id", brand_id)
-        .eq("user_email", user_email)
         .order("score", desc=True)
         .limit(limit)
     )
@@ -216,26 +438,42 @@ async def list_leads(brand_id: str, user_email: str, segment: Optional[str] = No
 
 
 @router.get("/leads/{lead_id}")
-async def get_lead(lead_id: str):
-    """Get single lead with full scoring data."""
-    from app.services.supabase_client import db
-    res = db.table("leads").select("*").eq("id", lead_id).single().execute()
-    if not res.data:
-        raise HTTPException(status_code=404, detail="Lead not found")
-    return res.data
+async def get_lead(lead_id: str, current_user: dict = Depends(get_current_user)):
+    """Get single lead with full scoring data.
+
+    Audit fix: previously unauthenticated with no ownership check -- any
+    caller who could guess/enumerate a lead_id could read the full record.
+    """
+    lead = await _require_lead_owner(lead_id, current_user)
+    return lead
 
 
 @router.post("/leads/{lead_id}/score")
-async def rescore_lead(lead_id: str, background_tasks: BackgroundTasks):
-    """Manually trigger rescoring for a lead."""
+async def rescore_lead(
+    lead_id: str,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(get_current_user),
+):
+    """Manually trigger rescoring for a lead.
+
+    Audit fix: previously queued score_lead(lead_id) with no ownership
+    check at all -- the id alone controlled which tenant's lead got
+    rescored.
+    """
+    await _require_lead_owner(lead_id, current_user)
     from app.engines.lead_scoring_engine import score_lead
     background_tasks.add_task(score_lead, lead_id)
     return {"status": "scoring_queued", "lead_id": lead_id}
 
 
 @router.get("/leads/{lead_id}/nurture")
-async def get_lead_nurture(lead_id: str):
-    """Get nurture sequence steps for a lead."""
+async def get_lead_nurture(lead_id: str, current_user: dict = Depends(get_current_user)):
+    """Get nurture sequence steps for a lead.
+
+    Audit fix: previously filtered only on nurture_sequences.lead_id with
+    no ownership check -- possession of any lead id was sufficient.
+    """
+    await _require_lead_owner(lead_id, current_user)
     from app.services.supabase_client import db
     res = (
         db.table("nurture_sequences")
@@ -248,24 +486,72 @@ async def get_lead_nurture(lead_id: str):
 
 
 @router.post("/leads/pull")
-async def pull_external_leads(brand_id: str, user_email: str, background_tasks: BackgroundTasks):
-    """Phase 7: Pull leads from LinkedIn + Google Ads (pg_cron proxy)."""
+async def pull_external_leads(
+    brand_id: str,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(get_current_user),
+):
+    """Phase 7: Pull leads from LinkedIn + Google Ads (pg_cron proxy).
+
+    Audit fix: previously accepted an arbitrary brand_id/user_email with no
+    authorization check. Now requires the caller to own brand_id; identity
+    (user_email) is taken from the session, never from a query param.
+    """
+    await _verify_brand_ownership(brand_id, current_user)
     from app.services.lead_pull_service import pull_all_leads
-    background_tasks.add_task(pull_all_leads, brand_id, user_email)
+    background_tasks.add_task(pull_all_leads, brand_id, current_user["email"])
     return {"status": "pull_queued"}
 
 
 @router.post("/leads/nurture/dispatch")
-async def dispatch_nurture(brand_id: Optional[str] = None):
-    """Phase 4: Dispatch pending nurture steps (pg_cron calls this every minute)."""
+async def dispatch_nurture(
+    brand_id: Optional[str] = None,
+    x_cron_secret: Optional[str] = Header(None, alias="X-Cron-Secret"),
+):
+    """Phase 4: Dispatch pending nurture steps (pg_cron calls this every minute).
+
+    Audit fix: this is a batch dispatcher meant to be called only by the
+    scheduler (it can legitimately act across all brands when brand_id is
+    omitted), so it doesn't fit a per-user auth model. It's now gated by a
+    trusted scheduler credential instead of being open to any caller.
+    """
+    if not _cron_authorized(x_cron_secret):
+        raise HTTPException(status_code=401, detail="Missing/invalid scheduler credential")
     from app.services.nurture_service import dispatch_pending_steps
     result = await dispatch_pending_steps(brand_id)
     return result
 
 
 @router.post("/leads/{lead_id}/whatsapp-reply")
-async def handle_whatsapp_reply(lead_id: str, message_text: str, wa_message_id: str, from_number: str):
-    """Meta WA webhook handler -- process incoming WhatsApp reply from lead."""
+async def handle_whatsapp_reply_endpoint(
+    lead_id: str,
+    message_text: str,
+    wa_message_id: str,
+    from_number: str,
+    request: Request,
+):
+    """Meta WA webhook handler -- process incoming WhatsApp reply from lead.
+
+    Audit fix: this is a webhook, not a user-facing endpoint, so it can't
+    use session auth -- but it previously had *no* verification at all
+    (no signature check, no confirmation that from_number matches the
+    lead it's about to mutate). Now verifies X-Hub-Signature-256 (same
+    scheme as main.py's WhatsApp webhook) and confirms from_number matches
+    the stored lead's WhatsApp number before touching nurture state.
+    """
+    raw_body = await request.body()
+    signature = request.headers.get("X-Hub-Signature-256", "")
+    if not _verify_whatsapp_signature(raw_body, signature):
+        raise HTTPException(status_code=401, detail="Invalid webhook signature")
+
+    from app.services.supabase_client import db
+    lead_res = db.table("leads").select("whatsapp,phone").eq("id", lead_id).single().execute()
+    if not lead_res.data:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    stored_number = lead_res.data.get("whatsapp") or lead_res.data.get("phone") or ""
+    if "".join(filter(str.isdigit, stored_number)) != "".join(filter(str.isdigit, from_number)):
+        raise HTTPException(status_code=403, detail="from_number does not match lead")
+
     from app.services.whatsapp_service import handle_whatsapp_reply
     result = await handle_whatsapp_reply(lead_id, message_text, wa_message_id, from_number)
     return result
@@ -276,18 +562,41 @@ async def handle_whatsapp_reply(lead_id: str, message_text: str, wa_message_id: 
 # -------------------------------------------------
 
 @router.post("/leads/{lead_id}/promote")
-async def promote_to_contact(lead_id: str, req: PromoteLeadRequest):
-    """Promote a lead to CRM contact."""
+async def promote_to_contact(
+    lead_id: str,
+    req: PromoteLeadRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """Promote a lead to CRM contact.
+
+    Audit fix: previously fetched the lead only by id and never checked it
+    actually belonged to req.brand_id, so a caller could promote someone
+    else's lead under a brand_id of their choosing. Now the lead is loaded,
+    its real brand is ownership-verified, and req.brand_id must match the
+    lead's actual brand.
+    """
+    lead = await _require_lead_owner(lead_id, current_user)
+    if lead["brand_id"] != req.brand_id:
+        raise HTTPException(status_code=400, detail="lead does not belong to brand_id")
     from app.engines.crm_engine import promote_lead_to_contact
     result = await promote_lead_to_contact(lead_id, req.brand_id)
     return result
 
 
 @router.get("/contacts")
-async def list_contacts(brand_id: str, user_email: str, limit: int = 50):
-    """List CRM contacts."""
+async def list_contacts(
+    brand_id: str,
+    limit: int = 50,
+    current_user: dict = Depends(get_current_user),
+):
+    """List CRM contacts.
+
+    Audit fix: brand_id/user_email were the only filters, unbound to the
+    requester. Now ownership-verified before querying.
+    """
+    await _verify_brand_ownership(brand_id, current_user)
     from app.engines.crm_engine import get_contacts
-    contacts = await get_contacts(brand_id, user_email, limit)
+    contacts = await get_contacts(brand_id, current_user["email"], limit)
     return {"contacts": contacts, "count": len(contacts)}
 
 
@@ -296,13 +605,27 @@ async def list_contacts(brand_id: str, user_email: str, limit: int = 50):
 # -------------------------------------------------
 
 @router.post("/deals")
-async def create_deal(req: CreateDealRequest):
-    """Create a new deal in the pipeline."""
-    from app.engines.crm_engine import create_deal
-    result = await create_deal(
+async def create_deal(req: CreateDealRequest, current_user: dict = Depends(get_current_user)):
+    """Create a new deal in the pipeline.
+
+    Audit fix: previously trusted contact_id/brand_id/user_email verbatim
+    with no check that the contact actually belonged to brand_id, or that
+    the caller could create deals there. Now brand ownership is verified
+    and the contact is loaded to confirm it belongs to the same brand.
+    """
+    await _verify_brand_ownership(req.brand_id, current_user)
+    from app.services.supabase_client import db
+    contact_res = db.table("contacts").select("brand_id").eq("id", req.contact_id).single().execute()
+    if not contact_res.data:
+        raise HTTPException(status_code=404, detail="Contact not found")
+    if contact_res.data.get("brand_id") != req.brand_id:
+        raise HTTPException(status_code=400, detail="contact does not belong to brand_id")
+
+    from app.engines.crm_engine import create_deal as _create_deal
+    result = await _create_deal(
         contact_id=req.contact_id,
         brand_id=req.brand_id,
-        user_email=req.user_email,
+        user_email=current_user["email"],
         title=req.title,
         value_aed=req.value_aed,
         source_campaign_id=req.source_campaign_id,
@@ -312,26 +635,48 @@ async def create_deal(req: CreateDealRequest):
 
 
 @router.patch("/deals/{deal_id}/stage")
-async def move_deal_stage(deal_id: str, req: MoveDealRequest):
-    """Move deal to a new pipeline stage."""
-    from app.engines.crm_engine import move_deal_stage
-    result = await move_deal_stage(deal_id, req.new_stage, req.user_email)
+async def move_deal_stage(
+    deal_id: str,
+    req: MoveDealRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """Move deal to a new pipeline stage.
+
+    Audit fix: previously looked the deal up only by deal_id with no
+    authorization check at all -- user_email was used purely for activity
+    logging, not to authorize the change, so any caller could move any
+    deal (including to `won`, which triggers revenue attribution). Now the
+    deal is loaded first and its owning brand's ownership is verified.
+    """
+    await _require_deal_owner(deal_id, current_user)
+    from app.engines.crm_engine import move_deal_stage as _move
+    result = await _move(deal_id, req.new_stage, current_user["email"])
     return result
 
 
 @router.get("/pipeline")
-async def get_pipeline(brand_id: str, user_email: str):
-    """Kanban pipeline data grouped by stage."""
-    from app.engines.crm_engine import get_pipeline
-    result = await get_pipeline(brand_id, user_email)
+async def get_pipeline(brand_id: str, current_user: dict = Depends(get_current_user)):
+    """Kanban pipeline data grouped by stage.
+
+    Audit fix: brand_id/user_email were the sole filters, unbound to the
+    requester. Now ownership-verified before querying.
+    """
+    await _verify_brand_ownership(brand_id, current_user)
+    from app.engines.crm_engine import get_pipeline as _get_pipeline
+    result = await _get_pipeline(brand_id, current_user["email"])
     return result
 
 
 @router.get("/revenue/attribution")
-async def get_revenue_attribution(brand_id: str, user_email: str):
-    """Revenue attribution dashboard."""
-    from app.engines.crm_engine import get_revenue_attribution
-    result = await get_revenue_attribution(brand_id, user_email)
+async def get_revenue_attribution(brand_id: str, current_user: dict = Depends(get_current_user)):
+    """Revenue attribution dashboard.
+
+    Audit fix: brand_id/user_email were the sole filters with no auth at
+    all. Now ownership-verified before querying.
+    """
+    await _verify_brand_ownership(brand_id, current_user)
+    from app.engines.crm_engine import get_revenue_attribution as _get_attr
+    result = await _get_attr(brand_id, current_user["email"])
     return result
 
 
@@ -340,8 +685,15 @@ async def get_revenue_attribution(brand_id: str, user_email: str):
 # -------------------------------------------------
 
 @router.post("/crm/connect")
-async def connect_crm(req: CRMIntegrationRequest):
-    """Save CRM OAuth tokens and field mapping for a brand."""
+async def connect_crm(req: CRMIntegrationRequest, current_user: dict = Depends(get_current_user)):
+    """Save CRM OAuth tokens and field mapping for a brand.
+
+    Audit fix: previously stored a caller-supplied access token under an
+    arbitrary brand_id with no auth/ownership check at all -- letting any
+    caller plant privileged CRM credentials against any tenant. Now
+    ownership-verified first.
+    """
+    await _verify_brand_ownership(req.brand_id, current_user)
     from app.services.supabase_client import db
     tokens = {"access_token": req.access_token}
     if req.instance_url:
@@ -360,13 +712,22 @@ async def connect_crm(req: CRMIntegrationRequest):
         "created_at": datetime.utcnow().isoformat(),
     }
 
-    res = db.table("crm_integrations").upsert(row, on_conflict="brand_id,platform").execute()
+    db.table("crm_integrations").upsert(row, on_conflict="brand_id,platform").execute()
     return {"status": "connected", "platform": req.platform}
 
 
 @router.get("/crm/fields/{platform}")
-async def get_crm_fields(platform: str, brand_id: str):
-    """Get available CRM fields for mapping UI."""
+async def get_crm_fields(
+    platform: str,
+    brand_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    """Get available CRM fields for mapping UI.
+
+    Audit fix: brand_id/platform were used to fetch and use a stored OAuth
+    token with no auth/ownership check. Now ownership-verified first.
+    """
+    await _verify_brand_ownership(brand_id, current_user)
     from app.services.supabase_client import db
     from app.services.crm_adapters import get_adapter
 
@@ -384,8 +745,23 @@ async def get_crm_fields(platform: str, brand_id: str):
 
 
 @router.post("/crm/pull-deals")
-async def pull_crm_deals(brand_id: str, background_tasks: BackgroundTasks):
-    """Phase 6: Pull deal updates from all connected CRMs (pg_cron every 15 min)."""
+async def pull_crm_deals(
+    brand_id: str,
+    background_tasks: BackgroundTasks,
+    current_user: Optional[dict] = Depends(get_current_user_optional),
+    x_cron_secret: Optional[str] = Header(None, alias="X-Cron-Secret"),
+):
+    """Phase 6: Pull deal updates from all connected CRMs (pg_cron every 15 min).
+
+    Audit fix: previously queued a CRM sync for an arbitrary brand_id with
+    no authorization and no scheduler credential option. Now accepts
+    either an authenticated owner of brand_id, or a trusted scheduler
+    credential (for the pg_cron path) -- never neither.
+    """
+    if not _cron_authorized(x_cron_secret):
+        if not current_user:
+            raise HTTPException(status_code=401, detail="Authentication or scheduler credential required")
+        await _verify_brand_ownership(brand_id, current_user)
     from app.services.crm_adapters import pull_crm_deal_updates
     background_tasks.add_task(pull_crm_deal_updates, brand_id)
     return {"status": "pull_queued"}
@@ -423,18 +799,26 @@ class CRMOAuthInitiateRequest(BaseModel):
 class CRMOAuthExchangeRequest(BaseModel):
     platform: str
     code: str
-    brand_id: str
+    state: str
     data_center: Optional[str] = "com"
-    state: Optional[str] = None
 
 
 @router.post("/crm/connect/initiate")
-async def initiate_crm_oauth(req: CRMOAuthInitiateRequest):
+async def initiate_crm_oauth(req: CRMOAuthInitiateRequest, current_user: dict = Depends(get_current_user)):
     """
     Step 1 of CRM OAuth.
     HubSpot PAT (pat-eu1-... format): connects instantly without a redirect.
     Zoho / Salesforce: returns OAuth authorization URL for the frontend to redirect to.
+
+    Audit fix: previously accepted an arbitrary brand_id with no
+    auth/ownership check -- in the HubSpot PAT branch this let any caller
+    immediately persist the server-configured PAT under any brand, and in
+    the OAuth branches it minted state from an unsigned, untrusted
+    brand_id. Now ownership is verified up front, and state is HMAC-signed
+    (user_id + brand_id + platform + timestamp) via _sign_state() so the
+    exchange step can trust it instead of trusting client-echoed fields.
     """
+    await _verify_brand_ownership(req.brand_id, current_user)
     platform = req.platform.lower()
     if platform not in _OAUTH_CONFIGS:
         raise HTTPException(status_code=400, detail=f"Unsupported platform: {platform}")
@@ -459,7 +843,7 @@ async def initiate_crm_oauth(req: CRMOAuthInitiateRequest):
         # Standard OAuth app (CLIENT_ID is a real app ID, not a PAT)
         client_id    = pat
         redirect_uri = os.getenv("HUBSPOT_REDIRECT_URI", "")
-        state        = f"hubspot:{req.brand_id}"
+        state        = _sign_state(current_user["id"], req.brand_id, "hubspot")
         params       = {
             "client_id": client_id,
             "redirect_uri": redirect_uri,
@@ -473,7 +857,7 @@ async def initiate_crm_oauth(req: CRMOAuthInitiateRequest):
         dc           = req.data_center or "com"
         client_id    = os.getenv("ZOHO_CLIENT_ID", "")
         redirect_uri = os.getenv("ZOHO_REDIRECT_URI", "")
-        state        = f"zoho:{req.brand_id}:{dc}"
+        state        = _sign_state(current_user["id"], req.brand_id, "zoho")
         auth_base    = _OAUTH_CONFIGS["zoho"]["auth_url"].replace("{dc}", dc)
         params       = {
             "client_id": client_id,
@@ -489,7 +873,7 @@ async def initiate_crm_oauth(req: CRMOAuthInitiateRequest):
     elif platform == "salesforce":
         client_id    = os.getenv("SALESFORCE_CLIENT_ID", "")
         redirect_uri = os.getenv("SALESFORCE_REDIRECT_URI", "")
-        state        = f"salesforce:{req.brand_id}"
+        state        = _sign_state(current_user["id"], req.brand_id, "salesforce")
         params       = {
             "client_id": client_id,
             "response_type": "code",
@@ -502,14 +886,32 @@ async def initiate_crm_oauth(req: CRMOAuthInitiateRequest):
 
 
 @router.post("/crm/connect/exchange")
-async def exchange_crm_oauth_code(req: CRMOAuthExchangeRequest):
+async def exchange_crm_oauth_code(req: CRMOAuthExchangeRequest, current_user: dict = Depends(get_current_user)):
     """
     Step 2 of CRM OAuth.
     Exchanges the authorization code for access/refresh tokens using .env CLIENT_SECRET,
     then stores tokens in crm_integrations (upsert by brand_id+platform).
     Called by the Next.js callback route: /api/zone/crm/connect/callback
+
+    Audit fix: previously accepted an optional, unvalidated `state` and
+    stored tokens under a caller-supplied `brand_id` -- so a code obtained
+    in another flow (or for another tenant) could be exchanged and
+    attached to an arbitrary brand. Now `state` is mandatory and verified
+    via _verify_state(); brand_id and platform are taken from the verified
+    state (not from the request body), and the authenticated caller must
+    match the user_id the state was minted for.
     """
-    platform = req.platform.lower()
+    verified = _verify_state(req.state)
+    if not verified:
+        raise HTTPException(status_code=401, detail="Invalid or expired OAuth state")
+    if verified["user_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="OAuth state was not issued to this session")
+    if verified["platform"] != req.platform.lower():
+        raise HTTPException(status_code=400, detail="platform does not match OAuth state")
+
+    brand_id = verified["brand_id"]
+    await _verify_brand_ownership(brand_id, current_user)
+    platform = verified["platform"]
 
     if platform == "hubspot":
         token_url = _OAUTH_CONFIGS["hubspot"]["token_url"]
@@ -567,7 +969,7 @@ async def exchange_crm_oauth_code(req: CRMOAuthExchangeRequest):
 
     from app.services.supabase_client import db
     row = {
-        "brand_id": req.brand_id,
+        "brand_id": brand_id,
         "platform": platform,
         "oauth_tokens": tokens,
         "field_mapping": {},
@@ -581,8 +983,13 @@ async def exchange_crm_oauth_code(req: CRMOAuthExchangeRequest):
 
 
 @router.get("/crm/integrations")
-async def get_crm_integrations(brand_id: str):
-    """Return which CRMs are currently connected for a brand."""
+async def get_crm_integrations(brand_id: str, current_user: dict = Depends(get_current_user)):
+    """Return which CRMs are currently connected for a brand.
+
+    Audit fix: previously returned integration metadata for any brand_id
+    with no auth/ownership check. Now ownership-verified first.
+    """
+    await _verify_brand_ownership(brand_id, current_user)
     from app.services.supabase_client import db
     res = (
         db.table("crm_integrations")
@@ -597,34 +1004,79 @@ async def get_crm_integrations(brand_id: str):
 # -------------------------------------------------
 # ZONE 10/11 -- RLHF + INTELLIGENCE (Phase 8)
 # -------------------------------------------------
+# Audit fix: all four endpoints below previously allowed brand_id to be
+# omitted, in which case the underlying engine queried/updated data across
+# every tenant -- and none of them required authentication at all, so any
+# caller could trigger a cross-tenant read or write. brand_id is now
+# mandatory + ownership-checked for ordinary callers. The one legitimate
+# global/all-brands use case (a nightly batch job) is preserved but moved
+# behind the same X-Cron-Secret scheduler credential used above, so it's
+# no longer reachable by an arbitrary unauthenticated caller.
 
 @router.post("/rlhf/training-pairs")
-async def get_rlhf_training_pairs(brand_id: Optional[str] = None):
+async def get_rlhf_training_pairs(
+    brand_id: Optional[str] = None,
+    current_user: Optional[dict] = Depends(get_current_user_optional),
+    x_cron_secret: Optional[str] = Header(None, alias="X-Cron-Secret"),
+):
     """Phase 8: Extract revenue-signal RLHF training pairs."""
+    if _cron_authorized(x_cron_secret):
+        pass  # trusted scheduler: brand_id may be None (global extraction)
+    else:
+        if not current_user:
+            raise HTTPException(status_code=401, detail="Authentication or scheduler credential required")
+        if not brand_id:
+            raise HTTPException(status_code=400, detail="brand_id is required")
+        await _verify_brand_ownership(brand_id, current_user)
     from app.engines.rlhf_engine import extract_rlhf_training_pairs
     result = await extract_rlhf_training_pairs(brand_id)
     return result
 
 
 @router.post("/rlhf/sector-intelligence")
-async def update_sector_intelligence(brand_id: Optional[str] = None):
+async def update_sector_intelligence(
+    brand_id: Optional[str] = None,
+    current_user: Optional[dict] = Depends(get_current_user_optional),
+    x_cron_secret: Optional[str] = Header(None, alias="X-Cron-Secret"),
+):
     """Phase 8: Update MENA sector benchmarks from won deal data."""
-    from app.engines.rlhf_engine import update_sector_intelligence
-    result = await update_sector_intelligence(brand_id)
+    if _cron_authorized(x_cron_secret):
+        pass  # trusted scheduler: brand_id may be None (global update)
+    else:
+        if not current_user:
+            raise HTTPException(status_code=401, detail="Authentication or scheduler credential required")
+        if not brand_id:
+            raise HTTPException(status_code=400, detail="brand_id is required")
+        await _verify_brand_ownership(brand_id, current_user)
+    from app.engines.rlhf_engine import update_sector_intelligence as _update
+    result = await _update(brand_id)
     return result
 
 
 @router.post("/rlhf/calibrate")
-async def calibrate_predictions(brand_id: str):
+async def calibrate_predictions(brand_id: str, current_user: dict = Depends(get_current_user)):
     """Phase 8: Monthly prediction calibration."""
-    from app.engines.rlhf_engine import calibrate_predictions
-    result = await calibrate_predictions(brand_id)
+    await _verify_brand_ownership(brand_id, current_user)
+    from app.engines.rlhf_engine import calibrate_predictions as _calibrate
+    result = await _calibrate(brand_id)
     return result
 
 
 @router.get("/rlhf/strategy-insight")
-async def get_strategy_insight(brand_id: str):
-    """Phase 8: GPT-OSS revenue-based strategy insight."""
+async def get_strategy_insight(brand_id: str, current_user: dict = Depends(get_current_user)):
+    """Phase 8: GPT-OSS revenue-based strategy insight.
+
+    Note: this router-level fix enforces auth + brand ownership on the
+    request. It cannot, from this file, guarantee that
+    generate_revenue_strategy_insight() itself actually filters its
+    internal industry-insight/won-deal queries by brand_id -- that engine
+    lives in app.engines.rlhf_engine, which wasn't provided for review. If
+    it currently ignores brand_id and aggregates globally (as flagged),
+    that also needs fixing inside the engine; this endpoint fix closes the
+    "who can call this" hole but not a "the engine ignores its own
+    parameter" bug inside a different file.
+    """
+    await _verify_brand_ownership(brand_id, current_user)
     from app.engines.rlhf_engine import generate_revenue_strategy_insight
     result = await generate_revenue_strategy_insight(brand_id)
     return result

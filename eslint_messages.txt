@@ -1,0 +1,723 @@
+﻿C:\Users\Momok\Desktop\marketing-as-art\Frontend\_to_delete\dashboard-payment-confirm-duplicate\page.tsx:97:85 [2] react/no-unescaped-entities - `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`.
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\archive\page.tsx:63:21 [2] react-hooks/immutability - Error: Cannot access variable before it is declared
+
+`fetchAll` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\archive\page.tsx:63:21
+  61 |   };
+  62 |
+> 63 |   useEffect(() => { fetchAll(); }, []);
+     |                     ^^^^^^^^ `fetchAll` accessed before it is declared
+  64 |
+  65 |   const fetchAll = async () => {
+  66 |     setLoading(true);
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\archive\page.tsx:65:3
+  63 |   useEffect(() => { fetchAll(); }, []);
+  64 |
+> 65 |   const fetchAll = async () => {
+     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 66 |     setLoading(true);
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 67 |     const [strats, camps] = await Promise.all([
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 68 |       supabase.from('strategies').select('*').order('created_at', { ascending: false }).limit(50),
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 69 |       supabase.from('campaigns').select('*').order('timestamp', { ascending: false }).limit(50),
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 70 |     ]);
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 71 |     setStrategies(strats.data || []);
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 72 |     setCampaigns(camps.data || []);
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 73 |     setLoading(false);
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 74 |   };
+     | ^^^^^ `fetchAll` is declared here
+  75 |
+  76 |   const filteredStrategies = strategies.filter(s =>
+  77 |     s.brand_name?.toLowerCase().includes(search.toLowerCase()) ||
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\automation\page.tsx:137:21 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\automation\page.tsx:137:21
+  135 |   }, []);
+  136 |
+> 137 |   useEffect(() => { fetchRules(); fetchLogs(); }, [fetchRules, fetchLogs]);
+      |                     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  138 |
+  139 |   // â”€â”€ Toggle rule on/off â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  140 |   const toggleRule = async (rule: AutomationRule) => {
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\campaigns\page.tsx:773:7 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\campaigns\page.tsx:773:7
+  771 |     if (activeTab === 'calendar' || activeTab === 'performance') {
+  772 |       console.log(`ðŸ”„ Tab switched to ${activeTab}: Fetching campaigns & KPIs...`);
+> 773 |       setLoadingCampaigns(true);
+      |       ^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  774 |       Promise.all([fetchCampaigns(), fetchKPI()]).finally(() => setLoadingCampaigns(false));
+  775 |
+  776 |       // Poll every 30s while tab is active
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\campaigns\page.tsx:797:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\campaigns\page.tsx:797:5
+  795 |   useEffect(() => {
+  796 |     if (!selectedCampaign) return;
+> 797 |     setLoadingScore(true);
+      |     ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  798 |     setCampaignScore(null);
+  799 |     apiFetch<CampaignScore>(`/api/campaigns/${selectedCampaign.id}/score`, { method: 'GET' })
+  800 |       .then(data => setCampaignScore(data))
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\chat\page.tsx:142:7 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\chat\page.tsx:142:7
+  140 |   useEffect(() => {
+  141 |     if (providerBrandMemory && Object.keys(providerBrandMemory).length) {
+> 142 |       setBrandMemory(providerBrandMemory as BrandMemory);
+      |       ^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  143 |     }
+  144 |   }, [providerBrandMemory]);
+  145 |
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\chat\page.tsx:175:5 [1]  - Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps').
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\chat\page.tsx:265:21 [2] react-hooks/purity - Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\chat\page.tsx:265:21
+  263 |     setStreaming(true);
+  264 |     setCurrentAI('');
+> 265 |     const startTs = Date.now();
+      |                     ^^^^^^^^^^ Cannot call impure function
+  266 |
+  267 |     try {
+  268 |       let brandCtx = '';
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\chat\page.tsx:325:21 [2] react-hooks/purity - Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\chat\page.tsx:325:21
+  323 |
+  324 |       logTelemetry({ event: 'chat_response', model, task_type: taskType,
+> 325 |         latency_ms: Date.now() - startTs, tokens_approx: Math.round(safe.length / 4) });
+      |                     ^^^^^^^^^^ Cannot call impure function
+  326 |
+  327 |       speakText(safe);
+  328 |
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\chat\page.tsx:390:13 [1] jsx-a11y/role-supports-aria-props - The attribute aria-selected is not supported by the role button.
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\crm\page.tsx:206:7 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\crm\page.tsx:206:7
+  204 |     const error     = params.get('error');
+  205 |     if (connected) {
+> 206 |       setNotification({ type: 'success', msg: `${connected} connected successfully!` });
+      |       ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  207 |       setActiveTab('integrations');
+  208 |       window.history.replaceState({}, '', '/crm');
+  209 |     } else if (error) {
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\crm\page.tsx:238:21 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\crm\page.tsx:238:21
+  236 |   }, [brandId, userEmail]);
+  237 |
+> 238 |   useEffect(() => { fetchData(); }, [fetchData]);
+      |                     ^^^^^^^^^ Avoid calling setState() directly within an effect
+  239 |
+  240 |   const handleMoveStage = async (dealId: string, newStage: string) => {
+  241 |     // Audit fix (2026-08-17): previously never checked res.ok and always
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\crm\page.tsx:289:9 [2] react-hooks/immutability - Error: This value cannot be modified
+
+Modifying a variable defined outside a component or hook is not allowed. Consider using an effect.
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\crm\page.tsx:289:9
+  287 |       } else if (data.redirect_url) {
+  288 |         // OAuth redirect
+> 289 |         window.location.href = data.redirect_url;
+      |         ^^^^^^^^^^^^^^^ value cannot be modified
+  290 |       }
+  291 |     } catch {
+  292 |       setNotification({ type: 'error', msg: `Failed to initiate ${platform} connection.` });
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\evolution\page.tsx:67:21 [2] react-hooks/immutability - Error: Cannot access variable before it is declared
+
+`fetchStrategies` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\evolution\page.tsx:67:21
+  65 |   const [corpus, setCorpus]         = useState<CorpusStats>(null);
+  66 |
+> 67 |   useEffect(() => { fetchStrategies(); }, []);
+     |                     ^^^^^^^^^^^^^^^ `fetchStrategies` accessed before it is declared
+  68 |   useEffect(() => {
+  69 |     fetchWithRetry(`${BACKEND}/api/evolution/corpus-stats`, {})
+  70 |       .then(r => r.json()).then(setCorpus).catch(() => setCorpus(null));
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\evolution\page.tsx:73:3
+  71 |   }, []);
+  72 |
+> 73 |   const fetchStrategies = async () => {
+     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 74 |     setLoading(true);
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 75 |     try {
+     â€¦
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 83 |     finally { setLoading(false); }
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 84 |   };
+     | ^^^^^ `fetchStrategies` is declared here
+  85 |
+  86 |   const scoreLatest = async () => {
+  87 |     if (strategies.length < 2) { setError('Need at least 2 strategies to compare.'); return; }
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\forecast\page.tsx:139:9 [2] react-hooks/immutability - Error: Cannot access variable before it is declared
+
+`setAiContext` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\forecast\page.tsx:139:9
+  137 |       // silently discarding it (Day 4.2 fix).
+  138 |       if (Array.isArray(data.opportunities) || Array.isArray(data.threats)) {
+> 139 |         setAiContext({ opportunities: data.opportunities || [], threats: data.threats || [] });
+      |         ^^^^^^^^^^^^ `setAiContext` accessed before it is declared
+  140 |       }
+  141 |     } catch (err) {
+  142 |       setError(err instanceof Error ? err.message : 'Failed to recalibrate engine');
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\forecast\page.tsx:148:21
+  146 |   }, []);
+  147 |
+> 148 |   const [aiContext, setAiContext] = useState<{ opportunities: string[]; threats: string[] } | null>(null);
+      |                     ^^^^^^^^^^^^ `setAiContext` is declared here
+  149 |
+  150 |   useEffect(() => {
+  151 |     loadScenario(1.0, 0.5);
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\forecast\page.tsx:151:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\forecast\page.tsx:151:5
+  149 |
+  150 |   useEffect(() => {
+> 151 |     loadScenario(1.0, 0.5);
+      |     ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  152 |     loadForecastData();
+  153 |     fetch(`${BACKEND_URL}/api/forecast/accuracy-trend`)
+  154 |       .then((r) => (r.ok ? r.json() : { trend: [] }))
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\intelligence\page.tsx:149:7 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\intelligence\page.tsx:149:7
+  147 |   useEffect(() => {
+  148 |     if (profile.brand_name || profile.industry) {
+> 149 |       setForm(prev => ({
+      |       ^^^^^^^ Avoid calling setState() directly within an effect
+  150 |         ...prev,
+  151 |         brand_name: prev.brand_name || profile.brand_name,
+  152 |         industry:   prev.industry   || profile.industry,
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\kpi-matrix\page.tsx:126:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\kpi-matrix\page.tsx:126:5
+  124 |
+  125 |   useEffect(() => {
+> 126 |     loadKPIData(timeframe);
+      |     ^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  127 |   }, [timeframe, loadKPIData]);
+  128 |
+  129 |   // NOTE: /api/analytics/roi-cards and /api/analytics/funnel do not exist in
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\landing-pages\page.tsx:176:21 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\landing-pages\page.tsx:176:21
+  174 |   };
+  175 |
+> 176 |   useEffect(() => { fetchPages(); }, []);
+      |                     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  177 |
+  178 |   const openBuilder = () => {
+  179 |     setForm(DEFAULT_FORM);
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\landing-pages\page.tsx:176:38 [1] react-hooks/exhaustive-deps - React Hook useEffect has a missing dependency: 'fetchPages'. Either include it or remove the dependency array.
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\leads\page.tsx:109:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\leads\page.tsx:109:5
+  107 |
+  108 |   useEffect(() => {
+> 109 |     fetchLeads();
+      |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  110 |
+  111 |     // Supabase Realtime â€” live feed
+  112 |     const channel = supabase
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\live-stream\page.tsx:173:20 [2] react-hooks/purity - Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\live-stream\page.tsx:173:20
+  171 |
+  172 |   const lastHour = useMemo(() => {
+> 173 |     const cutoff = Date.now() - 3_600_000;
+      |                    ^^^^^^^^^^ Cannot call impure function
+  174 |     return logs.filter(l => new Date(l.created_at).getTime() >= cutoff).length;
+  175 |   }, [logs]);
+  176 |
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\logs\page.tsx:55:3 [2] react-hooks/refs - Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\logs\page.tsx:55:3
+  53 |   const pausedRef = useRef(false);
+  54 |
+> 55 |   pausedRef.current = paused;
+     |   ^^^^^^^^^^^^^^^^^ Cannot update ref during render
+  56 |
+  57 |   const fetchLogs = useCallback(async () => {
+  58 |     try {
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\logs\page.tsx:75:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\logs\page.tsx:75:5
+  73 |
+  74 |   useEffect(() => {
+> 75 |     fetchLogs();
+     |     ^^^^^^^^^ Avoid calling setState() directly within an effect
+  76 |
+  77 |     const channel = supabase
+  78 |       .channel('logs-live')
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\market-opportunity\page.tsx:286:5 [1]  - Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps').
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\market-opportunity\page.tsx:291:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\market-opportunity\page.tsx:291:5
+  289 |   useEffect(() => {
+  290 |     if (!analyzing) return;
+> 291 |     setAnalyzeStep(0);
+      |     ^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  292 |     const interval = setInterval(() => {
+  293 |       setAnalyzeStep(s => Math.min(s + 1, ANALYZE_STEPS.length - 1));
+  294 |     }, 4000);
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\mission-logs\page.tsx:41:21 [2] react-hooks/immutability - Error: Cannot access variable before it is declared
+
+`fetchLogs` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\mission-logs\page.tsx:41:21
+  39 |   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  40 |
+> 41 |   useEffect(() => { fetchLogs(); }, []);
+     |                     ^^^^^^^^^ `fetchLogs` accessed before it is declared
+  42 |
+  43 |   const fetchLogs = async () => {
+  44 |     setLoading(true);
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\mission-logs\page.tsx:43:3
+  41 |   useEffect(() => { fetchLogs(); }, []);
+  42 |
+> 43 |   const fetchLogs = async () => {
+     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 44 |     setLoading(true);
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 45 |     const { data } = await supabase
+     â€¦
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 52 |     setLoading(false);
+     | ^^^^^^^^^^^^^^^^^^^^^
+> 53 |   };
+     | ^^^^^ `fetchLogs` is declared here
+  54 |
+  55 |   const filtered = filter === 'all' ? logs : logs.filter(l => l.event_type === filter);
+  56 |   const grouped  = groupByDate(filtered);
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\sentiment\page.tsx:225:136 [2] react/no-unescaped-entities - `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`.
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\sentiment\page.tsx:225:140 [2] react/no-unescaped-entities - `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`.
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\api-health\page.tsx:72:21 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\api-health\page.tsx:72:21
+  70 |   };
+  71 |
+> 72 |   useEffect(() => { fetchStatus(); }, []);
+     |                     ^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  73 |
+  74 |   const allCredsSet = data
+  75 |     ? Object.values(data.credentials).every(v => v === 'SET')
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\integrations\page.tsx:150:21 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\integrations\page.tsx:150:21
+  148 |   }, []);
+  149 |
+> 150 |   useEffect(() => { checkStatuses(); }, [checkStatuses]);
+      |                     ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  151 |
+  152 |   const getStatus = (id: string, authType: string): 'connected' | 'disconnected' | 'coming_soon' | 'loading' => {
+  153 |     if (authType === 'coming_soon') return 'coming_soon';
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\integrations\page.tsx:192:33 [1] @next/next/no-location-assign-relative-destination - Do not use `window.location.href` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\page.tsx:110:44 [1] @next/next/no-location-assign-relative-destination - Do not use `window.location.href` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\page.tsx:183:21 [1] @next/next/no-img-element - Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\strategy-engine\page.tsx:520:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\strategy-engine\page.tsx:520:5
+  518 |   // Pre-fill from Supabase profile â€” locked fields cannot be changed via strategy inputs
+  519 |   useEffect(() => {
+> 520 |     setForm(prev => ({
+      |     ^^^^^^^ Avoid calling setState() directly within an effect
+  521 |       ...prev,
+  522 |       brand_name:    prev.brand_name    || profile.brand_name,
+  523 |       industry:      prev.industry      || profile.industry,
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\strategy-engine\page.tsx:1157:97 [2] react/no-unescaped-entities - `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`.
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\strategy-engine\page.tsx:1157:102 [2] react/no-unescaped-entities - `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`.
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\the-war-room\page.tsx:285:9 [2] react-hooks/immutability - Error: Cannot access variable before it is declared
+
+`setRealCounts` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\the-war-room\page.tsx:285:9
+  283 |
+  284 |         // Expose counts for the executive header numbers
+> 285 |         setRealCounts({ strategies, content, leads });
+      |         ^^^^^^^^^^^^^ `setRealCounts` accessed before it is declared
+  286 |       } catch { /* silently fall back */ }
+  287 |     }
+  288 |     loadRealCounts();
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\the-war-room\page.tsx:291:22
+  289 |   }, []);
+  290 |
+> 291 |   const [realCounts, setRealCounts] = useState({ strategies: 0, content: 0, leads: 0 });
+      |                      ^^^^^^^^^^^^^ `setRealCounts` is declared here
+  292 |
+  293 |   // â”€â”€ Score alerts (tries backend, falls back to local) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  294 |   const scoreAlerts = useCallback(async (data: KPIData) => {
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\the-war-room\page.tsx:444:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\the-war-room\page.tsx:444:5
+  442 |
+  443 |     // Initial data load â€” REST is the source of truth on mount.
+> 444 |     fetchKPIs();
+      |     ^^^^^^^^^ Avoid calling setState() directly within an effect
+  445 |
+  446 |     return () => {
+  447 |       disposed = true;
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\whatsapp-inbox\page.tsx:143:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\whatsapp-inbox\page.tsx:143:5
+  141 |
+  142 |   useEffect(() => {
+> 143 |     fetchConversations();
+      |     ^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  144 |     fetchStats();
+  145 |   }, [fetchConversations, fetchStats]);
+  146 |
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\whatsapp-inbox\page.tsx:148:24 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\whatsapp-inbox\page.tsx:148:24
+  146 |
+  147 |   useEffect(() => {
+> 148 |     if (activeContact) fetchMessages(activeContact.id);
+      |                        ^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  149 |   }, [activeContact, fetchMessages]);
+  150 |
+  151 |   useEffect(() => {
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\coming-soon\page.tsx:81:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\coming-soon\page.tsx:81:5
+  79 |
+  80 |   useEffect(() => {
+> 81 |     setMounted(true);
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  82 |     // Redirect authenticated users to the app
+  83 |     const supabase = createBrowserClient(
+  84 |       process.env.NEXT_PUBLIC_SUPABASE_URL!,
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\ecosystem-connect\page.tsx:221:7 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\ecosystem-connect\page.tsx:221:7
+  219 |
+  220 |     if (oauthSuccess === 'google') {
+> 221 |       setGoogleOAuthStatus('connected');
+      |       ^^^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  222 |       setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'google_search']));
+  223 |       setOauthMessage('âœ“ Google account connected â€” Analytics, Ads, YouTube & Search Console active');
+  224 |     } else if (oauthSuccess === 'tiktok') {
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\ecosystem-connect\page.tsx:320:13 [2] react-hooks/immutability - Error: This value cannot be modified
+
+Modifying a variable defined outside a component or hook is not allowed. Consider using an effect.
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\ecosystem-connect\page.tsx:320:13
+  318 |           if (res.ok) {
+  319 |             const data = await res.json();
+> 320 |             window.location.href = data.auth_url;
+      |             ^^^^^^^^^^^^^^^ value cannot be modified
+  321 |             return;
+  322 |           } else {
+  323 |             const err = await res.json().catch(() => ({}));
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\login\page.tsx:37:7 [1] @next/next/no-location-assign-relative-destination - Do not use `window.location.href` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\marketing\page.tsx:14:21 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\marketing\page.tsx:14:21
+  12 | export default function LandingPage() {
+  13 |   const [mounted, setMounted] = useState(false);
+> 14 |   useEffect(() => { setMounted(true); }, []);
+     |                     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  15 |   if (!mounted) return null;
+  16 |
+  17 |   return (
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\pending-review\load-test.js:9:1 [1] import/no-anonymous-default-export - Unexpected default export of anonymous function
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\pending-review\page.tsx:95:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\pending-review\page.tsx:95:5
+  93 |     } catch { /* non-fatal */ }
+  94 |
+> 95 |     setBrand(prev => ({ ...prev, name: resolvedName, logo: resolvedLogo }));
+     |     ^^^^^^^^ Avoid calling setState() directly within an effect
+  96 |
+  97 |     // 2. Supabase auth + user_profiles (authoritative source)
+  98 |     supabase.auth.getUser().then(({ data: { user } }) => {
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\plan-selection\page.tsx:184:5 [2] react-hooks/immutability - Error: This value cannot be modified
+
+Modifying a variable defined outside a component or hook is not allowed. Consider using an effect.
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\plan-selection\page.tsx:184:5
+  182 |       sessionStorage.setItem('maa_trial', 'true');
+  183 |     } catch { /* storage unavailable */ }
+> 184 |     window.location.href = DODO_LINKS[`${planId}_trial` as keyof typeof DODO_LINKS];
+      |     ^^^^^^^^^^^^^^^ value cannot be modified
+  185 |   };
+  186 |
+  187 |   return (
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\AIStrategyPanel.tsx:24:72 [2] react/jsx-no-comment-textnodes - Comments inside children section of tag should be placed inside braces
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\BrandHeader.tsx:20:51 [2] react-hooks/purity - Error: Cannot call impure function during render
+
+`Math.random` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\BrandHeader.tsx:20:51
+  18 |
+  19 | export default function BrandHeader() {
+> 20 |   const slogan = useMemo(() => slogans[Math.floor(Math.random()*slogans.length)], []);
+     |                                                   ^^^^^^^^^^^^^ Cannot call impure function
+  21 |
+  22 |   const icon = `/assets/icons/${Math.floor(Math.random()*5)+1}.png`;
+  23 |
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\BrandHeader.tsx:22:44 [2] react-hooks/purity - Error: Cannot call impure function during render
+
+`Math.random` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\BrandHeader.tsx:22:44
+  20 |   const slogan = useMemo(() => slogans[Math.floor(Math.random()*slogans.length)], []);
+  21 |
+> 22 |   const icon = `/assets/icons/${Math.floor(Math.random()*5)+1}.png`;
+     |                                            ^^^^^^^^^^^^^ Cannot call impure function
+  23 |
+  24 |   return (
+  25 |     <div className="absolute top-6 left-6 z-50">
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\BrandHeader.tsx:27:9 [1] @next/next/no-img-element - Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\BrandHeader.tsx:27:9 [1] jsx-a11y/alt-text - img elements must have an alt prop, either with meaningful text, or an empty string for decorative images.
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\CampaignList.tsx:62:15 [1] @next/next/no-img-element - Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\CampaignList.tsx:80:13 [2] react/no-unescaped-entities - `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`.
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\CampaignList.tsx:80:25 [2] react/no-unescaped-entities - `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`.
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\CommandBar.tsx:11:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\CommandBar.tsx:11:5
+   9 |
+  10 |   useEffect(() => {
+> 11 |     setMounted(true);
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  12 |     const down = (e: KeyboardEvent) => {
+  13 |       if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+  14 |         e.preventDefault();
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\DynamicBackground.tsx:20:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\DynamicBackground.tsx:20:5
+  18 |
+  19 |   useEffect(() => {
+> 20 |     setMounted(true);
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  21 |     const generatedStars = Array.from({ length: 70 }).map((_, i) => ({
+  22 |       id: i,
+  23 |       left: `${Math.random() * 100}%`,
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\Sidebar.tsx:196:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\Sidebar.tsx:196:5
+  194 |   useEffect(() => {
+  195 |     const randomLogo = logoImages[Math.floor(Math.random() * logoImages.length)];
+> 196 |     setCurrentLogo(randomLogo);
+      |     ^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  197 |     const pageSlogan = sloganMap[pathname] || "THE ART OF MARKETING, MASTERED BY INTELLIGENCE.";
+  198 |     setCurrentSlogan(pageSlogan);
+  199 |   }, [pathname]);
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\Sidebar.tsx:221:15 [1] @next/next/no-img-element - Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\brand\BrandContextProvider.tsx:65:5 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\brand\BrandContextProvider.tsx:65:5
+  63 |
+  64 |   useEffect(() => {
+> 65 |     setSessionId(getOrCreateSessionId());
+     |     ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  66 |
+  67 |     let cancelled = false;
+  68 |
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\entitlements\EntitlementsProvider.tsx:84:10 [2] react-hooks/set-state-in-effect - Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\entitlements\EntitlementsProvider.tsx:84:10
+  82 |
+  83 |   useEffect(() => {
+> 84 |     void load();
+     |          ^^^^ Avoid calling setState() directly within an effect
+  85 |     // eslint-disable-next-line react-hooks/exhaustive-deps
+  86 |   }, []);
+  87 |
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\components\entitlements\EntitlementsProvider.tsx:85:5 [1]  - Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps').
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\final Marketing as Art platform design\support.js:192:10 [1] react-hooks/exhaustive-deps - React Hook React.useMemo has an unnecessary dependency: 'entry.propsMeta'. Either exclude it or remove the dependency array. Outer scope values like 'entry.propsMeta' aren't valid dependencies because mutating them doesn't re-render the component.
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\final Marketing as Art platform design\support.js:198:10 [2] react/no-deprecated - ReactDOM.render is deprecated since React 18.0.0, use createRoot instead, see https://reactjs.org/link/switch-to-createroot
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\final Marketing as Art platform design\support.js:1215:9 [2] @next/next/no-assign-module-variable - Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\lib\supabase.ts:17:3 [1]  - Unused eslint-disable directive (no problems were reported from 'no-console').

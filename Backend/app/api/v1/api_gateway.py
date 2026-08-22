@@ -1,6 +1,8 @@
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from typing import Optional, List
+
+from app.core.auth import get_current_user
 
 # IMPORTING THE 5 CORE ENGINES
 from app.engines.content import content_engine
@@ -11,8 +13,39 @@ from app.engines.strategy import strategy_engine
 
 router = APIRouter()
 
-# HARDCODED SECURITY HANDSHAKE
-MAA_INTERNAL_KEY = "sb_publishable_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0cWJzdnp3Y3dudm9ueW9iZ21uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMyNTY1MjUsImV4cCI6MjA4ODgzMjUyNX0.GAP2SOnyOA1zSjhWKEi-N7OqVRkJDobj7HSO3fKvzuE"
+# Security audit fix (2026-08-22): this file previously "authenticated"
+# every endpoint by comparing an `X-MAA-Access-Key` header against a
+# hardcoded constant (MAA_INTERNAL_KEY) checked into source. That is not
+# an authentication or authorization mechanism at all:
+#   - it's a single shared secret, so it identifies no individual caller
+#     and cannot be bound to a tenant/brand -- every request looked
+#     identical to every other request that knew the string;
+#   - it was a *Supabase anonymous/publishable JWT*, not a private secret
+#     -- publishable/anon keys are designed to be exposed client-side, so
+#     this "internal handshake" was effectively public;
+#   - being a literal in the source file, it's visible to anyone with
+#     repo access and rotates only by a code deploy.
+# Every endpoint now requires a real authenticated session via
+# `Depends(get_current_user)` (the same dependency used throughout
+# main.py and zone10_11.py), and `/persona/{brand_id}` -- the one
+# endpoint here that operates on a specific tenant's data -- additionally
+# verifies the caller owns that brand before returning anything, using
+# the same businesses.user_id ownership check used elsewhere in this
+# codebase. `verify_access()` / `MAA_INTERNAL_KEY` / the
+# `x_maa_access_key` header are removed outright rather than kept as a
+# fallback, since a hardcoded shared secret left in place as an
+# alternate path is itself the vulnerability.
+
+
+async def _verify_brand_ownership(brand_id: str, current_user: dict) -> None:
+    """Raise 404 if brand_id doesn't exist, 403 if current_user doesn't own it."""
+    from app.services.supabase_client import db
+    res = db.table("businesses").select("user_id").eq("id", brand_id).single().execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Brand not found")
+    if res.data.get("user_id") != current_user["id"]:
+        raise HTTPException(status_code=403, detail="You do not have access to this brand")
+
 
 # --- DATA MODELS ---
 class StrategyRequest(BaseModel):
@@ -58,45 +91,38 @@ class IntelligenceRequest(BaseModel):
     class Config:
         extra = "ignore"   # ignore any unknown fields from frontend
 
-def verify_access(key: str):
-    if key != MAA_INTERNAL_KEY:
-        raise HTTPException(status_code=403, detail="UNAUTHORIZED_NEURAL_ACCESS")
 
 # --- GATEWAY ENDPOINTS ---
 @router.post("/strategy")
 async def generate_strategy(
     request: StrategyRequest,
-    x_maa_access_key: str = Header(None)
+    current_user: dict = Depends(get_current_user),
 ):
-    verify_access(x_maa_access_key)
     result = strategy_engine.generate_roadmap(request.brand_goals)
     return {"status": "SUCCESS", "data": result}
 
 @router.post("/predict")
 async def run_prediction(
     request: PredictionRequest,
-    x_maa_access_key: str = Header(None)
+    current_user: dict = Depends(get_current_user),
 ):
-    verify_access(x_maa_access_key)
     result = prediction_engine.calculate_simulation(request.budget)
     return {"status": "SUCCESS", "data": result}
 
 @router.post("/content")
 async def generate_content(
     request: ContentRequest,
-    x_maa_access_key: str = Header(None)
+    current_user: dict = Depends(get_current_user),
 ):
-    verify_access(x_maa_access_key)
     result = content_engine.generate_copy(request.platform, request.prompt)
     return {"status": "SUCCESS", "data": result}
 
 @router.post("/content/campaign")
 async def generate_campaign(
     request: CampaignRequest,
-    x_maa_access_key: str = Header(None)
+    current_user: dict = Depends(get_current_user),
 ):
     """Generate a full multi-platform content campaign."""
-    verify_access(x_maa_access_key)
     result = content_engine.generate_campaign(
         brand_name=request.brand_name,
         campaign_brief=request.campaign_brief,
@@ -108,10 +134,9 @@ async def generate_campaign(
 @router.post("/content/letterhead")
 async def generate_letterhead(
     request: LetterheadRequest,
-    x_maa_access_key: str = Header(None)
+    current_user: dict = Depends(get_current_user),
 ):
     """Generate a branded MAA OS letterhead PDF/HTML document."""
-    verify_access(x_maa_access_key)
     result = content_engine.generate_letterhead_pdf(
         brand_name=request.brand_name,
         document_title=request.document_title,
@@ -122,10 +147,8 @@ async def generate_letterhead(
 @router.post("/intelligence/swot")
 async def run_swot(
     request: IntelligenceRequest,
-    x_maa_access_key: str = Header(None)
+    current_user: dict = Depends(get_current_user),
 ):
-    verify_access(x_maa_access_key)
-
     # Build a unified competitor list regardless of which format was sent
     if request.competitors:
         # New format: list of CompetitorEntry objects from SWOT frontend
@@ -147,8 +170,16 @@ async def run_swot(
 @router.get("/persona/{brand_id}")
 async def get_persona(
     brand_id: str,
-    x_maa_access_key: str = Header(None)
+    current_user: dict = Depends(get_current_user),
 ):
-    verify_access(x_maa_access_key)
+    """
+    Audit fix: previously gated only by the shared hardcoded key, with the
+    path parameter flowing straight into a query that returned the first
+    `brands` row matching `.eq("id", brand_id)` -- any caller who knew (or
+    guessed/enumerated) a brand_id could read another tenant's brand DNA.
+    Now requires an authenticated session and verifies current_user owns
+    brand_id before calling into persona_engine.
+    """
+    await _verify_brand_ownership(brand_id, current_user)
     result = persona_engine.get_brand_dna(brand_id)
     return {"status": "SUCCESS", "data": result}

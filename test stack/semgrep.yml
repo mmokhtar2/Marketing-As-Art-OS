@@ -1,0 +1,23 @@
+rules:
+  - id: maa-hardcoded-fallback-data
+    languages: [typescript, javascript]
+    message: >
+      Possible fabricated-data fallback detected (matches FALLBACK_KPI pattern).
+      Any unsourced numeric value must render a disclosure chip, never a plausible hardcoded number.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: const $VAR = { revenue: $NUM, ... }
+          - pattern: const $VAR = { traffic: $NUM, ... }
+          - pattern: const $VAR = { conversions: $NUM, ... }
+      - pattern-not-inside: |
+          if (isKPIData($X)) { ... }
+
+  - id: maa-tenant-id-missing-in-query
+    languages: [typescript, javascript]
+    message: >
+      Database query or cache key does not appear to be scoped by tenant_id/brand_id.
+    severity: ERROR
+    pattern-either:
+      - pattern: supabase.from($TABLE).select($X)
+    pattern-not: supabase.from($TABLE).select($X).eq('tenant_id', $Y)

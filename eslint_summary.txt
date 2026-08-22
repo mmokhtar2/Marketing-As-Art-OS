@@ -1,0 +1,68 @@
+﻿Frontend\_to_delete\dashboard-payment-confirm-duplicate\page.tsx:97:error [react/no-unescaped-entities] `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`.
+Frontend\app\(dashboard)\archive\page.tsx:63:error [react-hooks/immutability] Error: Cannot access variable before it is declared
+Frontend\app\(dashboard)\automation\page.tsx:137:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\campaigns\page.tsx:773:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\campaigns\page.tsx:797:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\chat\page.tsx:142:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\chat\page.tsx:175:warning [] Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps').
+Frontend\app\(dashboard)\chat\page.tsx:265:error [react-hooks/purity] Error: Cannot call impure function during render
+Frontend\app\(dashboard)\chat\page.tsx:325:error [react-hooks/purity] Error: Cannot call impure function during render
+Frontend\app\(dashboard)\chat\page.tsx:390:warning [jsx-a11y/role-supports-aria-props] The attribute aria-selected is not supported by the role button.
+Frontend\app\(dashboard)\crm\page.tsx:206:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\crm\page.tsx:238:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\crm\page.tsx:289:error [react-hooks/immutability] Error: This value cannot be modified
+Frontend\app\(dashboard)\evolution\page.tsx:67:error [react-hooks/immutability] Error: Cannot access variable before it is declared
+Frontend\app\(dashboard)\forecast\page.tsx:139:error [react-hooks/immutability] Error: Cannot access variable before it is declared
+Frontend\app\(dashboard)\forecast\page.tsx:151:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\intelligence\page.tsx:149:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\kpi-matrix\page.tsx:126:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\landing-pages\page.tsx:176:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\landing-pages\page.tsx:176:warning [react-hooks/exhaustive-deps] React Hook useEffect has a missing dependency: 'fetchPages'. Either include it or remove the dependency array.
+Frontend\app\(dashboard)\leads\page.tsx:109:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\live-stream\page.tsx:173:error [react-hooks/purity] Error: Cannot call impure function during render
+Frontend\app\(dashboard)\logs\page.tsx:55:error [react-hooks/refs] Error: Cannot access refs during render
+Frontend\app\(dashboard)\logs\page.tsx:75:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\market-opportunity\page.tsx:286:warning [] Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps').
+Frontend\app\(dashboard)\market-opportunity\page.tsx:291:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\mission-logs\page.tsx:41:error [react-hooks/immutability] Error: Cannot access variable before it is declared
+Frontend\app\(dashboard)\sentiment\page.tsx:225:error [react/no-unescaped-entities] `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`.
+Frontend\app\(dashboard)\sentiment\page.tsx:225:error [react/no-unescaped-entities] `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`.
+Frontend\app\(dashboard)\settings\api-health\page.tsx:72:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\settings\integrations\page.tsx:150:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\settings\integrations\page.tsx:192:warning [@next/next/no-location-assign-relative-destination] Do not use `window.location.href` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination
+Frontend\app\(dashboard)\settings\page.tsx:110:warning [@next/next/no-location-assign-relative-destination] Do not use `window.location.href` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination
+Frontend\app\(dashboard)\settings\page.tsx:183:warning [@next/next/no-img-element] Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element
+Frontend\app\(dashboard)\strategy-engine\page.tsx:520:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\strategy-engine\page.tsx:1157:error [react/no-unescaped-entities] `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`.
+Frontend\app\(dashboard)\strategy-engine\page.tsx:1157:error [react/no-unescaped-entities] `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`.
+Frontend\app\(dashboard)\the-war-room\page.tsx:285:error [react-hooks/immutability] Error: Cannot access variable before it is declared
+Frontend\app\(dashboard)\the-war-room\page.tsx:444:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\whatsapp-inbox\page.tsx:143:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\(dashboard)\whatsapp-inbox\page.tsx:148:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\coming-soon\page.tsx:81:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\ecosystem-connect\page.tsx:221:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\ecosystem-connect\page.tsx:320:error [react-hooks/immutability] Error: This value cannot be modified
+Frontend\app\login\page.tsx:37:warning [@next/next/no-location-assign-relative-destination] Do not use `window.location.href` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination
+Frontend\app\marketing\page.tsx:14:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\pending-review\load-test.js:9:warning [import/no-anonymous-default-export] Unexpected default export of anonymous function
+Frontend\app\pending-review\page.tsx:95:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\app\plan-selection\page.tsx:184:error [react-hooks/immutability] Error: This value cannot be modified
+Frontend\components\AIStrategyPanel.tsx:24:error [react/jsx-no-comment-textnodes] Comments inside children section of tag should be placed inside braces
+Frontend\components\BrandHeader.tsx:20:error [react-hooks/purity] Error: Cannot call impure function during render
+Frontend\components\BrandHeader.tsx:22:error [react-hooks/purity] Error: Cannot call impure function during render
+Frontend\components\BrandHeader.tsx:27:warning [@next/next/no-img-element] Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element
+Frontend\components\BrandHeader.tsx:27:warning [jsx-a11y/alt-text] img elements must have an alt prop, either with meaningful text, or an empty string for decorative images.
+Frontend\components\CampaignList.tsx:62:warning [@next/next/no-img-element] Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element
+Frontend\components\CampaignList.tsx:80:error [react/no-unescaped-entities] `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`.
+Frontend\components\CampaignList.tsx:80:error [react/no-unescaped-entities] `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`.
+Frontend\components\CommandBar.tsx:11:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\components\DynamicBackground.tsx:20:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\components\Sidebar.tsx:196:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\components\Sidebar.tsx:221:warning [@next/next/no-img-element] Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element
+Frontend\components\brand\BrandContextProvider.tsx:65:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\components\entitlements\EntitlementsProvider.tsx:84:error [react-hooks/set-state-in-effect] Error: Calling setState synchronously within an effect can trigger cascading renders
+Frontend\components\entitlements\EntitlementsProvider.tsx:85:warning [] Unused eslint-disable directive (no problems were reported from 'react-hooks/exhaustive-deps').
+Frontend\final Marketing as Art platform design\support.js:192:warning [react-hooks/exhaustive-deps] React Hook React.useMemo has an unnecessary dependency: 'entry.propsMeta'. Either exclude it or remove the dependency array. Outer scope values like 'entry.propsMeta' aren't valid dependencies because mutating them doesn't re-render the component.
+Frontend\final Marketing as Art platform design\support.js:198:error [react/no-deprecated] ReactDOM.render is deprecated since React 18.0.0, use createRoot instead, see https://reactjs.org/link/switch-to-createroot
+Frontend\final Marketing as Art platform design\support.js:1215:error [@next/next/no-assign-module-variable] Do not assign to the variable `module`. See: https://nextjs.org/docs/messages/no-assign-module-variable
+Frontend\lib\supabase.ts:17:warning [] Unused eslint-disable directive (no problems were reported from 'no-console').

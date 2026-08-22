@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{backend_url}}/api/v1/strategy/execute
+  url: {{backend_url}}/api/strategy/generate
   body: json
   auth: bearer
 }
@@ -17,38 +17,33 @@ auth:bearer {
 body:json {
   {
     "timeframe": "90d",
+    "brand_id": "{{brand_id_test}}",
     "brandId": "{{brand_id_test}}"
   }
 }
 
 assert {
   res.status: eq 200
-  res.body.nemotron_score: isNumber
 }
 
 tests {
-  test("Nemotron score is within valid 0-1 range", function() {
-    const score = res.getBody().nemotron_score;
+  test("Nemotron score is defined and in valid 0-1 range", function() {
+    const body = res.getBody();
+    const score = body.nemotron_score ?? body.nemotronScore;
+    expect(score).to.not.be.undefined;
+    expect(score).to.be.a("number");
     expect(score).to.be.at.least(0);
     expect(score).to.be.at.most(1);
   });
 
   test("quality gate: score >=0.35 or regenerated flag present (T-006)", function() {
     const body = res.getBody();
-    expect(body.nemotron_score >= 0.35 || body.regenerated === true).to.be.true;
+    const score = body.nemotron_score ?? body.nemotronScore;
+    expect(score >= 0.35 || body.regenerated === true).to.be.true;
   });
 }
 
 docs {
   Confirms strategy generation returns a structured plan with a Nemotron
-  quality score attached, per architecture-facts.md §5 SKB validation gate
-  and test-matrix-and-journeys.md T-004.
-
-  NOTE: this route path (/api/strategy-engine/generate) is inferred from
-  naming convention, not confirmed against your actual backend source —
-  verify the real route before relying on this request. If the AI call
-  underneath is routed through the NVIDIA NIM API directly rather than a
-  backend proxy, this request should instead target your backend's proxy
-  endpoint, never call the NVIDIA API directly from a client-side test —
-  NVIDIA_API_KEY must stay server-side only.
+  quality score attached, per architecture specs and test-matrix T-004.
 }

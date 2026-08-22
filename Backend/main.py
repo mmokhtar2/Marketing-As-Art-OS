@@ -25,7 +25,7 @@ from openai import OpenAI
 from supabase import create_client, Client
 
 # Phase 2 — inbound Supabase JWT verification dependency (see app/core/auth.py)
-from app.core.auth import get_current_user, get_current_user_optional
+from app.core.auth import get_current_user
 
 # ── APScheduler (Task 3 — replaces pg_cron, works even if UAE ISP blocks Supabase dashboard) ──
 try:
@@ -737,6 +737,67 @@ async def db_upsert_async(table: str, data: dict):
         try: supabase.table(table).upsert(data).execute()
         except Exception as e: print(f"DB upsert skip ({table}): {e}")
     await loop.run_in_executor(_executor, _write)
+
+
+def supabase_request(method: str, table_and_query: str, payload: dict = None):
+    """
+    Bugfix (2026-08-21): this helper did not exist anywhere in the codebase.
+    /api/swot/analyze and /api/market-opportunity/* called it directly,
+    causing NameError at runtime (confirmed via pyflakes: F821 undefined
+    name 'supabase_request' at 3 call sites) on every request that reached
+    the save/read path — the root cause of those endpoints' test failures.
+
+    Minimal sync wrapper around the same supabase.table(...) client used
+    everywhere else in this file (see db_insert_async/db_upsert_async above),
+    supporting the small subset of PostgREST-style syntax those call sites
+    actually use: 'table_name' or 'table_name?col=eq.value&order=col.desc&limit=N'.
+
+    POST -> insert(payload).execute(); returns the first inserted row as a
+            dict, or None on failure (callers already wrap this in try/except
+            and treat None/missing keys as "not saved").
+    GET  -> select('*') with eq/order/limit filters applied; returns a list
+            of rows (empty list on failure or no match).
+    """
+    if "?" in table_and_query:
+        table, query_string = table_and_query.split("?", 1)
+    else:
+        table, query_string = table_and_query, ""
+
+    method = method.upper()
+
+    if method == "POST":
+        try:
+            resp = supabase.table(table).insert(payload).execute()
+        except Exception as e:
+            logger.warning(f"[supabase_request] insert into {table} failed: {e}")
+            return None
+        rows = getattr(resp, "data", None) or []
+        return rows[0] if rows else None
+
+    if method == "GET":
+        query = supabase.table(table).select("*")
+        for part in query_string.split("&"):
+            if not part:
+                continue
+            key, _, value = part.partition("=")
+            if key == "order":
+                col, _, direction = value.partition(".")
+                query = query.order(col, desc=(direction == "desc"))
+            elif key == "limit":
+                try:
+                    query = query.limit(int(value))
+                except ValueError:
+                    pass
+            elif value.startswith("eq."):
+                query = query.eq(key, value[len("eq."):])
+        try:
+            resp = query.execute()
+        except Exception as e:
+            logger.warning(f"[supabase_request] select from {table} failed: {e}")
+            return []
+        return getattr(resp, "data", None) or []
+
+    raise ValueError(f"supabase_request: unsupported method {method!r}")
 
 async def fetch_competitor_intel(competitor_name: str, competitor_url: str = None) -> str:
     if not SERPAPI_KEY: return ""
@@ -3842,7 +3903,7 @@ async def get_domain_records(domain: str = "marketingasart.art", current_user: d
         raise HTTPException(500, "RESEND_API_KEY not configured")
     async with httpx.AsyncClient(timeout=20) as client:
         resp = await client.get(
-            f"https://api.resend.com/domains",
+            "https://api.resend.com/domains",
             headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
         )
     data = resp.json()
@@ -5280,12 +5341,12 @@ Return clean JSON only:
     swot_data = None
     for model in [MODEL_MAIN, MODEL_FAST]:
         try:
-            response = await call_nvidia_api(
+            response = await call_nvidia_with_cache(
                 model=model,
                 messages=[{"role": "user", "content": prompt}],
-                temperature=0.1, top_p=0.85, max_tokens=4096
+                temperature=0.1, max_tokens=4096
             )
-            content = response.get("choices", [{}])[0].get("message", {}).get("content", "")
+            content = response.choices[0].message.content
             import re
             json_match = re.search(r'\{[\s\S]*\}', content)
             if json_match:
@@ -5441,12 +5502,12 @@ Generate a comprehensive market opportunity analysis. Return JSON only:
     model_used = "fallback"
     for model in [MODEL_DEEPSEEK, MODEL_MAIN, MODEL_FAST]:
         try:
-            response = await call_nvidia_api(
+            response = await call_nvidia_with_cache(
                 model=model,
                 messages=[{"role": "user", "content": prompt}],
-                temperature=0.15, top_p=0.85, max_tokens=4096
+                temperature=0.15, max_tokens=4096
             )
-            content = response.get("choices", [{}])[0].get("message", {}).get("content", "")
+            content = response.choices[0].message.content
             import re
             json_match = re.search(r'\{[\s\S]*\}', content)
             if json_match:
@@ -5462,7 +5523,7 @@ Generate a comprehensive market opportunity analysis. Return JSON only:
     # Score with nemotron reward model
     quality_score = 0.85
     try:
-        reward_resp = await call_nvidia_api(
+        reward_resp = await call_nvidia_with_cache(
             model=MODEL_REWARD,
             messages=[
                 {"role": "user", "content": f"Rate the quality of this market analysis for {req.brand_name}: {json.dumps(analysis)[:500]}"},
@@ -5470,8 +5531,11 @@ Generate a comprehensive market opportunity analysis. Return JSON only:
             ],
             max_tokens=1
         )
-        quality_score = reward_resp.get("choices", [{}])[0].get("logprobs", {}).get("content", [{}])[0].get("logprob", -0.163)
-        quality_score = min(1.0, max(0.0, (quality_score + 5) / 5))
+        logprob = -0.163
+        choice = reward_resp.choices[0]
+        if getattr(choice, "logprobs", None) and getattr(choice.logprobs, "content", None):
+            logprob = choice.logprobs.content[0].logprob
+        quality_score = min(1.0, max(0.0, (logprob + 5) / 5))
     except Exception:
         pass
 
@@ -5523,12 +5587,12 @@ async def market_opportunity_simulate(req: SimulateRequest):
     simulation = None
     for model in [MODEL_MAIN, MODEL_FAST]:
         try:
-            response = await call_nvidia_api(
+            response = await call_nvidia_with_cache(
                 model=model,
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.1, max_tokens=2048
             )
-            content = response.get("choices", [{}])[0].get("message", {}).get("content", "")
+            content = response.choices[0].message.content
             m = _re_sim.search(r'{[\s\S]*}', content)
             if m:
                 simulation = json.loads(m.group())

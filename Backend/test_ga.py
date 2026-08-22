@@ -1,19 +1,26 @@
+import os
+import pytest
+from google.oauth2 import service_account
 from google.analytics.data_v1beta import BetaAnalyticsDataClient
-from google.analytics.data_v1beta.types import RunReportRequest, DateRange, Metric
+from google.analytics.data_v1beta.types import RunReportRequest, DateRange, Metric, Dimension
 
-# Initialize the client (it will automatically use the credentials you just saved!)
-client = BetaAnalyticsDataClient()
+SCOPES = ["https://www.googleapis.com/auth/analytics.readonly"]
+KEY_PATH = os.path.join(os.path.dirname(__file__), "credentials", "maa-analytics-key.json")
+PROPERTY_ID = "YOUR_GA4_PROPERTY_ID"  # Replace with your numeric GA4 Property ID (e.g. "312345678")
 
-# REPLACE 'YOUR_PROPERTY_ID' with your actual GA4 property ID (digits only)
-property_id = "YOUR_PROPERTY_ID"
-
-request = RunReportRequest(
-    property=f"properties/{property_id}",
-    date_ranges=[DateRange(start_date="2026-01-01", end_date="today")],
-    metrics=[Metric(name="activeUsers")],
-)
-
-response = client.run_report(request)
-
-for row in response.rows:
-    print(f"Active Users: {row.metric_values[0].value}")
+def test_google_analytics_report():
+    credentials = service_account.Credentials.from_service_account_file(
+        KEY_PATH, 
+        scopes=SCOPES
+    )
+    client = BetaAnalyticsDataClient(credentials=credentials)
+    
+    request = RunReportRequest(
+        property=f"properties/{PROPERTY_ID}",
+        dimensions=[Dimension(name="city")],
+        metrics=[Metric(name="activeUsers")],
+        date_ranges=[DateRange(start_date="7daysAgo", end_date="today")],
+    )
+    
+    response = client.run_report(request)
+    assert response is not None

@@ -1,0 +1,865 @@
+Cline wants to execute this command:
+
+Completed
+
+```shell
+cd 'c:\Users\Momok\Desktop\marketing-as-art\Frontend'; $env:NEXT_TELEMETRY_DISABLED='1'; npm run build *> 'c:\Users\Momok\Desktop\marketing-as-art\build_output_review3.txt'; (Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\build_output_review3.txt' -Raw) | Out-File -FilePath 'c:\Users\Momok\Desktop\marketing-as-art\build_output_review3_utf8.txt' -Encoding utf8
+```
+
+```shell
+pm run build\:\WINDOWS\system32\cmd.exe \ext-build (v16.3.1)(.venv)
+```
+
+Thinking
+
+Cline read 1 file:
+
+build_output_review3_utf8.txt‎
+
+Cline wants to execute this command:
+
+Completed
+
+```shell
+cd 'c:\Users\Momok\Desktop\marketing-as-art\Frontend'; npm run lint *> 'c:\Users\Momok\Desktop\marketing-as-art\lint_output_review.txt'; (Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\lint_output_review.txt' -Raw) | Out-File -FilePath 'c:\Users\Momok\Desktop\marketing-as-art\lint_output_review_utf8.txt' -Encoding utf8
+```
+
+```shell
+The user chose to proceed while the command is starting or still running in their terminal.
+This is partial output; further output is being redirected to this file, which you can read to check progress: C:\Users\Momok\AppData\Local\Temp\cline\proceed-while-running-1787345803012-6zviher.log
+Output so far:
+pm run lint\:\WINDOWS\system32\cmd.exe \
+```
+
+Lint is still running. Let me wait and check, while I continue exploring other areas in parallel.
+
+Cline wants to execute this command:
+
+Completed
+
+```shell
+Start-Sleep -Seconds 25; Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\lint_output_review_utf8.txt' -ErrorAction SilentlyContinue | Measure-Object -Line
+```
+
+```shell
+Lines Words Characters Property
+----- ----- ---------- --------
+    0
+
+
+(.venv)
+```
+
+Thinking
+
+Cline performed 2 searches:
+
+"FALLBACK_KPI hardcoded fallback object with numeric fields, bg-black outside modal or scrim component in Frontend, revenue: traffic: conversions: cac: score: hardcoded object literal, NOT CONNECTED LOCAL DEMO LOCAL SIMULATION FORECAST INPUT NOT COMPUTED disclosure state, what-changed customer-intelligence voice-of-customer competitor-radar page component, swot-workspace accuracy live claim percentage" in codebase‎
+
+11 patterns in codebase‎
+
+Cline wants to execute this command:
+
+Completed
+
+```shell
+Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\lint_output_review_utf8.txt' -ErrorAction SilentlyContinue | Measure-Object -Line -ErrorAction SilentlyContinue
+```
+
+```shell
+Lines Words Characters Property
+----- ----- ---------- --------
+    0
+
+
+(.venv)
+```
+
+Thinking
+
+Cline wants to execute this command:
+
+Completed
+
+```shell
+cd 'c:\Users\Momok\Desktop\marketing-as-art\Frontend'; npx eslint . -f json -o 'c:\Users\Momok\Desktop\marketing-as-art\eslint_report.json' 2>&1 | Select-Object -Last 40
+```
+
+```shell
+pm exec eslint . -f json -o c:\Users\Momok\Desktop\marketing-as-art\eslint_report.json\:\WINDOWS\system32\cmd.exe (.venv)
+```
+
+Cline wants to execute this command:
+
+Completed
+
+```shell
+Test-Path 'c:\Users\Momok\Desktop\marketing-as-art\eslint_report.json'
+```
+
+```shell
+True
+(.venv)
+```
+
+Cline wants to execute this command:
+
+Completed
+
+```shell
+$json = Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_report.json' -Raw | ConvertFrom-Json; $errCount = ($json | Measure-Object -Property errorCount -Sum).Sum; $warnCount = ($json | Measure-Object -Property warningCount -Sum).Sum; Write-Output "Files with issues: $($json.Count)"; Write-Output "Total errors: $errCount"; Write-Output "Total warnings: $warnCount"; $total = $errCount + $warnCount; Write-Output "Total problems: $total"
+```
+
+```shell
+Files with issues: 146
+Total errors: 52
+Total warnings: 16
+Total problems: 68
+(.venv)
+```
+
+Thinking
+
+Cline wants to execute this command:
+
+Completed
+
+```shell
+$json = Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_report.json' -Raw | ConvertFrom-Json; $withIssues = $json | Where-Object { $_.messages.Count -gt 0 }; Write-Output "Files with actual messages: $($withIssues.Count)"; foreach ($f in $withIssues) { foreach ($m in $f.messages) { Write-Output ("{0}:{1}:{2} [{3}] {4} - {5}" -f $f.filePath, $m.line, $m.column, $m.severity, $m.ruleId, $m.message) } } | Out-File -FilePath 'c:\Users\Momok\Desktop\marketing-as-art\eslint_messages.txt' -Encoding utf8; Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_messages.txt' | Measure-Object -Line
+```
+
+```shell
+At line:1 char:416
++ ... $m.line, $m.column, $m.severity, $m.ruleId, $m.message) } } | Out-Fil ...
++                                                                 ~
+An empty pipe element is not allowed.
+    + CategoryInfo          : ParserError: (:) [], ParentContainsErrorRecordException
+    + FullyQualifiedErrorId : EmptyPipeElement
+
+(.venv)
+```
+
+Cline wants to execute this command:
+
+Completed
+
+```shell
+$json = Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_report.json' -Raw | ConvertFrom-Json; $withIssues = $json | Where-Object { $_.messages.Count -gt 0 }; $lines = @(); foreach ($f in $withIssues) { foreach ($m in $f.messages) { $lines += ("{0}:{1}:{2} [{3}] {4} - {5}" -f $f.filePath, $m.line, $m.column, $m.severity, $m.ruleId, $m.message) } }; $lines | Out-File -FilePath 'c:\Users\Momok\Desktop\marketing-as-art\eslint_messages.txt' -Encoding utf8; (Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_messages.txt').Count
+```
+
+```shell
+723
+(.venv)
+```
+
+Thinking
+
+Cline read 1 file:
+
+eslint_messages.txt · lines 1-60‎
+
+Cline wants to execute this command:
+
+Completed
+
+```shell
+$json = Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_report.json' -Raw | ConvertFrom-Json; $withIssues = $json | Where-Object { $_.messages.Count -gt 0 }; $lines = @(); foreach ($f in $withIssues) { foreach ($m in $f.messages) { $sev = if ($m.severity -eq 2) {'error'} else {'warning'}; $lines += ("{0}:{1}:{2} [{3}] {4}" -f $f.filePath.Replace('C:\Users\Momok\Desktop\marketing-as-art\',''), $m.line, $sev, $m.ruleId, ($m.message -split "`n")[0]) } }; $lines | Out-File -FilePath 'c:\Users\Momok\Desktop\marketing-as-art\eslint_summary.txt' -Encoding utf8; (Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_summary.txt').Count
+```
+
+```shell
+68
+(.venv)
+```
+
+Good, now one message per line as expected. Let me view the full summary.
+
+Cline read 1 file:
+
+eslint_summary.txt‎
+
+Insufficient balance. Your Cline Credits balance is $-0.00
+
+PS C:\Users\Momok\Desktop\marketing-as-art> Get-ChildItem -Force -Path 'c:\Users\Momok\Desktop\marketing-as-art' | Select-Object Name, Mode
+
+Name                                               Mode  
+----                                               ----  
+.claude                                            d-----
+.git                                               d--h--
+.github                                            d-----
+.pytest_cache                                      d-----
+.qodo                                              d-----
+.venv                                              d-----
+.vscode                                            d-----
+.workspace_tools                                   d-----
+ai-project                                         d-----
+audit                                              d-----
+Backend                                            d-----
+Frontend                                           d-----
+migrations                                         d-----
+ML plan                                            d-----
+New folder                                         d-----
+node_modules                                       d-----
+perf                                               d-----
+playwright-report                                  d-----
+scripts                                            d-----
+src                                                d-----
+test stack                                         d-----
+test-evidence                                      d-----
+test-results                                       d-----
+tests                                              d-----
+_to_delete                                         d-----
+.env.test                                          -a----
+.gitignore                                         -a----
+API Codes.docx                                     -a----
+Brand                                              -a----
+brand_profiles                                     -a----
+commit_all_fixes.bat                               -a----
+complete_merge_push.bat                            -a----
+DeepDive_V2.html                                   -a----
+deploy.bat                                         -a----
+do_push.vbs                                        -a----
+do_push_bash.vbs                                   -a----
+ECOSYSTEM_AUDIT_REPORT.md                          -a----
+finish_push.bat                                    -a----
+finish_push.ps1                                    -a----
+fix_and_deploy.bat                                 -a----
+fix_and_push.bat                                   -a----
+fix_and_push_final.bat                             -a----
+fix_conflicts.bat                                  -a----
+generate_pdfs.py                                   -a----
+MAA Brand Assets.pdf                               -a----
+MAA_Backend_Mapping.docx                           -a----
+MAA_Full_System_Review_Report.docx                 -a----
+maa_implementation_plan.html                       -a----
+MAA_ML_Implementation_Plan.txt                     -a----
+MAA_OS_Code_Review_Checklist_117items.docx         -a----
+MAA_OS_Complete_Features.pptx                      -a----
+MAA_OS_DeepDive_Presentation.pptx                  -a----
+MAA_OS_Deep_Dive.pptx                              -a----
+MAA_OS_Features_AR.md                              -a----
+MAA_OS_Features_EN.md                              -a----
+MAA_OS_Feature_Table_AR.xlsx                       -a----
+MAA_OS_Feature_Table_EN.xlsx                       -a----
+MAA_OS_Full_Feature_Table_AR.md                    -a----
+MAA_OS_Full_Feature_Table_EN.md                    -a----
+MAA_OS_Product_Overview_AR.pdf                     -a----
+MAA_OS_Product_Overview_EN.pdf                     -a----
+MAA_pagesV3.docx                                   -a----
+MAA_Pages_Audit.docx                               -a----
+MAA_Report_1_Market_Growth_Intelligence.pdf        -a----
+MAA_Report_2_Brand_Availability_Intelligence.pdf   -a----
+MAA_Report_3_Marketing_Investment_Optimization.pdf -a----
+MAA_Report_4_Competitive_Business_Intelligence.pdf -a----
+MAA_Report_5_Autonomous_Growth_OS.pdf              -a----
+MAA_Task2_Report.docx                              -a----
+MAA_Task_Report.docx                               -a----
+MAA_Test_Report_2026.html                          -a----
+MAA_Zone10_11_Implementation_Report.md             -a----
+main_compile_errors.txt                            -a----
+main_flake8.txt                                    -a----
+main_pyflakes.txt                                  -a----
+main_routes_manifest.txt                           -a----
+marketing_as_art_template.docx                     -a----
+MIGRATION-PLAN.md                                  -a----
+MIGRATION_LOG.md                                   -a----
+ML_Implementation_Status.md                        -a----
+OVERNIGHT_TASK_REPORT.md                           -a----
+package-lock.json                                  -a----
+package.json                                       -a----
+playwright.config.ts                               -a----
+PRE_LAUNCH_REPORT.md                               -a----
+push_coming_soon.bat                               -a----
+push_early_access.bat                              -a----
+push_email_webhook.bat                             -a----
+push_frontend.vbs                                  -a----
+push_https.vbs                                     -a----
+push_now.bat                                       -a----
+push_no_hostcheck.bat                              -a----
+push_onboarding_email.bat                          -a----
+push_test_fixes.bat                                -a----
+push_wa_fix.bat                                    -a----
+push_with_key.bat                                  -a----
+README.md                                          -a----
+refresh_whatsapp_token.py                          -a----
+run_final_push.vbs                                 -a----
+run_maa.bat                                        -a----
+run_output.txt                                     -a----
+run_push.vbs                                       -a----
+run_push2.vbs                                      -a----
+run_push_comingsoon.vbs                            -a----
+run_push_key.vbs                                   -a----
+run_template.bat                                   -a----
+run_template2.bat                                  -a----
+script.js                                          -a----
+setup_email_domain.bat                             -a----
+setup_verify_email_domain.bat                      -a----
+slide-01.jpg                                       -a----
+slide-04.jpg                                       -a----
+slide-14.jpg                                       -a----
+supabase_migration.sql                             -a----
+supabase_scheduled_posts.sql                       -a----
+SUPABASE_SMTP_ANSWER.txt                           -a----
+test.http                                          -a----
+~$MAA_OS_Feature_Table_EN.xlsx                     -a----
+~$rketing_as_art_template.docx                     -a----
+
+
+PS C:\Users\Momok\Desktop\marketing-as-art> (Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& c:\Users\Momok\Desktop\marketing-as-art\.venv\Scripts\Activate.ps1)
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-ChildItem -Force -Path 'c:\Users\Momok\Desktop\marketing-as-art\Frontend' | Select-Object Name
+
+Name                                     
+----                                     
+.next                                    
+.vscode                                  
+app                                      
+checkout                                 
+components                               
+final Marketing as Art platform design   
+FINAL UI Marketing as Art platform design
+hooks                                    
+lib                                      
+node_modules                             
+orchestrate                              
+public                                   
+security                                 
+_to_delete                               
+.env.local                               
+.gitignore                               
+Brain DB.png                             
+eslint.config.mjs                        
+middleware.ts                            
+next-env.d.ts                            
+next.config.ts                           
+package-lock.json                        
+package.json                             
+postcss.config.js                        
+tailwind.config.js                       
+tsconfig.json                            
+tsconfig.tsbuildinfo                     
+
+
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-ChildItem -Force -Path 'c:\Users\Momok\Desktop\marketing-as-art' -Filter 'next.config*'
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-ChildItem -Force -Recurse -Path 'c:\Users\Momok\Desktop\marketing-as-art\Frontend\app' -Directory | Select-Object FullName
+
+FullName                                                                                   
+--------                                                                                   
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)                           
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\api                                   
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\audience                              
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\auth                                  
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\brand-dna                             
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\coming-soon                           
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\ecosystem-connect                     
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\initialize                            
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\legal                                 
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\login                                 
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\marketing                             
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\memory-archive                        
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\payment-confirm                       
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\pending-review                        
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\plan-selection                        
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\privacy                               
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\swot-workspace                        
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\terms                                 
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\action-table              
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\admin                     
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\advanced-competitive-suite
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\archive                   
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\automation                
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\baseline-snapshot         
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\campaigns                 
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\chat                      
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\competitor-radar          
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\content-calendar          
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\crm                       
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\customer-intelligence     
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\dashboard                 
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\design-system             
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\dominance                 
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\evolution                 
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\execution                 
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\forecast                  
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\funnel                    
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\intelligence              
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\kpi-matrix                
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\landing-pages             
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\leads                     
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\live-stream               
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\logs                      
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\market-opportunity        
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\market-radar              
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\mission-logs              
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\navigation-hub            
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\prediction-sim            
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\revenue                   
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\sentiment                 
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings                  
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\simulator                 
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\strategy-engine           
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\swot                      
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\the-war-room              
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\upgrade                   
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\vision-lab                
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\voice-of-customer         
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\war-room                  
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\what-changed              
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\whatsapp-inbox            
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\account          
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\activity         
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\api-health       
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\audience         
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\automation       
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\brand-dna        
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\integrations     
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\notifications    
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\(dashboard)\settings\security         
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\api\zone                              
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\api\zone\crm                          
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\api\zone\crm\connect                  
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\api\zone\crm\connect\callback         
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\auth\callback                         
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\auth\login                            
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\auth\signup                           
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\auth\verify-email                     
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\auth\signup\audience                  
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\auth\signup\brand-dna                 
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\auth\signup\ecosystem-connect         
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\auth\signup\payment-confirm           
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\auth\signup\plan-selection            
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\auth\signup\swot-workspace            
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\legal\[doc]                           
+C:\Users\Momok\Desktop\marketing-as-art\Frontend\app\memory-archive\archive                
+
+
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> cd 'c:\Users\Momok\Desktop\marketing-as-art\Frontend'; npm run build 2>&1 | Tee-Object -FilePath 'c:\Users\Momok\Desktop\marketing-as-art\build_output_review.txt' | Select-Object -Last 150
+Import trace:
+  Server Component:
+    ./Desktop/marketing-as-art/Frontend/app/fonts.ts
+    ./Desktop/marketing-as-art/Frontend/app/layout.tsx
+https://nextjs.org/docs/messages/module-not-found
+./Desktop/marketing-as-art/Frontend/app/fonts.ts:43:1
+Module not found: Can't resolve '@fontsource/ibm-plex-sans-arabic/600.css'
+  41 | import '@fontsource/ibm-plex-sans-arabic/400.css';
+  42 | import '@fontsource/ibm-plex-sans-arabic/500.css';
+> 43 | import '@fontsource/ibm-plex-sans-arabic/600.css';
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  44 |
+  45 | /**
+  46 |  * Kept as an exported constant so app/layout.tsx has a single, greppable
+Import trace:
+  Server Component:
+    ./Desktop/marketing-as-art/Frontend/app/fonts.ts
+    ./Desktop/marketing-as-art/Frontend/app/layout.tsx
+https://nextjs.org/docs/messages/module-not-found
+./Desktop/marketing-as-art/Frontend/app/fonts.ts:29:1
+Module not found: Can't resolve '@fontsource/sora/200.css'
+  27 |
+  28 | // Sora ΓÇö design uses 200/300/400/500/600.
+> 29 | import '@fontsource/sora/200.css';
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  30 | import '@fontsource/sora/300.css';
+  31 | import '@fontsource/sora/400.css';
+  32 | import '@fontsource/sora/500.css';
+Import trace:
+  Server Component:
+    ./Desktop/marketing-as-art/Frontend/app/fonts.ts
+    ./Desktop/marketing-as-art/Frontend/app/layout.tsx
+https://nextjs.org/docs/messages/module-not-found
+./Desktop/marketing-as-art/Frontend/app/fonts.ts:30:1
+Module not found: Can't resolve '@fontsource/sora/300.css'
+  28 | // Sora ΓÇö design uses 200/300/400/500/600.
+  29 | import '@fontsource/sora/200.css';
+> 30 | import '@fontsource/sora/300.css';
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  31 | import '@fontsource/sora/400.css';
+  32 | import '@fontsource/sora/500.css';
+  33 | import '@fontsource/sora/600.css';
+Import trace:
+  Server Component:
+    ./Desktop/marketing-as-art/Frontend/app/fonts.ts
+    ./Desktop/marketing-as-art/Frontend/app/layout.tsx
+https://nextjs.org/docs/messages/module-not-found
+./Desktop/marketing-as-art/Frontend/app/fonts.ts:31:1
+Module not found: Can't resolve '@fontsource/sora/400.css'
+  29 | import '@fontsource/sora/200.css';
+  30 | import '@fontsource/sora/300.css';
+> 31 | import '@fontsource/sora/400.css';
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  32 | import '@fontsource/sora/500.css';
+  33 | import '@fontsource/sora/600.css';
+  34 |
+Import trace:
+  Server Component:
+    ./Desktop/marketing-as-art/Frontend/app/fonts.ts
+    ./Desktop/marketing-as-art/Frontend/app/layout.tsx
+https://nextjs.org/docs/messages/module-not-found
+./Desktop/marketing-as-art/Frontend/app/fonts.ts:32:1
+Module not found: Can't resolve '@fontsource/sora/500.css'
+  30 | import '@fontsource/sora/300.css';
+  31 | import '@fontsource/sora/400.css';
+> 32 | import '@fontsource/sora/500.css';
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  33 | import '@fontsource/sora/600.css';
+  34 |
+  35 | // IBM Plex Mono ΓÇö labels/data only need regular + medium.
+Import trace:
+  Server Component:
+    ./Desktop/marketing-as-art/Frontend/app/fonts.ts
+    ./Desktop/marketing-as-art/Frontend/app/layout.tsx
+https://nextjs.org/docs/messages/module-not-found
+./Desktop/marketing-as-art/Frontend/app/fonts.ts:33:1
+Module not found: Can't resolve '@fontsource/sora/600.css'
+  31 | import '@fontsource/sora/400.css';
+  32 | import '@fontsource/sora/500.css';
+> 33 | import '@fontsource/sora/600.css';
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  34 |
+  35 | // IBM Plex Mono ΓÇö labels/data only need regular + medium.
+  36 | import '@fontsource/ibm-plex-mono/400.css';
+Import trace:
+  Server Component:
+    ./Desktop/marketing-as-art/Frontend/app/fonts.ts
+    ./Desktop/marketing-as-art/Frontend/app/layout.tsx
+https://nextjs.org/docs/messages/module-not-found
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:36:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:37:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:40:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:41:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:42:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:43:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:29:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:30:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:31:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:32:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:33:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art\Frontend> cd "c:\Users\Momok\Desktop\marketing-as-art"
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Start-Sleep -Seconds 25; Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\lint_output_review_utf8.txt' -ErrorAction SilentlyContinue | Measure-Object -Line
+
+Lines Words Characters Property
+----- ----- ---------- --------
+    0                          
+
+
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\lint_output_review_utf8.txt' -ErrorAction SilentlyContinue | Measure-Object -Line -ErrorAction SilentlyContinue
+
+Lines Words Characters Property
+----- ----- ---------- --------
+    0                          
+
+
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> cd 'c:\Users\Momok\Desktop\marketing-as-art\Frontend'; npx eslint . -f json -o 'c:\Users\Momok\Desktop\marketing-as-art\eslint_report.json' 2>&1 | Select-Object -Last 40
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art\Frontend> cd "c:\Users\Momok\Desktop\marketing-as-art"
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Test-Path 'c:\Users\Momok\Desktop\marketing-as-art\eslint_report.json'
+
+True
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> $json = Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_report.json' -Raw | ConvertFrom-Json; $errCount = ($json | Measure-Object -Property errorCount -Sum).Sum; $warnCount = ($json | Measure-Object -Property warningCount -Sum).Sum; Write-Output "Files with issues: $($json.Count)"; Write-Output "Total errors: $errCount"; Write-Output "Total warnings: $warnCount"; $total = $errCount + $warnCount; Write-Output "Total problems: $total"
+Files with issues: 146
+Total errors: 52
+Total warnings: 16
+Total problems: 68
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> $json = Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_report.json' -Raw | ConvertFrom-Json; $withIssues = $json | Where-Object { $_.messages.Count -gt 0 }; Write-Output "Files with actual messages: $($withIssues.Count)"; foreach ($f in $withIssues) { foreach ($m in $f.messages) { Write-Output ("{0}:{1}:{2} [{3}] {4} - {5}" -f $f.filePath, $m.line, $m.column, $m.severity, $m.ruleId, $m.message) } } | Out-File -FilePath 'c:\Users\Momok\Desktop\marketing-as-art\eslint_messages.txt' -Encoding utf8; Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_messages.txt' | Measure-Object -Line
+At line:1 char:416
++ ... $m.line, $m.column, $m.severity, $m.ruleId, $m.message) } } | Out-Fil ...
++                                                                 ~
+An empty pipe element is not allowed.
+    + CategoryInfo          : ParserError: (:) [], ParentContainsErrorRecordException
+    + FullyQualifiedErrorId : EmptyPipeElement
+ 
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> $json = Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_report.json' -Raw | ConvertFrom-Json; $withIssues = $json | Where-Object { $_.messages.Count -gt 0 }; $lines = @(); foreach ($f in $withIssues) { foreach ($m in $f.messages) { $lines += ("{0}:{1}:{2} [{3}] {4} - {5}" -f $f.filePath, $m.line, $m.column, $m.severity, $m.ruleId, $m.message) } }; $lines | Out-File -FilePath 'c:\Users\Momok\Desktop\marketing-as-art\eslint_messages.txt' -Encoding utf8; (Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_messages.txt').Count
+723
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> $json = Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_report.json' -Raw | ConvertFrom-Json; $withIssues = $json | Where-Object { $_.messages.Count -gt 0 }; $lines = @(); foreach ($f in $withIssues) { foreach ($m in $f.messages) { $sev = if ($m.severity -eq 2) {'error'} else {'warning'}; $lines += ("{0}:{1}:{2} [{3}] {4}" -f $f.filePath.Replace('C:\Users\Momok\Desktop\marketing-as-art\',''), $m.line, $sev, $m.ruleId, ($m.message -split "`n")[0]) } }; $lines | Out-File -FilePath 'c:\Users\Momok\Desktop\marketing-as-art\eslint_summary.txt' -Encoding utf8; (Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\eslint_summary.txt').Count
+68
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> 
+
+PS C:\Users\Momok\Desktop\marketing-as-art> Get-ChildItem -Force -Recurse -Path 'c:\Users\Momok\Desktop\marketing-as-art' -Filter '*clinerules*' -ErrorAction SilentlyContinue
+PS C:\Users\Momok\Desktop\marketing-as-art> (Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& c:\Users\Momok\Desktop\marketing-as-art\.venv\Scripts\Activate.ps1)
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-ChildItem -Force -Path 'c:\Users\Momok\Desktop\marketing-as-art\Backend' | Select-Object Name
+
+Name                    
+----                    
+.pytest_cache           
+.venv                   
+app                     
+credentials             
+ml_infrastructure       
+scripts                 
+tests                   
+__pycache__             
+.env                    
+.env.example            
+analytics_engine.py     
+automation.py           
+cloud_verify.py         
+deployment.py           
+dispatcher.py           
+final_audit.py          
+GA4_SETUP.md            
+globals.d.ts            
+IAM_SETUP.md            
+image_gen.py            
+intel_scraper.py        
+live_fire_test.py       
+main.py                 
+main_compile_errors.txt 
+main_flake8.txt         
+main_pyflakes.txt       
+main_routes_manifest.txt
+mission_log.py          
+optimizer.py            
+orchestrator.py         
+pytest_failing_logs.txt 
+render.yaml             
+requirements.txt        
+runtime.txt             
+run_add_credentials.bat 
+social_scraper.py       
+storage_service.py      
+test_cloud_connection.py
+test_ga.py              
+trend_monitor.py        
+
+
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-ChildItem -Force -Path 'c:\Users\Momok\Desktop\marketing-as-art' -Filter 'tsconfig*'
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-ChildItem -Force -Recurse -Path 'c:\Users\Momok\Desktop\marketing-as-art\Backend\app' -Directory | Select-Object FullName
+
+FullName                                                        
+--------                                                        
+C:\Users\Momok\Desktop\marketing-as-art\Backend\app\agents      
+C:\Users\Momok\Desktop\marketing-as-art\Backend\app\api         
+C:\Users\Momok\Desktop\marketing-as-art\Backend\app\core        
+C:\Users\Momok\Desktop\marketing-as-art\Backend\app\engines     
+C:\Users\Momok\Desktop\marketing-as-art\Backend\app\models      
+C:\Users\Momok\Desktop\marketing-as-art\Backend\app\services    
+C:\Users\Momok\Desktop\marketing-as-art\Backend\app\api\security
+C:\Users\Momok\Desktop\marketing-as-art\Backend\app\api\v1      
+C:\Users\Momok\Desktop\marketing-as-art\Backend\app\api\webhooks
+
+
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-ChildItem 'c:\Users\Momok\Desktop\marketing-as-art\Frontend\node_modules\@fontsource\sora' -ErrorAction SilentlyContinue | Select-Object Name | Select-Object -First 20
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> cd 'c:\Users\Momok\Desktop\marketing-as-art\Frontend'; npm install 2>&1 | Select-Object -Last 60
+
+added 288 packages, removed 2 packages, changed 46 packages, and audited 451 packages in 4m
+
+158 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+node.exe : npm warn allow-scripts 1 package has install scripts not yet covered by allowScripts:
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn allow-...y allowScripts::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm warn allow-scripts   unrs-resolver@1.12.2 (postinstall: node postinstall.js)
+npm warn allow-scripts
+npm warn allow-scripts Run `npm approve-scripts --allow-scripts-pending` to review, or `npm approve-scripts <pkg>` to 
+allow.
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art\Frontend> 
+PS C:\Users\Momok\Desktop\marketing-as-art> Get-ChildItem -Force -Recurse -Path 'c:\Users\Momok\Desktop\marketing-as-art' -Filter 'CLINE*' -ErrorAction SilentlyContinue
+
+
+    Directory: C:\Users\Momok\Desktop\marketing-as-art\.git\refs
+
+
+Mode                 LastWriteTime         Length Name                                                                   
+----                 -------------         ------ ----                                                                   
+d-----         8/21/2026   9:22 AM                cline                                                                  
+
+
+    Directory: C:\Users\Momok\Desktop\marketing-as-art\test-evidence\v1.0.0-rc1
+
+
+Mode                 LastWriteTime         Length Name                                                                   
+----                 -------------         ------ ----                                                                   
+-a----         8/21/2026   3:13 PM              0 cline-session-audit.log                                                
+
+
+    Directory: C:\Users\Momok\Desktop\marketing-as-art\tests
+
+
+Mode                 LastWriteTime         Length Name                                                                   
+----                 -------------         ------ ----                                                                   
+-a----         8/21/2026   5:19 PM           8625 CLINE_FULL_CODEBASE_REVIEW.md                                          
+
+
+PS C:\Users\Momok\Desktop\marketing-as-art> (Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& c:\Users\Momok\Desktop\marketing-as-art\.venv\Scripts\Activate.ps1)
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-ChildItem -Force -Path 'c:\Users\Momok\Desktop\marketing-as-art\src' -ErrorAction SilentlyContinue | Select-Object Name
+
+Name
+----
+app 
+
+
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\Frontend\package.json' -Raw
+{
+  "name": "marketing-as-art",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "test:unit": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
+    "@fontsource/sora": "^5.3.0",
+    "@supabase/ssr": "^0.10.2",
+    "@supabase/supabase-js": "^2.103.3",
+    "autoprefixer": "^10.4.27",
+    "clsx": "^2.1.1",
+    "framer-motion": "^12.38.0",
+    "lucide-react": "^1.8.0",
+    "next": "^16.2.4",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "recharts": "^3.9.2",
+    "tailwind-merge": "^2.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.59.1",
+    "@types/next": "^9.0.0",
+    "@types/node": "^20.19.39",
+    "@types/react": "^18.3.28",
+    "@types/react-dom": "^18",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.3.1",
+    "postcss": "^8",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5"
+  },
+  "overrides": {
+    "sharp": "$sharp"
+  }
+}
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Test-Path 'c:\Users\Momok\Desktop\marketing-as-art\Frontend\node_modules\@fontsource'
+False
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> cd 'c:\Users\Momok\Desktop\marketing-as-art\Frontend'; npm run build 2>&1 | Tee-Object -FilePath 'c:\Users\Momok\Desktop\marketing-as-art\build_output_review2.txt' | Out-Null; Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\build_output_review2.txt' | Measure-Object -Line
+
+Lines Words Characters Property
+----- ----- ---------- --------
+  124                          
+
+PS C:\Users\Momok\Desktop\marketing-as-art> (Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& c:\Users\Momok\Desktop\marketing-as-art\.venv\Scripts\Activate.ps1)
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\package.json' -Raw
+{
+  "dependencies": {
+    "@dodopayments/nextjs": "^0.3.6",
+    "@grafana/faro-web-sdk": "^2.10.0",
+    "@grafana/faro-web-tracing": "^2.10.0",
+    "@supabase/ssr": "^0.10.2",
+    "@supabase/supabase-js": "^2.103.3",
+    "clsx": "^2.1.1",
+    "framer-motion": "^12.38.0",
+    "lucide-react": "^1.7.0",
+    "next": "^16.2.4",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "sharp": "^0.35.0",
+    "tailwind-merge": "^3.5.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.62.1",
+    "@types/node": "^25.6.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3"
+  },
+  "scripts": {},
+  "allowScripts": {
+    "sharp@0.34.5": true,
+    "sharp@0.35.0": true
+  }
+}
+
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-ChildItem -Force -Recurse -Path 'c:\Users\Momok\Desktop\marketing-as-art\src' | Select-Object FullName
+
+FullName                                                                  
+--------                                                                  
+C:\Users\Momok\Desktop\marketing-as-art\src\app                           
+C:\Users\Momok\Desktop\marketing-as-art\src\app\api                       
+C:\Users\Momok\Desktop\marketing-as-art\src\app\api\webhooks              
+C:\Users\Momok\Desktop\marketing-as-art\src\app\api\webhooks\meta         
+C:\Users\Momok\Desktop\marketing-as-art\src\app\api\webhooks\meta\route.ts
+
+
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\build_output_review.txt' | Measure-Object -Line
+
+Lines Words Characters Property
+----- ----- ---------- --------
+  199                          
+
+
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> cd 'c:\Users\Momok\Desktop\marketing-as-art\Frontend'; $env:NEXT_TELEMETRY_DISABLED='1'; npm run build *> 'c:\Users\Momok\Desktop\marketing-as-art\build_output_review3.txt'; (Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\build_output_review3.txt' -Raw) | Out-File -FilePath 'c:\Users\Momok\Desktop\marketing-as-art\build_output_review3_utf8.txt' -Encoding utf8
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art\Frontend> 
+PS C:\Users\Momok\Desktop\marketing-as-art> (Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& c:\Users\Momok\Desktop\marketing-as-art\.venv\Scripts\Activate.ps1)
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-ChildItem -Force -Path 'c:\Users\Momok\Desktop\marketing-as-art\playwright.config.ts'
+
+
+    Directory: C:\Users\Momok\Desktop\marketing-as-art
+
+
+Mode                 LastWriteTime         Length Name                                                                   
+----                 -------------         ------ ----                                                                   
+-a----         8/21/2026   4:00 PM           1310 playwright.config.ts                                                   
+
+
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\build_output_review.txt' -Tail 40
+  31 | import '@fontsource/sora/400.css';
+  32 | import '@fontsource/sora/500.css';
+> 33 | import '@fontsource/sora/600.css';
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  34 |
+  35 | // IBM Plex Mono ΓÇö labels/data only need regular + medium.
+  36 | import '@fontsource/ibm-plex-mono/400.css';
+
+
+
+Import trace:
+  Server Component:
+    ./Desktop/marketing-as-art/Frontend/app/fonts.ts
+    ./Desktop/marketing-as-art/Frontend/app/layout.tsx
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:36:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:37:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:40:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:41:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:42:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:43:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:29:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:30:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:31:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:32:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (./Desktop/marketing-as-art/Frontend/app/fonts.ts:33:1)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art> cd 'c:\Users\Momok\Desktop\marketing-as-art\Frontend'; npm run lint *> 'c:\Users\Momok\Desktop\marketing-as-art\lint_output_review.txt'; (Get-Content 'c:\Users\Momok\Desktop\marketing-as-art\lint_output_review.txt' -Raw) | Out-File -FilePath 'c:\Users\Momok\Desktop\marketing-as-art\lint_output_review_utf8.txt' -Encoding utf8
+(.venv) PS C:\Users\Momok\Desktop\marketing-as-art\Frontend> 

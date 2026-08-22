@@ -1,9 +1,6 @@
 // perf/campaign-creation.js
-// Target: /campaigns batch generation (1/3/5/10 pieces), "launch-ready in seconds"
-// AI layer: z-ai/glm4.7 (bilingual), nvidia/llama-3.1-nemotron-70b-reward (quality gate)
-//
-// Run:
-//   k6 run --env BACKEND_URL=$env:BACKEND_URL --env TEST_TOKEN=$env:TEST_TOKEN --env BRAND_ID=$env:BRAND_ID perf/campaign-creation.js
+// Target: /api/campaigns/create batch generation (1/3/5/10 pieces)
+// AI layer: GLM-4.7 / Nemotron-70B Quality Gate
 
 import http from 'k6/http';
 import { check } from 'k6';
@@ -15,10 +12,6 @@ const BRAND_ID = __ENV.BRAND_ID;
 export const options = {
   vus: 10,
   duration: '3m',
-  // No numeric ceiling defined by the architecture for this endpoint —
-  // PERFORMANCE TARGET REQUIRED (see ops-quality-plans.md §1). Track p95
-  // and bring the number back to the team as a proposed SLA rather than
-  // asserting a ceiling that isn't confirmed.
 };
 
 export default function () {
@@ -26,25 +19,45 @@ export default function () {
     throw new Error('Missing required env vars: BACKEND_URL, TEST_TOKEN, BRAND_ID.');
   }
 
+  // Trim trailing slashes from backend URL
+  const baseUrl = BACKEND_URL.replace(/\/+$/, '');
+
   for (const qty of [1, 3, 5, 10]) {
+    const payload = JSON.stringify({
+      title: 'Perf Test Campaign',
+      platform: 'Instagram',
+      goal: 'Brand Awareness',
+      brief: 'k6 perf test brief',
+      quantity: qty,
+      brand_id: BRAND_ID,
+      brandId: BRAND_ID,
+    });
+
     const res = http.post(
-      `${BACKEND_URL}/api/v1/campaigns/generate`, // confirm exact route against your backend
-      JSON.stringify({ quantity: qty, brief: 'k6 perf test brief', brandId: BRAND_ID }),
+      `${baseUrl}/api/campaigns/create`,
+      payload,
       {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${TEST_TOKEN}`,
         },
+        timeout: '60s',
       }
     );
 
     check(res, {
-      [`qty=${qty} status 200`]: (r) => r.status === 200,
+      [`qty=${qty} status 200 or 201`]: (r) => r.status === 200 || r.status === 201,
       [`qty=${qty} every variant has a Nemotron score`]: (r) => {
         try {
           const body = JSON.parse(r.body);
           const variants = Array.isArray(body) ? body : body.variants || [];
-          return variants.length > 0 && variants.every((v) => typeof v.nemotron_score === 'number');
+          return (
+            variants.length > 0 &&
+            variants.every((v) => {
+              const score = v.nemotron_score ?? v.nemotronScore;
+              return typeof score === 'number';
+            })
+          );
         } catch {
           return false;
         }
@@ -53,7 +66,10 @@ export default function () {
         try {
           const body = JSON.parse(r.body);
           const variants = Array.isArray(body) ? body : body.variants || [];
-          return variants.every((v) => v.nemotron_score >= 0.35 || v.regenerated === true);
+          return variants.every((v) => {
+            const score = v.nemotron_score ?? v.nemotronScore;
+            return score >= 0.35 || v.regenerated === true;
+          });
         } catch {
           return false;
         }

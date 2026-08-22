@@ -1,0 +1,137 @@
+﻿
+> marketing-as-art@0.1.0 build
+> next build
+
+Γû▓ Next.js 16.3.1 (Turbopack)
+- Environments: .env.local
+node.exe : ΓÜá Warning: Next.js ignored package-lock.json in C:\Users\Momok because it is outside the current Git 
+repository (C:\Users\Momok\Desktop\marketing-as-art).
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ΓÜá Warning: Ne...keting-as-art).:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ To use this directory, set `turbopack.root` in your Next.js config.
+
+ΓÜá Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of C:\Users\Momok\Desktop\marketing-as-art\package-lock.json 
+as the root directory.
+ To silence this warning, set `turbopack.root` in your Next.js config, or consider removing one of the lockfiles if it's 
+not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory for more information.
+ Detected additional lockfiles: 
+   * C:\Users\Momok\Desktop\marketing-as-art\Frontend\package-lock.json
+
+Γ£ô Running next.config.ts took 70ms
+
+ΓÜá The "middleware" file convention is deprecated. Please use "proxy" instead.
+
+  To migrate automatically, run:
+  npx @next/codemod@canary middleware-to-proxy .
+
+  Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+  Creating an optimized production build ...
+Γ£ô Compiled successfully in 7.1s
+  Running TypeScript ...
+  Finished TypeScript in 8.3s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/82) ...
+  Generating static pages using 7 workers (20/82) 
+  Generating static pages using 7 workers (40/82) 
+  Generating static pages using 7 workers (61/82) 
+Γ£ô Generating static pages using 7 workers (82/82) in 4.1s
+  Finalizing page optimization ...
+
+Route (app)
+Γöî Γùï /
+Γö£ Γùï /_not-found
+Γö£ Γùï /action-table
+Γö£ Γùï /admin
+Γö£ Γùï /advanced-competitive-suite
+Γö£ ╞Æ /api/zone/crm/connect/callback
+Γö£ Γùï /archive
+Γö£ Γùï /audience
+Γö£ ╞Æ /auth/callback
+Γö£ Γùï /auth/login
+Γö£ Γùï /auth/signup
+Γö£ Γùï /auth/signup/audience
+Γö£ Γùï /auth/signup/brand-dna
+Γö£ Γùï /auth/signup/ecosystem-connect
+Γö£ Γùï /auth/signup/payment-confirm
+Γö£ Γùï /auth/signup/plan-selection
+Γö£ Γùï /auth/signup/swot-workspace
+Γö£ Γùï /auth/verify-email
+Γö£ Γùï /automation
+Γö£ Γùï /baseline-snapshot
+Γö£ Γùï /brand-dna
+Γö£ Γùï /campaigns
+Γö£ Γùï /chat
+Γö£ Γùï /coming-soon
+Γö£ Γùï /competitor-radar
+Γö£ Γùï /content-calendar
+Γö£ Γùï /crm
+Γö£ Γùï /customer-intelligence
+Γö£ Γùï /dashboard
+Γö£ Γùï /design-system
+Γö£ Γùï /dominance
+Γö£ Γùï /ecosystem-connect
+Γö£ Γùï /evolution
+Γö£ Γùï /execution
+Γö£ Γùï /forecast
+Γö£ Γùï /funnel
+Γö£ Γùï /initialize
+Γö£ Γùï /intelligence
+Γö£ Γùï /kpi-matrix
+Γö£ Γùï /landing-pages
+Γö£ Γùï /leads
+Γö£   /legal/[doc]
+Γöé Γö£ ΓùÅ /legal/privacy
+Γöé Γöö ΓùÅ /legal/terms
+Γö£ Γùï /live-stream
+Γö£ Γùï /login
+Γö£ Γùï /logs
+Γö£ Γùï /market-opportunity
+Γö£ Γùï /market-radar
+Γö£ Γùï /marketing
+Γö£ Γùï /memory-archive/archive
+Γö£ Γùï /mission-logs
+Γö£ Γùï /navigation-hub
+Γö£ Γùï /payment-confirm
+Γö£ Γùï /pending-review
+Γö£ Γùï /plan-selection
+Γö£ Γùï /prediction-sim
+Γö£ Γùï /privacy
+Γö£ Γùï /revenue
+Γö£ Γùï /sentiment
+Γö£ Γùï /settings
+Γö£ Γùï /settings/account
+Γö£ Γùï /settings/activity
+Γö£ Γùï /settings/api-health
+Γö£ Γùï /settings/audience
+Γö£ Γùï /settings/automation
+Γö£ Γùï /settings/brand-dna
+Γö£ Γùï /settings/integrations
+Γö£ Γùï /settings/notifications
+Γö£ Γùï /settings/security
+Γö£ Γùï /simulator
+Γö£ Γùï /strategy-engine
+Γö£ Γùï /swot
+Γö£ Γùï /swot-workspace
+Γö£ Γùï /terms
+Γö£ Γùï /the-war-room
+Γö£ Γùï /upgrade
+Γö£ Γùï /vision-lab
+Γö£ Γùï /voice-of-customer
+Γö£ Γùï /war-room
+Γö£ Γùï /what-changed
+Γöö Γùï /whatsapp-inbox
+
+
+╞Æ Proxy (Middleware)
+
+Γùï  (Static)   prerendered as static content
+ΓùÅ  (SSG)      prerendered as static HTML (uses generateStaticParams)
+╞Æ  (Dynamic)  server-rendered on demand
+
+

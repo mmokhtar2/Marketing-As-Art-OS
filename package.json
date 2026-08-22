@@ -11,6 +11,7 @@
     "next": "^16.2.4",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
+    "sharp": "^0.35.0",
     "tailwind-merge": "^3.5.0"
   },
   "devDependencies": {
@@ -19,5 +20,11 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3"
   },
-  "scripts": {}
+  "scripts": {},
+  "allowScripts": {
+    "sharp@0.35.0": true
+  },
+  "overrides": {
+    "sharp": "^0.35.0"
+  }
 }

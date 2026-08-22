@@ -3,8 +3,12 @@ MAA OS — DodoPay Webhook Handler (completed Day 1, step 1.6 / WS1)
 Handles: payment.succeeded, payment.failed, subscription.created,
          subscription.active, subscription.renewed, subscription.cancelled
 
-Security: HMAC-SHA256 signature via whsec_ secret — ENFORCED when configured
-          (missing header = 401; live_mode without secret = 503 misconfig).
+Security: HMAC-SHA256 signature via whsec_ secret — ALWAYS ENFORCED.
+          Missing/invalid signature = 401. Missing secret = 503 misconfig,
+          in every environment (including test_mode). There is no
+          "skip verification" path: an unconfigured secret must never be
+          treated as "auth not required", since event payloads carry the
+          user_id and tier used to activate or cancel a subscription.
 Idempotency: webhook_events table — replayed event ids are no-ops.
 Activation: subscription events write plan tier to user_profiles + subscriptions
             (Pricing Guide 13; entitlements unlock without re-login).
@@ -177,19 +181,27 @@ async def _activate_tier(user_id: str, tier: str, data: dict) -> None:
 
 async def process_dodo_event(body: bytes, signature_header: Optional[str]) -> dict:
     """Shared processing core — used by /api/webhooks/dodo AND /api/payments/webhook."""
-    # ── Signature enforcement (WS1: HMAC verified end-to-end) ────────────────
-    if DODO_WEBHOOK_SECRET:
-        if not signature_header:
-            logger.warning("[dodo_webhook] missing webhook-signature header — rejected")
-            raise HTTPException(status_code=401, detail="Missing webhook signature")
-        if not _verify_dodo_signature(body, signature_header):
-            logger.warning("[dodo_webhook] signature verification FAILED")
-            raise HTTPException(status_code=401, detail="Invalid webhook signature")
-    elif DODO_ENVIRONMENT == "live_mode":
-        logger.error("[dodo_webhook] live_mode without DODO_PAYMENTS_WEBHOOK_SECRET")
+    # ── Signature enforcement (fail closed, unconditionally) ─────────────────
+    # A missing DODO_WEBHOOK_SECRET must NEVER be treated as "verification
+    # not required" in any environment, including test_mode. Previously,
+    # unset secret + non-"live_mode" environment silently skipped
+    # verification and processed the body anyway — since event payloads
+    # supply the user_id and tier used to activate/cancel a subscription,
+    # that was a full authorization bypass, not just a missing nicety.
+    if not DODO_WEBHOOK_SECRET:
+        logger.error(
+            "[dodo_webhook] DODO_PAYMENTS_WEBHOOK_SECRET is not configured "
+            f"(environment={DODO_ENVIRONMENT}) — refusing to process webhook"
+        )
         raise HTTPException(status_code=503, detail="Webhook secret not configured")
-    else:
-        logger.warning("[dodo_webhook] no secret configured (test mode) — skipping verification")
+
+    if not signature_header:
+        logger.warning("[dodo_webhook] missing webhook-signature header — rejected")
+        raise HTTPException(status_code=401, detail="Missing webhook signature")
+
+    if not _verify_dodo_signature(body, signature_header):
+        logger.warning("[dodo_webhook] signature verification FAILED")
+        raise HTTPException(status_code=401, detail="Invalid webhook signature")
 
     try:
         payload = json.loads(body)
@@ -261,3 +273,11 @@ async def dodo_webhook(
     """DodoPay webhook receiver — POST /api/webhooks/dodo."""
     body = await request.body()
     return await process_dodo_event(body, webhook_signature)
+
+
+# NOTE for local/dev testing now that verification is unconditional: you
+# must set DODO_PAYMENTS_WEBHOOK_SECRET (a real or dummy whsec_-style value)
+# in every environment, including local dev and CI, and sign test payloads
+# with it using the same "t=<ts>,v1=<hmac>" scheme _verify_dodo_signature
+# expects. There is no longer an "unsigned test mode" shortcut — this is
+# intentional, since that shortcut was the vulnerability.

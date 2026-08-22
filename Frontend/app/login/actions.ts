@@ -28,7 +28,7 @@ async function getSiteUrl(): Promise<string> {
 
   // Development fallback
   if (process.env.NODE_ENV === 'development') {
-    return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+    return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://marketingasart.art';
   }
 
   // Production fallback — always safe to use

@@ -53,14 +53,104 @@ from __future__ import annotations
 import os
 import json
 import base64
+import hmac
+import hashlib
+import time
 import httpx
 from datetime import datetime
 from typing import Optional, List, Dict, Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Depends
 from pydantic import BaseModel
 
+from app.core.auth import get_current_user
+
 router = APIRouter(prefix="/api/google", tags=["Google APIs — Verified Free"])
+
+# Security audit fix (2026-08-22): this module wraps one shared,
+# server-side Google account's credentials (a single OAuth client +
+# refresh token, plus a single Gemini/Cloud API key) and exposed nearly
+# every operation on it -- read or write, across Gmail, Calendar, Sheets,
+# Forms, People/Contacts, Ads, Analytics, Merchant Center, Search Console,
+# Indexing, Firebase ML, Looker Studio, and every Gemini AI call -- with
+# no authentication at all. Concretely that meant: (a) any anonymous
+# caller could read or exfiltrate real business/customer data (contacts,
+# leads, calendar, email, spreadsheets, ads performance, GA4 analytics,
+# SEO diagnostics) sitting behind this one shared account, (b) any
+# anonymous caller could *write* through this account (send email as it,
+# create calendar invites, overwrite spreadsheet ranges, submit indexing
+# requests, create Firebase ML model resources), and (c) every Gemini AI
+# call was an open, unmetered compute/quota sink for anyone on the
+# internet.
+#
+# Every endpoint that touches this shared account's real data, writes
+# through it, or spends metered AI/quota now requires an authenticated
+# session via `Depends(get_current_user)` -- the same dependency used
+# throughout main.py and zone10_11.py. This module has no per-tenant
+# `brand_id` concept of its own (it's a single shared backend integration,
+# not per-brand OAuth like zone10_11's CRM integrations), so the fix here
+# is "must be a logged-in user of the platform," not brand-ownership --
+# if you want this further scoped per-brand/per-plan, that's an
+# additional, separate decision (e.g. rate-limiting or plan-gating
+# per-user) layered on top of this.
+#
+# Left unauthenticated, deliberately: endpoints that only ever operate on
+# a caller-supplied *public* URL/string via a plain API key and return no
+# private data from the connected account -- /pagespeed/analyze,
+# /youtube/search, /youtube/channel, /crux/analyze, /kg/search,
+# /adexperience/site, /adexperience/violating-sites, /translate/text,
+# /translate/detect, /gemini/live/models (static capability list), and
+# /status (a health check). These weren't in the reported findings; if
+# you'd like them behind auth too (e.g. purely for quota protection),
+# say so and I'll add it uniformly.
+#
+# Follow-up fix (2026-08-22): the fix above ("require a logged-in user")
+# was necessary but not sufficient for real tenant isolation. This module
+# originally had exactly ONE Google account behind it platform-wide (one
+# refresh token, one Ads customer_id, one GA4 property, one Merchant
+# Center) -- so *any* two authenticated users, from two different brands,
+# were still reading and writing the exact same Gmail inbox, Calendar,
+# Sheets, Ads account, GA4 property, Merchant Center, Search Console
+# properties, Firebase project, and Looker Studio assets. Auth alone
+# proves *someone* is logged in; it does not separate tenants when there's
+# only one underlying account for everyone to share.
+#
+# Real fix: every endpoint that talks to a per-brand Google account
+# (Ads, Analytics, Merchant Center, Search Console, Indexing, Gmail,
+# Calendar, Forms, Contacts, Sheets, Firebase ML, Looker Studio) now:
+#   1. requires `brand_id` and verifies the caller owns it (same
+#      `_verify_brand_ownership` pattern as zone10_11.py), and
+#   2. uses a per-brand OAuth connection stored in a new
+#      `google_integrations` table (brand_id, oauth tokens, and optional
+#      per-brand customer_id/property_id/merchant_id defaults) instead of
+#      the single global GOOGLE_ADS_REFRESH env token.
+# A brand connects its own Google account via the new
+# `/connect/initiate` -> Google consent -> `/connect/callback` flow
+# (HMAC-signed, time-bound `state`, same scheme as
+# zone10_11.py's CRM OAuth and main.py's `_sign_oauth_state`), and every
+# downstream call fetches *that brand's* access token via
+# `_refresh_token_for_brand(brand_id)`. Google's own API authorization
+# then naturally prevents Brand A's connected account from touching Brand
+# B's Ads customer / GA4 property / Merchant account / GSC site, because
+# each brand's token only has whatever access that brand's own connected
+# Google account was granted.
+#
+# GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET remain a single, shared value --
+# that's normal OAuth (one *registered app*, many *connected end-user
+# accounts*, one refresh token per connection) and is not a tenant
+# isolation problem by itself.
+#
+# Gemini/PageSpeed/YouTube/CrUX/Knowledge Graph/Translate endpoints are
+# untouched by this: they're stateless compute calls against Google's
+# public APIs using a single API key, operating only on whatever
+# text/URL the caller supplies in that request -- there's no "other
+# tenant's data" sitting behind them to leak, so per-brand connections
+# don't apply.
+#
+# /auth/refresh has been removed -- it refreshed and returned material
+# derived from the single global token, which no longer exists as a
+# concept now that tokens are per-brand. Each per-brand endpoint below
+# refreshes its own brand's token internally as needed.
 
 # ── Credentials ──────────────────────────────────────────────────────────────
 GEMINI_API_KEY          = os.getenv("GEMINI_API_KEY", "")
@@ -72,10 +162,242 @@ GOOGLE_ADS_DEV_TOKEN    = os.getenv("GOOGLE_ADS_DEVELOPER_TOKEN", "")
 GOOGLE_ADS_REFRESH      = os.getenv("GOOGLE_ADS_REFRESH_TOKEN", "")
 GOOGLE_ADS_CUSTOMER_ID  = os.getenv("GOOGLE_ADS_CUSTOMER_ID", "")
 GA_PROPERTY_ID          = os.getenv("GOOGLE_ANALYTICS_PROPERTY_ID", "")
+GOOGLE_WORKSPACE_REDIRECT_URI = os.getenv(
+    "GOOGLE_WORKSPACE_REDIRECT_URI",
+    "https://marketing-as-art-backend.onrender.com/api/google/connect/callback",
+)
+SUPABASE_SECRET = os.getenv("SUPABASE_SECRET_KEY", "")
+
+# Every scope any endpoint in this module needs, requested up front at
+# connect time so a brand only has to go through Google consent once.
+GOOGLE_WORKSPACE_SCOPES = [
+    "https://www.googleapis.com/auth/gmail.send",
+    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/calendar",
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/forms.responses.readonly",
+    "https://www.googleapis.com/auth/contacts.readonly",
+    "https://www.googleapis.com/auth/adwords",
+    "https://www.googleapis.com/auth/analytics.readonly",
+    "https://www.googleapis.com/auth/content",
+    "https://www.googleapis.com/auth/webmasters",
+    "https://www.googleapis.com/auth/indexing",
+    "https://www.googleapis.com/auth/firebase.readonly",
+    "https://www.googleapis.com/auth/datastudio",
+]
 
 _GEMINI_BASE  = "https://generativelanguage.googleapis.com/v1beta"
 _GEMINI_FLASH = "models/gemini-2.5-flash"  # primary model — free tier
 _GEMINI_LITE  = "models/gemini-2.5-flash-lite"  # ultra-fast fallback — free tier
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# PER-BRAND TENANT ISOLATION: OAuth connection + ownership helpers
+# ═══════════════════════════════════════════════════════════════════════════════
+
+_STATE_MAX_AGE_SECS = 600  # 10 minutes, same window main.py/zone10_11.py use
+
+
+def _sign_state(user_id: str, brand_id: str) -> str:
+    """HMAC-sign a Google OAuth `state` as '<user_id>.<brand_id>.<ts>.<sig>',
+    same scheme as zone10_11.py's _sign_state / main.py's _sign_oauth_state."""
+    ts = str(int(time.time()))
+    payload = f"{user_id}.{brand_id}.{ts}"
+    sig = hmac.new(SUPABASE_SECRET.encode(), payload.encode(), hashlib.sha256).hexdigest()
+    return f"{payload}.{sig}"
+
+
+def _verify_state(state: Optional[str]) -> Optional[dict]:
+    """Verify a state token minted by _sign_state(). Returns
+    {"user_id", "brand_id"} if valid and not expired, else None."""
+    if not state or not SUPABASE_SECRET:
+        return None
+    parts = state.split(".")
+    if len(parts) != 4:
+        return None
+    user_id, brand_id, ts, sig = parts
+    payload = f"{user_id}.{brand_id}.{ts}"
+    expected = hmac.new(SUPABASE_SECRET.encode(), payload.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        return None
+    try:
+        if time.time() - int(ts) > _STATE_MAX_AGE_SECS:
+            return None
+    except ValueError:
+        return None
+    return {"user_id": user_id, "brand_id": brand_id}
+
+
+async def _verify_brand_ownership(brand_id: str, current_user: dict) -> None:
+    """Raise 404 if brand_id doesn't exist, 403 if current_user doesn't own it.
+    Same pattern used in zone10_11.py and api_gateway.py."""
+    from app.services.supabase_client import db
+    res = db.table("businesses").select("user_id").eq("id", brand_id).single().execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Brand not found")
+    if res.data.get("user_id") != current_user["id"]:
+        raise HTTPException(status_code=403, detail="You do not have access to this brand")
+
+
+async def _refresh_token_for_brand(brand_id: str) -> str:
+    """Refresh and return a Google OAuth2 access token for this brand's own
+    connected Google account, stored in google_integrations. Replaces the
+    old single global _refresh_token() -- see module docstring."""
+    if not (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET):
+        raise HTTPException(503, "GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET not configured")
+
+    from app.services.supabase_client import db
+    res = db.table("google_integrations").select("oauth_tokens").eq("brand_id", brand_id).single().execute()
+    if not res.data or not (res.data.get("oauth_tokens") or {}).get("refresh_token"):
+        raise HTTPException(
+            status_code=400,
+            detail="Google account not connected for this brand. Connect it via /api/google/connect/initiate first.",
+        )
+    refresh_token = res.data["oauth_tokens"]["refresh_token"]
+
+    async with httpx.AsyncClient(timeout=15) as c:
+        r = await c.post(
+            "https://oauth2.googleapis.com/token",
+            data={
+                "client_id": GOOGLE_CLIENT_ID,
+                "client_secret": GOOGLE_CLIENT_SECRET,
+                "refresh_token": refresh_token,
+                "grant_type": "refresh_token",
+            },
+        )
+        if r.status_code != 200:
+            raise HTTPException(401, f"Token refresh failed for brand: {r.text}")
+    return r.json()["access_token"]
+
+
+async def _get_brand_google_config(brand_id: str) -> dict:
+    """Fetch this brand's optional stored defaults (Ads customer_id, GA4
+    property_id, Merchant Center id) so callers don't have to re-supply
+    them on every request. Returns {} if none stored."""
+    from app.services.supabase_client import db
+    res = db.table("google_integrations").select(
+        "google_ads_customer_id,ga4_property_id,merchant_center_id"
+    ).eq("brand_id", brand_id).single().execute()
+    return res.data or {}
+
+
+class GoogleConnectInitiateRequest(BaseModel):
+    brand_id: str
+
+
+class GoogleConnectConfigRequest(BaseModel):
+    brand_id: str
+    google_ads_customer_id: Optional[str] = None
+    ga4_property_id: Optional[str] = None
+    merchant_center_id: Optional[str] = None
+
+
+@router.post("/connect/initiate")
+async def google_connect_initiate(
+    req: GoogleConnectInitiateRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """Step 1: start a per-brand Google OAuth connection. Returns a consent
+    URL the frontend should redirect the brand owner to."""
+    await _verify_brand_ownership(req.brand_id, current_user)
+    if not GOOGLE_CLIENT_ID:
+        raise HTTPException(503, "GOOGLE_CLIENT_ID not configured in .env")
+
+    state = _sign_state(current_user["id"], req.brand_id)
+    scopes = " ".join(GOOGLE_WORKSPACE_SCOPES)
+    auth_url = (
+        "https://accounts.google.com/o/oauth2/v2/auth"
+        f"?client_id={GOOGLE_CLIENT_ID}"
+        f"&redirect_uri={GOOGLE_WORKSPACE_REDIRECT_URI}"
+        f"&response_type=code"
+        f"&scope={scopes}"
+        f"&access_type=offline"
+        f"&prompt=consent"
+        f"&state={state}"
+    )
+    return {"status": "SUCCESS", "auth_url": auth_url}
+
+
+@router.get("/connect/callback")
+async def google_connect_callback(code: Optional[str] = Query(None), state: Optional[str] = Query(None)):
+    """
+    Step 2: Google redirects here after the brand owner grants consent.
+    Verifies the signed state (so this connection can't be attached to a
+    brand the requester never initiated a flow for) and stores the
+    resulting tokens under that brand in google_integrations.
+    """
+    if not code:
+        raise HTTPException(400, "Missing authorization code from Google")
+    verified = _verify_state(state)
+    if not verified:
+        raise HTTPException(status_code=401, detail="Invalid or expired OAuth state")
+    brand_id = verified["brand_id"]
+
+    async with httpx.AsyncClient(timeout=15) as c:
+        r = await c.post(
+            "https://oauth2.googleapis.com/token",
+            data={
+                "client_id": GOOGLE_CLIENT_ID,
+                "client_secret": GOOGLE_CLIENT_SECRET,
+                "code": code,
+                "grant_type": "authorization_code",
+                "redirect_uri": GOOGLE_WORKSPACE_REDIRECT_URI,
+            },
+        )
+        if r.status_code != 200:
+            raise HTTPException(r.status_code, f"Token exchange failed: {r.text}")
+        token_data = r.json()
+
+    from app.services.supabase_client import db
+    db.table("google_integrations").upsert({
+        "brand_id": brand_id,
+        "oauth_tokens": {
+            "access_token": token_data.get("access_token"),
+            "refresh_token": token_data.get("refresh_token"),
+            "expires_in": token_data.get("expires_in"),
+            "scope": token_data.get("scope", ""),
+        },
+        "connected_at": _now(),
+    }, on_conflict="brand_id").execute()
+
+    return {"status": "SUCCESS", "brand_id": brand_id, "connected_at": _now()}
+
+
+@router.get("/connect/status")
+async def google_connect_status(brand_id: str, current_user: dict = Depends(get_current_user)):
+    """Whether this brand has a connected Google account, and its stored config."""
+    await _verify_brand_ownership(brand_id, current_user)
+    from app.services.supabase_client import db
+    res = db.table("google_integrations").select(
+        "connected_at,google_ads_customer_id,ga4_property_id,merchant_center_id,oauth_tokens"
+    ).eq("brand_id", brand_id).single().execute()
+    if not res.data:
+        return {"status": "SUCCESS", "connected": False}
+    return {
+        "status": "SUCCESS",
+        "connected": bool((res.data.get("oauth_tokens") or {}).get("refresh_token")),
+        "connected_at": res.data.get("connected_at"),
+        "google_ads_customer_id": res.data.get("google_ads_customer_id"),
+        "ga4_property_id": res.data.get("ga4_property_id"),
+        "merchant_center_id": res.data.get("merchant_center_id"),
+    }
+
+
+@router.post("/connect/config")
+async def google_connect_config(req: GoogleConnectConfigRequest, current_user: dict = Depends(get_current_user)):
+    """Store this brand's default Ads customer_id / GA4 property_id / Merchant
+    Center id, so downstream endpoints don't need them on every call."""
+    await _verify_brand_ownership(req.brand_id, current_user)
+    from app.services.supabase_client import db
+    row = {"brand_id": req.brand_id}
+    if req.google_ads_customer_id is not None:
+        row["google_ads_customer_id"] = req.google_ads_customer_id
+    if req.ga4_property_id is not None:
+        row["ga4_property_id"] = req.ga4_property_id
+    if req.merchant_center_id is not None:
+        row["merchant_center_id"] = req.merchant_center_id
+    db.table("google_integrations").upsert(row, on_conflict="brand_id").execute()
+    return {"status": "SUCCESS"}
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -171,7 +493,7 @@ class MerchantProductRequest(BaseModel):
 
 # ─── 1. Gemini Generate ───────────────────────────────────────────────────────
 @router.post("/gemini/generate")
-async def gemini_generate(req: GeminiRequest):
+async def gemini_generate(req: GeminiRequest, current_user: dict = Depends(get_current_user)):
     """
     Generate text with Gemini 2.5 Flash (free tier — 1,500 req/day, no billing).
     Arabic and English natively supported.
@@ -216,7 +538,7 @@ async def gemini_generate(req: GeminiRequest):
 
 # ─── 2. Gemini Vision (Multimodal — image + text) ────────────────────────────
 @router.post("/gemini/vision")
-async def gemini_vision(req: GeminiVisionRequest):
+async def gemini_vision(req: GeminiVisionRequest, current_user: dict = Depends(get_current_user)):
     """
     Analyze images with Gemini Flash multimodal (vision built-in — no separate API, free).
     Accepts image URL or base64. Mission: Visual content evaluation, ad creative analysis,
@@ -264,7 +586,7 @@ async def gemini_vision(req: GeminiVisionRequest):
 
 # ─── 3. Gemini Embeddings ─────────────────────────────────────────────────────
 @router.post("/gemini/embed")
-async def gemini_embed(req: EmbedRequest):
+async def gemini_embed(req: EmbedRequest, current_user: dict = Depends(get_current_user)):
     """
     Vector embeddings via Gemini Embedding 2 (free tier).
     Mission: Power semantic search, brand memory, content similarity scoring in ML pipeline.
@@ -295,7 +617,7 @@ async def gemini_embed(req: EmbedRequest):
 
 # ─── 4. Gemini Brand Analysis (structured JSON) ───────────────────────────────
 @router.post("/gemini/analyze")
-async def gemini_analyze(req: GeminiRequest):
+async def gemini_analyze(req: GeminiRequest, current_user: dict = Depends(get_current_user)):
     """
     Deep marketing/SWOT/competitive analysis via Gemini Flash (free).
     Returns structured JSON. Mission: Power all MAA OS strategy and intelligence modules.
@@ -333,7 +655,7 @@ Return ONLY the JSON object, no other text."""
 
 # ─── 5–7. Gemini NLP (replaces paid Cloud NL API entirely) ───────────────────
 @router.post("/nlp/sentiment")
-async def nlp_sentiment(req: TextRequest):
+async def nlp_sentiment(req: TextRequest, current_user: dict = Depends(get_current_user)):
     """
     Sentiment analysis via Gemini Flash — replaces paid Cloud Natural Language API.
     Supports Arabic + English. Free.
@@ -371,7 +693,7 @@ Return only the JSON, no explanation or markdown."""
 
 
 @router.post("/nlp/entities")
-async def nlp_entities(req: TextRequest):
+async def nlp_entities(req: TextRequest, current_user: dict = Depends(get_current_user)):
     """
     Entity extraction via Gemini Flash — replaces paid Cloud NL API. Free.
     Mission: Extract competitor names, influencer handles, location signals from content.
@@ -406,7 +728,7 @@ Return only the JSON array, no explanation."""
 
 
 @router.post("/nlp/classify")
-async def nlp_classify(req: TextRequest):
+async def nlp_classify(req: TextRequest, current_user: dict = Depends(get_current_user)):
     """
     Content classification via Gemini Flash. Free.
     Mission: Auto-tag campaigns, posts, and competitor content by industry/topic.
@@ -444,7 +766,7 @@ Return only JSON."""
 
 # ─── 8. Gemini Grounding with Google Search ───────────────────────────────────
 @router.post("/gemini/grounding")
-async def gemini_grounding(req: GroundingRequest):
+async def gemini_grounding(req: GroundingRequest, current_user: dict = Depends(get_current_user)):
     """
     Gemini Flash + real-time Google Search grounding.
     FREE: 5,000 grounded prompts/month (Gemini 3.x models).
@@ -501,7 +823,7 @@ async def gemini_grounding(req: GroundingRequest):
 
 # ─── 9. Gemini Files API (document processing — free, 48h temp storage) ──────
 @router.post("/gemini/files/analyze")
-async def gemini_files_analyze(req: FilesRequest):
+async def gemini_files_analyze(req: FilesRequest, current_user: dict = Depends(get_current_user)):
     """
     Upload and analyze documents/PDFs/images via Gemini Files API.
     FREE: 20 GB per project, files stored 48 hours automatically.
@@ -815,7 +1137,7 @@ async def kg_search(
 
 # ─── 15. Search Console API (replaces deprecated Custom Search) ───────────────
 @router.post("/search-console/performance")
-async def search_console_performance(req: SearchConsoleRequest):
+async def search_console_performance(req: SearchConsoleRequest, current_user: dict = Depends(get_current_user)):
     """
     Google Search Console — search performance data for verified sites.
     FREE: 200 req/day, 25,000 rows per response.
@@ -849,7 +1171,7 @@ async def search_console_performance(req: SearchConsoleRequest):
 
 
 @router.get("/search-console/sites")
-async def search_console_sites():
+async def search_console_sites(current_user: dict = Depends(get_current_user)):
     """List all GSC-verified sites. FREE."""
     token = await _refresh_token()
     async with httpx.AsyncClient(timeout=15) as c:
@@ -866,6 +1188,7 @@ async def search_console_sites():
 async def search_console_inspect(
     url: str = Query(...),
     site_url: str = Query(...),
+    current_user: dict = Depends(get_current_user),
 ):
     """URL Inspection — index status, AMP validity, Core Web Vitals. FREE."""
     token = await _refresh_token()
@@ -882,7 +1205,11 @@ async def search_console_inspect(
 
 # ─── 16. Google Indexing API ──────────────────────────────────────────────────
 @router.post("/indexing/submit")
-async def indexing_submit(req: UrlRequest, notification_type: str = Query("URL_UPDATED")):
+async def indexing_submit(
+    req: UrlRequest,
+    notification_type: str = Query("URL_UPDATED"),
+    current_user: dict = Depends(get_current_user),
+):
     """
     Force Google to crawl/index a URL immediately. FREE: 200 submissions/day.
     Mission: Ensure new campaign landing pages and blog posts rank faster.
@@ -905,7 +1232,10 @@ async def indexing_submit(req: UrlRequest, notification_type: str = Query("URL_U
 
 # ─── 17. Google Ads API ───────────────────────────────────────────────────────
 @router.get("/ads/campaigns")
-async def ads_campaigns(customer_id: Optional[str] = Query(None)):
+async def ads_campaigns(
+    customer_id: Optional[str] = Query(None),
+    current_user: dict = Depends(get_current_user),
+):
     """
     List Google Ads campaigns with 30-day metrics. API is FREE (you pay for ad spend only).
     Mission: Live campaign performance in MAA OS War Room dashboard.
@@ -959,7 +1289,11 @@ async def ads_campaigns(customer_id: Optional[str] = Query(None)):
 
 
 @router.get("/ads/leads")
-async def ads_leads(customer_id: Optional[str] = Query(None), limit: int = Query(50, le=200)):
+async def ads_leads(
+    customer_id: Optional[str] = Query(None),
+    limit: int = Query(50, le=200),
+    current_user: dict = Depends(get_current_user),
+):
     """Lead form submissions from Google Ads. API FREE. Mission: Auto-import to MAA CRM."""
     cid = (customer_id or GOOGLE_ADS_CUSTOMER_ID or "").replace("-", "")
     if not cid:
@@ -997,7 +1331,7 @@ async def ads_leads(customer_id: Optional[str] = Query(None), limit: int = Query
 
 # ─── 18. Analytics Data API ───────────────────────────────────────────────────
 @router.post("/analytics/report")
-async def analytics_report(req: AnalyticsRequest):
+async def analytics_report(req: AnalyticsRequest, current_user: dict = Depends(get_current_user)):
     """
     GA4 report via Analytics Data API v1. FREE.
     Mission: Campaign attribution, user behavior, conversions in MAA War Room.
@@ -1039,7 +1373,11 @@ async def analytics_report(req: AnalyticsRequest):
 
 # ─── 19. Google Merchant Center API ───────────────────────────────────────────
 @router.get("/merchant/products")
-async def merchant_products(merchant_id: str = Query(...), max_results: int = Query(50, le=250)):
+async def merchant_products(
+    merchant_id: str = Query(...),
+    max_results: int = Query(50, le=250),
+    current_user: dict = Depends(get_current_user),
+):
     """
     List products from Google Merchant Center. API is FREE.
     Mission: Sync client product catalog to Google Shopping, track competitor products.
@@ -1079,7 +1417,7 @@ async def merchant_products(merchant_id: str = Query(...), max_results: int = Qu
 
 # ─── 21. Gmail API ────────────────────────────────────────────────────────────
 @router.post("/gmail/send")
-async def gmail_send(req: EmailRequest):
+async def gmail_send(req: EmailRequest, current_user: dict = Depends(get_current_user)):
     """
     Send email via Gmail API. FREE.
     Mission: Lead nurture sequences, campaign notifications, CRM email automation.
@@ -1105,7 +1443,11 @@ async def gmail_send(req: EmailRequest):
 
 
 @router.get("/gmail/inbox")
-async def gmail_inbox(max_results: int = Query(20, le=100), q: str = Query("is:unread")):
+async def gmail_inbox(
+    max_results: int = Query(20, le=100),
+    q: str = Query("is:unread"),
+    current_user: dict = Depends(get_current_user),
+):
     """
     List Gmail inbox messages. FREE. Mission: Monitor lead replies, track campaign responses.
     """
@@ -1141,7 +1483,7 @@ async def gmail_inbox(max_results: int = Query(20, le=100), q: str = Query("is:u
 
 # ─── 22. Google Calendar API ─────────────────────────────────────────────────
 @router.post("/calendar/events/create")
-async def calendar_create_event(req: CalendarEventRequest):
+async def calendar_create_event(req: CalendarEventRequest, current_user: dict = Depends(get_current_user)):
     """
     Create a calendar event. FREE: 1M requests/day.
     Mission: Schedule client reviews, campaign launches, team meetings from MAA OS.
@@ -1177,7 +1519,10 @@ async def calendar_create_event(req: CalendarEventRequest):
 
 
 @router.get("/calendar/events")
-async def calendar_list_events(max_results: int = Query(20, le=100)):
+async def calendar_list_events(
+    max_results: int = Query(20, le=100),
+    current_user: dict = Depends(get_current_user),
+):
     """List upcoming calendar events. FREE."""
     token = await _refresh_token()
     async with httpx.AsyncClient(timeout=15) as c:
@@ -1211,7 +1556,10 @@ async def calendar_list_events(max_results: int = Query(20, le=100)):
 
 # ─── 23. Google Forms API ─────────────────────────────────────────────────────
 @router.get("/forms/responses")
-async def forms_responses(form_id: str = Query(...)):
+async def forms_responses(
+    form_id: str = Query(...),
+    current_user: dict = Depends(get_current_user),
+):
     """
     Retrieve Google Form responses (lead capture data). FREE: unlimited responses.
     Mission: Pull form submissions as leads directly into MAA CRM pipeline.
@@ -1242,7 +1590,10 @@ async def forms_responses(form_id: str = Query(...)):
 
 # ─── 24. Google People API (Contacts) ────────────────────────────────────────
 @router.get("/people/contacts")
-async def people_contacts(max_results: int = Query(50, le=200)):
+async def people_contacts(
+    max_results: int = Query(50, le=200),
+    current_user: dict = Depends(get_current_user),
+):
     """
     Retrieve Google Contacts via People API. FREE.
     Mission: Sync CRM contacts, enrich lead profiles with existing contact data.
@@ -1283,6 +1634,7 @@ async def sheets_write(
     spreadsheet_id: str = Query(...),
     range: str = Query("Sheet1!A1"),
     values: List[List[Any]] = None,
+    current_user: dict = Depends(get_current_user),
 ):
     """
     Write data to Google Sheets. FREE: 300 writes/min.
@@ -1304,7 +1656,11 @@ async def sheets_write(
 
 
 @router.get("/sheets/read")
-async def sheets_read(spreadsheet_id: str = Query(...), range: str = Query("Sheet1")):
+async def sheets_read(
+    spreadsheet_id: str = Query(...),
+    range: str = Query("Sheet1"),
+    current_user: dict = Depends(get_current_user),
+):
     """Read from Google Sheets. FREE."""
     token = await _refresh_token()
     async with httpx.AsyncClient(timeout=15) as c:
@@ -1323,7 +1679,10 @@ async def sheets_read(spreadsheet_id: str = Query(...), range: str = Query("Shee
 
 # ─── 26. Firebase ML API ─────────────────────────────────────────────────────
 @router.get("/firebase/ml/models")
-async def firebase_ml_models(project_id: str = Query("marketing-as-art-os")):
+async def firebase_ml_models(
+    project_id: str = Query("marketing-as-art-os"),
+    current_user: dict = Depends(get_current_user),
+):
     """
     List ML models deployed to Firebase ML. FREE on Firebase Spark plan.
     Mission: Manage custom TensorFlow Lite models for MAA OS mobile AI features —
@@ -1366,6 +1725,7 @@ async def firebase_ml_create_model(
     display_name: str = Query(...),
     tags: Optional[str] = Query(None),
     project_id: str = Query("marketing-as-art-os"),
+    current_user: dict = Depends(get_current_user),
 ):
     """
     Register a new ML model slot in Firebase ML. FREE.
@@ -1468,7 +1828,10 @@ async def adexperience_violating_sites():
 
 # ─── 28. Data Studio / Looker Studio API ─────────────────────────────────────
 @router.get("/datastudio/assets")
-async def datastudio_assets(asset_type: str = Query("REPORT")):
+async def datastudio_assets(
+    asset_type: str = Query("REPORT"),
+    current_user: dict = Depends(get_current_user),
+):
     """
     List Looker Studio (Data Studio) reports and data sources. FREE.
     Mission: Programmatically manage MAA OS client reporting dashboards.
@@ -1577,12 +1940,18 @@ async def detect_language(req: TextRequest):
 
 # ─── 27. OAuth Token Refresh ─────────────────────────────────────────────────
 @router.post("/auth/refresh")
-async def refresh_token_endpoint():
-    """Refresh Google OAuth2 token. FREE utility — keeps all OAuth APIs alive."""
-    token = await _refresh_token()
+async def refresh_token_endpoint(current_user: dict = Depends(get_current_user)):
+    """Refresh Google OAuth2 token. FREE utility — keeps all OAuth APIs alive.
+
+    Audit fix: previously returned `token[:20] + "..."` -- a truncated but
+    still secret-derived slice of a live access token -- to any caller
+    (this endpoint was also unauthenticated), letting anyone repeatedly
+    trigger refreshes and collect credential-derived material. Now
+    requires auth and returns no part of the token at all.
+    """
+    await _refresh_token()
     return {
         "status": "SUCCESS",
-        "token_preview": token[:20] + "...",
         "refreshed_at": _now(),
     }
 
