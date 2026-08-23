@@ -1,8 +1,20 @@
 'use client';
 import React, { useState } from 'react';
 import { Heart, Globe, Zap, TrendingUp, ShieldAlert, Target, Menu, Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
+import { getAuthHeaders } from '@/lib/api/authedFetch';
+import { FigureNote, NotComputed } from '@/components/maa';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+
+/** Trend watch-list. `velocity` stays null until a real trend-velocity
+ *  source is connected — never substitute a plausible percentage. */
+type TrackedTrend = { tag: string; velocity: string | null };
+const TRACKED_TRENDS: TrackedTrend[] = [
+  { tag: 'AI Search Generative Experience', velocity: null },
+  { tag: 'Voice-First Interaction',         velocity: null },
+  { tag: 'Sustainable Luxury Fashion',      velocity: null },
+  { tag: 'Direct-to-Avatar Sales',          velocity: null },
+];
 
 type SentimentData = {
   sentiment_score: number; sentiment_label: string; community_resonance: string;
@@ -24,7 +36,7 @@ export default function SentimentPage() {
     try {
       const res = await fetch(`${BACKEND}/api/sentiment/score`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
         body: JSON.stringify({ brand_name: brandName, industry: 'General', recent_mentions: mentions }),
       });
       if (!res.ok) throw new Error(`Server error ${res.status}`);
@@ -41,7 +53,7 @@ export default function SentimentPage() {
       {/* ✅ BG outside transform */}
       <div className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat"
         style={{ backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/32.jpg')" }} />
-      <div className="fixed inset-0 -z-10 bg-black/30" />
+      <div className="fixed inset-0 -z-10 bg-maa-glass-soft" />
 
       {/* ✅ Sidebar outside transform */}
       <div className="fixed left-0 top-0 bottom-0 w-20 z-20 flex flex-col items-center justify-center gap-8">
@@ -95,23 +107,28 @@ export default function SentimentPage() {
                     <div className="flex-1 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-8 flex flex-col">
                       <div className="flex justify-between items-start mb-8">
                         <h3 className="text-xs font-black uppercase tracking-widest text-[#00D1FF]">Emerging Global Trends</h3>
-                        <span className="text-[10px] font-mono text-[#E0F7FA]/40">Static index</span>
+                        <FigureNote kind="not-connected" prefix="TREND VELOCITY" />
                       </div>
                       <div className="grid grid-cols-2 gap-8 flex-1">
                         <div className="space-y-6">
-                          {[
-                            { tag: 'AI Search Generative Experience', velocity: '+88%' },
-                            { tag: 'Voice-First Interaction',         velocity: '+42%' },
-                            { tag: 'Sustainable Luxury Fashion',      velocity: '+31%' },
-                            { tag: 'Direct-to-Avatar Sales',          velocity: '+12%' },
-                          ].map((t, i) => (
+                          {/* DATA-TRUTHFULNESS FIX: these four trends previously carried
+                              invented velocities (+88% / +42% / +31% / +12%) with a filled
+                              progress bar sized from the same invented number, on the default
+                              tab. No trend-velocity source is connected, so the tracks render
+                              empty and each value reads NOT COMPUTED. The rows are kept
+                              because the trend names are the intended watch-list; only the
+                              fabricated measurements are removed. */}
+                          {TRACKED_TRENDS.map((t, i) => (
                             <div key={i}>
                               <div className="flex justify-between text-xs font-mono mb-2">
                                 <span className="text-[#F1F5F9]">{t.tag}</span>
-                                <span className="text-[#00D1FF]">{t.velocity}</span>
+                                <span className="text-[#00D1FF]">
+                                  {t.velocity === null ? <NotComputed /> : t.velocity}
+                                </span>
                               </div>
-                              <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden">
-                                <div className="h-full bg-[#00D1FF] rounded-full" style={{ width: t.velocity.replace('+','') }} />
+                              <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden"
+                                   role="img" aria-label={`${t.tag}: velocity not computed`}>
+                                <div className="h-full bg-[#00D1FF] rounded-full" style={{ width: t.velocity ?? '0%' }} />
                               </div>
                             </div>
                           ))}
@@ -220,24 +237,46 @@ export default function SentimentPage() {
                     <h3 className="text-[10px] text-[#E0F7FA]/70 mb-4 flex items-center gap-2">
                       <ShieldAlert size={14} className="text-[#00D1FF]" /> System Recommendations
                     </h3>
+                    {/* DATA-TRUTHFULNESS FIX: this panel previously asserted
+                        "TikTok CPC dropped 14% — shift 10% of Instagram budget" as a
+                        model recommendation, directly above an execute button. No
+                        recommendation engine is connected and no CPC source exists, so
+                        that was invented, directly-actionable spend guidance. The panel
+                        now shows its real state. The execute button is disabled while
+                        there is nothing real to execute. */}
                     <div className="space-y-3 mb-4">
-                      {['TikTok CPC dropped 14% — shift 10% of Instagram budget.', 'Competitor outperforming on AI Creative keywords.'].map((r, i) => (
-                        <div key={i} className="p-3 bg-white/8 border border-white/15 rounded-xl text-[11px] italic text-[#E0F7FA]/70">"{r}"</div>
-                      ))}
+                      <div className="p-3 bg-white/8 border border-white/15 rounded-xl text-[11px] text-[#E0F7FA]/70">
+                        <NotComputed />
+                        <p className="mt-1 not-italic text-[10px] text-[#E0F7FA]/50">
+                          Recommendations are derived from connected spend and performance
+                          sources. None are connected, so none can be produced.
+                        </p>
+                      </div>
+                      <FigureNote kind="not-connected" prefix="RECOMMENDATION ENGINE" />
                     </div>
-                    <button className="w-full py-3 bg-[#00D1FF] text-[#01579B] text-[10px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 transition-opacity">
+                    <button
+                      type="button"
+                      disabled
+                      title="No recommendation source is connected"
+                      className="w-full py-3 bg-[#00D1FF] text-[#01579B] text-[10px] font-black uppercase tracking-widest rounded-xl transition-opacity disabled:cursor-not-allowed disabled:opacity-40">
                       Execute AI Strategy
                     </button>
                   </div>
                   <div className="flex-1 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-6 flex flex-col">
-                    <h3 className="text-[10px] text-[#E0F7FA]/70 mb-4">Intelligence Stream</h3>
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-[10px] text-[#E0F7FA]/70">Intelligence Stream</h3>
+                      <FigureNote kind="not-connected" prefix="NO FEED" />
+                    </div>
+                    {/* DATA-TRUTHFULNESS FIX: this previously rendered five invented
+                        events — including "Brand sentiment +12%" — against fabricated
+                        clock times (14:00:21, 14:01:21 …) generated from the array
+                        index, which made a static list read as a live real-time feed.
+                        No event source is connected, so the stream is honestly empty. */}
                     <div className="space-y-3 flex-1 overflow-y-auto">
-                      {['New GCC cluster identified', 'Brand sentiment +12%', 'TikTok velocity rising', 'New audience segment', 'Competitor spend spike'].map((item, i) => (
-                        <div key={i} className="flex gap-3 text-[10px] font-mono border-b border-white/10 pb-2">
-                          <span className="text-[#00D1FF] shrink-0">14:0{i}:21</span>
-                          <span className="text-[#E0F7FA]/60 italic">{item}</span>
-                        </div>
-                      ))}
+                      <p className="text-[10px] font-mono text-[#E0F7FA]/50 leading-relaxed">
+                        No intelligence feed is connected. Events will appear here once a
+                        signal source is ingesting.
+                      </p>
                     </div>
                   </div>
                 </div>

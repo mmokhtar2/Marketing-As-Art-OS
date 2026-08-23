@@ -15,6 +15,7 @@ import { useBrandContext } from '@/components/brand/BrandContextProvider';
 import {
   ScreenHeader, MaaCard, MaaButton, MaaField, MetricWall,
 } from '@/components/maa';
+import { getAuthHeaders } from '@/lib/api/authedFetch';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -343,7 +344,7 @@ export default function MarketOpportunityPage() {
     try {
       const res = await fetchWithRetry(`${BACKEND}/api/market-opportunity/simulate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
         body: JSON.stringify({
           opportunity_id: selectedOppId,
           opportunity_title: selectedOpp?.title,

@@ -4,6 +4,7 @@ import React, { useState, useRef, useCallback } from 'react';
 import { Eye, Image as ImageIcon, Sparkles, SlidersHorizontal, CheckCircle2, Star, TrendingUp, AlertTriangle, ChevronRight } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { ScreenHeader, MaaButton, FigureNote, NotComputed } from '@/components/maa';
+import { getAuthHeaders } from '@/lib/api/authedFetch';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -193,7 +194,7 @@ export default function VisionLab() {
 
       const res = await fetchWithRetry(`${BACKEND}/api/vision/analyze`, {
         method:  'POST',
-        headers: {
+        headers: { ...(await getAuthHeaders()),
           'Content-Type': 'application/json',
           'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY,
         },
@@ -232,7 +233,7 @@ export default function VisionLab() {
 
       const res = await fetchWithRetry(`${BACKEND}/api/image/generate`, {
         method:  'POST',
-        headers: {
+        headers: { ...(await getAuthHeaders()),
           'Content-Type': 'application/json',
           'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY,
         },

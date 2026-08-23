@@ -12,6 +12,7 @@ import {
   NotComputed,
   type MetricCellData,
 } from '@/components/maa';
+import { getAuthHeaders } from '@/lib/api/authedFetch';
 
 const BACKEND       = MAA_CONSTANTS.BACKEND_URL;
 const SUPABASE_URL  = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -89,7 +90,7 @@ export default function BrandEvolution() {
     try {
       const res = await fetchWithRetry(`${BACKEND}/api/optimize/score`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
         body: JSON.stringify({
           strategy_a: JSON.stringify(strategies[1].strategy_data),
           strategy_b: JSON.stringify(strategies[0].strategy_data),

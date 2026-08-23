@@ -19,6 +19,7 @@ import {
   Mic, MicOff, Volume2, VolumeX, ChevronDown, Zap, Brain,
   AlertCircle, WifiOff,
 } from 'lucide-react';
+import { getAuthHeaders } from '@/lib/api/authedFetch';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -78,16 +79,25 @@ async function withRetry<T>(fn: () => Promise<T>, attempts = 2, delay = 1000): P
 }
 
 function logTelemetry(data: Record<string, unknown>) {
-  fetch(`${BACKEND}/api/telemetry/log`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...data, ts: Date.now() }),
-  }).catch(() => {});
+  // Fire-and-forget. /api/telemetry/log now requires a verified session
+  // (it previously accepted anonymous writes, which allowed log flooding),
+  // so the bearer token is resolved before the POST. Failures stay silent —
+  // telemetry must never surface an error to the user.
+  void (async () => {
+    try {
+      await fetch(`${BACKEND}/api/telemetry/log`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
+        body: JSON.stringify({ ...data, ts: Date.now() }),
+      });
+    } catch { /* non-blocking */ }
+  })();
 }
 
 async function checkSafety(content: string): Promise<string> {
   try {
     const res = await fetch(`${BACKEND}/api/safety/check`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
       body: JSON.stringify({ content }),
     });
     if (!res.ok) return content;
@@ -202,7 +212,7 @@ export default function AIChat() {
         const form = new FormData();
         form.append('audio', blob, 'recording.webm');
         try {
-          const res = await fetch(`${BACKEND}/api/voice/transcribe`, { method: 'POST', body: form });
+          const res = await fetch(`${BACKEND}/api/voice/transcribe`, { method: 'POST', body: form, headers: await getAuthHeaders() });
           if (res.ok) {
             const { text }: TranscribeResp = await res.json();
             if (text?.trim()) { setInput(text.trim()); inputRef.current?.focus(); }
@@ -224,7 +234,7 @@ export default function AIChat() {
     if (!voiceOutput || !text) return;
     try {
       const res = await fetch(`${BACKEND}/api/voice/synthesize`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
         body: JSON.stringify({ text }),
       });
       if (!res.ok) return;
@@ -276,9 +286,11 @@ export default function AIChat() {
         session_id: sessionId,
       };
 
+      // Resolve the session token once, outside the retry closure.
+      const authHeaders = await getAuthHeaders();
       const res = await withRetry(() =>
         fetch(`${BACKEND}/api/chat/message`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders },
           body: JSON.stringify(body),
         })
       );

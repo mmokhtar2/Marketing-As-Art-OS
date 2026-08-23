@@ -26,6 +26,7 @@ import {
   MaaButton,
   FigureNote,
 } from '@/components/maa';
+import { getAuthHeaders } from '@/lib/api/authedFetch';
 
 interface ForecastProjection {
   year: string;
@@ -128,7 +129,7 @@ export default function GrowthForecast() {
     try {
       const response = await fetchWithRetry(`${BACKEND_URL}/api/forecast/predict`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
         body: JSON.stringify({})
       });
       const data = await response.json();

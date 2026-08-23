@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { FigureNote } from '@/components/maa';
 import {
   ShieldCheck, AlertTriangle, Lightbulb, Zap, BrainCircuit,
   Target, Menu, Map, Eye, BarChart2, RefreshCw, ChevronRight,
@@ -218,9 +219,15 @@ export default function SWOTAnalysis() {
             <p className="text-white/40 text-sm mt-1 font-mono tracking-widest uppercase">
               Competitive Positioning Matrix
             </p>
-            <p className="text-amber-400/70 text-[10px] mt-1 font-mono tracking-widest uppercase">
-              Illustrative sample data · not a live analysis
-            </p>
+            {/* CONTRACT FIX: this screen renders DEMO_SWOT_DATA unconditionally
+                with specific overlap/confidence percentages. It was labelled
+                ("Illustrative sample data", "SAMPLE CONFIDENCE") — honest, but a
+                sixth and seventh wording outside the five permitted disclosure
+                states. Swapped to the standard LOCAL DEMO chip so the disclosure
+                is machine-checkable and identical across every screen. */}
+            <div className="mt-1">
+              <FigureNote kind="local-demo" prefix="EVERY FIGURE ON THIS SCREEN" />
+            </div>
           </div>
           <div className="flex items-center gap-3">
             {!demoLoaded && (
@@ -244,7 +251,7 @@ export default function SWOTAnalysis() {
             )}
             {demoLoaded && (
               <span className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold">
-                <AlertCircle className="w-4 h-4" /> Sample data — not a live analysis
+                <AlertCircle className="w-4 h-4" /> LOCAL DEMO — not a live analysis
               </span>
             )}
           </div>
@@ -303,7 +310,7 @@ export default function SWOTAnalysis() {
 
                 <div className="mt-6 pt-5 border-t border-white/10">
                   <p className="text-[10px] font-mono text-white/30 uppercase leading-relaxed italic">
-                    Example note: illustrative priority, not computed from your data.
+                    LOCAL DEMO — illustrative priority, not computed from your data.
                   </p>
                 </div>
               </div>
@@ -426,7 +433,7 @@ export default function SWOTAnalysis() {
                     <p className="text-white/70 text-sm leading-relaxed">{insight.description}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-xs text-white/30 mb-1 font-mono">SAMPLE CONFIDENCE</div>
+                    <div className="text-xs text-white/30 mb-1 font-mono">CONFIDENCE · LOCAL DEMO</div>
                     <div className="text-amber-400 font-black text-xl">{insight.confidence}%</div>
                     <div className="mt-1 w-16 h-1.5 bg-white/10 rounded-full overflow-hidden">
                       <div className="h-full bg-amber-500 rounded-full" style={{ width: `${insight.confidence}%` }} />

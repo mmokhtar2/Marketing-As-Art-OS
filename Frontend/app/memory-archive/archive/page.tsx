@@ -73,6 +73,8 @@ export default function NeuralArchive() {
               <Search size={16} className="text-white/40" />
               <input
                 type="text"
+                id="archive-search"
+                aria-label="Search saved records"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 placeholder="Search saved records..."

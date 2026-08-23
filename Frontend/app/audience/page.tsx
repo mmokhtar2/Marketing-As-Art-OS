@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MaaButton, MaaCard, ScreenHeader, FigureNote } from '@/components/maa';
+import { getAuthHeaders } from '@/lib/api/authedFetch';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -322,7 +323,7 @@ export default function AudiencePage() {
     try {
       const res = await fetch(`${BACKEND}/api/audience/personas`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
         body: JSON.stringify({
           industry: selectedBusinessTypes.join(', ') || 'General',
           product_service: selectedOffers.join(', ') || 'Products and services',

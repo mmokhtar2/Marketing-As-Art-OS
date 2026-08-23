@@ -114,13 +114,15 @@ export default function SWOTWorkspace() {
       ranked_threats: ["Big Tech entering the space", "Budget constraints for early adopters", "Regulatory changes in AI"],
       recommended_positioning: "The only closed-loop, bilingual, NVIDIA-powered AI Marketing Operating System purpose-built for the Middle East and global growth",
       market_gap: "No platform offers complete autonomous strategy → creative → execution → optimization in one seamless OS with Arabic excellence",
-      accuracy: 96,
-      signals: 27,
+      // Demo content: no accuracy/signal count is asserted — this path never
+      // ran an analysis, so both stay null and render NOT COMPUTED.
+      accuracy: null,
+      signals: null,
     };
     setSwotData(richData);
-    setDetail('✅ 96% NVIDIA MAX ACCURACY • Rich strategic output loaded');
+    setDetail('Example SWOT loaded — local demo content, not an analysis of your brand');
     setResultSource('demo');
-    saveMemory(brandName, industry, richData, 96);
+    saveMemory(brandName, industry, richData, 0);
   };
 
   const handleAnalyze = async () => {
@@ -176,8 +178,14 @@ export default function SWOTWorkspace() {
       ranked_threats: raw.ranked_threats || [],
       recommended_positioning: raw.recommended_positioning || "Positioned as the premium bilingual autonomous AI Marketing OS",
       market_gap: raw.market_gap || "No competitor delivers a complete self-running marketing operating system",
-      accuracy: 96,
-      signals: 29,
+      // DATA-TRUTHFULNESS FIX: these were hardcoded literals (96 / 29) that
+      // were rendered as "Analysis accuracy" and "Signals analysed" even on
+      // the live path — a number NVIDIA never returned, presented as measured.
+      // They now read whatever the model actually returned, and stay null
+      // when it returned nothing, so the UI renders NOT COMPUTED instead of
+      // inventing a confident-looking score.
+      accuracy: typeof raw.accuracy === 'number' ? raw.accuracy : null,
+      signals: typeof raw.signals === 'number' ? raw.signals : null,
     };
 
     setSwotData(finalSwot);
@@ -187,15 +195,15 @@ export default function SWOTWorkspace() {
       setDetail('⚠ Live analysis unavailable — showing example output');
       setResultSource('fallback');
     } else {
-      setDetail('✅ 96% NVIDIA ACCURACY • Ultra-detailed strategic SWOT generated');
+      setDetail('Strategic SWOT generated from live analysis');
       setResultSource('live');
     }
     setLoading(false);
-    saveMemory(brandName, industry, finalSwot, usedFallback ? 0 : 96);
+    saveMemory(brandName, industry, finalSwot, finalSwot.accuracy ?? 0);
   };
 
   const handleSave = () => {
-    sessionStorage.setItem('maa_swot_data', JSON.stringify({ swot: swotData, brand: brandName, industry, accuracy: 96 }));
+    sessionStorage.setItem('maa_swot_data', JSON.stringify({ swot: swotData, brand: brandName, industry, accuracy: swotData?.accuracy ?? null }));
     // Reconciled 2026-08-17: Ecosystem Connect is a required Onboarding
     // Engine step per the MAA OS architecture map, not an optional/orphaned
     // page. Route through it as the next onboarding step.
@@ -222,7 +230,9 @@ export default function SWOTWorkspace() {
   };
 
   const isReal = resultSource === 'live';
-  const displayedAccuracy = isReal ? (swotData?.accuracy ?? 96) : 0;
+  // null => render NOT COMPUTED. Never fall back to a plausible number.
+  const displayedAccuracy: number | null =
+    isReal && typeof swotData?.accuracy === 'number' ? swotData.accuracy : null;
 
   const TABS: { id: 'swot' | 'comparison' | 'insights'; label: string }[] = [
     { id: 'swot', label: 'SWOT matrix' },
@@ -420,7 +430,7 @@ export default function SWOTWorkspace() {
                       isReal ? 'text-maa-success' : 'text-maa-warning'
                     }`}
                   >
-                    {displayedAccuracy}%
+                    {displayedAccuracy === null ? <NotComputed /> : `${displayedAccuracy}%`}
                   </p>
                   <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
                     Analysis accuracy
@@ -428,7 +438,7 @@ export default function SWOTWorkspace() {
                 </div>
                 <div>
                   <p className="font-sora text-[28px] leading-none text-white">
-                    {isReal ? (swotData.signals ?? 0) : <NotComputed />}
+                    {isReal && typeof swotData.signals === 'number' ? swotData.signals : <NotComputed />}
                   </p>
                   <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
                     Signals analysed
@@ -644,7 +654,7 @@ export default function SWOTWorkspace() {
                         </h3>
                         {isReal ? (
                           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
-                            {swotData.signals ?? 0} signals analysed
+                            {typeof swotData.signals === 'number' ? `${swotData.signals} signals analysed` : 'Signal count not computed'}
                           </span>
                         ) : (
                           <FigureNote kind={resultSource === 'demo' ? 'local-demo' : 'not-computed'} />
@@ -666,7 +676,7 @@ export default function SWOTWorkspace() {
                     <div className="grid grid-cols-3 gap-4 maa-md:grid-cols-1">
                       <MaaCard className="bg-maa-panel">
                         <p className={`font-sora text-[26px] leading-none ${isReal ? 'text-maa-success' : 'text-maa-warning'}`}>
-                          {displayedAccuracy}%
+                          {displayedAccuracy === null ? <NotComputed /> : `${displayedAccuracy}%`}
                         </p>
                         <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
                           Analysis accuracy
@@ -674,7 +684,7 @@ export default function SWOTWorkspace() {
                       </MaaCard>
                       <MaaCard className="bg-maa-panel">
                         <p className="font-sora text-[26px] leading-none text-white">
-                          {isReal ? (swotData.signals ?? 0) : <NotComputed />}
+                          {isReal && typeof swotData.signals === 'number' ? swotData.signals : <NotComputed />}
                         </p>
                         <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
                           Signals analysed

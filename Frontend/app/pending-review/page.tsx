@@ -365,11 +365,13 @@ export default function PendingReviewPage() {
               </div>
             </div>
 
-            {brand.name && (
-              <h2 className="mt-5 text-3xl sm:text-4xl font-black text-white tracking-wide text-center max-w-xs">
-                {brand.name}
-              </h2>
-            )}
+            {/* A11Y FIX: this page rendered no <h1> at all — its title was an
+                <h2>, and it was conditional on `brand.name`, so with no brand
+                loaded the document had no top-level heading whatsoever. The
+                heading is now unconditional with an honest fallback label. */}
+            <h1 className="mt-5 text-3xl sm:text-4xl font-black text-white tracking-wide text-center max-w-xs">
+              {brand.name || 'Brand profile'}
+            </h1>
             <p className="text-[#06B6D4]/60 text-[9px] font-mono tracking-[3px] uppercase mt-2">
               Brand Intelligence Profile · Ready
             </p>

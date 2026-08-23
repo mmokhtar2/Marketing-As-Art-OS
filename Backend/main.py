@@ -40,6 +40,37 @@ except ImportError:
 # ── ML Infrastructure imports (SAFE: system works even if ML components unavailable) ──
 logger = logging.getLogger(__name__)
 
+
+# ─────────────────────────────────────────────
+# ERROR HANDLING — no internal detail to clients
+# ─────────────────────────────────────────────
+# Pre-launch security fix: 41 handlers returned `str(e)` straight to the
+# caller. Raw exception text leaks internal structure (table and column
+# names, file paths, driver messages, occasionally fragments of connection
+# strings) to anyone who can trigger a 500. Security matrix row
+# "Data exposure in errors" requires a generic message only.
+#
+# `safe_error()` logs the full exception server-side against a short
+# correlation ID and returns only that ID to the caller, so support can still
+# trace a user-reported failure to the exact log line without exposing
+# anything. This also supplies the correlation ID the observability plan
+# requires on every P0 workflow.
+def safe_error(exc: Exception, status_code: int = 500, public_message: str = "Internal server error") -> HTTPException:
+    correlation_id = uuid.uuid4().hex[:12]
+    logger.error("[%s] %s: %s", correlation_id, type(exc).__name__, exc, exc_info=True)
+    return HTTPException(
+        status_code=status_code,
+        detail={"message": public_message, "correlation_id": correlation_id},
+    )
+
+
+def safe_error_body(exc: Exception, public_message: str = "Internal server error") -> dict:
+    """JSONResponse-content equivalent of safe_error()."""
+    correlation_id = uuid.uuid4().hex[:12]
+    logger.error("[%s] %s: %s", correlation_id, type(exc).__name__, exc, exc_info=True)
+    return {"status": "error", "error": public_message, "correlation_id": correlation_id}
+
+
 # ─────────────────────────────────────────────
 # TASK 11 — In-memory response cache (TTL-based)
 # Caches repeated AI prompts to speed up responses 5-10x
@@ -1020,7 +1051,7 @@ async def whatsapp_webhook(request: Request):
         return {"status": "ok"}
     except Exception as e:
         logger.error(f"[WhatsApp] Webhook processing error: {e}")
-        return JSONResponse(status_code=500, content={"error": str(e)})
+        return JSONResponse(status_code=500, content=safe_error_body(e))
 
 
 @app.post("/webhooks/meta")
@@ -1053,7 +1084,7 @@ async def meta_webhook(request: Request):
         logger.error(f"Meta webhook error: {e}")
         return JSONResponse(
             status_code=500,
-            content={"status": "error", "error": str(e)}
+            content=safe_error_body(e)
         )
 
 
@@ -1090,12 +1121,12 @@ async def tiktok_webhook(request: Request):
         logger.error(f"TikTok webhook error: {e}")
         return JSONResponse(
             status_code=500,
-            content={"status": "error", "error": str(e)}
+            content=safe_error_body(e)
         )
 
 
 @app.post("/webhooks/google/sync")
-async def google_sync_webhook(background_tasks: BackgroundTasks):
+async def google_sync_webhook(background_tasks: BackgroundTasks, current_user: dict = Depends(get_current_user)):
     """
     Section 4.4: Google Ads/Analytics sync job (pull model, not push).
 
@@ -1105,6 +1136,12 @@ async def google_sync_webhook(background_tasks: BackgroundTasks):
     - JOIN on utm_content=maa_{output_id}
 
     This endpoint manually triggers a sync (also called on schedule).
+
+    SECURITY (pre-launch fix): despite the /webhooks/ path this is NOT an
+    inbound third-party webhook — it carries no signature and no payload, it
+    only queues a background job. Left unauthenticated it allowed anyone to
+    queue unlimited Google Ads/Analytics sync jobs (resource + API-quota
+    exhaustion). It now requires a verified session like any other trigger.
     """
     if not _HAS_ML_INFRASTRUCTURE or not _google_pull_job:
         return JSONResponse(
@@ -1128,7 +1165,7 @@ async def google_sync_webhook(background_tasks: BackgroundTasks):
         logger.error(f"Google sync error: {e}")
         return JSONResponse(
             status_code=500,
-            content={"status": "error", "error": str(e)}
+            content=safe_error_body(e)
         )
 
 
@@ -1361,11 +1398,22 @@ async def ml_pipeline_score_and_predict(
         }
 
     except Exception as e:
-        logger.error(f"ML pipeline error: {e}")
+        # DATA-TRUTHFULNESS FIX (pre-launch): this previously returned
+        # `score: 0.5, predicted_reach: 1000` on failure — invented numbers,
+        # indistinguishable from a real computed result to every caller.
+        # That is the same defect class as the removed FALLBACK_KPI object
+        # (architecture-facts §9) and is a P0 contract violation. The pipeline
+        # now reports failure honestly; unsourced values are null, and the
+        # caller is told the figures were not computed.
+        correlation_id = uuid.uuid4().hex[:12]
+        logger.error("[%s] ML pipeline error: %s", correlation_id, e, exc_info=True)
         return {
-            "error": str(e),
-            "score": 0.5,
-            "predicted_reach": 1000,
+            "status": "error",
+            "error": "Scoring pipeline unavailable",
+            "correlation_id": correlation_id,
+            "score": None,
+            "predicted_reach": None,
+            "disclosure": "NOT COMPUTED",
         }
 
 @app.post("/api/brand/analyze")
@@ -1406,15 +1454,15 @@ Return:
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Brand analysis timed out. Please retry.")
     except ValueError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        raise safe_error(e, 502, "Upstream service error")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # AUDIENCE PERSONAS
 # ─────────────────────────────────────────────
 @app.post("/api/audience/personas")
-async def build_personas(req: AudienceRequest):
+async def build_personas(req: AudienceRequest, current_user: dict = Depends(get_current_user)):
     prompt = f"""You are an audience analyst. Build 3 distinct marketing personas. Return ONLY valid JSON with no preamble or explanation.
 Industry: {req.industry}
 Product/Service: {req.product_service}
@@ -1438,9 +1486,9 @@ Return this exact JSON structure:
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Persona generation timed out. Please retry.")
     except ValueError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        raise safe_error(e, 502, "Upstream service error")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # NEMOTRON QUALITY GATE — auto-regenerate if score < 0.35
@@ -1548,7 +1596,7 @@ Return:
     return parse_json_response(result.choices[0].message.content)
 
 @app.post("/api/strategy/score")
-async def score_strategy(req: StrategyScoreRequest):
+async def score_strategy(req: StrategyScoreRequest, current_user: dict = Depends(get_current_user)):
     if _HAS_STRATEGY_ENGINE and strategy_engine is not None:
         try:
             loop = asyncio.get_event_loop()
@@ -1576,7 +1624,7 @@ async def score_strategy(req: StrategyScoreRequest):
 # CONTENT GENERATION
 # ─────────────────────────────────────────────
 @app.post("/api/content/generate")
-async def generate_content(req: ContentRequest):
+async def generate_content(req: ContentRequest, current_user: dict = Depends(get_current_user)):
     prompt = f"""
 You are a bilingual (Arabic + English) social media content strategist for MENA markets.
 Generate {req.quantity} {req.platform} content pieces. Return ONLY valid JSON.
@@ -1620,7 +1668,7 @@ Return:
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Content generation timed out.")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # INTELLIGENCE HUB
@@ -1717,12 +1765,12 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Intelligence analysis timed out.")
     except ValueError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        raise safe_error(e, 502, "Upstream service error")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 @app.post("/api/intelligence/predict")
-async def predict_intelligence(req: IntelligencePredictRequest):
+async def predict_intelligence(req: IntelligencePredictRequest, current_user: dict = Depends(get_current_user)):
     context_summary = json.dumps({
         "insights": req.analysis_context.get("insights", [])[:3],
         "trends":   [t.get("name") for t in req.analysis_context.get("trends", [])[:3]],
@@ -1757,10 +1805,10 @@ Return ONLY valid JSON:
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Prediction timed out.")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 @app.post("/api/intelligence/score")
-async def score_intelligence(req: IntelligenceScoreRequest):
+async def score_intelligence(req: IntelligenceScoreRequest, current_user: dict = Depends(get_current_user)):
     analysis_summary = json.dumps({
         "insights": req.analysis.get("insights", [])[:3],
         "trends":   len(req.analysis.get("trends", [])),
@@ -1799,7 +1847,7 @@ Return ONLY valid JSON:
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Scoring timed out.")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 @app.post("/api/intelligence/save")
 async def save_intelligence(req: IntelligenceSaveRequest, current_user: dict = Depends(get_current_user)):
@@ -1822,7 +1870,7 @@ async def save_intelligence(req: IntelligenceSaveRequest, current_user: dict = D
         log_event("intelligence_save", f"Saved: {req.brand_name}", "SUCCESS", owner_id)
         return {"status": "SUCCESS", "message": f"Intelligence saved for {req.destination}"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # CAMPAIGNS
@@ -1850,7 +1898,7 @@ async def create_campaign(req: CampaignCreateRequest, current_user: dict = Depen
         log_event("campaign_create", f"Created: {req.title}", "SUCCESS", owner_id)
         return {"status": "SUCCESS", "campaign_id": campaign_id, "campaign": record}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 @app.get("/api/campaigns")
 async def list_campaigns(limit: int = 100, current_user: dict = Depends(get_current_user)):
@@ -1865,7 +1913,7 @@ async def list_campaigns(limit: int = 100, current_user: dict = Depends(get_curr
         ).eq("user_id", owner_id).order("created_at", desc=True).limit(limit)
         return {"status": "SUCCESS", "campaigns": q.execute().data or []}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 @app.patch("/api/campaigns/{campaign_id}")
 async def update_campaign(campaign_id: str, req: CampaignUpdateRequest, current_user: dict = Depends(get_current_user)):
@@ -1888,7 +1936,7 @@ async def update_campaign(campaign_id: str, req: CampaignUpdateRequest, current_
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 @app.post("/api/campaigns/{campaign_id}/launch")
 async def launch_campaign(campaign_id: str, current_user: dict = Depends(get_current_user)):
@@ -1910,7 +1958,7 @@ async def launch_campaign(campaign_id: str, current_user: dict = Depends(get_cur
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # COMPETITOR / SWOT  (background job pattern)
@@ -2010,7 +2058,7 @@ async def competitor_status(job_id: str, current_user: dict = Depends(get_curren
 # AI CHAT — STREAMING  ← most critical endpoint
 # ─────────────────────────────────────────────
 @app.post("/api/chat/message")
-async def chat_message(req: ChatRequest):
+async def chat_message(req: ChatRequest, current_user: dict = Depends(get_current_user)):
     # Always use the fast model for chat to avoid Render's 30s HTTP timeout.
     # Larger models (70B) reliably exceed this limit on the first response token.
     model = MODEL_FAST  # meta/llama3-8b-instruct — fast, reliable
@@ -2042,7 +2090,9 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
                 yield f"data: {json.dumps({'content': content[i:i+chunk_size]})}\n\n"
             yield "data: [DONE]\n\n"
         except Exception as e:
-            yield f"data: {json.dumps({'error': str(e)})}\n\n"
+            _cid = uuid.uuid4().hex[:12]
+            logger.error("[%s] stream error: %s", _cid, e, exc_info=True)
+            yield f"data: {json.dumps({'error': 'Generation failed', 'correlation_id': _cid})}\n\n"
             yield "data: [DONE]\n\n"
 
     log_event("chat", req.message[:100], "SUCCESS", req.user_id)
@@ -2052,7 +2102,7 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
 # SENTIMENT
 # ─────────────────────────────────────────────
 @app.post("/api/sentiment/score")
-async def score_sentiment(req: SentimentRequest):
+async def score_sentiment(req: SentimentRequest, current_user: dict = Depends(get_current_user)):
     prompt = f"""
 Analyze brand sentiment for {req.brand_name} in {req.industry}.
 Mentions: {req.recent_mentions or 'No specific mentions.'}
@@ -2070,17 +2120,17 @@ Return ONLY valid JSON:
         )
         return {"status": "SUCCESS", "sentiment": parse_json_response(result.choices[0].message.content)}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # FORECAST
 # ─────────────────────────────────────────────
 @app.post("/api/forecast/predict")
-async def predict_forecast(req: IntelligencePredictRequest):
+async def predict_forecast(req: IntelligencePredictRequest, current_user: dict = Depends(get_current_user)):
     return await predict_intelligence(req)
 
 @app.get("/api/forecast/predict")
-async def predict_forecast_get():
+async def predict_forecast_get(current_user: dict = Depends(get_current_user)):
     """GET handler for forecast — calls predict with default params (used by Forecast page on load)."""
     req = IntelligencePredictRequest()
     return await predict_intelligence(req)
@@ -2141,7 +2191,7 @@ async def forecast_scenario(req: ForecastScenarioRequest, current_user: dict = D
 # VISION LAB
 # ─────────────────────────────────────────────
 @app.post("/api/vision/analyze")
-async def analyze_vision(req: VisionRequest):
+async def analyze_vision(req: VisionRequest, current_user: dict = Depends(get_current_user)):
     mime = req.media_type or "image/jpeg"
     if not mime.startswith("image/"): mime = "image/jpeg"
     try:
@@ -2161,7 +2211,7 @@ Return ONLY valid JSON:
         )
         return {"status": "SUCCESS", "analysis": parse_json_response(result.choices[0].message.content)}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # AUTOMATION
@@ -2247,7 +2297,7 @@ Return:
             _automation_rules.insert(0, rule)
         return {"rule": rule}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 @app.patch("/api/automation/rules/{rule_id}")
 async def toggle_automation_rule(rule_id: str, req: AutomationRuleToggle, current_user: dict = Depends(get_current_user)):
@@ -2333,7 +2383,7 @@ async def get_automation_logs(current_user: dict = Depends(get_current_user)):
 
 # ─────────────────────────────────────────────
 @app.post("/api/automation/create-sequence")
-async def create_automation(req: AutomationRequest):
+async def create_automation(req: AutomationRequest, current_user: dict = Depends(get_current_user)):
     prompt = f"""
 Marketing automation sequence. Return ONLY valid JSON.
 Campaign: {req.campaign_name} | Goals: {req.goals} | Budget: {req.budget}
@@ -2353,13 +2403,13 @@ Return:
         )
         return {"status": "SUCCESS", "sequence": parse_json_response(result.choices[0].message.content)}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # EVOLUTION SCORING
 # ─────────────────────────────────────────────
 @app.post("/api/optimize/score")
-async def score_strategies(req: EvolutionRequest):
+async def score_strategies(req: EvolutionRequest, current_user: dict = Depends(get_current_user)):
     try:
         result = await call_nvidia_with_timeout(
             model=MODEL_REWARD,
@@ -2369,13 +2419,13 @@ async def score_strategies(req: EvolutionRequest):
         )
         return {"status": "SUCCESS", "reward_score": result.choices[0].message.content}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # DEEP RESEARCH
 # ─────────────────────────────────────────────
 @app.post("/api/research/deep")
-async def deep_research(req: DeepResearchRequest):
+async def deep_research(req: DeepResearchRequest, current_user: dict = Depends(get_current_user)):
     try:
         result = await call_nvidia_with_timeout(
             model=MODEL_RESEARCH,
@@ -2385,13 +2435,13 @@ async def deep_research(req: DeepResearchRequest):
         )
         return {"status": "SUCCESS", "research": result.choices[0].message.content, "model": MODEL_RESEARCH}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # CONTENT MODERATION
 # ─────────────────────────────────────────────
 @app.post("/api/safety/check")
-async def check_content_safety(req: ContentModerationRequest):
+async def check_content_safety(req: ContentModerationRequest, current_user: dict = Depends(get_current_user)):
     try:
         result = await call_nvidia_with_timeout(
             model=MODEL_SAFETY,
@@ -2428,7 +2478,7 @@ Return ONLY: {{"is_safe":true,"safety_score":90,"violations":[],"recommendation"
 # IMAGE GENERATION
 # ─────────────────────────────────────────────
 @app.post("/api/image/generate")
-async def generate_image(req: ImageGenerationRequest):
+async def generate_image(req: ImageGenerationRequest, current_user: dict = Depends(get_current_user)):
     try:
         full_prompt = f"{req.style} for {req.brand_name}: {req.prompt}"
         async with httpx.AsyncClient(timeout=65.0) as client:
@@ -2444,13 +2494,13 @@ async def generate_image(req: ImageGenerationRequest):
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Image generation timed out.")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # QUICK TASKS + REASONING
 # ─────────────────────────────────────────────
 @app.post("/api/quick/task")
-async def quick_task(req: QuickTaskRequest):
+async def quick_task(req: QuickTaskRequest, current_user: dict = Depends(get_current_user)):
     try:
         result = await call_nvidia_with_timeout(
             model=MODEL_FAST,
@@ -2460,10 +2510,10 @@ async def quick_task(req: QuickTaskRequest):
         )
         return {"status": "SUCCESS", "result": result.choices[0].message.content}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 @app.post("/api/agent/reason")
-async def agent_reason(req: QuickTaskRequest):
+async def agent_reason(req: QuickTaskRequest, current_user: dict = Depends(get_current_user)):
     try:
         result = await call_nvidia_with_timeout(
             model=MODEL_REASONING,
@@ -2473,13 +2523,13 @@ async def agent_reason(req: QuickTaskRequest):
         )
         return {"status": "SUCCESS", "reasoning": result.choices[0].message.content}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # VOICE
 # ─────────────────────────────────────────────
 @app.post("/api/voice/transcribe")
-async def transcribe_voice(file: UploadFile = File(...), language: str = "en"):
+async def transcribe_voice(file: UploadFile = File(...), language: str = "en", current_user: dict = Depends(get_current_user)):
     try:
         audio_bytes = await file.read()
         audio_b64   = base64.b64encode(audio_bytes).decode("utf-8")
@@ -2495,11 +2545,11 @@ async def transcribe_voice(file: UploadFile = File(...), language: str = "en"):
         transcript = data.get("text", data.get("transcript", ""))
         return {"status": "SUCCESS", "text": transcript, "transcript": transcript, "language": language}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 @app.post("/api/voice/speak")
 @app.post("/api/voice/synthesize")
-async def text_to_speech(req: TTSRequest):
+async def text_to_speech(req: TTSRequest, current_user: dict = Depends(get_current_user)):
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
@@ -2513,7 +2563,7 @@ async def text_to_speech(req: TTSRequest):
             raise HTTPException(status_code=response.status_code, detail=response.text)
         return {"status": "SUCCESS", "audio_base64": base64.b64encode(response.content).decode("utf-8"), "format": "mp3"}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # BRAND MEMORY
@@ -2541,7 +2591,7 @@ async def get_brand_memory(current_user: dict = Depends(get_current_user)):
 # TELEMETRY
 # ─────────────────────────────────────────────
 @app.post("/api/telemetry/log")
-async def telemetry_log(req: TelemetryRequest):
+async def telemetry_log(req: TelemetryRequest, current_user: dict = Depends(get_current_user)):
     try:
         log_event("telemetry", json.dumps({"event": req.event, "model": req.model,
             "task_type": req.task_type, "latency_ms": req.latency_ms}), "SUCCESS")
@@ -2577,7 +2627,7 @@ async def get_kpis(current_user: dict = Depends(get_current_user)):
             "last_updated": datetime.now().isoformat(),
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 @app.get("/api/kpi-matrix")
 async def get_kpi_matrix(current_user: dict = Depends(get_current_user)):
@@ -2599,7 +2649,7 @@ async def get_kpi_matrix(current_user: dict = Depends(get_current_user)):
 # INSIGHTS (streaming)
 # ─────────────────────────────────────────────
 @app.post("/api/insights/generate")
-async def generate_insight(req: InsightRequest):
+async def generate_insight(req: InsightRequest, current_user: dict = Depends(get_current_user)):
     model    = req.model or MODEL_STRATEGY
     messages = [
         {"role": "system", "content": "Elite marketing intelligence AI. Sharp, actionable insights."},
@@ -2616,11 +2666,13 @@ async def generate_insight(req: InsightRequest):
                     yield f"data: {json.dumps({'content': chunk.choices[0].delta.content})}\n\n"
             yield "data: [DONE]\n\n"
         except Exception as e:
-            yield f"data: {json.dumps({'error': str(e)})}\n\n"
+            _cid = uuid.uuid4().hex[:12]
+            logger.error("[%s] stream error: %s", _cid, e, exc_info=True)
+            yield f"data: {json.dumps({'error': 'Generation failed', 'correlation_id': _cid})}\n\n"
     return StreamingResponse(stream(), media_type="text/event-stream")
 
 @app.post("/api/insights/briefing")
-async def daily_briefing():
+async def daily_briefing(current_user: dict = Depends(get_current_user)):
     try:
         today  = datetime.now().strftime("%A, %B %d %Y")
         result = await call_nvidia_with_timeout(
@@ -2631,13 +2683,13 @@ async def daily_briefing():
         )
         return {"briefing": result.choices[0].message.content, "date": today}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # METRICS SCORING
 # ─────────────────────────────────────────────
 @app.post("/api/metrics/score")
-async def score_metrics(req: MetricsScoringRequest):
+async def score_metrics(req: MetricsScoringRequest, current_user: dict = Depends(get_current_user)):
     try:
         kpi_summary = "\n".join([f"- {k}: {v.get('value')} (delta: {v.get('delta',0):+.1f}%)"
                                   for k, v in req.kpis.items() if isinstance(v, dict) and 'value' in v])
@@ -2667,7 +2719,7 @@ async def get_logs(limit: int = 50, current_user: dict = Depends(get_current_use
             .order("timestamp", desc=True).limit(limit)
         return {"status": "SUCCESS", "logs": q.execute().data}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 @app.get("/api/mission-logs")
 async def get_mission_logs(limit: int = 100, current_user: dict = Depends(get_current_user)):
@@ -2682,7 +2734,7 @@ async def get_mission_logs(limit: int = 100, current_user: dict = Depends(get_cu
             .eq("user_id", owner_id).order("timestamp", desc=True).limit(limit)
         return {"status": "SUCCESS", "logs": q.execute().data}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 @app.get("/api/campaign/live")
 async def get_live_campaigns(current_user: dict = Depends(get_current_user)):
@@ -2750,7 +2802,7 @@ async def brand_vision(req: BrandVisionRequest, current_user: dict = Depends(get
         log_event("brand_vision", f"Vision analyzed for user {owner_id}", "SUCCESS", owner_id)
         return {"status": "SUCCESS", "analysis": text or "Brand visual analysis complete."}
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"NVIDIA vision error: {str(e)}")
+        raise safe_error(e, 502, "Vision model error")
 
 
 # ─────────────────────────────────────────────
@@ -2820,7 +2872,7 @@ async def upload_brand_logo(req: LogoUploadRequest, current_user: dict = Depends
             on_conflict="user_id"
         ).execute()
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Logo uploaded but failed to save to profile: {str(e)}")
+        raise safe_error(e, 502, "Logo uploaded but could not be saved to the profile")
 
     log_event("logo_upload", f"Logo uploaded for user {owner_id}", "SUCCESS", owner_id)
     return {"logo_url": public_url}
@@ -2830,7 +2882,7 @@ async def upload_brand_logo(req: LogoUploadRequest, current_user: dict = Depends
 # LEGACY ENDPOINTS
 # ─────────────────────────────────────────────
 @app.post("/api/v1/neural/generate")
-async def generate_legacy(req: MissionRequest):
+async def generate_legacy(req: MissionRequest, current_user: dict = Depends(get_current_user)):
     try:
         result = await call_nvidia_with_timeout(
             model=MODEL_MAIN,
@@ -2840,7 +2892,7 @@ async def generate_legacy(req: MissionRequest):
         )
         return {"status": "SUCCESS", "content": result.choices[0].message.content}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 _ALLOWED_CHAT_MODELS = {
     MODEL_MAIN, MODEL_STRATEGY, MODEL_CONTENT, MODEL_FAST, MODEL_COMPETITOR,
@@ -2871,7 +2923,7 @@ async def chat_completions_legacy(req: ChatCompletionRequest, current_user: dict
         )
         return result.dict()
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # ZONE 10 + 11 — Lead Gen & CRM Routes
@@ -2920,7 +2972,7 @@ class GA4ReportRequest(BaseModel):
 
 
 @app.post("/api/analytics/ga4/report")
-async def ga4_report(req: GA4ReportRequest):
+async def ga4_report(req: GA4ReportRequest, current_user: dict = Depends(get_current_user)):
     """
     GA4 Analytics report via service account auth.
 
@@ -3219,7 +3271,7 @@ async def google_oauth_callback(
         raise
     except Exception as e:
         logger.error(f"[OAuth] Token exchange error: {e}")
-        raise HTTPException(500, f"OAuth token exchange failed: {str(e)}")
+        raise safe_error(e, 500, "OAuth token exchange failed")
 
 
 @app.get("/api/oauth/google/status")
@@ -3658,11 +3710,11 @@ Return ONLY valid JSON:
     except asyncio.TimeoutError:
         raise HTTPException(504, "Parallel brand analysis timed out.")
     except Exception as e:
-        raise HTTPException(500, str(e))
+        raise safe_error(e, 500)
 
 
 @app.get("/api/cache/stats")
-async def cache_stats():
+async def cache_stats(current_user: dict = Depends(get_current_user)):
     """Task 11 — Return current AI response cache statistics."""
     now = time.time()
     active = sum(1 for v in _response_cache.values() if now - v["ts"] < _CACHE_TTL_SECONDS)
@@ -3677,7 +3729,7 @@ async def cache_stats():
 
 
 @app.delete("/api/cache/clear")
-async def clear_cache():
+async def clear_cache(current_user: dict = Depends(get_current_user)):
     """Task 11 — Clear the AI response cache."""
     count = len(_response_cache)
     _response_cache.clear()
@@ -3685,7 +3737,7 @@ async def clear_cache():
 
 
 @app.get("/api/scheduler/status")
-async def scheduler_status():
+async def scheduler_status(current_user: dict = Depends(get_current_user)):
     """Task 3 — Return APScheduler job status."""
     if not _HAS_APSCHEDULER or not _scheduler:
         return {
@@ -3708,7 +3760,7 @@ async def scheduler_status():
 
 
 @app.post("/api/scheduler/trigger/{job_id}")
-async def trigger_scheduler_job(job_id: str):
+async def trigger_scheduler_job(job_id: str, current_user: dict = Depends(get_current_user)):
     """Task 3 — Manually trigger a specific APScheduler job."""
     if not _HAS_APSCHEDULER or not _scheduler:
         raise HTTPException(503, "APScheduler not available")
@@ -3777,7 +3829,7 @@ async def upload_to_storage(
             "bucket": "maa-assets",
         }
     except Exception as e:
-        raise HTTPException(500, f"Upload failed: {str(e)}")
+        raise safe_error(e, 500, "Upload failed")
 
 
 @app.get("/api/storage/files")
@@ -3798,7 +3850,7 @@ async def list_storage_files(current_user: dict = Depends(get_current_user)):
         files = await storage_service.list_files(folder)
         return {"status": "SUCCESS", "bucket": "maa-assets", "folder": folder, "files": files}
     except Exception as e:
-        raise HTTPException(500, f"List failed: {str(e)}")
+        raise safe_error(e, 500, "Listing failed")
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -4210,7 +4262,7 @@ Segment rules: 80-100=hot, 60-79=warm, 30-59=cold, 0-29=unscored"""
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Lead scoring timed out.")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 
 @app.post("/api/zone/leads/{lead_id}/promote")
@@ -4258,7 +4310,7 @@ async def promote_lead(lead_id: str, req: Request, current_user: dict = Depends(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
 
 @app.get("/api/zone/revenue/attribution")
@@ -4536,7 +4588,7 @@ async def zone_landing_page_duplicate(page_id: str, current_user: dict = Depends
     try:
         result = supabase.table("landing_pages").select("*").eq("id", page_id).limit(1).execute()
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
     if not result.data:
         raise HTTPException(status_code=404, detail="Landing page not found")
 
@@ -4556,7 +4608,7 @@ async def zone_landing_page_duplicate(page_id: str, current_user: dict = Depends
     try:
         supabase.table("landing_pages").insert(clone).execute()
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise safe_error(e, 500)
 
     return {"status": "ok", "page": clone}
 
@@ -5567,7 +5619,7 @@ Generate a comprehensive market opportunity analysis. Return JSON only:
 
 
 @app.post("/api/market-opportunity/simulate")
-async def market_opportunity_simulate(req: SimulateRequest):
+async def market_opportunity_simulate(req: SimulateRequest, current_user: dict = Depends(get_current_user)):
     import re as _re_sim
     json_schema = (
         '{"projected_revenue_aed": number, "roi_percentage": number, '

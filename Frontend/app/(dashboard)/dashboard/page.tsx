@@ -109,12 +109,12 @@ export default function Dashboard() {
               alignItems: 'center',
               gap: 8,
               padding: '8px 14px',
-              border: `1px solid ${kpiError && liveError ? 'rgba(255,255,255,.16)' : 'rgba(124,224,160,.3)'}`,
+              border: `1px solid ${kpiError || liveError ? 'rgba(255,255,255,.16)' : 'rgba(124,224,160,.3)'}`,
               borderRadius: 8,
               ...mono,
               fontSize: 10.5,
               fontWeight: 500,
-              color: kpiError && liveError ? 'rgba(255,255,255,.5)' : '#7ce0a0',
+              color: kpiError || liveError ? 'rgba(255,255,255,.5)' : '#7ce0a0',
               whiteSpace: 'nowrap',
             }}
           >
@@ -123,10 +123,19 @@ export default function Dashboard() {
                 width: 6,
                 height: 6,
                 borderRadius: '50%',
-                background: kpiError && liveError ? 'rgba(255,255,255,.4)' : '#7ce0a0',
+                background: kpiError || liveError ? 'rgba(255,255,255,.4)' : '#7ce0a0',
               }}
             />
-            {kpiError && liveError ? 'BACKEND UNREACHABLE' : 'LIVE · CONNECTED'}
+            {/* HONESTY FIX: this was `kpiError && liveError`, so the pill still
+                 claimed LIVE · CONNECTED while one of the two feeds was down —
+                 e.g. KPIs failing but campaigns succeeding still showed a green
+                 "connected". A status pill must never overstate the connection:
+                 any failed feed downgrades it. */}
+              {kpiError && liveError
+                ? 'BACKEND UNREACHABLE'
+                : kpiError || liveError
+                  ? 'PARTIAL · SOME FEEDS UNAVAILABLE'
+                  : 'LIVE · CONNECTED'}
           </span>
         </div>
 

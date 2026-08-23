@@ -31,6 +31,7 @@ import { supabase } from '@/lib/supabase';
 import {
   ScreenHeader, MetricWall, ReasoningCardSet, MaaCard, MaaButton, FigureNote, NotComputed,
 } from '@/components/maa';
+import { getAuthHeaders } from '@/lib/api/authedFetch';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 const POLL_INTERVAL_MS   = 30_000;  // KPI polling interval — configurable
@@ -295,7 +296,7 @@ export default function WarRoom() {
     try {
       const res = await fetch(`${BACKEND}/api/metrics/score`, {
         method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
         body:    JSON.stringify({ kpis: data }),
       });
       if (res.ok) {
@@ -458,7 +459,7 @@ export default function WarRoom() {
       try {
         const res = await fetch(`${BACKEND}/api/insights/briefing`, {
           method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
           body:    JSON.stringify({ model: 'openai/gpt-oss-120b' }),
         });
         if (res.ok) {
@@ -496,10 +497,11 @@ export default function WarRoom() {
     setInsight('');
 
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await withRetry(() =>
         fetch(`${BACKEND}/api/insights/generate`, {
           method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...authHeaders },
           body:    JSON.stringify({
             kpis,
             prompt: INSIGHT_ANGLES[idx],
