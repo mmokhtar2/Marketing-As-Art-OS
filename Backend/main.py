@@ -700,6 +700,20 @@ class WaSendMessageRequest(BaseModel):
 # HELPERS
 # ─────────────────────────────────────────────
 def log_event(event_type: str, content: str, status: str, user_id: str = None):
+    """Write an audit-log row.
+
+    TENANT-ISOLATION FIX (pre-launch, P0): six call sites passed
+    `req.user_id` — a value taken straight from the client request body — as
+    the actor. `/api/logs` filters this table with `.eq("user_id", owner_id)`,
+    so any authenticated caller could set `user_id` to another tenant's UID and
+    write rows that appear inside that tenant's log view. That is a cross-tenant
+    WRITE on the Logs surface (surface 6 of the 11 isolation surfaces) and it
+    also corrupts the audit trail [F112] by letting an actor forge attribution.
+
+    Every call site now passes `current_user["id"]` from the verified JWT.
+    `user_id` must therefore always be a server-derived value — never anything
+    that arrived in a request body.
+    """
     try:
         supabase.table("logs").insert({
             "event_type": event_type, "content": content[:500],
@@ -1182,8 +1196,16 @@ async def list_wa_conversations(current_user: dict = Depends(get_current_user)):
     This is a business-owned inbox (not per-end-user data), so the fix is
     requiring any authenticated session, not per-record ownership scoping."""
     try:
+        # TENANT-ISOLATION FIX (pre-launch, P0): the WhatsApp inbox was read
+        # with no user scope on the rationale that it is a "business-owned"
+        # shared inbox. The schema disagrees: `whatsapp_messages` has a
+        # `user_id` column and an owner RLS policy. Because the backend uses
+        # the service-role key, RLS is bypassed — so every tenant could read
+        # every other tenant's customer conversations, including message
+        # bodies and phone numbers. Now scoped to the verified caller.
         result = supabase.table("whatsapp_messages")\
             .select("phone,body,direction,sent_at")\
+            .eq("user_id", current_user["id"])\
             .order("sent_at", desc=True)\
             .limit(500)\
             .execute()
@@ -1230,8 +1252,16 @@ async def get_wa_conversation(phone_number: str, current_user: dict = Depends(ge
         messages = []
 
         # All messages for this phone (inbound + outbound both stored with phone = customer number)
+        # TENANT-ISOLATION FIX (pre-launch, P0): the WhatsApp inbox was read
+        # with no user scope on the rationale that it is a "business-owned"
+        # shared inbox. The schema disagrees: `whatsapp_messages` has a
+        # `user_id` column and an owner RLS policy. Because the backend uses
+        # the service-role key, RLS is bypassed — so every tenant could read
+        # every other tenant's customer conversations, including message
+        # bodies and phone numbers. Now scoped to the verified caller.
         all_msgs = supabase.table("whatsapp_messages")\
             .select("id,body,direction,sent_at,status")\
+            .eq("user_id", current_user["id"])\
             .eq("phone", phone_number)\
             .order("sent_at", desc=False)\
             .limit(200)\
@@ -1270,6 +1300,11 @@ async def api_send_wa_message(req: WaSendMessageRequest, current_user: dict = De
     # Store outbound message (best-effort)
     try:
         supabase.table("whatsapp_messages").insert({
+            # Attribute the outbound message to the verified sender so the
+            # per-user scoping above can see it (it was written with a NULL
+            # user_id, which made sent messages invisible to their own sender
+            # once scoping is enforced).
+            "user_id": current_user["id"],
             "phone": req.to,
             "body": req.body,
             "direction": "outbound",
@@ -1289,8 +1324,16 @@ async def get_wa_stats(current_user: dict = Depends(get_current_user)):
     business-sensitive aggregate message volume to any caller."""
     try:
         today = datetime.utcnow().date().isoformat()
+        # TENANT-ISOLATION FIX (pre-launch, P0): the WhatsApp inbox was read
+        # with no user scope on the rationale that it is a "business-owned"
+        # shared inbox. The schema disagrees: `whatsapp_messages` has a
+        # `user_id` column and an owner RLS policy. Because the backend uses
+        # the service-role key, RLS is bypassed — so every tenant could read
+        # every other tenant's customer conversations, including message
+        # bodies and phone numbers. Now scoped to the verified caller.
         result = supabase.table("whatsapp_messages")\
             .select("phone,direction,sent_at")\
+            .eq("user_id", current_user["id"])\
             .order("sent_at", desc=True)\
             .limit(1000)\
             .execute()
@@ -1481,7 +1524,7 @@ Return this exact JSON structure:
         # Normalise: accept both {"personas":[...]} and [...]
         if isinstance(parsed, list):
             parsed = {"personas": parsed}
-        log_event("audience", "Personas generated", "SUCCESS", req.user_id)
+        log_event("audience", "Personas generated", "SUCCESS", current_user["id"])
         return {"status": "SUCCESS", "personas": parsed}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Persona generation timed out. Please retry.")
@@ -1603,7 +1646,7 @@ async def score_strategy(req: StrategyScoreRequest, current_user: dict = Depends
             scored = await loop.run_in_executor(
                 _executor, lambda: strategy_engine.score_strategy(req.strategy),
             )
-            log_event("strategy_score", f"Scored: {req.brand_name}", "SUCCESS", req.user_id)
+            log_event("strategy_score", f"Scored: {req.brand_name}", "SUCCESS", current_user["id"])
             return scored
         except Exception as e:
             print(f"strategy_engine.score_strategy failed: {e}")
@@ -1663,7 +1706,7 @@ Return:
             _gen_content,
             prompt_hint=f"Bilingual {req.platform} content for {req.product_service}",
         )
-        log_event("content", f"Bilingual content for {req.platform}", "SUCCESS", req.user_id)
+        log_event("content", f"Bilingual content for {req.platform}", "SUCCESS", current_user["id"])
         return {"status": "SUCCESS", "content": parsed, "quality_score": round(quality_score, 3)}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Content generation timed out.")
@@ -1800,7 +1843,7 @@ Return ONLY valid JSON:
             temperature=0.3, max_tokens=2048, timeout_secs=60.0,
         )
         parsed = parse_json_response(result.choices[0].message.content)
-        log_event("intelligence_predict", f"Predicted: {req.brand_name}", "SUCCESS", req.user_id)
+        log_event("intelligence_predict", f"Predicted: {req.brand_name}", "SUCCESS", current_user["id"])
         return parsed
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Prediction timed out.")
@@ -1842,7 +1885,7 @@ Return ONLY valid JSON:
         s = scored.get("overall_score", 7.0)
         scored.setdefault("grade", "A+" if s >= 9 else "A" if s >= 8 else "B+" if s >= 7 else "B" if s >= 6 else "C")
         scored.setdefault("confidence", 80)
-        log_event("intelligence_score", f"Scored: {req.brand_name}", "SUCCESS", req.user_id)
+        log_event("intelligence_score", f"Scored: {req.brand_name}", "SUCCESS", current_user["id"])
         return scored
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Scoring timed out.")
@@ -2095,7 +2138,7 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
             yield f"data: {json.dumps({'error': 'Generation failed', 'correlation_id': _cid})}\n\n"
             yield "data: [DONE]\n\n"
 
-    log_event("chat", req.message[:100], "SUCCESS", req.user_id)
+    log_event("chat", req.message[:100], "SUCCESS", current_user["id"])
     return StreamingResponse(stream_response(), media_type="text/event-stream")
 
 # ─────────────────────────────────────────────
@@ -4031,7 +4074,17 @@ async def zone_pipeline(
     "no_data"/"error" honestly instead of inventing deals."""
     STAGES = ["Prospect", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]
     try:
-        q = supabase.table("deals").select("*").order("created_at", desc=True).limit(200)
+                # TENANT-ISOLATION FIX (pre-launch, P0). This query had NO user scope at
+        # all: `current_user` was injected but never used, and the only filter
+        # was a client-supplied `brand_id` query param. Because the backend
+        # client is built with the service-role key, Supabase RLS is bypassed —
+        # so the DB policies did not save this. Consequences before the fix:
+        #   * omit brand_id  -> returned rows across EVERY tenant (up to limit)
+        #   * pass another tenant's brand_id -> returned that tenant's rows
+        # `user_id` from the verified JWT is now always applied first, and
+        # `brand_id` is demoted to an optional filter WITHIN the caller's own
+        # rows — it can never widen the result set beyond them.
+        q = supabase.table("deals").select("*").eq("user_id", current_user["id"]).order("created_at", desc=True).limit(200)
         if brand_id:
             q = q.eq("brand_id", brand_id)
         if user_email:
@@ -4101,7 +4154,8 @@ async def zone_update_deal_stage(deal_id: str, request: Request, current_user: d
 @app.get("/api/zone/deals/{deal_id}")
 async def zone_deal(deal_id: str, current_user: dict = Depends(get_current_user)):
     try:
-        result = supabase.table("deals").select("*").eq("id", deal_id).limit(1).execute()
+        # IDOR FIX (pre-launch, P0): fetched a deal by id with no owner check.
+        result = supabase.table("deals").select("*").eq("id", deal_id).eq("user_id", current_user["id"]).limit(1).execute()
         if result.data:
             return {"status": "ok", "deal": result.data[0]}
     except Exception:
@@ -4118,7 +4172,17 @@ async def zone_leads(
 ):
     """Return leads from Supabase leads table; falls back to sample scored leads."""
     try:
-        q = supabase.table("leads").select("*").order("score", desc=True).limit(100)
+                # TENANT-ISOLATION FIX (pre-launch, P0). This query had NO user scope at
+        # all: `current_user` was injected but never used, and the only filter
+        # was a client-supplied `brand_id` query param. Because the backend
+        # client is built with the service-role key, Supabase RLS is bypassed —
+        # so the DB policies did not save this. Consequences before the fix:
+        #   * omit brand_id  -> returned rows across EVERY tenant (up to limit)
+        #   * pass another tenant's brand_id -> returned that tenant's rows
+        # `user_id` from the verified JWT is now always applied first, and
+        # `brand_id` is demoted to an optional filter WITHIN the caller's own
+        # rows — it can never widen the result set beyond them.
+        q = supabase.table("leads").select("*").eq("user_id", current_user["id"]).order("score", desc=True).limit(100)
         if brand_id:
             q = q.eq("brand_id", brand_id)
         if user_email:
@@ -4132,46 +4196,24 @@ async def zone_leads(
     except Exception:
         pass
 
-    # Seed sample leads so the page is never empty
-    sample_leads = [
-        {
-            "id": "lead-001", "name": "Ahmed Al-Rashidi", "company": "Falcon Ventures",
-            "email": "ahmed@falconventures.ae", "phone": "+971-50-123-4567",
-            "score": 92, "segment": "hot",
-            "ai_first_message": "Ahmed, your Series A raise aligns perfectly with our growth-marketing OS. Ready for a 15-min demo?",
-            "created_at": datetime.now().isoformat(),
-        },
-        {
-            "id": "lead-002", "name": "Sara Khalid", "company": "Lumière Beauty",
-            "email": "sara@lumierebeauty.com", "phone": "+971-55-987-6543",
-            "score": 78, "segment": "warm",
-            "ai_first_message": "Sara, we saw your Black Friday drop perform 3× above category avg. Let's replicate that every month.",
-            "created_at": datetime.now().isoformat(),
-        },
-        {
-            "id": "lead-003", "name": "Omar Nasser", "company": "BuildRight ME",
-            "email": "omar@buildright.me", "phone": "+971-52-555-0101",
-            "score": 45, "segment": "cold",
-            "ai_first_message": "Omar, real-estate brands in MENA see 2.4× ROI from precision social. Here's a quick breakdown.",
-            "created_at": datetime.now().isoformat(),
-        },
-        {
-            "id": "lead-004", "name": "Lina Hassan", "company": "TechFlow SaaS",
-            "email": "lina@techflow.io", "phone": "+971-54-777-3322",
-            "score": 0, "segment": "unscored",
-            "ai_first_message": None,
-            "created_at": datetime.now().isoformat(),
-        },
-    ]
-    if segment and segment != "all":
-        sample_leads = [l for l in sample_leads if l.get("segment") == segment]
-    return {"status": "ok", "leads": sample_leads}
+    # DATA-TRUTHFULNESS FIX (pre-launch, P0): this returned four invented
+    # leads with fabricated PII — real-looking names, companies, emails and
+    # UAE phone numbers ("Ahmed Al-Rashidi / ahmed@falconventures.ae /
+    # +971-50-123-4567", score 92) — with status "ok", whenever the query
+    # errored or returned nothing. Indistinguishable from real leads on the
+    # frontend, and inventing contactable people is the most damaging form of
+    # this defect: a user could act on it and try to contact someone who does
+    # not exist. The endpoint now reports its real state.
+    return {"status": "no_data", "leads": [], "disclosure": "NOT CONNECTED"}
 
 
 @app.get("/api/zone/leads/{lead_id}")
 async def zone_lead(lead_id: str, current_user: dict = Depends(get_current_user)):
     try:
-        result = supabase.table("leads").select("*").eq("id", lead_id).limit(1).execute()
+        # IDOR FIX (pre-launch, P0): fetched a lead by id with no owner check,
+        # so any authenticated user could read another tenant's lead — including
+        # its PII — by enumerating ids. Now scoped to the verified caller.
+        result = supabase.table("leads").select("*").eq("id", lead_id).eq("user_id", current_user["id"]).limit(1).execute()
         if result.data:
             return {"status": "ok", "lead": result.data[0]}
     except Exception:
@@ -4185,7 +4227,10 @@ async def score_lead(lead_id: str, current_user: dict = Depends(get_current_user
     # Fetch lead data
     lead_data: dict = {}
     try:
-        result = supabase.table("leads").select("*").eq("id", lead_id).limit(1).execute()
+        # IDOR FIX (pre-launch, P0): fetched a lead by id with no owner check,
+        # so any authenticated user could read another tenant's lead — including
+        # its PII — by enumerating ids. Now scoped to the verified caller.
+        result = supabase.table("leads").select("*").eq("id", lead_id).eq("user_id", current_user["id"]).limit(1).execute()
         if result.data:
             lead_data = result.data[0]
     except Exception:
@@ -4278,7 +4323,10 @@ async def promote_lead(lead_id: str, req: Request, current_user: dict = Depends(
 
     try:
         # Fetch lead
-        lead_result = supabase.table("leads").select("*").eq("id", lead_id).limit(1).execute()
+        lead_# IDOR FIX (pre-launch, P0): fetched a lead by id with no owner check,
+        # so any authenticated user could read another tenant's lead — including
+        # its PII — by enumerating ids. Now scoped to the verified caller.
+        result = supabase.table("leads").select("*").eq("id", lead_id).eq("user_id", current_user["id"]).limit(1).execute()
         lead = lead_result.data[0] if lead_result.data else {}
 
         deal = {
@@ -4326,7 +4374,10 @@ async def zone_revenue_attribution(
     revenue indistinguishable from real revenue on the frontend. It now
     reports "no_data"/"error" honestly instead of inventing numbers."""
     try:
-        q = supabase.table("campaigns").select("platform,budget,revenue").limit(200)
+        # TENANT-ISOLATION FIX (pre-launch, P0): see zone_pipeline. This query
+        # had no user scope; the service-role client bypasses RLS, so a
+        # client-supplied brand_id (or none at all) exposed other tenants' rows.
+        q = supabase.table("campaigns").select("platform,budget,revenue").eq("user_id", current_user["id"]).limit(200)
         if brand_id:
             q = q.eq("brand_id", brand_id)
         result = q.execute()
@@ -4491,7 +4542,8 @@ async def zone_landing_pages(
 ):
     """List landing pages from Supabase, most recent first. Archived pages are excluded."""
     try:
-        q = supabase.table("landing_pages").select("*").order("created_at", desc=True).limit(100)
+        # TENANT-ISOLATION FIX (pre-launch, P0): see zone_pipeline.
+        q = supabase.table("landing_pages").select("*").eq("user_id", current_user["id"]).order("created_at", desc=True).limit(100)
         if brand_id:
             q = q.eq("brand_id", brand_id)
         result = q.execute()
@@ -4505,7 +4557,10 @@ async def zone_landing_pages(
 @app.get("/api/zone/landing-pages/{page_id}")
 async def zone_landing_page(page_id: str, current_user: dict = Depends(get_current_user)):
     try:
-        result = supabase.table("landing_pages").select("*").eq("id", page_id).limit(1).execute()
+        # IDOR FIX (pre-launch, P0): this fetched a landing page by id with no
+        # owner check, so any authenticated user could read any other tenant's
+        # page by guessing or enumerating its UUID. Now scoped to the caller.
+        result = supabase.table("landing_pages").select("*").eq("id", page_id).eq("user_id", current_user["id"]).limit(1).execute()
         if result.data:
             return {"status": "ok", "page": result.data[0]}
     except Exception as e:
@@ -4586,7 +4641,8 @@ async def zone_landing_page_delete(page_id: str, current_user: dict = Depends(ge
 @app.post("/api/zone/landing-pages/{page_id}/duplicate")
 async def zone_landing_page_duplicate(page_id: str, current_user: dict = Depends(get_current_user)):
     try:
-        result = supabase.table("landing_pages").select("*").eq("id", page_id).limit(1).execute()
+        # IDOR FIX (pre-launch, P0): owner check — see above.
+        result = supabase.table("landing_pages").select("*").eq("id", page_id).eq("user_id", current_user["id"]).limit(1).execute()
     except Exception as e:
         raise safe_error(e, 500)
     if not result.data:

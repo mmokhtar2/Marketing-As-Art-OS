@@ -20,6 +20,7 @@ import hmac
 import hashlib
 import base64
 import json
+import time
 import logging
 from datetime import datetime
 
@@ -48,37 +49,115 @@ def _product_tier_map() -> dict:
         return {}
 
 
-def _verify_dodo_signature(payload_bytes: bytes, signature_header: str) -> bool:
-    """Verify DodoPay webhook signature. Header: "t=TIMESTAMP,v1=HMAC_HEX"."""
+# Standard Webhooks replay window. The spec requires rejecting stale
+# timestamps so a captured-and-replayed request cannot be accepted forever.
+WEBHOOK_TOLERANCE_SECONDS = 5 * 60
+
+
+def _verify_dodo_signature(
+    payload_bytes: bytes,
+    signature_header: str,
+    webhook_id: str = "",
+    webhook_timestamp: str = "",
+) -> bool:
+    """Verify a DodoPay webhook using the Standard Webhooks specification.
+
+    ROOT CAUSE THIS FIXES (diagnosed live, 24 Aug 2026)
+    ---------------------------------------------------
+    Every delivery to this endpoint returned 401 even with the correct secret
+    configured, because this function implemented a Stripe-style scheme while
+    DodoPay implements Standard Webhooks (https://standardwebhooks.com/).
+    Four concrete mismatches, any one of which alone makes verification
+    impossible:
+
+      | aspect        | was (Stripe-style)        | actual (Standard Webhooks)        |
+      |---------------|---------------------------|-----------------------------------|
+      | headers read  | webhook-signature only    | webhook-id, webhook-timestamp,    |
+      |               |                           | webhook-signature                 |
+      | timestamp     | parsed from "t=" in the   | separate `webhook-timestamp`      |
+      |               | signature header          | header                            |
+      | signed string | "{timestamp}.{payload}"   | "{id}.{timestamp}.{payload}"      |
+      | encoding      | hex                       | base64                            |
+
+    The header value is a space-separated list of `v{version},{signature}`
+    pairs, so a secret rotation can publish two valid signatures at once. Any
+    one matching pair is sufficient.
+    """
     if not DODO_WEBHOOK_SECRET:
         return False
     try:
         secret = DODO_WEBHOOK_SECRET
+        # `whsec_` prefixed secrets carry a base64 body; a raw secret is used
+        # as-is. Both forms appear in the wild depending on how it was copied.
         if secret.startswith("whsec_"):
             secret_bytes = base64.b64decode(secret[6:])
         else:
             secret_bytes = secret.encode()
 
-        parts = {p.split("=", 1)[0]: p.split("=", 1)[1]
-                 for p in signature_header.split(",") if "=" in p}
-        timestamp = parts.get("t", "")
-        sig_v1 = parts.get("v1", "")
-        if not timestamp or not sig_v1:
-            logger.error("[dodo_webhook] Missing t or v1 in signature header")
+        if not signature_header:
+            logger.error("[dodo_webhook] empty webhook-signature header")
             return False
 
-        signed = f"{timestamp}.".encode() + payload_bytes
-        expected = hmac.new(secret_bytes, signed, hashlib.sha256).hexdigest()
-        return hmac.compare_digest(expected, sig_v1)
+        # Reject stale deliveries (replay protection, required by the spec).
+        if webhook_timestamp:
+            try:
+                age = abs(int(time.time()) - int(webhook_timestamp))
+                if age > WEBHOOK_TOLERANCE_SECONDS:
+                    logger.error(
+                        "[dodo_webhook] timestamp outside tolerance (%ss old) — rejected",
+                        age,
+                    )
+                    return False
+            except (TypeError, ValueError):
+                logger.error("[dodo_webhook] non-numeric webhook-timestamp — rejected")
+                return False
+
+        signed = f"{webhook_id}.{webhook_timestamp}.".encode() + payload_bytes
+        expected = base64.b64encode(
+            hmac.new(secret_bytes, signed, hashlib.sha256).digest()
+        ).decode()
+
+        for token in signature_header.split():
+            version, _, sig = token.partition(",")
+            if version != "v1" or not sig:
+                continue
+            if hmac.compare_digest(expected, sig):
+                return True
+
+        logger.warning("[dodo_webhook] no signature in the header matched")
+        return False
     except Exception as e:
         logger.error(f"[dodo_webhook] Signature verification error: {e}")
         return False
 
 
+class IdempotencyUnavailable(Exception):
+    """The idempotency store could not confirm whether this event is new."""
+
+
 async def _already_processed(event_id: str, event_type: str, payload: dict) -> bool:
-    """Record event id; True when this id was already handled (idempotency)."""
+    """Record event id; True when this id was already handled (idempotency).
+
+    Insert-and-catch-conflict is the correct primitive here: the unique index
+    on `event_id` does the deduplication atomically, so two concurrent
+    deliveries of the same event cannot both win the race.
+
+    FAIL-CLOSED (pre-launch fix, P0). This previously logged a warning and
+    returned False when the store was unreachable — i.e. it PROCESSED the
+    event without ever confirming it was new. A retry storm during a store
+    outage would then re-activate/re-renew a subscription repeatedly, which is
+    precisely the "double-charge on DODO retry" risk the register lists as
+    Critical and launch-blocking.
+
+    A payment webhook must never guess. If we cannot prove the event is new we
+    raise, the caller returns 503, and DodoPay retries later — which is exactly
+    what provider retry semantics exist for. Losing a few minutes on a retry is
+    strictly better than double-applying a billing event.
+    """
     if not event_id:
-        return False
+        # No usable id means we cannot dedupe this delivery at all. Refuse
+        # rather than process an event we could never recognise on replay.
+        raise IdempotencyUnavailable("event has no usable id for idempotency")
     try:
         from app.services.supabase_rest import sb_rest
         await sb_rest("POST", "webhook_events", json={
@@ -91,8 +170,12 @@ async def _already_processed(event_id: str, event_type: str, payload: dict) -> b
         if "409" in text or "duplicate" in text.lower() or "23505" in text:
             logger.info(f"[dodo_webhook] duplicate event {event_id} — no-op")
             return True
-        logger.warning(f"[dodo_webhook] idempotency store unavailable ({e}) — proceeding")
-        return False
+        logger.error(
+            "[dodo_webhook] idempotency store unavailable (%s) — REFUSING to "
+            "process %s so DodoPay retries; processing blind risks a double "
+            "billing side-effect", e, event_id,
+        )
+        raise IdempotencyUnavailable(str(e)) from e
 
 
 def _extract(data: dict, *keys, default=None):
@@ -179,7 +262,12 @@ async def _activate_tier(user_id: str, tier: str, data: dict) -> None:
     logger.info(f"[dodo_webhook] ACTIVATED tier={tier} user={user_id}")
 
 
-async def process_dodo_event(body: bytes, signature_header: Optional[str]) -> dict:
+async def process_dodo_event(
+    body: bytes,
+    signature_header: Optional[str],
+    webhook_id: Optional[str] = None,
+    webhook_timestamp: Optional[str] = None,
+) -> dict:
     """Shared processing core — used by /api/webhooks/dodo AND /api/payments/webhook."""
     # ── Signature enforcement (fail closed, unconditionally) ─────────────────
     # A missing DODO_WEBHOOK_SECRET must NEVER be treated as "verification
@@ -199,7 +287,8 @@ async def process_dodo_event(body: bytes, signature_header: Optional[str]) -> di
         logger.warning("[dodo_webhook] missing webhook-signature header — rejected")
         raise HTTPException(status_code=401, detail="Missing webhook signature")
 
-    if not _verify_dodo_signature(body, signature_header):
+    if not _verify_dodo_signature(body, signature_header,
+                                  webhook_id or "", webhook_timestamp or ""):
         logger.warning("[dodo_webhook] signature verification FAILED")
         raise HTTPException(status_code=401, detail="Invalid webhook signature")
 
@@ -215,8 +304,15 @@ async def process_dodo_event(body: bytes, signature_header: Optional[str]) -> di
                    or "") + f":{event_type}"
     logger.info(f"[dodo_webhook] EVENT={event_type} id={event_id}")
 
-    if await _already_processed(event_id, event_type, payload):
-        return {"status": "duplicate", "event": event_type}
+    try:
+        if await _already_processed(event_id, event_type, payload):
+            return {"status": "duplicate", "event": event_type}
+    except IdempotencyUnavailable as e:
+        # 503 tells DodoPay to retry. Never fall through to processing.
+        raise HTTPException(
+            status_code=503,
+            detail="Idempotency store unavailable — event not processed, please retry",
+        ) from e
 
     data = payload.get("data", payload)
 
@@ -269,15 +365,28 @@ async def process_dodo_event(body: bytes, signature_header: Optional[str]) -> di
 async def dodo_webhook(
     request: Request,
     webhook_signature: Optional[str] = Header(None, alias="webhook-signature"),
+    webhook_id: Optional[str] = Header(None, alias="webhook-id"),
+    webhook_timestamp: Optional[str] = Header(None, alias="webhook-timestamp"),
 ):
-    """DodoPay webhook receiver — POST /api/webhooks/dodo."""
+    """DodoPay webhook receiver — POST /api/webhooks/dodo.
+
+    All three Standard Webhooks headers are required: the signature is computed
+    over `{webhook-id}.{webhook-timestamp}.{body}`, so dropping either of the
+    first two makes verification fail no matter how correct the secret is.
+    """
     body = await request.body()
-    return await process_dodo_event(body, webhook_signature)
+    return await process_dodo_event(body, webhook_signature, webhook_id, webhook_timestamp)
 
 
 # NOTE for local/dev testing now that verification is unconditional: you
 # must set DODO_PAYMENTS_WEBHOOK_SECRET (a real or dummy whsec_-style value)
 # in every environment, including local dev and CI, and sign test payloads
-# with it using the same "t=<ts>,v1=<hmac>" scheme _verify_dodo_signature
-# expects. There is no longer an "unsigned test mode" shortcut — this is
-# intentional, since that shortcut was the vulnerability.
+# with it using the Standard Webhooks scheme _verify_dodo_signature expects:
+#
+#   signed    = f"{webhook_id}.{webhook_timestamp}.".encode() + raw_body
+#   signature = base64.b64encode(hmac.new(secret, signed, sha256).digest())
+#   headers   = {"webhook-id": ..., "webhook-timestamp": str(int(time.time())),
+#                "webhook-signature": f"v1,{signature}"}
+#
+# There is no "unsigned test mode" shortcut — that shortcut was the
+# vulnerability.

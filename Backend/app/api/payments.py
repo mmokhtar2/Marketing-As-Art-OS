@@ -92,6 +92,8 @@ async def get_authenticated_user_id(
 async def payments_webhook(
     request: Request,
     webhook_signature: Optional[str] = Header(None, alias="webhook-signature"),
+    webhook_id: Optional[str] = Header(None, alias="webhook-id"),
+    webhook_timestamp: Optional[str] = Header(None, alias="webhook-timestamp"),
 ):
     # NOTE: signature verification itself happens inside process_dodo_event().
     # That function must reject the request (not silently accept it) when
@@ -100,7 +102,7 @@ async def payments_webhook(
     # raw body and signature header unchanged so a single verification
     # path stays authoritative.
     body = await request.body()
-    return await process_dodo_event(body, webhook_signature)
+    return await process_dodo_event(body, webhook_signature, webhook_id, webhook_timestamp)
 
 
 # ── Entitlements read APIs (frontend middleware + gated UI states) ────────────
