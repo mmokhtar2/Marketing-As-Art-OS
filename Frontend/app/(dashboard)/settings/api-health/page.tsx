@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, AlertCircle, XCircle, RefreshCw, Menu } from 'lucide-react';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -57,7 +58,7 @@ export default function ApiHealthSettings() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${BACKEND}/api/google/status`);
+      const res = await authedFetch(`${BACKEND}/api/google/status`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json: StatusPayload = await res.json();
       setData(json);

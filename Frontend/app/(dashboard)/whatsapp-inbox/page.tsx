@@ -31,6 +31,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { MessageSquare, Send, Phone, Search, CheckCheck } from 'lucide-react';
 import { supabase, MAA_CONSTANTS } from '@/lib/supabase';
 import { ScreenHeader, MaaCard, FigureNote, NotComputed } from '@/components/maa';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 const ACCESS_KEY = MAA_CONSTANTS.MAA_ACCESS_KEY;
@@ -94,7 +95,7 @@ export default function WhatsAppInbox() {
   // ── Fetch conversations ──────────────────────────────────────────────────
   const fetchConversations = useCallback(async () => {
     try {
-      const res = await fetch(`${BACKEND}/api/whatsapp/conversations`, {
+      const res = await authedFetch(`${BACKEND}/api/whatsapp/conversations`, {
         headers: { 'x-maa-access-key': ACCESS_KEY },
       });
       if (res.ok) {
@@ -117,7 +118,7 @@ export default function WhatsAppInbox() {
   // ── Fetch stats ──────────────────────────────────────────────────────────
   const fetchStats = useCallback(async () => {
     try {
-      const res = await fetch(`${BACKEND}/api/whatsapp/stats`, {
+      const res = await authedFetch(`${BACKEND}/api/whatsapp/stats`, {
         headers: { 'x-maa-access-key': ACCESS_KEY },
       });
       if (res.ok) { const d = await res.json(); setStats(d); }
@@ -127,7 +128,7 @@ export default function WhatsAppInbox() {
   // ── Fetch messages for selected contact ─────────────────────────────────
   const fetchMessages = useCallback(async (contactId: string) => {
     try {
-      const res = await fetch(`${BACKEND}/api/whatsapp/conversations/${contactId}`, {
+      const res = await authedFetch(`${BACKEND}/api/whatsapp/conversations/${contactId}`, {
         headers: { 'x-maa-access-key': ACCESS_KEY },
       });
       if (res.ok) {
@@ -196,7 +197,7 @@ export default function WhatsAppInbox() {
     // the UI can show a visible send-failed indicator instead of a false
     // "sent" status.
     try {
-      const res = await fetch(`${BACKEND}/api/whatsapp/send`, {
+      const res = await authedFetch(`${BACKEND}/api/whatsapp/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-maa-access-key': ACCESS_KEY },
         body: JSON.stringify({

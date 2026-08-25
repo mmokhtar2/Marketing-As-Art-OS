@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ShieldCheck, Fingerprint, Zap, UploadCloud, ChevronRight, Sparkles, ArrowLeft, Menu, CheckCircle, AlertCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -75,7 +76,7 @@ export default function UpdateBrandDNAPage() {
       const { data: { user } } = await supabase.auth.getUser();
       const userId = user?.id || 'anonymous';
 
-      const res = await fetch(`${BACKEND}/api/brand/analyze`, {
+      const res = await authedFetch(`${BACKEND}/api/brand/analyze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

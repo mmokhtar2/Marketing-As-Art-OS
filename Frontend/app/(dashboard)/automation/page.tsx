@@ -26,6 +26,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Zap, Pause, Play, RefreshCcw, Plus, AlertCircle, CheckCircle, Loader } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { MaaCard, MaaButton, ScreenHeader, FigureNote, NotComputed } from '@/components/maa';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 // Ensure MAA_ACCESS_KEY is accessible in this module
 const { MAA_ACCESS_KEY } = MAA_CONSTANTS;
@@ -110,7 +111,7 @@ export default function AutomationEngine() {
   // ── Fetch rules from backend ───────────────────────────────────────────────
   const fetchRules = useCallback(async () => {
     try {
-      const res = await fetch(`${BACKEND}/api/automation/rules`, { headers: { 'Content-Type': 'application/json', 'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY } });
+      const res = await authedFetch(`${BACKEND}/api/automation/rules`, { headers: { 'Content-Type': 'application/json', 'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY } });
       if (res.ok) {
         const d = await res.json();
         setRules(d.rules || []);
@@ -129,7 +130,7 @@ export default function AutomationEngine() {
 
   const fetchLogs = useCallback(async () => {
     try {
-      const res = await fetch(`${BACKEND}/api/automation/logs`, { headers: { 'x-maa-access-key': MAA_ACCESS_KEY } });
+      const res = await authedFetch(`${BACKEND}/api/automation/logs`, { headers: { 'x-maa-access-key': MAA_ACCESS_KEY } });
       if (res.ok) { const d = await res.json(); setLogs(d.logs || []); }
     } catch { /* silent */ }
   }, []);
@@ -147,7 +148,7 @@ export default function AutomationEngine() {
     // actually changed, with zero error feedback. Now checks res.ok and
     // reverts the optimistic update + surfaces an error on failure.
     try {
-      const res = await fetch(`${BACKEND}/api/automation/rules/${rule.id}`, {
+      const res = await authedFetch(`${BACKEND}/api/automation/rules/${rule.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: next }),
@@ -168,7 +169,7 @@ export default function AutomationEngine() {
   const runNow = async (ruleId: string) => {
     setRunning(ruleId);
     try {
-      await fetch(`${BACKEND}/api/automation/run`, {
+      await authedFetch(`${BACKEND}/api/automation/run`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rule_id: ruleId }),
@@ -183,7 +184,7 @@ export default function AutomationEngine() {
     if (!newRulePrompt.trim()) return;
     setGenerating(true); setGenError(null);
     try {
-      const res = await fetch(`${BACKEND}/api/automation/rules`, {
+      const res = await authedFetch(`${BACKEND}/api/automation/rules`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

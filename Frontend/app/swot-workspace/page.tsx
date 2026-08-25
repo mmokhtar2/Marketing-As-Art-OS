@@ -11,12 +11,13 @@ import {
   NotComputed,
 } from '@/components/maa';
 import { MAA_CONSTANTS } from '@/lib/supabase';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[]) => {
   // Routes through FastAPI backend — NVIDIA key is never exposed to the browser
-  const res = await fetch(`${BACKEND}/api/swot/analyze`, {
+  const res = await authedFetch(`${BACKEND}/api/swot/analyze`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ brand_name: brand, industry, competitors }),

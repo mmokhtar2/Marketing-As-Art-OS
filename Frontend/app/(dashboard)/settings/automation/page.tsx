@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Rocket, ShieldCheck, Zap, Loader2, Menu } from 'lucide-react';
+import { FigureNote, NotComputed } from '@/components/maa';
 
 export default function AutomationPage() {
   const [status, setStatus] = useState("READY");
@@ -64,14 +65,28 @@ export default function AutomationPage() {
 
           {/* STATUS CARDS - Minimum Blur */}
           <div className="grid grid-cols-3 gap-8 w-full max-w-6xl">
+            {/* DATA-TRUTHFULNESS FIX (§9): these three cards previously rendered
+                "Passed" / "Verified" / "0 ms Delay" as literals. Nothing on this
+                page fetches anything — there is no validation service, no market
+                sync and no latency probe wired to it — so those strings asserted
+                a verified, zero-latency system that had never been measured.
+                A false all-clear on a system-health surface is worse than a wrong
+                KPI: it tells the operator not to investigate. Each slot now reads
+                NOT COMPUTED behind the standard disclosure chip until a real
+                probe populates it. */}
             {[
-              { label: "Neural Validation", value: status === "LIVE" ? "Passed" : "Standby", color: "text-[#00D1FF]" },
-              { label: "Market Sync", value: "Verified", color: "text-[#00D1FF]" },
-              { label: "API Handshake", value: "0 ms Delay", color: "text-[#E0F7FA]" }
+              { label: "Neural Validation" },
+              { label: "Market Sync" },
+              { label: "API Handshake" }
             ].map((stat, i) => (
               <div key={i} className="bg-white/10 backdrop-blur-[2px] border border-white/20 p-10 rounded-3xl text-center">
                 <p className="text-[10px] font-black uppercase text-[#E0F7FA]/50 tracking-[0.5em] mb-2">{stat.label}</p>
-                <p className={`text-2xl font-black italic uppercase ${stat.color}`}>{stat.value}</p>
+                <p className="text-2xl font-black italic uppercase text-[#E0F7FA]">
+                  <NotComputed />
+                </p>
+                <div className="mt-3 flex justify-center">
+                  <FigureNote kind="not-connected" />
+                </div>
               </div>
             ))}
           </div>

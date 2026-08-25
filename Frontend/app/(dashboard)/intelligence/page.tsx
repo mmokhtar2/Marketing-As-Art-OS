@@ -12,6 +12,7 @@ import {
   MaaField, FigureNote, NotComputed,
   type ReasoningCard,
 } from '@/components/maa';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
@@ -77,7 +78,7 @@ async function apiFetch<T>(
   let lastErr: Error = new Error('Unknown error');
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const res = await fetch(`${BACKEND}${endpoint}`, {
+      const res = await authedFetch(`${BACKEND}${endpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

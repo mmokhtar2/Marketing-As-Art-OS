@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { FigureNote, NotComputed } from '@/components/maa';
 
 // Manual SVG Icon Components to replace Lucide
 const IconVideo = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>;
@@ -17,6 +18,10 @@ const IconZap = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="curr
 // sequencing, not a dated calendar). Left empty rather than fabricated.
 const CONTENT_CALENDAR_CONNECTED = false;
 const scheduledContent: { id: number; day: number; type: string; platform: string; title: string; time: string; status: string }[] = [];
+
+/** Live neural-queue items. Empty until a real signal service is wired —
+ *  never seed this with example deltas (see §9 data-truthfulness contract). */
+const NEURAL_QUEUE: { platform: string; title: string; trend: string }[] = [];
 
 export default function ContentCalendar() {
   const days = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -129,17 +134,35 @@ export default function ContentCalendar() {
                     <IconZap />
                   </div>
                   <div className="space-y-4">
-                    {[
-                      { platform: 'TikTok', title: 'Why Math > Luck', trend: '+14% Signal' },
-                      { platform: 'Instagram', title: 'Creative Refresh', trend: '+8% Signal' },
-                      { platform: 'LinkedIn', title: 'Thought Leadership', trend: '+22% Signal' }
-                    ].map((item, i) => (
-                      <div key={i} className="p-3 border border-white/20 bg-white/10 rounded-xl">
-                        <span className="text-[10px] font-black text-[#D946EF] uppercase tracking-widest">{item.platform}</span>
-                        <p className="text-xs font-bold text-[#FFFFFF] italic">{item.title}</p>
-                        <p className="text-[8px] text-[#F5D0FE]/60 mt-1">{item.trend}</p>
+                    {/* DATA-TRUTHFULNESS FIX (§9): the three queue cards carried
+                        hardcoded trend deltas ("+14% Signal", "+8%", "+22%") with
+                        no signal service behind them. The calendar grid on this
+                        page was emptied in an earlier truthfulness pass but this
+                        sidebar was missed, so invented per-platform performance
+                        intelligence survived. The queue is now empty until a real
+                        source fills it — an empty queue is honest, a fabricated
+                        one is not. */}
+                    {NEURAL_QUEUE.length === 0 ? (
+                      <div className="p-3 border border-white/20 bg-white/10 rounded-xl">
+                        <p className="text-xs font-bold text-[#FFFFFF] italic">
+                          <NotComputed />
+                        </p>
+                        <p className="text-[9px] text-[#F5D0FE]/60 mt-1">
+                          No signal service is connected to this workspace.
+                        </p>
+                        <div className="mt-2">
+                          <FigureNote kind="not-connected" />
+                        </div>
                       </div>
-                    ))}
+                    ) : (
+                      NEURAL_QUEUE.map((item, i) => (
+                        <div key={i} className="p-3 border border-white/20 bg-white/10 rounded-xl">
+                          <span className="text-[10px] font-black text-[#D946EF] uppercase tracking-widest">{item.platform}</span>
+                          <p className="text-xs font-bold text-[#FFFFFF] italic">{item.title}</p>
+                          <p className="text-[8px] text-[#F5D0FE]/60 mt-1">{item.trend}</p>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
 

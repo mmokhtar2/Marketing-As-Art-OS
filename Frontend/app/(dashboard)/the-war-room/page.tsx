@@ -31,7 +31,7 @@ import { supabase } from '@/lib/supabase';
 import {
   ScreenHeader, MetricWall, ReasoningCardSet, MaaCard, MaaButton, FigureNote, NotComputed,
 } from '@/components/maa';
-import { getAuthHeaders } from '@/lib/api/authedFetch';
+import { authedFetch, getAuthHeaders } from '@/lib/api/authedFetch';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 const POLL_INTERVAL_MS   = 30_000;  // KPI polling interval — configurable
@@ -312,10 +312,17 @@ export default function WarRoom() {
   const fetchKPIs = useCallback(async () => {
     try {
       const data = await withRetry(async () => {
-        const res = await fetch(`${BACKEND}/api/analytics/kpis`);
+        const res = await authedFetch(`${BACKEND}/api/analytics/kpis`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<KPIData>;
+        return res.json() as Promise<unknown>;
       });
+      // CONTRACT FIX: the isKPIData() guard was applied to the WebSocket path
+      // only. The REST path cast the body straight to KPIData and called
+      // setKpis(), so a 200 carrying an error envelope or a changed shape would
+      // reproduce the exact original crash — every KPI key undefined, then
+      // `Cannot read properties of undefined (reading 'value')` on next render.
+      // The contract says EVERY setKpis() call is gated; this one now is.
+      if (!isKPIData(data)) throw new Error('malformed KPI payload');
       setKpis(data);
       setLastGood(new Date().toLocaleTimeString('en-US', { hour12: false }));
       setDataError(false);
@@ -481,7 +488,7 @@ export default function WarRoom() {
   useEffect(() => {
     const fetchLive = async () => {
       try {
-        const res = await fetch(`${BACKEND}/api/campaign/live`);
+        const res = await authedFetch(`${BACKEND}/api/campaign/live`);
         if (res.ok) setLiveCampaigns(await res.json() as LiveCampaign[]);
       } catch { /* non-critical — empty state shown gracefully */ }
     };
@@ -499,7 +506,7 @@ export default function WarRoom() {
     try {
       const authHeaders = await getAuthHeaders();
       const res = await withRetry(() =>
-        fetch(`${BACKEND}/api/insights/generate`, {
+        authedFetch(`${BACKEND}/api/insights/generate`, {
           method:  'POST',
           headers: { 'Content-Type': 'application/json', ...authHeaders },
           body:    JSON.stringify({

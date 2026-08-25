@@ -31,6 +31,7 @@ import {
   NotComputed,
   type MetricCellData,
 } from '@/components/maa';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -216,9 +217,9 @@ export default function CRMPage() {
 
   const fetchData = useCallback(async () => {
     const [pipelineRes, attrRes, intRes] = await Promise.all([
-      fetch(`${BACKEND}/api/zone/pipeline?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`).catch(() => null),
-      fetch(`${BACKEND}/api/zone/revenue/attribution?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`).catch(() => null),
-      fetch(`${BACKEND}/api/zone/crm/integrations?brand_id=${brandId}`).catch(() => null),
+      authedFetch(`${BACKEND}/api/zone/pipeline?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`).catch(() => null),
+      authedFetch(`${BACKEND}/api/zone/revenue/attribution?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`).catch(() => null),
+      authedFetch(`${BACKEND}/api/zone/crm/integrations?brand_id=${brandId}`).catch(() => null),
     ]);
     if (pipelineRes?.ok) setPipeline(await pipelineRes.json());
     if (attrRes?.ok)     setAttribution(await attrRes.json());
@@ -245,7 +246,7 @@ export default function CRMPage() {
     // shows an error notification on failure, and only refreshes on a
     // genuine success.
     try {
-      const res = await fetch(`${BACKEND}/api/zone/deals/${dealId}/stage`, {
+      const res = await authedFetch(`${BACKEND}/api/zone/deals/${dealId}/stage`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ new_stage: newStage, user_email: userEmail }),
@@ -274,8 +275,7 @@ export default function CRMPage() {
     // clicked. Fixed to GET with `provider` as a query param, matching
     // the real handler signature.
     try {
-      const res = await fetch(
-        `${BACKEND}/api/zone/crm/connect/initiate?provider=${encodeURIComponent(platform)}`,
+      const res = await authedFetch(`${BACKEND}/api/zone/crm/connect/initiate?provider=${encodeURIComponent(platform)}`,
         { method: 'GET' }
       );
       const data = await res.json();
@@ -301,7 +301,7 @@ export default function CRMPage() {
     // or the fetch throwing) was silently ignored with no notification —
     // mirror the existing success-path notification pattern so a failed
     // disconnect attempt is visible instead of just doing nothing.
-    await fetch(`${BACKEND}/api/zone/crm/connect`, {
+    await authedFetch(`${BACKEND}/api/zone/crm/connect`, {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify({
@@ -608,7 +608,7 @@ export default function CRMPage() {
                             size="sm"
                             className="flex-1"
                             onClick={() => {
-                              fetch(`${BACKEND}/api/zone/crm/pull-deals?brand_id=${brandId}`, { method: 'POST' })
+                              authedFetch(`${BACKEND}/api/zone/crm/pull-deals?brand_id=${brandId}`, { method: 'POST' })
                                 .then(() => setNotification({ type: 'success', msg: `${crm.name} deal pull queued.` }))
                                 .then(() => setTimeout(() => setNotification(null), 4000));
                             }}

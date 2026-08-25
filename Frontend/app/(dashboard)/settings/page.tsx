@@ -6,6 +6,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import { useRouter } from 'next/navigation';
 import { useBrandContext } from '@/components/brand/BrandContextProvider';
 import { ScreenHeader, MaaCard, MaaButton, FigureNote } from '@/components/maa';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -48,7 +49,7 @@ export default function SettingsOverviewPage() {
       return;
     }
     try {
-      const res = await fetch(`${BACKEND_URL}/api/user/export-data?user_id=${userId}`);
+      const res = await authedFetch(`${BACKEND_URL}/api/user/export-data?user_id=${userId}`);
       if (!res.ok) throw new Error(`Export failed: ${res.status}`);
       const data = await res.json();
       // Trigger download in browser
@@ -97,7 +98,7 @@ export default function SettingsOverviewPage() {
       return;
     }
     try {
-      const res = await fetch(`${BACKEND_URL}/api/user/delete-account`, {
+      const res = await authedFetch(`${BACKEND_URL}/api/user/delete-account`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: userId, confirm: true, soft_delete: true }),

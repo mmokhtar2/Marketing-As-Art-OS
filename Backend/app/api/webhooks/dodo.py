@@ -51,7 +51,42 @@ def _product_tier_map() -> dict:
 
 # Standard Webhooks replay window. The spec requires rejecting stale
 # timestamps so a captured-and-replayed request cannot be accepted forever.
-WEBHOOK_TOLERANCE_SECONDS = 5 * 60
+# Standard Webhooks recommends 5 minutes. Made configurable because replaying
+# an old message from the provider dashboard re-sends the ORIGINAL timestamp,
+# which a strict window rejects before the signature is ever compared -- an
+# indistinguishable 401. Replay *damage* is prevented by the idempotency store
+# (see _already_processed), not by this window, so widening it for a debugging
+# session is safe.
+WEBHOOK_TOLERANCE_SECONDS = int(os.getenv("DODO_WEBHOOK_TOLERANCE_SECONDS", str(5 * 60)))
+
+
+
+def _secret_key_candidates(secret: str) -> list:
+    """Every plausible HMAC key derivable from a configured webhook secret.
+
+    Order is most-likely-first; all are tried, so order only affects nothing
+    but readability. Duplicates are removed so the digest loop stays cheap.
+    """
+    raw = (secret or "").strip()
+    if not raw:
+        return []
+    body = raw[6:] if raw.startswith("whsec_") else raw
+    candidates = []
+    try:
+        decoded = base64.b64decode(body, validate=True)
+        if decoded:
+            candidates.append(decoded)
+    except Exception:
+        pass
+    candidates.append(body.encode())
+    candidates.append(raw.encode())
+    seen = set()
+    unique = []
+    for c in candidates:
+        if c not in seen:
+            seen.add(c)
+            unique.append(c)
+    return unique
 
 
 def _verify_dodo_signature(
@@ -86,13 +121,19 @@ def _verify_dodo_signature(
     if not DODO_WEBHOOK_SECRET:
         return False
     try:
-        secret = DODO_WEBHOOK_SECRET
-        # `whsec_` prefixed secrets carry a base64 body; a raw secret is used
-        # as-is. Both forms appear in the wild depending on how it was copied.
-        if secret.startswith("whsec_"):
-            secret_bytes = base64.b64decode(secret[6:])
-        else:
-            secret_bytes = secret.encode()
+        # Which byte-string the HMAC key is derived from is NOT uniform across
+        # Standard Webhooks implementations. Svix-style senders base64-decode
+        # the body after `whsec_`; others HMAC the literal string, with or
+        # without the prefix. Guessing wrong yields a valid-looking but always
+        # non-matching digest -- the exact symptom seen in production (a warm
+        # instance returning 401 in <800ms on a genuine delivery). So derive
+        # every plausible key and accept a match on any of them. This is not a
+        # weakening: each candidate is still an HMAC under the operator's own
+        # configured secret.
+        secret_candidates = _secret_key_candidates(DODO_WEBHOOK_SECRET)
+        if not secret_candidates:
+            logger.error("[dodo_webhook] secret present but no usable key form")
+            return False
 
         if not signature_header:
             logger.error("[dodo_webhook] empty webhook-signature header")
@@ -113,18 +154,28 @@ def _verify_dodo_signature(
                 return False
 
         signed = f"{webhook_id}.{webhook_timestamp}.".encode() + payload_bytes
-        expected = base64.b64encode(
-            hmac.new(secret_bytes, signed, hashlib.sha256).digest()
-        ).decode()
+        expected_set = [
+            base64.b64encode(
+                hmac.new(key, signed, hashlib.sha256).digest()
+            ).decode()
+            for key in secret_candidates
+        ]
 
         for token in signature_header.split():
             version, _, sig = token.partition(",")
             if version != "v1" or not sig:
                 continue
-            if hmac.compare_digest(expected, sig):
-                return True
+            for expected in expected_set:
+                if hmac.compare_digest(expected, sig):
+                    return True
 
-        logger.warning("[dodo_webhook] no signature in the header matched")
+        logger.warning(
+            "[dodo_webhook] no signature matched (%d key form(s) tried, "
+            "%d signature(s) offered) -- the configured secret does not belong "
+            "to this endpoint",
+            len(secret_candidates),
+            len(signature_header.split()),
+        )
         return False
     except Exception as e:
         logger.error(f"[dodo_webhook] Signature verification error: {e}")

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { CheckCircle, XCircle, AlertCircle, RefreshCw, ExternalLink, Lock, Unlock, Settings2 } from 'lucide-react';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -94,7 +95,7 @@ export default function IntegrationsPage() {
 
     // Check Google OAuth
     try {
-      const r = await fetch(`${BACKEND_URL}/api/oauth/google/status?user_id=${userId}`);
+      const r = await authedFetch(`${BACKEND_URL}/api/oauth/google/status?user_id=${userId}`);
       if (r.ok) {
         const d = await r.json();
         if (d.connected) {
@@ -114,7 +115,7 @@ export default function IntegrationsPage() {
     await Promise.allSettled(Object.entries(oauthProviders).map(async ([id, provider]) => {
       if (results[id] === 'connected') return;
       try {
-        const r = await fetch(`${BACKEND_URL}/api/oauth/${provider}/status?user_id=${userId}`);
+        const r = await authedFetch(`${BACKEND_URL}/api/oauth/${provider}/status?user_id=${userId}`);
         if (r.ok) {
           const d = await r.json();
           results[id] = d.connected ? 'connected' : 'disconnected';
@@ -131,7 +132,7 @@ export default function IntegrationsPage() {
     await Promise.allSettled(apiKeyProviders.map(async (id) => {
       if (results[id] === 'connected') return;
       try {
-        const r = await fetch(`${BACKEND_URL}/api/integrations/status/${id}?user_id=${userId}`);
+        const r = await authedFetch(`${BACKEND_URL}/api/integrations/status/${id}?user_id=${userId}`);
         if (r.ok) {
           const d = await r.json();
           results[id] = d.connected ? 'connected' : 'disconnected';

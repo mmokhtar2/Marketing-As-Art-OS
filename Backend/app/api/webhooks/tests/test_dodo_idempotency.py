@@ -195,3 +195,50 @@ def test_missing_id_or_timestamp_cannot_validate(monkeypatch):
     sig = _sign(_SECRET_BODY, wid, ts, body)
     assert dodo._verify_dodo_signature(body, f"v1,{sig}", "", ts) is False
     assert dodo._verify_dodo_signature(body, f"v1,{sig}", wid, "") is False
+
+
+# --- secret-derivation tolerance (added after the live 401 investigation) ---
+
+
+import time
+
+
+def _sign_with_key(key_bytes, wid, ts, body):
+    import base64 as _b64, hashlib as _h, hmac as _hm
+
+    signed = f"{wid}.{ts}.".encode() + body
+    return "v1," + _b64.b64encode(
+        _hm.new(key_bytes, signed, _h.sha256).digest()
+    ).decode()
+
+
+def test_accepts_signature_made_with_raw_secret_string(monkeypatch):
+    """A sender that HMACs the literal secret (no base64 decode) still verifies.
+
+    This is the failure mode that produced 401s on every genuine delivery: the
+    key derivation was assumed, not verified against the sender.
+    """
+    secret = "whsec_" + "A" * 32
+    monkeypatch.setattr(dodo, "DODO_WEBHOOK_SECRET", secret)
+    body = b'{"type":"payment.succeeded"}'
+    wid, ts = "msg_raw", str(int(time.time()))
+    header = _sign_with_key(secret[6:].encode(), wid, ts, body)
+    assert dodo._verify_dodo_signature(body, header, wid, ts) is True
+
+
+def test_accepts_signature_made_with_prefixed_secret_string(monkeypatch):
+    secret = "whsec_" + "A" * 32
+    monkeypatch.setattr(dodo, "DODO_WEBHOOK_SECRET", secret)
+    body = b'{"type":"payment.succeeded"}'
+    wid, ts = "msg_prefixed", str(int(time.time()))
+    header = _sign_with_key(secret.encode(), wid, ts, body)
+    assert dodo._verify_dodo_signature(body, header, wid, ts) is True
+
+
+def test_wrong_secret_still_rejected_under_all_derivations(monkeypatch):
+    """Tolerance must not become permissiveness: a foreign key still fails."""
+    monkeypatch.setattr(dodo, "DODO_WEBHOOK_SECRET", "whsec_" + "A" * 32)
+    body = b'{"type":"payment.succeeded"}'
+    wid, ts = "msg_wrong", str(int(time.time()))
+    header = _sign_with_key(b"a-completely-different-key", wid, ts, body)
+    assert dodo._verify_dodo_signature(body, header, wid, ts) is False

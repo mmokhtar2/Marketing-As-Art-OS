@@ -2,14 +2,18 @@
 
 import React from 'react';
 import { Activity as ActivityIcon, Clock, Menu } from 'lucide-react';
+import { FigureNote, NotComputed } from '@/components/maa';
 
 export default function ActivityPage() {
-  const logs = [
-    { action: 'User login detected from new IP', time: '10 mins ago', status: 'Warning', color: 'text-[#38BDF8]' },
-    { action: 'API key "Production_Key" rotated', time: '2 hours ago', status: 'Success', color: 'text-[#38BDF8]' },
-    { action: 'Campaign "Summer Sale" auto-paused due to budget', time: 'Yesterday', status: 'Info', color: 'text-[#E0F2FE]' },
-    { action: 'Failed webhook delivery to HubSpot', time: '2 days ago', status: 'Error', color: 'text-[#38BDF8]' },
-  ];
+  /* DATA-TRUTHFULNESS FIX (§9): this list was four hardcoded entries —
+     "API key 'Production_Key' rotated", "Campaign 'Summer Sale' auto-paused",
+     "Failed webhook delivery to HubSpot" — rendered as a real activity/audit
+     feed (F112). Fabricating an audit trail is more dangerous than fabricating
+     a KPI: an operator scanning this for a security or delivery incident would
+     be reading invented events, and a real incident would be indistinguishable
+     from the noise. The feed stays empty until F112 is wired to a live source. */
+  type ActivityEntry = { action: string; time: string; status: string; color: string };
+  const logs: ActivityEntry[] = [];
 
   return (
     <div
@@ -48,6 +52,18 @@ export default function ActivityPage() {
             </div>
             
             <div className="space-y-4">
+              {logs.length === 0 && (
+                <div className="flex flex-col items-start gap-3 p-4 bg-white/5 border border-white/15 rounded-xl">
+                  <p className="font-medium text-[#E0F2FE] tracking-wide">
+                    <NotComputed /> No activity recorded
+                  </p>
+                  <p className="text-xs text-[#E0F2FE]/50">
+                    The activity log is not connected to a live source. An empty
+                    list here means &ldquo;not recorded&rdquo;, not &ldquo;nothing happened&rdquo;.
+                  </p>
+                  <FigureNote kind="not-connected" />
+                </div>
+              )}
               {logs.map((log, index) => (
                 <div 
                   key={index} 

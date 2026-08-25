@@ -30,6 +30,7 @@ import { useEffect, useState } from 'react';
 import { Plus, X, Copy, Check, Loader2, Trash2, Layers, Send } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { ScreenHeader, MaaCard, MaaButton, FigureNote, NotComputed } from '@/components/maa';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -163,7 +164,7 @@ export default function LandingPagesPage() {
 
   const fetchPages = async () => {
     try {
-      const res = await fetch(`${BACKEND}/api/zone/landing-pages?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`);
+      const res = await authedFetch(`${BACKEND}/api/zone/landing-pages?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`);
       const data = await res.json();
       setPages(data.pages || []);
     } catch {
@@ -189,7 +190,7 @@ export default function LandingPagesPage() {
     setBuilding(true);
     setBuildResult(null);
     try {
-      const res = await fetch(`${BACKEND}/api/zone/landing-pages/build`, {
+      const res = await authedFetch(`${BACKEND}/api/zone/landing-pages/build`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -223,7 +224,7 @@ export default function LandingPagesPage() {
     }
     setBusyId(page.id);
     try {
-      const res = await fetch(`${BACKEND}/api/zone/landing-pages/${page.id}`);
+      const res = await authedFetch(`${BACKEND}/api/zone/landing-pages/${page.id}`);
       const data = await res.json();
       setPreviewHtml({ id: page.id, html: data.page?.html_content || '<p style="font-family:sans-serif;padding:20px">No preview available.</p>' });
     } finally {
@@ -234,7 +235,7 @@ export default function LandingPagesPage() {
   const handleStatusChange = async (pageId: string, status: string) => {
     setBusyId(pageId);
     try {
-      await fetch(`${BACKEND}/api/zone/landing-pages/${pageId}/status`, {
+      await authedFetch(`${BACKEND}/api/zone/landing-pages/${pageId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
@@ -248,7 +249,7 @@ export default function LandingPagesPage() {
   const handleDuplicate = async (pageId: string) => {
     setBusyId(pageId);
     try {
-      await fetch(`${BACKEND}/api/zone/landing-pages/${pageId}/duplicate`, { method: 'POST' });
+      await authedFetch(`${BACKEND}/api/zone/landing-pages/${pageId}/duplicate`, { method: 'POST' });
       await fetchPages();
     } finally {
       setBusyId(null);
@@ -259,7 +260,7 @@ export default function LandingPagesPage() {
     if (!confirm('Archive this landing page?')) return;
     setBusyId(pageId);
     try {
-      await fetch(`${BACKEND}/api/zone/landing-pages/${pageId}`, { method: 'DELETE' });
+      await authedFetch(`${BACKEND}/api/zone/landing-pages/${pageId}`, { method: 'DELETE' });
       await fetchPages();
     } finally {
       setBusyId(null);

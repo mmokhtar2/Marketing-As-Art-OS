@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Database, Search, Filter, FolderArchive, Calendar } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -29,7 +30,7 @@ export default function NeuralArchive() {
     // which never exist, so this page always rendered "No memory records
     // saved yet." even with real data in Supabase. Adapt to the real shape:
     // treat the one brand summary as a single record.
-    fetch(`${BACKEND}/api/brand/memory`)
+    authedFetch(`${BACKEND}/api/brand/memory`)
       .then(r => (r.ok ? r.json() : Promise.reject()))
       .then(data => {
         if (Array.isArray(data)) { setRecords(data); return; }

@@ -25,6 +25,7 @@ import {
   FigureNote,
   NotComputed,
 } from '@/components/maa';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -99,7 +100,7 @@ export default function LeadsPage() {
   const fetchLeads = useCallback(async () => {
     const params = new URLSearchParams({ brand_id: brandId, user_email: userEmail, limit: '100' });
     if (activeSegment !== 'all') params.set('segment', activeSegment);
-    const res = await fetch(`${BACKEND}/api/zone/leads?${params}`);
+    const res = await authedFetch(`${BACKEND}/api/zone/leads?${params}`);
     const data = await res.json();
     setLeads(data.leads || []);
     setLoading(false);
@@ -123,12 +124,12 @@ export default function LeadsPage() {
   }, [fetchLeads]);
 
   const handleRescore = async (leadId: string) => {
-    await fetch(`${BACKEND}/api/zone/leads/${leadId}/score`, { method: 'POST' });
+    await authedFetch(`${BACKEND}/api/zone/leads/${leadId}/score`, { method: 'POST' });
     setTimeout(fetchLeads, 3000); // Refresh after scoring
   };
 
   const handlePromote = async (leadId: string) => {
-    await fetch(`${BACKEND}/api/zone/leads/${leadId}/promote`, {
+    await authedFetch(`${BACKEND}/api/zone/leads/${leadId}/promote`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ brand_id: brandId }),

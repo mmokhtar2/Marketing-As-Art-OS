@@ -50,6 +50,7 @@ interface FunnelChannel {
 }
 
 import { MAA_CONSTANTS, supabase } from '@/lib/supabase';
+import { authedFetch } from '@/lib/api/authedFetch';
 const BACKEND_URL = MAA_CONSTANTS.BACKEND_URL;
 
 // /api/kpi-matrix requires a valid Supabase bearer token (Backend/app/core/auth.py
@@ -133,9 +134,9 @@ export default function KPIMatrix() {
   // build real endpoints for ranked ROI cards / per-channel funnel, or remove
   // the dead UI sections — not done here since it needs new backend logic.
   useEffect(() => {
-    fetch(`${BACKEND_URL}/api/analytics/roi-cards`).then(r => r.ok ? r.json() : { cards: [] })
+    authedFetch(`${BACKEND_URL}/api/analytics/roi-cards`).then(r => r.ok ? r.json() : { cards: [] })
       .then(d => setRoiCards(d.cards || [])).catch(() => setRoiCards([]));
-    fetch(`${BACKEND_URL}/api/analytics/funnel`).then(r => r.ok ? r.json() : { funnel: [] })
+    authedFetch(`${BACKEND_URL}/api/analytics/funnel`).then(r => r.ok ? r.json() : { funnel: [] })
       .then(d => setFunnel(d.funnel || [])).catch(() => setFunnel([]));
   }, []);
 

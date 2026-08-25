@@ -26,7 +26,7 @@ import {
   MaaButton,
   FigureNote,
 } from '@/components/maa';
-import { getAuthHeaders } from '@/lib/api/authedFetch';
+import { authedFetch, getAuthHeaders } from '@/lib/api/authedFetch';
 
 interface ForecastProjection {
   year: string;
@@ -97,7 +97,7 @@ export default function GrowthForecast() {
 
   const loadScenario = useCallback(async (budget: number, aggr: number) => {
     try {
-      const res = await fetch(`${BACKEND_URL}/api/forecast/scenario`, {
+      const res = await authedFetch(`${BACKEND_URL}/api/forecast/scenario`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ budget_multiplier: budget, growth_aggressiveness: aggr }),
@@ -151,7 +151,7 @@ export default function GrowthForecast() {
   useEffect(() => {
     loadScenario(1.0, 0.5);
     loadForecastData();
-    fetch(`${BACKEND_URL}/api/forecast/accuracy-trend`)
+    authedFetch(`${BACKEND_URL}/api/forecast/accuracy-trend`)
       .then((r) => (r.ok ? r.json() : { trend: [] }))
       .then((d) => setAccuracyTrend(d.trend || []))
       .catch(() => setAccuracyTrend([]));

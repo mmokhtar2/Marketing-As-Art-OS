@@ -2,6 +2,11 @@
 
 import React from 'react';
 import { Shield, Smartphone, Monitor, Menu } from 'lucide-react';
+import { FigureNote, NotComputed } from '@/components/maa';
+
+/** Real active sessions. Empty until session telemetry is wired — never
+ *  seed this with an example device/location (see §9). */
+const ACTIVE_SESSIONS: { device: string; browser: string; loc: string; time: string; icon: typeof Monitor }[] = [];
 
 export default function SecurityPage() {
   return (
@@ -74,9 +79,28 @@ export default function SecurityPage() {
                     <Monitor className="w-4 h-4 mr-2" /> Active Sessions
                   </h3>
                   <div className="space-y-2">
-                    {[
-                      { device: 'Desktop', browser: 'Chrome / Windows', loc: 'New York, USA', time: '5 min ago', icon: Monitor },
-                    ].map((session, i) => {
+                    {/* DATA-TRUTHFULNESS FIX (§9): this rendered one hardcoded
+                        session — "Desktop · Chrome / Windows · New York, USA ·
+                        5 min ago" — with a live-looking Terminate button beside
+                        it. On a security surface that is the most harmful class
+                        of fabrication: a user auditing for unauthorised access
+                        sees a session from a city they have never visited and
+                        either panics over a fake, or learns to dismiss this
+                        panel and misses a real one. Terminate did nothing either.
+                        Empty until real session telemetry is wired. */}
+                    {ACTIVE_SESSIONS.length === 0 && (
+                      <div className="flex flex-col items-start gap-3 bg-white/5 border border-white/15 p-4 rounded-xl">
+                        <p className="font-semibold text-[#F0FDFA]">
+                          <NotComputed /> Session list unavailable
+                        </p>
+                        <p className="text-xs text-[#F0FDFA]/50">
+                          Active-session telemetry is not connected. This does not mean
+                          there are no other sessions — it means none have been read.
+                        </p>
+                        <FigureNote kind="not-connected" />
+                      </div>
+                    )}
+                    {ACTIVE_SESSIONS.map((session, i) => {
                       const Icon = session.icon;
                       return (
                         <div key={i} className="flex items-center justify-between bg-white/5 border border-white/15 p-4 rounded-xl">

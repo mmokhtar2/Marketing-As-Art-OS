@@ -10,6 +10,7 @@
 import React, { useEffect, useState } from 'react';
 import { Menu, Loader2 } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 const USER_ID = MAA_CONSTANTS.BRAND_ID;
@@ -55,7 +56,7 @@ export default function NotificationsPage() {
   const [saving, setSaving] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`${BACKEND}/api/user/notification-prefs?user_id=${USER_ID}`)
+    authedFetch(`${BACKEND}/api/user/notification-prefs?user_id=${USER_ID}`)
       .then((r) => (r.ok ? r.json() : DEFAULT_PREFS))
       .then((data) => setPrefs({ ...DEFAULT_PREFS, ...data }))
       .catch(() => setPrefs(DEFAULT_PREFS))
@@ -67,7 +68,7 @@ export default function NotificationsPage() {
     setPrefs(next); // optimistic
     setSaving(key);
     try {
-      const res = await fetch(`${BACKEND}/api/user/notification-prefs`, {
+      const res = await authedFetch(`${BACKEND}/api/user/notification-prefs`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: USER_ID, [key]: next[key] }),
@@ -90,7 +91,7 @@ export default function NotificationsPage() {
     setPrefs(next);
     setSaving('__all__');
     try {
-      await fetch(`${BACKEND}/api/user/notification-prefs`, {
+      await authedFetch(`${BACKEND}/api/user/notification-prefs`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: USER_ID, ...next }),

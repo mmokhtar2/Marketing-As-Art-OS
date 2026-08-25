@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { DollarSign, PieChart, TrendingUp, Layers, MousePointer2, Menu } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND_URL = MAA_CONSTANTS.BACKEND_URL;
 
@@ -21,7 +22,7 @@ export default function RevenueAttribution() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${BACKEND_URL}/api/zone/revenue/attribution`)
+    authedFetch(`${BACKEND_URL}/api/zone/revenue/attribution`)
       .then((r) => r.json())
       .then((data) => {
         if (cancelled) return;
@@ -106,7 +107,7 @@ export default function RevenueAttribution() {
                   </>
                 )}
                 {state === 'no_data' && (
-                  <div className="text-sm font-mono text-[#F5F3FF]/50 uppercase tracking-widest">NO DATA AVAILABLE · No campaign revenue recorded yet</div>
+                  <div className="text-sm font-mono text-[#F5F3FF]/50 uppercase tracking-widest">NOT COMPUTED · No campaign revenue recorded yet</div>
                 )}
                 {state === 'error' && (
                   <div className="text-sm font-mono text-red-400 uppercase tracking-widest">NOT CONNECTED · {errorMessage}</div>
@@ -128,7 +129,7 @@ export default function RevenueAttribution() {
                   <div className="text-xs font-mono text-red-400/80">Could not load channel attribution: {errorMessage}</div>
                 )}
                 {state === 'ok' && channels.length === 0 && (
-                  <div className="text-xs font-mono text-[#F5F3FF]/40">NO DATA AVAILABLE</div>
+                  <div className="text-xs font-mono text-[#F5F3FF]/40">NOT COMPUTED</div>
                 )}
                 {state === 'ok' && channels.length > 0 && (
                   <div className="space-y-6">
@@ -160,7 +161,7 @@ export default function RevenueAttribution() {
                       <p className="text-xs text-[#F5F3FF]/60 leading-relaxed font-mono italic">Blended return on advertising spend across all reporting channels.</p>
                     </>
                   ) : (
-                    <div className="text-sm font-mono text-[#F5F3FF]/40 uppercase">NO DATA AVAILABLE</div>
+                    <div className="text-sm font-mono text-[#F5F3FF]/40 uppercase">NOT COMPUTED</div>
                   )}
                 </div>
 

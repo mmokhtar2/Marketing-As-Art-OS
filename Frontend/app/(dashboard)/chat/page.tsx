@@ -19,7 +19,7 @@ import {
   Mic, MicOff, Volume2, VolumeX, ChevronDown, Zap, Brain,
   AlertCircle, WifiOff,
 } from 'lucide-react';
-import { getAuthHeaders } from '@/lib/api/authedFetch';
+import { authedFetch, getAuthHeaders } from '@/lib/api/authedFetch';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -164,7 +164,7 @@ export default function AIChat() {
     if (!sessionId) return;
     const restore = async () => {
       try {
-        const res = await fetch(`${BACKEND}/api/chat/history?session_id=${encodeURIComponent(sessionId)}&limit=40`);
+        const res = await authedFetch(`${BACKEND}/api/chat/history?session_id=${encodeURIComponent(sessionId)}&limit=40`);
         if (!res.ok) return;
         const data = await res.json();
         const rows: { role: string; content: string; created_at?: string }[] = data.messages || [];
@@ -289,7 +289,7 @@ export default function AIChat() {
       // Resolve the session token once, outside the retry closure.
       const authHeaders = await getAuthHeaders();
       const res = await withRetry(() =>
-        fetch(`${BACKEND}/api/chat/message`, {
+        authedFetch(`${BACKEND}/api/chat/message`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders },
           body: JSON.stringify(body),
         })

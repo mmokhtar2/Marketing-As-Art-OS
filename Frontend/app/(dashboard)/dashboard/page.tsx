@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -40,13 +41,13 @@ export default function Dashboard() {
   const [liveError, setLiveError] = useState(false);
 
   useEffect(() => {
-    fetch(`${BACKEND_URL}/api/analytics/kpis`)
+    authedFetch(`${BACKEND_URL}/api/analytics/kpis`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((data) => setKpi(data))
       .catch(() => setKpiError(true))
       .finally(() => setKpiLoading(false));
 
-    fetch(`${BACKEND_URL}/api/campaign/live`)
+    authedFetch(`${BACKEND_URL}/api/campaign/live`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((data) => setLiveCampaigns(Array.isArray(data) ? data : data?.campaigns ?? []))
       .catch(() => setLiveError(true))

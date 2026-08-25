@@ -11,6 +11,7 @@ import {
   FigureNote,
   NotComputed,
 } from '@/components/maa';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -197,7 +198,7 @@ function EcosystemConnectContent() {
   const loadGoogleOAuthStatus = useCallback(async (uid: string | null) => {
     if (!uid) { setGoogleOAuthStatus('disconnected'); return; }
     try {
-      const res = await fetch(`${BACKEND_URL}/api/oauth/google/status?user_id=${uid}`);
+      const res = await authedFetch(`${BACKEND_URL}/api/oauth/google/status?user_id=${uid}`);
       if (res.ok) {
         const data = await res.json();
         if (data.connected) {
@@ -371,7 +372,7 @@ function EcosystemConnectContent() {
     // res.ok, and surfaces an error message + keeps the input open on
     // failure so the user can retry.
     try {
-      const res = await fetch(`${BACKEND_URL}/api/integrations/api-key`, {
+      const res = await authedFetch(`${BACKEND_URL}/api/integrations/api-key`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ provider: id, api_key: key, user_id: userId }),
