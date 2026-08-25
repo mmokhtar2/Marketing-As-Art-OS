@@ -31,9 +31,12 @@ async def extract_rlhf_training_pairs(brand_id: Optional[str] = None, min_deals:
     # Also get zero-conversion campaigns (negative signals)
     campaigns_res = (
         db.table("campaigns")
-        .select("id, brand_id, attributed_deals, attributed_revenue_aed, Budget")
+        # SCHEMA FIX: the column is `budget` (lower-case). "Budget" does not
+        # exist, so this query raised 42703 and RLHF training-pair
+        # collection [F76] never produced a negative signal.
+        .select("id, brand_id, attributed_deals, attributed_revenue_aed, budget")
         .eq("attributed_deals", 0)
-        .gt("Budget", 0)
+        .gt("budget", 0)
         .limit(100)
         .execute()
     )
@@ -138,7 +141,8 @@ async def calibrate_predictions(brand_id: str) -> dict:
         db.table("prediction_outcomes")
         .select("predicted_score, actual_score, task_type")
         .eq("brand_id", brand_id)
-        .gte("timestamp", (datetime.utcnow() - timedelta(days=30)).isoformat())
+        # SCHEMA FIX: prediction_outcomes has `created_at`, not `timestamp`.
+        .gte("created_at", (datetime.utcnow() - timedelta(days=30)).isoformat())
         .execute()
     )
     predictions = pred_res.data or []

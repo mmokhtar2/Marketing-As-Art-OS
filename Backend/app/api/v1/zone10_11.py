@@ -1031,13 +1031,22 @@ async def get_crm_integrations(brand_id: str, current_user: dict = Depends(get_c
     """
     await _verify_brand_ownership(brand_id, current_user)
     from app.services.supabase_client import db
-    res = (
-        db.table("crm_integrations")
-        .select("platform,enabled,last_sync_at,created_at")
-        .eq("brand_id", brand_id)
-        .eq("enabled", True)
-        .execute()
-    )
+    # SCHEMA FIX: selected and filtered on `enabled`, which does not exist on
+    # crm_integrations (live columns: id, brand_id, platform, oauth_tokens,
+    # last_sync_at, created_at). Postgres 42703 -> unhandled -> HTTP 500 on
+    # every call, including for the brand's own owner. There is no equivalent
+    # column, so the "enabled" concept is simply not modelled here; presence of
+    # a row is what connectedness means. No status is invented.
+    try:
+        res = (
+            db.table("crm_integrations")
+            .select("platform,last_sync_at,created_at")
+            .eq("brand_id", brand_id)
+            .execute()
+        )
+    except Exception as exc:
+        logger.error("[zone] crm_integrations list failed for %s: %s", brand_id, exc)
+        raise HTTPException(status_code=503, detail="Datastore unavailable") from exc
     return {"integrations": res.data or []}
 
 

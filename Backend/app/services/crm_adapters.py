@@ -333,7 +333,9 @@ async def sync_lead_to_crm(lead_id: str, brand_id: str) -> dict:
     lead = (lead_res.data or [{}])[0]
 
     # Get CRM integrations for brand
-    crm_res = db.table("crm_integrations").select("*").eq("brand_id", brand_id).eq("enabled", True).execute()
+    # SCHEMA FIX: `enabled` is not a column on crm_integrations (42703 -> 500).
+    # Presence of a row is what "connected" means here.
+    crm_res = db.table("crm_integrations").select("*").eq("brand_id", brand_id).execute()
     integrations = crm_res.data or []
     results = {}
 
@@ -387,7 +389,9 @@ async def pull_crm_deal_updates(brand_id: str) -> dict:
     Pull deal stage updates from all CRMs for a brand.
     Called by pg_cron proxy every 15 min.
     """
-    crm_res = db.table("crm_integrations").select("*").eq("brand_id", brand_id).eq("enabled", True).execute()
+    # SCHEMA FIX: `enabled` is not a column on crm_integrations (42703 -> 500).
+    # Presence of a row is what "connected" means here.
+    crm_res = db.table("crm_integrations").select("*").eq("brand_id", brand_id).execute()
     integrations = crm_res.data or []
     total_updated = 0
 

@@ -544,13 +544,19 @@ async def _cron_lead_nurture():
         for owner_id, brand_id in await _all_tenant_ids():
             try:
                 # `leads` is brand-scoped — it has no user_id column.
+                # SCHEMA FIX: `leads` has no `name` and no `status` column.
+                # Verified against the live schema — the state field is
+                # `segment` (hot|warm|cold|unscored), which is what the zone
+                # router's own list_leads filters on. Selecting name/status
+                # raised 42703, so this job failed on its first query every
+                # run and the nurture sequence never fired for anyone.
                 result = (supabase.table("leads")
-                          .select("id,email,name,status,updated_at")
+                          .select("id,email,segment,updated_at")
                           .eq("brand_id", brand_id).execute())
                 leads = result.data or []
                 cold_leads = [
                     l for l in leads
-                    if l.get("status") in ("cold", "new", None)
+                    if (l.get("segment") in ("cold", "unscored", None))
                     and (l.get("updated_at") or "") < cutoff
                 ]
                 if not cold_leads:
