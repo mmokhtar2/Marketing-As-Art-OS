@@ -163,6 +163,10 @@ GOOGLE_CLOUD_API_KEY   = os.getenv("GOOGLE_CLOUD_API_KEY", os.getenv("GEMINI_API
 SUPABASE_URL           = os.getenv("NEXT_PUBLIC_SUPABASE_URL")
 SUPABASE_ANON          = os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
 SUPABASE_SECRET        = os.getenv("SUPABASE_SECRET_KEY")
+# Set True once the Zone 10/11 router imports successfully (see below).
+# Declared here so /health can never reference it before assignment.
+zone10_11_loaded = False
+
 BRAND_ID               = os.getenv("BRAND_ID", "6872580a-993d-4c3d-986c-2f95c10214a1")
 APIFY_API_TOKEN        = os.getenv("APIFY_API_TOKEN")
 SERPAPI_KEY            = os.getenv("SERPAPI_KEY")
@@ -1016,6 +1020,9 @@ async def health():
         "few_shot_injector": _ml_few_shot_injector is not None,
         "brand_memory": _ml_brand_memory is not None,
         "prediction_engine": _ml_prediction_engine is not None,
+        # False here means the zone router failed to import and the API is
+        # serving main.py's shadowed fallback handlers instead.
+        "zone_router_loaded": zone10_11_loaded,
         "webhooks": {
             "meta": _meta_webhook_handler is not None,
             "tiktok": _tiktok_webhook_handler is not None,
@@ -3193,12 +3200,42 @@ async def chat_completions_legacy(req: ChatCompletionRequest, current_user: dict
 # ─────────────────────────────────────────────
 # ZONE 10 + 11 — Lead Gen & CRM Routes
 # ─────────────────────────────────────────────
+# ROUTE SHADOWING — READ BEFORE EDITING ANY /api/zone/* HANDLER IN THIS FILE.
+#
+# 15 of the 18 `/api/zone/*` routes defined later in main.py are ALSO defined
+# on this router. FastAPI resolves in registration order and this
+# include_router() runs first, so for those 15 paths THE ROUTER WINS and the
+# main.py handler below is unreachable:
+#
+#   /leads · /leads/{id} · /leads/{id}/score · /leads/{id}/promote · /pipeline
+#   /revenue/attribution · /deals/{id}/stage · /landing-pages
+#   /landing-pages/build · /landing-pages/{id}/status · /crm/integrations
+#   /crm/connect · /crm/connect/initiate · /crm/connect/exchange
+#   /crm/pull-deals
+#
+# Only these three main.py routes are actually live:
+#   /deals/{deal_id} · /landing-pages/{page_id} · /landing-pages/{page_id}/duplicate
+#
+# This cost real time during the pre-launch audit: fixes were applied to the
+# main.py copies and had no effect, because production was serving the router.
+# Both copies are now schema-correct, so either is safe — but fix BOTH or you
+# will fix the one nobody calls.
 try:
     from app.api.v1.zone10_11 import router as zone10_11_router
     app.include_router(zone10_11_router, prefix="/api/zone")
+    globals()["zone10_11_loaded"] = True
     print("[OK] Zone 10/11 routes loaded")
 except ImportError as _e:
-    print(f"[WARN] Zone 10/11 routes not loaded: {_e}")
+    # Was a quiet [WARN] print. If this import fails the app does NOT lose the
+    # zone API — it silently falls back to the shadowed main.py handlers, i.e.
+    # a DIFFERENT implementation, with no signal that a substitution happened.
+    # That must be loud and visible in /health, not a line in the boot log.
+    logger.error(
+        "[startup] Zone 10/11 router FAILED to import (%s). "
+        "The API is now serving the shadowed main.py fallback handlers — a "
+        "different implementation. Investigate before trusting /api/zone/*.", _e
+    )
+    print(f"[ERROR] Zone 10/11 routes not loaded — serving main.py fallbacks: {_e}")
 
 # ─────────────────────────────────────────────
 # GOOGLE APIs — 13 Free/Free-Tier Integrations

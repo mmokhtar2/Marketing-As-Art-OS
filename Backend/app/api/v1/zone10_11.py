@@ -68,6 +68,7 @@ from datetime import datetime
 from typing import Optional
 
 import httpx
+import logging
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
@@ -135,49 +136,79 @@ def _verify_whatsapp_signature(body: bytes, signature_header: str) -> bool:
     return hmac.compare_digest(expected, provided)
 
 
+logger = logging.getLogger(__name__)
+
+
 def _cron_authorized(x_cron_secret: Optional[str]) -> bool:
     """True only if the caller presented the server-only scheduler secret."""
     return bool(CRON_SECRET) and bool(x_cron_secret) and hmac.compare_digest(x_cron_secret, CRON_SECRET)
 
 
+def _fetch_one(table: str, column: str, value, select: str = "*"):
+    """Fetch at most one row, returning None when nothing matches.
+
+    ROOT CAUSE THIS FIXES (diagnosed live against production, 25 Aug 2026)
+    ---------------------------------------------------------------------
+    Every ownership helper below used PostgREST's `.single()`, which does NOT
+    return an empty result when nothing matches — it RAISES. Because the very
+    next line was `if not res.data: raise HTTPException(404)`, that check was
+    unreachable: the exception escaped first and FastAPI returned a bare
+    HTTP 500 "Internal Server Error".
+
+    Consequence, verified live: `_verify_brand_ownership` sits in front of
+    every lead, deal, pipeline, revenue-attribution, landing-page and CRM
+    route on this router. A brand id that did not resolve — including a
+    perfectly ordinary "this row does not exist" — took the ENTIRE Pipeline
+    system to 500. A request for a nonexistent brand returned 500 instead of
+    404, which is how it was caught.
+
+    `.limit(1)` returns an empty list instead of raising, so the 404/403
+    branches below finally execute as written.
+    """
+    from app.services.supabase_client import db
+    try:
+        res = db.table(table).select(select).eq(column, value).limit(1).execute()
+    except Exception as exc:  # genuine transport/DB failure, not "no rows"
+        logger.error("[zone] %s lookup failed (%s=%s): %s", table, column, value, exc)
+        raise HTTPException(status_code=503, detail="Datastore unavailable") from exc
+    rows = res.data or []
+    return rows[0] if rows else None
+
+
 async def _verify_brand_ownership(brand_id: str, current_user: dict) -> None:
     """Raise 404 if brand_id doesn't exist, 403 if current_user doesn't own it."""
-    from app.services.supabase_client import db
-    res = db.table("businesses").select("user_id").eq("id", brand_id).single().execute()
-    if not res.data:
+    row = _fetch_one("businesses", "id", brand_id, "user_id")
+    if not row:
         raise HTTPException(status_code=404, detail="Brand not found")
-    if res.data.get("user_id") != current_user["id"]:
+    if row.get("user_id") != current_user["id"]:
         raise HTTPException(status_code=403, detail="You do not have access to this brand")
 
 
 async def _require_lead_owner(lead_id: str, current_user: dict) -> dict:
     """Load a lead by id and verify current_user owns its brand. Returns the lead row."""
-    from app.services.supabase_client import db
-    res = db.table("leads").select("*").eq("id", lead_id).single().execute()
-    if not res.data:
+    row = _fetch_one("leads", "id", lead_id)
+    if not row:
         raise HTTPException(status_code=404, detail="Lead not found")
-    await _verify_brand_ownership(res.data["brand_id"], current_user)
-    return res.data
+    await _verify_brand_ownership(row["brand_id"], current_user)
+    return row
 
 
 async def _require_deal_owner(deal_id: str, current_user: dict) -> dict:
     """Load a deal by id and verify current_user owns its brand. Returns the deal row."""
-    from app.services.supabase_client import db
-    res = db.table("deals").select("*").eq("id", deal_id).single().execute()
-    if not res.data:
+    row = _fetch_one("deals", "id", deal_id)
+    if not row:
         raise HTTPException(status_code=404, detail="Deal not found")
-    await _verify_brand_ownership(res.data["brand_id"], current_user)
-    return res.data
+    await _verify_brand_ownership(row["brand_id"], current_user)
+    return row
 
 
 async def _require_page_owner(page_id: str, current_user: dict) -> dict:
     """Load a landing page by id and verify current_user owns its brand. Returns the row."""
-    from app.services.supabase_client import db
-    res = db.table("landing_pages").select("*").eq("id", page_id).single().execute()
-    if not res.data:
+    row = _fetch_one("landing_pages", "id", page_id)
+    if not row:
         raise HTTPException(status_code=404, detail="Landing page not found")
-    await _verify_brand_ownership(res.data["brand_id"], current_user)
-    return res.data
+    await _verify_brand_ownership(row["brand_id"], current_user)
+    return row
 
 
 # -------------------------------------------------
@@ -342,19 +373,13 @@ async def submit_lead(req: SubmitLeadRequest, background_tasks: BackgroundTasks)
     """
     from app.services.supabase_client import db
 
-    brand_res = db.table("businesses").select("id").eq("id", req.brand_id).single().execute()
-    if not brand_res.data:
+    brand_row = _fetch_one("businesses", "id", req.brand_id, "id")   # .single() raises on 0 rows
+    if not brand_row:
         raise HTTPException(status_code=400, detail="Unknown brand_id")
 
     if req.landing_page_id:
-        page_res = (
-            db.table("landing_pages")
-            .select("brand_id")
-            .eq("id", req.landing_page_id)
-            .single()
-            .execute()
-        )
-        if not page_res.data or page_res.data.get("brand_id") != req.brand_id:
+        page_row = _fetch_one("landing_pages", "id", req.landing_page_id, "brand_id")
+        if not page_row or page_row.get("brand_id") != req.brand_id:
             raise HTTPException(status_code=400, detail="landing_page_id does not belong to brand_id")
 
     lead_row = req.dict()
@@ -388,8 +413,8 @@ async def _score_and_nurture_lead(lead_id: str, brand_id: str):
     # Hot lead alert
     if score_result.get("score", 0) >= 75:
         from app.services.supabase_client import db
-        brand_res = db.table("brand_dna").select("owner_whatsapp").eq("id", brand_id).single().execute()
-        owner_wa = (brand_res.data or {}).get("owner_whatsapp")
+        brand_row = _fetch_one("brand_dna", "id", brand_id, "owner_whatsapp")
+        owner_wa = (brand_row or {}).get("owner_whatsapp")
         if owner_wa:
             # Day 4.1: resolve the brand owner's user_id (best-effort, via
             # businesses.id == brand_id) so trigger_hot_alert can honor
@@ -397,8 +422,8 @@ async def _score_and_nurture_lead(lead_id: str, brand_id: str):
             # check is skipped (fail-open) -- the alert still sends.
             owner_user_id = None
             try:
-                biz_res = db.table("businesses").select("user_id").eq("id", brand_id).single().execute()
-                owner_user_id = (biz_res.data or {}).get("user_id")
+                biz_row = _fetch_one("businesses", "id", brand_id, "user_id")
+                owner_user_id = (biz_row or {}).get("user_id")
             except Exception:
                 pass
             await trigger_hot_alert(lead_id, owner_wa, owner_user_id=owner_user_id)
@@ -545,10 +570,10 @@ async def handle_whatsapp_reply_endpoint(
         raise HTTPException(status_code=401, detail="Invalid webhook signature")
 
     from app.services.supabase_client import db
-    lead_res = db.table("leads").select("whatsapp,phone").eq("id", lead_id).single().execute()
-    if not lead_res.data:
+    lead_row = _fetch_one("leads", "id", lead_id, "whatsapp,phone")
+    if not lead_row:
         raise HTTPException(status_code=404, detail="Lead not found")
-    stored_number = lead_res.data.get("whatsapp") or lead_res.data.get("phone") or ""
+    stored_number = lead_row.get("whatsapp") or lead_row.get("phone") or ""
     if "".join(filter(str.isdigit, stored_number)) != "".join(filter(str.isdigit, from_number)):
         raise HTTPException(status_code=403, detail="from_number does not match lead")
 
@@ -615,10 +640,10 @@ async def create_deal(req: CreateDealRequest, current_user: dict = Depends(get_c
     """
     await _verify_brand_ownership(req.brand_id, current_user)
     from app.services.supabase_client import db
-    contact_res = db.table("contacts").select("brand_id").eq("id", req.contact_id).single().execute()
-    if not contact_res.data:
+    contact_row = _fetch_one("contacts", "id", req.contact_id, "brand_id")
+    if not contact_row:
         raise HTTPException(status_code=404, detail="Contact not found")
-    if contact_res.data.get("brand_id") != req.brand_id:
+    if contact_row.get("brand_id") != req.brand_id:
         raise HTTPException(status_code=400, detail="contact does not belong to brand_id")
 
     from app.engines.crm_engine import create_deal as _create_deal
@@ -731,11 +756,19 @@ async def get_crm_fields(
     from app.services.supabase_client import db
     from app.services.crm_adapters import get_adapter
 
-    crm_res = db.table("crm_integrations").select("*").eq("brand_id", brand_id).eq("platform", platform).single().execute()
-    if not crm_res.data:
+    # .single() raised on "no integration configured" — an ordinary state —
+    # turning a 404 into a 500. Two-column match, so filter then take one.
+    try:
+        _crm = (db.table("crm_integrations").select("*")
+                .eq("brand_id", brand_id).eq("platform", platform).limit(1).execute())
+    except Exception as exc:
+        logger.error("[zone] crm_integrations lookup failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Datastore unavailable") from exc
+    crm_row = (_crm.data or [None])[0]
+    if not crm_row:
         raise HTTPException(status_code=404, detail="CRM integration not found")
 
-    tokens = crm_res.data.get("oauth_tokens") or {}
+    tokens = crm_row.get("oauth_tokens") or {}
     adapter = get_adapter(platform, tokens)
     if not adapter:
         raise HTTPException(status_code=400, detail=f"Unsupported platform: {platform}")
