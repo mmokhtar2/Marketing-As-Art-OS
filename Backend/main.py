@@ -2759,6 +2759,10 @@ async def generate_image(req: ImageGenerationRequest, current_user: dict = Depen
         return {"status": "SUCCESS", "image_base64": response.json()["data"][0]["b64_json"], "prompt": full_prompt}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Image generation timed out.")
+    except HTTPException:
+        # An HTTPException here carries a deliberate upstream status code.
+        # Re-raise it rather than flattening every failure into a 500.
+        raise
     except Exception as e:
         raise safe_error(e, 500)
 
@@ -2810,6 +2814,10 @@ async def transcribe_voice(file: UploadFile = File(...), language: str = "en", c
         data       = response.json()
         transcript = data.get("text", data.get("transcript", ""))
         return {"status": "SUCCESS", "text": transcript, "transcript": transcript, "language": language}
+    except HTTPException:
+        # An HTTPException here carries a deliberate upstream status code.
+        # Re-raise it rather than flattening every failure into a 500.
+        raise
     except Exception as e:
         raise safe_error(e, 500)
 
@@ -2828,6 +2836,10 @@ async def text_to_speech(req: TTSRequest, current_user: dict = Depends(get_curre
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail=response.text)
         return {"status": "SUCCESS", "audio_base64": base64.b64encode(response.content).decode("utf-8"), "format": "mp3"}
+    except HTTPException:
+        # An HTTPException here carries a deliberate upstream status code.
+        # Re-raise it rather than flattening every failure into a 500.
+        raise
     except Exception as e:
         raise safe_error(e, 500)
 
@@ -4478,6 +4490,12 @@ async def zone_update_deal_stage(deal_id: str, request: Request, current_user: d
             "stage": new_stage,
             "updated_at": datetime.now().isoformat(),
         }).eq("id", deal_id).execute()
+    except HTTPException:
+        # A 404/403 raised by the ownership check is a deliberate answer.
+        # Without this guard it fell through to the generic handler below and
+        # was re-raised as a 500 — turning "you do not own this" into "the
+        # server broke". Caught in live testing on the landing-page routes.
+        raise
     except Exception as e:
         logger.error(f"[crm] deal stage update failed for {deal_id}: {e}")
         log_event("crm", f"Deal {deal_id} → {new_stage} FAILED: {e}", "ERROR", user_email)
@@ -4494,12 +4512,16 @@ async def zone_deal(deal_id: str, current_user: dict = Depends(get_current_user)
         # IDOR FIX (pre-launch, P0): fetched a deal by id with no owner check.
         # SCHEMA FIX: `deals` is brand-scoped; ownership proven via businesses.user_id.
         _row = await _require_row_brand_owner("deals", deal_id, current_user)
-        result = SimpleNamespace(data=[_row])
-        if result.data:
-            return {"status": "ok", "deal": result.data[0]}
-    except Exception:
-        pass
-    return {"status": "not_found", "deal_id": deal_id}
+        return {"status": "ok", "deal": _row}
+    except HTTPException:
+        # The ownership check answers 404 deliberately. The old `except
+        # Exception: pass` swallowed it and returned HTTP 200 with a
+        # {"status": "not_found"} body — a success status code for a failed
+        # lookup, which no client can act on correctly.
+        raise
+    except Exception as e:
+        logger.error(f"[zone_deal] lookup failed for {deal_id}: {e}")
+        raise safe_error(e, 500)
 
 
 @app.get("/api/zone/leads")
@@ -4560,6 +4582,12 @@ async def zone_lead(lead_id: str, current_user: dict = Depends(get_current_user)
         result = SimpleNamespace(data=[_row])
         if result.data:
             return {"status": "ok", "lead": result.data[0]}
+    except HTTPException:
+        # A 404/403 raised by the ownership check is a deliberate answer.
+        # Without this guard it fell through to the generic handler below and
+        # was re-raised as a 500 — turning "you do not own this" into "the
+        # server broke". Caught in live testing on the landing-page routes.
+        raise
     except Exception:
         pass
     return {"status": "not_found", "lead_id": lead_id}
@@ -4579,6 +4607,12 @@ async def score_lead(lead_id: str, current_user: dict = Depends(get_current_user
         result = SimpleNamespace(data=[_row])
         if result.data:
             lead_data = result.data[0]
+    except HTTPException:
+        # A 404/403 raised by the ownership check is a deliberate answer.
+        # Without this guard it fell through to the generic handler below and
+        # was re-raised as a 500 — turning "you do not own this" into "the
+        # server broke". Caught in live testing on the landing-page routes.
+        raise
     except Exception:
         pass
 
@@ -4745,6 +4779,12 @@ async def zone_revenue_attribution(
             rev   = attribution[ch]["revenue"]
             attribution[ch]["roas"] = round(rev / spend, 2) if spend else 0
         return {"status": "ok" if rows else "no_data", "attribution": attribution}
+    except HTTPException:
+        # A 404/403 raised by the ownership check is a deliberate answer.
+        # Without this guard it fell through to the generic handler below and
+        # was re-raised as a 500 — turning "you do not own this" into "the
+        # server broke". Caught in live testing on the landing-page routes.
+        raise
     except Exception as e:
         print(f"[WARN] zone_revenue_attribution query failed: {e}")
         return {
@@ -4920,6 +4960,12 @@ async def zone_landing_page(page_id: str, current_user: dict = Depends(get_curre
         result = SimpleNamespace(data=[_row])
         if result.data:
             return {"status": "ok", "page": result.data[0]}
+    except HTTPException:
+        # A 404/403 raised by the ownership check is a deliberate answer.
+        # Without this guard it fell through to the generic handler below and
+        # was re-raised as a 500 — turning "you do not own this" into "the
+        # server broke". Caught in live testing on the landing-page routes.
+        raise
     except Exception as e:
         print(f"[WARN] landing_page fetch failed: {e}")
     return {"status": "not_found", "page_id": page_id}
@@ -5001,6 +5047,12 @@ async def zone_landing_page_status(page_id: str, req: LandingPageStatusRequest, 
             "status": req.status,
             "updated_at": datetime.now().isoformat(),
         }).eq("id", page_id).execute()
+    except HTTPException:
+        # A 404/403 raised by the ownership check is a deliberate answer.
+        # Without this guard it fell through to the generic handler below and
+        # was re-raised as a 500 — turning "you do not own this" into "the
+        # server broke". Caught in live testing on the landing-page routes.
+        raise
     except Exception as e:
         logger.error(f"[landing_pages] status update failed for {page_id}: {e}")
         raise safe_error(e, 500)
@@ -5025,6 +5077,12 @@ async def zone_landing_page_delete(page_id: str, current_user: dict = Depends(ge
             "status": "archived",
             "updated_at": datetime.now().isoformat(),
         }).eq("id", page_id).execute()
+    except HTTPException:
+        # A 404/403 from the ownership check is a DELIBERATE answer, not a
+        # failure. Letting it fall into the generic handler below converted
+        # an intended 404 into a 500 (or, worse, into a 200 "not_found"
+        # body), which is how this was caught in live testing.
+        raise
     except Exception as e:
         logger.error(f"[landing_pages] archive failed for {page_id}: {e}")
         raise safe_error(e, 500)
@@ -5040,6 +5098,12 @@ async def zone_landing_page_duplicate(page_id: str, current_user: dict = Depends
         # SCHEMA FIX: `landing_pages` is brand-scoped; ownership proven via businesses.user_id.
         _row = await _require_row_brand_owner("landing_pages", page_id, current_user)
         result = SimpleNamespace(data=[_row])
+    except HTTPException:
+        # A 404/403 from the ownership check is a DELIBERATE answer, not a
+        # failure. Letting it fall into the generic handler below converted
+        # an intended 404 into a 500 (or, worse, into a 200 "not_found"
+        # body), which is how this was caught in live testing.
+        raise
     except Exception as e:
         raise safe_error(e, 500)
     if not result.data:
