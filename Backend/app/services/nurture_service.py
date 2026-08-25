@@ -27,19 +27,38 @@ async def generate_nurture_sequence(lead_id: str) -> list:
     Generate 5-step nurture sequence for a lead.
     Returns list of step dicts (also inserts to nurture_sequences).
     """
-    res = db.table("leads").select("*").eq("id", lead_id).single().execute()
-    if not res.data:
+    res = db.table("leads").select("*").eq("id", lead_id).limit(1).execute()
+    if not (res.data or []):
         return []
 
-    lead = res.data
+    lead = (res.data or [{}])[0]
     lang = lead.get("language_preference", "ar")
     brand_id = lead.get("brand_id")
     score = lead.get("score", 0)
     segment = lead.get("segment", "warm")
 
     # Fetch brand voice for context
-    brand_res = db.table("brand_dna").select("brand_name, brand_voice, industry").eq("id", brand_id).single().execute()
-    brand = brand_res.data or {"brand_name": "MAA Client", "brand_voice": "professional", "industry": "general"}
+    # SCHEMA FIX: selected brand_voice and industry from `brand_dna`, which has
+    # neither column — Postgres 42703, so every nurture message generation
+    # raised instead of personalising. `brands` carries the display name;
+    # industry lives on the profile row, fetched separately below.
+    brand_res = db.table("brands").select("name,user_id").eq("id", brand_id).limit(1).execute()
+    _b = (brand_res.data or [None])[0] or {}
+    _owner = _b.get("user_id")
+    _profile = {}
+    if _b:
+        try:
+            _pr = db.table("user_profiles").select("industry").eq("user_id", _owner).limit(1).execute() if _owner else None
+            _profile = (_pr.data or [{}])[0] if _pr else {}
+        except Exception:
+            _profile = {}
+    # Neutral defaults only where the schema genuinely has no source. These are
+    # tone defaults for message generation, not data shown to the user as fact.
+    brand = {
+        "brand_name": _b.get("name") or "MAA Client",
+        "brand_voice": "professional",   # no brand_voice column exists anywhere
+        "industry": _profile.get("industry") or "general",
+    }
 
     # Step plan prompt (GPT-OSS)
     plan_prompt = f"""Plan a 5-step nurture sequence for a B2B lead:

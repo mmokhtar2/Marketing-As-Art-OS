@@ -18,12 +18,17 @@ const EMPTY_PROFILE: UserProfile = {
 };
 
 /**
- * Loads the current authenticated user's saved brand profile from the
- * `businesses` table (the same table Backend/main.py's brand endpoints
- * read/write) so pages like strategy-engine and intelligence can
- * pre-fill known fields instead of asking again. Returns an empty profile
- * (never fabricated values) for anonymous/unauthenticated users or if no
- * row exists yet.
+ * Loads the current authenticated user's saved brand profile.
+ *
+ * SCHEMA FIX (pre-launch): this read `businesses`, which nothing in the
+ * application ever writes — so it returned nothing for every user and every
+ * consuming screen silently fell back to an empty profile. The onboarding
+ * flow in app/brand-dna/page.tsx upserts to `user_profiles` (its own comment
+ * calls that "primary source for useUserProfile hook"); the hook and the write
+ * path simply disagreed about which table was authoritative.
+ *
+ * Returns an empty profile (never fabricated values) for anonymous users or
+ * when no row exists yet.
  */
 export function useUserProfile() {
   const [profile, setProfile] = useState<UserProfile>(EMPTY_PROFILE);
@@ -41,7 +46,7 @@ export function useUserProfile() {
         }
 
         const { data, error } = await supabase
-          .from('businesses')
+          .from('user_profiles')
           .select('brand_name, industry, monthly_budget, target_market')
           .eq('user_id', user.id)
           .order('updated_at', { ascending: false })

@@ -165,6 +165,30 @@ SUPABASE_ANON          = os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
 SUPABASE_SECRET        = os.getenv("SUPABASE_SECRET_KEY")
 # Set True once the Zone 10/11 router imports successfully (see below).
 # Declared here so /health can never reference it before assignment.
+# ── Brand tables ─────────────────────────────────────────────────────────────
+# Live schema, probed against production (not assumed):
+#
+#   brands          id · user_id · name                    <- OWNERSHIP
+#   user_profiles   user_id · brand_name · industry ·
+#                   target_market · monthly_budget          <- PROFILE CONTENT
+#   brand_profiles  same as above + vision, one row per brand
+#   brand_dna       id · user_id · brand_name
+#   businesses      id · user_id                            <- LEGACY, NEVER WRITTEN
+#
+# `businesses` is legacy. Nothing in this repo — backend or frontend — ever
+# inserts into it (verified by grep: reads plus one anonymise-update), yet every
+# ownership check read it. A user who completed Brand DNA got rows in
+# user_profiles and brand_profiles, then every /api/zone/* route answered
+# "Brand not found": the entire Pipeline system was unreachable through normal
+# onboarding. Confirmed live — /api/user/export-data (service-role) returned
+# "businesses": [] for a real tenant.
+#
+# Ownership now resolves against `brands`, which is the minimal join table that
+# actually carries (id, user_id). Profile *content* is a different table:
+# `brands` has no brand_name/industry columns at all.
+BRAND_TABLE = os.getenv("BRAND_OWNERSHIP_TABLE", "brands")
+BRAND_PROFILE_TABLE = os.getenv("BRAND_PROFILE_TABLE", "user_profiles")
+
 zone10_11_loaded = False
 
 BRAND_ID               = os.getenv("BRAND_ID", "6872580a-993d-4c3d-986c-2f95c10214a1")
@@ -446,7 +470,7 @@ async def _owned_brand_ids(current_user: dict) -> list:
     """Brand ids this caller owns. An empty list means "owns nothing" and
     callers must treat it as "match nothing", never as "no filter"."""
     try:
-        res = supabase.table("businesses").select("id").eq("user_id", current_user["id"]).execute()
+        res = supabase.table(BRAND_TABLE).select("id").eq("user_id", current_user["id"]).execute()
         return [r["id"] for r in (res.data or []) if r.get("id")]
     except Exception as e:
         logger.error(f"[tenant] could not resolve owned brands: {e}")
@@ -457,7 +481,7 @@ async def _verify_brand_owner(brand_id: str, current_user: dict) -> None:
     """404 if the brand does not exist, 403 if the caller does not own it.
     Mirrors zone10_11._verify_brand_ownership so both halves of the API agree."""
     try:
-        res = supabase.table("businesses").select("user_id").eq("id", brand_id).limit(1).execute()
+        res = supabase.table(BRAND_TABLE).select("user_id").eq("id", brand_id).limit(1).execute()
     except Exception as e:
         raise safe_error(e, 500)
     if not res.data:
@@ -494,7 +518,7 @@ async def _all_tenant_ids() -> list:
     Jobs must iterate tenants explicitly and scope every query.
     """
     try:
-        res = supabase.table("businesses").select("id,user_id").execute()
+        res = supabase.table(BRAND_TABLE).select("id,user_id").execute()
         return [(r["user_id"], r["id"]) for r in (res.data or [])
                 if r.get("user_id") and r.get("id")]
     except Exception as e:
@@ -2811,17 +2835,35 @@ async def get_brand_memory(current_user: dict = Depends(get_current_user)):
     # across ALL users" was returned. Now requires auth and always scopes.
     owner_id = current_user["id"]
     try:
-        q = supabase.table("businesses").select("*").eq("user_id", owner_id)\
+        # [F71] Brand Memory Injection — the "Brand Brain" injected into every AI
+        # call. It read `businesses`, which nothing ever writes, so this endpoint
+        # returned {} for EVERY user: the shared brand context was empty
+        # system-wide. Now reads the table onboarding actually populates.
+        q = supabase.table(BRAND_PROFILE_TABLE).select("*").eq("user_id", owner_id)\
             .order("updated_at", desc=True).limit(1)
         result = q.execute()
-        if result.data:
-            row = result.data[0]
-            dna = row.get("brand_dna") or {}
-            return {"brand_name": row.get("brand_name",""), "brand_voice": row.get("brand_voice",""),
-                    "positioning": dna.get("positioning_statement",""), "campaign_history": ""}
-        return {}
-    except Exception:
-        return {}
+        if not result.data:
+            return {"brand_name": None, "brand_voice": None, "positioning": None,
+                    "campaign_history": None, "disclosure": "NOT COMPUTED"}
+        row = result.data[0]
+        # DATA-TRUTHFULNESS (§9): `brand_voice` and `positioning_statement` do
+        # not exist as columns anywhere in this schema. Returning "" made an
+        # absent source indistinguishable from a brand that set an empty voice,
+        # and that empty string was then injected into prompts as if it were
+        # the brand's actual voice. Null + an explicit disclosure instead.
+        return {
+            "brand_name":       row.get("brand_name") or None,
+            "industry":         row.get("industry") or None,
+            "target_market":    row.get("target_market") or None,
+            "brand_voice":      None,
+            "positioning":      None,
+            "campaign_history": None,
+            "unavailable_fields": ["brand_voice", "positioning", "campaign_history"],
+            "disclosure": "NOT COMPUTED — no source column exists for these fields",
+        }
+    except Exception as e:
+        logger.error(f"[brand_memory] lookup failed for {owner_id}: {e}")
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # TELEMETRY
@@ -3757,13 +3799,19 @@ async def delete_user_account(req: DeleteAccountRequest, current_user: dict = De
 
         # Anonymize in businesses table
         try:
-            supabase.table("businesses").update({
-                "brand_name": anonymized_name,
-                "user_id": user_id,
-                "deleted_at": datetime.utcnow().isoformat(),
-                "is_deleted": True,
+            # SCHEMA FIX: targeted `businesses` (legacy, never populated) and
+            # set columns that do not exist on it. `brands` carries `name`;
+            # the profile tables carry brand_name. Anonymise where the data is.
+            supabase.table(BRAND_TABLE).update({
+                "name": anonymized_name,
             }).eq("user_id", user_id).execute()
-            deleted_tables.append("businesses (anonymized)")
+            deleted_tables.append("brands (anonymized)")
+            for _t in (BRAND_PROFILE_TABLE, "brand_profiles", "brand_dna"):
+                try:
+                    supabase.table(_t).update({"brand_name": anonymized_name}).eq("user_id", user_id).execute()
+                    deleted_tables.append(f"{_t} (anonymized)")
+                except Exception as _e:
+                    errors.append(f"{_t}: {_e}")
         except Exception as e:
             errors.append(f"businesses: {e}")
 
@@ -3775,7 +3823,7 @@ async def delete_user_account(req: DeleteAccountRequest, current_user: dict = De
         # told their data was gone. `leads` is brand-scoped; anonymise by the
         # brands this user owns.
         try:
-            _brands = supabase.table("businesses").select("id").eq("user_id", user_id).execute()
+            _brands = supabase.table(BRAND_TABLE).select("id").eq("user_id", user_id).execute()
             _brand_ids = [b["id"] for b in (_brands.data or []) if b.get("id")]
             if _brand_ids:
                 supabase.table("leads").update({

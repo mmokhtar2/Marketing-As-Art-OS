@@ -327,10 +327,10 @@ def get_adapter(platform: str, tokens: dict) -> Optional[CRMAdapter]:
 async def sync_lead_to_crm(lead_id: str, brand_id: str) -> dict:
     """Push a lead to all configured CRMs for this brand."""
     # Get lead data
-    lead_res = db.table("leads").select("*").eq("id", lead_id).single().execute()
-    if not lead_res.data:
+    lead_res = db.table("leads").select("*").eq("id", lead_id).limit(1).execute()
+    if not (lead_res.data or []):
         return {"error": "Lead not found"}
-    lead = lead_res.data
+    lead = (lead_res.data or [{}])[0]
 
     # Get CRM integrations for brand
     crm_res = db.table("crm_integrations").select("*").eq("brand_id", brand_id).eq("enabled", True).execute()
@@ -423,11 +423,11 @@ async def pull_crm_deal_updates(brand_id: str) -> dict:
 
             # Find matching deal in MAA OS
             field_name = f"{platform}_deal_id" if platform != "hubspot" else "hubspot_contact_id"
-            deal_res = db.table("deals").select("*").eq(field_name, crm_id).single().execute()
+            deal_res = db.table("deals").select("*").eq(field_name, crm_id).limit(1).execute()
 
-            if deal_res.data:
+            if (deal_res.data or []):
                 from app.engines.crm_engine import move_deal_stage
-                await move_deal_stage(deal_res.data["id"], maa_stage, "crm_sync")
+                await move_deal_stage((deal_res.data or [{}])[0]["id"], maa_stage, "crm_sync")
                 total_updated += 1
 
         # Update last_sync_at

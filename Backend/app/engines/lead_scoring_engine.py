@@ -198,11 +198,11 @@ async def score_lead(lead_id: str) -> dict:
     Returns updated lead data.
     """
     # Fetch lead
-    res = db.table("leads").select("*").eq("id", lead_id).single().execute()
-    if not res.data:
+    res = db.table("leads").select("*").eq("id", lead_id).limit(1).execute()
+    if not (res.data or []):
         return {"error": f"Lead {lead_id} not found"}
 
-    lead = res.data
+    lead = (res.data or [{}])[0]
 
     # Run all steps in parallel where possible
     arabic_task = extract_arabic_intent(lead)
@@ -262,11 +262,11 @@ async def trigger_hot_alert(lead_id: str, brand_owner_whatsapp: str, owner_user_
     lead alert, since silently dropping a real sales signal is worse than
     an unwanted notification).
     """
-    res = db.table("leads").select("*").eq("id", lead_id).single().execute()
-    if not res.data:
+    res = db.table("leads").select("*").eq("id", lead_id).limit(1).execute()
+    if not (res.data or []):
         return {"error": "Lead not found"}
 
-    lead = res.data
+    lead = (res.data or [{}])[0]
     if lead.get("score", 0) < 75:
         return {"skipped": True, "reason": "score_below_threshold"}
     if lead.get("hot_alert_sent"):

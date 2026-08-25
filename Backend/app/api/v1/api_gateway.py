@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from typing import Optional, List
@@ -37,13 +38,26 @@ router = APIRouter()
 # alternate path is itself the vulnerability.
 
 
+# Brand ownership table. `businesses` is legacy and never written; the live
+# join table carrying (id, user_id) is `brands`. Kept in sync with
+# main.py BRAND_TABLE via the same env var so there is one switch.
+BRAND_TABLE = os.getenv("BRAND_OWNERSHIP_TABLE", "brands")
+
 async def _verify_brand_ownership(brand_id: str, current_user: dict) -> None:
     """Raise 404 if brand_id doesn't exist, 403 if current_user doesn't own it."""
+    # Same defect as zone10_11._verify_brand_ownership had: `.single()` RAISES
+    # on zero rows rather than returning empty, so the 404 below was
+    # unreachable and an unknown brand produced a bare HTTP 500. `.limit(1)`
+    # returns an empty list, so the intended 404/403 branches actually run.
     from app.services.supabase_client import db
-    res = db.table("businesses").select("user_id").eq("id", brand_id).single().execute()
-    if not res.data:
+    try:
+        res = db.table(BRAND_TABLE).select("user_id").eq("id", brand_id).limit(1).execute()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Datastore unavailable") from exc
+    row = (res.data or [None])[0]
+    if not row:
         raise HTTPException(status_code=404, detail="Brand not found")
-    if res.data.get("user_id") != current_user["id"]:
+    if row.get("user_id") != current_user["id"]:
         raise HTTPException(status_code=403, detail="You do not have access to this brand")
 
 

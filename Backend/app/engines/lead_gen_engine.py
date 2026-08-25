@@ -256,7 +256,7 @@ async def build_landing_page(
     }
 
     res = db.table("landing_pages").insert(page_row).execute()
-    page_id = res.data[0]["id"] if res.data else None
+    page_id = (res.data or [{}])[0][0]["id"] if (res.data or []) else None
 
     return {
         "page_id": page_id,
@@ -291,16 +291,16 @@ async def update_page_status(page_id: str, status: str) -> dict:
         .eq("id", page_id)
         .execute()
     )
-    return res.data[0] if res.data else {}
+    return (res.data or [{}])[0][0] if (res.data or []) else {}
 
 
 async def track_page_view(page_id: str) -> None:
     """Increment page_views counter + recalculate conversion_rate."""
-    res = db.table("landing_pages").select("page_views, leads_count").eq("id", page_id).single().execute()
-    if not res.data:
+    res = db.table("landing_pages").select("page_views, leads_count").eq("id", page_id).limit(1).execute()
+    if not (res.data or []):
         return
-    views = (res.data.get("page_views") or 0) + 1
-    leads = res.data.get("leads_count") or 0
+    views = ((res.data or [{}])[0].get("page_views") or 0) + 1
+    leads = (res.data or [{}])[0].get("leads_count") or 0
     rate = round((leads / views) * 100, 2) if views > 0 else 0.0
     db.table("landing_pages").update({
         "page_views": views,

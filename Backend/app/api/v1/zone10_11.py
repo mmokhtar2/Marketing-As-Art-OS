@@ -88,6 +88,11 @@ CRON_SECRET = os.getenv("CRON_SECRET", "")
 _STATE_MAX_AGE_SECS = 600  # 10 minutes, same window main.py uses for OAuth state
 
 
+# Brand ownership table. `businesses` is legacy and never written; the live
+# join table carrying (id, user_id) is `brands`. Kept in sync with
+# main.py BRAND_TABLE via the same env var so there is one switch.
+BRAND_TABLE = os.getenv("BRAND_OWNERSHIP_TABLE", "brands")
+
 def _sign_state(user_id: str, brand_id: str, platform: str) -> str:
     """HMAC-sign a CRM OAuth `state` as '<user_id>.<brand_id>.<platform>.<ts>.<sig>'.
 
@@ -177,7 +182,9 @@ def _fetch_one(table: str, column: str, value, select: str = "*"):
 
 async def _verify_brand_ownership(brand_id: str, current_user: dict) -> None:
     """Raise 404 if brand_id doesn't exist, 403 if current_user doesn't own it."""
-    row = _fetch_one("businesses", "id", brand_id, "user_id")
+    # Ownership lives in `brands` (id, user_id). `businesses` is legacy and is
+    # never written by this application — see BRAND_TABLE in main.py.
+    row = _fetch_one(BRAND_TABLE, "id", brand_id, "user_id")
     if not row:
         raise HTTPException(status_code=404, detail="Brand not found")
     if row.get("user_id") != current_user["id"]:
@@ -373,7 +380,7 @@ async def submit_lead(req: SubmitLeadRequest, background_tasks: BackgroundTasks)
     """
     from app.services.supabase_client import db
 
-    brand_row = _fetch_one("businesses", "id", req.brand_id, "id")   # .single() raises on 0 rows
+    brand_row = _fetch_one(BRAND_TABLE, "id", req.brand_id, "id")
     if not brand_row:
         raise HTTPException(status_code=400, detail="Unknown brand_id")
 
@@ -422,7 +429,7 @@ async def _score_and_nurture_lead(lead_id: str, brand_id: str):
             # check is skipped (fail-open) -- the alert still sends.
             owner_user_id = None
             try:
-                biz_row = _fetch_one("businesses", "id", brand_id, "user_id")
+                biz_row = _fetch_one(BRAND_TABLE, "id", brand_id, "user_id")
                 owner_user_id = (biz_row or {}).get("user_id")
             except Exception:
                 pass

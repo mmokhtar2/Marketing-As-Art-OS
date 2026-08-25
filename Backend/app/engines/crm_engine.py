@@ -24,11 +24,11 @@ PIPELINE_STAGES = ["new_lead", "contacted", "qualified", "proposal", "negotiatio
 
 async def promote_lead_to_contact(lead_id: str, brand_id: str) -> dict:
     """Promote a scored lead to a CRM contact (one-click or auto on score ≥ 75)."""
-    lead_res = db.table("leads").select("*").eq("id", lead_id).single().execute()
-    if not lead_res.data:
+    lead_res = db.table("leads").select("*").eq("id", lead_id).limit(1).execute()
+    if not (lead_res.data or []):
         return {"error": "Lead not found"}
 
-    lead = lead_res.data
+    lead = (lead_res.data or [{}])[0]
 
     contact_row = {
         "brand_id": brand_id,
@@ -125,11 +125,11 @@ async def move_deal_stage(deal_id: str, new_stage: str, user_email: str) -> dict
     if new_stage not in PIPELINE_STAGES:
         return {"error": f"Invalid stage: {new_stage}"}
 
-    deal_res = db.table("deals").select("*").eq("id", deal_id).single().execute()
-    if not deal_res.data:
+    deal_res = db.table("deals").select("*").eq("id", deal_id).limit(1).execute()
+    if not (deal_res.data or []):
         return {"error": "Deal not found"}
 
-    deal = deal_res.data
+    deal = (deal_res.data or [{}])[0]
     old_stage = deal.get("stage")
 
     # Recalculate win probability on stage change
@@ -232,11 +232,11 @@ async def handle_deal_won(deal: dict, brand_id: str) -> None:
             }).execute()
         except Exception:
             # Fallback: direct update
-            camp_res = db.table("campaigns").select("attributed_revenue_aed, attributed_deals").eq("id", campaign_id).single().execute()
-            if camp_res.data:
+            camp_res = db.table("campaigns").select("attributed_revenue_aed, attributed_deals").eq("id", campaign_id).limit(1).execute()
+            if (camp_res.data or []):
                 db.table("campaigns").update({
-                    "attributed_revenue_aed": (camp_res.data.get("attributed_revenue_aed") or 0) + value,
-                    "attributed_deals": (camp_res.data.get("attributed_deals") or 0) + 1,
+                    "attributed_revenue_aed": ((camp_res.data or [{}])[0].get("attributed_revenue_aed") or 0) + value,
+                    "attributed_deals": ((camp_res.data or [{}])[0].get("attributed_deals") or 0) + 1,
                 }).eq("id", campaign_id).execute()
 
     # Insert RLHF signal to strategy_outcomes

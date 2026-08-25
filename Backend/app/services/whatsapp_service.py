@@ -135,9 +135,9 @@ Return JSON:
     # Adjust lead score if significant positive intent
     intent_change = analysis.get("intent_change", 0)
     if abs(intent_change) >= 5:
-        lead_res = db.table("leads").select("score").eq("id", lead_id).single().execute()
-        if lead_res.data:
-            current_score = lead_res.data.get("score", 0)
+        lead_res = db.table("leads").select("score").eq("id", lead_id).limit(1).execute()
+        if (lead_res.data or []):
+            current_score = (lead_res.data or [{}])[0].get("score", 0)
             new_score = max(0, min(100, current_score + intent_change))
             db.table("leads").update({
                 "score": new_score,
