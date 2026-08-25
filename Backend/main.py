@@ -1,4 +1,5 @@
 import os
+from types import SimpleNamespace
 import uuid
 import base64
 import json
@@ -412,8 +413,75 @@ def _start_scheduler():
 
 # ── Cron Job Implementations ──────────────────────────────────────────────────
 
+# ─────────────────────────────────────────────
+# BRAND-SCOPED TENANT ISOLATION
+# ─────────────────────────────────────────────
+#
+# ROOT CAUSE THIS FIXES (diagnosed against the LIVE schema, 25 Aug 2026)
+# ---------------------------------------------------------------------
+# An earlier hardening pass added `.eq("user_id", current_user["id"])` to
+# every tenant-owned table. That is correct for logs, campaigns, strategies,
+# automation_rules, whatsapp_messages and user_profiles — and WRONG for the
+# six tables that have no `user_id` column at all:
+#
+#     leads · deals · landing_pages · nurture_sequences · contacts · kpi_matrix
+#
+# Those are scoped by `brand_id`, with ownership held in `businesses.user_id`.
+# Postgres answers a filter on a non-existent column with error 42703, so every
+# one of those endpoints returned HTTP 500 in production — the whole Pipeline
+# system (/leads, /crm), landing pages and the KPI matrix.
+#
+# It went unnoticed because a SECOND defect masked it: the frontend sent no
+# Authorization header, so those screens already failed with 401 before the
+# query was ever reached. Two independent P0s hiding each other.
+#
+# Schema verified live via PostgREST, not assumed.
+
+
+async def _owned_brand_ids(current_user: dict) -> list:
+    """Brand ids this caller owns. An empty list means "owns nothing" and
+    callers must treat it as "match nothing", never as "no filter"."""
+    try:
+        res = supabase.table("businesses").select("id").eq("user_id", current_user["id"]).execute()
+        return [r["id"] for r in (res.data or []) if r.get("id")]
+    except Exception as e:
+        logger.error(f"[tenant] could not resolve owned brands: {e}")
+        raise safe_error(e, 500)
+
+
+async def _verify_brand_owner(brand_id: str, current_user: dict) -> None:
+    """404 if the brand does not exist, 403 if the caller does not own it.
+    Mirrors zone10_11._verify_brand_ownership so both halves of the API agree."""
+    try:
+        res = supabase.table("businesses").select("user_id").eq("id", brand_id).limit(1).execute()
+    except Exception as e:
+        raise safe_error(e, 500)
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Brand not found")
+    if res.data[0].get("user_id") != current_user["id"]:
+        raise HTTPException(status_code=403, detail="You do not have access to this brand")
+
+
+async def _require_row_brand_owner(table: str, row_id: str, current_user: dict) -> dict:
+    """Load a row from a brand-scoped table by id and verify brand ownership.
+
+    Raises 404 for both "missing" and "not yours", so the endpoint cannot be
+    used to probe for other tenants' row ids.
+    """
+    try:
+        res = supabase.table(table).select("*").eq("id", row_id).limit(1).execute()
+    except Exception as e:
+        raise safe_error(e, 500)
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Not found")
+    row = res.data[0]
+    if row.get("brand_id") not in await _owned_brand_ids(current_user):
+        raise HTTPException(status_code=404, detail="Not found")
+    return row
+
+
 async def _all_tenant_ids() -> list:
-    """Distinct user_ids that own data, for per-tenant scheduled work.
+    """(user_id, brand_id) pairs, for per-tenant scheduled work.
 
     Scheduled jobs run with no request and therefore no `current_user`. That
     is exactly why they were the least-protected surface in the system: with
@@ -422,8 +490,9 @@ async def _all_tenant_ids() -> list:
     Jobs must iterate tenants explicitly and scope every query.
     """
     try:
-        res = supabase.table("user_profiles").select("id").execute()
-        return [r["id"] for r in (res.data or []) if r.get("id")]
+        res = supabase.table("businesses").select("id,user_id").execute()
+        return [(r["user_id"], r["id"]) for r in (res.data or [])
+                if r.get("user_id") and r.get("id")]
     except Exception as e:
         logger.error(f"[cron] could not enumerate tenants: {e}")
         return []
@@ -444,11 +513,12 @@ async def _cron_lead_nurture():
         # stream reported a number derived from all of them. Now: enumerate
         # tenants and scope each query to its owner.
         cutoff = (datetime.utcnow() - timedelta(days=7)).isoformat()
-        for owner_id in await _all_tenant_ids():
+        for owner_id, brand_id in await _all_tenant_ids():
             try:
+                # `leads` is brand-scoped — it has no user_id column.
                 result = (supabase.table("leads")
                           .select("id,email,name,status,updated_at")
-                          .eq("user_id", owner_id).execute())
+                          .eq("brand_id", brand_id).execute())
                 leads = result.data or []
                 cold_leads = [
                     l for l in leads
@@ -493,8 +563,9 @@ async def _cron_metrics_aggregation():
         #
         # Aggregation is now per tenant, and each row is written under that
         # tenant's own id.
-        for owner_id in await _all_tenant_ids():
+        for owner_id, brand_id in await _all_tenant_ids():
             try:
+                # `logs` genuinely has user_id; `kpi_matrix` below does not.
                 logs = (supabase.table("logs").select("event_type,status,timestamp")
                         .eq("user_id", owner_id)
                         .order("timestamp", desc=True).limit(1000).execute())
@@ -507,7 +578,7 @@ async def _cron_metrics_aggregation():
                 success = sum(1 for l in data if l.get("status") == "SUCCESS")
                 health = round((success / total) * 100, 1)
                 supabase.table("kpi_matrix").upsert({
-                    "user_id": owner_id,
+                    "brand_id": brand_id,   # kpi_matrix is brand-scoped
                     "health_score": health,
                     "total_events": total,
                     "success_events": success,
@@ -2773,15 +2844,49 @@ async def get_kpis(current_user: dict = Depends(get_current_user)):
         total   = max(len(logs), 1)
         success = sum(1 for l in logs if l.get("status") == "SUCCESS")
         health  = round((success / total) * 100, 1)
+        # ── DATA-TRUTHFULNESS FIX (§9) — the most consequential instance found.
+        #
+        # This payload feeds /war-room, the flagship screen. Every field below
+        # was synthetic in one of four ways:
+        #
+        #  1. TRENDS were six invented points with the single real value tacked
+        #     on the end. `revenue` rendered a smooth 20,000 -> 30,000 climb and
+        #     then the actual figure (580 in live testing). The sparkline told a
+        #     flattering growth story that never happened.
+        #  2. DELTAS were hardcoded constants (8.2, 1.2, 5.0, 9.5, -3.0, 2.1,
+        #     5.0, -6.2) presented as period-over-period change.
+        #  3. brand_sentiment 68.0, market_opportunity 82.0 and cac 48.0 were
+        #     pure literals, derived from nothing. Note `cac: 48` — that is one
+        #     of the exact values from the FALLBACK_KPI object the architecture
+        #     records as already removed from /war-room. It was deleted from the
+        #     frontend and left here, so the same fabricated number kept
+        #     shipping from the other side of the wire.
+        #  4. traffic = log_count x 12 and revenue = success_count x 290 are
+        #     arbitrary multipliers over a log count. Revenue is not measured
+        #     by this system at all.
+        #
+        # What is genuinely derivable from `logs` is returned. Everything else
+        # is null with an explicit disclosure, so the UI renders NOT COMPUTED
+        # instead of a number nobody measured. Trends stay null until a real
+        # time series exists — a chart is a claim about history.
+        def _m(value, source):
+            return {"value": value, "delta": None, "trend": None, "source": source}
+
+        def _nc():
+            return {"value": None, "delta": None, "trend": None,
+                    "source": None, "disclosure": "NOT COMPUTED"}
+
         return {
-            "traffic":            {"value": total*12,           "delta": 8.2,  "trend": [300,320,340,360,380,400,total*12]},
-            "engagement_rate":    {"value": round(health*.05,1),"delta": 1.2,  "trend": [2.8,3.0,3.2,3.5,3.4,3.6,round(health*.05,1)]},
-            "conversions":        {"value": success,            "delta": 5.0,  "trend": [80,85,90,95,100,105,success]},
-            "revenue":            {"value": success*290,        "delta": 9.5,  "trend": [20000,22000,24000,26000,28000,30000,success*290]},
-            "campaign_health":    {"value": health,             "delta": -3.0, "trend": [80,78,77,76,75,74,health]},
-            "brand_sentiment":    {"value": 68.0,               "delta": 2.1,  "trend": [62,63,65,66,67,67,68]},
-            "market_opportunity": {"value": 82.0,               "delta": 5.0,  "trend": [70,72,75,77,79,81,82]},
-            "cac":                {"value": 48.0,               "delta": -6.2, "trend": [58,56,54,52,51,50,48]},
+            # Real, from this caller's own log rows.
+            "conversions":        _m(success, "logs.status=SUCCESS"),
+            "campaign_health":    _m(health,  "logs success ratio"),
+            # Not measured by this system.
+            "traffic":            _nc(),   # no analytics source wired
+            "engagement_rate":    _nc(),
+            "revenue":            _nc(),   # no revenue source; never a log multiple
+            "brand_sentiment":    _nc(),
+            "market_opportunity": _nc(),
+            "cac":                _nc(),
             "last_updated": datetime.now().isoformat(),
         }
     except Exception as e:
@@ -2796,7 +2901,9 @@ async def get_kpi_matrix(current_user: dict = Depends(get_current_user)):
     # verified caller.
     owner_id = current_user["id"]
     try:
-        q = supabase.table("kpi_matrix").select("*").eq("user_id", owner_id).order("created_at", desc=True).limit(1)
+        # kpi_matrix is brand-scoped (no user_id column).
+        _kpi_brands = await _owned_brand_ids({"id": owner_id}) or ["__none__"]
+        q = supabase.table("kpi_matrix").select("*").in_("brand_id", _kpi_brands).order("created_at", desc=True).limit(1)
         result = q.execute()
         if result.data: return result.data[0]
     except Exception: pass
@@ -3624,13 +3731,24 @@ async def delete_user_account(req: DeleteAccountRequest, current_user: dict = De
             errors.append(f"businesses: {e}")
 
         # Anonymize leads
+        # SCHEMA FIX (PDPL, P0): this filtered on leads.user_id, which does not
+        # exist. Postgres raised 42703, the exception was caught into `errors`,
+        # and the endpoint still reported the account deleted — so every lead's
+        # name, email and phone SURVIVED an account deletion while the user was
+        # told their data was gone. `leads` is brand-scoped; anonymise by the
+        # brands this user owns.
         try:
-            supabase.table("leads").update({
-                "name": anonymized_name,
-                "email": anonymized_email,
-                "phone": None,
-            }).eq("user_id", user_id).execute()
-            deleted_tables.append("leads (anonymized)")
+            _brands = supabase.table("businesses").select("id").eq("user_id", user_id).execute()
+            _brand_ids = [b["id"] for b in (_brands.data or []) if b.get("id")]
+            if _brand_ids:
+                supabase.table("leads").update({
+                    "name": anonymized_name,
+                    "email": anonymized_email,
+                    "phone": None,
+                }).in_("brand_id", _brand_ids).execute()
+                deleted_tables.append("leads (anonymized)")
+            else:
+                deleted_tables.append("leads (none — user owns no brand)")
         except Exception as e:
             errors.append(f"leads: {e}")
 
@@ -4199,7 +4317,10 @@ async def zone_pipeline(
         # `user_id` from the verified JWT is now always applied first, and
         # `brand_id` is demoted to an optional filter WITHIN the caller's own
         # rows — it can never widen the result set beyond them.
-        q = supabase.table("deals").select("*").eq("user_id", current_user["id"]).order("created_at", desc=True).limit(200)
+        _owned = await _owned_brand_ids(current_user) or ["__none__"]
+        # SCHEMA FIX: `deals` has no user_id column — it is brand-scoped.
+        # Filtering on user_id raised Postgres 42703 -> HTTP 500 in production.
+        q = supabase.table("deals").select("*").in_("brand_id", _owned).order("created_at", desc=True).limit(200)
         if brand_id:
             q = q.eq("brand_id", brand_id)
         if user_email:
@@ -4259,10 +4380,13 @@ async def zone_update_deal_stage(deal_id: str, request: Request, current_user: d
         # returned the entire deal row, making this a cross-tenant READ too.
         # The sibling GET /api/zone/deals/{deal_id} was hardened earlier; this
         # write path was missed.
+        # SCHEMA FIX: `deals` is brand-scoped. Prove ownership first,
+        # then target the row by id.
+        await _require_row_brand_owner("deals", deal_id, current_user)
         result = supabase.table("deals").update({
             "stage": new_stage,
             "updated_at": datetime.now().isoformat(),
-        }).eq("id", deal_id).eq("user_id", current_user["id"]).execute()
+        }).eq("id", deal_id).execute()
     except Exception as e:
         logger.error(f"[crm] deal stage update failed for {deal_id}: {e}")
         log_event("crm", f"Deal {deal_id} → {new_stage} FAILED: {e}", "ERROR", user_email)
@@ -4277,7 +4401,9 @@ async def zone_update_deal_stage(deal_id: str, request: Request, current_user: d
 async def zone_deal(deal_id: str, current_user: dict = Depends(get_current_user)):
     try:
         # IDOR FIX (pre-launch, P0): fetched a deal by id with no owner check.
-        result = supabase.table("deals").select("*").eq("id", deal_id).eq("user_id", current_user["id"]).limit(1).execute()
+        # SCHEMA FIX: `deals` is brand-scoped; ownership proven via businesses.user_id.
+        _row = await _require_row_brand_owner("deals", deal_id, current_user)
+        result = SimpleNamespace(data=[_row])
         if result.data:
             return {"status": "ok", "deal": result.data[0]}
     except Exception:
@@ -4304,7 +4430,10 @@ async def zone_leads(
         # `user_id` from the verified JWT is now always applied first, and
         # `brand_id` is demoted to an optional filter WITHIN the caller's own
         # rows — it can never widen the result set beyond them.
-        q = supabase.table("leads").select("*").eq("user_id", current_user["id"]).order("score", desc=True).limit(100)
+        _owned = await _owned_brand_ids(current_user) or ["__none__"]
+        # SCHEMA FIX: `leads` has no user_id column — it is brand-scoped.
+        # Filtering on user_id raised Postgres 42703 -> HTTP 500 in production.
+        q = supabase.table("leads").select("*").in_("brand_id", _owned).order("score", desc=True).limit(100)
         if brand_id:
             q = q.eq("brand_id", brand_id)
         if user_email:
@@ -4335,7 +4464,9 @@ async def zone_lead(lead_id: str, current_user: dict = Depends(get_current_user)
         # IDOR FIX (pre-launch, P0): fetched a lead by id with no owner check,
         # so any authenticated user could read another tenant's lead — including
         # its PII — by enumerating ids. Now scoped to the verified caller.
-        result = supabase.table("leads").select("*").eq("id", lead_id).eq("user_id", current_user["id"]).limit(1).execute()
+        # SCHEMA FIX: `leads` is brand-scoped; ownership proven via businesses.user_id.
+        _row = await _require_row_brand_owner("leads", lead_id, current_user)
+        result = SimpleNamespace(data=[_row])
         if result.data:
             return {"status": "ok", "lead": result.data[0]}
     except Exception:
@@ -4352,7 +4483,9 @@ async def score_lead(lead_id: str, current_user: dict = Depends(get_current_user
         # IDOR FIX (pre-launch, P0): fetched a lead by id with no owner check,
         # so any authenticated user could read another tenant's lead — including
         # its PII — by enumerating ids. Now scoped to the verified caller.
-        result = supabase.table("leads").select("*").eq("id", lead_id).eq("user_id", current_user["id"]).limit(1).execute()
+        # SCHEMA FIX: `leads` is brand-scoped; ownership proven via businesses.user_id.
+        _row = await _require_row_brand_owner("leads", lead_id, current_user)
+        result = SimpleNamespace(data=[_row])
         if result.data:
             lead_data = result.data[0]
     except Exception:
@@ -4448,7 +4581,9 @@ async def promote_lead(lead_id: str, req: Request, current_user: dict = Depends(
         lead_# IDOR FIX (pre-launch, P0): fetched a lead by id with no owner check,
         # so any authenticated user could read another tenant's lead — including
         # its PII — by enumerating ids. Now scoped to the verified caller.
-        result = supabase.table("leads").select("*").eq("id", lead_id).eq("user_id", current_user["id"]).limit(1).execute()
+        # SCHEMA FIX: `leads` is brand-scoped; ownership proven via businesses.user_id.
+        _row = await _require_row_brand_owner("leads", lead_id, current_user)
+        result = SimpleNamespace(data=[_row])
         lead = lead_result.data[0] if lead_result.data else {}
 
         deal = {
@@ -4501,6 +4636,10 @@ async def zone_revenue_attribution(
         # client-supplied brand_id (or none at all) exposed other tenants' rows.
         q = supabase.table("campaigns").select("platform,budget,revenue").eq("user_id", current_user["id"]).limit(200)
         if brand_id:
+            # Narrowing only: must be a brand the caller already owns,
+            # so this can never widen the result set.
+            if brand_id not in _owned:
+                raise HTTPException(status_code=403, detail="You do not have access to this brand")
             q = q.eq("brand_id", brand_id)
         result = q.execute()
         rows = result.data or []
@@ -4665,7 +4804,10 @@ async def zone_landing_pages(
     """List landing pages from Supabase, most recent first. Archived pages are excluded."""
     try:
         # TENANT-ISOLATION FIX (pre-launch, P0): see zone_pipeline.
-        q = supabase.table("landing_pages").select("*").eq("user_id", current_user["id"]).order("created_at", desc=True).limit(100)
+        _owned = await _owned_brand_ids(current_user) or ["__none__"]
+        # SCHEMA FIX: `landing_pages` has no user_id column — it is brand-scoped.
+        # Filtering on user_id raised Postgres 42703 -> HTTP 500 in production.
+        q = supabase.table("landing_pages").select("*").in_("brand_id", _owned).order("created_at", desc=True).limit(100)
         if brand_id:
             q = q.eq("brand_id", brand_id)
         result = q.execute()
@@ -4682,7 +4824,9 @@ async def zone_landing_page(page_id: str, current_user: dict = Depends(get_curre
         # IDOR FIX (pre-launch, P0): this fetched a landing page by id with no
         # owner check, so any authenticated user could read any other tenant's
         # page by guessing or enumerating its UUID. Now scoped to the caller.
-        result = supabase.table("landing_pages").select("*").eq("id", page_id).eq("user_id", current_user["id"]).limit(1).execute()
+        # SCHEMA FIX: `landing_pages` is brand-scoped; ownership proven via businesses.user_id.
+        _row = await _require_row_brand_owner("landing_pages", page_id, current_user)
+        result = SimpleNamespace(data=[_row])
         if result.data:
             return {"status": "ok", "page": result.data[0]}
     except Exception as e:
@@ -4759,10 +4903,13 @@ async def zone_landing_page_status(page_id: str, req: LandingPageStatusRequest, 
         # earlier pass; this one and the DELETE below were missed.
         # The swallowed exception is also fixed: it returned 200 "published"
         # even when the write failed, so neither caller nor owner could tell.
+        # SCHEMA FIX: `landing_pages` is brand-scoped. Prove ownership first,
+        # then target the row by id.
+        await _require_row_brand_owner("landing_pages", page_id, current_user)
         result = supabase.table("landing_pages").update({
             "status": req.status,
             "updated_at": datetime.now().isoformat(),
-        }).eq("id", page_id).eq("user_id", current_user["id"]).execute()
+        }).eq("id", page_id).execute()
     except Exception as e:
         logger.error(f"[landing_pages] status update failed for {page_id}: {e}")
         raise safe_error(e, 500)
@@ -4780,10 +4927,13 @@ async def zone_landing_page_delete(page_id: str, current_user: dict = Depends(ge
         # IDOR FIX (pre-launch, P0): see the status route above — archiving
         # filtered on `id` alone under the service-role key, so any user could
         # soft-delete any tenant's landing page.
+        # SCHEMA FIX: `landing_pages` is brand-scoped. Prove ownership first,
+        # then target the row by id.
+        await _require_row_brand_owner("landing_pages", page_id, current_user)
         result = supabase.table("landing_pages").update({
             "status": "archived",
             "updated_at": datetime.now().isoformat(),
-        }).eq("id", page_id).eq("user_id", current_user["id"]).execute()
+        }).eq("id", page_id).execute()
     except Exception as e:
         logger.error(f"[landing_pages] archive failed for {page_id}: {e}")
         raise safe_error(e, 500)
@@ -4796,7 +4946,9 @@ async def zone_landing_page_delete(page_id: str, current_user: dict = Depends(ge
 async def zone_landing_page_duplicate(page_id: str, current_user: dict = Depends(get_current_user)):
     try:
         # IDOR FIX (pre-launch, P0): owner check — see above.
-        result = supabase.table("landing_pages").select("*").eq("id", page_id).eq("user_id", current_user["id"]).limit(1).execute()
+        # SCHEMA FIX: `landing_pages` is brand-scoped; ownership proven via businesses.user_id.
+        _row = await _require_row_brand_owner("landing_pages", page_id, current_user)
+        result = SimpleNamespace(data=[_row])
     except Exception as e:
         raise safe_error(e, 500)
     if not result.data:

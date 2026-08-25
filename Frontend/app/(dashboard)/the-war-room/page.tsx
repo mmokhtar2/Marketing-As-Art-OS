@@ -42,7 +42,17 @@ const CAMPAIGN_POLL_MS   = 60_000;  // Live campaign refresh interval
 type KPIKey = 'traffic' | 'engagement_rate' | 'conversions' | 'revenue'
             | 'campaign_health' | 'brand_sentiment' | 'market_opportunity' | 'cac';
 
-type KPIEntry = { value: number; delta: number; trend: number[] };
+/* CONTRACT UPDATE (§9): the backend no longer fabricates. Any metric it does
+   not actually measure now returns value/delta/trend as null with a
+   `disclosure` of "NOT COMPUTED", instead of a plausible number, a hardcoded
+   delta and a six-point invented history. Nullable is the honest shape. */
+type KPIEntry = {
+  value: number | null;
+  delta: number | null;
+  trend: number[] | null;
+  source?: string | null;
+  disclosure?: string;
+};
 
 const KPI_KEYS: KPIKey[] = ['traffic', 'engagement_rate', 'conversions', 'revenue',
   'campaign_health', 'brand_sentiment', 'market_opportunity', 'cac'];
@@ -123,7 +133,12 @@ function isKPIData(x: unknown): x is KPIData {
   const o = x as Record<string, unknown>;
   return KPI_KEYS.every(k => {
     const e = o[k] as Record<string, unknown> | undefined;
-    return !!e && typeof e.value === 'number' && typeof e.delta === 'number' && Array.isArray(e.trend);
+    if (!e) return false;
+    const okNum = (v: unknown) => v === null || typeof v === 'number';
+    // `trend` may be null (no real series) but must never be a non-array truthy
+    // value — that would mean an unexpected shape reached us.
+    const okTrend = e.trend === null || e.trend === undefined || Array.isArray(e.trend);
+    return 'value' in e && okNum(e.value) && okNum(e.delta) && okTrend;
   });
 }
 
@@ -166,6 +181,9 @@ function scoreAlertsLocally(kpis: KPIData): AlertScore[] {
   return (Object.entries(ALERT_THRESHOLDS) as [KPIKey, typeof ALERT_THRESHOLDS[KPIKey]][])
     .flatMap(([key, cfg]) => {
       const { value } = kpis[key];
+      // A metric that was never measured cannot breach a threshold. Treating
+      // null as 0 would fire a false "critical" alert on every unwired KPI.
+      if (value === null) return [];
       let severity: 'critical' | 'warning' | null = null;
       if (cfg.dir === 'below') {
         if (value <= cfg.crit)      severity = 'critical';
@@ -177,7 +195,7 @@ function scoreAlertsLocally(kpis: KPIData): AlertScore[] {
       if (!severity) return [];
       return [{
         metric:    key,
-        score:     value,
+        score:     value,   // non-null: unmeasured metrics returned early above
         threshold: cfg.warn,
         severity,
         message:   `${key.replace(/_/g, ' ')} is ${cfg.dir === 'below' ? 'below' : 'above'} safe threshold (${value} vs ${cfg.warn})`,
@@ -646,12 +664,18 @@ export default function WarRoom() {
                 {
                   label: 'Revenue (current period)',
                   // No payload yet -> em dash, never a placeholder figure.
-                  value: kpis ? fmt('revenue', kpis.revenue.value) : '—',
+                  value: kpis && kpis.revenue.value !== null
+                    ? fmt('revenue', kpis.revenue.value)
+                    : null,
                   valueTone: 'default',
-                  caption: kpis
-                    ? `${kpis.revenue.delta >= 0 ? '+' : ''}${kpis.revenue.delta.toFixed(1)}% vs last period`
-                    : 'Awaiting the analytics feed.',
-                  note: !kpis || dataError ? 'not-connected' : undefined,
+                  caption: !kpis
+                    ? 'Awaiting the analytics feed.'
+                    : kpis.revenue.value === null
+                      ? 'No revenue source is connected to this workspace.'
+                      : kpis.revenue.delta !== null
+                        ? `${kpis.revenue.delta >= 0 ? '+' : ''}${kpis.revenue.delta.toFixed(1)}% vs last period`
+                        : 'No prior period to compare against.',
+                  note: !kpis || dataError || kpis.revenue.value === null ? 'not-connected' : undefined,
                 },
                 {
                   // No ROAS source exists in the backend contract for this screen.
@@ -707,20 +731,20 @@ export default function WarRoom() {
                   Revenue trend
                 </h2>
                 <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">
-                  {kpis ? `Last ${kpis.revenue.trend.length} periods` : 'No series'}
+                  {kpis?.revenue.trend?.length ? `Last ${kpis.revenue.trend.length} periods` : 'No series'}
                 </span>
               </div>
               <div className="flex items-end gap-4">
                 {kpis ? (
                   <>
                     <Sparkline
-                      data={kpis.revenue.trend}
-                      color={kpis.revenue.delta >= 0 ? '#34d399' : '#f87171'}
+                      data={kpis.revenue.trend ?? []}
+                      color={(kpis.revenue.delta ?? 0) >= 0 ? '#34d399' : '#f87171'}
                       width={420}
                       height={90}
                     />
                     <span className="font-sora text-[26px] font-light leading-none text-white">
-                      {fmt('revenue', kpis.revenue.value)}
+                      {kpis.revenue.value !== null ? fmt('revenue', kpis.revenue.value) : <NotComputed />}
                     </span>
                   </>
                 ) : (
@@ -807,11 +831,15 @@ export default function WarRoom() {
                       </div>
                       <div className="flex items-end justify-between gap-2">
                         <span className="font-sora text-[22px] font-light leading-none text-white">
-                          {kpi ? fmt(key, kpi.value) : <NotComputed />}
+                          {kpi && kpi.value !== null ? fmt(key, kpi.value) : <NotComputed />}
                         </span>
-                        {kpi && <Sparkline data={kpi.trend} color={isGood ? '#34d399' : '#f87171'} />}
+                        {/* No sparkline without a real series — an invented curve
+                            reads as an observed trend. */}
+                        {kpi?.trend?.length ? (
+                          <Sparkline data={kpi.trend} color={isGood ? '#34d399' : '#f87171'} />
+                        ) : null}
                       </div>
-                      {kpi ? (
+                      {kpi && kpi.delta !== null ? (
                         <span className={`flex items-center gap-1 font-mono text-[10px] ${isGood ? 'text-maa-success' : 'text-red-400'}`}>
                           {isUp ? <TrendingUp size={9} aria-hidden /> : <TrendingDown size={9} aria-hidden />}
                           {isUp ? '+' : ''}{kpi.delta.toFixed(1)}% vs last period
@@ -1037,7 +1065,7 @@ export default function WarRoom() {
                   return (
                     <li
                       key={key}
-                      aria-label={`${label}: ${kpi ? fmt(key, kpi.value) : 'not computed'}`}
+                      aria-label={`${label}: ${kpi && kpi.value !== null ? fmt(key, kpi.value) : 'not computed'}`}
                       className="flex items-center justify-between rounded-maa-control border border-maa p-3"
                     >
                       <div className="flex items-center gap-2">
@@ -1045,19 +1073,19 @@ export default function WarRoom() {
                         <div>
                           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">{label}</p>
                           <p className="mt-1 font-sora text-[15px] font-light leading-none text-white">
-                            {kpi ? fmt(key, kpi.value) : <NotComputed />}
+                            {kpi && kpi.value !== null ? fmt(key, kpi.value) : <NotComputed />}
                           </p>
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-1">
-                        {kpi && (
-                          <>
-                            <Sparkline data={kpi.trend} color={isGood ? '#34d399' : '#f87171'} width={50} height={18} />
-                            <span className={`font-mono text-[9px] ${isGood ? 'text-maa-success' : 'text-red-400'}`}>
-                              {isUp ? '+' : ''}{kpi.delta.toFixed(1)}%
-                            </span>
-                          </>
-                        )}
+                        {kpi?.trend?.length ? (
+                          <Sparkline data={kpi.trend} color={isGood ? '#34d399' : '#f87171'} width={50} height={18} />
+                        ) : null}
+                        {kpi && kpi.delta !== null ? (
+                          <span className={`font-mono text-[9px] ${isGood ? 'text-maa-success' : 'text-red-400'}`}>
+                            {isUp ? '+' : ''}{kpi.delta.toFixed(1)}%
+                          </span>
+                        ) : null}
                       </div>
                     </li>
                   );
