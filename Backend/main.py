@@ -4137,10 +4137,17 @@ async def zone_update_deal_stage(deal_id: str, request: Request, current_user: d
     # update that succeeds but matches no row (result.data empty, deal_id
     # doesn't exist) returns 404 instead of a fabricated success.
     try:
+        # IDOR FIX (pre-launch, P0): filtered on `id` alone under the
+        # service-role key (RLS bypassed), so any authenticated user could move
+        # ANY tenant's deal to any stage — including Won/Lost, which corrupts
+        # that tenant's revenue attribution [F46] — and the 200 response
+        # returned the entire deal row, making this a cross-tenant READ too.
+        # The sibling GET /api/zone/deals/{deal_id} was hardened earlier; this
+        # write path was missed.
         result = supabase.table("deals").update({
             "stage": new_stage,
             "updated_at": datetime.now().isoformat(),
-        }).eq("id", deal_id).execute()
+        }).eq("id", deal_id).eq("user_id", current_user["id"]).execute()
     except Exception as e:
         logger.error(f"[crm] deal stage update failed for {deal_id}: {e}")
         log_event("crm", f"Deal {deal_id} → {new_stage} FAILED: {e}", "ERROR", user_email)
@@ -4581,6 +4588,15 @@ async def zone_landing_pages_build(req: LandingPageBuildRequest, current_user: d
     now = datetime.now().isoformat()
     record = {
         "id": page_id,
+        # TENANT FIX (pre-launch, P0): this insert carried no user_id at all.
+        # Three consequences, all of them shipped: (1) the list/read paths were
+        # hardened to .eq("user_id", ...) in an earlier pass, so every page a
+        # user built became invisible to them the moment it was saved;
+        # (2) the ownership checks added to the status/delete routes can never
+        # match an orphaned row, so such pages can never be edited or archived
+        # by anyone; (3) with no owner, brand_id falling back to the global
+        # BRAND_ID constant put one tenant's page under another's brand.
+        "user_id": current_user["id"],
         "brand_id": req.brand_id or BRAND_ID,
         "brand_name": req.brand_name,
         "campaign_name": req.campaign_name,
@@ -4595,9 +4611,14 @@ async def zone_landing_pages_build(req: LandingPageBuildRequest, current_user: d
         "updated_at": now,
     }
     try:
+        # Was: swallow the exception and fall through to a SUCCESS response —
+        # the same fabricated-success pattern already removed from the deal
+        # stage route. A page the user is told was built, but which was never
+        # persisted, is worse than an honest error.
         supabase.table("landing_pages").insert(record).execute()
     except Exception as e:
-        print(f"[WARN] landing_pages insert failed: {e}")
+        logger.error(f"[landing_pages] insert failed for {page_id}: {e}")
+        raise safe_error(e, 500)
 
     log_event("landing_page_build", f"Built landing page '{req.campaign_name}' ({req.language})", "SUCCESS")
 
@@ -4616,12 +4637,24 @@ async def zone_landing_page_status(page_id: str, req: LandingPageStatusRequest, 
     if req.status not in ("draft", "published", "archived"):
         raise HTTPException(status_code=400, detail="status must be draft, published, or archived")
     try:
-        supabase.table("landing_pages").update({
+        # IDOR FIX (pre-launch, P0): this filtered on `id` alone. The client
+        # uses the Supabase SERVICE-ROLE key, which bypasses RLS, so any
+        # authenticated user could publish or archive ANY tenant's landing page
+        # by supplying its id. The sibling /duplicate route was hardened in an
+        # earlier pass; this one and the DELETE below were missed.
+        # The swallowed exception is also fixed: it returned 200 "published"
+        # even when the write failed, so neither caller nor owner could tell.
+        result = supabase.table("landing_pages").update({
             "status": req.status,
             "updated_at": datetime.now().isoformat(),
-        }).eq("id", page_id).execute()
+        }).eq("id", page_id).eq("user_id", current_user["id"]).execute()
     except Exception as e:
-        print(f"[WARN] landing_page status update failed: {e}")
+        logger.error(f"[landing_pages] status update failed for {page_id}: {e}")
+        raise safe_error(e, 500)
+    if not result.data:
+        # Either it does not exist or it is not this user's — same answer, so
+        # the endpoint cannot be used to probe for other tenants' page ids.
+        raise HTTPException(status_code=404, detail="Landing page not found")
     return {"page_id": page_id, "status": req.status}
 
 
@@ -4629,12 +4662,18 @@ async def zone_landing_page_status(page_id: str, req: LandingPageStatusRequest, 
 async def zone_landing_page_delete(page_id: str, current_user: dict = Depends(get_current_user)):
     """Soft delete — archives the page rather than removing it."""
     try:
-        supabase.table("landing_pages").update({
+        # IDOR FIX (pre-launch, P0): see the status route above — archiving
+        # filtered on `id` alone under the service-role key, so any user could
+        # soft-delete any tenant's landing page.
+        result = supabase.table("landing_pages").update({
             "status": "archived",
             "updated_at": datetime.now().isoformat(),
-        }).eq("id", page_id).execute()
+        }).eq("id", page_id).eq("user_id", current_user["id"]).execute()
     except Exception as e:
-        print(f"[WARN] landing_page delete failed: {e}")
+        logger.error(f"[landing_pages] archive failed for {page_id}: {e}")
+        raise safe_error(e, 500)
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Landing page not found")
     return {"page_id": page_id, "status": "archived"}
 
 
