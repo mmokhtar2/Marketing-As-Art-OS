@@ -21,7 +21,7 @@ export const AIStrategyPanel: React.FC<StrategyProps> = ({ tier = 'Enterprise' }
             </span>
           </div>
           <h2 className="text-5xl font-black tracking-tighter uppercase italic text-white">
-            Strategy Engine <span className="text-white/20 font-light">//</span> {tier}
+            Strategy Engine <span className="text-white/20 font-light">{'//'}</span> {tier}
           </h2>
         </div>
         <div className="flex gap-4">

@@ -284,3 +284,35 @@ def test_unmatched_brief_is_not_forced_onto_an_objective():
     assert c.matched is False
     assert c.objective is None
     assert c.confidence == 0.0
+
+
+# ── composite-band reachability (ARCHITECTURE GAP pin, Aug 2026) ────────────
+
+def test_flag_band_is_currently_unreachable():
+    """The architecture's 70-84 FLAG band cannot occur with today's composite.
+
+    The composite is an unweighted pass-count over three soft checks, so it
+    can only be 0, 33, 67 or 100. This test documents that limitation as a
+    fact rather than letting it hide. DELETE THIS TEST once a real weighting
+    is defined and FLAG becomes reachable — it is designed to fail then.
+    """
+    import itertools
+    from app.skb import gates as G
+
+    reachable = set()
+    for oa, sa, cep in itertools.product([1.0, 0.5], [1.0, 0.5], [0.2, 0.9]):
+        r = G.run_phase2(
+            feasibility_ok=True, dba_present=True, schema_complete=True,
+            factual_fidelity_ok=True, objective_alignment=oa,
+            standards_alignment=sa, cep_distinctiveness=cep,
+        )
+        reachable.add(r.composite)
+
+    assert reachable == {0, 33, 67, 100}, (
+        f"composite granularity changed (now {sorted(reachable)}) — "
+        "re-check whether the 70-84 FLAG band is reachable and update the "
+        "ARCHITECTURE GAP note in gates.py"
+    )
+    assert not any(70 <= c <= 84 for c in reachable), (
+        "FLAG band is now reachable — delete this test and the gap note"
+    )

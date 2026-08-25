@@ -60,7 +60,6 @@ export default function ArchivePage() {
     } catch { /* localStorage unavailable — non-critical */ }
   };
 
-  useEffect(() => { fetchAll(); }, []);
 
   const fetchAll = async () => {
     setLoading(true);
@@ -72,6 +71,8 @@ export default function ArchivePage() {
     setCampaigns(camps.data || []);
     setLoading(false);
   };
+
+  useEffect(() => { fetchAll(); }, []);
 
   const filteredStrategies = strategies.filter(s =>
     s.brand_name?.toLowerCase().includes(search.toLowerCase()) ||

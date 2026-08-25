@@ -38,7 +38,6 @@ export default function MissionLogs() {
   const [filter, setFilter]     = useState('all');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
-  useEffect(() => { fetchLogs(); }, []);
 
   const fetchLogs = async () => {
     setLoading(true);
@@ -51,6 +50,8 @@ export default function MissionLogs() {
     setLogs(data || []);
     setLoading(false);
   };
+
+  useEffect(() => { fetchLogs(); }, []);
 
   const filtered = filter === 'all' ? logs : logs.filter(l => l.event_type === filter);
   const grouped  = groupByDate(filtered);

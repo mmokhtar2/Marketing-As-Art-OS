@@ -77,7 +77,7 @@ export default function CampaignList() {
           </div>
 
           <p className="text-[11px] text-zinc-400 leading-relaxed font-mono italic line-clamp-2 group-hover:text-zinc-200">
-            "{m.content}"
+            &quot;{m.content}&quot;
           </p>
 
           <div className="mt-3 flex justify-between items-center opacity-30 text-[7px] uppercase tracking-widest font-bold">

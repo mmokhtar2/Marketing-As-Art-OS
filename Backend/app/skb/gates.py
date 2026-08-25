@@ -148,6 +148,30 @@ def run_phase2(
                    False, cep_distinctiveness, f"max {CEP_DISTINCTIVENESS_MAX}"),
     ]
     # Composite over the soft checks, 0-100.
+    #
+    # ARCHITECTURE GAP — TESTABILITY UNKNOWN (found by boundary probe, Aug 2026)
+    # ---------------------------------------------------------------------
+    # The architecture specifies FOUR composite bands:
+    #     >=85 PASS | 70-84 FLAG | 50-69 REGENERATE ONCE | <50 IKP
+    # but it never defines how the composite is computed. This implementation
+    # scores it as an unweighted pass-count over the three soft checks, so the
+    # only reachable values are 0, 33, 67 and 100 — which means:
+    #
+    #     composite   0 -> ikp
+    #     composite  33 -> ikp
+    #     composite  67 -> regenerate
+    #     composite 100 -> pass
+    #
+    # The 70-84 FLAG band is therefore UNREACHABLE: output that the
+    # architecture says should ship flagged for human review either ships
+    # clean or is regenerated. `test_flag_band_is_currently_unreachable`
+    # pins this so the gap cannot be forgotten, and will fail the moment a
+    # real weighting makes FLAG reachable — at which point delete it.
+    #
+    # Deliberately NOT fixed here by inventing weights: the correct per-check
+    # weighting is a product/architecture decision, not a QA guess, and a
+    # made-up weighting would make the score look precise while being
+    # arbitrary. Escalated instead.
     composite = int(round(100 * sum(1 for g in soft if g.passed) / len(soft)))
 
     gates = hard + soft

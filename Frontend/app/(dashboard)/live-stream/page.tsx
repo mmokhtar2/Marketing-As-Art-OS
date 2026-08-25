@@ -169,10 +169,24 @@ export default function LiveStream() {
     [logs]
   );
 
+  /* PURITY FIX (and a real staleness bug): this read Date.now() inside a
+     useMemo keyed only on `logs`. Two problems — the wall clock is impure, so
+     server and client disagreed on first paint; and because time is not a
+     dependency, a "last hour" counter never decayed as the hour rolled by. It
+     only changed when new logs arrived. `now` is now state on a 60s tick, so
+     the number is both pure to render and actually correct over time. */
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
   const lastHour = useMemo(() => {
-    const cutoff = Date.now() - 3_600_000;
+    if (now === null) return null;   // not measured yet — render honestly
+    const cutoff = now - 3_600_000;
     return logs.filter(l => new Date(l.created_at).getTime() >= cutoff).length;
-  }, [logs]);
+  }, [logs, now]);
 
   /**
    * Actual-volume series: the fetched logs bucketed into 12 equal slices
@@ -214,8 +228,14 @@ export default function LiveStream() {
     },
     {
       label: 'Events last hour',
-      value: logs.length > 0 ? lastHour.toLocaleString() : null,
-      caption: logs.length > 0 ? 'From fetched log timestamps' : 'No log rows returned',
+      // `lastHour` is null until the clock effect has run (first paint / SSR).
+      // Rendering null there is the §9-correct answer: the count has not been
+      // computed yet, so the cell shows NOT COMPUTED rather than a 0 that
+      // would read as "no events in the last hour".
+      value: logs.length > 0 && lastHour !== null ? lastHour.toLocaleString() : null,
+      caption: logs.length === 0
+        ? 'No log rows returned'
+        : lastHour === null ? 'Computing…' : 'From fetched log timestamps',
       valueTone: 'success',
     },
     {

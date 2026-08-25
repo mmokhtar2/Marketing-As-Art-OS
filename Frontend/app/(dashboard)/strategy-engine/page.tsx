@@ -1154,7 +1154,7 @@ export default function StrategyEngine() {
                                 {isArabic?'أمثلة المحتوى':'Content Examples'}
                               </p>
                               {w.content_examples.map((ex,i)=>(
-                                <p key={i} className="text-xs text-maa-62 mb-1 leading-relaxed">"{ex}"</p>
+                                <p key={i} className="text-xs text-maa-62 mb-1 leading-relaxed">&quot;{ex}&quot;</p>
                               ))}
                             </div>
                           )}

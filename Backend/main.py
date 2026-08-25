@@ -412,6 +412,23 @@ def _start_scheduler():
 
 # ── Cron Job Implementations ──────────────────────────────────────────────────
 
+async def _all_tenant_ids() -> list:
+    """Distinct user_ids that own data, for per-tenant scheduled work.
+
+    Scheduled jobs run with no request and therefore no `current_user`. That
+    is exactly why they were the least-protected surface in the system: with
+    the service-role key (RLS bypassed) an unscoped select in a cron job reads
+    every tenant at once, and nothing in a code review looks obviously wrong.
+    Jobs must iterate tenants explicitly and scope every query.
+    """
+    try:
+        res = supabase.table("user_profiles").select("id").execute()
+        return [r["id"] for r in (res.data or []) if r.get("id")]
+    except Exception as e:
+        logger.error(f"[cron] could not enumerate tenants: {e}")
+        return []
+
+
 async def _cron_lead_nurture():
     """
     Task 3 — Lead nurture cron job (replaces pg_cron daily trigger).
@@ -420,24 +437,35 @@ async def _cron_lead_nurture():
     """
     try:
         print("[CRON] Running lead nurture sequence...")
-        # Query leads that haven't been contacted in 7+ days
-        result = supabase.table("leads").select("id,email,name,status,updated_at").execute()
-        leads = result.data or []
+        # TENANT-ISOLATION FIX (pre-launch, P0): this selected the ENTIRE
+        # `leads` table with no tenant filter, under the service-role key, and
+        # then logged the resulting count against the global BRAND_ID constant.
+        # Every tenant's leads were read into one list and one tenant's log
+        # stream reported a number derived from all of them. Now: enumerate
+        # tenants and scope each query to its owner.
         cutoff = (datetime.utcnow() - timedelta(days=7)).isoformat()
-        cold_leads = [
-            l for l in leads
-            if l.get("status") in ("cold", "new", None)
-            and (l.get("updated_at") or "") < cutoff
-        ]
-        print(f"[CRON] Lead nurture: {len(cold_leads)} cold leads found")
-        # Log nurture run to Supabase
-        supabase.table("logs").insert({
-            "event_type": "cron_lead_nurture",
-            "content": f"Nurture run: {len(cold_leads)} cold leads queued",
-            "status": "SUCCESS",
-            "brand_id": BRAND_ID,
-            "timestamp": datetime.utcnow().isoformat(),
-        }).execute()
+        for owner_id in await _all_tenant_ids():
+            try:
+                result = (supabase.table("leads")
+                          .select("id,email,name,status,updated_at")
+                          .eq("user_id", owner_id).execute())
+                leads = result.data or []
+                cold_leads = [
+                    l for l in leads
+                    if l.get("status") in ("cold", "new", None)
+                    and (l.get("updated_at") or "") < cutoff
+                ]
+                if not cold_leads:
+                    continue
+                supabase.table("logs").insert({
+                    "event_type": "cron_lead_nurture",
+                    "content": f"Nurture run: {len(cold_leads)} cold leads queued",
+                    "status": "SUCCESS",
+                    "user_id": owner_id,
+                    "timestamp": datetime.utcnow().isoformat(),
+                }).execute()
+            except Exception as inner:
+                logger.error(f"[cron] lead nurture failed for tenant {owner_id}: {inner}")
     except Exception as e:
         print(f"[CRON] Lead nurture error: {e}")
 
@@ -449,21 +477,45 @@ async def _cron_metrics_aggregation():
     """
     try:
         print("[CRON] Running metrics aggregation...")
-        logs = supabase.table("logs").select("event_type,status,timestamp")\
-            .order("timestamp", desc=True).limit(1000).execute()
-        data = logs.data or []
-        total = len(data)
-        success = sum(1 for l in data if l.get("status") == "SUCCESS")
-        health = round((success / max(total, 1)) * 100, 1)
-
-        supabase.table("kpi_matrix").upsert({
-            "brand_id": BRAND_ID,
-            "health_score": health,
-            "total_events": total,
-            "success_events": success,
-            "updated_at": datetime.utcnow().isoformat(),
-        }).execute()
-        print(f"[CRON] Metrics aggregated: health={health}% total={total}")
+        # TENANT-ISOLATION FIX (pre-launch, P0) — the most consequential one
+        # found in this audit. This read the newest 1000 rows of `logs` across
+        # EVERY tenant, computed a single blended health score from them, and
+        # upserted it into `kpi_matrix` under the hardcoded global BRAND_ID.
+        #
+        # Two failures at once:
+        #   1. Cross-tenant read (surface 7 analytics + surface 10 background
+        #      jobs). One row of blended numbers stood in for all tenants.
+        #   2. The number was meaningless. `health_score`, `total_events` and
+        #      `success_events` are exactly the fields the /war-room live
+        #      channel reports, so the flagship screen's health figure was
+        #      computed from strangers' event data — a §9 violation as well as
+        #      an isolation one, because it is presented as *this* brand's.
+        #
+        # Aggregation is now per tenant, and each row is written under that
+        # tenant's own id.
+        for owner_id in await _all_tenant_ids():
+            try:
+                logs = (supabase.table("logs").select("event_type,status,timestamp")
+                        .eq("user_id", owner_id)
+                        .order("timestamp", desc=True).limit(1000).execute())
+                data = logs.data or []
+                total = len(data)
+                if total == 0:
+                    # No events is not "0% healthy" — it is not measured.
+                    # Writing a 0 here would render as a real health score.
+                    continue
+                success = sum(1 for l in data if l.get("status") == "SUCCESS")
+                health = round((success / total) * 100, 1)
+                supabase.table("kpi_matrix").upsert({
+                    "user_id": owner_id,
+                    "health_score": health,
+                    "total_events": total,
+                    "success_events": success,
+                    "updated_at": datetime.utcnow().isoformat(),
+                }).execute()
+            except Exception as inner:
+                logger.error(f"[cron] metrics aggregation failed for tenant {owner_id}: {inner}")
+        print("[CRON] Metrics aggregated per tenant")
     except Exception as e:
         print(f"[CRON] Metrics aggregation error: {e}")
 
@@ -479,7 +531,10 @@ async def _cron_competitor_refresh():
             "event_type": "cron_competitor_refresh",
             "content": "Weekly competitor intelligence refresh triggered",
             "status": "SUCCESS",
-            "brand_id": BRAND_ID,
+            # TENANT FIX: was tagged with the global BRAND_ID constant, which
+            # attributes a system-wide scheduler run to one specific brand.
+            # System events carry no tenant.
+            "brand_id": None,
             "timestamp": datetime.utcnow().isoformat(),
         }).execute()
     except Exception as e:
@@ -498,7 +553,10 @@ async def _cron_ga4_sync():
             "event_type": "cron_ga4_sync",
             "content": "GA4 sync cron run",
             "status": "SUCCESS",
-            "brand_id": BRAND_ID,
+            # TENANT FIX: was tagged with the global BRAND_ID constant, which
+            # attributes a system-wide scheduler run to one specific brand.
+            # System events carry no tenant.
+            "brand_id": None,
             "timestamp": datetime.utcnow().isoformat(),
         }).execute()
         print("[CRON] GA4 sync logged")
@@ -1391,10 +1449,18 @@ async def ml_pipeline_score_and_predict(
         }
     """
     if not _HAS_ML_INFRASTRUCTURE:
+        # DATA-TRUTHFULNESS FIX (§9): this returned score 0.5 and
+        # predicted_reach 1000 when the ML stack was absent. A caller cannot
+        # distinguish "we predict 1000" from "we predicted nothing", so an
+        # invented reach figure flowed into the UI as a real AI prediction.
+        # Nulls plus an explicit disclosure state; the UI renders NOT COMPUTED.
         return {
             "error": "ML infrastructure unavailable",
-            "score": 0.5,
-            "predicted_reach": 1000,
+            "score": None,
+            "predicted_reach": None,
+            "predicted_engagement": None,
+            "predicted_conversions": None,
+            "disclosure": "NOT COMPUTED",
         }
 
     try:
@@ -1504,6 +1570,9 @@ Return:
 # ─────────────────────────────────────────────
 # AUDIENCE PERSONAS
 # ─────────────────────────────────────────────
+# Architecture [F02]: max 5 personas per workspace.
+MAX_PERSONAS_PER_WORKSPACE = 5
+
 @app.post("/api/audience/personas")
 async def build_personas(req: AudienceRequest, current_user: dict = Depends(get_current_user)):
     prompt = f"""You are an audience analyst. Build 3 distinct marketing personas. Return ONLY valid JSON with no preamble or explanation.
@@ -1525,7 +1594,17 @@ Return this exact JSON structure:
         if isinstance(parsed, list):
             parsed = {"personas": parsed}
         log_event("audience", "Personas generated", "SUCCESS", current_user["id"])
-        return {"status": "SUCCESS", "personas": parsed}
+        # PERSONA CAP (F02): the architecture states a maximum of 5 personas per
+        # workspace. Nothing enforced it — the prompt asks for 3, but a model
+        # returning 8 had all 8 accepted. Truncating is the honest read of a
+        # hard cap; the count is reported so the caller can see it happened.
+        _personas = parsed.get("personas") if isinstance(parsed, dict) else None
+        _truncated = False
+        if isinstance(_personas, list) and len(_personas) > MAX_PERSONAS_PER_WORKSPACE:
+            _truncated = True
+            parsed["personas"] = _personas[:MAX_PERSONAS_PER_WORKSPACE]
+        return {"status": "SUCCESS", "personas": parsed,
+                "persona_cap": MAX_PERSONAS_PER_WORKSPACE, "truncated": _truncated}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Persona generation timed out. Please retry.")
     except ValueError as e:
@@ -1538,8 +1617,20 @@ Return this exact JSON structure:
 # ─────────────────────────────────────────────
 async def _nemotron_score(prompt_text: str, response_text: str) -> float:
     """Score a response using nvidia/llama-3.1-nemotron-70b-reward.
-    Returns normalized score 0.0–1.0 (higher = better quality).
-    Falls back to 0.75 on any error so the gate never blocks production."""
+
+    Returns a normalised score in [0,1], or None when the reward model could
+    not be reached.
+
+    DATA-TRUTHFULNESS FIX (§9, pre-launch): this previously returned 0.75 on
+    ANY exception — timeout, bad key, service down — described as a
+    "permissive fallback". Two problems, both shipped:
+      1. The 0.35 quality gate became fail-open. If the reward model was
+         unavailable (a 15s timeout on a cold service is not exotic) every
+         output scored 0.75, cleared the gate, and no regeneration ever fired.
+         Nobody could tell the system's conscience had stopped running.
+      2. That 0.75 was returned to the client as `quality_score` — a specific,
+         plausible number for a measurement that never happened.
+    None now means "not measured". Callers must not substitute a number."""
     try:
         result = await call_nvidia_with_timeout(
             model=MODEL_REWARD,
@@ -1553,22 +1644,33 @@ async def _nemotron_score(prompt_text: str, response_text: str) -> float:
         # Range roughly -10 to 0; normalise to [0, 1]
         logprob = (result.choices[0].logprobs or {}).get("content", [{}])[0].get("logprob", -1.25)
         return min(1.0, max(0.0, (float(logprob) + 5.0) / 5.0))
-    except Exception:
-        return 0.75  # permissive fallback — don't block generation
+    except Exception as e:
+        logger.warning("[quality_gate] reward model unavailable — score NOT COMPUTED: %s", e)
+        return None  # never fabricate a score
 
 async def _with_quality_gate(generate_fn, prompt_hint: str, threshold: float = 0.35, max_attempts: int = 2):
     """Wrap a generation coroutine with Nemotron quality gate.
     generate_fn() must return (parsed_result, raw_text_for_scoring).
     If score < threshold, regenerates up to max_attempts times total."""
-    best_result, best_score = None, -1.0
+    best_result, best_score = None, None
     for attempt in range(max_attempts):
         result, raw_text = await generate_fn()
         score = await _nemotron_score(prompt_hint, raw_text)
-        if score > best_score:
+        if best_result is None:
+            best_result = result
+        if score is None:
+            # Gate could not run. Keep the output (unchanged behaviour: this
+            # gate has never been allowed to block production) but return an
+            # explicit None so the caller reports NOT COMPUTED instead of a
+            # number, and so "the gate is down" is visible in logs.
+            best_result = best_result if best_score is not None else result
+            break
+        if best_score is None or score > best_score:
             best_score, best_result = score, result
         if score >= threshold:
             break
-        print(f"[QUALITY_GATE] attempt={attempt+1} score={score:.3f} < {threshold} — regenerating")
+        logger.info("[quality_gate] attempt=%d score=%.3f < %s — regenerating",
+                    attempt + 1, score, threshold)
     return best_result, best_score
 
 # ─────────────────────────────────────────────
@@ -1650,17 +1752,26 @@ async def score_strategy(req: StrategyScoreRequest, current_user: dict = Depends
             return scored
         except Exception as e:
             print(f"strategy_engine.score_strategy failed: {e}")
-    # Inline fallback
+    # DATA-TRUTHFULNESS FIX (§9): this returned overall_score 7.0, grade "B",
+    # confidence 70 and five dimensions each scored exactly 7.0 whenever the
+    # scoring engine threw. A uniform 7.0/B is indistinguishable from a real
+    # mediocre score, and the accompanying message ("strategy generated
+    # successfully") actively reassured the user that scoring had worked.
+    # Nothing was scored, so nothing is scored here.
     return {
-        "overall_score": 7.0, "grade": "B", "confidence": 70,
+        "overall_score": None, "grade": None, "confidence": None,
         "dimensions": [
-            {"label": "Strategic Clarity", "score": 7.0},
-            {"label": "Budget Efficiency", "score": 7.0},
-            {"label": "Channel Fit",       "score": 7.0},
-            {"label": "Actionability",     "score": 7.0},
-            {"label": "Risk Management",   "score": 7.0},
+            {"label": "Strategic Clarity", "score": None},
+            {"label": "Budget Efficiency", "score": None},
+            {"label": "Channel Fit",       "score": None},
+            {"label": "Actionability",     "score": None},
+            {"label": "Risk Management",   "score": None},
         ],
-        "recommendations": ["Scoring engine unavailable — strategy generated successfully."],
+        "disclosure": "NOT COMPUTED",
+        "recommendations": [
+            "The strategy was generated, but the scoring engine was unavailable "
+            "— this strategy has NOT been scored."
+        ],
     }
 
 # ─────────────────────────────────────────────
@@ -1707,7 +1818,11 @@ Return:
             prompt_hint=f"Bilingual {req.platform} content for {req.product_service}",
         )
         log_event("content", f"Bilingual content for {req.platform}", "SUCCESS", current_user["id"])
-        return {"status": "SUCCESS", "content": parsed, "quality_score": round(quality_score, 3)}
+        # quality_score is None when the reward model could not be reached —
+        # returned as null so the UI renders NOT COMPUTED, never a number.
+        return {"status": "SUCCESS", "content": parsed,
+                "quality_score": round(quality_score, 3) if isinstance(quality_score, float) else None,
+                "quality_score_state": "measured" if isinstance(quality_score, float) else "NOT COMPUTED"}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Content generation timed out.")
     except Exception as e:
@@ -4718,13 +4833,20 @@ async def campaign_score(campaign_id: str, current_user: dict = Depends(get_curr
         result = supabase.table("campaigns").select("score").eq("id", campaign_id)\
             .eq("user_id", owner_id).limit(1).execute()
         if result.data:
-            return {"campaign_id": campaign_id, "score": result.data[0].get("score", 0.75)}
+            # DATA-TRUTHFULNESS FIX (§9): the missing-column default was 0.75
+            # and the except-path returned a hardcoded 0.75 "default score".
+            # An unscored campaign now reads null, not a confident 0.75.
+            return {
+                "campaign_id": campaign_id,
+                "score": result.data[0].get("score"),
+                "disclosure": None if result.data[0].get("score") is not None else "NOT COMPUTED",
+            }
         raise HTTPException(status_code=404, detail="Campaign not found")
     except HTTPException:
         raise
-    except Exception:
-        pass
-    return {"campaign_id": campaign_id, "score": 0.75, "note": "default score"}
+    except Exception as e:
+        logger.error(f"[campaign_score] lookup failed for {campaign_id}: {e}")
+        raise safe_error(e, 500)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -5554,38 +5676,10 @@ class SimulateRequest(BaseModel):
     brand_id: Optional[str] = None
     current_revenue_aed: float = 0
 
-_MOA_FALLBACK = {
-    "customer_voice": {
-        "top_themes": [
-            {"theme": "Value for Money", "frequency": 78},
-            {"theme": "Speed of Delivery", "frequency": 65},
-            {"theme": "Customer Support Quality", "frequency": 54},
-            {"theme": "Product Quality", "frequency": 48},
-            {"theme": "Digital Experience", "frequency": 41}
-        ],
-        "pain_points": ["High agency fees with low ROI transparency", "Poor Arabic content quality from global tools", "No real-time campaign intelligence"],
-        "sentiment_score": 62,
-        "satisfaction_rate": 58
-    },
-    "competitor_scores": [
-        {"name": "HubSpot", "score": 82, "threat_level": "HIGH", "strengths": ["Brand", "Ecosystem"], "weaknesses": ["Arabic support", "MENA pricing"]},
-        {"name": "Salesforce Marketing Cloud", "score": 79, "threat_level": "HIGH", "strengths": ["Enterprise features", "CRM integration"], "weaknesses": ["Complexity", "Cost"]},
-        {"name": "Sprinklr", "score": 71, "threat_level": "MEDIUM", "strengths": ["Social listening", "Analytics"], "weaknesses": ["No Arabic AI", "Limited MENA focus"]}
-    ],
-    "gap_analysis": {
-        "unmet_needs": ["Arabic-native AI content generation at scale", "Real-time WhatsApp lead intelligence", "SME-priced enterprise AI stack"],
-        "blue_ocean": "Zero enterprise-grade Arabic AI marketing OS exists — 8M+ Arabic-speaking businesses underserved",
-        "urgency": 87
-    },
-    "opportunities": [
-        {"id": "opp_1", "title": "Arabic AI Content Monopoly", "potential_aed": 2800000, "confidence": 0.88, "stage": "Identified", "timeline_months": 6},
-        {"id": "opp_2", "title": "SME WhatsApp Marketing Suite", "potential_aed": 1950000, "confidence": 0.82, "stage": "In Review", "timeline_months": 4},
-        {"id": "opp_3", "title": "Government / Semi-Gov Contracts", "potential_aed": 4200000, "confidence": 0.71, "stage": "Identified", "timeline_months": 12},
-        {"id": "opp_4", "title": "Reseller Partner Network", "potential_aed": 1200000, "confidence": 0.79, "stage": "In Review", "timeline_months": 8}
-    ],
-    "market_size_aed": 18500000000,
-    "key_insights": ["MENA digital ad spend grows 22% YoY — AI adoption still <5% penetration", "Arabic NLP gap = 3-year defensible moat vs global competitors", "WhatsApp business messaging 4x higher open rates vs email in GCC"]
-}
+# _MOA_FALLBACK REMOVED (§9 data-truthfulness). This was a full, invented
+# market analysis used whenever every model failed. It is deleted rather
+# than left unreferenced so it cannot be reintroduced by a future edit
+# looking for "the fallback". If the models fail, the endpoint now says so.
 
 @app.post("/api/market-opportunity/analyze")
 async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user: dict = Depends(get_current_user)):
@@ -5664,11 +5758,38 @@ Generate a comprehensive market opportunity analysis. Return JSON only:
         except Exception:
             continue
 
-    if not analysis:
-        analysis = _MOA_FALLBACK
+    # DATA-TRUTHFULNESS FIX (§9) — the worst instance found in this audit.
+    # When every model failed, this substituted `_MOA_FALLBACK`: a complete,
+    # confident-looking market analysis (competitor scores 82/79/71, sentiment
+    # 62, satisfaction 58, named pain points, theme frequencies 54/48/41) that
+    # was then PERSISTED to market_opportunity_analyses and returned to the
+    # user with "success": true, indistinguishable from a real NVIDIA analysis.
+    # Fabricated market intelligence written to the database is not a
+    # degraded experience — it is a corrupted record that later analyses,
+    # exports and the RLHF corpus would all treat as ground truth.
+    # Nothing is invented and nothing is stored when the models fail.
+    analysis_failed = not analysis
+    if analysis_failed:
+        logger.error("[market_opportunity] all models failed for brand_id=%s — returning NOT COMPUTED",
+                     req.brand_id)
+        return {
+            "success": False,
+            "record_id": None,
+            "model_used": None,
+            "quality_score": None,
+            "disclosure": "NOT COMPUTED",
+            "error": "Market analysis could not be generated — no model returned a usable result. "
+                     "Nothing has been saved. Please retry.",
+        }
 
-    # Score with nemotron reward model
-    quality_score = 0.85
+    # Score with nemotron reward model.
+    # DATA-TRUTHFULNESS FIX (§9): this defaulted to 0.85, and if the response
+    # carried no logprobs it fell back to a hardcoded logprob of -0.163 —
+    # which normalises to 0.967. So a confident-looking quality score was
+    # invented twice over, then PERSISTED to market_opportunity_analyses and
+    # shown to the user as a measured NVIDIA reward-model score. None now
+    # means not measured, and null is what gets stored.
+    quality_score = None
     try:
         reward_resp = await call_nvidia_with_cache(
             model=MODEL_REWARD,
@@ -5678,13 +5799,14 @@ Generate a comprehensive market opportunity analysis. Return JSON only:
             ],
             max_tokens=1
         )
-        logprob = -0.163
         choice = reward_resp.choices[0]
         if getattr(choice, "logprobs", None) and getattr(choice.logprobs, "content", None):
             logprob = choice.logprobs.content[0].logprob
-        quality_score = min(1.0, max(0.0, (logprob + 5) / 5))
-    except Exception:
-        pass
+            quality_score = min(1.0, max(0.0, (logprob + 5) / 5))
+        else:
+            logger.warning("[market_opportunity] reward response carried no logprobs — score NOT COMPUTED")
+    except Exception as e:
+        logger.warning("[market_opportunity] reward model unavailable — score NOT COMPUTED: %s", e)
 
     # Save to Supabase
     record_id = None

@@ -1,3 +1,8 @@
+/* CANVAS TOKEN FIX (§11): this screen carried a literal `bg-black` on both
+   the page canvas and the Suspense fallback — the same class of override the
+   UI migration removed everywhere else. Flat black next to the tokenised
+   #060b13 canvas reads as a different app mid-signup. Modal scrims remain the
+   only intentional black in the system. */
 'use client';
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -8,7 +13,7 @@ function VerifyEmailContent() {
   const email = params.get('email') ?? 'your email';
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center px-4">
+    <div className="min-h-screen bg-maa-bg flex items-center justify-center px-4">
       <div className="w-full max-w-md text-center">
         {/* Gold badge */}
         <div className="flex items-center justify-center gap-2 mb-6">
@@ -46,7 +51,7 @@ function VerifyEmailContent() {
 
 export default function VerifyEmailPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-black" />}>
+    <Suspense fallback={<div className="min-h-screen bg-maa-bg" />}>
       <VerifyEmailContent />
     </Suspense>
   );

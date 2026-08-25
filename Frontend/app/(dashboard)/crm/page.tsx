@@ -286,6 +286,11 @@ export default function CRMPage() {
         fetchData();
       } else if (data.redirect_url) {
         // OAuth redirect
+        /* eslint-disable-next-line react-hooks/immutability --
+           External navigation. This leaves the Next app entirely (OAuth provider /
+           hosted checkout), so useRouter().push() cannot be used — it only handles
+           internal routes. Assigning window.location.href is the correct API here;
+           the react-hooks/immutability rule is over-firing on a browser global. */
         window.location.href = data.redirect_url;
       }
     } catch {

@@ -65,7 +65,6 @@ export default function BrandEvolution() {
   const [expanded, setExpanded]     = useState<string | null>(null);
   const [corpus, setCorpus]         = useState<CorpusStats>(null);
 
-  useEffect(() => { fetchStrategies(); }, []);
   useEffect(() => {
     fetchWithRetry(`${BACKEND}/api/evolution/corpus-stats`, {})
       .then(r => r.json()).then(setCorpus).catch(() => setCorpus(null));
@@ -83,6 +82,8 @@ export default function BrandEvolution() {
     } catch { setError('Failed to load strategy history'); }
     finally { setLoading(false); }
   };
+
+  useEffect(() => { fetchStrategies(); }, []);
 
   const scoreLatest = async () => {
     if (strategies.length < 2) { setError('Need at least 2 strategies to compare.'); return; }

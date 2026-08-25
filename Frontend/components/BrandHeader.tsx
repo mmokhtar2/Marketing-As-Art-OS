@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from "react";
+import { useState, useEffect } from 'react';
 
 const slogans = [
 "Grow Like Art. Think Like AI.",
@@ -17,9 +17,18 @@ const slogans = [
 ];
 
 export default function BrandHeader() {
-  const slogan = useMemo(() => slogans[Math.floor(Math.random()*slogans.length)], []);
+  /* PURITY FIX: both of these called Math.random() during render.
+     `slogan` was inside useMemo, which does not make it pure — the server
+     rendered one slogan and the client rendered another, so this was a real
+     hydration mismatch on every page that mounts the header. `icon` was worse:
+     computed on every render, so the logo changed whenever anything re-rendered.
+     Randomness is a side effect, so it now happens once after mount. The first
+     paint is deterministic (index 0), which is also what the server renders. */
+  const [pick, setPick] = useState(0);
+  useEffect(() => { setPick(Math.floor(Math.random() * 1000)); }, []);
 
-  const icon = `/assets/icons/${Math.floor(Math.random()*5)+1}.png`;
+  const slogan = slogans[pick % slogans.length];
+  const icon = `/assets/icons/${(pick % 5) + 1}.png`;
 
   return (
     <div className="absolute top-6 left-6 z-50">

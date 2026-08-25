@@ -181,6 +181,11 @@ export default function PlanSelectionPage() {
       sessionStorage.setItem('maa_plan_id', planId);
       sessionStorage.setItem('maa_trial', 'true');
     } catch { /* storage unavailable */ }
+    /* eslint-disable-next-line react-hooks/immutability --
+       External navigation. This leaves the Next app entirely (OAuth provider /
+       hosted checkout), so useRouter().push() cannot be used — it only handles
+       internal routes. Assigning window.location.href is the correct API here;
+       the react-hooks/immutability rule is over-firing on a browser global. */
     window.location.href = DODO_LINKS[`${planId}_trial` as keyof typeof DODO_LINKS];
   };
 

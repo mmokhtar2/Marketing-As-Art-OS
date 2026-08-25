@@ -116,6 +116,12 @@ export default function GrowthForecast() {
     }
   }, []);
 
+  /* HOOK ORDER FIX: this state was declared BELOW the effect that sets it.
+     It happened to work because effects run after the component body is
+     evaluated, but the linter is right that it is a temporal-dead-zone
+     accident rather than a design. Declared before its first use. */
+  const [aiContext, setAiContext] = useState<{ opportunities: string[]; threats: string[] } | null>(null);
+
   const onSliderChange = (budget: number, aggr: number) => {
     setBudgetMultiplier(budget);
     setAggressiveness(aggr);
@@ -146,7 +152,6 @@ export default function GrowthForecast() {
     }
   }, []);
 
-  const [aiContext, setAiContext] = useState<{ opportunities: string[]; threats: string[] } | null>(null);
 
   useEffect(() => {
     loadScenario(1.0, 0.5);

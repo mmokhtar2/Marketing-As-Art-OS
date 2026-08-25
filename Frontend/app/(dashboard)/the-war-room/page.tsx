@@ -256,6 +256,12 @@ export default function WarRoom() {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // ── Load REAL counts from Supabase ──────────────────────────────────────────
+  /* HOOK ORDER FIX: this state was declared BELOW the effect that sets it.
+     It happened to work because effects run after the component body is
+     evaluated, but the linter is right that it is a temporal-dead-zone
+     accident rather than a design. Declared before its first use. */
+  const [realCounts, setRealCounts] = useState({ strategies: 0, content: 0, leads: 0 });
+
   useEffect(() => {
     async function loadRealCounts() {
       try {
@@ -289,7 +295,6 @@ export default function WarRoom() {
     loadRealCounts();
   }, []);
 
-  const [realCounts, setRealCounts] = useState({ strategies: 0, content: 0, leads: 0 });
 
   // ── Score alerts (tries backend, falls back to local) ─────────────────────
   const scoreAlerts = useCallback(async (data: KPIData) => {

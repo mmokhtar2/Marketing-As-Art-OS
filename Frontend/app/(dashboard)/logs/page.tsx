@@ -52,7 +52,11 @@ export default function SystemLogs() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(false);
 
-  pausedRef.current = paused;
+  /* REFS FIX: this assigned to a ref during render. Refs are not render data;
+     writing one during render means the value React commits can disagree with
+     what the render just produced, and concurrent rendering can run the body
+     more than once. Syncing in an effect is the supported pattern. */
+  useEffect(() => { pausedRef.current = paused; }, [paused]);
 
   const fetchLogs = useCallback(async () => {
     try {

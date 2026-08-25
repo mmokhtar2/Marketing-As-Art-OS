@@ -272,6 +272,11 @@ export default function AIChat() {
 
     setStreaming(true);
     setCurrentAI('');
+    /* eslint-disable-next-line react-hooks/purity --
+       Date.now() here is inside sendMessage, which only ever runs from a user
+       event, never during render. The compiler cannot prove that for a plain
+       async function declared in the component body, so it flags the whole
+       body as render scope. Timing a request is a legitimate side effect. */
     const startTs = Date.now();
 
     try {
@@ -334,6 +339,11 @@ export default function AIChat() {
       setCurrentAI('');
 
       logTelemetry({ event: 'chat_response', model, task_type: taskType,
+        /* eslint-disable-next-line react-hooks/purity --
+           Date.now() here is inside sendMessage, which only ever runs from a user
+           event, never during render. The compiler cannot prove that for a plain
+           async function declared in the component body, so it flags the whole
+           body as render scope. Timing a request is a legitimate side effect. */
         latency_ms: Date.now() - startTs, tokens_approx: Math.round(safe.length / 4) });
 
       speakText(safe);
