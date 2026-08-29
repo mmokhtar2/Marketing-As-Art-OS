@@ -19,16 +19,19 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as
 // REAL OAuth connections = direct to the provider's OAuth page
 // SIMULATED = UI only (backend integration needed later)
 // Providers that use the backend OAuth flow (redirect to backend auth-url endpoint)
-const BACKEND_OAUTH_PROVIDERS = ['ga4', 'google_ads', 'youtube', 'google_search', 'tiktok', 'twitter', 'pinterest', 'hubspot', 'salesforce', 'zoho'];
+const BACKEND_OAUTH_PROVIDERS = ['ga4', 'google_ads', 'youtube', 'google_search', 'tiktok', 'twitter', 'pinterest', 'hubspot', 'salesforce', 'zoho', 'meta'];
 
 const PLATFORMS = [
   {
     category: 'Advertising',
     items: [
       {
+        // Routed through the backend OAuth flow (/api/oauth/meta/*), same as
+        // every other provider. The previous client-side dialog URL pointed at
+        // /auth/callback/meta, a route that does not exist in this app, so the
+        // authorization code was always discarded.
         id: 'meta_ads', name: 'Meta Ads', sub: 'Facebook & Instagram Ads', icon: '📘',
-        color: '#1877F2', authType: 'oauth',
-        authUrl: `https://www.facebook.com/v19.0/dialog/oauth?client_id=${process.env.NEXT_PUBLIC_FACEBOOK_APP_ID || '1537446044697971'}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/meta' : '')}&scope=ads_management,ads_read,pages_read_engagement`
+        color: '#1877F2', authType: 'oauth', backendProvider: 'meta', oauthSurface: 'ads',
       },
       {
         id: 'google_ads', name: 'Google Ads', sub: 'Search & Display', icon: '🔍',
@@ -48,9 +51,16 @@ const PLATFORMS = [
     category: 'Social Channels',
     items: [
       {
+        // Instagram API use case added to the Meta app on 2026-08-29 with the
+        // Facebook-login permission set, so this connect is live.
         id: 'instagram', name: 'Instagram', sub: 'Posts, Stories & Reels', icon: '📸',
-        color: '#E1306C', authType: 'oauth',
-        authUrl: `https://www.facebook.com/v19.0/dialog/oauth?client_id=${process.env.NEXT_PUBLIC_FACEBOOK_APP_ID || '1537446044697971'}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/instagram' : '')}&scope=instagram_basic,instagram_content_publish,pages_show_list`
+        color: '#E4405F', authType: 'oauth', backendProvider: 'meta', oauthSurface: 'instagram',
+      },
+      {
+        // Facebook Pages: posting and engagement on the Page itself, separate
+        // from the Meta Ads tile which covers ad accounts.
+        id: 'facebook', name: 'Facebook', sub: 'Pages, Posts & Engagement', icon: '📘',
+        color: '#1877F2', authType: 'oauth', backendProvider: 'meta', oauthSurface: 'facebook',
       },
       {
         id: 'tiktok', name: 'TikTok', sub: 'Short-form Video', icon: '🎵',
@@ -137,7 +147,7 @@ const PLATFORMS = [
 
 type Platform = {
   id: string; name: string; sub: string; icon: string; color: string;
-  authType: string; authUrl?: string; note?: string; backendProvider?: string;
+  authType: string; authUrl?: string; note?: string; backendProvider?: string; oauthSurface?: string;
 };
 
 function AuthBadge({ type }: { type: string }) {
@@ -313,7 +323,8 @@ function EcosystemConnectContent() {
             setOauthMessage('⚠ Your session has expired. Please sign in again.');
             return;
           }
-          const res = await fetch(`${BACKEND_URL}/api/oauth/${backendProvider}/auth-url`, {
+          const surfaceQuery = platform.oauthSurface ? `?surface=${encodeURIComponent(platform.oauthSurface)}` : '';
+          const res = await fetch(`${BACKEND_URL}/api/oauth/${backendProvider}/auth-url${surfaceQuery}`, {
             headers: { Authorization: `Bearer ${accessToken}` },
           });
           if (res.ok) {

@@ -39,7 +39,42 @@ except ImportError:
     print("[WARN] apscheduler not installed — run: pip install apscheduler")
 
 # ── ML Infrastructure imports (SAFE: system works even if ML components unavailable) ──
+class _CRLFSanitisingFilter(logging.Filter):
+    """Strip CR/LF and control characters from anything logged.
+
+    SECURITY FIX (Semgrep python.fastapi.log.tainted-log-injection-stdlib-fastapi,
+    22 findings): request-derived values — provider error strings, phone numbers,
+    brand ids, webhook payload fields — were formatted straight into log lines.
+    A newline in any of them forges a whole extra log entry, which is how an
+    attacker hides an action or fabricates evidence in an audit trail. Semgrep
+    flagged 22 sites; fixing them one by one leaves the 23rd to be written
+    tomorrow, so the sanitisation happens once, here, for every record.
+
+    Applied to the record's args rather than the final message so that lazy
+    %-formatting still works and nothing has to change at the call sites.
+    """
+
+    _BAD = re.compile(r"[\r\n\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+    def _clean(self, value):
+        if isinstance(value, str):
+            return self._BAD.sub(" ", value)
+        return value
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, dict):
+            record.args = {k: self._clean(v) for k, v in record.args.items()}
+        elif isinstance(record.args, tuple):
+            record.args = tuple(self._clean(a) for a in record.args)
+        if isinstance(record.msg, str):
+            record.msg = self._BAD.sub(" ", record.msg)
+        return True
+
+
 logger = logging.getLogger(__name__)
+logger.addFilter(_CRLFSanitisingFilter())
+# Also attach at the root so library and sub-module loggers are covered.
+logging.getLogger().addFilter(_CRLFSanitisingFilter())
 
 
 # ─────────────────────────────────────────────
@@ -199,7 +234,12 @@ FACEBOOK_ACCESS_TOKEN  = os.getenv("FACEBOOK_ACCESS_TOKEN")
 LINKEDIN_TOKEN         = os.getenv("LINKEDIN_TOKEN")
 LINKEDIN_CLIENT_ID     = os.getenv("LINKEDIN_CLIENT_ID")
 LINKEDIN_CLIENT_SECRET = os.getenv("LINKEDIN_CLIENT_SECRET")
-META_CONFIG_ID         = os.getenv("META_CONFIG_ID")
+# Facebook Login for Business does not use the classic `scope=` parameter — it
+# uses a *configuration*: a named bundle of assets and permissions created in
+# the app dashboard, referenced by id. This variable existed since before the
+# audit and was never read anywhere, so the OAuth call fell back to `scope=`,
+# which Facebook Login for Business ignores. Now it is used when set.
+META_CONFIG_ID         = os.getenv("META_CONFIG_ID", "").strip()
 DATAFORSEO_LOGIN       = os.getenv("DATAFORSEO_LOGIN")
 DATAFORSEO_PASSWORD    = os.getenv("DATAFORSEO_PASSWORD")
 HUGGINGFACE_TOKEN      = os.getenv("HUGGINGFACE_TOKEN")
@@ -3772,7 +3812,7 @@ async def google_oauth_callback(
     if error:
         logger.warning(f"[OAuth] Google OAuth error: {error}")
         frontend_url = os.getenv("FRONTEND_URL", "https://marketing-as-art-os.vercel.app")
-        return RedirectResponse(f"{frontend_url}/auth/signup/ecosystem-connect?oauth_error={error}")
+        return _oauth_redirect(oauth_error=f"{error}")
 
     if not code:
         raise HTTPException(400, "Missing authorization code from Google")
@@ -3802,7 +3842,7 @@ async def google_oauth_callback(
         if not verified_user_id:
             logger.warning("[OAuth] Google callback rejected — invalid/expired/missing state")
             frontend_url = os.getenv("FRONTEND_URL", "https://marketing-as-art-os.vercel.app")
-            return RedirectResponse(f"{frontend_url}/auth/signup/ecosystem-connect?oauth_error=invalid_state")
+            return _oauth_redirect(oauth_error="invalid_state")
         user_id = verified_user_id
         # Store tokens (in production: persist to Supabase oauth_tokens table)
         _oauth_tokens[user_id] = {
@@ -3833,7 +3873,7 @@ async def google_oauth_callback(
 
         logger.info(f"[OAuth] Google OAuth2 connected for user: {user_id}")
         frontend_url = os.getenv("FRONTEND_URL", "https://marketing-as-art-os.vercel.app")
-        return RedirectResponse(f"{frontend_url}/auth/signup/ecosystem-connect?oauth_success=google")
+        return _oauth_redirect(oauth_success="google")
 
     except HTTPException:
         raise
@@ -5441,7 +5481,12 @@ async def save_integration_api_key(req: ApiKeyRequest, current_user: dict = Depe
 
             elif provider == "mailchimp":
                 # Mailchimp key format: {key}-{dc}
+                # The data-centre suffix becomes a subdomain, so constrain it to
+                # the shape Mailchimp actually issues (us1, us21, ...). Without
+                # this a crafted key could steer the request to another host.
                 dc = api_key.split("-")[-1] if "-" in api_key else "us1"
+                if not re.fullmatch(r"[a-z]{2}\d{1,3}", dc or ""):
+                    raise HTTPException(400, "Malformed Mailchimp API key: unrecognised data centre suffix")
                 r = await client.get(f"https://{dc}.api.mailchimp.com/3.0/ping",
                                      auth=("anystring", api_key))
                 validated = r.status_code == 200
@@ -5501,6 +5546,36 @@ async def get_integration_status(provider: str, current_user: dict = Depends(get
     except Exception:
         pass
     return {"connected": False, "provider": provider}
+
+
+# ── Safe OAuth redirect construction ──────────────────────────────────────────
+#
+# SECURITY FIX (Semgrep python.fastapi.web.tainted-redirect-fastapi, 8 findings):
+# every OAuth callback built its redirect with an f-string that interpolated a
+# provider-supplied `error` value straight into the query string, unencoded:
+#
+#     RedirectResponse(f"{_FRONTEND_BASE}/...?oauth_error=tiktok_{error}")
+#
+# `error` arrives from the provider's redirect and is attacker-influenced. Raw
+# interpolation lets it inject extra query parameters or a fragment, and CR/LF
+# in a Location header is a response-splitting primitive. The host was never
+# attacker-controlled, so this is not a full open redirect — but it is a header
+# injection sink, and there is no reason to hand-build these URLs at all.
+
+_OAUTH_RETURN_PATH = "/auth/signup/ecosystem-connect"
+
+
+def _oauth_redirect(**params) -> RedirectResponse:
+    """Build a redirect back to the connect screen with URL-encoded params.
+
+    The destination host and path are fixed server-side; only the query string
+    varies, and every value goes through urlencode. Values are truncated so a
+    provider cannot push an unbounded string into a response header.
+    """
+    safe = {k: str(v)[:200] for k, v in params.items() if v is not None}
+    query = urllib.parse.urlencode(safe)
+    base = f"{_FRONTEND_BASE}{_OAUTH_RETURN_PATH}"
+    return RedirectResponse(f"{base}?{query}" if query else base)
 
 
 # ── Generic OAuth helpers ─────────────────────────────────────────────────────
@@ -5631,9 +5706,9 @@ async def tiktok_oauth_callback(code: Optional[str] = Query(None),
     uid = ctx.get("user_id", "anonymous")
 
     if error:
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=tiktok_{error}")
+        return _oauth_redirect(oauth_error=f"tiktok_{error}")
     if not code:
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=tiktok_no_code")
+        return _oauth_redirect(oauth_error="tiktok_no_code")
 
     # Must be identical to the value sent in the authorization request and to
     # the URI registered with TikTok, or the exchange fails.
@@ -5654,11 +5729,11 @@ async def tiktok_oauth_callback(code: Optional[str] = Query(None),
         token_data = resp.json()
         if "access_token" in token_data:
             await _store_oauth_token("tiktok", uid, token_data)
-            return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_success=tiktok")
+            return _oauth_redirect(oauth_success="tiktok")
         raise ValueError(f"No access_token in response: {token_data}")
     except Exception as e:
         logger.error(f"[OAuth] TikTok token exchange failed: {e}")
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=tiktok_token_failed")
+        return _oauth_redirect(oauth_error="tiktok_token_failed")
 
 
 # ── Twitter OAuth 2.0 ─────────────────────────────────────────────────────────
@@ -5703,9 +5778,9 @@ async def twitter_oauth_callback(code: Optional[str] = Query(None),
     verifier = ctx.get("verifier", "")
 
     if error:
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=twitter_{error}")
+        return _oauth_redirect(oauth_error=f"twitter_{error}")
     if not code:
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=twitter_no_code")
+        return _oauth_redirect(oauth_error="twitter_no_code")
 
     redirect = f"{_BACKEND_BASE}/api/oauth/twitter/callback"
     try:
@@ -5728,11 +5803,11 @@ async def twitter_oauth_callback(code: Optional[str] = Query(None),
         token_data = resp.json()
         if "access_token" in token_data:
             await _store_oauth_token("twitter", uid, token_data)
-            return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_success=twitter")
+            return _oauth_redirect(oauth_success="twitter")
         raise ValueError(f"No access_token: {token_data}")
     except Exception as e:
         logger.error(f"[OAuth] Twitter token exchange failed: {e}")
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=twitter_token_failed")
+        return _oauth_redirect(oauth_error="twitter_token_failed")
 
 
 # ── Pinterest OAuth ────────────────────────────────────────────────────────────
@@ -5767,9 +5842,9 @@ async def pinterest_oauth_callback(code: Optional[str] = Query(None),
     uid = ctx.get("user_id", "anonymous")
 
     if error:
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=pinterest_{error}")
+        return _oauth_redirect(oauth_error=f"pinterest_{error}")
     if not code:
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=pinterest_no_code")
+        return _oauth_redirect(oauth_error="pinterest_no_code")
 
     redirect = f"{_BACKEND_BASE}/api/oauth/pinterest/callback"
     try:
@@ -5784,11 +5859,253 @@ async def pinterest_oauth_callback(code: Optional[str] = Query(None),
         token_data = resp.json()
         if "access_token" in token_data:
             await _store_oauth_token("pinterest", uid, token_data)
-            return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_success=pinterest")
+            return _oauth_redirect(oauth_success="pinterest")
         raise ValueError(f"No access_token: {token_data}")
     except Exception as e:
         logger.error(f"[OAuth] Pinterest token exchange failed: {e}")
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=pinterest_token_failed")
+        return _oauth_redirect(oauth_error="pinterest_token_failed")
+
+
+# ── Meta (Facebook / Instagram / Ads) OAuth ───────────────────────────────────
+#
+# WHY THIS EXISTS
+# Every other provider had a full backend OAuth flow; Meta had none. The
+# ecosystem page built a raw Facebook dialog URL client-side pointing at
+# /auth/callback/meta and /auth/callback/instagram — neither route has ever
+# existed in the frontend, so the authorization code landed on a 404 and was
+# discarded. No Meta connection was possible, whatever the app was approved for.
+#
+# This mirrors the Pinterest/TikTok/HubSpot pattern exactly: HMAC-bound state,
+# server-side token exchange, long-lived token upgrade, storage via
+# _store_oauth_token.
+
+# Scopes are grouped so the ecosystem page can request only what a given tile
+# needs. Instagram scopes require the Instagram use case to be added to the app
+# in the Meta console — until it is, requesting them makes the whole dialog fail,
+# so they are opt-in rather than part of the default set.
+META_SCOPES_ADS = [
+    "ads_management",
+    "ads_read",
+    "business_management",
+    "pages_show_list",
+    "pages_read_engagement",
+]
+META_SCOPES_PAGES = [
+    "pages_show_list",
+    "pages_read_engagement",
+    "pages_manage_ads",
+]
+# Verified against the app's Instagram API use case ("API setup with Facebook
+# login") on 2026-08-29. Note `instagram_content_publishing` — the previous
+# ecosystem page requested `instagram_content_publish`, which is not a real
+# Meta scope, so the dialog would have been rejected even once the use case
+# existed. Instagram via Facebook Login also requires the Pages and business
+# scopes: an Instagram professional account is reached through its linked Page.
+META_SCOPES_INSTAGRAM = [
+    "instagram_basic",
+    "instagram_content_publishing",
+    "instagram_manage_messages",
+    "instagram_manage_comments",
+    "instagram_manage_insights",
+    "pages_show_list",
+    "pages_read_engagement",
+    "business_management",
+]
+
+# Facebook Pages: content and engagement for the Page itself.
+META_SCOPES_FACEBOOK = [
+    "pages_show_list",
+    "pages_read_engagement",
+    "pages_manage_posts",
+    "pages_manage_engagement",
+    "pages_manage_ads",
+    "business_management",
+]
+
+META_GRAPH_VERSION = os.getenv("META_GRAPH_VERSION", "v19.0")
+META_REDIRECT_URI = os.getenv(
+    "META_REDIRECT_URI",
+    f"{_BACKEND_BASE}/api/oauth/meta/callback",
+)
+
+
+def _meta_scopes_for(surface: str) -> str:
+    """Scope set for a connect surface. Unknown surfaces get the ads set, which
+    is the one the app is actually approved to use."""
+    sets = {
+        "ads": META_SCOPES_ADS,
+        "meta_ads": META_SCOPES_ADS,
+        "pages": META_SCOPES_FACEBOOK,
+        "facebook": META_SCOPES_FACEBOOK,
+        "instagram": META_SCOPES_INSTAGRAM,
+    }
+    chosen = sets.get((surface or "").lower(), META_SCOPES_ADS)
+    # De-duplicate while preserving order.
+    seen, out = set(), []
+    for sc in chosen:
+        if sc not in seen:
+            seen.add(sc); out.append(sc)
+    return ",".join(out)
+
+
+@app.get("/api/oauth/meta/auth-url")
+async def meta_oauth_auth_url(surface: str = Query("ads"),
+                              current_user: dict = Depends(get_current_user)):
+    """Generate the Meta OAuth authorization URL.
+
+    Identity comes from the verified session, never from a client-supplied
+    query param. `surface` only selects a scope set — it cannot widen the
+    grant beyond the sets defined above.
+    """
+    if not META_APP_ID:
+        raise HTTPException(503, "META_APP_ID not configured in Render env vars")
+    if not META_APP_SECRET:
+        raise HTTPException(503, "META_APP_SECRET not configured in Render env vars")
+
+    state = _oauth_state(current_user["id"], "meta")
+    scopes = _meta_scopes_for(surface)
+
+    params = {
+        "client_id": META_APP_ID,
+        "redirect_uri": META_REDIRECT_URI,
+        "response_type": "code",
+        "state": state,
+    }
+    if META_CONFIG_ID:
+        # Facebook Login for Business path. The configuration defines which
+        # assets and permissions the client is asked for, so `scope` is not
+        # sent — Meta ignores it here and the configuration wins.
+        params["config_id"] = META_CONFIG_ID
+    else:
+        # Classic Facebook Login fallback, used only until a configuration
+        # exists. Kept so the flow is testable, but note that an app whose
+        # use case is "Facebook Login for Business" needs the configuration.
+        params["scope"] = scopes
+
+    auth_url = (
+        f"https://www.facebook.com/{META_GRAPH_VERSION}/dialog/oauth"
+        f"?{urllib.parse.urlencode(params)}"
+    )
+    return {
+        "status": "ok",
+        "auth_url": auth_url,
+        "mode": "config_id" if META_CONFIG_ID else "scope",
+        "scopes": None if META_CONFIG_ID else scopes,
+        "config_id": META_CONFIG_ID or None,
+    }
+
+
+async def _meta_exchange_code(code: str) -> Dict:
+    """Short-lived token, then upgrade to long-lived (~60 days).
+
+    Meta's short-lived user token expires in about an hour. Storing it without
+    the upgrade means every connection silently dies the same day it is made.
+    """
+    async with httpx.AsyncClient(timeout=20) as client:
+        short = await client.get(
+            f"https://graph.facebook.com/{META_GRAPH_VERSION}/oauth/access_token",
+            params={
+                "client_id": META_APP_ID,
+                "client_secret": META_APP_SECRET,
+                "redirect_uri": META_REDIRECT_URI,
+                "code": code,
+            },
+        )
+        short_data = short.json()
+        if "access_token" not in short_data:
+            raise ValueError(f"no access_token in short-lived response: {short_data}")
+
+        long_resp = await client.get(
+            f"https://graph.facebook.com/{META_GRAPH_VERSION}/oauth/access_token",
+            params={
+                "grant_type": "fb_exchange_token",
+                "client_id": META_APP_ID,
+                "client_secret": META_APP_SECRET,
+                "fb_exchange_token": short_data["access_token"],
+            },
+        )
+        long_data = long_resp.json()
+
+    # If the upgrade fails, keep the short-lived token rather than losing the
+    # connection outright — but say so, because it will expire within the hour.
+    if "access_token" in long_data:
+        long_data.setdefault("token_type", "bearer")
+        long_data["long_lived"] = True
+        return long_data
+    logger.warning("[OAuth] Meta long-lived exchange failed, keeping short-lived token: %s", long_data)
+    short_data["long_lived"] = False
+    return short_data
+
+
+async def _meta_fetch_assets(access_token: str) -> Dict:
+    """Pages and ad accounts the user granted, stored alongside the token so the
+    dashboard does not have to re-query Graph on every render."""
+    assets = {"pages": [], "ad_accounts": []}
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            pages = await client.get(
+                f"https://graph.facebook.com/{META_GRAPH_VERSION}/me/accounts",
+                params={"access_token": access_token, "fields": "id,name,instagram_business_account"},
+            )
+            assets["pages"] = (pages.json() or {}).get("data", []) or []
+            ads = await client.get(
+                f"https://graph.facebook.com/{META_GRAPH_VERSION}/me/adaccounts",
+                params={"access_token": access_token, "fields": "id,account_id,name,account_status"},
+            )
+            assets["ad_accounts"] = (ads.json() or {}).get("data", []) or []
+    except Exception as e:
+        # Asset discovery is a convenience, not the connection itself.
+        logger.warning("[OAuth] Meta asset discovery failed: %s", e)
+    return assets
+
+
+@app.get("/api/oauth/meta/callback")
+async def meta_oauth_callback(code: Optional[str] = Query(None),
+                              state: Optional[str] = Query(None),
+                              error: Optional[str] = Query(None),
+                              error_description: Optional[str] = Query(None)):
+    """Meta OAuth callback."""
+    ctx = _parse_oauth_state(state or "")
+    uid = ctx.get("user_id", "anonymous")
+
+    if error:
+        return _oauth_redirect(oauth_error=f"meta_{(error_description or error)[:120]}")
+    if not code:
+        return _oauth_redirect(oauth_error="meta_no_code")
+    if uid == "anonymous":
+        # State did not match anything we issued — treat as forged, not as a
+        # connection for an anonymous user.
+        return _oauth_redirect(oauth_error="meta_invalid_state")
+
+    try:
+        token_data = await _meta_exchange_code(code)
+        token_data["assets"] = await _meta_fetch_assets(token_data["access_token"])
+        await _store_oauth_token("meta", uid, token_data)
+        return _oauth_redirect(oauth_success="meta")
+    except Exception as e:
+        logger.error(f"[OAuth] Meta token exchange failed: {e}")
+        return _oauth_redirect(oauth_error="meta_token_failed")
+
+
+@app.get("/api/oauth/meta/assets")
+async def meta_oauth_assets(current_user: dict = Depends(get_current_user)):
+    """Pages and ad accounts for the connected Meta account.
+
+    Returns NOT CONNECTED rather than an empty list when there is no token, so
+    the UI can tell "no connection" apart from "connected but no assets".
+    """
+    token = await _get_oauth_token("meta", current_user["id"])
+    if not token:
+        return {"connected": False, "disclosure": "NOT CONNECTED",
+                "connect_url": "/api/oauth/meta/auth-url"}
+    extra = token.get("extra")
+    if isinstance(extra, str):
+        try:
+            extra = json.loads(extra)
+        except Exception:
+            extra = {}
+    assets = (extra or {}).get("assets") or token.get("assets") or {"pages": [], "ad_accounts": []}
+    return {"connected": True, "provider": "meta", **assets}
 
 
 # ── HubSpot OAuth ─────────────────────────────────────────────────────────────
@@ -5822,9 +6139,9 @@ async def hubspot_oauth_callback(code: Optional[str] = Query(None),
     uid = ctx.get("user_id", "anonymous")
 
     if error:
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=hubspot_{error}")
+        return _oauth_redirect(oauth_error=f"hubspot_{error}")
     if not code:
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=hubspot_no_code")
+        return _oauth_redirect(oauth_error="hubspot_no_code")
 
     redirect = f"{_BACKEND_BASE}/api/oauth/hubspot/callback"
     try:
@@ -5843,11 +6160,11 @@ async def hubspot_oauth_callback(code: Optional[str] = Query(None),
         token_data = resp.json()
         if "access_token" in token_data:
             await _store_oauth_token("hubspot", uid, token_data)
-            return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_success=hubspot")
+            return _oauth_redirect(oauth_success="hubspot")
         raise ValueError(f"No access_token: {token_data}")
     except Exception as e:
         logger.error(f"[OAuth] HubSpot token exchange failed: {e}")
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=hubspot_token_failed")
+        return _oauth_redirect(oauth_error="hubspot_token_failed")
 
 
 # ── Zoho CRM OAuth ────────────────────────────────────────────────────────────
@@ -5883,9 +6200,9 @@ async def zoho_oauth_callback(code: Optional[str] = Query(None),
     uid = ctx.get("user_id", "anonymous")
 
     if error:
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=zoho_{error}")
+        return _oauth_redirect(oauth_error=f"zoho_{error}")
     if not code:
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=zoho_no_code")
+        return _oauth_redirect(oauth_error="zoho_no_code")
 
     redirect = f"{_BACKEND_BASE}/api/oauth/zoho/callback"
     try:
@@ -5904,11 +6221,11 @@ async def zoho_oauth_callback(code: Optional[str] = Query(None),
         token_data = resp.json()
         if "access_token" in token_data:
             await _store_oauth_token("zoho", uid, token_data)
-            return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_success=zoho")
+            return _oauth_redirect(oauth_success="zoho")
         raise ValueError(f"No access_token: {token_data}")
     except Exception as e:
         logger.error(f"[OAuth] Zoho token exchange failed: {e}")
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=zoho_token_failed")
+        return _oauth_redirect(oauth_error="zoho_token_failed")
 
 
 # ── Salesforce OAuth ──────────────────────────────────────────────────────────
@@ -5942,9 +6259,9 @@ async def salesforce_oauth_callback(code: Optional[str] = Query(None),
     uid = ctx.get("user_id", "anonymous")
 
     if error:
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=salesforce_{error}")
+        return _oauth_redirect(oauth_error=f"salesforce_{error}")
     if not code:
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=salesforce_no_code")
+        return _oauth_redirect(oauth_error="salesforce_no_code")
 
     redirect = f"{_BACKEND_BASE}/api/oauth/salesforce/callback"
     try:
@@ -5963,11 +6280,11 @@ async def salesforce_oauth_callback(code: Optional[str] = Query(None),
         token_data = resp.json()
         if "access_token" in token_data:
             await _store_oauth_token("salesforce", uid, token_data)
-            return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_success=salesforce")
+            return _oauth_redirect(oauth_success="salesforce")
         raise ValueError(f"No access_token: {token_data}")
     except Exception as e:
         logger.error(f"[OAuth] Salesforce token exchange failed: {e}")
-        return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=salesforce_token_failed")
+        return _oauth_redirect(oauth_error="salesforce_token_failed")
 
 
 # ── API key validation helpers ────────────────────────────────────────────────

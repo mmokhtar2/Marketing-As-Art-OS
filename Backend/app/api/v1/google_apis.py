@@ -56,6 +56,9 @@ import base64
 import hmac
 import hashlib
 import time
+import socket
+import ipaddress
+import urllib.parse
 import httpx
 from datetime import datetime
 from typing import Optional, List, Dict, Any
@@ -64,6 +67,87 @@ from fastapi import APIRouter, HTTPException, Query, Depends
 from pydantic import BaseModel
 
 from app.core.auth import get_current_user
+
+
+# ── SSRF guard for client-supplied fetch URLs ─────────────────────────────────
+#
+# SECURITY FIX (Semgrep python.fastapi.net.tainted-fastapi-http-request-httpx):
+# /gemini/vision and /gemini/files/analyze fetched `req.image_url` and
+# `req.file_url` — URLs supplied verbatim by the caller — with no validation at
+# all. That let an authenticated user point this server at anything it could
+# reach: http://169.254.169.254/ for the cloud metadata credentials, any
+# internal service on localhost or the private network, or an intranet host.
+# The response body was then base64-encoded and returned through Gemini, so it
+# was an exfiltration channel too, not just a blind probe.
+#
+# main.py already carried _assert_safe_external_host/_assert_safe_external_url
+# from the August audit for the Shopify and WooCommerce validators. The same
+# defence belongs here; it is reproduced rather than imported because this
+# module must not depend on main.py (circular import).
+
+_MAX_FETCH_BYTES = int(os.getenv("MAX_REMOTE_FETCH_BYTES", str(20 * 1024 * 1024)))
+
+
+def _assert_safe_fetch_host(hostname: str) -> None:
+    """Reject a host that resolves to a loopback, link-local, private,
+    multicast, reserved or unspecified address.
+
+    Every resolved address is checked, not just the first: a hostname can
+    carry several A/AAAA records and DNS is attacker-controlled here, so a
+    private address can hide among public ones.
+    """
+    if not hostname:
+        raise HTTPException(400, "Missing host in URL")
+    try:
+        addrinfo = socket.getaddrinfo(hostname, None)
+    except socket.gaierror as e:
+        raise HTTPException(400, f"Could not resolve host: {e}")
+    if not addrinfo:
+        raise HTTPException(400, "Could not resolve host")
+    for _family, _t, _p, _c, sockaddr in addrinfo:
+        try:
+            ip = ipaddress.ip_address(sockaddr[0])
+        except ValueError:
+            raise HTTPException(400, "Host resolved to an invalid address")
+        if (ip.is_loopback or ip.is_link_local or ip.is_private
+                or ip.is_multicast or ip.is_reserved or ip.is_unspecified):
+            raise HTTPException(
+                400,
+                "This host resolves to a private/internal/reserved address and cannot be used here",
+            )
+
+
+def _assert_safe_fetch_url(url: str) -> str:
+    """Only http(s), and only to a public address. Returns the URL unchanged."""
+    parsed = urllib.parse.urlparse(url or "")
+    if parsed.scheme not in ("http", "https"):
+        raise HTTPException(400, "Only http:// and https:// URLs are allowed")
+    if not parsed.hostname:
+        raise HTTPException(400, "URL is missing a host")
+    _assert_safe_fetch_host(parsed.hostname)
+    return url
+
+
+async def _fetch_remote_bytes(url: str, timeout: int, what: str) -> bytes:
+    """Validated, size-capped, non-redirecting fetch of a caller-supplied URL.
+
+    follow_redirects=False matters as much as the host check: without it, a
+    host that passes validation can 302 straight to 169.254.169.254 and the
+    guard is bypassed. The size cap stops a caller from using this endpoint to
+    pull an arbitrarily large file through the server.
+    """
+    _assert_safe_fetch_url(url)
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as c:
+        resp = await c.get(url)
+        if resp.status_code in (301, 302, 303, 307, 308):
+            raise HTTPException(400, f"Refusing to follow a redirect while fetching the {what}")
+        if resp.status_code != 200:
+            raise HTTPException(400, f"Failed to fetch {what} from URL: {resp.status_code}")
+        content = resp.content
+    if len(content) > _MAX_FETCH_BYTES:
+        raise HTTPException(413, f"{what} exceeds the {_MAX_FETCH_BYTES} byte limit")
+    return content
+
 
 router = APIRouter(prefix="/api/google", tags=["Google APIs — Verified Free"])
 
@@ -548,12 +632,11 @@ async def gemini_vision(req: GeminiVisionRequest, current_user: dict = Depends(g
     parts: List[Dict] = []
 
     if req.image_url:
-        # Fetch image and convert to base64
-        async with httpx.AsyncClient(timeout=20) as c:
-            img_resp = await c.get(req.image_url)
-            if img_resp.status_code != 200:
-                raise HTTPException(400, f"Failed to fetch image from URL: {img_resp.status_code}")
-            img_b64 = base64.b64encode(img_resp.content).decode()
+        # Validated fetch: see _fetch_remote_bytes. A caller-supplied URL must
+        # never reach an internal address.
+        img_b64 = base64.b64encode(
+            await _fetch_remote_bytes(req.image_url, timeout=20, what="image")
+        ).decode()
         parts.append({"inlineData": {"mimeType": req.image_mime, "data": img_b64}})
     elif req.image_base64:
         parts.append({"inlineData": {"mimeType": req.image_mime, "data": req.image_base64}})
@@ -832,11 +915,7 @@ async def gemini_files_analyze(req: FilesRequest, current_user: dict = Depends(g
     _require_gemini()
     # Step 1: Upload file to Gemini Files API
     if req.file_url:
-        async with httpx.AsyncClient(timeout=30) as c:
-            file_resp = await c.get(req.file_url)
-            if file_resp.status_code != 200:
-                raise HTTPException(400, "Could not fetch file from URL")
-            file_bytes = file_resp.content
+        file_bytes = await _fetch_remote_bytes(req.file_url, timeout=30, what="file")
     elif req.file_base64:
         file_bytes = base64.b64decode(req.file_base64)
     else:

@@ -41,23 +41,41 @@ def _get_jwk_client():
     return _jwk_client
 
 
+# Errors that mean "we could not fetch/parse the signing keys", as opposed to
+# "the token is bad". Only these justify a retryable 503.
+try:  # pragma: no cover - import shape varies by PyJWT version
+    from jwt.exceptions import PyJWKClientError as _PyJWKClientError
+    _JWKS_ERRORS = (_PyJWKClientError, ConnectionError, TimeoutError, OSError)
+except Exception:  # pragma: no cover
+    _JWKS_ERRORS = (ConnectionError, TimeoutError, OSError)
+
+
 def _decode_set(raw: str) -> dict:
-    """Verify + decode a Google SET. Falls back to unverified decode (logged)
-    so a verification ping is still acknowledged if key fetch transiently fails."""
+    """Verify and decode a Google Security Event Token.
+
+    SECURITY FIX (Semgrep python.jwt.security.unverified-jwt-decode):
+    this used to fall back to `jwt.decode(..., verify_signature=False)` on ANY
+    exception, "so a verification ping is still acknowledged if key fetch
+    transiently fails". The effect was that anyone on the internet could POST a
+    self-signed token to /risc/receiver and have its claims processed as a
+    genuine Google security event — the endpoint that is meant to act on
+    account-disabled, sessions-revoked and tokens-revoked signals.
+
+    A security-event receiver that accepts unsigned events is worse than no
+    receiver at all: it turns an authentication control into an injection point.
+    A transient JWKS failure must fail closed. Google retries delivery, so a
+    5xx costs a short delay; accepting a forged token costs the account.
+    """
     import jwt
-    try:
-        signing_key = _get_jwk_client().get_signing_key_from_jwt(raw)
-        return jwt.decode(
-            raw,
-            signing_key.key,
-            algorithms=["RS256"],
-            issuer=GOOGLE_RISC_ISSUER,
-            audience=RISC_AUDIENCE or None,
-            options={"verify_aud": bool(RISC_AUDIENCE)},
-        )
-    except Exception as e:
-        logger.warning("[risc] signature verification failed (%s) — decoding unverified", e)
-        return jwt.decode(raw, options={"verify_signature": False, "verify_aud": False})
+    signing_key = _get_jwk_client().get_signing_key_from_jwt(raw)
+    return jwt.decode(
+        raw,
+        signing_key.key,
+        algorithms=["RS256"],
+        issuer=GOOGLE_RISC_ISSUER,
+        audience=RISC_AUDIENCE or None,
+        options={"verify_aud": bool(RISC_AUDIENCE)},
+    )
 
 
 @router.get("/receiver")
@@ -75,8 +93,13 @@ async def risc_receiver(request: Request):
 
     try:
         claims = _decode_set(raw)
+    except _JWKS_ERRORS as e:
+        # Our key fetch failed — do not blame the sender, and do not process the
+        # token. 503 makes Google retry; 400 would make it drop the event.
+        logger.error("[risc] JWKS unavailable, rejecting token unverified: %s", e)
+        raise HTTPException(status_code=503, detail="Key material unavailable, retry")
     except Exception as e:
-        logger.error("[risc] could not decode SET: %s", e)
+        logger.error("[risc] could not verify SET: %s", e)
         raise HTTPException(status_code=400, detail="Invalid security event token")
 
     events = (claims or {}).get("events", {}) or {}

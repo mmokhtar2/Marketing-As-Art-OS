@@ -21,10 +21,21 @@ SUPABASE_URL = os.getenv(
     "NEXT_PUBLIC_SUPABASE_URL",
     "https://ftqbsvzwcwnvonyobgmn.supabase.co"
 )
-SUPABASE_SERVICE_KEY = os.getenv(
-    "NEXT_PUBLIC_SUPABASE_SECRET_KEY",
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0cWJzdnp3Y3dudm9ueW9iZ21uIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MzI1NjUyNSwiZXhwIjoyMDg4ODMyNTI1fQ.VgaIIU05RKtAXxuuaCoNhSl9Ik7RmG4U2WRvCSAdpJ4"
+# SECURITY FIX (Semgrep generic.secrets.security.detected-jwt-token):
+# the Supabase SERVICE ROLE key was hardcoded here as a fallback default and
+# committed to the repository. That key bypasses every RLS policy — it is full
+# read/write access to every tenant's data, and it was sitting in git history.
+# No fallback: if the key is absent the script must refuse to run, not quietly
+# reach for an embedded credential.
+SUPABASE_SERVICE_KEY = (
+    os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+    or os.getenv("NEXT_PUBLIC_SUPABASE_SECRET_KEY")
 )
+if not SUPABASE_SERVICE_KEY:
+    raise SystemExit(
+        "SUPABASE_SERVICE_ROLE_KEY is not set. Export it before running this script; "
+        "it must never be committed to the repository."
+    )
 
 HEADERS = {
     "apikey": SUPABASE_SERVICE_KEY,
