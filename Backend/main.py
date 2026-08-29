@@ -5895,29 +5895,34 @@ META_SCOPES_PAGES = [
     "pages_read_engagement",
     "pages_manage_ads",
 ]
-# Verified against the app's Instagram API use case ("API setup with Facebook
-# login") on 2026-08-29. Note `instagram_content_publishing` — the previous
-# ecosystem page requested `instagram_content_publish`, which is not a real
-# Meta scope, so the dialog would have been rejected even once the use case
-# existed. Instagram via Facebook Login also requires the Pages and business
-# scopes: an Instagram professional account is reached through its linked Page.
+# Scope sets aligned to the permissions ACTUALLY on the app, read from the
+# App Review queue on 2026-08-29. Requesting a permission the app does not
+# carry makes Meta reject the whole dialog, so this list is deliberately
+# conservative — it is the intersection of what the product needs and what the
+# app is configured for.
+#
+# Note on instagram_content_publish vs instagram_content_publishing: the
+# Instagram use-case setup page displays "instagram_content_publishing", but
+# both Meta's Access Verification permission list and this app's own App Review
+# queue show "instagram_content_publish". Two authoritative sources against one
+# label, so the shorter form is used. If the dialog ever returns an invalid
+# scope error for it, this is the line to revisit.
 META_SCOPES_INSTAGRAM = [
     "instagram_basic",
-    "instagram_content_publishing",
-    "instagram_manage_messages",
-    "instagram_manage_comments",
-    "instagram_manage_insights",
+    "instagram_content_publish",
     "pages_show_list",
     "pages_read_engagement",
     "business_management",
 ]
 
-# Facebook Pages: content and engagement for the Page itself.
+# Facebook Pages. pages_manage_posts and pages_manage_engagement are NOT yet
+# on the app — the "Manage everything on your Page" use case was added but its
+# publishing permissions have not been added to App Review. Until they are,
+# requesting them would break the dialog, so organic Page publishing is not
+# offered here yet. Add them to App Review, then extend this list.
 META_SCOPES_FACEBOOK = [
     "pages_show_list",
     "pages_read_engagement",
-    "pages_manage_posts",
-    "pages_manage_engagement",
     "pages_manage_ads",
     "business_management",
 ]
@@ -5929,6 +5934,9 @@ META_REDIRECT_URI = os.getenv(
 )
 
 
+# NOTE: `email` and `public_profile` are N/A for Business Integration System
+# User tokens (Meta's Facebook Login for Business permission table). They must
+# never appear in these sets while the configuration issues system-user tokens.
 def _meta_scopes_for(surface: str) -> str:
     """Scope set for a connect surface. Unknown surfaces get the ads set, which
     is the one the app is actually approved to use."""
@@ -6037,6 +6045,25 @@ async def _meta_exchange_code(code: str) -> Dict:
     return short_data
 
 
+async def _meta_client_business_id(access_token: str):
+    """The client business id carried by a Business Integration System User
+    token. Identifies WHICH client business installed the app, which is how a
+    Tech Provider keeps one customer's assets apart from another's.
+
+    Returns None for a plain user access token, which does not carry one.
+    """
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            r = await client.get(
+                f"https://graph.facebook.com/{META_GRAPH_VERSION}/me",
+                params={"fields": "client_business_id", "access_token": access_token},
+            )
+        return (r.json() or {}).get("client_business_id")
+    except Exception as e:
+        logger.warning("[OAuth] Meta client_business_id lookup failed: %s", e)
+        return None
+
+
 async def _meta_fetch_assets(access_token: str) -> Dict:
     """Pages and ad accounts the user granted, stored alongside the token so the
     dashboard does not have to re-query Graph on every render."""
@@ -6079,7 +6106,14 @@ async def meta_oauth_callback(code: Optional[str] = Query(None),
 
     try:
         token_data = await _meta_exchange_code(code)
-        token_data["assets"] = await _meta_fetch_assets(token_data["access_token"])
+        access_token = token_data["access_token"]
+        # Present only for a Business Integration System User token. Its presence
+        # is also the reliable signal of which token type the configuration
+        # actually issued.
+        client_business_id = await _meta_client_business_id(access_token)
+        token_data["client_business_id"] = client_business_id
+        token_data["token_kind"] = "system_user" if client_business_id else "user"
+        token_data["assets"] = await _meta_fetch_assets(access_token)
         await _store_oauth_token("meta", uid, token_data)
         return _oauth_redirect(oauth_success="meta")
     except Exception as e:
