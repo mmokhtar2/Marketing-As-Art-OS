@@ -241,11 +241,32 @@ LINKEDIN_CLIENT_SECRET = os.getenv("LINKEDIN_CLIENT_SECRET")
 # the app dashboard, referenced by id. This variable existed since before the
 # audit and was never read anywhere, so the OAuth call fell back to `scope=`,
 # which Facebook Login for Business ignores. Now it is used when set.
-META_CONFIG_ID         = os.getenv("META_CONFIG_ID", "").strip()
-DATAFORSEO_LOGIN       = os.getenv("DATAFORSEO_LOGIN")
-DATAFORSEO_PASSWORD    = os.getenv("DATAFORSEO_PASSWORD")
-HUGGINGFACE_TOKEN      = os.getenv("HUGGINGFACE_TOKEN")
-REDIS_URL              = os.getenv("REDIS_URL")
+# Accept either spelling: the dashboard variable was created as
+# META_MAIN_CONFIG_ID, while an older META_CONFIG_ID already existed with an
+# unknown value. A silent name mismatch here would fall back to the classic
+# `scope=` flow — which Facebook Login for Business ignores, producing a login
+# dialog that asks for nothing — and a silently-preferred STALE id is worse: it
+# points the dialog at a configuration that may not exist on this app.
+#
+# So: resolve from either name, record WHICH one won, and shout when the two
+# disagree. `config_source` is surfaced on /api/oauth/meta/auth-url so the
+# resolved value can be read back without guessing.
+_META_CONFIG_CANDIDATES = {
+    "META_CONFIG_ID": (os.getenv("META_CONFIG_ID") or "").strip(),
+    "META_MAIN_CONFIG_ID": (os.getenv("META_MAIN_CONFIG_ID") or "").strip(),
+}
+META_CONFIG_SOURCE = next(
+    (name for name, val in _META_CONFIG_CANDIDATES.items() if val), None
+)
+META_CONFIG_ID = _META_CONFIG_CANDIDATES.get(META_CONFIG_SOURCE or "", "")
+
+_set_names = [n for n, v in _META_CONFIG_CANDIDATES.items() if v]
+if len(_set_names) > 1 and len(set(_META_CONFIG_CANDIDATES[n] for n in _set_names)) > 1:
+    print(
+        "[WARN] META_CONFIG_ID and META_MAIN_CONFIG_ID are both set to DIFFERENT "
+        f"values. Using {META_CONFIG_SOURCE}. Delete the unused one — a stale "
+        "configuration id produces a login dialog that requests nothing."
+    )
 
 # ── ML Infrastructure Configuration (Section 0 - Phase 0) ────────────────────────
 META_APP_SECRET        = os.getenv("META_APP_SECRET", "")
@@ -6002,6 +6023,7 @@ async def meta_oauth_auth_url(surface: str = Query("ads"),
         "mode": "config_id" if META_CONFIG_ID else "scope",
         "scopes": None if META_CONFIG_ID else scopes,
         "config_id": META_CONFIG_ID or None,
+        "config_source": META_CONFIG_SOURCE,
     }
 
 
