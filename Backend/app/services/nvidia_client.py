@@ -7,6 +7,12 @@ import httpx
 import json
 from typing import Optional
 
+import os as _os
+# meta/llama-3.3-70b-instruct was retired upstream on 2026-08-26 (HTTP 410).
+# Model ids are environment-driven so the next retirement needs no deploy.
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+
+
 NVIDIA_API_KEY = os.getenv(
     "NVIDIA_API_KEY",
     "",
@@ -18,7 +24,7 @@ MODEL_GLM      = "z-ai/glm4.7"                       # Arabic NLU / intent extra
 MODEL_NEMO     = "nvidia/nemotron-3-super-120b-a12b"  # Scoring, win probability (Nemotron Super 120B)
 MODEL_GPT_OSS  = "openai/gpt-oss-120b"               # Summaries, messages (GPT-OSS 120B)
 MODEL_DEEPSEEK = "deepseek-ai/deepseek-v3.2"          # B2B company analysis (DeepSeek V3.2)
-MODEL_MAIN     = "meta/llama-3.3-70b-instruct"        # General generation (Llama 3.3 70B)
+MODEL_MAIN     = _MODEL_MAIN        # General generation (Llama 3.3 70B)
 
 
 async def nvidia_call(

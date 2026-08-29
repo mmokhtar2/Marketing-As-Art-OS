@@ -207,8 +207,17 @@ REDIS_URL              = os.getenv("REDIS_URL")
 
 # ── ML Infrastructure Configuration (Section 0 - Phase 0) ────────────────────────
 META_APP_SECRET        = os.getenv("META_APP_SECRET", "")
-TIKTOK_APP_ID          = os.getenv("TIKTOK_APP_ID", "")
-TIKTOK_APP_SECRET      = os.getenv("TIKTOK_APP_SECRET", "")
+# TikTok's developer portal calls these "Client Key" and "Client Secret", so
+# that is what they get named in Render nine times out of ten. Accept either
+# spelling rather than silently disabling the integration on a naming mismatch.
+TIKTOK_APP_ID          = os.getenv("TIKTOK_APP_ID")     or os.getenv("TIKTOK_CLIENT_KEY", "")
+TIKTOK_APP_SECRET      = os.getenv("TIKTOK_APP_SECRET") or os.getenv("TIKTOK_CLIENT_SECRET", "")
+# The redirect URI registered with TikTok. Overridable so a change in the
+# portal does not require a code change, but defaulting to the approved value.
+TIKTOK_REDIRECT_URI    = os.getenv(
+    "TIKTOK_REDIRECT_URI",
+    "https://marketing-as-art-backend.onrender.com/api/auth/tiktok/callback",
+)
 GOOGLE_ADS_CUSTOMER_ID = os.getenv("GOOGLE_ADS_CUSTOMER_ID", "")
 GOOGLE_ANALYTICS_PROPERTY = os.getenv("GOOGLE_ANALYTICS_PROPERTY_ID", "")
 
@@ -217,20 +226,47 @@ GOOGLE_ANALYTICS_PROPERTY = os.getenv("GOOGLE_ANALYTICS_PROPERTY_ID", "")
 # Only list models that are verified to work on your NVIDIA key.
 # Slow/unreliable models removed: openai/gpt-oss-120b, z-ai/glm4.7
 # ─────────────────────────────────────────────
-MODEL_MAIN       = "meta/llama-3.3-70b-instruct"    # primary brain — fast, reliable
-MODEL_STRATEGY   = "meta/llama-3.3-70b-instruct"    # strategy (same — always works)
-MODEL_CONTENT    = "meta/llama-3.3-70b-instruct"    # content generation
-MODEL_FAST       = "meta/llama3-8b-instruct"        # low-latency quick responses
-MODEL_COMPETITOR = "meta/llama-3.3-70b-instruct"    # competitor analysis
-MODEL_RESEARCH   = "nvidia/nemotron-3-super-120b-a12b"  # deep research scoring
-MODEL_VISION     = "meta/llama-3.2-90b-vision-instruct" # image analysis
+# 2026-08-26: meta/llama-3.3-70b-instruct reached end of life on NVIDIA's hosted
+# endpoint and now returns HTTP 410 Gone. It was the primary, strategy, content
+# and competitor model, so a single upstream retirement took out four roles at
+# once with no fallback anywhere.
+#
+# Two changes follow from that. First, every model id is read from the environment,
+# so the next retirement is a Render env change rather than a code deploy.
+# Second, call_nvidia() below carries an ordered fallback chain and marks a
+# model dead the first time the API says it is gone — the product degrades to
+# the next model instead of failing.
+def _model(env_name: str, default: str) -> str:
+    return os.getenv(env_name, default)
+
+MODEL_MAIN       = _model("MODEL_MAIN",       "nvidia/nemotron-3-super-120b-a12b")
+MODEL_STRATEGY   = _model("MODEL_STRATEGY",   "nvidia/nemotron-3-super-120b-a12b")
+MODEL_CONTENT    = _model("MODEL_CONTENT",    "nvidia/nemotron-3-super-120b-a12b")
+MODEL_FAST       = _model("MODEL_FAST",       "openai/gpt-oss-20b")  # PROVEN 3/3, median 0.3s (2026-08-28)
+MODEL_COMPETITOR = _model("MODEL_COMPETITOR", "nvidia/nemotron-3-super-120b-a12b")
+MODEL_RESEARCH   = _model("MODEL_RESEARCH", "nvidia/nemotron-3-super-120b-a12b")  # deep research scoring
+MODEL_VISION     = _model("MODEL_VISION", "meta/llama-3.2-11b-vision-instruct")  # PROVEN 3/3, median 0.4s; the 90b variant timed out 0/3
 MODEL_IMAGE_GEN  = "black-forest-labs/flux.1-kontext-dev"
-MODEL_SAFETY     = "nvidia/llama-3.1-nemotron-safety-guard-8b-v3"
-MODEL_AUTOMATION = "meta/llama-3.1-70b-instruct"
-MODEL_REWARD     = "nvidia/llama-3.1-nemotron-70b-reward"
-MODEL_REASONING  = "nvidia/nemotron-3-nano-30b-a3b"
-MODEL_DEEPSEEK      = "deepseek-ai/deepseek-v4-pro"   # customer signal chain-of-thought (deep reasoning, slower)
-MODEL_DEEPSEEK_FAST = "deepseek-ai/deepseek-v4-flash" # fast fallback if the reasoning pass times out
+MODEL_SAFETY     = _model("MODEL_SAFETY", "nvidia/nemotron-3.5-content-safety")  # safety-guard-8b-v3 superseded
+MODEL_AUTOMATION = _model("MODEL_AUTOMATION", "openai/gpt-oss-20b")  # PROVEN 3/3, median 0.3s (2026-08-28)
+# Both NVIDIA hosted reward models are deprecated (llama-3.1-nemotron-70b-reward
+# and nemotron-4-340b-reward). Kept as the preferred path in case a reward
+# endpoint is restored or self-hosted; _nemotron_score falls back to a judge.
+# PROVEN 2026-08-28: NO reward model is callable on this account.
+#   llama-3.1-nemotron-70b-reward -> 404, absent from the catalogue entirely
+#   nemotron-4-340b-reward        -> 404 "Not found for account" (listed, not entitled)
+# Left empty by default so _nemotron_score goes straight to the judge instead of
+# burning a timeout on every single generation. Set MODEL_REWARD only if you
+# self-host a reward NIM or the entitlement is added.
+MODEL_REWARD     = _model("MODEL_REWARD", "")
+MODEL_JUDGE      = _model("MODEL_JUDGE",  "nvidia/nemotron-3-super-120b-a12b")
+
+# Which mechanism produced the most recent Decision Validation score:
+# "reward_model", "judge_model_uncalibrated", or None when nothing measured.
+_LAST_SCORE_SOURCE = None
+MODEL_REASONING  = _model("MODEL_REASONING", "openai/gpt-oss-20b")  # PROVEN 3/3, median 0.3s (2026-08-28)
+MODEL_DEEPSEEK      = _model("MODEL_DEEPSEEK",      "deepseek-ai/deepseek-v4-pro-0813")   # customer signal chain-of-thought (deep reasoning, slower)
+MODEL_DEEPSEEK_FAST = _model("MODEL_DEEPSEEK_FAST", "deepseek-ai/deepseek-v4-pro-0813") # PROVEN; v4-flash timed out under probe
 MODEL_ASR        = "nvidia/parakeet-1.1b-rnnt-multilingual-asr"
 MODEL_TTS        = "nvidia/magpie-tts-multilingual"
 
@@ -886,13 +922,106 @@ def log_event(event_type: str, content: str, status: str, user_id: str = None):
     except Exception as e:
         print(f"Log skip: {e}")
 
+# ── Model retirement resilience ──────────────────────────────────────────────
+# NVIDIA retires hosted models on a published schedule. When a model is gone the
+# API answers 410 with "reached its end of life", and every call routed to it
+# fails — that is how llama-3.3-70b took strategy, content, chat and the cache
+# pre-warm down together on 2026-08-26.
+#
+# The chain below is ordered by preference. Each entry is a model this codebase
+# already calls elsewhere, so nothing here is a guess about the catalogue. The
+# first time the API declares a model gone we record it and never call it again
+# for the life of the process, moving to the next candidate instead.
+_TEXT_MODEL_CHAIN = [
+    m for m in (
+        # Verified against build.nvidia.com on 2026-08-28: these two are the
+        # only text models still marked Available on the free hosted endpoint
+        # with no announced sunset. Every Llama 3.x id this codebase used is
+        # now deprecated or retired.
+        os.getenv("MODEL_FALLBACK_1", "nvidia/nemotron-3-super-120b-a12b"),
+        os.getenv("MODEL_FALLBACK_2", "openai/gpt-oss-120b"),
+    ) if m
+]
+
+_DEAD_MODELS: set = set()      # models the API has told us are retired
+_MODEL_SUBSTITUTIONS: dict = {}  # dead model -> the model actually serving it
+
+# Phrases NVIDIA uses for a retired or unknown model. A rate limit, a timeout or
+# a bad request must NOT land here — retiring a healthy model on a transient
+# error would be worse than the outage it is meant to survive.
+_RETIRED_MARKERS = (
+    "end of life",
+    "no longer available",
+    "model_not_found",
+    "does not exist",
+    "unknown model",
+)
+
+
+def _is_retired_error(exc: Exception) -> bool:
+    status = getattr(exc, "status_code", None) or getattr(getattr(exc, "response", None), "status_code", None)
+    text = str(exc).lower()
+    if status in (404, 410) and any(m in text for m in _RETIRED_MARKERS):
+        return True
+    return status == 410 or any(m in text for m in _RETIRED_MARKERS)
+
+
+def _live_alternatives(model: str) -> list:
+    """Candidates to try after `model`, preserving chain order and skipping the
+    dead and the already-attempted."""
+    return [m for m in _TEXT_MODEL_CHAIN if m != model and m not in _DEAD_MODELS]
+
+
+def resolve_model(model: str) -> str:
+    """The model that should actually be called for `model` right now."""
+    return _MODEL_SUBSTITUTIONS.get(model, model)
+
+
+def model_health() -> dict:
+    """Surfaced on /health so a retirement is visible before users report it."""
+    return {
+        "retired": sorted(_DEAD_MODELS),
+        "substitutions": dict(_MODEL_SUBSTITUTIONS),
+        "chain": _TEXT_MODEL_CHAIN,
+    }
+
+
 def call_nvidia(model: str, messages: list, temperature: float = 0.3,
                 max_tokens: int = 1024, stream: bool = False, extra_body: dict = None):
-    kwargs = dict(model=model, messages=messages, temperature=temperature,
-                  max_tokens=max_tokens, stream=stream)
-    if extra_body:
-        kwargs["extra_body"] = extra_body
-    return nvidia_client.chat.completions.create(**kwargs)
+    def _invoke(m):
+        kwargs = dict(model=m, messages=messages, temperature=temperature,
+                      max_tokens=max_tokens, stream=stream)
+        if extra_body:
+            kwargs["extra_body"] = extra_body
+        return nvidia_client.chat.completions.create(**kwargs)
+
+    requested = model
+    attempted = []
+    current = resolve_model(model)
+
+    while True:
+        attempted.append(current)
+        try:
+            return _invoke(current)
+        except Exception as exc:
+            if not _is_retired_error(exc):
+                raise
+            _DEAD_MODELS.add(current)
+            nxt = next((m for m in _live_alternatives(current) if m not in attempted), None)
+            if nxt is None:
+                logger.error(
+                    "[MODEL] %s is retired and every fallback is exhausted (%s). "
+                    "Set MODEL_MAIN / MODEL_FALLBACK_* in the environment to a live model.",
+                    current, ", ".join(attempted),
+                )
+                raise
+            _MODEL_SUBSTITUTIONS[requested] = nxt
+            logger.warning(
+                "[MODEL] %s is retired upstream; falling back to %s for the life of this process. "
+                "Update MODEL_* in the environment to make this permanent.",
+                current, nxt,
+            )
+            current = nxt
 
 async def call_nvidia_async(model: str, messages: list, temperature: float = 0.3,
                              max_tokens: int = 1024, extra_body: dict = None):
@@ -1029,9 +1158,9 @@ def resolve_chat_model(model_preference: str, task_type: str) -> str:
         return model_preference
     # task_type routing — all use reliable llama models
     return {
-        "strategy": MODEL_MAIN,   # llama-3.3-70b — reliable for strategic reasoning
-        "content":  MODEL_MAIN,   # llama-3.3-70b — reliable for content
-        "fast":     MODEL_FAST,   # llama3-8b — fastest
+        "strategy": MODEL_MAIN,   # primary brain (env-overridable via MODEL_MAIN)
+        "content":  MODEL_MAIN,
+        "fast":     MODEL_FAST,
     }.get(task_type, MODEL_MAIN)
 
 # ─────────────────────────────────────────────
@@ -1070,10 +1199,12 @@ async def health():
             "intelligence": _HAS_INTELLIGENCE_ENGINE,
         },
         "models": {
-            "main":     MODEL_MAIN,
-            "fast":     MODEL_FAST,
-            "vision":   MODEL_VISION,
-            "research": MODEL_RESEARCH,
+            "main":     resolve_model(MODEL_MAIN),
+            "fast":     resolve_model(MODEL_FAST),
+            "vision":   resolve_model(MODEL_VISION),
+            "research": resolve_model(MODEL_RESEARCH),
+            # A model retired upstream shows up here before users report it.
+            "retirement": model_health(),
         },
         "timestamp": datetime.now().isoformat(),
     }
@@ -1268,6 +1399,12 @@ async def meta_webhook(request: Request):
         )
 
 
+# The URL registered with TikTok — and approved in review — is
+# /api/webhooks/tiktok. This route was only ever mounted at /webhooks/tiktok,
+# so every delivery TikTok attempted hit a 404. Both paths are served; the
+# approved one is authoritative and the bare one is kept so nothing that
+# already points at it breaks.
+@app.post("/api/webhooks/tiktok")
 @app.post("/webhooks/tiktok")
 async def tiktok_webhook(request: Request):
     """
@@ -1723,11 +1860,51 @@ Return this exact JSON structure:
 # ─────────────────────────────────────────────
 # NEMOTRON QUALITY GATE — auto-regenerate if score < 0.35
 # ─────────────────────────────────────────────
-async def _nemotron_score(prompt_text: str, response_text: str) -> float:
-    """Score a response using nvidia/llama-3.1-nemotron-70b-reward.
+async def _judge_score(prompt_text: str, response_text: str) -> float:
+    """LLM-as-judge fallback for the SKB Decision Validation score.
 
-    Returns a normalised score in [0,1], or None when the reward model could
-    not be reached.
+    WHY THIS EXISTS
+    Both NVIDIA hosted reward models are deprecated:
+    nvidia/llama-3.1-nemotron-70b-reward and nvidia/nemotron-4-340b-reward both
+    answer "This NIM Endpoint has been deprecated". There is no drop-in reward
+    endpoint left on the hosted API, so the 0.35 Decision Validation floor had
+    nothing to enforce it with.
+
+    This scores the same five attributes the Nemotron reward model graded —
+    helpfulness, correctness, coherence, complexity, verbosity — with a general
+    model constrained to emit a single number.
+
+    IMPORTANT: this is NOT the same measurement. A judge model's score is not a
+    reward model's logprob, and the two are not calibrated to each other. The
+    0.35 threshold was chosen against the reward model; it must be re-validated
+    against this one before it can be trusted to mean what it used to. Scores
+    from this path are tagged so that never gets forgotten.
+    """
+    rubric = (
+        "Grade the assistant response on helpfulness, correctness, coherence, "
+        "complexity and verbosity. Reply with ONE number between 0.00 and 1.00 "
+        "and nothing else. 0.00 is unusable, 1.00 is excellent."
+    )
+    result = await call_nvidia_with_timeout(
+        model=MODEL_JUDGE,
+        messages=[
+            {"role": "system", "content": rubric},
+            {"role": "user",
+             "content": f"PROMPT:\n{prompt_text[:800]}\n\nRESPONSE:\n{response_text[:1200]}\n\nScore:"},
+        ],
+        temperature=0.0, max_tokens=8, timeout_secs=20.0,
+    )
+    raw = (result.choices[0].message.content or "").strip()
+    m = re.search(r"[01](?:\.\d+)?", raw)
+    if not m:
+        raise ValueError(f"judge returned no parsable score: {raw!r}")
+    return min(1.0, max(0.0, float(m.group(0))))
+
+
+async def _nemotron_score(prompt_text: str, response_text: str) -> float:
+    """Score a response for the SKB Decision Validation gate.
+
+    Returns a normalised score in [0,1], or None when it could not be measured.
 
     DATA-TRUTHFULNESS FIX (§9, pre-launch): this previously returned 0.75 on
     ANY exception — timeout, bad key, service down — described as a
@@ -1738,7 +1915,25 @@ async def _nemotron_score(prompt_text: str, response_text: str) -> float:
          Nobody could tell the system's conscience had stopped running.
       2. That 0.75 was returned to the client as `quality_score` — a specific,
          plausible number for a measurement that never happened.
-    None now means "not measured". Callers must not substitute a number."""
+    None still means "not measured". Callers must not substitute a number.
+
+    MODEL RETIREMENT (2026-08): the dedicated reward model is deprecated, so
+    this now tries the reward model first and falls back to a judge model.
+    _LAST_SCORE_SOURCE records which one produced the number, because a judge
+    score and a reward score are not the same measurement.
+    """
+    global _LAST_SCORE_SOURCE
+    if not MODEL_REWARD:
+        # No reward endpoint on this account. Going straight to the judge avoids
+        # a guaranteed 404 (and its latency) on every generation.
+        try:
+            score = await _judge_score(prompt_text, response_text)
+            _LAST_SCORE_SOURCE = "judge_model_uncalibrated"
+            return score
+        except Exception as judge_exc:
+            _LAST_SCORE_SOURCE = None
+            logger.warning("[quality_gate] judge model unavailable — score NOT COMPUTED: %s", judge_exc)
+            return None
     try:
         result = await call_nvidia_with_timeout(
             model=MODEL_REWARD,
@@ -1751,10 +1946,21 @@ async def _nemotron_score(prompt_text: str, response_text: str) -> float:
         # Reward model returns logprob in logprobs.content[0].logprob
         # Range roughly -10 to 0; normalise to [0, 1]
         logprob = (result.choices[0].logprobs or {}).get("content", [{}])[0].get("logprob", -1.25)
+        _LAST_SCORE_SOURCE = "reward_model"
         return min(1.0, max(0.0, (float(logprob) + 5.0) / 5.0))
-    except Exception as e:
-        logger.warning("[quality_gate] reward model unavailable — score NOT COMPUTED: %s", e)
+    except Exception as reward_exc:
+        logger.warning("[quality_gate] reward model unavailable (%s) — trying judge model", reward_exc)
+
+    try:
+        score = await _judge_score(prompt_text, response_text)
+        _LAST_SCORE_SOURCE = "judge_model_uncalibrated"
+        logger.info("[quality_gate] scored by judge model %s (threshold NOT re-calibrated)", MODEL_JUDGE)
+        return score
+    except Exception as judge_exc:
+        _LAST_SCORE_SOURCE = None
+        logger.warning("[quality_gate] judge model unavailable — score NOT COMPUTED: %s", judge_exc)
         return None  # never fabricate a score
+
 
 async def _with_quality_gate(generate_fn, prompt_hint: str, threshold: float = 0.35, max_attempts: int = 2):
     """Wrap a generation coroutine with Nemotron quality gate.
@@ -5398,7 +5604,8 @@ async def tiktok_oauth_auth_url(current_user: dict = Depends(get_current_user)):
         raise HTTPException(503, "TIKTOK_APP_ID not configured in Render env vars")
     state  = _oauth_state(current_user["id"], "tiktok")
     scopes = "user.info.basic,user.info.profile,user.info.stats,video.list"
-    redirect = f"{_BACKEND_BASE}/api/oauth/tiktok/callback"
+    # Must match the redirect URI registered with TikTok byte for byte.
+    redirect = TIKTOK_REDIRECT_URI
     auth_url = (
         "https://www.tiktok.com/v2/auth/authorize/"
         f"?client_key={client_key}"
@@ -5410,6 +5617,11 @@ async def tiktok_oauth_auth_url(current_user: dict = Depends(get_current_user)):
     return {"status": "ok", "auth_url": auth_url}
 
 
+# Same mismatch on the redirect URI: TikTok approved
+# /api/auth/tiktok/callback, the app only served /api/oauth/tiktok/callback.
+# TikTok rejects the token exchange when redirect_uri does not match the
+# registered value exactly, so this must be served AND sent.
+@app.get("/api/auth/tiktok/callback")
 @app.get("/api/oauth/tiktok/callback")
 async def tiktok_oauth_callback(code: Optional[str] = Query(None),
                                  state: Optional[str] = Query(None),
@@ -5423,7 +5635,9 @@ async def tiktok_oauth_callback(code: Optional[str] = Query(None),
     if not code:
         return RedirectResponse(f"{_FRONTEND_BASE}/auth/signup/ecosystem-connect?oauth_error=tiktok_no_code")
 
-    redirect = f"{_BACKEND_BASE}/api/oauth/tiktok/callback"
+    # Must be identical to the value sent in the authorization request and to
+    # the URI registered with TikTok, or the exchange fails.
+    redirect = TIKTOK_REDIRECT_URI
     try:
         async with httpx.AsyncClient(timeout=20) as client:
             resp = await client.post(

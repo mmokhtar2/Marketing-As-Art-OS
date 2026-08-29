@@ -1,6 +1,12 @@
 import os
 from openai import OpenAI
 
+import os as _os
+# meta/llama-3.3-70b-instruct was retired upstream on 2026-08-26 (HTTP 410).
+# Model ids are environment-driven so the next retirement needs no deploy.
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+
+
 # SYSTEM IDENTITY: MAA AI Orchestrator
 client = OpenAI(
   base_url = "https://integrate.api.nvidia.com/v1",
@@ -9,7 +15,7 @@ client = OpenAI(
 
 def generate_marketing_strategy(prompt):
     completion = client.chat.completions.create(
-      model="meta/llama-3.3-70b-instruct",
+      model=_MODEL_MAIN,
       messages=[
           {"role": "system", "content": "You are the MAA OS Virtual CMO. Your goal is strategic orchestration for luxury EMEA markets using Lean Six Sigma logic."},
           {"role": "user", "content": prompt}

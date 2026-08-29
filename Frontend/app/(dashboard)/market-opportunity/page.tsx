@@ -16,6 +16,7 @@ import {
   ScreenHeader, MaaCard, MaaButton, MaaField, MetricWall,
 } from '@/components/maa';
 import { getAuthHeaders } from '@/lib/api/authedFetch';
+import { checkFreshness } from '@/lib/skb/freshness';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -228,6 +229,8 @@ export default function MarketOpportunityPage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeStep, setAnalyzeStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  /** Set when the stored analysis is outside its SKB validity window. */
+  const [staleNotice, setStaleNotice] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
 
   // Kanban state (client-side board position; opportunity data itself is server-sourced)
@@ -254,7 +257,23 @@ export default function MarketOpportunityPage() {
     try {
       const res = await fetchWithRetry(`${BACKEND}/api/market-opportunity/latest?brand_id=${brandId}`, {});
       const data = await res.json();
-      const { status: _status, source: _source, brand_id: _bid, brand_name: _bn, created_at: _ca, ...rest } = data;
+      const { status: _status, source: _source, brand_id: _bid, brand_name: _bn, created_at, ...rest } = data;
+
+      // Read-path freshness guard. Market knowledge is valid for 180 days
+      // (lib/skb/thresholds.ts). `created_at` used to be destructured away and
+      // discarded, so an analysis of any age rendered as a live figure. Expired
+      // knowledge is an Insufficient-Knowledge Path result, not a degraded one:
+      // withhold the numbers and disclose, rather than showing stale evidence
+      // that the SKB scores will still report as healthy.
+      const freshness = checkFreshness('market', created_at ?? null, Date.now());
+      if (!freshness.fresh) {
+        setAnalysis(EMPTY_ANALYSIS);
+        setStaleNotice(freshness.ageDays === Number.POSITIVE_INFINITY
+          ? 'NOT COMPUTED — this analysis carries no timestamp, so its validity cannot be established.'
+          : `NOT COMPUTED — this analysis is ${freshness.ageDays} days old and market knowledge expires at ${freshness.maxAgeDays} days. Re-run the analysis to get current figures.`);
+        return;
+      }
+      setStaleNotice(null);
       setAnalysis({ ...EMPTY_ANALYSIS, ...rest });
     } catch {
       setError('Could not load the latest market opportunity analysis.');
@@ -484,6 +503,14 @@ export default function MarketOpportunityPage() {
         </Panel>
 
         {error && <ErrorRetry message={error} onRetry={loadLatest} />}
+        {!error && staleNotice && (
+          <div
+            role="status"
+            className="mb-6 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-200"
+          >
+            {staleNotice}
+          </div>
+        )}
 
         {/* ── 1. CUSTOMER VOICE INTELLIGENCE ── */}
         <section>

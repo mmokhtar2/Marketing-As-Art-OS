@@ -1,0 +1,402 @@
+{
+  "pages": [
+    {
+      "path": "/action-table",
+      "file": "app/(dashboard)/action-table/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/admin",
+      "file": "app/(dashboard)/admin/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/advanced-competitive-suite",
+      "file": "app/(dashboard)/advanced-competitive-suite/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/archive",
+      "file": "app/(dashboard)/archive/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/automation",
+      "file": "app/(dashboard)/automation/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/baseline-snapshot",
+      "file": "app/(dashboard)/baseline-snapshot/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/campaigns",
+      "file": "app/(dashboard)/campaigns/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/chat",
+      "file": "app/(dashboard)/chat/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/competitor-radar",
+      "file": "app/(dashboard)/competitor-radar/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/content-calendar",
+      "file": "app/(dashboard)/content-calendar/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/crm",
+      "file": "app/(dashboard)/crm/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/customer-intelligence",
+      "file": "app/(dashboard)/customer-intelligence/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/dashboard",
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/design-system",
+      "file": "app/(dashboard)/design-system/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/dominance",
+      "file": "app/(dashboard)/dominance/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/evolution",
+      "file": "app/(dashboard)/evolution/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/execution",
+      "file": "app/(dashboard)/execution/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/forecast",
+      "file": "app/(dashboard)/forecast/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/funnel",
+      "file": "app/(dashboard)/funnel/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/intelligence",
+      "file": "app/(dashboard)/intelligence/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/kpi-matrix",
+      "file": "app/(dashboard)/kpi-matrix/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/landing-pages",
+      "file": "app/(dashboard)/landing-pages/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/leads",
+      "file": "app/(dashboard)/leads/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/live-stream",
+      "file": "app/(dashboard)/live-stream/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/logs",
+      "file": "app/(dashboard)/logs/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/market-opportunity",
+      "file": "app/(dashboard)/market-opportunity/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/market-radar",
+      "file": "app/(dashboard)/market-radar/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/mission-logs",
+      "file": "app/(dashboard)/mission-logs/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/navigation-hub",
+      "file": "app/(dashboard)/navigation-hub/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/(dashboard)",
+      "file": "app/(dashboard)/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/prediction-sim",
+      "file": "app/(dashboard)/prediction-sim/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/revenue",
+      "file": "app/(dashboard)/revenue/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/sentiment",
+      "file": "app/(dashboard)/sentiment/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/settings/account",
+      "file": "app/(dashboard)/settings/account/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/settings/activity",
+      "file": "app/(dashboard)/settings/activity/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/settings/api-health",
+      "file": "app/(dashboard)/settings/api-health/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/settings/audience",
+      "file": "app/(dashboard)/settings/audience/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/settings/automation",
+      "file": "app/(dashboard)/settings/automation/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/settings/brand-dna",
+      "file": "app/(dashboard)/settings/brand-dna/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/settings/integrations",
+      "file": "app/(dashboard)/settings/integrations/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/settings/notifications",
+      "file": "app/(dashboard)/settings/notifications/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/settings",
+      "file": "app/(dashboard)/settings/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/settings/security",
+      "file": "app/(dashboard)/settings/security/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/simulator",
+      "file": "app/(dashboard)/simulator/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/strategy-engine",
+      "file": "app/(dashboard)/strategy-engine/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/swot",
+      "file": "app/(dashboard)/swot/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/the-war-room",
+      "file": "app/(dashboard)/the-war-room/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/upgrade",
+      "file": "app/(dashboard)/upgrade/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/vision-lab",
+      "file": "app/(dashboard)/vision-lab/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/voice-of-customer",
+      "file": "app/(dashboard)/voice-of-customer/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/war-room",
+      "file": "app/(dashboard)/war-room/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/what-changed",
+      "file": "app/(dashboard)/what-changed/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/whatsapp-inbox",
+      "file": "app/(dashboard)/whatsapp-inbox/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/audience",
+      "file": "app/audience/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/auth/login",
+      "file": "app/auth/login/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/auth/signup/audience",
+      "file": "app/auth/signup/audience/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/auth/signup/brand-dna",
+      "file": "app/auth/signup/brand-dna/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/auth/signup/ecosystem-connect",
+      "file": "app/auth/signup/ecosystem-connect/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/auth/signup",
+      "file": "app/auth/signup/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/auth/signup/payment-confirm",
+      "file": "app/auth/signup/payment-confirm/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/auth/signup/plan-selection",
+      "file": "app/auth/signup/plan-selection/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/auth/signup/swot-workspace",
+      "file": "app/auth/signup/swot-workspace/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/auth/verify-email",
+      "file": "app/auth/verify-email/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/brand-dna",
+      "file": "app/brand-dna/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/coming-soon",
+      "file": "app/coming-soon/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/ecosystem-connect",
+      "file": "app/ecosystem-connect/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/initialize",
+      "file": "app/initialize/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/legal/[doc]",
+      "file": "app/legal/[doc]/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/login",
+      "file": "app/login/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/marketing",
+      "file": "app/marketing/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/memory-archive/archive",
+      "file": "app/memory-archive/archive/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/payment-confirm",
+      "file": "app/payment-confirm/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/pending-review",
+      "file": "app/pending-review/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/plan-selection",
+      "file": "app/plan-selection/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/privacy",
+      "file": "app/privacy/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/swot-workspace",
+      "file": "app/swot-workspace/page.tsx",
+      "kind": "page"
+    },
+    {
+      "path": "/terms",
+      "file": "app/terms/page.tsx",
+      "kind": "page"
+    }
+  ],
+  "apiRoutes": [
+    {
+      "path": "/api/zone/crm/connect/callback",
+      "file": "app/api/zone/crm/connect/callback/route.ts",
+      "kind": "route"
+    },
+    {
+      "path": "/auth/callback",
+      "file": "app/auth/callback/route.ts",
+      "kind": "route"
+    }
+  ],
+  "fetchTargets": []
+}

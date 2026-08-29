@@ -6,6 +6,12 @@ All thresholds, timeouts, and model parameters configurable via Supabase config 
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
+import os as _os
+# meta/llama-3.3-70b-instruct was retired upstream on 2026-08-26 (HTTP 410).
+# Model ids are environment-driven so the next retirement needs no deploy.
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+
+
 
 @dataclass
 class MLConfig:
@@ -114,7 +120,7 @@ class MLConfig:
     TRAINING_DEDUP_SIMILARITY_THRESHOLD = 0.85  # Remove if Jaccard > 0.85
 
     # ─── NeMo Fine-Tuning (Section 9.1) ────────────────────────
-    NEMO_BASE_MODEL = "meta/llama-3.3-70b-instruct"
+    NEMO_BASE_MODEL = _MODEL_MAIN
     NEMO_FINETUNING_METHOD = "lora"  # LoRA (Low-Rank Adaptation)
     NEMO_LORA_RANK_FIRST = 16  # r=16 for first run
     NEMO_LORA_RANK_MAX = 64
@@ -178,10 +184,10 @@ class MLConfig:
     # ─── Model Routing Table (Section 2.2) ────────────────────────
     DEFAULT_ROUTING_TABLE = {
         "strategy": [
-            ("meta/llama-3.3-70b-instruct", 0.94),
+            (_MODEL_MAIN, 0.94),
         ],
         "content": [
-            ("meta/llama-3.3-70b-instruct", 0.91),
+            (_MODEL_MAIN, 0.91),
         ],
         "scoring": [
             ("nvidia/llama-3.1-nemotron-70b-reward", 1.0),
@@ -193,7 +199,7 @@ class MLConfig:
             ("nvidia/nemotron-3-nano-30b-a3b", 0.85),  # Day 2 (2.2/2.3): replaces dropped nemotron-mini-4b
         ],
         "competitor": [
-            ("meta/llama-3.3-70b-instruct", 0.93),
+            (_MODEL_MAIN, 0.93),
         ],
     }
 

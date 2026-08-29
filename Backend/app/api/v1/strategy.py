@@ -8,6 +8,12 @@ from openai import OpenAI
 
 from app.core.config import settings
 
+import os as _os
+# meta/llama-3.3-70b-instruct was retired upstream on 2026-08-26 (HTTP 410).
+# Model ids are environment-driven so the next retirement needs no deploy.
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+
+
 logger = logging.getLogger("maa.strategy")
 
 router = APIRouter()
@@ -89,7 +95,7 @@ async def execute_strategy(uid: str = Depends(get_authenticated_user_id)):
     try:
         logger.info(f"[strategy] execute_strategy user={uid}")
         completion = ai_client.chat.completions.create(
-            model="meta/llama-3.3-70b-instruct",
+            model=_MODEL_MAIN,
             messages=[{"role": "user", "content": "Generate a 30-day blitzscaling roadmap to 25k users using Production by Math protocol."}],
             temperature=0.2,
             max_tokens=1024

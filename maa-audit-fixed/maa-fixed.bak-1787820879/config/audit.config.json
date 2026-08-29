@@ -1,0 +1,105 @@
+{
+  "project": "MAA OS (Marketing As Art AI)",
+  "repoRoot": "../../Frontend",
+  "outDir": "audit",
+  "packageManager": "npm",
+  "appUrl": "http://localhost:3000",
+  "sourceGlobs": [
+    "app",
+    "components",
+    "lib",
+    "hooks",
+    "../Backend"
+  ],
+  "criticalScreens": [
+    "/what-changed",
+    "/customer-intelligence",
+    "/voice-of-customer",
+    "/competitor-radar",
+    "/war-room",
+    "/strategy-engine",
+    "/campaigns",
+    "/crm"
+  ],
+  "disclosureChipStates": [
+    "NOT CONNECTED",
+    "LOCAL DEMO",
+    "LOCAL SIMULATION",
+    "FORECAST INPUT",
+    "NOT COMPUTED"
+  ],
+  "skbThresholds": {
+    "kcsMin": 0.7,
+    "nemotronMin": 0.35,
+    "driftMaxPct": 15,
+    "hotLeadScore": 75,
+    "personaCap": 5,
+    "nemoMinExamples": 500,
+    "compositeBands": [
+      50,
+      70,
+      85
+    ],
+    "freshnessDays": {
+      "intelligence": 90,
+      "market": 180,
+      "pricing": 365
+    }
+  },
+  "legacySchemaDefects": {
+    "pascalCaseTables": [
+      "Campaigns",
+      "Competitors",
+      "Content_calendar",
+      "Dashboards"
+    ],
+    "requiredColumns": [
+      "user_profiles.status"
+    ]
+  },
+  "identityFields": [
+    "user_id",
+    "userId",
+    "workspace_id",
+    "workspaceId",
+    "tenant_id",
+    "tenantId",
+    "org_id",
+    "orgId"
+  ],
+  "orchestratorModulePatterns": [
+    "orchestrat",
+    "model-router",
+    "ai/router",
+    "skb"
+  ],
+  "budgets": {
+    "coverageMinPct": 60,
+    "lighthousePerfMin": 70,
+    "lighthouseA11yMin": 90,
+    "maxRouteBundleKb": 300
+  },
+  "gates": {
+    "blockOn": [
+      "P0"
+    ],
+    "warnOn": [
+      "P1"
+    ],
+    "allowWaivers": true,
+    "waiverFile": "audit/waivers.json"
+  },
+  "phases": {
+    "1_repo_intelligence": true,
+    "2_build_types": true,
+    "3_lint": true,
+    "4_deadcode": true,
+    "5_secrets_deps": true,
+    "6_sast": true,
+    "7_data_tenancy": true,
+    "8_contracts": true,
+    "9_tests": true,
+    "10_perf_a11y": true,
+    "11_maa_gates": true
+  }
+}

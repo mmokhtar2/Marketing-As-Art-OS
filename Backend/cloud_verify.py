@@ -3,6 +3,12 @@ import asyncio
 from openai import OpenAI
 from dotenv import load_dotenv
 
+import os as _os
+# meta/llama-3.3-70b-instruct was retired upstream on 2026-08-26 (HTTP 410).
+# Model ids are environment-driven so the next retirement needs no deploy.
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+
+
 load_dotenv()
 
 # We are using NVIDIA's Cloud GPU - No local GPU needed
@@ -16,7 +22,7 @@ async def check_cloud_link():
     try:
         # Testing if your local PC can trigger the NVIDIA Cloud Llama model
         response = client.chat.completions.create(
-            model="meta/llama-3.3-70b-instruct",
+            model=_MODEL_MAIN,
             messages=[{"role": "user", "content": "Confirm you are receiving this from a local client."}],
             max_tokens=20
         )

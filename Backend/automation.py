@@ -1,6 +1,12 @@
 import os
 import requests
 
+import os as _os
+# meta/llama-3.3-70b-instruct was retired upstream on 2026-08-26 (HTTP 410).
+# Model ids are environment-driven so the next retirement needs no deploy.
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+
+
 class AutomationEngine:
     def __init__(self):
         # HARDCODED FROM INFRASTRUCTURE #2
@@ -15,7 +21,7 @@ class AutomationEngine:
         )
         headers = {"Authorization": f"Bearer {self.nvidia_key}", "Content-Type": "application/json"}
         payload = {
-            "model": "meta/llama-3.3-70b-instruct",
+            "model": _MODEL_MAIN,
             "messages": [{"role": "user", "content": prompt}],
             "temperature": 0.6
         }

@@ -11,6 +11,12 @@ from datetime import datetime, timedelta
 from supabase import Client
 from .config import ml_config
 
+import os as _os
+# meta/llama-3.3-70b-instruct was retired upstream on 2026-08-26 (HTTP 410).
+# Model ids are environment-driven so the next retirement needs no deploy.
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -91,13 +97,13 @@ class ModelRouter:
                 logger.info(f"Selected global model {selected} for {task_type}")
                 return selected
 
-            # Ultimate fallback: meta/llama-3.3-70b-instruct
+            # Ultimate fallback (env-overridable; llama-3.3-70b retired 2026-08-26)
             logger.warning(f"No model found for {task_type}, using fallback")
-            return "meta/llama-3.3-70b-instruct"
+            return _MODEL_MAIN
 
         except Exception as e:
             logger.error(f"Error in model selection: {e}")
-            return "meta/llama-3.3-70b-instruct"
+            return _MODEL_MAIN
 
     async def _get_brand_specific_model(
         self,

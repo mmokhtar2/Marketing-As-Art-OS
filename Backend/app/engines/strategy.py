@@ -3,6 +3,12 @@ import json
 import requests
 from typing import Optional
 
+import os as _os
+# meta/llama-3.3-70b-instruct was retired upstream on 2026-08-26 (HTTP 410).
+# Model ids are environment-driven so the next retirement needs no deploy.
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+
+
 # strategy.py  —  MAA Strategy Engine
 # ML LAYER UPDATE (Task 2): strategy_corpus integrated (STR-001 to STR-012, 5 institutions)
 # Auto-detects target (T1-T6) + horizon, injects institutional foundations into prompt.
@@ -55,7 +61,7 @@ def _parse_json(text):
 
 class StrategyEngine:
 
-    MODEL_PRIMARY  = "meta/llama-3.3-70b-instruct"
+    MODEL_PRIMARY  = _MODEL_MAIN
     MODEL_STRATEGY = "openai/gpt-oss-120b"
     MODEL_SCORE    = "nvidia/nemotron-3-super-120b-a12b"
     MODEL_FALLBACK = "meta/llama3-8b-instruct"

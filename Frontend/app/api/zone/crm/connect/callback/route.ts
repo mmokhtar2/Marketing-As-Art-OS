@@ -10,6 +10,7 @@
  *   https://marketing-as-art-os.vercel.app/api/zone/crm/connect/callback
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { crmAuthCodeSchema, parseCrmCallbackState } from '@/lib/validation/crm-callback';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -30,21 +31,25 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${base}/crm?error=no_code`);
   }
 
-  // state = "platform:brand_id" or "platform:brand_id:data_center" (Zoho)
-  const parts       = state.split(':');
-  const platform    = parts[0] || '';
-  const brand_id    = parts[1] || '';
-  const data_center = parts[2] || 'com';
-
-  if (!platform || !brand_id) {
+  // `state` round-trips through the CRM provider, so it is attacker-controlled.
+  // Validate platform / brand_id / data_center against a schema before any of
+  // it reaches the backend token exchange.
+  const parsedState = parseCrmCallbackState(state);
+  if (!parsedState.success) {
     return NextResponse.redirect(`${base}/crm?error=invalid_state`);
+  }
+  const { platform, brand_id, data_center } = parsedState.data;
+
+  const parsedCode = crmAuthCodeSchema.safeParse(code);
+  if (!parsedCode.success) {
+    return NextResponse.redirect(`${base}/crm?error=invalid_code`);
   }
 
   try {
     const res = await fetch(`${BACKEND}/api/zone/crm/connect/exchange`, {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ platform, code, brand_id, data_center }),
+      body:    JSON.stringify({ platform, code: parsedCode.data, brand_id, data_center }),
     });
 
     if (!res.ok) {

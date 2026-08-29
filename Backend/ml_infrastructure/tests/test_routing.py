@@ -10,6 +10,12 @@ from unittest.mock import AsyncMock, MagicMock
 from ml_infrastructure.model_router import ModelRouter
 from ml_infrastructure.config import ml_config
 
+import os as _os
+# The routed model id is environment-driven since llama-3.3-70b was retired
+# upstream on 2026-08-26; assert against the same source the router reads.
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+
+
 
 class TestModelRouter:
     """Test suite for ModelRouter component"""
@@ -33,7 +39,7 @@ class TestModelRouter:
             task_type="content",
             brand_id=None,
         )
-        assert result == "meta/llama-3.3-70b-instruct"
+        assert result == _MODEL_MAIN
 
     @pytest.mark.asyncio
     async def test_select_model_respects_quality_threshold(self, router):
@@ -67,7 +73,7 @@ class TestModelRouter:
             return_value=MagicMock(
                 data=[
                     {
-                        "model_id": "meta/llama-3.3-70b-instruct",
+                        "model_id": _MODEL_MAIN,
                         "task_type": "content",
                         "nemotron_score": 0.85,
                         "latency_ms": 3000,
@@ -137,7 +143,7 @@ class TestModelRouter:
         result = await router.select_model(task_type="content", brand_id="brand-123")
 
         # Should fall back to global best (not brand-specific)
-        assert result == "meta/llama-3.3-70b-instruct"
+        assert result == _MODEL_MAIN
 
 
 @pytest.mark.asyncio
