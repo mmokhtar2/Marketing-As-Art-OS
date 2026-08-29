@@ -10,6 +10,8 @@ import secrets
 import urllib.parse
 import httpx
 import logging
+import re  # module-level: the log-sanitising filter below compiles a pattern at
+           # import time, and `re` was previously only imported inside functions.
 import time
 import socket
 import ipaddress
