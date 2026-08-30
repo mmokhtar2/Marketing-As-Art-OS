@@ -13,6 +13,13 @@ import { MaaButton, MaaCard, FigureNote } from '@/components/maa';
 // architecture map defines /payment-confirm as a top-level Acquisition route).
 const REDIRECT = encodeURIComponent('https://www.marketingasart.art/payment-confirm');
 
+// Plan ids whose free trial skips the payment step entirely and start the
+// 7-day trial immediately. Default 'pro' (the 1,899 tier); set the env var to
+// change the list, or to an empty string to send every trial via checkout.
+const TRIAL_SKIP_CHECKOUT: string[] = (
+  process.env.NEXT_PUBLIC_TRIAL_SKIP_CHECKOUT ?? 'pro'
+).split(',').map((p) => p.trim()).filter(Boolean);
+
 const DODO_LINKS = {
   creator:        `https://checkout.dodopayments.com/buy/pdt_0NdrfuhUpC3o2OiXIE8gC?quantity=1&redirect_url=${REDIRECT}`,
   creator_trial:  `https://checkout.dodopayments.com/buy/pdt_0NgqNkzPweP2kuDi25qEE?quantity=1&redirect_url=${REDIRECT}`,
@@ -174,13 +181,25 @@ export default function PlanSelectionPage() {
     window.location.href = DODO_LINKS[planId];
   };
 
-  // ── FREE TRIAL FLOW — 7-day trial → Dodo checkout (trial product) ───
+  // ── FREE TRIAL FLOW ────────────────────────────────────────────────
+  // Plans listed in NEXT_PUBLIC_TRIAL_SKIP_CHECKOUT start their 7-day trial
+  // immediately and go straight to Brand DNA — no card, no Dodo checkout.
+  // Everything else keeps the existing checkout-first trial.
+  //
+  // Default is 'pro' (the 1,899 tier). Set the env var to change the list,
+  // or to an empty string to send every trial back through checkout.
   const handleFreeTrial = (planId: PlanId, planName: string) => {
     try {
       sessionStorage.setItem('maa_selected_plan', planName);
       sessionStorage.setItem('maa_plan_id', planId);
       sessionStorage.setItem('maa_trial', 'true');
     } catch { /* storage unavailable */ }
+
+    if (TRIAL_SKIP_CHECKOUT.includes(planId)) {
+      router.push('/brand-dna');
+      return;
+    }
+
     /* eslint-disable-next-line react-hooks/immutability --
        External navigation. This leaves the Next app entirely (OAuth provider /
        hosted checkout), so useRouter().push() cannot be used — it only handles

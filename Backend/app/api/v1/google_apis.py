@@ -1494,6 +1494,36 @@ async def merchant_products(
 # ── GROUP D: CRM & WORKSPACE (all FREE) ──────────────────────────────────────
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
+# ─── Gmail endpoints: DISABLED 2026-08-29 ─────────────────────────────────────
+# gmail.send and gmail.readonly are RESTRICTED Google scopes. Granting them to
+# external users requires full Google verification plus a paid third-party CASA
+# security assessment, so on 2026-08-29 both scopes were removed from
+# GOOGLE_OAUTH_SCOPES in main.py and are NOT registered on the consent screen
+# for project marketing-as-art-ai.
+#
+# Left as-is, the handlers below would still be routable and would call Gmail
+# with a token that carries no Gmail scope -- Google answers 403 with an opaque
+# body, which reads to a caller as an outage rather than as a feature that was
+# deliberately turned off. This guard makes the state explicit instead.
+#
+# To re-enable: complete Google verification for the restricted scopes, add
+# them back to GOOGLE_OAUTH_SCOPES and to the consent screen, then set
+# GMAIL_ENDPOINTS_ENABLED=true.
+GMAIL_ENDPOINTS_ENABLED = (os.getenv("GMAIL_ENDPOINTS_ENABLED", "").strip().lower()
+                           in ("1", "true", "yes"))
+
+
+def _require_gmail_enabled():
+    if not GMAIL_ENDPOINTS_ENABLED:
+        raise HTTPException(
+            501,
+            "Gmail integration is not enabled. gmail.send and gmail.readonly are "
+            "restricted Google scopes that this app is not yet verified for, so no "
+            "access token carries them. See GOOGLE_OAUTH_SCOPES in main.py.",
+        )
+
+
 # ─── 21. Gmail API ────────────────────────────────────────────────────────────
 @router.post("/gmail/send")
 async def gmail_send(req: EmailRequest, current_user: dict = Depends(get_current_user)):
@@ -1501,6 +1531,7 @@ async def gmail_send(req: EmailRequest, current_user: dict = Depends(get_current
     Send email via Gmail API. FREE.
     Mission: Lead nurture sequences, campaign notifications, CRM email automation.
     """
+    _require_gmail_enabled()
     token = await _refresh_token()
     content_type = "text/html" if req.html else "text/plain"
     raw_message = (
@@ -1530,6 +1561,7 @@ async def gmail_inbox(
     """
     List Gmail inbox messages. FREE. Mission: Monitor lead replies, track campaign responses.
     """
+    _require_gmail_enabled()
     token = await _refresh_token()
     async with httpx.AsyncClient(timeout=15) as c:
         r = await c.get(

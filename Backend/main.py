@@ -3582,13 +3582,49 @@ except ImportError as _e:
 # ═════════════════════════════════════════════════════════════════════════════
 GA4_KEY_FILE   = os.getenv("GOOGLE_ANALYTICS_KEY_FILE_PATH", "./credentials/maa-analytics-key.json")
 GA4_PROPERTY   = os.getenv("GOOGLE_ANALYTICS_PROPERTY_ID", "544281876")
-_GA4_KEY_EXISTS = os.path.isfile(GA4_KEY_FILE)
+
+# Fix 2026-08-29: this block only ever looked for a key FILE on disk. The
+# credentials/ directory is gitignored, so no key file has ever existed on
+# Render -- which is why /api/analytics/ga4/report has always answered
+# status:"MOCK" with zeroed KPIs, and why the Ecosystem page had nothing real
+# to show. Render does carry the credentials, but as a JSON blob in the
+# GOOGLE_SERVICE_ACCOUNT_JSON environment variable, which nothing read.
+#
+# Now: env var first (works on Render with no secret file), file second (works
+# locally), and the parsed dict is exposed so callers can build credentials
+# from either source. NOTE: a valid key is not sufficient -- the service
+# account's client_email must also be granted Viewer on the GA4 property.
+GA4_KEY_INFO = None
+_GA4_KEY_SOURCE = None
+
+_ga4_blob = (os.getenv("GOOGLE_SERVICE_ACCOUNT_JSON") or "").strip()
+if _ga4_blob:
+    try:
+        GA4_KEY_INFO = json.loads(_ga4_blob)
+        _GA4_KEY_SOURCE = "GOOGLE_SERVICE_ACCOUNT_JSON"
+    except Exception as _e:
+        print(f"[WARN] GOOGLE_SERVICE_ACCOUNT_JSON is set but is not valid JSON: {_e}")
+
+if GA4_KEY_INFO is None and os.path.isfile(GA4_KEY_FILE):
+    try:
+        with open(GA4_KEY_FILE, "r", encoding="utf-8") as _f:
+            GA4_KEY_INFO = json.load(_f)
+        _GA4_KEY_SOURCE = GA4_KEY_FILE
+    except Exception as _e:
+        print(f"[WARN] GA4 key file {GA4_KEY_FILE} could not be read: {_e}")
+
+_GA4_KEY_EXISTS = GA4_KEY_INFO is not None
 
 if _GA4_KEY_EXISTS:
-    print(f"[OK]  GA4 service account key found: {GA4_KEY_FILE}")
+    print(
+        f"[OK]  GA4 service account loaded from {_GA4_KEY_SOURCE} "
+        f"(client_email={GA4_KEY_INFO.get('client_email')}, "
+        f"project={GA4_KEY_INFO.get('project_id')})"
+    )
 else:
     print(
-        f"[WARN] GA4 key NOT found at {GA4_KEY_FILE}. "
+        "[WARN] No GA4 service account found. Set GOOGLE_SERVICE_ACCOUNT_JSON "
+        f"or place a key file at {GA4_KEY_FILE}. "
         "Analytics endpoints will return mock data. See Backend/GA4_SETUP.md."
     )
 
@@ -3642,8 +3678,10 @@ async def ga4_report(req: GA4ReportRequest, current_user: dict = Depends(get_cur
         import google.auth.transport.requests
         import google.oauth2.service_account
 
-        credentials = google.oauth2.service_account.Credentials.from_service_account_file(
-            GA4_KEY_FILE,
+        # from_service_account_info, not _file: the credentials may have come
+        # from GOOGLE_SERVICE_ACCOUNT_JSON, in which case there is no file.
+        credentials = google.oauth2.service_account.Credentials.from_service_account_info(
+            GA4_KEY_INFO,
             scopes=["https://www.googleapis.com/auth/analytics.readonly"],
         )
         credentials.refresh(google.auth.transport.requests.Request())
@@ -3711,11 +3749,33 @@ GOOGLE_OAUTH_CLIENT_SECRET = os.getenv("GOOGLE_OAUTH_CLIENT_SECRET", os.getenv("
 # In-memory token store (replace with Supabase oauth_tokens table in production)
 _oauth_tokens: Dict[str, Dict] = {}
 
+# These MUST stay in sync with the scopes registered on the Google Auth
+# Platform consent screen for project `marketing-as-art-ai`. Requesting a scope
+# that is not registered there makes Google reject the whole authorization.
+#
+# CHANGED 2026-08-29, after auditing the consent screen:
+#
+#   * gmail.send and gmail.readonly REMOVED. Both are RESTRICTED scopes, which
+#     force full Google verification plus a paid third-party CASA security
+#     assessment before any external user can grant them. Nothing on the
+#     Ecosystem page needs Gmail; only /api/v1/google/gmail/* used them, and
+#     those endpoints now fail closed with a clear 501 rather than an opaque
+#     403 from Google at runtime.
+#
+#   * calendar NARROWED to calendar.events. The full `calendar` scope grants
+#     "see, edit, share and permanently delete all the calendars you can
+#     access"; the only calendar code in this app POSTs an event to
+#     /calendar/v3/calendars/primary/events, which calendar.events covers.
+#     Asking for more than the code uses is both a harder review and a worse
+#     deal for the customer.
+#
+# Registered on the consent screen as of 2026-08-29:
+#   sensitive     - analytics.readonly, calendar.events, youtube.readonly,
+#                   spreadsheets   (approval required)
+#   non-sensitive - webmasters.readonly, openid, email, profile
 GOOGLE_OAUTH_SCOPES = [
-    "https://www.googleapis.com/auth/gmail.send",
-    "https://www.googleapis.com/auth/gmail.readonly",
     "https://www.googleapis.com/auth/spreadsheets",
-    "https://www.googleapis.com/auth/calendar",
+    "https://www.googleapis.com/auth/calendar.events",
     "https://www.googleapis.com/auth/analytics.readonly",
     "https://www.googleapis.com/auth/youtube.readonly",
     "https://www.googleapis.com/auth/webmasters.readonly",
@@ -3796,10 +3856,17 @@ async def google_oauth_auth_url(
 
     auth_url = (
         "https://accounts.google.com/o/oauth2/v2/auth"
-        f"?client_id={GOOGLE_OAUTH_CLIENT_ID}"
-        f"&redirect_uri={base_redirect}"
+        f"?client_id={urllib.parse.quote(GOOGLE_OAUTH_CLIENT_ID)}"
+        # Fix 2026-08-29: redirect_uri and scope were interpolated raw. `scopes`
+        # is a space-joined list, so the generated URL carried literal spaces
+        # and the redirect_uri its unescaped "://" and "/" -- it worked only
+        # because browsers percent-encode on navigation. Anything that handled
+        # the URL server-side, logged it, or embedded it saw a malformed URL,
+        # and Google rejects a redirect_uri that does not match the registered
+        # one byte-for-byte after decoding.
+        f"&redirect_uri={urllib.parse.quote(base_redirect, safe='')}"
         f"&response_type=code"
-        f"&scope={scopes}"
+        f"&scope={urllib.parse.quote(scopes)}"
         f"&access_type=offline"
         f"&prompt=consent"
         f"&state={state}"
@@ -5889,6 +5956,114 @@ async def pinterest_oauth_callback(code: Optional[str] = Query(None),
         return _oauth_redirect(oauth_error="pinterest_token_failed")
 
 
+# -- LinkedIn OAuth ------------------------------------------------------------
+#
+# WHY THIS EXISTS
+# LINKEDIN_CLIENT_ID / LINKEDIN_CLIENT_SECRET have been read from the
+# environment since the first version of this file, but no route ever used
+# them. The ecosystem page built a raw LinkedIn authorization URL client-side
+# whose redirect_uri was `<origin>/auth/callback/linkedin` -- a route that does
+# not exist anywhere in the frontend -- so the authorization code always landed
+# on a 404 and was discarded. LinkedIn could never be connected, and the tile
+# that claimed "Connected via access token" showed a state with nothing behind
+# it.
+#
+# This is the same defect class already fixed for Meta on 2026-08-29, and the
+# flow below follows the Twitter/Pinterest pattern exactly: session-derived
+# identity, server-side redirect_uri, state minted server-side, token stored
+# through _store_oauth_token so /api/oauth/linkedin/status works for free.
+#
+# SCOPES are environment-driven because LinkedIn gates them per approved
+# product: "openid profile email w_member_social" needs only "Sign In with
+# LinkedIn using OpenID Connect" + "Share on LinkedIn", which any app can
+# self-serve. The advertising scopes (r_ads, rw_ads, r_ads_reporting) require
+# the Marketing Developer Platform to be approved on the LinkedIn app first;
+# requesting them before approval makes LinkedIn reject the whole
+# authorization with "unauthorized_scope_error", which is why they are NOT the
+# default. Set LINKEDIN_SCOPES once MDP access is granted.
+LINKEDIN_SCOPES = os.getenv(
+    "LINKEDIN_SCOPES",
+    "openid profile email w_member_social",
+).strip()
+
+
+@app.get("/api/oauth/linkedin/auth-url")
+async def linkedin_oauth_auth_url(current_user: dict = Depends(get_current_user)):
+    """Generate a LinkedIn OAuth 2.0 authorization URL.
+
+    Identity is resolved from the verified session, never from a
+    client-supplied query param.
+    """
+    if not LINKEDIN_CLIENT_ID:
+        raise HTTPException(503, "LINKEDIN_CLIENT_ID not configured")
+
+    uid = current_user["id"]
+    state = _oauth_state(uid, "linkedin")
+    redirect = f"{_BACKEND_BASE}/api/oauth/linkedin/callback"
+
+    auth_url = (
+        "https://www.linkedin.com/oauth/v2/authorization"
+        f"?response_type=code"
+        f"&client_id={urllib.parse.quote(LINKEDIN_CLIENT_ID)}"
+        f"&redirect_uri={urllib.parse.quote(redirect)}"
+        f"&scope={urllib.parse.quote(LINKEDIN_SCOPES)}"
+        f"&state={urllib.parse.quote(state)}"
+    )
+    return {
+        "status": "ok",
+        "auth_url": auth_url,
+        "scopes": LINKEDIN_SCOPES.split(" "),
+        "redirect_uri": redirect,
+    }
+
+
+@app.get("/api/oauth/linkedin/callback")
+async def linkedin_oauth_callback(code: Optional[str] = Query(None),
+                                   state: Optional[str] = Query(None),
+                                   error: Optional[str] = Query(None),
+                                   error_description: Optional[str] = Query(None)):
+    """LinkedIn OAuth 2.0 callback -- exchanges the code for an access token."""
+    ctx = _parse_oauth_state(state or "")
+    uid = ctx.get("user_id", "anonymous")
+
+    if error:
+        # error_description carries LinkedIn's reason (most often
+        # unauthorized_scope_error when LINKEDIN_SCOPES asks for a product the
+        # app has not been approved for). Logged, not bounced back through the
+        # browser.
+        logger.warning("[OAuth] LinkedIn error=%s desc=%s", error, error_description)
+        return _oauth_redirect(oauth_error=f"linkedin_{error}")
+    if not code:
+        return _oauth_redirect(oauth_error="linkedin_no_code")
+    if not LINKEDIN_CLIENT_SECRET:
+        logger.error("[OAuth] LinkedIn callback reached but LINKEDIN_CLIENT_SECRET is unset")
+        return _oauth_redirect(oauth_error="linkedin_not_configured")
+
+    redirect = f"{_BACKEND_BASE}/api/oauth/linkedin/callback"
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(
+                "https://www.linkedin.com/oauth/v2/accessToken",
+                data={
+                    "grant_type":    "authorization_code",
+                    "code":          code,
+                    "redirect_uri":  redirect,
+                    "client_id":     LINKEDIN_CLIENT_ID,
+                    "client_secret": LINKEDIN_CLIENT_SECRET,
+                },
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+        token_data = resp.json()
+        if "access_token" in token_data:
+            await _store_oauth_token("linkedin", uid, token_data)
+            return _oauth_redirect(oauth_success="linkedin")
+        raise ValueError(f"No access_token in response: {token_data}")
+    except Exception as e:
+        logger.error(f"[OAuth] LinkedIn token exchange failed: {e}")
+        return _oauth_redirect(oauth_error="linkedin_token_failed")
+
+
+
 # ── Meta (Facebook / Instagram / Ads) OAuth ───────────────────────────────────
 #
 # WHY THIS EXISTS
@@ -6164,6 +6339,536 @@ async def meta_oauth_assets(current_user: dict = Depends(get_current_user)):
             extra = {}
     assets = (extra or {}).get("assets") or token.get("assets") or {"pages": [], "ad_accounts": []}
     return {"connected": True, "provider": "meta", **assets}
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Meta Graph API — feature endpoints
+# ══════════════════════════════════════════════════════════════════════════════
+#
+# WHY THIS EXISTS (2026-08-29)
+#
+# Before this block, the ENTIRE Meta integration in this codebase was six Graph
+# calls: two token exchanges, /me, /me/accounts, /me/adaccounts, and the
+# separate WhatsApp send in app/services/whatsapp_service.py. Nothing published
+# to Instagram, posted to a Page, read or created ads, retrieved leads, or
+# listed catalogs.
+#
+# That is a problem for App Review, not just for the product. Meta reviewers do
+# not approve a permission because the OAuth dialog requested it — they need to
+# watch the app USE the data in the screencast. With 17 permissions queued and
+# code behind roughly four of them, the submission would have been rejected and
+# gone back to the end of the queue.
+#
+# Each endpoint below is annotated with the exact permission it demonstrates, so
+# the review video can be recorded against a checklist and nothing queued is
+# left without evidence.
+#
+# All of these require an authenticated MAA session (Depends(get_current_user))
+# and act only on the Meta token that session's user personally granted.
+
+_META_ID_RE = re.compile(r"^(act_)?[0-9]{1,32}$")
+
+
+def _meta_safe_id(value: str, label: str = "id") -> str:
+    """Validate a Graph object id before putting it in a URL path.
+
+    Graph object ids are numeric (ad account ids carry an `act_` prefix).
+    Interpolating an unvalidated path segment into a Graph URL lets a caller
+    walk to a different endpoint entirely -- e.g. an id of "me/accounts?x=" or
+    "../../oauth/access_token" -- so ids are checked against a strict pattern
+    rather than trusted. This is the same class of bug as the tainted-redirect
+    findings fixed on 2026-08-29.
+    """
+    v = (value or "").strip()
+    if not _META_ID_RE.match(v):
+        raise HTTPException(400, f"Invalid Meta {label}: expected a numeric Graph object id")
+    return v
+
+
+async def _meta_user_token(user_id: str) -> str:
+    """The Meta access token this user granted, or a 400 telling them to connect.
+
+    Deliberately NOT a 401: the MAA session is valid, it is the Meta connection
+    that is missing, and conflating the two sends the UI to the login screen.
+    """
+    token = await _get_oauth_token("meta", user_id)
+    access_token = (token or {}).get("access_token")
+    if not access_token:
+        raise HTTPException(
+            400,
+            "No Meta account connected. Connect Meta from the Ecosystem page first "
+            "(/api/oauth/meta/auth-url).",
+        )
+    return access_token
+
+
+def _meta_raise_for_error(payload: Dict, context: str):
+    """Surface Meta's own error text instead of a generic 500.
+
+    Graph errors are unusually informative -- they name the missing permission
+    and give a subcode -- and hiding them behind "request failed" is what makes
+    a permission problem look like an outage.
+    """
+    err = (payload or {}).get("error")
+    if not err:
+        return
+    msg = err.get("message") or "Unknown Meta API error"
+    code = err.get("code")
+    sub = err.get("error_subcode")
+    detail = f"Meta API error during {context}: {msg}"
+    if code is not None:
+        detail += f" (code {code}"
+        detail += f", subcode {sub})" if sub is not None else ")"
+    # 190 = invalid/expired token, 200/10 = permission missing. Both are the
+    # caller's connection problem, not a server fault, so they must not be 5xx.
+    status = 400 if code in (190, 200, 10, 100) else 502
+    raise HTTPException(status, detail)
+
+
+async def _meta_get(path: str, access_token: str, context: str, **params) -> Dict:
+    """GET a Graph path and raise a useful HTTPException on a Meta error."""
+    async with httpx.AsyncClient(timeout=25) as client:
+        r = await client.get(
+            f"https://graph.facebook.com/{META_GRAPH_VERSION}/{path}",
+            params={"access_token": access_token, **params},
+        )
+    data = r.json() if r.content else {}
+    _meta_raise_for_error(data, context)
+    return data or {}
+
+
+async def _meta_post(path: str, access_token: str, context: str, **data) -> Dict:
+    """POST to a Graph path and raise a useful HTTPException on a Meta error."""
+    async with httpx.AsyncClient(timeout=30) as client:
+        r = await client.post(
+            f"https://graph.facebook.com/{META_GRAPH_VERSION}/{path}",
+            data={"access_token": access_token, **data},
+        )
+    payload = r.json() if r.content else {}
+    _meta_raise_for_error(payload, context)
+    return payload or {}
+
+
+async def _meta_page_token(access_token: str, page_id: str) -> str:
+    """Exchange the user/system-user token for the PAGE token for one Page.
+
+    Page-scoped endpoints (posting, insights, lead forms) will not accept the
+    user token -- they need the per-Page token from /me/accounts. Resolving it
+    per call, rather than caching it, keeps a Page the customer has since
+    removed from silently continuing to work.
+    """
+    data = await _meta_get("me/accounts", access_token, "page token lookup",
+                           fields="id,name,access_token")
+    for page in data.get("data", []) or []:
+        if str(page.get("id")) == str(page_id):
+            tok = page.get("access_token")
+            if tok:
+                return tok
+            raise HTTPException(
+                403,
+                f"Page {page_id} is granted but returned no page access token. This "
+                "usually means the pages_show_list / pages_read_engagement grant is "
+                "incomplete -- reconnect Meta and select the Page.",
+            )
+    raise HTTPException(
+        404,
+        f"Page {page_id} is not among the Pages this Meta connection granted. "
+        "Reconnect and select it.",
+    )
+
+
+# ── Pages ─────────────────────────────────────────────────────────────────────
+
+@app.get("/api/meta/pages")
+async def meta_list_pages(current_user: dict = Depends(get_current_user)):
+    """List the Pages this customer manages.
+
+    DEMONSTRATES: pages_show_list
+    """
+    access_token = await _meta_user_token(current_user["id"])
+    data = await _meta_get(
+        "me/accounts", access_token, "listing Pages",
+        fields="id,name,category,link,fan_count,instagram_business_account{id,username}",
+    )
+    return {"status": "ok", "permission_demonstrated": "pages_show_list",
+            "pages": data.get("data", []) or []}
+
+
+@app.get("/api/meta/pages/{page_id}/insights")
+async def meta_page_insights(page_id: str,
+                             period: str = Query("day"),
+                             current_user: dict = Depends(get_current_user)):
+    """Engagement and reach metrics for one Page.
+
+    DEMONSTRATES: pages_read_engagement
+    """
+    pid = _meta_safe_id(page_id, "page_id")
+    if period not in ("day", "week", "days_28"):
+        raise HTTPException(400, "period must be one of: day, week, days_28")
+    access_token = await _meta_user_token(current_user["id"])
+    page_token = await _meta_page_token(access_token, pid)
+    data = await _meta_get(
+        f"{pid}/insights", page_token, "reading Page insights",
+        metric="page_impressions,page_engaged_users,page_post_engagements,page_fans",
+        period=period,
+    )
+    return {"status": "ok", "permission_demonstrated": "pages_read_engagement",
+            "page_id": pid, "period": period, "insights": data.get("data", []) or []}
+
+
+@app.get("/api/meta/pages/{page_id}/posts")
+async def meta_list_page_posts(page_id: str,
+                               limit: int = Query(10, ge=1, le=50),
+                               current_user: dict = Depends(get_current_user)):
+    """Recent posts on a Page, with per-post engagement counts.
+
+    DEMONSTRATES: pages_read_engagement
+    """
+    pid = _meta_safe_id(page_id, "page_id")
+    access_token = await _meta_user_token(current_user["id"])
+    page_token = await _meta_page_token(access_token, pid)
+    data = await _meta_get(
+        f"{pid}/posts", page_token, "listing Page posts",
+        fields="id,message,created_time,permalink_url,shares,"
+               "comments.summary(true).limit(0),likes.summary(true).limit(0)",
+        limit=limit,
+    )
+    return {"status": "ok", "permission_demonstrated": "pages_read_engagement",
+            "page_id": pid, "posts": data.get("data", []) or []}
+
+
+class MetaPagePostRequest(BaseModel):
+    """Body for publishing a post to a Facebook Page."""
+    page_id: str
+    message: str
+    link: Optional[str] = None
+
+
+@app.post("/api/meta/pages/post")
+async def meta_publish_page_post(req: MetaPagePostRequest,
+                                 current_user: dict = Depends(get_current_user)):
+    """Publish a post to a Facebook Page the customer manages.
+
+    DEMONSTRATES: pages_manage_posts
+
+    NOTE: pages_manage_posts must be added to the App Review queue and to
+    META_SCOPES_FACEBOOK before this can succeed for a non-role user. In
+    Development mode it works today for anyone with a role on the app, which is
+    what the review screencast is recorded against.
+    """
+    pid = _meta_safe_id(req.page_id, "page_id")
+    message = (req.message or "").strip()
+    if not message:
+        raise HTTPException(400, "message cannot be empty")
+    if req.link and not str(req.link).lower().startswith("https://"):
+        raise HTTPException(400, "link must be an https URL")
+
+    access_token = await _meta_user_token(current_user["id"])
+    page_token = await _meta_page_token(access_token, pid)
+    payload = {"message": message}
+    if req.link:
+        payload["link"] = req.link
+    result = await _meta_post(f"{pid}/feed", page_token, "publishing a Page post", **payload)
+    return {"status": "PUBLISHED", "permission_demonstrated": "pages_manage_posts",
+            "page_id": pid, "post_id": result.get("id")}
+
+
+# ── Instagram ─────────────────────────────────────────────────────────────────
+
+@app.get("/api/meta/instagram/accounts")
+async def meta_instagram_accounts(current_user: dict = Depends(get_current_user)):
+    """Instagram professional accounts reachable through the granted Pages.
+
+    An Instagram business account is only addressable via its linked Facebook
+    Page -- there is no way to enumerate one directly. This is exactly why
+    pages_show_list is a hard dependency of the Instagram integration.
+
+    DEMONSTRATES: instagram_basic, pages_show_list
+    """
+    access_token = await _meta_user_token(current_user["id"])
+    data = await _meta_get(
+        "me/accounts", access_token, "resolving Instagram accounts",
+        fields="id,name,instagram_business_account{id,username,name,"
+               "profile_picture_url,followers_count,media_count}",
+    )
+    accounts = []
+    for page in data.get("data", []) or []:
+        ig = page.get("instagram_business_account")
+        if ig:
+            accounts.append({"page_id": page.get("id"), "page_name": page.get("name"), **ig})
+    return {"status": "ok", "permission_demonstrated": "instagram_basic",
+            "instagram_accounts": accounts}
+
+
+@app.get("/api/meta/instagram/{ig_user_id}/media")
+async def meta_instagram_media(ig_user_id: str,
+                               limit: int = Query(12, ge=1, le=50),
+                               current_user: dict = Depends(get_current_user)):
+    """Recent media on a connected Instagram professional account.
+
+    DEMONSTRATES: instagram_basic
+    """
+    igid = _meta_safe_id(ig_user_id, "ig_user_id")
+    access_token = await _meta_user_token(current_user["id"])
+    data = await _meta_get(
+        f"{igid}/media", access_token, "listing Instagram media",
+        fields="id,caption,media_type,media_url,permalink,thumbnail_url,timestamp,"
+               "like_count,comments_count",
+        limit=limit,
+    )
+    return {"status": "ok", "permission_demonstrated": "instagram_basic",
+            "ig_user_id": igid, "media": data.get("data", []) or []}
+
+
+class MetaInstagramPublishRequest(BaseModel):
+    """Body for publishing an image or reel to Instagram."""
+    ig_user_id: str
+    image_url: Optional[str] = None
+    video_url: Optional[str] = None
+    caption: Optional[str] = ""
+    media_type: Optional[str] = None      # REELS for video; omitted for an image
+
+
+@app.post("/api/meta/instagram/publish")
+async def meta_instagram_publish(req: MetaInstagramPublishRequest,
+                                 current_user: dict = Depends(get_current_user)):
+    """Publish a post to Instagram. Two-step, as the Content Publishing API requires.
+
+    DEMONSTRATES: instagram_content_publish
+
+    Step 1 creates a media container; Meta fetches the media from the URL we
+    give it. Step 2 publishes that container. Video containers are processed
+    asynchronously, so a reel may not be immediately publishable -- the status
+    is polled briefly rather than failing on the first not-ready response.
+    """
+    igid = _meta_safe_id(req.ig_user_id, "ig_user_id")
+    media_url = req.image_url or req.video_url
+    if not media_url:
+        raise HTTPException(400, "one of image_url or video_url is required")
+    # Meta fetches this URL itself, so this is not an SSRF sink for us -- but a
+    # non-https URL is rejected by Meta anyway, and failing here gives a far
+    # clearer message than Meta's generic container error.
+    if not str(media_url).lower().startswith("https://"):
+        raise HTTPException(400, "media URL must be publicly reachable over https")
+
+    access_token = await _meta_user_token(current_user["id"])
+
+    container_args = {"caption": (req.caption or "")[:2200]}
+    if req.video_url:
+        container_args["video_url"] = req.video_url
+        container_args["media_type"] = (req.media_type or "REELS").upper()
+    else:
+        container_args["image_url"] = req.image_url
+
+    container = await _meta_post(f"{igid}/media", access_token,
+                                 "creating the Instagram media container", **container_args)
+    creation_id = container.get("id")
+    if not creation_id:
+        raise HTTPException(502, f"Instagram did not return a container id: {container}")
+
+    # Videos need processing before they can be published. Images are ready at
+    # once, so this loop costs nothing for the image path.
+    if req.video_url:
+        for _ in range(10):
+            status = await _meta_get(str(creation_id), access_token,
+                                     "checking media container status",
+                                     fields="status_code")
+            code = status.get("status_code")
+            if code == "FINISHED":
+                break
+            if code == "ERROR":
+                raise HTTPException(502, "Instagram failed to process the video")
+            await asyncio.sleep(3)
+
+    published = await _meta_post(f"{igid}/media_publish", access_token,
+                                 "publishing the Instagram media",
+                                 creation_id=creation_id)
+    return {"status": "PUBLISHED",
+            "permission_demonstrated": "instagram_content_publish",
+            "ig_user_id": igid,
+            "creation_id": creation_id,
+            "media_id": published.get("id")}
+
+
+# ── Ads ───────────────────────────────────────────────────────────────────────
+
+@app.get("/api/meta/ads/accounts")
+async def meta_ad_accounts(current_user: dict = Depends(get_current_user)):
+    """Ad accounts this customer granted.
+
+    DEMONSTRATES: ads_read, business_management
+    """
+    access_token = await _meta_user_token(current_user["id"])
+    data = await _meta_get(
+        "me/adaccounts", access_token, "listing ad accounts",
+        fields="id,account_id,name,account_status,currency,timezone_name,amount_spent",
+    )
+    return {"status": "ok", "permission_demonstrated": "ads_read",
+            "ad_accounts": data.get("data", []) or []}
+
+
+@app.get("/api/meta/ads/{ad_account_id}/campaigns")
+async def meta_ad_campaigns(ad_account_id: str,
+                            limit: int = Query(25, ge=1, le=100),
+                            current_user: dict = Depends(get_current_user)):
+    """Campaigns in one ad account.
+
+    DEMONSTRATES: ads_read, ads_management
+    """
+    acct = _meta_safe_id(ad_account_id, "ad_account_id")
+    if not acct.startswith("act_"):
+        acct = f"act_{acct}"
+    access_token = await _meta_user_token(current_user["id"])
+    data = await _meta_get(
+        f"{acct}/campaigns", access_token, "listing campaigns",
+        fields="id,name,objective,status,effective_status,daily_budget,"
+               "lifetime_budget,created_time,start_time,stop_time",
+        limit=limit,
+    )
+    return {"status": "ok", "permission_demonstrated": "ads_read",
+            "ad_account_id": acct, "campaigns": data.get("data", []) or []}
+
+
+@app.get("/api/meta/ads/{ad_account_id}/insights")
+async def meta_ad_insights(ad_account_id: str,
+                           date_preset: str = Query("last_30d"),
+                           current_user: dict = Depends(get_current_user)):
+    """Delivery and spend for one ad account.
+
+    DEMONSTRATES: ads_read
+    """
+    acct = _meta_safe_id(ad_account_id, "ad_account_id")
+    if not acct.startswith("act_"):
+        acct = f"act_{acct}"
+    allowed = {"today", "yesterday", "last_7d", "last_14d", "last_30d", "last_90d",
+               "this_month", "last_month"}
+    if date_preset not in allowed:
+        raise HTTPException(400, f"date_preset must be one of: {', '.join(sorted(allowed))}")
+    access_token = await _meta_user_token(current_user["id"])
+    data = await _meta_get(
+        f"{acct}/insights", access_token, "reading ad insights",
+        fields="impressions,clicks,spend,reach,cpc,cpm,ctr,actions",
+        date_preset=date_preset, level="account",
+    )
+    return {"status": "ok", "permission_demonstrated": "ads_read",
+            "ad_account_id": acct, "date_preset": date_preset,
+            "insights": data.get("data", []) or []}
+
+
+# ── Lead ads ──────────────────────────────────────────────────────────────────
+
+@app.get("/api/meta/pages/{page_id}/leadgen-forms")
+async def meta_leadgen_forms(page_id: str,
+                             current_user: dict = Depends(get_current_user)):
+    """Lead ad forms attached to a Page.
+
+    DEMONSTRATES: leads_retrieval, pages_show_list
+    """
+    pid = _meta_safe_id(page_id, "page_id")
+    access_token = await _meta_user_token(current_user["id"])
+    page_token = await _meta_page_token(access_token, pid)
+    data = await _meta_get(
+        f"{pid}/leadgen_forms", page_token, "listing lead forms",
+        fields="id,name,status,created_time,leads_count",
+    )
+    return {"status": "ok", "permission_demonstrated": "leads_retrieval",
+            "page_id": pid, "forms": data.get("data", []) or []}
+
+
+@app.get("/api/meta/leadgen-forms/{form_id}/leads")
+async def meta_leadgen_leads(form_id: str,
+                             page_id: str = Query(...),
+                             limit: int = Query(25, ge=1, le=100),
+                             current_user: dict = Depends(get_current_user)):
+    """Leads captured by one lead ad form.
+
+    DEMONSTRATES: leads_retrieval
+
+    page_id is required because lead retrieval needs that Page's own token --
+    the user token is not accepted by this edge.
+    """
+    fid = _meta_safe_id(form_id, "form_id")
+    pid = _meta_safe_id(page_id, "page_id")
+    access_token = await _meta_user_token(current_user["id"])
+    page_token = await _meta_page_token(access_token, pid)
+    data = await _meta_get(
+        f"{fid}/leads", page_token, "retrieving leads",
+        fields="id,created_time,field_data", limit=limit,
+    )
+    return {"status": "ok", "permission_demonstrated": "leads_retrieval",
+            "form_id": fid, "leads": data.get("data", []) or []}
+
+
+# ── Catalogs ──────────────────────────────────────────────────────────────────
+
+@app.get("/api/meta/catalogs")
+async def meta_catalogs(current_user: dict = Depends(get_current_user)):
+    """Product catalogs owned by the businesses this customer granted.
+
+    DEMONSTRATES: catalog_management, business_management
+    """
+    access_token = await _meta_user_token(current_user["id"])
+    businesses = await _meta_get("me/businesses", access_token,
+                                 "listing businesses", fields="id,name")
+    catalogs = []
+    for biz in (businesses.get("data") or [])[:5]:
+        bid = biz.get("id")
+        if not bid:
+            continue
+        try:
+            owned = await _meta_get(
+                f"{_meta_safe_id(str(bid), 'business_id')}/owned_product_catalogs",
+                access_token, "listing product catalogs",
+                fields="id,name,product_count,vertical",
+            )
+            for cat in owned.get("data", []) or []:
+                catalogs.append({"business_id": bid, "business_name": biz.get("name"), **cat})
+        except HTTPException as e:
+            # One business without catalog access must not blank the whole list.
+            logger.warning("[Meta] catalog listing failed for business %s: %s", bid, e.detail)
+    return {"status": "ok", "permission_demonstrated": "catalog_management",
+            "catalogs": catalogs}
+
+
+@app.get("/api/meta/review-checklist")
+async def meta_review_checklist(current_user: dict = Depends(get_current_user)):
+    """Which queued App Review permissions this app can actually demonstrate.
+
+    Not a Meta call -- a self-audit. Meta approves a permission only when the
+    screencast shows the data being USED, so this maps every permission in the
+    review queue to the endpoint that exercises it, and names the ones with no
+    code behind them instead of letting them reach a reviewer unevidenced.
+    """
+    demonstrable = {
+        "public_profile":              "GET /api/oauth/meta/assets",
+        "pages_show_list":             "GET /api/meta/pages",
+        "pages_read_engagement":       "GET /api/meta/pages/{page_id}/insights",
+        "pages_manage_posts":          "POST /api/meta/pages/post",
+        "instagram_basic":             "GET /api/meta/instagram/accounts",
+        "instagram_content_publish":   "POST /api/meta/instagram/publish",
+        "ads_read":                    "GET /api/meta/ads/{ad_account_id}/insights",
+        "ads_management":              "GET /api/meta/ads/{ad_account_id}/campaigns",
+        "pages_manage_ads":            "GET /api/meta/ads/{ad_account_id}/campaigns",
+        "leads_retrieval":             "GET /api/meta/leadgen-forms/{form_id}/leads",
+        "catalog_management":          "GET /api/meta/catalogs",
+        "business_management":         "GET /api/meta/ads/accounts",
+        "whatsapp_business_messaging": "app/services/whatsapp_service.send_whatsapp_message",
+    }
+    not_demonstrable = {
+        "pages_manage_engagement": "No code comments on or moderates Page posts.",
+        "threads_business_basic":  "No Threads API integration exists.",
+        "manage_app_solution":     "No partner-solution management flow exists.",
+        "whatsapp_business_management": "Only message SENDING is implemented, not WABA management.",
+    }
+    return {
+        "status": "ok",
+        "demonstrable": demonstrable,
+        "not_demonstrable": not_demonstrable,
+        "note": "Permissions under not_demonstrable have no code path. Meta rejects "
+                "permissions whose use cannot be shown in the screencast -- withdraw "
+                "them from the submission or build the feature first.",
+    }
+
 
 
 # ── HubSpot OAuth ─────────────────────────────────────────────────────────────
