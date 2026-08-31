@@ -6,9 +6,59 @@ import './globals.css';
 import './fonts';
 import { BrandContextProvider } from '@/components/brand/BrandContextProvider';
 
+// Brand mark. `metadataBase` makes the icon and og:image URLs absolute, which
+// crawlers require -- a relative og:image is ignored by most of them.
+const SITE_URL = 'https://www.marketingasart.art';
+const LOGO_URL =
+  'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo-mark.jpg';
+
+// Icons fixed 2026-08-31. The root layout declared NO icon at all, so every
+// application route -- /login, /dashboard, /ecosystem-connect and the rest --
+// rendered with a blank browser tab icon. Only the static landing page carried
+// one, because it ships its own <link rel="icon">. Next resolves app/icon.png
+// and app/apple-icon.png automatically, and public/favicon.ico covers the
+// bare /favicon.ico request that browsers and Google's crawler make before
+// they have parsed any HTML -- that path was returning 404.
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'Marketing As Art — Neural OS',
   description: 'AI-native marketing operating system.',
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icon.png', type: 'image/png', sizes: '192x192' },
+    ],
+    apple: '/apple-icon.png',
+  },
+  openGraph: {
+    type: 'website',
+    url: SITE_URL,
+    siteName: 'Marketing As Art',
+    title: 'Marketing As Art — Neural OS',
+    description: 'AI-native marketing operating system.',
+    images: [{ url: LOGO_URL }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Marketing As Art — Neural OS',
+    description: 'AI-native marketing operating system.',
+    images: [LOGO_URL],
+  },
+};
+
+// Organization structured data. Google uses this to associate a logo with the
+// site in search results and the knowledge panel. The static landing page
+// already carried it; the application routes did not, so the signal was coming
+// from exactly one page. `sameAs` is intentionally omitted rather than filled
+// with guessed profile URLs.
+const ORGANIZATION_JSONLD = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'Marketing As Art',
+  legalName: 'Marketing As Art AI LLC',
+  url: `${SITE_URL}/`,
+  logo: LOGO_URL,
+  email: 'contact@marketingasart.art',
 };
 
 // ── Google Analytics 4 ────────────────────────────────────────────────────────
@@ -51,6 +101,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" dir="ltr">
+      <head>
+        <script
+          type="application/ld+json"
+          // Serialised server-side from a literal object we control, so there is
+          // no user input in this string and nothing to escape.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_JSONLD) }}
+        />
+      </head>
       <body>
         <BrandContextProvider>{children}</BrandContextProvider>
         {GA_MEASUREMENT_ID ? (
