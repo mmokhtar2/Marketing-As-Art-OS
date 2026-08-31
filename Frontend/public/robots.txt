@@ -1,0 +1,45 @@
+# robots.txt — added 2026-08-31.
+#
+# There was no robots.txt at all (the path returned 404). That does not block
+# crawling — absent robots.txt means "crawl everything" — but it meant there was
+# nowhere to advertise the sitemap, and nothing stopping crawlers spending their
+# budget on authenticated application routes that render nothing useful to them.
+#
+# The public surface is the landing page and the legal documents. Everything
+# under the product requires a session, so it is excluded: a crawler that
+# fetches /dashboard gets an empty shell, and those pages competing for crawl
+# budget slows down re-crawling of the pages that matter.
+
+User-agent: *
+Allow: /$
+Allow: /privacy
+Allow: /terms
+Allow: /legal/
+Allow: /coming-soon
+Allow: /favicon.ico
+Allow: /icon.png
+Allow: /apple-icon.png
+Allow: /maa/
+Allow: /landing-assets/
+
+# Authenticated product routes — no public content behind them.
+Disallow: /api/
+Disallow: /auth/
+Disallow: /dashboard
+Disallow: /settings
+Disallow: /admin
+Disallow: /crm
+Disallow: /campaigns
+Disallow: /leads
+Disallow: /war-room
+Disallow: /the-war-room
+Disallow: /strategy-engine
+Disallow: /brand-dna
+Disallow: /audience
+Disallow: /intelligence
+Disallow: /whatsapp-inbox
+Disallow: /memory-archive
+Disallow: /logs
+Disallow: /mission-logs
+
+Sitemap: https://www.marketingasart.art/sitemap.xml
