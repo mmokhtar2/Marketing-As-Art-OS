@@ -5938,6 +5938,237 @@ async def tiktok_oauth_callback(code: Optional[str] = Query(None),
         return _oauth_redirect(oauth_error="tiktok_token_failed")
 
 
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# TikTok Ads — Marketing API
+# ══════════════════════════════════════════════════════════════════════════════
+#
+# Added 2026-08-31.
+#
+# WHY THIS IS SEPARATE FROM THE LOGIN KIT ABOVE
+# TikTok runs two entirely different platforms with different credentials,
+# different OAuth hosts and different token headers:
+#
+#   * Login Kit (developers.tiktok.com) -- TIKTOK_APP_ID / TIKTOK_APP_SECRET,
+#     authorises at tiktok.com, sends `Authorization: Bearer`. That is the
+#     integration above, and it is the one already approved for this app.
+#   * Marketing API (business-api.tiktok.com) -- a SEPARATE app with its own
+#     app_id and secret, authorises through the TikTok Ads portal, and
+#     authenticates with an `Access-Token` header rather than a bearer token.
+#
+# Reusing the Login Kit credentials here would fail with an unhelpful error, so
+# the Marketing API gets its own env vars. Until they are set, every endpoint
+# below fails closed with a 501 that says exactly what is missing -- rather than
+# the tile claiming a capability the deployment cannot deliver.
+TIKTOK_ADS_APP_ID  = os.getenv("TIKTOK_ADS_APP_ID", "")
+TIKTOK_ADS_SECRET  = os.getenv("TIKTOK_ADS_SECRET", "")
+TIKTOK_ADS_BASE    = "https://business-api.tiktok.com/open_api/v1.3"
+
+# TikTok returns HTTP 200 for business errors and signals failure in `code`
+# inside the body. 0 means success; anything else is a real failure that must
+# not be treated as data.
+_TIKTOK_OK = 0
+
+
+def _tiktok_ads_configured() -> bool:
+    return bool(TIKTOK_ADS_APP_ID and TIKTOK_ADS_SECRET)
+
+
+def _require_tiktok_ads():
+    if not _tiktok_ads_configured():
+        raise HTTPException(
+            501,
+            "TikTok Ads is not enabled. It needs TIKTOK_ADS_APP_ID and "
+            "TIKTOK_ADS_SECRET from the TikTok Marketing API portal -- these are "
+            "NOT the Login Kit credentials, which belong to a different TikTok "
+            "app and will not authenticate here.",
+        )
+
+
+def _tiktok_ads_safe_id(value: str, label: str = "advertiser_id") -> str:
+    """Advertiser and campaign ids are numeric. Validate before use in a query."""
+    v = (value or "").strip()
+    if not re.fullmatch(r"[0-9]{1,32}", v):
+        raise HTTPException(400, f"Invalid TikTok {label}: expected a numeric id")
+    return v
+
+
+def _tiktok_ads_raise(payload: Dict, context: str):
+    """TikTok answers 200 with a non-zero `code` on failure. Surface it."""
+    code = (payload or {}).get("code")
+    if code is None or code == _TIKTOK_OK:
+        return
+    msg = payload.get("message") or "Unknown TikTok Marketing API error"
+    # 40001/40002 are auth/permission problems -- the caller's connection, not
+    # a server fault, so they must not be reported as 5xx.
+    status = 400 if str(code).startswith("4") else 502
+    raise HTTPException(status, f"TikTok Ads error during {context}: {msg} (code {code})")
+
+
+async def _tiktok_ads_get(path: str, access_token: str, context: str, **params) -> Dict:
+    """GET the Marketing API. Note the Access-Token header -- NOT Bearer."""
+    async with httpx.AsyncClient(timeout=25) as client:
+        r = await client.get(
+            f"{TIKTOK_ADS_BASE}/{path}",
+            params=params,
+            headers={"Access-Token": access_token, "Content-Type": "application/json"},
+        )
+    if not r.content:
+        raise HTTPException(502, f"TikTok Ads returned an empty body during {context}")
+    try:
+        data = r.json()
+    except ValueError:
+        raise HTTPException(
+            502, f"TikTok Ads returned a non-JSON response (HTTP {r.status_code}) during {context}"
+        )
+    _tiktok_ads_raise(data, context)
+    return data.get("data") or {}
+
+
+async def _tiktok_ads_token(user_id: str) -> str:
+    token = await _get_oauth_token("tiktok_ads", user_id)
+    access_token = (token or {}).get("access_token")
+    if not access_token:
+        raise HTTPException(
+            400,
+            "No TikTok Ads account connected. Connect TikTok Ads from the Ecosystem "
+            "page first (/api/oauth/tiktok_ads/auth-url).",
+        )
+    return access_token
+
+
+@app.get("/api/oauth/tiktok_ads/auth-url")
+async def tiktok_ads_auth_url(current_user: dict = Depends(get_current_user)):
+    """Authorization URL for the TikTok Ads portal.
+
+    The Marketing API uses `app_id` (not client_key/client_id) and authorises on
+    business-api.tiktok.com, so this cannot share the Login Kit URL builder.
+    """
+    _require_tiktok_ads()
+    state = _oauth_state(current_user["id"], "tiktok_ads")
+    redirect = _provider_redirect("tiktok_ads")
+    auth_url = (
+        "https://business-api.tiktok.com/portal/auth"
+        f"?app_id={urllib.parse.quote(TIKTOK_ADS_APP_ID)}"
+        f"&state={urllib.parse.quote(state)}"
+        f"&redirect_uri={urllib.parse.quote(redirect, safe='')}"
+    )
+    return {"status": "ok", "auth_url": auth_url, "redirect_uri": redirect}
+
+
+@app.get("/api/oauth/tiktok_ads/callback")
+async def tiktok_ads_callback(auth_code: Optional[str] = Query(None),
+                              code: Optional[str] = Query(None),
+                              state: Optional[str] = Query(None),
+                              error: Optional[str] = Query(None)):
+    """TikTok Ads callback.
+
+    TikTok returns the parameter as `auth_code`, not `code` -- `code` is accepted
+    too because the portal has used both over time and a silent mismatch here
+    looks identical to a rejected login.
+    """
+    ctx = _parse_oauth_state(state or "")
+    uid = ctx.get("user_id", "anonymous")
+
+    if error:
+        return _oauth_redirect(oauth_error=f"tiktok_ads_{error}")
+    if uid == "anonymous" or ctx.get("provider") != "tiktok_ads":
+        logger.warning("[OAuth] TikTok Ads callback with unrecognised state -- rejected")
+        return _oauth_redirect(oauth_error="tiktok_ads_invalid_state")
+
+    received = auth_code or code
+    if not received:
+        return _oauth_redirect(oauth_error="tiktok_ads_no_code")
+    if not _tiktok_ads_configured():
+        return _oauth_redirect(oauth_error="tiktok_ads_not_configured")
+
+    try:
+        async with httpx.AsyncClient(timeout=25) as client:
+            resp = await client.post(
+                f"{TIKTOK_ADS_BASE}/oauth2/access_token/",
+                json={
+                    "app_id":    TIKTOK_ADS_APP_ID,
+                    "secret":    TIKTOK_ADS_SECRET,
+                    "auth_code": received,
+                    "grant_type": "auth_code",
+                },
+                headers={"Content-Type": "application/json"},
+            )
+        payload = resp.json()
+        _tiktok_ads_raise(payload, "TikTok Ads token exchange")
+        data = payload.get("data") or {}
+        access_token = data.get("access_token")
+        if not access_token:
+            raise ValueError(f"No access_token in response: {payload}")
+        # advertiser_ids comes back with the token and is the only way to know
+        # which ad accounts were actually granted, so it is stored alongside it.
+        await _store_oauth_token("tiktok_ads", uid, {
+            "access_token": access_token,
+            "scope": ",".join(str(s) for s in (data.get("scope") or [])),
+            "advertiser_ids": data.get("advertiser_ids") or [],
+        })
+        return _oauth_redirect(oauth_success="tiktok_ads")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("[OAuth] TikTok Ads token exchange failed: %s", e)
+        return _oauth_redirect(oauth_error="tiktok_ads_token_failed")
+
+
+@app.get("/api/tiktok-ads/advertisers")
+async def tiktok_ads_advertisers(current_user: dict = Depends(get_current_user)):
+    """Ad accounts this customer granted."""
+    _require_tiktok_ads()
+    access_token = await _tiktok_ads_token(current_user["id"])
+    data = await _tiktok_ads_get(
+        "oauth2/advertiser/get/", access_token, "listing advertisers",
+        app_id=TIKTOK_ADS_APP_ID, secret=TIKTOK_ADS_SECRET,
+    )
+    return {"status": "ok", "advertisers": data.get("list", []) or []}
+
+
+@app.get("/api/tiktok-ads/{advertiser_id}/campaigns")
+async def tiktok_ads_campaigns(advertiser_id: str,
+                               page_size: int = Query(20, ge=1, le=100),
+                               current_user: dict = Depends(get_current_user)):
+    """Campaigns in one TikTok ad account."""
+    _require_tiktok_ads()
+    adv = _tiktok_ads_safe_id(advertiser_id)
+    access_token = await _tiktok_ads_token(current_user["id"])
+    data = await _tiktok_ads_get(
+        "campaign/get/", access_token, "listing campaigns",
+        advertiser_id=adv, page_size=page_size,
+    )
+    return {"status": "ok", "advertiser_id": adv, "campaigns": data.get("list", []) or []}
+
+
+@app.get("/api/tiktok-ads/{advertiser_id}/insights")
+async def tiktok_ads_insights(advertiser_id: str,
+                              days: int = Query(30, ge=1, le=90),
+                              current_user: dict = Depends(get_current_user)):
+    """Spend and delivery for one TikTok ad account."""
+    _require_tiktok_ads()
+    adv = _tiktok_ads_safe_id(advertiser_id)
+    access_token = await _tiktok_ads_token(current_user["id"])
+    end = datetime.utcnow().date()
+    start = end - timedelta(days=days)
+    data = await _tiktok_ads_get(
+        "report/integrated/get/", access_token, "reading ad insights",
+        advertiser_id=adv,
+        report_type="BASIC",
+        data_level="AUCTION_ADVERTISER",
+        dimensions=json.dumps(["advertiser_id"]),
+        metrics=json.dumps(["spend", "impressions", "clicks", "ctr", "cpc", "conversion"]),
+        start_date=start.isoformat(),
+        end_date=end.isoformat(),
+        page_size=100,
+    )
+    return {"status": "ok", "advertiser_id": adv,
+            "date_range": {"start": start.isoformat(), "end": end.isoformat()},
+            "insights": data.get("list", []) or []}
+
+
 # ── Twitter OAuth 2.0 ─────────────────────────────────────────────────────────
 
 @app.get("/api/oauth/twitter/auth-url")

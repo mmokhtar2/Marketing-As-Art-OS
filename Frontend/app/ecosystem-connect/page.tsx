@@ -42,7 +42,17 @@ const PLATFORMS = [
         id: 'google_ads', name: 'Google Ads', sub: 'Search & Display', icon: '🔍',
         color: '#4285F4', authType: 'oauth', backendProvider: 'google',
       },
-      { id: 'tiktok_ads',   name: 'TikTok Ads',   sub: 'Short-form Video Ads', icon: '🎵', color: '#010101', authType: 'coming_soon' },
+      {
+        // Built 2026-08-31. TikTok's Marketing API is a SEPARATE platform from
+        // the Login Kit behind the TikTok social tile -- different app,
+        // different credentials, different auth host. Backed by
+        // /api/oauth/tiktok_ads/* and /api/tiktok-ads/*. If
+        // TIKTOK_ADS_APP_ID / TIKTOK_ADS_SECRET are not set on the server the
+        // endpoints answer 501 with that exact message, so the tile degrades to
+        // an honest error rather than a silent failure.
+        id: 'tiktok_ads', name: 'TikTok Ads', sub: 'Short-form Video Ads', icon: '🎵',
+        color: '#010101', authType: 'oauth', backendProvider: 'tiktok_ads',
+      },
       { id: 'snapchat_ads', name: 'Snapchat Ads',  sub: 'Story & Discover Ads', icon: '👻', color: '#FFFC00', authType: 'coming_soon' },
       {
         // Fixed 2026-08-29: this tile used to build a LinkedIn authorization URL
@@ -272,6 +282,7 @@ function EcosystemConnectContent() {
       meta: ['meta_ads', 'instagram', 'facebook'],
       linkedin: ['linkedin'],
       tiktok: ['tiktok'],
+      tiktok_ads: ['tiktok_ads'],
       twitter: ['twitter'],
       pinterest: ['pinterest'],
       hubspot: ['hubspot'],
@@ -303,6 +314,9 @@ function EcosystemConnectContent() {
       setGoogleOAuthStatus('connected');
       setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'google_search']));
       setOauthMessage('✓ Google account connected — Analytics, Ads, YouTube & Search Console active');
+    } else if (oauthSuccess === 'tiktok_ads') {
+      setConnected(prev => new Set([...prev, 'tiktok_ads']));
+      setOauthMessage('✓ TikTok Ads connected successfully');
     } else if (oauthSuccess === 'tiktok') {
       setConnected(prev => new Set([...prev, 'tiktok']));
       setOauthMessage('✓ TikTok account connected successfully');
@@ -473,6 +487,28 @@ function EcosystemConnectContent() {
     // POST /api/analytics/ga4/report the whole time. The stub stays for every
     // other platform, because per-platform analytics genuinely is not built;
     // only the Google-backed tiles now call a route that actually exists.
+    if (platform.backendProvider === 'tiktok_ads') {
+      try {
+        const advRes = await authedFetch(`${BACKEND_URL}/api/tiktok-ads/advertisers`);
+        const advData = await advRes.json().catch(() => ({}));
+        const first = (advData.advertisers || [])[0];
+        if (!advRes.ok || !first) {
+          setActionMessage(`✗ ${advData.detail || 'No TikTok ad account is connected yet.'}`);
+          setActionLoading(false);
+          return;
+        }
+        const id = first.advertiser_id || first.id;
+        const res = await authedFetch(`${BACKEND_URL}/api/tiktok-ads/${id}/insights?days=30`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) setActionMessage(`✗ ${data.detail || res.statusText}`);
+        else { setAnalyticsData(data as Record<string, unknown>); setActionMessage('✓ TikTok Ads — last 30 days'); }
+      } catch {
+        setActionMessage('✗ Could not reach the backend for TikTok Ads.');
+      }
+      setActionLoading(false);
+      return;
+    }
+
     // Meta insights. Page-level for the Facebook/Instagram tiles, ad-account
     // level for Meta Ads -- these are the calls that evidence
     // pages_read_engagement and ads_read in the App Review screencast.
