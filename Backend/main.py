@@ -269,6 +269,17 @@ if len(_set_names) > 1 and len(set(_META_CONFIG_CANDIDATES[n] for n in _set_name
     )
 
 # ── ML Infrastructure Configuration (Section 0 - Phase 0) ────────────────────────
+# BUG FIX 2026-08-31: META_APP_ID was referenced in four places -- the auth-url
+# builder and both legs of the token exchange -- but was NEVER ASSIGNED. Every
+# authenticated call to /api/oauth/meta/auth-url therefore died with
+# `NameError: name 'META_APP_ID' is not defined`, and because an unhandled
+# exception returns a 500 without the CORS headers the middleware would have
+# added, the browser reported it as "Failed to fetch". That is why the Ecosystem
+# page said "Could not reach backend for Meta Ads" against a backend that was
+# perfectly healthy -- the request reached the server and the server crashed.
+#
+# The env var has been present in Render all along; nothing read it.
+META_APP_ID            = os.getenv("META_APP_ID", "")
 META_APP_SECRET        = os.getenv("META_APP_SECRET", "")
 # TikTok's developer portal calls these "Client Key" and "Client Secret", so
 # that is what they get named in Render nine times out of ten. Accept either
