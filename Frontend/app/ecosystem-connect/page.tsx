@@ -133,7 +133,15 @@ const PLATFORMS = [
   {
     category: 'CRM & Email',
     items: [
-      { id: 'hubspot',    name: 'HubSpot',    sub: 'CRM & Marketing Hub', icon: '🧲', color: '#FF7A59', authType: 'api_key' },
+      {
+        // Fixed 2026-08-29: this tile was authType 'api_key', so clicking it
+        // opened a paste-your-key box -- while a full HubSpot OAuth flow
+        // (/api/oauth/hubspot/*) existed in the backend and was unreachable
+        // from the UI. OAuth is the better path: no key handling, and the
+        // token can be revoked from HubSpot's side.
+        id: 'hubspot', name: 'HubSpot', sub: 'CRM & Marketing Hub', icon: '🧲',
+        color: '#FF7A59', authType: 'oauth', backendProvider: 'hubspot',
+      },
       { id: 'mailchimp',  name: 'Mailchimp',  sub: 'Email Campaigns',     icon: '✉️', color: '#FFE01B', authType: 'api_key' },
       { id: 'klaviyo',    name: 'Klaviyo',    sub: 'Email & SMS',         icon: '📧', color: '#1F1F1F', authType: 'api_key' },
       {
@@ -244,6 +252,48 @@ function EcosystemConnectContent() {
     }
   }, []);
 
+  // Review fix 2026-08-30: only Google ever had its connection state reloaded.
+  // Every other provider was marked connected ONLY while handling the
+  // ?oauth_success= query parameter, so a real, persisted connection rendered
+  // as disconnected the moment the user reloaded or navigated back — the page
+  // was reporting the presence of a URL parameter, not the state of the
+  // account. The backend has served GET /api/oauth/{provider}/status the whole
+  // time; this asks it.
+  //
+  // Each provider is queried independently and failures are swallowed per
+  // provider: one unreachable status endpoint must not blank the tiles for
+  // every other provider. Tiles are only ever ADDED here — never removed —
+  // so a transient failure degrades to "not shown as connected" rather than
+  // wrongly clearing a good connection.
+  const loadProviderStatuses = useCallback(async (uid: string | null) => {
+    if (!uid) return;
+    // Tile ids that each backend provider should light up when connected.
+    const providerTiles: Record<string, string[]> = {
+      meta: ['meta_ads', 'instagram', 'facebook'],
+      linkedin: ['linkedin'],
+      tiktok: ['tiktok'],
+      twitter: ['twitter'],
+      pinterest: ['pinterest'],
+      hubspot: ['hubspot'],
+      salesforce: ['salesforce'],
+      zoho: ['zoho'],
+    };
+    await Promise.all(
+      Object.entries(providerTiles).map(async ([provider, tiles]) => {
+        try {
+          const res = await authedFetch(`${BACKEND_URL}/api/oauth/${provider}/status`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data.connected) {
+            setConnected(prev => new Set([...prev, ...tiles]));
+          }
+        } catch {
+          /* one provider's status must not take down the rest */
+        }
+      })
+    );
+  }, []);
+
   // ── Handle OAuth callback result via URL params ────────────────────────
   useEffect(() => {
     const oauthSuccess = searchParams?.get('oauth_success');
@@ -269,7 +319,13 @@ function EcosystemConnectContent() {
       setConnected(prev => new Set([...prev, 'zoho']));
       setOauthMessage('✓ Zoho CRM connected successfully');
     } else if (oauthSuccess === 'linkedin') {
-      setConnected(prev => new Set([...prev, 'linkedin', 'linkedin_ads']));
+      // Review fix 2026-08-30: this marked linkedin_ads connected too. A plain
+      // LinkedIn grant carries only openid/profile/email/w_member_social — the
+      // advertising scopes need LinkedIn's Marketing Developer Platform to be
+      // approved first. Claiming the Ads tile was connected off a basic grant
+      // is a fabricated connection state, the same defect this page was cleaned
+      // of on 2026-08-29.
+      setConnected(prev => new Set([...prev, 'linkedin']));
       setOauthMessage('✓ LinkedIn connected successfully');
     } else if (oauthSuccess === 'hubspot') {
       setConnected(prev => new Set([...prev, 'hubspot']));
@@ -279,7 +335,8 @@ function EcosystemConnectContent() {
     }
 
     loadGoogleOAuthStatus(userId);
-  }, [searchParams, loadGoogleOAuthStatus, userId]);
+    loadProviderStatuses(userId);
+  }, [searchParams, loadGoogleOAuthStatus, loadProviderStatuses, userId]);
 
   const currentCategory = PLATFORMS.find(p => p.category === activeCategory);
 
@@ -357,6 +414,18 @@ function EcosystemConnectContent() {
         setActionMessage('✗ Could not reach the backend.');
       }
       setActionLoading(false);
+      return;
+    }
+
+    // Review fix 2026-08-30: the generic Meta branch caught the Meta Ads tile
+    // too, so clicking Post under "Meta Ads" published an ORGANIC post to the
+    // customer's Facebook Page — a real, externally visible action, and not
+    // remotely what that tile promises. Publishing is now restricted to the
+    // surfaces that actually mean publishing.
+    if (platform.backendProvider === 'meta' && platform.oauthSurface !== 'facebook') {
+      setActionMessage(
+        `✗ ${platform.name} does not publish posts. Use the Facebook or Instagram tile to publish; this tile manages advertising.`
+      );
       return;
     }
 
@@ -446,6 +515,20 @@ function EcosystemConnectContent() {
       return;
     }
 
+    // Review fix 2026-08-30: this branch used to fire for EVERY tile whose
+    // backendProvider is 'google' — Google Ads, YouTube and Search Console
+    // included — and render the GA4 report under that tile's name. Three tiles
+    // were therefore presenting website analytics as if it were their own ad,
+    // video or search data. GA4 is the only Google source actually wired, so it
+    // is the only tile allowed to claim one.
+    if (platform.backendProvider === 'google' && platform.id !== 'ga4') {
+      setActionMessage(
+        `✗ ${platform.name} analytics are not wired up yet. Only Google Analytics 4 has a live data source — showing GA4 figures here would mislabel website traffic as ${platform.name} data.`
+      );
+      setActionLoading(false);
+      return;
+    }
+
     if (platform.backendProvider === 'google') {
       try {
         const res = await authedFetch(`${BACKEND_URL}/api/analytics/ga4/report`, {
@@ -465,7 +548,7 @@ function EcosystemConnectContent() {
           );
         } else {
           setAnalyticsData(data as Record<string, unknown>);
-          setActionMessage(`✓ ${platform.name}: last 30 days`);
+          setActionMessage('✓ Google Analytics 4 — last 30 days');
         }
       } catch {
         setActionMessage(`✗ Could not reach the analytics service for ${platform.name}.`);
@@ -494,17 +577,45 @@ function EcosystemConnectContent() {
       // and strategy-engine/page.tsx.
       const backendProvider = platform.backendProvider;
       if (backendProvider) {
+        // Fixed 2026-08-29. This whole block used to sit in ONE try/catch whose
+        // only message was "Could not reach backend for X". That message was
+        // wrong most of the time: supabase.auth.getSession() is inside it, so a
+        // Supabase failure -- nothing to do with our backend -- reported as a
+        // backend outage, and the user chased the wrong system. The two are now
+        // separated, and each failure says what actually failed.
+        let accessToken: string | undefined;
         try {
           const { data: sessionData } = await supabase.auth.getSession();
-          const accessToken = sessionData.session?.access_token;
-          if (!accessToken) {
-            setOauthMessage('⚠ Your session has expired. Please sign in again.');
-            return;
-          }
+          accessToken = sessionData.session?.access_token;
+        } catch {
+          setOauthMessage('⚠ Could not read your sign-in session (auth service unreachable). Reload the page and try again.');
+          return;
+        }
+        if (!accessToken) {
+          setOauthMessage('⚠ Your session has expired. Please sign in again.');
+          return;
+        }
+
+        try {
           const surfaceQuery = platform.oauthSurface ? `?surface=${encodeURIComponent(platform.oauthSurface)}` : '';
-          const res = await fetch(`${BACKEND_URL}/api/oauth/${backendProvider}/auth-url${surfaceQuery}`, {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
+          const target = `${BACKEND_URL}/api/oauth/${backendProvider}/auth-url${surfaceQuery}`;
+          const authHeaders = { Authorization: `Bearer ${accessToken}` };
+
+          // The backend runs on a Render instance that sleeps when idle, and a
+          // cold start takes long enough that the first fetch after a quiet
+          // period can fail outright. That produced the intermittent
+          // "Could not reach backend" on a backend that was perfectly healthy
+          // seconds later. So: one retry, after giving the instance a chance to
+          // wake, before reporting a failure to the user.
+          let res: Response;
+          try {
+            res = await fetch(target, { headers: authHeaders });
+          } catch {
+            setOauthMessage(`⏳ Waking the server for ${platform.name}…`);
+            try { await fetch(`${BACKEND_URL}/health`, { cache: 'no-store' }); } catch { /* wake attempt only */ }
+            await new Promise((r) => setTimeout(r, 3000));
+            res = await fetch(target, { headers: authHeaders });
+          }
           if (res.ok) {
             const data = await res.json();
             /* eslint-disable-next-line react-hooks/immutability --
@@ -520,7 +631,9 @@ function EcosystemConnectContent() {
             return;
           }
         } catch {
-          setOauthMessage(`⚠ Could not reach backend for ${platform.name}`);
+          setOauthMessage(
+            `⚠ ${platform.name}: the backend did not respond, even after waiting for it to wake up. It may still be starting — try again in about a minute.`
+          );
           return;
         }
       }
@@ -733,7 +846,7 @@ function EcosystemConnectContent() {
                           variant="ghost"
                           size="sm"
                           className="flex-1"
-                          onClick={() => { setActionModal({ type: 'post', platform }); setPostContent(''); setMetaImageUrl(''); setActionMessage(''); loadMetaAssets(platform); }}
+                          onClick={() => { setActionModal({ type: 'post', platform }); setPostContent(''); setMetaImageUrl(''); setActionMessage(''); setMetaTargetId(''); setMetaAssets({ pages: [], instagram: [] }); loadMetaAssets(platform); }}
                         >
                           <Send size={10} aria-hidden="true" /> Post
                         </MaaButton>

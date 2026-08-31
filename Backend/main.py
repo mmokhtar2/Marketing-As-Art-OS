@@ -3649,7 +3649,22 @@ async def ga4_report(req: GA4ReportRequest, current_user: dict = Depends(get_cur
     TO ENABLE: See Backend/GA4_SETUP.md for step-by-step key generation.
     Service account: maa-analytics@marketing-as-art-os.iam.gserviceaccount.com
     """
-    pid = req.property_id or GA4_PROPERTY
+    # Review fix 2026-08-30: this used to be `req.property_id or GA4_PROPERTY`,
+    # trusting a property id straight from the request body. With real service
+    # account credentials now loaded in production, that let any authenticated
+    # user read ANY GA4 property the service account can see simply by naming
+    # it -- a cross-tenant read, and the exact reason the credentials being
+    # absent had been masking the problem. The property is server-configured;
+    # a caller-supplied id is accepted only when it matches, so the field stays
+    # in the API contract without being a way to pivot.
+    requested = (req.property_id or "").strip()
+    if requested and requested != str(GA4_PROPERTY):
+        raise HTTPException(
+            403,
+            "property_id does not match the GA4 property configured for this "
+            "deployment. Analytics are served only for the configured property.",
+        )
+    pid = GA4_PROPERTY
 
     # ── GRACEFUL FALLBACK — no key file → return mock data ────────────────
     if not _GA4_KEY_EXISTS:
@@ -5670,6 +5685,33 @@ def _oauth_redirect(**params) -> RedirectResponse:
 
 # ── Generic OAuth helpers ─────────────────────────────────────────────────────
 
+# ── Per-provider redirect URI ─────────────────────────────────────────────────
+#
+# BUG FIXED 2026-08-29. Render carries HUBSPOT_REDIRECT_URI, ZOHO_REDIRECT_URI
+# and SALESFORCE_REDIRECT_URI -- someone set all three deliberately -- and the
+# code IGNORED every one of them, hard-building `{_BACKEND_BASE}/api/oauth/
+# <provider>/callback` instead. Only TikTok honoured its env var.
+#
+# OAuth providers compare redirect_uri byte-for-byte against what is registered
+# in their console. If the registered callback differs from the constructed one
+# by so much as a trailing slash or a www, authorization fails with
+# redirect_uri_mismatch -- which is what "Salesforce gives error" was.
+#
+# The env var now wins where it is set, and the constructed URL remains the
+# default so nothing that already worked changes. Both the auth-url and the
+# token-exchange call go through this, because the two MUST match exactly or
+# the exchange fails after a successful consent -- the worst failure mode,
+# since the user sees the provider approve and the app still say "not
+# connected".
+def _provider_redirect(provider: str) -> str:
+    """Registered callback URL for one provider: env var first, else derived."""
+    env_name = f"{provider.upper()}_REDIRECT_URI"
+    configured = (os.getenv(env_name) or "").strip()
+    if configured:
+        return configured
+    return f"{_BACKEND_BASE}/api/oauth/{provider}/callback"
+
+
 def _oauth_state(user_id: str, provider: str) -> str:
     """Generate a secure state parameter encoding user_id + provider."""
     token = secrets.token_urlsafe(16)
@@ -5843,7 +5885,7 @@ async def twitter_oauth_auth_url(current_user: dict = Depends(get_current_user))
     state = _oauth_state(uid, "twitter")
     _oauth_pending[state]["verifier"] = verifier
 
-    redirect = f"{_BACKEND_BASE}/api/oauth/twitter/callback"
+    redirect = _provider_redirect("twitter")
     scopes   = "tweet.read tweet.write users.read offline.access"
     auth_url = (
         "https://twitter.com/i/oauth2/authorize"
@@ -5872,7 +5914,7 @@ async def twitter_oauth_callback(code: Optional[str] = Query(None),
     if not code:
         return _oauth_redirect(oauth_error="twitter_no_code")
 
-    redirect = f"{_BACKEND_BASE}/api/oauth/twitter/callback"
+    redirect = _provider_redirect("twitter")
     try:
         credentials = base64.b64encode(f"{TWITTER_CLIENT_ID}:{TWITTER_CLIENT_SECRET}".encode()).decode()
         async with httpx.AsyncClient(timeout=20) as client:
@@ -5910,7 +5952,7 @@ async def pinterest_oauth_auth_url(current_user: dict = Depends(get_current_user
     if not PINTEREST_APP_ID:
         raise HTTPException(503, "PINTEREST_APP_ID not configured")
     state    = _oauth_state(current_user["id"], "pinterest")
-    redirect = f"{_BACKEND_BASE}/api/oauth/pinterest/callback"
+    redirect = _provider_redirect("pinterest")
     scopes   = "boards:read,boards:write,pins:read,pins:write,user_accounts:read,ads:read"
     auth_url = (
         "https://www.pinterest.com/oauth/"
@@ -5936,7 +5978,7 @@ async def pinterest_oauth_callback(code: Optional[str] = Query(None),
     if not code:
         return _oauth_redirect(oauth_error="pinterest_no_code")
 
-    redirect = f"{_BACKEND_BASE}/api/oauth/pinterest/callback"
+    redirect = _provider_redirect("pinterest")
     try:
         credentials = base64.b64encode(f"{PINTEREST_APP_ID}:{PINTEREST_APP_SECRET}".encode()).decode()
         async with httpx.AsyncClient(timeout=20) as client:
@@ -5999,7 +6041,7 @@ async def linkedin_oauth_auth_url(current_user: dict = Depends(get_current_user)
 
     uid = current_user["id"]
     state = _oauth_state(uid, "linkedin")
-    redirect = f"{_BACKEND_BASE}/api/oauth/linkedin/callback"
+    redirect = _provider_redirect("linkedin")
 
     auth_url = (
         "https://www.linkedin.com/oauth/v2/authorization"
@@ -6026,6 +6068,18 @@ async def linkedin_oauth_callback(code: Optional[str] = Query(None),
     ctx = _parse_oauth_state(state or "")
     uid = ctx.get("user_id", "anonymous")
 
+    # Review fix 2026-08-30: _parse_oauth_state returns a synthetic
+    # {"user_id": "anonymous"} when the state matches nothing this server
+    # issued. Accepting that would store a real LinkedIn token against the
+    # literal user id "anonymous" -- so an attacker replaying or forging a
+    # callback gets their token attached to a shared pseudo-account, and any
+    # later lookup for "anonymous" returns someone else's credentials. The Meta
+    # callback already rejects this; LinkedIn must too. Checked BEFORE the code
+    # is exchanged, so a forged state never spends an authorization code.
+    if uid == "anonymous" or ctx.get("provider") != "linkedin":
+        logger.warning("[OAuth] LinkedIn callback with unrecognised state -- rejected")
+        return _oauth_redirect(oauth_error="linkedin_invalid_state")
+
     if error:
         # error_description carries LinkedIn's reason (most often
         # unauthorized_scope_error when LINKEDIN_SCOPES asks for a product the
@@ -6039,7 +6093,7 @@ async def linkedin_oauth_callback(code: Optional[str] = Query(None),
         logger.error("[OAuth] LinkedIn callback reached but LINKEDIN_CLIENT_SECRET is unset")
         return _oauth_redirect(oauth_error="linkedin_not_configured")
 
-    redirect = f"{_BACKEND_BASE}/api/oauth/linkedin/callback"
+    redirect = _provider_redirect("linkedin")
     try:
         async with httpx.AsyncClient(timeout=20) as client:
             resp = await client.post(
@@ -6113,17 +6167,36 @@ META_SCOPES_INSTAGRAM = [
     "business_management",
 ]
 
-# Facebook Pages. pages_manage_posts and pages_manage_engagement are NOT yet
-# on the app — the "Manage everything on your Page" use case was added but its
-# publishing permissions have not been added to App Review. Until they are,
-# requesting them would break the dialog, so organic Page publishing is not
-# offered here yet. Add them to App Review, then extend this list.
+# Facebook Pages.
+#
+# pages_manage_posts is what POST /api/meta/pages/post needs. It is NOT
+# requested by default, because requesting a permission the app has not had
+# approved makes Meta reject the entire dialog -- so turning it on before App
+# Review approves it would break every Facebook connect, not just publishing.
+#
+# Review fix 2026-08-30: previously the Page-post endpoint and its UI existed
+# while this scope was unconditionally absent, so a normal connected customer
+# got a Meta permission error the moment they clicked Post. Now the scope and
+# the feature are driven by ONE switch, so they can never disagree:
+#
+#   META_ENABLE_PAGE_PUBLISHING=true
+#     -> pages_manage_posts is requested here, AND /api/meta/pages/post is
+#        enabled. Set this while the app is in Development mode to record the
+#        App Review screencast (role-holders are granted unapproved
+#        permissions), and leave it on once App Review approves it.
+#   unset / false (default)
+#     -> the scope is not requested and the endpoint returns a clear 501
+#        instead of failing at Meta with an opaque permission error.
+META_ENABLE_PAGE_PUBLISHING = (
+    os.getenv("META_ENABLE_PAGE_PUBLISHING", "").strip().lower() in ("1", "true", "yes")
+)
+
 META_SCOPES_FACEBOOK = [
     "pages_show_list",
     "pages_read_engagement",
     "pages_manage_ads",
     "business_management",
-]
+] + (["pages_manage_posts"] if META_ENABLE_PAGE_PUBLISHING else [])
 
 META_GRAPH_VERSION = os.getenv("META_GRAPH_VERSION", "v19.0")
 META_REDIRECT_URI = os.getenv(
@@ -6425,6 +6498,39 @@ def _meta_raise_for_error(payload: Dict, context: str):
     raise HTTPException(status, detail)
 
 
+def _meta_decode(r: httpx.Response, context: str) -> Dict:
+    """Decode a Graph response, turning every failure mode into a clean 4xx/502.
+
+    Review fix 2026-08-30: both helpers used to call r.json() based only on the
+    body being non-empty. A non-JSON response -- an HTML error page from a proxy,
+    a Cloudflare interstitial, a 502 from Graph itself -- raised a JSONDecodeError
+    that escaped as an unhandled 500, which is exactly the "controlled 4xx/502"
+    these helpers exist to prevent. The response text is truncated into the
+    detail so the cause is visible without dumping an entire HTML page into the
+    logs, and no token is ever echoed back because only the body is included.
+    """
+    if not r.content:
+        if r.status_code >= 400:
+            raise HTTPException(502, f"Meta returned HTTP {r.status_code} with an empty body during {context}")
+        return {}
+    try:
+        data = r.json()
+    except ValueError:
+        snippet = (r.text or "")[:200].replace("\n", " ")
+        raise HTTPException(
+            502,
+            f"Meta returned a non-JSON response (HTTP {r.status_code}) during {context}: {snippet}",
+        )
+    if not isinstance(data, dict):
+        # A list body is valid JSON but never what a Graph node/edge returns.
+        raise HTTPException(502, f"Meta returned an unexpected response shape during {context}")
+    _meta_raise_for_error(data, context)
+    if r.status_code >= 400:
+        # Non-JSON-error 4xx/5xx with no `error` key -- still a failure.
+        raise HTTPException(502, f"Meta returned HTTP {r.status_code} during {context}")
+    return data
+
+
 async def _meta_get(path: str, access_token: str, context: str, **params) -> Dict:
     """GET a Graph path and raise a useful HTTPException on a Meta error."""
     async with httpx.AsyncClient(timeout=25) as client:
@@ -6432,9 +6538,7 @@ async def _meta_get(path: str, access_token: str, context: str, **params) -> Dic
             f"https://graph.facebook.com/{META_GRAPH_VERSION}/{path}",
             params={"access_token": access_token, **params},
         )
-    data = r.json() if r.content else {}
-    _meta_raise_for_error(data, context)
-    return data or {}
+    return _meta_decode(r, context)
 
 
 async def _meta_post(path: str, access_token: str, context: str, **data) -> Dict:
@@ -6444,9 +6548,7 @@ async def _meta_post(path: str, access_token: str, context: str, **data) -> Dict
             f"https://graph.facebook.com/{META_GRAPH_VERSION}/{path}",
             data={"access_token": access_token, **data},
         )
-    payload = r.json() if r.content else {}
-    _meta_raise_for_error(payload, context)
-    return payload or {}
+    return _meta_decode(r, context)
 
 
 async def _meta_page_token(access_token: str, page_id: str) -> str:
@@ -6551,11 +6653,19 @@ async def meta_publish_page_post(req: MetaPagePostRequest,
 
     DEMONSTRATES: pages_manage_posts
 
-    NOTE: pages_manage_posts must be added to the App Review queue and to
-    META_SCOPES_FACEBOOK before this can succeed for a non-role user. In
-    Development mode it works today for anyone with a role on the app, which is
-    what the review screencast is recorded against.
+    Gated by META_ENABLE_PAGE_PUBLISHING, the same switch that decides whether
+    pages_manage_posts is requested at connect time. Without it the token
+    carries no publishing permission and Meta answers with an opaque error, so
+    this fails closed with an explanation instead.
     """
+    if not META_ENABLE_PAGE_PUBLISHING:
+        raise HTTPException(
+            501,
+            "Facebook Page publishing is not enabled. It needs the pages_manage_posts "
+            "permission, which is not requested at connect time unless "
+            "META_ENABLE_PAGE_PUBLISHING=true. Set it to record the App Review "
+            "screencast in Development mode, or once App Review approves the permission.",
+        )
     pid = _meta_safe_id(req.page_id, "page_id")
     message = (req.message or "").strip()
     if not message:
@@ -6669,16 +6779,32 @@ async def meta_instagram_publish(req: MetaInstagramPublishRequest,
     # Videos need processing before they can be published. Images are ready at
     # once, so this loop costs nothing for the image path.
     if req.video_url:
-        for _ in range(10):
+        # Review fix 2026-08-30: this loop used to fall through after ten polls
+        # and publish anyway, so a container still IN_PROGRESS was published
+        # without ever reaching FINISHED -- Instagram then rejects it, or
+        # accepts it in a state that does not match what the caller was told.
+        # `ready` makes the success path explicit, and exhausting the polls is
+        # now an honest timeout rather than a silent publish.
+        ready = False
+        for attempt in range(10):
             status = await _meta_get(str(creation_id), access_token,
                                      "checking media container status",
                                      fields="status_code")
             code = status.get("status_code")
             if code == "FINISHED":
+                ready = True
                 break
             if code == "ERROR":
                 raise HTTPException(502, "Instagram failed to process the video")
-            await asyncio.sleep(3)
+            if attempt < 9:
+                await asyncio.sleep(3)
+        if not ready:
+            raise HTTPException(
+                504,
+                "Instagram is still processing the video after 30 seconds. The upload "
+                f"was accepted (container {creation_id}) but is not publishable yet -- "
+                "retry the publish shortly.",
+            )
 
     published = await _meta_post(f"{igid}/media_publish", access_token,
                                  "publishing the Instagram media",
@@ -6881,7 +7007,7 @@ async def hubspot_oauth_auth_url(current_user: dict = Depends(get_current_user))
     if not HUBSPOT_OAUTH_CLIENT_ID:
         raise HTTPException(503, "HUBSPOT_CLIENT_ID not configured. Add it in Render → Environment.")
     state    = _oauth_state(current_user["id"], "hubspot")
-    redirect = f"{_BACKEND_BASE}/api/oauth/hubspot/callback"
+    redirect = _provider_redirect("hubspot")
     scopes   = "crm.objects.contacts.read crm.objects.deals.read crm.objects.contacts.write crm.objects.deals.write"
     auth_url = (
         "https://app.hubspot.com/oauth/authorize"
@@ -6906,7 +7032,7 @@ async def hubspot_oauth_callback(code: Optional[str] = Query(None),
     if not code:
         return _oauth_redirect(oauth_error="hubspot_no_code")
 
-    redirect = f"{_BACKEND_BASE}/api/oauth/hubspot/callback"
+    redirect = _provider_redirect("hubspot")
     try:
         async with httpx.AsyncClient(timeout=20) as client:
             resp = await client.post(
@@ -6940,7 +7066,7 @@ async def zoho_oauth_auth_url(current_user: dict = Depends(get_current_user)):
     if not ZOHO_CLIENT_ID:
         raise HTTPException(503, "ZOHO_CLIENT_ID not configured")
     state    = _oauth_state(current_user["id"], "zoho")
-    redirect = f"{_BACKEND_BASE}/api/oauth/zoho/callback"
+    redirect = _provider_redirect("zoho")
     scopes   = "ZohoCRM.modules.contacts.READ,ZohoCRM.modules.deals.READ,ZohoCRM.modules.leads.READ"
     auth_url = (
         "https://accounts.zoho.com/oauth/v2/auth"
@@ -6967,7 +7093,7 @@ async def zoho_oauth_callback(code: Optional[str] = Query(None),
     if not code:
         return _oauth_redirect(oauth_error="zoho_no_code")
 
-    redirect = f"{_BACKEND_BASE}/api/oauth/zoho/callback"
+    redirect = _provider_redirect("zoho")
     try:
         async with httpx.AsyncClient(timeout=20) as client:
             resp = await client.post(
@@ -7001,7 +7127,7 @@ async def salesforce_oauth_auth_url(current_user: dict = Depends(get_current_use
     if not SALESFORCE_CLIENT_ID:
         raise HTTPException(503, "SALESFORCE_CLIENT_ID not configured")
     state    = _oauth_state(current_user["id"], "salesforce")
-    redirect = f"{_BACKEND_BASE}/api/oauth/salesforce/callback"
+    redirect = _provider_redirect("salesforce")
     auth_url = (
         "https://login.salesforce.com/services/oauth2/authorize"
         f"?response_type=code"
@@ -7026,7 +7152,7 @@ async def salesforce_oauth_callback(code: Optional[str] = Query(None),
     if not code:
         return _oauth_redirect(oauth_error="salesforce_no_code")
 
-    redirect = f"{_BACKEND_BASE}/api/oauth/salesforce/callback"
+    redirect = _provider_redirect("salesforce")
     try:
         async with httpx.AsyncClient(timeout=20) as client:
             resp = await client.post(
