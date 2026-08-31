@@ -5,6 +5,21 @@
 <title>Marketing As Art — AI Marketing Intelligence</title>
 <meta name="description" content="Marketing As Art is an AI marketing intelligence platform helping businesses understand customers, markets, opportunities and growth.">
 <link rel="canonical" href="https://www.marketingasart.art/">
+<!-- Google Analytics 4 — added 2026-08-31.
+     "/" is served this static file via a beforeFiles rewrite in
+     next.config.ts, so it never passes through the Next root layout and never
+     received the gtag snippet added there. The landing page is the highest-
+     traffic page on the site, so the GA4 property was missing exactly the
+     traffic that matters most while /ecosystem-connect and the rest of the app
+     reported normally. The measurement id is hardcoded here because a static
+     file cannot read NEXT_PUBLIC_* build-time variables. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SHKJ7H01K6"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SHKJ7H01K6');
+</script>
 <link rel="icon" type="image/png" sizes="192x192" href="/maa/icon-192.png">
 <link rel="apple-touch-icon" href="/maa/icon-192.png">
 <meta property="og:type" content="website">
