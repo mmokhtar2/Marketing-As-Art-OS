@@ -1,0 +1,1276 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test"
+    ],
+    "configFile": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\playwright.config.ts",
+    "rootDir": "C:/Users/Momok/Desktop/marketing-as-art/Frontend/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 4
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Momok/Desktop/marketing-as-art/Frontend/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 4
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/Momok/Desktop/marketing-as-art/Frontend/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "audit/artifacts/playwright.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.62.1",
+    "workers": 4,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "critical-screens.spec.ts",
+      "file": "critical-screens.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "the landing route responds",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 16,
+                  "parallelIndex": 1,
+                  "status": "failed",
+                  "duration": 2775,
+                  "error": {
+                    "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                    "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:72:26",
+                    "location": {
+                      "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                      "column": 26,
+                      "line": 72
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 70 |\u001b[39m\n \u001b[90m 71 |\u001b[39m test(\u001b[32m'the landing route responds'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 72 |\u001b[39m   \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[32m'/'\u001b[39m\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 73 |\u001b[39m   expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m400\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 74 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 75 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 26,
+                        "line": 72
+                      },
+                      "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 70 |\u001b[39m\n \u001b[90m 71 |\u001b[39m test(\u001b[32m'the landing route responds'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 72 |\u001b[39m   \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[32m'/'\u001b[39m\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 73 |\u001b[39m   expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m400\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 74 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 75 |\u001b[39m\u001b[0m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:72:26\u001b[22m"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-08-30T04:37:36.792Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-the-landing-route-responds-chromium\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-the-landing-route-responds-chromium\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                    "column": 26,
+                    "line": 72
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "b346fbb2189a65b85c20-a23c0cac469e1d64ac60",
+          "file": "critical-screens.spec.ts",
+          "line": 71,
+          "column": 5
+        }
+      ],
+      "suites": [
+        {
+          "title": "critical screens render",
+          "file": "critical-screens.spec.ts",
+          "line": 34,
+          "column": 6,
+          "specs": [
+            {
+              "title": "/what-changed renders without an uncaught exception",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 3777,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/what-changed\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/what-changed\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/what-changed\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/what-changed\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\n    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 32,
+                          "line": 38
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 32,
+                            "line": 38
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/what-changed\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/what-changed\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m\n\u001b[2m    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\u001b[22m\n\u001b[2m    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\u001b[22m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:12.004Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--f5c13-thout-an-uncaught-exception-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--f5c13-thout-an-uncaught-exception-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 32,
+                        "line": 38
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-f4a5019bfec2e6a86f47",
+              "file": "critical-screens.spec.ts",
+              "line": 36,
+              "column": 9
+            },
+            {
+              "title": "/customer-intelligence renders without an uncaught exception",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 3770,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/customer-intelligence\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/customer-intelligence\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/customer-intelligence\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/customer-intelligence\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\n    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 32,
+                          "line": 38
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 32,
+                            "line": 38
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/customer-intelligence\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/customer-intelligence\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m\n\u001b[2m    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\u001b[22m\n\u001b[2m    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\u001b[22m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:11.942Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--43ce0-thout-an-uncaught-exception-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--43ce0-thout-an-uncaught-exception-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 32,
+                        "line": 38
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-471223cc1491472c6244",
+              "file": "critical-screens.spec.ts",
+              "line": 36,
+              "column": 9
+            },
+            {
+              "title": "/voice-of-customer renders without an uncaught exception",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "failed",
+                      "duration": 3965,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/voice-of-customer\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/voice-of-customer\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/voice-of-customer\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/voice-of-customer\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\n    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 32,
+                          "line": 38
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 32,
+                            "line": 38
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/voice-of-customer\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/voice-of-customer\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m\n\u001b[2m    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\u001b[22m\n\u001b[2m    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\u001b[22m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:11.909Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--c4fbe-thout-an-uncaught-exception-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--c4fbe-thout-an-uncaught-exception-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 32,
+                        "line": 38
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-bf0deab34ba8d0523c43",
+              "file": "critical-screens.spec.ts",
+              "line": 36,
+              "column": 9
+            },
+            {
+              "title": "/competitor-radar renders without an uncaught exception",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
+                      "status": "failed",
+                      "duration": 3861,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/competitor-radar\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/competitor-radar\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/competitor-radar\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/competitor-radar\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\n    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 32,
+                          "line": 38
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 32,
+                            "line": 38
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/competitor-radar\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/competitor-radar\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m\n\u001b[2m    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\u001b[22m\n\u001b[2m    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\u001b[22m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:11.958Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--de4dc-thout-an-uncaught-exception-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--de4dc-thout-an-uncaught-exception-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 32,
+                        "line": 38
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-6484b518b5b964b6a57b",
+              "file": "critical-screens.spec.ts",
+              "line": 36,
+              "column": 9
+            },
+            {
+              "title": "/war-room renders without an uncaught exception",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 2960,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/war-room\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/war-room\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/war-room\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/war-room\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\n    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 32,
+                          "line": 38
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 32,
+                            "line": 38
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/war-room\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/war-room\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m\n\u001b[2m    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\u001b[22m\n\u001b[2m    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\u001b[22m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:20.773Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--3a9bd-thout-an-uncaught-exception-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--3a9bd-thout-an-uncaught-exception-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 32,
+                        "line": 38
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-1d1bec231fec77c0149c",
+              "file": "critical-screens.spec.ts",
+              "line": 36,
+              "column": 9
+            },
+            {
+              "title": "/strategy-engine renders without an uncaught exception",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 2,
+                      "status": "failed",
+                      "duration": 3233,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/strategy-engine\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/strategy-engine\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/strategy-engine\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/strategy-engine\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\n    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 32,
+                          "line": 38
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 32,
+                            "line": 38
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/strategy-engine\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/strategy-engine\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m\n\u001b[2m    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\u001b[22m\n\u001b[2m    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\u001b[22m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:21.244Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--ca29c-thout-an-uncaught-exception-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--ca29c-thout-an-uncaught-exception-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 32,
+                        "line": 38
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-f07e2c7e1cf06a4157e7",
+              "file": "critical-screens.spec.ts",
+              "line": 36,
+              "column": 9
+            },
+            {
+              "title": "/campaigns renders without an uncaught exception",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 3111,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/campaigns\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/campaigns\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/campaigns\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/campaigns\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\n    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 32,
+                          "line": 38
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 32,
+                            "line": 38
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/campaigns\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/campaigns\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m\n\u001b[2m    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\u001b[22m\n\u001b[2m    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\u001b[22m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:21.134Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--b902c-thout-an-uncaught-exception-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--b902c-thout-an-uncaught-exception-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 32,
+                        "line": 38
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-1ecc82d9ed7a5f27aaac",
+              "file": "critical-screens.spec.ts",
+              "line": 36,
+              "column": 9
+            },
+            {
+              "title": "/crm renders without an uncaught exception",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 7,
+                      "parallelIndex": 3,
+                      "status": "failed",
+                      "duration": 3085,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/crm\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/crm\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/crm\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/crm\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\n    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 32,
+                          "line": 38
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 32,
+                            "line": 38
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/crm\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/crm\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 36 |\u001b[39m     test(\u001b[32m`${route} renders without an uncaught exception`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 37 |\u001b[39m       \u001b[36mconst\u001b[39m errors \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m fatalConsoleErrors(page\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 38 |\u001b[39m         \u001b[36mconst\u001b[39m res \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 39 |\u001b[39m         \u001b[90m// An unauthenticated visitor may be redirected to sign-in; that is a\u001b[39m\n \u001b[90m 40 |\u001b[39m         \u001b[90m// valid outcome. What is not valid is a 5xx or a crashed render.\u001b[39m\n \u001b[90m 41 |\u001b[39m         expect(res\u001b[33m?\u001b[39m\u001b[33m.\u001b[39mstatus() \u001b[33m?\u001b[39m\u001b[33m?\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m.\u001b[39mtoBeLessThan(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m\n\u001b[2m    at run (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:38:32)\u001b[22m\n\u001b[2m    at fatalConsoleErrors (C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:30:9)\u001b[22m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:37:28\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:21.359Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--0181f-thout-an-uncaught-exception-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-critical--0181f-thout-an-uncaught-exception-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 32,
+                        "line": 38
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-ff2100917d140e407822",
+              "file": "critical-screens.spec.ts",
+              "line": 36,
+              "column": 9
+            }
+          ]
+        },
+        {
+          "title": "disclosure vocabulary",
+          "file": "critical-screens.spec.ts",
+          "line": 50,
+          "column": 6,
+          "specs": [
+            {
+              "title": "/what-changed uses only the five contracted chips",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 8,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 3101,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/what-changed\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/what-changed\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/what-changed\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/what-changed\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 18,
+                          "line": 53
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 18,
+                            "line": 53
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/what-changed\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/what-changed\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:26.548Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-cc7ef-y-the-five-contracted-chips-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-cc7ef-y-the-five-contracted-chips-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 18,
+                        "line": 53
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-2b275222de9dd998fe6b",
+              "file": "critical-screens.spec.ts",
+              "line": 52,
+              "column": 9
+            },
+            {
+              "title": "/customer-intelligence uses only the five contracted chips",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 9,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 2996,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/customer-intelligence\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/customer-intelligence\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/customer-intelligence\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/customer-intelligence\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 18,
+                          "line": 53
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 18,
+                            "line": 53
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/customer-intelligence\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/customer-intelligence\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:27.819Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-b744c-y-the-five-contracted-chips-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-b744c-y-the-five-contracted-chips-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 18,
+                        "line": 53
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-44f0954b4fb25fb0bec5",
+              "file": "critical-screens.spec.ts",
+              "line": 52,
+              "column": 9
+            },
+            {
+              "title": "/voice-of-customer uses only the five contracted chips",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 10,
+                      "parallelIndex": 3,
+                      "status": "failed",
+                      "duration": 2973,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/voice-of-customer\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/voice-of-customer\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/voice-of-customer\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/voice-of-customer\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 18,
+                          "line": 53
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 18,
+                            "line": 53
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/voice-of-customer\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/voice-of-customer\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:28.441Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-f6e39-y-the-five-contracted-chips-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-f6e39-y-the-five-contracted-chips-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 18,
+                        "line": 53
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-66e194e3722b204e217a",
+              "file": "critical-screens.spec.ts",
+              "line": 52,
+              "column": 9
+            },
+            {
+              "title": "/competitor-radar uses only the five contracted chips",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 11,
+                      "parallelIndex": 2,
+                      "status": "failed",
+                      "duration": 3022,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/competitor-radar\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/competitor-radar\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/competitor-radar\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/competitor-radar\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 18,
+                          "line": 53
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 18,
+                            "line": 53
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/competitor-radar\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/competitor-radar\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:28.543Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-01f22-y-the-five-contracted-chips-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-01f22-y-the-five-contracted-chips-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 18,
+                        "line": 53
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-e95fc4407c4939d41bd8",
+              "file": "critical-screens.spec.ts",
+              "line": 52,
+              "column": 9
+            },
+            {
+              "title": "/war-room uses only the five contracted chips",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 12,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 2938,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/war-room\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/war-room\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/war-room\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/war-room\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 18,
+                          "line": 53
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 18,
+                            "line": 53
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/war-room\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/war-room\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:32.013Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-5ba10-y-the-five-contracted-chips-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-5ba10-y-the-five-contracted-chips-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 18,
+                        "line": 53
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-d2705dbb3f7a54cb16d7",
+              "file": "critical-screens.spec.ts",
+              "line": 52,
+              "column": 9
+            },
+            {
+              "title": "/strategy-engine uses only the five contracted chips",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 13,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 2844,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/strategy-engine\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/strategy-engine\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/strategy-engine\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/strategy-engine\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 18,
+                          "line": 53
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 18,
+                            "line": 53
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/strategy-engine\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/strategy-engine\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:33.323Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-910d1-y-the-five-contracted-chips-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-910d1-y-the-five-contracted-chips-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 18,
+                        "line": 53
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-023055763d214c3d417d",
+              "file": "critical-screens.spec.ts",
+              "line": 52,
+              "column": 9
+            },
+            {
+              "title": "/campaigns uses only the five contracted chips",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 14,
+                      "parallelIndex": 3,
+                      "status": "failed",
+                      "duration": 2978,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/campaigns\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/campaigns\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/campaigns\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/campaigns\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 18,
+                          "line": 53
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 18,
+                            "line": 53
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/campaigns\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/campaigns\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:34.335Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-4c3a5-y-the-five-contracted-chips-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-4c3a5-y-the-five-contracted-chips-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 18,
+                        "line": 53
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-ace40acdee2ab2e638dd",
+              "file": "critical-screens.spec.ts",
+              "line": 52,
+              "column": 9
+            },
+            {
+              "title": "/crm uses only the five contracted chips",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 15,
+                      "parallelIndex": 2,
+                      "status": "failed",
+                      "duration": 2938,
+                      "error": {
+                        "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/crm\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/crm\", waiting until \"domcontentloaded\"\u001b[22m\n",
+                        "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/crm\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/crm\", waiting until \"domcontentloaded\"\u001b[22m\n\n    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18",
+                        "location": {
+                          "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                          "column": 18,
+                          "line": 53
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                            "column": 18,
+                            "line": 53
+                          },
+                          "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/crm\nCall log:\n\u001b[2m  - navigating to \"http://localhost:3000/crm\", waiting until \"domcontentloaded\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 51 |\u001b[39m   \u001b[36mfor\u001b[39m (\u001b[36mconst\u001b[39m route \u001b[36mof\u001b[39m \u001b[33mCRITICAL_SCREENS\u001b[39m) {\n \u001b[90m 52 |\u001b[39m     test(\u001b[32m`${route} uses only the five contracted chips`\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 53 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(route\u001b[33m,\u001b[39m { waitUntil\u001b[33m:\u001b[39m \u001b[32m'domcontentloaded'\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 54 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForLoadState(\u001b[32m'networkidle'\u001b[39m)\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m undefined)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m       \u001b[36mconst\u001b[39m body \u001b[33m=\u001b[39m (\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'body'\u001b[39m)\u001b[33m.\u001b[39minnerText()\u001b[33m.\u001b[39m\u001b[36mcatch\u001b[39m(() \u001b[33m=>\u001b[39m \u001b[32m''\u001b[39m)) \u001b[33m||\u001b[39m \u001b[32m''\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m 56 |\u001b[39m\u001b[0m\n\u001b[2m    at C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts:53:18\u001b[22m"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-08-30T04:37:34.243Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-29a53-y-the-five-contracted-chips-chromium\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\test-results\\critical-screens-disclosur-29a53-y-the-five-contracted-chips-chromium\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\Momok\\Desktop\\marketing-as-art\\Frontend\\e2e\\critical-screens.spec.ts",
+                        "column": 18,
+                        "line": 53
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "b346fbb2189a65b85c20-aa1a75527405602a5e88",
+              "file": "critical-screens.spec.ts",
+              "line": 52,
+              "column": 9
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-08-30T04:37:10.055Z",
+    "duration": 30063.978999999996,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 17,
+    "flaky": 0
+  }
+}

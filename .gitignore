@@ -23,3 +23,21 @@ __pycache__/
 /playwright/.cache/
 /playwright/.auth/
 .aider*
+
+# ── Service-account keys and other credential files ───────────────────────────
+# Added 2026-08-30. Backend/credentials/ was NOT ignored, so two Google
+# service-account JSON files -- each containing a private key -- were committed
+# to this repository. Both belong to the deleted `marketing-as-art-os` project,
+# so they can no longer authenticate, but they are still leaked key material and
+# must be treated as compromised.
+#
+# The reason this is urgent rather than historical: the replacement key for
+# `marketing-as-art-ai` would have landed in the same folder and been committed
+# too -- a LIVE private key in the repo. Prefer the GOOGLE_SERVICE_ACCOUNT_JSON
+# environment variable (main.py reads it first); no key file on the server is
+# needed at all.
+Backend/credentials/
+credentials/
+*service-account*.json
+*service_account*.json
+client_secret*.json

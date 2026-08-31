@@ -18,8 +18,13 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as
 // ── Platform definitions with OAuth URLs ──
 // REAL OAuth connections = direct to the provider's OAuth page
 // SIMULATED = UI only (backend integration needed later)
-// Providers that use the backend OAuth flow (redirect to backend auth-url endpoint)
-const BACKEND_OAUTH_PROVIDERS = ['ga4', 'google_ads', 'youtube', 'google_search', 'tiktok', 'twitter', 'pinterest', 'hubspot', 'salesforce', 'zoho', 'meta'];
+// NOTE (2026-08-29): a BACKEND_OAUTH_PROVIDERS array used to live here listing
+// tile ids ('ga4', 'google_ads', ...). It was never referenced by any code --
+// handleConnect routes purely on each tile's own `backendProvider` field -- and
+// its contents had drifted out of sync with the tiles (it listed tile ids where
+// the tiles carry provider names). Removed rather than repaired: a second,
+// unenforced source of truth for OAuth routing is exactly how the Meta tiles
+// ended up pointing at callback routes that did not exist.
 
 const PLATFORMS = [
   {
@@ -40,9 +45,16 @@ const PLATFORMS = [
       { id: 'tiktok_ads',   name: 'TikTok Ads',   sub: 'Short-form Video Ads', icon: '🎵', color: '#010101', authType: 'coming_soon' },
       { id: 'snapchat_ads', name: 'Snapchat Ads',  sub: 'Story & Discover Ads', icon: '👻', color: '#FFFC00', authType: 'coming_soon' },
       {
+        // Fixed 2026-08-29: this tile used to build a LinkedIn authorization URL
+        // client-side whose redirect_uri was `<origin>/auth/callback/linkedin`, a
+        // route that does not exist in this app -- the authorization code always
+        // landed on a 404 and was discarded, so LinkedIn Ads could never connect.
+        // Now routed through the backend flow (/api/oauth/linkedin/*), same as
+        // every other provider. The ads scopes (r_ads, rw_ads) are requested only
+        // when LINKEDIN_SCOPES is set server-side, which requires LinkedIn's
+        // Marketing Developer Platform to be approved on the app first.
         id: 'linkedin_ads', name: 'LinkedIn Ads', sub: 'B2B Sponsored Content', icon: '💼',
-        color: '#0A66C2', authType: 'oauth',
-        authUrl: `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${process.env.NEXT_PUBLIC_LINKEDIN_CLIENT_ID || ''}&redirect_uri=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin + '/auth/callback/linkedin' : '')}&scope=r_ads,rw_ads`
+        color: '#0A66C2', authType: 'oauth', backendProvider: 'linkedin',
       },
       { id: 'twitter_ads', name: 'X / Twitter Ads', sub: 'Promoted Tweets', icon: '🐦', color: '#1D9BF0', authType: 'coming_soon' },
     ]
@@ -66,19 +78,22 @@ const PLATFORMS = [
         id: 'tiktok', name: 'TikTok', sub: 'Short-form Video', icon: '🎵',
         color: '#69C9D0', authType: 'oauth', backendProvider: 'tiktok',
       },
-      {
-        id: 'facebook', name: 'Facebook', sub: 'Pages & Groups', icon: '👍',
-        color: '#1877F2', authType: 'connected',
-        note: 'Connected via access token'
-      },
+      // REMOVED 2026-08-29: a second tile with id 'facebook' sat here, hardcoded
+      // authType 'connected' / "Connected via access token". It was (a) a
+      // duplicate React key against the real Facebook tile above, and (b) a
+      // fabricated connected state -- there is no per-user Facebook token behind
+      // it. The real Facebook Pages connect is the tile above, which goes through
+      // /api/oauth/meta/auth-url?surface=facebook.
       {
         id: 'youtube', name: 'YouTube', sub: 'Video & Shorts', icon: '▶️',
         color: '#FF0000', authType: 'oauth', backendProvider: 'google',
       },
       {
+        // Fixed 2026-08-29: was hardcoded authType 'connected' / "Connected via
+        // access token" with no per-user token behind it. Now a real OAuth tile
+        // backed by /api/oauth/linkedin/*.
         id: 'linkedin', name: 'LinkedIn', sub: 'Professional Network', icon: '💼',
-        color: '#0A66C2', authType: 'connected',
-        note: 'Connected via access token'
+        color: '#0A66C2', authType: 'oauth', backendProvider: 'linkedin',
       },
       {
         id: 'twitter', name: 'X / Twitter', sub: 'Tweets & Spaces', icon: '🐦',
@@ -118,7 +133,15 @@ const PLATFORMS = [
   {
     category: 'CRM & Email',
     items: [
-      { id: 'hubspot',    name: 'HubSpot',    sub: 'CRM & Marketing Hub', icon: '🧲', color: '#FF7A59', authType: 'api_key' },
+      {
+        // Fixed 2026-08-29: this tile was authType 'api_key', so clicking it
+        // opened a paste-your-key box -- while a full HubSpot OAuth flow
+        // (/api/oauth/hubspot/*) existed in the backend and was unreachable
+        // from the UI. OAuth is the better path: no key handling, and the
+        // token can be revoked from HubSpot's side.
+        id: 'hubspot', name: 'HubSpot', sub: 'CRM & Marketing Hub', icon: '🧲',
+        color: '#FF7A59', authType: 'oauth', backendProvider: 'hubspot',
+      },
       { id: 'mailchimp',  name: 'Mailchimp',  sub: 'Email Campaigns',     icon: '✉️', color: '#FFE01B', authType: 'api_key' },
       { id: 'klaviyo',    name: 'Klaviyo',    sub: 'Email & SMS',         icon: '📧', color: '#1F1F1F', authType: 'api_key' },
       {
@@ -145,6 +168,9 @@ const PLATFORMS = [
   },
 ];
 
+type MetaPage = { id: string; name?: string };
+type MetaIgAccount = { id: string; username?: string; page_name?: string };
+
 type Platform = {
   id: string; name: string; sub: string; icon: string; color: string;
   authType: string; authUrl?: string; note?: string; backendProvider?: string; oauthSurface?: string;
@@ -162,16 +188,13 @@ function AuthBadge({ type }: { type: string }) {
 function EcosystemConnectContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  // Audit closure fix (2026-08-17): 'facebook' and 'linkedin' here are the
-  // Ads-popup integrations (redirect_uri /auth/callback/meta and
-  // /auth/callback/linkedin) — neither callback route exists anywhere in
-  // this app, so the OAuth code is never captured/exchanged and there is
-  // no real connection behind either, ever. Previously both were
-  // hardcoded as pre-connected on page load, which lied to the user.
-  // 'whatsapp' stays pre-connected: it's a real static long-lived bearer
-  // token configured server-side (not a per-user OAuth grant), so
-  // "connected" here reflects genuine server config, not a fabricated
-  // per-user state.
+  // Only 'whatsapp' is pre-connected here, and only because it is a real
+  // static long-lived bearer token configured server-side (not a per-user
+  // OAuth grant) — so "connected" reflects genuine server config rather than a
+  // fabricated per-user state. Facebook and LinkedIn used to be pre-connected
+  // here too; both were removed once their real backend OAuth flows landed
+  // (/api/oauth/meta/* on 2026-08-29, /api/oauth/linkedin/* on 2026-08-29), so
+  // their connected state is now established by an actual token exchange.
   const [connected, setConnected]           = useState<Set<string>>(new Set(['whatsapp'])); // pre-connected from server-side static token only
   const [activeCategory, setActiveCategory] = useState('Advertising');
   const [apiKeys, setApiKeys]               = useState<Record<string, string>>({});
@@ -199,6 +222,12 @@ function EcosystemConnectContent() {
   // ── Post / Schedule / Analyze state ──────────────────────────────────────
   const [actionModal, setActionModal] = useState<{type: 'post'|'schedule'|'analyze'; platform: Platform} | null>(null);
   const [postContent, setPostContent] = useState('');
+  // Meta publishing needs a target asset (a Page, or the Instagram account
+  // linked to one) and, for Instagram, a media URL -- the Content Publishing
+  // API has no text-only post. Held here so the modal can collect them.
+  const [metaAssets, setMetaAssets] = useState<{pages: MetaPage[]; instagram: MetaIgAccount[]}>({ pages: [], instagram: [] });
+  const [metaTargetId, setMetaTargetId] = useState('');
+  const [metaImageUrl, setMetaImageUrl] = useState('');
   const [scheduleTime, setScheduleTime] = useState('');
   const [analyticsData, setAnalyticsData] = useState<Record<string, unknown> | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -221,6 +250,48 @@ function EcosystemConnectContent() {
     } catch {
       setGoogleOAuthStatus('disconnected');
     }
+  }, []);
+
+  // Review fix 2026-08-30: only Google ever had its connection state reloaded.
+  // Every other provider was marked connected ONLY while handling the
+  // ?oauth_success= query parameter, so a real, persisted connection rendered
+  // as disconnected the moment the user reloaded or navigated back — the page
+  // was reporting the presence of a URL parameter, not the state of the
+  // account. The backend has served GET /api/oauth/{provider}/status the whole
+  // time; this asks it.
+  //
+  // Each provider is queried independently and failures are swallowed per
+  // provider: one unreachable status endpoint must not blank the tiles for
+  // every other provider. Tiles are only ever ADDED here — never removed —
+  // so a transient failure degrades to "not shown as connected" rather than
+  // wrongly clearing a good connection.
+  const loadProviderStatuses = useCallback(async (uid: string | null) => {
+    if (!uid) return;
+    // Tile ids that each backend provider should light up when connected.
+    const providerTiles: Record<string, string[]> = {
+      meta: ['meta_ads', 'instagram', 'facebook'],
+      linkedin: ['linkedin'],
+      tiktok: ['tiktok'],
+      twitter: ['twitter'],
+      pinterest: ['pinterest'],
+      hubspot: ['hubspot'],
+      salesforce: ['salesforce'],
+      zoho: ['zoho'],
+    };
+    await Promise.all(
+      Object.entries(providerTiles).map(async ([provider, tiles]) => {
+        try {
+          const res = await authedFetch(`${BACKEND_URL}/api/oauth/${provider}/status`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data.connected) {
+            setConnected(prev => new Set([...prev, ...tiles]));
+          }
+        } catch {
+          /* one provider's status must not take down the rest */
+        }
+      })
+    );
   }, []);
 
   // ── Handle OAuth callback result via URL params ────────────────────────
@@ -247,6 +318,15 @@ function EcosystemConnectContent() {
     } else if (oauthSuccess === 'zoho') {
       setConnected(prev => new Set([...prev, 'zoho']));
       setOauthMessage('✓ Zoho CRM connected successfully');
+    } else if (oauthSuccess === 'linkedin') {
+      // Review fix 2026-08-30: this marked linkedin_ads connected too. A plain
+      // LinkedIn grant carries only openid/profile/email/w_member_social — the
+      // advertising scopes need LinkedIn's Marketing Developer Platform to be
+      // approved first. Claiming the Ads tile was connected off a basic grant
+      // is a fabricated connection state, the same defect this page was cleaned
+      // of on 2026-08-29.
+      setConnected(prev => new Set([...prev, 'linkedin']));
+      setOauthMessage('✓ LinkedIn connected successfully');
     } else if (oauthSuccess === 'hubspot') {
       setConnected(prev => new Set([...prev, 'hubspot']));
       setOauthMessage('✓ HubSpot connected successfully');
@@ -255,7 +335,8 @@ function EcosystemConnectContent() {
     }
 
     loadGoogleOAuthStatus(userId);
-  }, [searchParams, loadGoogleOAuthStatus, userId]);
+    loadProviderStatuses(userId);
+  }, [searchParams, loadGoogleOAuthStatus, loadProviderStatuses, userId]);
 
   const currentCategory = PLATFORMS.find(p => p.category === activeCategory);
 
@@ -276,9 +357,98 @@ function EcosystemConnectContent() {
   // POST /api/posts/create, POST /api/posts/schedule, and
   // GET /api/analytics/{platform_id} server-side, or remove these UI
   // actions if post-scheduling/per-platform-analytics is out of MVP scope.
+  // Load the Meta assets a publish needs to target. Called when the post modal
+  // opens on a Meta-backed tile.
+  const loadMetaAssets = useCallback(async (platform: Platform) => {
+    if (platform.backendProvider !== 'meta') return;
+    try {
+      const path = platform.oauthSurface === 'instagram'
+        ? '/api/meta/instagram/accounts'
+        : '/api/meta/pages';
+      const res = await authedFetch(`${BACKEND_URL}${path}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setActionMessage(`⚠ ${data.detail || res.statusText}`); return; }
+      if (platform.oauthSurface === 'instagram') {
+        const igs: MetaIgAccount[] = data.instagram_accounts || [];
+        setMetaAssets((p) => ({ ...p, instagram: igs }));
+        setMetaTargetId(igs[0]?.id || '');
+      } else {
+        const pages: MetaPage[] = data.pages || [];
+        setMetaAssets((p) => ({ ...p, pages }));
+        setMetaTargetId(pages[0]?.id || '');
+      }
+    } catch {
+      setActionMessage('⚠ Could not reach the backend to load your Meta assets.');
+    }
+  }, []);
+
+  // Fixed 2026-08-29: this was a flat stub for every platform. It is now a real
+  // publish for the Meta surfaces, because Meta App Review approves a
+  // permission only when the screencast shows the data actually being USED --
+  // a granted permission with no visible usage is rejected. Instagram goes
+  // through POST /api/meta/instagram/publish (container + publish) and Facebook
+  // through POST /api/meta/pages/post. Every other platform keeps the honest
+  // "not built yet" message rather than pretending.
   const handlePost = async (platform: Platform) => {
     if (!postContent.trim()) return;
     if (!userId) { setActionMessage('✗ Your session has expired. Please sign in again.'); return; }
+
+    if (platform.backendProvider === 'meta' && platform.oauthSurface === 'instagram') {
+      if (!metaTargetId) { setActionMessage('✗ Select an Instagram account first.'); return; }
+      if (!metaImageUrl.trim().toLowerCase().startsWith('https://')) {
+        setActionMessage('✗ Instagram requires a publicly reachable https image URL — the Content Publishing API has no text-only post.');
+        return;
+      }
+      setActionLoading(true);
+      try {
+        const res = await authedFetch(`${BACKEND_URL}/api/meta/instagram/publish`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ig_user_id: metaTargetId, image_url: metaImageUrl.trim(), caption: postContent }),
+        });
+        const data = await res.json().catch(() => ({}));
+        setActionMessage(res.ok
+          ? `✓ Published to Instagram — media id ${data.media_id}`
+          : `✗ ${data.detail || res.statusText}`);
+      } catch {
+        setActionMessage('✗ Could not reach the backend.');
+      }
+      setActionLoading(false);
+      return;
+    }
+
+    // Review fix 2026-08-30: the generic Meta branch caught the Meta Ads tile
+    // too, so clicking Post under "Meta Ads" published an ORGANIC post to the
+    // customer's Facebook Page — a real, externally visible action, and not
+    // remotely what that tile promises. Publishing is now restricted to the
+    // surfaces that actually mean publishing.
+    if (platform.backendProvider === 'meta' && platform.oauthSurface !== 'facebook') {
+      setActionMessage(
+        `✗ ${platform.name} does not publish posts. Use the Facebook or Instagram tile to publish; this tile manages advertising.`
+      );
+      return;
+    }
+
+    if (platform.backendProvider === 'meta') {
+      if (!metaTargetId) { setActionMessage('✗ Select a Page first.'); return; }
+      setActionLoading(true);
+      try {
+        const res = await authedFetch(`${BACKEND_URL}/api/meta/pages/post`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ page_id: metaTargetId, message: postContent }),
+        });
+        const data = await res.json().catch(() => ({}));
+        setActionMessage(res.ok
+          ? `✓ Published to your Page — post id ${data.post_id}`
+          : `✗ ${data.detail || res.statusText}`);
+      } catch {
+        setActionMessage('✗ Could not reach the backend.');
+      }
+      setActionLoading(false);
+      return;
+    }
+
     setActionLoading(true);
     setActionMessage(`✗ Posting to ${platform.name} is not available yet — this feature is still being built.`);
     setActionLoading(false);
@@ -296,6 +466,97 @@ function EcosystemConnectContent() {
     if (!userId) { setActionMessage('✗ Your session has expired. Please sign in again.'); return; }
     setActionLoading(true);
     setAnalyticsData(null);
+
+    // Fixed 2026-08-29: this handler was a flat stub for every platform,
+    // including the Google Analytics 4 tile -- so "View Analytics" on GA4
+    // always reported "not available yet" even though the backend has served
+    // POST /api/analytics/ga4/report the whole time. The stub stays for every
+    // other platform, because per-platform analytics genuinely is not built;
+    // only the Google-backed tiles now call a route that actually exists.
+    // Meta insights. Page-level for the Facebook/Instagram tiles, ad-account
+    // level for Meta Ads -- these are the calls that evidence
+    // pages_read_engagement and ads_read in the App Review screencast.
+    if (platform.backendProvider === 'meta') {
+      try {
+        let url: string;
+        if (platform.oauthSurface === 'ads') {
+          const acctRes = await authedFetch(`${BACKEND_URL}/api/meta/ads/accounts`);
+          const acctData = await acctRes.json().catch(() => ({}));
+          const first = (acctData.ad_accounts || [])[0];
+          if (!acctRes.ok || !first) {
+            setActionMessage(`✗ ${acctData.detail || 'No ad account is connected yet.'}`);
+            setActionLoading(false);
+            return;
+          }
+          url = `${BACKEND_URL}/api/meta/ads/${first.id}/insights?date_preset=last_30d`;
+        } else {
+          const pgRes = await authedFetch(`${BACKEND_URL}/api/meta/pages`);
+          const pgData = await pgRes.json().catch(() => ({}));
+          const first = (pgData.pages || [])[0];
+          if (!pgRes.ok || !first) {
+            setActionMessage(`✗ ${pgData.detail || 'No Page is connected yet.'}`);
+            setActionLoading(false);
+            return;
+          }
+          url = `${BACKEND_URL}/api/meta/pages/${first.id}/insights?period=day`;
+        }
+        const res = await authedFetch(url);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setActionMessage(`✗ ${data.detail || res.statusText}`);
+        } else {
+          setAnalyticsData(data as Record<string, unknown>);
+          setActionMessage(`✓ ${platform.name}: live from the Meta Graph API`);
+        }
+      } catch {
+        setActionMessage(`✗ Could not reach the backend for ${platform.name}.`);
+      }
+      setActionLoading(false);
+      return;
+    }
+
+    // Review fix 2026-08-30: this branch used to fire for EVERY tile whose
+    // backendProvider is 'google' — Google Ads, YouTube and Search Console
+    // included — and render the GA4 report under that tile's name. Three tiles
+    // were therefore presenting website analytics as if it were their own ad,
+    // video or search data. GA4 is the only Google source actually wired, so it
+    // is the only tile allowed to claim one.
+    if (platform.backendProvider === 'google' && platform.id !== 'ga4') {
+      setActionMessage(
+        `✗ ${platform.name} analytics are not wired up yet. Only Google Analytics 4 has a live data source — showing GA4 figures here would mislabel website traffic as ${platform.name} data.`
+      );
+      setActionLoading(false);
+      return;
+    }
+
+    if (platform.backendProvider === 'google') {
+      try {
+        const res = await authedFetch(`${BACKEND_URL}/api/analytics/ga4/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ start_date: '30daysAgo', end_date: 'today' }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setActionMessage(`✗ ${platform.name}: ${data.detail || res.statusText}`);
+        } else if (data.status === 'MOCK') {
+          // The backend answers 200 with status:'MOCK' when the GA4 service
+          // account key file is absent on the server. Surfaced honestly rather
+          // than rendering zeroes as if they were real traffic.
+          setActionMessage(
+            `⚠ ${platform.name}: the server has no GA4 service-account key installed, so there is no live data to show yet. Nothing below is real traffic.`
+          );
+        } else {
+          setAnalyticsData(data as Record<string, unknown>);
+          setActionMessage('✓ Google Analytics 4 — last 30 days');
+        }
+      } catch {
+        setActionMessage(`✗ Could not reach the analytics service for ${platform.name}.`);
+      }
+      setActionLoading(false);
+      return;
+    }
+
     setActionMessage(`✗ Per-platform analytics for ${platform.name} is not available yet — this feature is still being built.`);
     setActionLoading(false);
   };
@@ -316,17 +577,45 @@ function EcosystemConnectContent() {
       // and strategy-engine/page.tsx.
       const backendProvider = platform.backendProvider;
       if (backendProvider) {
+        // Fixed 2026-08-29. This whole block used to sit in ONE try/catch whose
+        // only message was "Could not reach backend for X". That message was
+        // wrong most of the time: supabase.auth.getSession() is inside it, so a
+        // Supabase failure -- nothing to do with our backend -- reported as a
+        // backend outage, and the user chased the wrong system. The two are now
+        // separated, and each failure says what actually failed.
+        let accessToken: string | undefined;
         try {
           const { data: sessionData } = await supabase.auth.getSession();
-          const accessToken = sessionData.session?.access_token;
-          if (!accessToken) {
-            setOauthMessage('⚠ Your session has expired. Please sign in again.');
-            return;
-          }
+          accessToken = sessionData.session?.access_token;
+        } catch {
+          setOauthMessage('⚠ Could not read your sign-in session (auth service unreachable). Reload the page and try again.');
+          return;
+        }
+        if (!accessToken) {
+          setOauthMessage('⚠ Your session has expired. Please sign in again.');
+          return;
+        }
+
+        try {
           const surfaceQuery = platform.oauthSurface ? `?surface=${encodeURIComponent(platform.oauthSurface)}` : '';
-          const res = await fetch(`${BACKEND_URL}/api/oauth/${backendProvider}/auth-url${surfaceQuery}`, {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
+          const target = `${BACKEND_URL}/api/oauth/${backendProvider}/auth-url${surfaceQuery}`;
+          const authHeaders = { Authorization: `Bearer ${accessToken}` };
+
+          // The backend runs on a Render instance that sleeps when idle, and a
+          // cold start takes long enough that the first fetch after a quiet
+          // period can fail outright. That produced the intermittent
+          // "Could not reach backend" on a backend that was perfectly healthy
+          // seconds later. So: one retry, after giving the instance a chance to
+          // wake, before reporting a failure to the user.
+          let res: Response;
+          try {
+            res = await fetch(target, { headers: authHeaders });
+          } catch {
+            setOauthMessage(`⏳ Waking the server for ${platform.name}…`);
+            try { await fetch(`${BACKEND_URL}/health`, { cache: 'no-store' }); } catch { /* wake attempt only */ }
+            await new Promise((r) => setTimeout(r, 3000));
+            res = await fetch(target, { headers: authHeaders });
+          }
           if (res.ok) {
             const data = await res.json();
             /* eslint-disable-next-line react-hooks/immutability --
@@ -342,23 +631,22 @@ function EcosystemConnectContent() {
             return;
           }
         } catch {
-          setOauthMessage(`⚠ Could not reach backend for ${platform.name}`);
+          setOauthMessage(
+            `⚠ ${platform.name}: the backend did not respond, even after waiting for it to wake up. It may still be starting — try again in about a minute.`
+          );
           return;
         }
       }
 
-      // Direct OAuth (Meta Ads, LinkedIn Ads): opens a real provider OAuth
-      // popup, but no backend callback route exists to receive/exchange
-      // the authorization code (confirmed: no /auth/callback/meta,
-      // /auth/callback/instagram, or /auth/callback/linkedin route in
-      // this app). Audit closure fix (2026-08-17): previously marked the
-      // platform "connected" immediately on window.open(), regardless of
-      // whether the user completed anything in the popup — a false
-      // connected state with nothing behind it. Per directive rule 4
-      // (never fabricate an unverified integration), this now opens the
-      // popup (so the UI affordance still exists and isn't silently
-      // removed) but does not claim a connection, since none is actually
-      // established.
+      // Legacy client-side OAuth escape hatch. As of 2026-08-29 NO tile uses
+      // `authUrl` any more: Meta Ads, Instagram and Facebook route through
+      // /api/oauth/meta/*, and LinkedIn / LinkedIn Ads through
+      // /api/oauth/linkedin/*. Both of those used to build a provider URL here
+      // pointing at /auth/callback/meta and /auth/callback/linkedin — routes
+      // that do not exist in this app — so the authorization code was always
+      // discarded. The branch is kept so that adding an `authUrl` tile in
+      // future fails loudly and honestly rather than silently claiming a
+      // connection, which is what it did before the 2026-08-17 audit fix.
       if (platform.authUrl) {
         window.open(platform.authUrl, '_blank', 'width=600,height=700,scrollbars=yes');
         setOauthMessage(
@@ -558,7 +846,7 @@ function EcosystemConnectContent() {
                           variant="ghost"
                           size="sm"
                           className="flex-1"
-                          onClick={() => { setActionModal({ type: 'post', platform }); setPostContent(''); setActionMessage(''); }}
+                          onClick={() => { setActionModal({ type: 'post', platform }); setPostContent(''); setMetaImageUrl(''); setActionMessage(''); setMetaTargetId(''); setMetaAssets({ pages: [], instagram: [] }); loadMetaAssets(platform); }}
                         >
                           <Send size={10} aria-hidden="true" /> Post
                         </MaaButton>
@@ -726,6 +1014,48 @@ function EcosystemConnectContent() {
 
             {actionModal.type !== 'analyze' ? (
               <>
+                {/* Meta publishing targets a specific asset, and Instagram's
+                    Content Publishing API has no text-only post -- it needs a
+                    publicly reachable media URL that Meta fetches itself. Both
+                    are collected here so the publish call can be made from the
+                    UI, which is what the App Review screencast has to show. */}
+                {actionModal.platform.backendProvider === 'meta' && (
+                  <div className="mb-4">
+                    <label htmlFor="maa-meta-target" className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">
+                      {actionModal.platform.oauthSurface === 'instagram' ? 'Instagram account' : 'Facebook Page'}
+                    </label>
+                    <select
+                      id="maa-meta-target"
+                      value={metaTargetId}
+                      onChange={e => setMetaTargetId(e.target.value)}
+                      className="maa-field mt-2 w-full px-3.5 py-3 text-sm outline-none"
+                    >
+                      {actionModal.platform.oauthSurface === 'instagram'
+                        ? metaAssets.instagram.map(a => (
+                            <option key={a.id} value={a.id}>{a.username ? `@${a.username}` : a.id}</option>
+                          ))
+                        : metaAssets.pages.map(pg => (
+                            <option key={pg.id} value={pg.id}>{pg.name || pg.id}</option>
+                          ))}
+                    </select>
+                    {((actionModal.platform.oauthSurface === 'instagram' && metaAssets.instagram.length === 0)
+                      || (actionModal.platform.oauthSurface !== 'instagram' && metaAssets.pages.length === 0)) && (
+                      <p className="mt-2 font-mono text-[10px] text-maa-38">
+                        Nothing to publish to yet — connect Meta and grant this app a Page.
+                      </p>
+                    )}
+                    {actionModal.platform.oauthSurface === 'instagram' && (
+                      <div className="mt-3">
+                        <MaaField
+                          label="Image URL (https)"
+                          value={metaImageUrl}
+                          onChange={e => setMetaImageUrl(e.target.value)}
+                          placeholder="https://…/image.jpg"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
                 <label htmlFor="maa-post-content" className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">
                   Post content
                 </label>

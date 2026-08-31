@@ -35,7 +35,14 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
+  "//": "Build fix 2026-08-31: `next build` runs a full type check over everything in `include`, which swept in __tests__/ and e2e/. Those files import vitest and @playwright/test, so the production build FAILED with TS2307 'Cannot find module vitest' plus a cascade of implicit-any errors from the untyped test callbacks -- even though nothing in the app was wrong and the app itself compiled fine. Test files are never shipped, so they have no business gating a production build; vitest and playwright typecheck them through their own configs. Excluding them here makes the build depend only on what actually ships.",
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "__tests__",
+    "e2e",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx"
   ]
 }
