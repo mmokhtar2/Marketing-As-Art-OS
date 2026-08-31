@@ -5724,16 +5724,75 @@ def _provider_redirect(provider: str) -> str:
 
 
 def _oauth_state(user_id: str, provider: str) -> str:
-    """Generate a secure state parameter encoding user_id + provider."""
-    token = secrets.token_urlsafe(16)
-    state = f"{provider}:{user_id}:{token}"
-    _oauth_pending[state] = {"user_id": user_id, "provider": provider}
-    return state
+    """Generate a STATELESS, HMAC-signed OAuth `state`.
+
+    BUG FIX 2026-08-31. This used to mint a random token and remember it in the
+    in-process dict `_oauth_pending`. That dict does not survive a restart, and
+    it is not shared between instances -- so any deploy, any crash, and (on
+    Render's free tier) any idle spin-down that happened between the user
+    clicking Connect and the provider redirecting back would silently lose the
+    state. The callback then read user_id as the literal string "anonymous" and
+    bailed out, which is exactly what happened to the Meta connect at 17:19:30:
+    a valid authorization code arrived, no error was raised, and no token was
+    stored. The user saw "still not connected" with nothing in the logs to
+    explain it.
+
+    The fix is to stop storing anything. The state now carries its own proof:
+
+        <provider>:<user_id>:<issued_at>:<hmac-sha256>
+
+    signed with the server-only SUPABASE_SECRET, exactly like the Google flow
+    has done since the 2026-08-17 audit. It survives restarts and works across
+    instances, because there is no server-side memory to lose.
+    """
+    ts = str(int(time.time()))
+    payload = f"{provider}:{user_id}:{ts}"
+    sig = hmac.new((SUPABASE_SECRET or "").encode(), payload.encode(), hashlib.sha256).hexdigest()
+    return f"{payload}:{sig}"
 
 
 def _parse_oauth_state(state: str) -> Dict:
-    """Parse and validate state from callback."""
-    return _oauth_pending.pop(state, {"user_id": "anonymous", "provider": "unknown"})
+    """Verify a signed state and return its context.
+
+    Returns {"user_id": "anonymous"} for anything that fails verification --
+    forged, tampered, replayed from another provider, or simply too old. Every
+    callback treats that as a hard rejection rather than attributing a real
+    token to a shared pseudo-user.
+
+    Falls back to the legacy in-memory lookup so any authorization already in
+    flight when this deployed still completes instead of erroring.
+    """
+    if not state:
+        return {"user_id": "anonymous", "provider": "unknown"}
+
+    parts = state.split(":")
+    if len(parts) == 4:
+        provider, user_id, ts, sig = parts
+        expected = hmac.new(
+            (SUPABASE_SECRET or "").encode(),
+            f"{provider}:{user_id}:{ts}".encode(),
+            hashlib.sha256,
+        ).hexdigest()
+        # compare_digest, not ==, so a wrong signature cannot be discovered
+        # byte-by-byte through timing.
+        if hmac.compare_digest(sig, expected):
+            try:
+                age = int(time.time()) - int(ts)
+            except ValueError:
+                age = _OAUTH_STATE_MAX_AGE_SECS + 1
+            if 0 <= age <= _OAUTH_STATE_MAX_AGE_SECS:
+                return {"user_id": user_id, "provider": provider}
+            logger.warning("[OAuth] state for %s rejected: expired (%ss old)", provider, age)
+            return {"user_id": "anonymous", "provider": provider}
+        logger.warning("[OAuth] state for %s rejected: bad signature", provider)
+        return {"user_id": "anonymous", "provider": provider}
+
+    # Legacy random-token state issued before this change.
+    legacy = _oauth_pending.pop(state, None)
+    if legacy:
+        return legacy
+    logger.warning("[OAuth] state rejected: unrecognised format and not pending")
+    return {"user_id": "anonymous", "provider": "unknown"}
 
 
 async def _store_oauth_token(provider: str, user_id: str, token_data: Dict):
