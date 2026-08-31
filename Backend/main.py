@@ -6609,13 +6609,55 @@ async def meta_page_insights(page_id: str,
         raise HTTPException(400, "period must be one of: day, week, days_28")
     access_token = await _meta_user_token(current_user["id"])
     page_token = await _meta_page_token(access_token, pid)
-    data = await _meta_get(
-        f"{pid}/insights", page_token, "reading Page insights",
-        metric="page_impressions,page_engaged_users,page_post_engagements,page_fans",
-        period=period,
-    )
+
+    # Pre-recording fix 2026-08-31. This used to request
+    # "page_impressions,page_engaged_users,page_post_engagements,page_fans"
+    # in a single call with period=day. Two things were wrong, and Graph fails
+    # the WHOLE request if any one metric is invalid — so the Analytics panel
+    # would have shown an error rather than data, on camera, for the exact
+    # permission the screencast is meant to evidence:
+    #
+    #   * page_engaged_users was removed in Meta's 2024 Page Insights
+    #     deprecation and is not available on v19.0+.
+    #   * page_fans is a LIFETIME metric. Asking for it with period=day is
+    #     rejected outright.
+    #
+    # Now: period metrics and lifetime metrics are fetched separately, and if
+    # the batch call still fails the metrics are retried ONE AT A TIME so a
+    # single unavailable metric degrades to a missing row instead of an empty
+    # panel. Whatever could not be read is named in `unavailable`, so the
+    # response never implies a metric is zero when it was actually refused.
+    period_metrics = ["page_impressions", "page_impressions_unique", "page_post_engagements"]
+    lifetime_metrics = ["page_fans"]
+
+    async def _collect(metrics: List[str], insights_period: str):
+        """Fetch metrics, falling back to one-at-a-time on a batch failure."""
+        try:
+            batch = await _meta_get(
+                f"{pid}/insights", page_token, "reading Page insights",
+                metric=",".join(metrics), period=insights_period,
+            )
+            return (batch.get("data") or []), []
+        except HTTPException:
+            rows, failed = [], []
+            for m in metrics:
+                try:
+                    one = await _meta_get(
+                        f"{pid}/insights", page_token, f"reading Page insight {m}",
+                        metric=m, period=insights_period,
+                    )
+                    rows.extend(one.get("data") or [])
+                except HTTPException:
+                    failed.append(m)
+            return rows, failed
+
+    rows, failed = await _collect(period_metrics, period)
+    life_rows, life_failed = await _collect(lifetime_metrics, "lifetime")
+
     return {"status": "ok", "permission_demonstrated": "pages_read_engagement",
-            "page_id": pid, "period": period, "insights": data.get("data", []) or []}
+            "page_id": pid, "period": period,
+            "insights": rows + life_rows,
+            "unavailable": failed + life_failed}
 
 
 @app.get("/api/meta/pages/{page_id}/posts")
