@@ -57,7 +57,13 @@ function OAuthButton({
 const OAUTH_PROVIDERS: { provider: Provider; label: string; src: string }[] = [
   { provider: 'google', label: 'Continue with Google', src: 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Icon%20google-.jpg' },
   { provider: 'linkedin_oidc', label: 'Continue with LinkedIn', src: 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon%20linkedin-.jpg' },
-  { provider: 'slack', label: 'Continue with Slack', src: 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon-slack-.jpg' },
+  // Fixed 2026-09-03: this was provider 'slack'. Supabase retired that provider
+  // in favour of 'slack_oidc' (Sign in with Slack / OpenID Connect), and the old
+  // name is no longer accepted -- /auth/v1/authorize?provider=slack answers 400,
+  // so the Slack button on the sign-in page could never complete a login. Verified
+  // live against the project's own auth endpoint: 'slack' -> 400, 'slack_oidc' ->
+  // redirect to Slack.
+  { provider: 'slack_oidc', label: 'Continue with Slack', src: 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/icon-slack-.jpg' },
   { provider: 'azure', label: 'Continue with Microsoft Azure', src: 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/azure-color.png' },
 ];
 
