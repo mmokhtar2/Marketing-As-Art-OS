@@ -6171,6 +6171,32 @@ async def tiktok_ads_insights(advertiser_id: str,
 
 # ── Twitter OAuth 2.0 ─────────────────────────────────────────────────────────
 
+def _pkce_verifier(state: str) -> str:
+    """PKCE code_verifier derived deterministically from the signed state.
+
+    BUG FIX 2026-09-03. The Twitter auth-url route did
+    `_oauth_pending[state]["verifier"] = verifier` on a dict that no longer has
+    an entry for `state` -- the 2026-08-31 stateless-state refactor stopped
+    pre-registering states. Every call raised KeyError, and an unhandled
+    exception returns a 500 with no CORS headers, so the browser reported the
+    only symptom the user ever saw: "Failed to fetch". The X / Twitter tile
+    could not be connected at all -- the same failure shape as the META_APP_ID
+    NameError fixed on 2026-08-31.
+
+    Even had that write succeeded, the callback read the verifier from
+    `_parse_oauth_state()`, which never returns one, so the token exchange would
+    have sent an empty code_verifier and PKCE would have failed anyway.
+
+    Deriving it from the state fixes both: nothing is stored, so nothing can be
+    lost to a restart or a second instance, and the callback recomputes the same
+    value from the state it was handed. Without SUPABASE_SECRET it cannot be
+    computed, which is exactly what PKCE asks of a verifier.
+    """
+    digest = hmac.new((SUPABASE_SECRET or "").encode(),
+                      f"pkce:{state}".encode(), hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()[:43]
+
+
 @app.get("/api/oauth/twitter/auth-url")
 async def twitter_oauth_auth_url(current_user: dict = Depends(get_current_user)):
     """Generate Twitter/X OAuth 2.0 authorization URL (PKCE).
@@ -6179,12 +6205,11 @@ async def twitter_oauth_auth_url(current_user: dict = Depends(get_current_user))
     if not TWITTER_CLIENT_ID:
         raise HTTPException(503, "TWITTER_CLIENT_ID not configured")
     uid      = current_user["id"]
-    verifier = secrets.token_urlsafe(43)[:43]
+    state     = _oauth_state(uid, "twitter")
+    verifier  = _pkce_verifier(state)
     challenge = base64.urlsafe_b64encode(
         hashlib.sha256(verifier.encode()).digest()
     ).rstrip(b"=").decode()
-    state = _oauth_state(uid, "twitter")
-    _oauth_pending[state]["verifier"] = verifier
 
     redirect = _provider_redirect("twitter")
     scopes   = "tweet.read tweet.write users.read offline.access"
@@ -6208,7 +6233,9 @@ async def twitter_oauth_callback(code: Optional[str] = Query(None),
     """Twitter OAuth 2.0 callback."""
     ctx      = _parse_oauth_state(state or "")
     uid      = ctx.get("user_id", "anonymous")
-    verifier = ctx.get("verifier", "")
+    # Recomputed from the state, not read from ctx: _parse_oauth_state has never
+    # returned a "verifier" key, so this used to send an empty code_verifier.
+    verifier = _pkce_verifier(state or "")
 
     if error:
         return _oauth_redirect(oauth_error=f"twitter_{error}")
