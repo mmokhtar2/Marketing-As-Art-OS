@@ -7998,3 +7998,283 @@ async def market_opportunity_latest(
     except Exception:
         pass
     return {"has_analysis": False}
+
+# ══════════════════════════════════════════════════════════════════════════════
+# SHOPLINE (myshopline.com) — Customized App OAuth + Admin API
+#
+# Added 2026-09-03 under the signed MAA x SHOPLINE Development and Referral
+# Agreement (DRA, effective 2026-04-01).
+#
+# App type ....... Customized App  (no SHOPLINE App Store review required, so
+#                  the Live Customer pilot merchant of Schedule I §4 can be
+#                  onboarded immediately; conversion to a Public app happens
+#                  only after SHOPLINE approves Launch per §3.1h).
+# App Key ........ set via SHOPLINE_APP_KEY
+# Callback ....... {BACKEND}/api/oauth/shopline/callback
+#
+# SHOPLINE is store-scoped: every call is addressed to https://{handle}
+# .myshopline.com, so the merchant's store handle has to travel with the
+# authorization. It is carried inside the signed `state` (provider field
+# "shopline~<handle>") rather than as a free query param, so a tampered handle
+# fails the HMAC check instead of pointing the token exchange at an attacker's
+# host.
+#
+# Signing (docs: /apps/api-instructions-for-use/generate-and-verify-signatures):
+#   POST -> HMAC-SHA256( body + millisecond_timestamp , app_secret ), hex.
+#   Webhooks -> HMAC-SHA256(raw body, app_secret) hex, in X-Shopline-Hmac-Sha256.
+# ══════════════════════════════════════════════════════════════════════════════
+
+SHOPLINE_APP_KEY    = os.getenv("SHOPLINE_APP_KEY", "")
+SHOPLINE_APP_SECRET = os.getenv("SHOPLINE_APP_SECRET", "")
+
+# Data minimisation (DRA §7.3): request only what the MAA-SKB pipeline reads.
+# No customer/PII scope is requested.
+SHOPLINE_SCOPES = os.getenv("SHOPLINE_SCOPES", "read_products,read_orders")
+
+# Store handle: lowercase alphanumeric plus hyphen. Anchored, so nothing that
+# could redirect the token exchange to another host can get through.
+_SHOPLINE_HANDLE_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$")
+
+_SHOPLINE_WEBHOOK_MAX_SKEW_SECS = 600   # SHOPLINE's own 10-minute limit
+
+
+def _require_shopline() -> None:
+    if not (SHOPLINE_APP_KEY and SHOPLINE_APP_SECRET):
+        raise HTTPException(
+            501,
+            "SHOPLINE is not configured on this server. Set SHOPLINE_APP_KEY and "
+            "SHOPLINE_APP_SECRET in Render → Environment.",
+        )
+
+
+def _shopline_handle(handle: str) -> str:
+    h = (handle or "").strip().lower()
+    if h.endswith(".myshopline.com"):
+        h = h[: -len(".myshopline.com")]
+    if not _SHOPLINE_HANDLE_RE.match(h):
+        raise HTTPException(400, "Invalid SHOPLINE store handle.")
+    return h
+
+
+def _shopline_sign(body: str, timestamp_ms: str) -> str:
+    """Signature for a POST: HMAC-SHA256(body + timestamp) keyed by app secret."""
+    return hmac.new(
+        SHOPLINE_APP_SECRET.encode(),
+        f"{body}{timestamp_ms}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def _shopline_raise(resp: httpx.Response) -> Dict:
+    """Turn a SHOPLINE Admin API response into JSON or an informative HTTPException.
+
+    Never re-raises as a 500 for a caller-side problem: an expired or revoked
+    merchant token is a 401 to our own client, not a server fault.
+    """
+    try:
+        data = resp.json()
+    except Exception:
+        raise HTTPException(
+            502,
+            f"SHOPLINE returned a non-JSON response (HTTP {resp.status_code}): "
+            f"{resp.text[:200]}",
+        )
+    if resp.status_code == 401 or str(data.get("code")) in ("401", "40100"):
+        raise HTTPException(401, "SHOPLINE authorization expired — the merchant must reconnect.")
+    if resp.status_code == 403:
+        raise HTTPException(403, f"SHOPLINE denied this scope: {data.get('message') or data}")
+    if resp.status_code == 429:
+        raise HTTPException(429, "SHOPLINE rate limit reached — retry shortly.")
+    if resp.status_code >= 400:
+        raise HTTPException(
+            resp.status_code if resp.status_code < 500 else 502,
+            f"SHOPLINE error {resp.status_code}: {data.get('message') or data}",
+        )
+    return data
+
+
+async def _shopline_ctx(user_id: str) -> Dict:
+    """The stored merchant token + handle, or a 400 telling the caller to connect."""
+    tok = await _get_oauth_token("shopline", user_id)
+    if not tok or not tok.get("access_token"):
+        raise HTTPException(400, "SHOPLINE is not connected for this account.")
+    handle = tok.get("handle") or ""
+    if not handle:
+        try:
+            handle = json.loads(tok.get("extra") or "{}").get("handle", "")
+        except Exception:
+            handle = ""
+    if not handle:
+        raise HTTPException(400, "SHOPLINE store handle missing — reconnect the store.")
+    return {"token": tok["access_token"], "handle": _shopline_handle(handle)}
+
+
+async def _shopline_get(user_id: str, path: str, params: Optional[Dict] = None) -> Dict:
+    ctx = await _shopline_ctx(user_id)
+    url = f"https://{ctx['handle']}.myshopline.com/admin/openapi/v20260901{path}"
+    async with httpx.AsyncClient(timeout=25) as client:
+        resp = await client.get(
+            url,
+            params=params or {},
+            headers={"Authorization": f"Bearer {ctx['token']}",
+                     "Content-Type": "application/json"},
+        )
+    return _shopline_raise(resp)
+
+
+@app.get("/api/oauth/shopline/auth-url")
+async def shopline_oauth_auth_url(handle: str = Query(..., description="Merchant store handle, e.g. 'my-store'"),
+                                  current_user: dict = Depends(get_current_user)):
+    """Authorization URL for one merchant's SHOPLINE store.
+
+    Identity comes from the verified session; the store handle is bound into the
+    signed state so the callback cannot be pointed at a different store.
+    """
+    _require_shopline()
+    h = _shopline_handle(handle)
+    state = _oauth_state(current_user["id"], f"shopline~{h}")
+    redirect = _provider_redirect("shopline")
+    auth_url = (
+        f"https://{h}.myshopline.com/admin/oauth-web/#/oauth/authorize"
+        f"?appKey={urllib.parse.quote(SHOPLINE_APP_KEY)}"
+        f"&responseType=code"
+        f"&scope={urllib.parse.quote(SHOPLINE_SCOPES)}"
+        f"&redirectUri={urllib.parse.quote(redirect, safe='')}"
+        f"&state={urllib.parse.quote(state)}"
+    )
+    return {"status": "ok", "auth_url": auth_url, "handle": h, "scopes": SHOPLINE_SCOPES.split(",")}
+
+
+@app.get("/api/oauth/shopline/callback")
+async def shopline_oauth_callback(code: Optional[str] = Query(None),
+                                  state: Optional[str] = Query(None),
+                                  error: Optional[str] = Query(None)):
+    """SHOPLINE OAuth callback — exchanges the code for a per-merchant token."""
+    ctx = _parse_oauth_state(state or "")
+    uid = ctx.get("user_id", "anonymous")
+    provider_field = ctx.get("provider", "")
+
+    if error:
+        return _oauth_redirect(oauth_error=f"shopline_{error}")
+    if uid == "anonymous" or not provider_field.startswith("shopline~"):
+        return _oauth_redirect(oauth_error="shopline_bad_state")
+    if not code:
+        return _oauth_redirect(oauth_error="shopline_no_code")
+
+    try:
+        handle = _shopline_handle(provider_field.split("~", 1)[1])
+    except HTTPException:
+        return _oauth_redirect(oauth_error="shopline_bad_handle")
+
+    if not (SHOPLINE_APP_KEY and SHOPLINE_APP_SECRET):
+        return _oauth_redirect(oauth_error="shopline_not_configured")
+
+    body = json.dumps({"code": code}, separators=(",", ":"))
+    ts   = str(int(time.time() * 1000))
+    try:
+        async with httpx.AsyncClient(timeout=25) as client:
+            resp = await client.post(
+                f"https://{handle}.myshopline.com/admin/oauth/token/create",
+                content=body,
+                headers={
+                    "Content-Type": "application/json",
+                    "appkey":       SHOPLINE_APP_KEY,
+                    "timestamp":    ts,
+                    "sign":         _shopline_sign(body, ts),
+                },
+            )
+        payload = resp.json()
+    except Exception as e:
+        logger.error(f"[OAuth] SHOPLINE token exchange failed for {handle}: {e}")
+        return _oauth_redirect(oauth_error="shopline_token_failed")
+
+    # SHOPLINE nests the token under `data` on success.
+    data  = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+    token = (data or {}).get("accessToken") or (data or {}).get("access_token")
+    if not token:
+        logger.error(f"[OAuth] SHOPLINE returned no accessToken for {handle}: "
+                     f"code={payload.get('code')} message={payload.get('message')}")
+        return _oauth_redirect(oauth_error="shopline_no_token")
+
+    await _store_oauth_token("shopline", uid, {
+        "access_token": token,
+        "token_type":   "Bearer",
+        "scope":        (data or {}).get("scope") or SHOPLINE_SCOPES.replace(",", " "),
+        "handle":       handle,
+        # Referral attribution, required from the first record by Schedule II —
+        # not retrofittable later. Defaults to maa unless the store arrived
+        # through a SHOPLINE referral link.
+        "referral_source": os.getenv("SHOPLINE_REFERRAL_SOURCE", "maa"),
+        "expires_in":   (data or {}).get("expireTime"),
+    })
+    return _oauth_redirect(oauth_success="shopline")
+
+
+@app.get("/api/shopline/shop")
+async def shopline_shop(current_user: dict = Depends(get_current_user)):
+    """The connected store's profile — the cheapest call that proves the token works."""
+    _require_shopline()
+    return await _shopline_get(current_user["id"], "/merchants/shop")
+
+
+@app.get("/api/shopline/products")
+async def shopline_products(limit: int = Query(20, ge=1, le=200),
+                            current_user: dict = Depends(get_current_user)):
+    """Catalogue read — the product side of the MAA-SKB knowledge pipeline input."""
+    _require_shopline()
+    return await _shopline_get(current_user["id"], "/products/products", {"limit": limit})
+
+
+@app.get("/api/shopline/orders")
+async def shopline_orders(limit: int = Query(20, ge=1, le=200),
+                          current_user: dict = Depends(get_current_user)):
+    """Order read — demand signal for MAA's growth analysis. No customer PII scope."""
+    _require_shopline()
+    return await _shopline_get(current_user["id"], "/orders/orders", {"limit": limit})
+
+
+@app.post("/api/webhooks/shopline")
+async def shopline_webhook(request: Request):
+    """Inbound SHOPLINE webhook.
+
+    Verified before anything is read: a body that does not carry a valid
+    X-Shopline-Hmac-Sha256 for our app secret is rejected with 401 and logged as
+    a potential integrity event, which is the detection path the 2-business-day
+    breach-reporting SLA of DRA §7.5 depends on.
+    """
+    if not SHOPLINE_APP_SECRET:
+        raise HTTPException(501, "SHOPLINE webhooks are not configured on this server.")
+
+    raw = await request.body()
+    sent = (request.headers.get("X-Shopline-Hmac-Sha256")
+            or request.headers.get("x-shopline-hmac-sha256") or "")
+    expected = hmac.new(SHOPLINE_APP_SECRET.encode(), raw, hashlib.sha256).hexdigest()
+    if not (sent and hmac.compare_digest(sent, expected)):
+        logger.warning("[SHOPLINE] webhook rejected: signature mismatch "
+                       f"(topic={request.headers.get('X-Shopline-Topic')})")
+        raise HTTPException(401, "Invalid webhook signature.")
+
+    ts = request.headers.get("X-Shopline-Timestamp") or ""
+    if ts.isdigit():
+        skew = abs(int(time.time()) - int(ts) // 1000)
+        if skew > _SHOPLINE_WEBHOOK_MAX_SKEW_SECS:
+            logger.warning(f"[SHOPLINE] webhook rejected: timestamp skew {skew}s")
+            raise HTTPException(401, "Webhook timestamp outside the accepted window.")
+
+    topic = request.headers.get("X-Shopline-Topic", "unknown")
+    try:
+        payload = json.loads(raw.decode() or "{}")
+    except Exception:
+        payload = {}
+    logger.info(f"[SHOPLINE] webhook {topic} accepted for shop "
+                f"{request.headers.get('X-Shopline-Shop-Domain')}")
+    try:
+        supabase.table("shopline_events").insert({
+            "topic":       topic,
+            "shop_domain": request.headers.get("X-Shopline-Shop-Domain", ""),
+            "payload":     json.dumps(payload)[:100000],
+            "received_at": datetime.utcnow().isoformat(),
+        }).execute()
+    except Exception as e:
+        logger.warning(f"[SHOPLINE] webhook persist failed: {e}")
+    return {"status": "ok"}

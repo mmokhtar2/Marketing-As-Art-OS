@@ -119,6 +119,21 @@ const PLATFORMS = [
     category: 'E-Commerce',
     items: [
       { id: 'shopify',     name: 'Shopify',         sub: 'Online Store',     icon: '🛍️', color: '#96BF48', authType: 'api_key' },
+      {
+        // Built 2026-09-03 under the signed MAA x SHOPLINE Development and
+        // Referral Agreement. Registered in the SHOPLINE Partner Portal as a
+        // CUSTOMIZED app (app key fbb41e90...), which needs no App Store review
+        // -- that is what lets the Live Customer pilot merchant of Schedule I
+        // §4 be onboarded now. Conversion to a Public app happens only after
+        // SHOPLINE approves Launch (§3.1h).
+        //
+        // SHOPLINE is store-scoped, so unlike every other tile this one needs
+        // the merchant's store handle before it can build an authorization URL.
+        // Until SHOPLINE's written trademark consent is on file (DRA §6.3) the
+        // tile carries no SHOPLINE logo or mark.
+        id: 'shopline', name: 'SHOPLINE', sub: 'Online Store', icon: '🏪',
+        color: '#000000', authType: 'oauth', backendProvider: 'shopline', needsHandle: true,
+      },
       { id: 'woocommerce', name: 'WooCommerce',      sub: 'WordPress Store',  icon: '🛒', color: '#7F54B3', authType: 'api_key' },
       { id: 'amazon',      name: 'Amazon',           sub: 'Marketplace',      icon: '📦', color: '#FF9900', authType: 'coming_soon' },
       { id: 'noon',        name: 'Noon',             sub: 'MENA Marketplace', icon: '🟡', color: '#F5DF4D', authType: 'coming_soon' },
@@ -184,6 +199,9 @@ type MetaIgAccount = { id: string; username?: string; page_name?: string };
 type Platform = {
   id: string; name: string; sub: string; icon: string; color: string;
   authType: string; authUrl?: string; note?: string; backendProvider?: string; oauthSurface?: string;
+  // Store-scoped providers (SHOPLINE) need the merchant's store handle before an
+  // authorization URL can be built.
+  needsHandle?: boolean;
 };
 
 function AuthBadge({ type }: { type: string }) {
@@ -283,6 +301,7 @@ function EcosystemConnectContent() {
       linkedin: ['linkedin'],
       tiktok: ['tiktok'],
       tiktok_ads: ['tiktok_ads'],
+      shopline: ['shopline'],
       twitter: ['twitter'],
       pinterest: ['pinterest'],
       hubspot: ['hubspot'],
@@ -317,6 +336,9 @@ function EcosystemConnectContent() {
     } else if (oauthSuccess === 'tiktok_ads') {
       setConnected(prev => new Set([...prev, 'tiktok_ads']));
       setOauthMessage('✓ TikTok Ads connected successfully');
+    } else if (oauthSuccess === 'shopline') {
+      setConnected(prev => new Set([...prev, 'shopline']));
+      setOauthMessage('✓ SHOPLINE store connected successfully');
     } else if (oauthSuccess === 'tiktok') {
       setConnected(prev => new Set([...prev, 'tiktok']));
       setOauthMessage('✓ TikTok account connected successfully');
@@ -633,7 +655,24 @@ function EcosystemConnectContent() {
         }
 
         try {
-          const surfaceQuery = platform.oauthSurface ? `?surface=${encodeURIComponent(platform.oauthSurface)}` : '';
+          // SHOPLINE addresses every API call at https://{handle}.myshopline.com,
+          // so the store handle has to be known before the authorization URL can
+          // be built. The backend binds it into the signed OAuth state, so a
+          // handle tampered with in transit fails the HMAC check rather than
+          // pointing the token exchange at another host.
+          let handleQuery = '';
+          if (platform.needsHandle) {
+            const entered = window.prompt(
+              `Enter your ${platform.name} store handle (the part before .myshopline.com):`
+            );
+            if (!entered || !entered.trim()) {
+              setOauthMessage(`⚠ ${platform.name} needs your store handle to connect.`);
+              return;
+            }
+            handleQuery = `?handle=${encodeURIComponent(entered.trim())}`;
+          }
+          const surfaceQuery = handleQuery
+            || (platform.oauthSurface ? `?surface=${encodeURIComponent(platform.oauthSurface)}` : '');
           const target = `${BACKEND_URL}/api/oauth/${backendProvider}/auth-url${surfaceQuery}`;
           const authHeaders = { Authorization: `Bearer ${accessToken}` };
 
