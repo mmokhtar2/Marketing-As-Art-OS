@@ -333,7 +333,31 @@ MODEL_AUTOMATION = _model("MODEL_AUTOMATION", "openai/gpt-oss-20b")  # PROVEN 3/
 # burning a timeout on every single generation. Set MODEL_REWARD only if you
 # self-host a reward NIM or the entitlement is added.
 MODEL_REWARD     = _model("MODEL_REWARD", "")
-MODEL_JUDGE      = _model("MODEL_JUDGE",  "nvidia/nemotron-3-super-120b-a12b")
+# JUDGE INDEPENDENCE (fixed 2026-09-03, Phase 0).
+#
+# This was "nvidia/nemotron-3-super-120b-a12b" -- byte-identical to MODEL_MAIN.
+# The generator was the sole judge of its own output. A model grading itself
+# shares its own blind spots exactly: the errors it is disposed to make are
+# precisely the ones it is disposed not to see. Every "quality_score" the
+# product has ever shown came from that arrangement.
+#
+# The default is now openai/gpt-oss-120b -- a DIFFERENT FAMILY, and one of the
+# only two text models verified Available on the hosted endpoint on 2026-08-28
+# (it is already MODEL_FALLBACK_2, so no new entitlement is required and no new
+# vendor is introduced). Independence from the generator is the property that
+# matters here; capability is secondary, because the judge scores rather than
+# generates.
+#
+# `judge_is_independent()` reports the live truth rather than the intent, so an
+# environment that sets MODEL_JUDGE back to the generator is visible on /health
+# and disclosed on the response instead of silently pretending to independence.
+MODEL_JUDGE      = _model("MODEL_JUDGE",  "openai/gpt-oss-120b")
+
+
+def judge_is_independent() -> bool:
+    """True only when the judge is genuinely a different model to the generator."""
+    return bool(MODEL_JUDGE) and resolve_model(MODEL_JUDGE) != resolve_model(MODEL_MAIN)
+
 
 # Which mechanism produced the most recent Decision Validation score:
 # "reward_model", "judge_model_uncalibrated", or None when nothing measured.
@@ -1253,6 +1277,12 @@ async def health():
         "few_shot_injector": _ml_few_shot_injector is not None,
         "brand_memory": _ml_brand_memory is not None,
         "prediction_engine": _ml_prediction_engine is not None,
+        # PHASE 0: "loaded" was previously the only thing reported, and every
+        # one of these read true while ModelRouter and the complexity
+        # classifier were never actually called on a request. These two report
+        # WIRING, not construction.
+        "router_wired": True,
+        "governance_mode": (__import__("os").getenv("MAA_GOVERNANCE_MODE", "shadow") or "shadow").lower(),
         # False here means the zone router failed to import and the API is
         # serving main.py's shadowed fallback handlers instead.
         "zone_router_loaded": zone10_11_loaded,
@@ -1275,6 +1305,10 @@ async def health():
         "models": {
             "main":     resolve_model(MODEL_MAIN),
             "fast":     resolve_model(MODEL_FAST),
+            "judge":    resolve_model(MODEL_JUDGE),
+            # Reported, not asserted: an env that points the judge back at the
+            # generator must be visible here rather than silently assumed away.
+            "judge_independent": judge_is_independent(),
             "vision":   resolve_model(MODEL_VISION),
             "research": resolve_model(MODEL_RESEARCH),
             # A model retired upstream shows up here before users report it.
@@ -2061,6 +2095,77 @@ async def _with_quality_gate(generate_fn, prompt_hint: str, threshold: float = 0
                     attempt + 1, score, threshold)
     return best_result, best_score
 
+# ══════════════════════════════════════════════════════════════════════════
+# GOVERNED PIPELINE ENTRY POINT  (Phase 0, 2026-09-03)
+#
+# One seam, so that governance, routing and validation cannot be forgotten by
+# the next endpoint someone writes. Everything the pipeline needs that lives in
+# this module -- the Supabase client, the ModelRouter instance, the model
+# defaults, the judge -- is bound here rather than imported by the pipeline,
+# which keeps app.pipeline free of any dependency on main.py.
+# ══════════════════════════════════════════════════════════════════════════
+
+async def _independent_judge(prompt_text: str, response_text: str):
+    """Quality score from a model that is NOT the generator.
+
+    Returns None when it could not be measured -- never a fabricated number.
+    This preserves the August data-truthfulness fix: a score that did not
+    happen must not be reported as one.
+    """
+    return await _nemotron_score(prompt_text, response_text)
+
+
+async def run_governed(*, user_id: str, feature: str, task_type: str,
+                       brief_text: str, brief: dict, generate,
+                       industry: str = "", channel: str = "",
+                       brand_id: str = None, **validation_inputs):
+    """Run a generation through app.pipeline with this module's bindings.
+
+    Fails OPEN on infrastructure: if the pipeline module itself cannot be
+    imported, the caller still gets an answer from the previously hard-coded
+    model, tagged so the degradation is visible rather than silent.
+    """
+    try:
+        from app import pipeline
+    except Exception as e:
+        logger.error("[pipeline] unavailable, generating ungoverned: %s", e)
+        parsed, _raw = await generate(MODEL_MAIN)
+
+        class _Degraded:
+            output = parsed
+            ikp = None
+            blocked = False
+            request_id = ""
+            judge_score = None
+            validation_action = "not_evaluated"
+            escalation_reason = "pipeline_unavailable"
+            selected_model = MODEL_MAIN
+            def public(self):
+                return {"skb_status": "unavailable", "validation": "not_evaluated",
+                        "model": MODEL_MAIN,
+                        "quality_disclosure": "NOT COMPUTED — pipeline unavailable"}
+        return _Degraded()
+
+    return await pipeline.run(
+        supabase=supabase,
+        user_id=user_id,
+        feature=feature,
+        task_type=task_type,
+        brief_text=brief_text,
+        brief=brief,
+        generate=generate,
+        default_main=MODEL_MAIN,
+        default_fast=MODEL_FAST,
+        router=_ml_model_router,
+        judge=_independent_judge,
+        judge_model=MODEL_JUDGE,
+        brand_id=brand_id,
+        industry=industry,
+        channel=channel,
+        **validation_inputs,
+    )
+
+
 # ─────────────────────────────────────────────
 # STRATEGY ENGINE
 # ─────────────────────────────────────────────
@@ -2071,38 +2176,80 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
     # caller create records under an arbitrary user_id. Identity now
     # derived from the verified JWT.
     owner_id = current_user["id"]
-    # Use the engine if available, otherwise run inline
-    if _HAS_STRATEGY_ENGINE and strategy_engine is not None:
-        try:
-            loop = asyncio.get_event_loop()
-            parsed = await loop.run_in_executor(
-                _executor, lambda: strategy_engine.generate_strategy(req.dict()),
-            )
-            if "error" in parsed:
-                raise HTTPException(status_code=502, detail=parsed["error"])
-        except HTTPException: raise
-        except Exception as e:
-            print(f"strategy_engine failed, falling through to inline: {e}")
-            parsed = await _inline_strategy(req)
-    else:
-        parsed, quality_score = await _with_quality_gate(
-            lambda: _inline_strategy_with_raw(req),
-            prompt_hint=f"Strategy for {req.brand_name} in {req.industry}",
-        )
 
+    # PHASE 0 (2026-09-03): this endpoint now runs through the governed
+    # pipeline -- complexity -> SKB governance -> ModelRouter -> generation ->
+    # Phase 2 validation -> independent judge. Before this change it selected
+    # MODEL_MAIN by hard-coded constant and, on the engine path, crashed.
+    #
+    # BUG FIXED HERE: `quality_score` was assigned ONLY inside the `else`
+    # branch, but the return statement referenced it unconditionally. With the
+    # strategy engine loaded -- which it is in production, /health reports
+    # engines.strategy = true -- the engine path reached the return with the
+    # name unbound and raised UnboundLocalError, i.e. a 500 on the PRIMARY path
+    # of the flagship endpoint. The inline path was the only one that worked.
+    strategy_brief = (
+        f"90-day marketing strategy for {req.brand_name} in {req.industry}. "
+        f"Goals: {req.goals}. Channels: {req.channels}. Budget: {req.budget}."
+    )
+
+    async def _generate(model_id: str):
+        if _HAS_STRATEGY_ENGINE and strategy_engine is not None:
+            try:
+                loop = asyncio.get_event_loop()
+                result = await loop.run_in_executor(
+                    _executor, lambda: strategy_engine.generate_strategy(req.dict()),
+                )
+                if isinstance(result, dict) and "error" in result:
+                    raise RuntimeError(result["error"])
+                return result, json.dumps(result)[:800]
+            except Exception as e:
+                logger.warning("[strategy] engine failed, falling through to inline: %s", e)
+        result = await _inline_strategy(req, model_id)
+        return result, json.dumps(result)[:800]
+
+    gov = await run_governed(
+        user_id=owner_id,
+        feature="strategy",
+        task_type="strategy",
+        brief_text=strategy_brief,
+        brief=req.dict(),
+        generate=_generate,
+        industry=req.industry or "",
+    )
+
+    if gov.blocked:
+        # Fail closed. The pipeline only blocks on a hard-gate failure, an
+        # outright FAIL composite, or an SKB coverage refusal -- and only when
+        # MAA_GOVERNANCE_MODE=enforce. It never returns the invalid output.
+        raise HTTPException(status_code=422, detail={
+            "error": "Strategy did not pass validation and was not returned.",
+            "validation": gov.validation_action,
+            "reason": gov.escalation_reason,
+            "ikp": gov.ikp,
+            "request_id": gov.request_id,
+        })
+
+    parsed = gov.output
     await db_insert_async("strategies", {
         "user_id": owner_id, "brand_name": req.brand_name,
         "strategy_data": parsed, "created_at": datetime.now().isoformat(),
     })
     log_event("strategy", f"Generated: {req.brand_name}", "SUCCESS", owner_id)
-    return {"status": "SUCCESS", "strategy": parsed, "quality_score": round(quality_score, 3) if isinstance(quality_score, float) else None}
+    return {
+        "status": "SUCCESS",
+        "strategy": parsed,
+        "quality_score": round(gov.judge_score, 3) if isinstance(gov.judge_score, float) else None,
+        "quality_score_state": "measured" if isinstance(gov.judge_score, float) else "NOT COMPUTED",
+        "governance": gov.public(),
+    }
 
 async def _inline_strategy_with_raw(req) -> tuple:
     """Returns (parsed_dict, raw_text) for the quality gate."""
     result = await _inline_strategy(req)
     return result, json.dumps(result)[:800]
 
-async def _inline_strategy(req: StrategyRequest) -> dict:
+async def _inline_strategy(req: StrategyRequest, model_id: str = None) -> dict:
     prompt = f"""
 You are a Chief Marketing Strategist. Return ONLY valid JSON.
 Brand: {req.brand_name} | Industry: {req.industry}
@@ -2121,7 +2268,7 @@ Return:
 "quick_wins":["...","..."],"risk_mitigation":["...","..."]}}
 """
     result = await call_nvidia_with_timeout(
-        model=MODEL_MAIN,
+        model=model_id or MODEL_MAIN,   # model comes from the router, not a constant
         messages=[{"role": "system", "content": "Expert CMO. Return valid JSON only."},
                   {"role": "user",   "content": prompt}],
         temperature=0.4, max_tokens=2048, timeout_secs=60.0,
@@ -2191,9 +2338,12 @@ Return:
 """
     system_msg = "You are a bilingual Arabic/English social media content creator for MENA markets. Always generate both English and Arabic versions. Return valid JSON only."
 
-    async def _gen_content():
+    # PHASE 0 (2026-09-03): routed through the governed pipeline. The model is
+    # now chosen by ModelRouter rather than the MODEL_CONTENT constant, and the
+    # score comes from a judge that is not the generator.
+    async def _gen_content(model_id: str):
         r = await call_nvidia_with_timeout(
-            model=MODEL_CONTENT,
+            model=model_id,
             messages=[{"role": "system", "content": system_msg}, {"role": "user", "content": prompt}],
             temperature=0.8, max_tokens=3000, timeout_secs=55.0,
         )
@@ -2201,16 +2351,30 @@ Return:
         return parse_json_response(raw), raw[:800]
 
     try:
-        parsed, quality_score = await _with_quality_gate(
-            _gen_content,
-            prompt_hint=f"Bilingual {req.platform} content for {req.product_service}",
+        gov = await run_governed(
+            user_id=current_user["id"],
+            feature="content",
+            task_type="content",
+            brief_text=f"Bilingual {req.platform} content for {req.product_service}. "
+                       f"Goal: {req.campaign_goal}. Voice: {req.brand_voice}.",
+            brief=req.dict(),
+            generate=_gen_content,
+            channel=req.platform or "",
         )
+        if gov.blocked:
+            raise HTTPException(status_code=422, detail={
+                "error": "Content did not pass validation and was not returned.",
+                "validation": gov.validation_action,
+                "reason": gov.escalation_reason,
+                "request_id": gov.request_id,
+            })
         log_event("content", f"Bilingual content for {req.platform}", "SUCCESS", current_user["id"])
-        # quality_score is None when the reward model could not be reached —
-        # returned as null so the UI renders NOT COMPUTED, never a number.
-        return {"status": "SUCCESS", "content": parsed,
-                "quality_score": round(quality_score, 3) if isinstance(quality_score, float) else None,
-                "quality_score_state": "measured" if isinstance(quality_score, float) else "NOT COMPUTED"}
+        # quality_score is None when the scorer could not be reached — returned
+        # as null so the UI renders NOT COMPUTED, never a number.
+        return {"status": "SUCCESS", "content": gov.output,
+                "quality_score": round(gov.judge_score, 3) if isinstance(gov.judge_score, float) else None,
+                "quality_score_state": "measured" if isinstance(gov.judge_score, float) else "NOT COMPUTED",
+                "governance": gov.public()}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Content generation timed out.")
     except Exception as e:
