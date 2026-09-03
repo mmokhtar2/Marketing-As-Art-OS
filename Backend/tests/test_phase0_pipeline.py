@@ -106,9 +106,15 @@ def test_clean_output_passes_and_bad_output_fails():
     assert pipeline.band(pipeline.composite_score(0.30, 0.20, 0.90)) == "fail"
 
 
-def test_unmeasured_check_is_not_a_passed_check():
-    """None must grade to zero. An absent measurement is not evidence of quality."""
-    assert pipeline.composite_score(None, None, None) == 0
+def test_unmeasured_check_is_neither_a_pass_nor_a_fail():
+    """PHASE 1A: this asserted composite 0 (a FAIL). That was its own
+    fabrication -- a precise number standing in for a measurement that never
+    happened, which is how the first live run failed a good strategy. Absence
+    is now NOT MEASURED."""
+    assert pipeline.composite_score(None, None, None) is None
+    assert pipeline.band(None) == "not_measured"
+    assert pipeline.composite_score(0.99, 0.99, None) is None, \
+        "one absent dimension makes the whole composite unmeasured"
 
 
 def test_default_weights_are_flagged_as_needing_approval():
@@ -259,3 +265,99 @@ def test_judge_refuses_to_score_when_independence_is_lost():
     body = src[i:i + 3000]
     assert "judge_is_independent()" in body, "no independence check in the judge"
     assert "refusing to self-score" in body, "must fail closed, not fall through"
+
+
+# ── Phase 1A: alignment measurement ─────────────────────────────────────────
+
+from app import alignment  # noqa: E402
+
+
+def test_objective_alignment_scores_on_target_output():
+    brief = "improve mental availability and category entry point coverage"
+    out = "Grow brand salience through distinctive brand assets and CEP coverage."
+    m = alignment.score_objective_alignment(brief, out)
+    assert m.measured is True and m.value == 1.0
+
+
+def test_objective_alignment_is_not_measured_outside_the_governed_domain():
+    """The objective laws were derived for specific objectives. Scoring a brief
+    they never covered would apply a standard that does not hold for it."""
+    m = alignment.score_objective_alignment("please translate this to french", "voici")
+    assert m.measured is False and m.value is None
+    assert "outside the governed domain" in m.detail
+
+
+def test_objective_alignment_penalises_off_objective_output():
+    brief = "improve mental availability and category entry point coverage"
+    out = ("Optimise return on investment, marketing ROI, media efficiency, "
+           "payback period and incremental revenue per dollar of ad spend.")
+    m = alignment.score_objective_alignment(brief, out)
+    assert m.measured is True and m.value is not None and m.value < 1.0
+
+
+def test_objective_alignment_not_measured_without_output():
+    m = alignment.score_objective_alignment("mental availability brief", "")
+    assert m.measured is False and m.value is None
+
+
+def test_standards_alignment_counts_reflected_decision_rules():
+    rules = [
+        {"rule_text": "Maintain consistent distinctive brand assets across every channel"},
+        {"rule_text": "Advertise to the whole category buyer base, not only heavy buyers"},
+    ]
+    out = ("Maintain consistent distinctive brand assets across every channel, "
+           "using one visual identity throughout.")
+    m = alignment.score_standards_alignment(out, rules)
+    assert m.measured is True and m.value == 0.5
+    assert "1/2" in m.detail
+
+
+def test_standards_alignment_not_measured_without_rules():
+    """No approved decision rules retrieved means there is nothing to measure
+    adherence against — absent evidence, not a zero score."""
+    m = alignment.score_standards_alignment("anything at all", [])
+    assert m.measured is False and m.value is None
+
+
+def test_standards_alignment_ignores_rules_too_thin_to_match():
+    m = alignment.score_standards_alignment("some output text here", [{"rule_text": "do it"}])
+    assert m.measured is False and m.value is None
+
+
+def test_cep_distinctiveness_is_explicitly_undefined():
+    """The codebase gives a bound (0.35) and no definition. Producing a number
+    would fabricate a measurement that then gates real output."""
+    m = alignment.score_cep_distinctiveness()
+    assert m.measured is False and m.value is None
+    assert "no definition" in m.detail.lower() or "requires a product" in m.detail.lower()
+
+
+def test_measure_all_returns_all_three_independently():
+    got = alignment.measure_all(brief_text="mental availability and cep coverage",
+                                output_text="brand salience via distinctive assets",
+                                decision_rules=[])
+    assert set(got) == {"objective_alignment", "standards_alignment", "cep_distinctiveness"}
+    assert got["objective_alignment"].measured is True
+    assert got["standards_alignment"].measured is False
+    assert got["cep_distinctiveness"].measured is False
+
+
+def test_pipeline_reports_not_measured_rather_than_fail():
+    """End to end: with CEP undefined the composite must be NOT MEASURED, and
+    the escalation reason must say unmeasured — not 'failed'."""
+    res = _run_pipeline(objective_alignment=None, standards_alignment=None,
+                        cep_distinctiveness=None)
+    assert res.validation_action == "not_measured"
+    assert res.composite is None
+    assert res.escalation_required is True
+    assert res.escalation_reason.startswith("not_measured:")
+    assert "cep_distinctiveness" in res.escalation_reason
+
+
+def test_not_measured_never_blocks_even_in_enforce_mode(monkeypatch):
+    """Enforcement must act on evidence of failure, never on its absence —
+    otherwise turning enforcement on would block every request."""
+    monkeypatch.setattr(pipeline, "_MODE", "enforce")
+    res = _run_pipeline(objective_alignment=None, standards_alignment=None,
+                        cep_distinctiveness=None)
+    assert res.blocked is False and res.output is not None

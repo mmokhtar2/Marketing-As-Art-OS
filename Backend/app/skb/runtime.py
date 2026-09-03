@@ -167,6 +167,7 @@ async def governed_generate(
     model_coroutine: Callable[..., Any],
     industry: str = "",
     channel: str = "",
+    retrieval_sink: Optional[list] = None,
 ) -> tuple[Any, Optional[dict[str, Any]], dict[str, Any]]:
     """Run the governed path.
 
@@ -185,6 +186,11 @@ async def governed_generate(
     correlation_id = uuid.uuid4().hex[:12]
 
     retrieval = retrieve(supabase, brief_text, industry=industry, channel=channel)
+    # Phase 1A: expose the retrieval so Phase 2 can measure the output against
+    # the very standards Phase 1 governed it with, without a second round of
+    # database reads. Purely additive — the default None changes nothing.
+    if retrieval_sink is not None:
+        retrieval_sink.append(retrieval)
     cls = retrieval.classification
 
     coverage = None

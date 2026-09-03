@@ -143,8 +143,24 @@ def _grade_cep(value: Optional[float]) -> float:
 
 def composite_score(objective_alignment: Optional[float],
                     standards_alignment: Optional[float],
-                    cep_distinctiveness: Optional[float]) -> int:
-    """Weighted, graded composite in 0-100. PASS/FLAG/FAIL are all reachable."""
+                    cep_distinctiveness: Optional[float]) -> Optional[int]:
+    """Weighted, graded composite in 0-100 — or None for NOT MEASURED.
+
+    PHASE 1A CORRECTION. Phase 0 graded an absent measurement as 0, on the
+    principle that an unmeasured check is not a passed check. That principle
+    is right and is kept -- but scoring absence as a hard zero was its own
+    fabrication: it reported "composite 0, FAIL" for output nobody had
+    actually judged, which is a precise-looking number standing in for a
+    measurement that never happened. The first live run failed a perfectly
+    good strategy exactly this way.
+
+    A composite computed from partial evidence is not a weaker composite, it
+    is a different quantity. So: every dimension measured -> a number; any
+    dimension absent -> None, and the band becomes NOT MEASURED. Neither a
+    pass nor a fail, which is the honest answer.
+    """
+    if objective_alignment is None or standards_alignment is None or cep_distinctiveness is None:
+        return None
     total_w = _W_OBJECTIVE + _W_STANDARDS + _W_CEP
     if total_w <= 0:
         return 0
@@ -156,7 +172,9 @@ def composite_score(objective_alignment: Optional[float],
     return int(round(score))
 
 
-def band(composite: int) -> str:
+def band(composite: Optional[int]) -> str:
+    if composite is None:
+        return "not_measured"
     if composite >= BAND_PASS:
         return "pass"
     if composite >= BAND_FLAG:
@@ -209,6 +227,7 @@ class GovernedResult:
     judge_score: Optional[float] = None
     judge_model: str = ""
     judge_independent: Optional[bool] = None
+    alignment: dict = field(default_factory=dict)   # name -> {value, measured, method, detail}
     quality_disclosure: str = ""
     escalation_required: bool = False
     escalation_reason: str = ""
@@ -253,6 +272,7 @@ class GovernedResult:
             "skb_coverage": self.skb_coverage,
             "validation": self.validation_action,
             "validation_score": self.composite,
+            "alignment": self.alignment,
             "quality_score": self.judge_score,
             "quality_disclosure": self.quality_disclosure,
             "governance_mode": self.governance_mode,
@@ -366,6 +386,7 @@ async def run(
         return parsed
 
     output = None
+    retrieval_sink: list = []
     try:
         from app.skb import runtime as skb_runtime
         output, ikp, governance = await skb_runtime.governed_generate(
@@ -376,6 +397,7 @@ async def run(
             model_coroutine=_model_coroutine,
             industry=industry,
             channel=channel,
+            retrieval_sink=retrieval_sink,
         )
         res.skb_route = str(governance.get("route", "unknown"))
         res.skb_tag = str(governance.get("tag", ""))
@@ -409,6 +431,28 @@ async def run(
     # Alignment inputs default to None when the caller cannot measure them.
     # None grades to 0 rather than silently passing: an unmeasured check is
     # not a passed check.
+    # PHASE 1A: produce the three measurements from SKB evidence rather than
+    # leaving them absent. A caller may still pass them explicitly (tests do);
+    # anything it does not supply is measured here, and anything that cannot be
+    # measured stays None -- NOT MEASURED, not zero.
+    try:
+        from app import alignment as _align
+        rules = retrieval_sink[0].decision_rules if retrieval_sink else []
+        measured = _align.measure_all(brief_text=brief_text,
+                                      output_text=raw_text,
+                                      decision_rules=rules)
+        res.alignment = {k: {"value": m.value, "measured": m.measured,
+                             "method": m.method, "detail": m.detail}
+                         for k, m in measured.items()}
+        if objective_alignment is None:
+            objective_alignment = measured["objective_alignment"].value
+        if standards_alignment is None:
+            standards_alignment = measured["standards_alignment"].value
+        if cep_distinctiveness is None:
+            cep_distinctiveness = measured["cep_distinctiveness"].value
+    except Exception as e:  # noqa: BLE001
+        logger.warning("[pipeline] alignment measurement unavailable: %s", e)
+
     res.composite = composite_score(objective_alignment, standards_alignment,
                                     cep_distinctiveness)
     hard = {
@@ -425,7 +469,14 @@ async def run(
         res.escalation_reason = "hard_gate:" + ",".join(res.hard_gate_failures)
     else:
         res.validation_action = band(res.composite)
-        if res.validation_action in ("flag", "regenerate", "fail"):
+        if res.validation_action == "not_measured":
+            # Cannot confirm quality. Flagged for attention, but the reason
+            # says "unmeasured", never "failed" -- the two are different
+            # facts and the trace must not conflate them.
+            res.escalation_required = True
+            unmeasured = [k for k, v in res.alignment.items() if not v.get("measured")]
+            res.escalation_reason = "not_measured:" + ",".join(unmeasured or ["unknown"])
+        elif res.validation_action in ("flag", "regenerate", "fail"):
             res.escalation_required = True
             res.escalation_reason = f"composite_{res.validation_action}:{res.composite}"
 
