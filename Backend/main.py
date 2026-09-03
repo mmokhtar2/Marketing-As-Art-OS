@@ -351,7 +351,15 @@ MODEL_REWARD     = _model("MODEL_REWARD", "")
 # `judge_is_independent()` reports the live truth rather than the intent, so an
 # environment that sets MODEL_JUDGE back to the generator is visible on /health
 # and disclosed on the response instead of silently pretending to independence.
-MODEL_JUDGE      = _model("MODEL_JUDGE",  "openai/gpt-oss-120b")
+# CORRECTED 2026-09-03, same day, by live smoke test: gpt-oss-120b was chosen
+# on the strength of an in-repo comment dated 2026-08-28 saying it was verified
+# Available. It is not -- /health reports it RETIRED, and the retirement chain
+# had already substituted nemotron-3-super-120b for it, i.e. the generator.
+# Picking a judge from a stale comment instead of from the live endpoint would
+# have quietly restored the exact self-judging arrangement this change exists
+# to remove. gpt-oss-20b is a different family AND is serving live traffic
+# today as MODEL_FAST, so its availability is observed rather than assumed.
+MODEL_JUDGE      = _model("MODEL_JUDGE",  "openai/gpt-oss-20b")
 
 
 def judge_is_independent() -> bool:
@@ -1988,6 +1996,19 @@ async def _judge_score(prompt_text: str, response_text: str) -> float:
     against this one before it can be trusted to mean what it used to. Scores
     from this path are tagged so that never gets forgotten.
     """
+    # FAIL CLOSED ON LOST INDEPENDENCE (2026-09-03).
+    # The retirement chain substitutes a live model for a retired one. If the
+    # configured judge has been retired, that substitution can silently land on
+    # the generator itself -- which is how this system got a self-judge in the
+    # first place. A self-score dressed as an independent measurement is worse
+    # than no score, so refuse rather than mislead: NOT COMPUTED is honest.
+    if not judge_is_independent():
+        raise ValueError(
+            f"judge model {resolve_model(MODEL_JUDGE)} resolves to the generator "
+            f"{resolve_model(MODEL_MAIN)} — refusing to self-score. "
+            "Set MODEL_JUDGE to an available model from another family."
+        )
+
     rubric = (
         "Grade the assistant response on helpfulness, correctness, coherence, "
         "complexity and verbosity. Reply with ONE number between 0.00 and 1.00 "

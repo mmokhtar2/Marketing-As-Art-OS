@@ -235,3 +235,27 @@ def test_inline_strategy_no_longer_hardcodes_its_model():
     body = src[i:i + 2500]
     assert "model_id or MODEL_MAIN" in body, \
         "generation must accept the routed model, not pin a constant"
+
+
+def test_judge_default_is_not_a_retired_model():
+    """Regression: the first judge default (gpt-oss-120b) was chosen from a
+    stale in-repo comment and turned out to be retired upstream, so the
+    retirement chain substituted the GENERATOR for it -- silently restoring the
+    self-judging this change exists to remove. The default must be a model
+    observed serving live traffic, not one asserted by a comment."""
+    src = _main_src()
+    judge_default = re.search(r'MODEL_JUDGE\s*=\s*_model\("MODEL_JUDGE",\s*"([^"]+)"', src).group(1)
+    assert judge_default != "openai/gpt-oss-120b", "retired upstream — see /health retirement"
+    fast_default = re.search(r'MODEL_FAST\s*=\s*_model\("MODEL_FAST",\s*"([^"]+)"', src).group(1)
+    assert judge_default == fast_default, \
+        "judge should reuse a model proven live in production, from another family"
+
+
+def test_judge_refuses_to_score_when_independence_is_lost():
+    """If retirement substitution collapses the judge onto the generator, the
+    scorer must raise (-> NOT COMPUTED) rather than return a self-score."""
+    src = _main_src()
+    i = src.index("async def _judge_score(")
+    body = src[i:i + 3000]
+    assert "judge_is_independent()" in body, "no independence check in the judge"
+    assert "refusing to self-score" in body, "must fail closed, not fall through"
