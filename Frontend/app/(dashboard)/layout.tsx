@@ -9,15 +9,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <EntitlementsProvider>
     <BrandContextProvider>
-    <div className="relative min-h-screen w-full bg-maa-bg text-white flex overflow-hidden">
+    <div className="relative h-screen w-full bg-maa-bg text-white flex flex-col md:flex-row overflow-hidden">
 
-      {/* Sidebar */}
-      <div className="relative z-30">
+      {/* Sidebar — on mobile this wrapper only ever holds the collapsed
+          top bar (the desktop <aside> is display:none below md), so its
+          height on mobile is just the top bar's height; on desktop it's
+          the full-height w-72 column, exactly as before. */}
+      <div className="relative z-30 shrink-0">
         <Sidebar />
       </div>
 
-      {/* Content area — fixed height, no scroll here */}
-      <div className="flex-1 relative z-20 flex flex-col h-screen overflow-hidden">
+      {/* Content area — fills whatever height remains under the mobile
+          top bar (flex-1 + min-h-0 on a flex-col parent); on desktop the
+          flex-row parent gives it the full h-screen. No scroll here —
+          each page owns its own scroll via overflow-y-auto internally. */}
+      <div className="flex-1 min-w-0 min-h-0 relative z-20 flex flex-col overflow-hidden">
         {/*
           KEY CHANGE:
           Old → overflow-y-auto  ← this div scrolled, fighting the chat page's own scroll
