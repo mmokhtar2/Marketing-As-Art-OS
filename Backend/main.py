@@ -1976,6 +1976,31 @@ Return this exact JSON structure:
 # ─────────────────────────────────────────────
 # NEMOTRON QUALITY GATE — auto-regenerate if score < 0.35
 # ─────────────────────────────────────────────
+# JUDGE TOKEN BUDGET (fixed 2026-09-04).
+#
+# This was max_tokens=8, on the reasoning that a judge only has to emit a
+# number like "0.72". That is true of a non-reasoning model. MODEL_JUDGE is
+# openai/gpt-oss-20b, which is a REASONING model: it spends tokens thinking
+# before it emits any visible content. At a budget of 8 the entire allowance
+# went to reasoning and `message.content` came back EMPTY, so the parse raised
+# and every score in production was NOT COMPUTED. The logs said so plainly:
+#
+#     [quality_gate] judge returned no parsable score: ''
+#
+# The model was never the problem. Probed through /api/quick/task -- same
+# model, same account, 512-token budget -- it answered in 3.6s with exactly
+# "0.42". Only the budget differed, which is why 512 is the value chosen here:
+# it is the one empirically observed to produce a parsable score from this
+# model, not a guess.
+#
+# Cost impact is negligible and bounded: the judge is asked for one number, so
+# it stops well before the ceiling. The budget is a CEILING, not a spend.
+#
+# Deliberately NOT changed: the 0.35 threshold, the rubric, the parse, the
+# independence check, and the fail-closed None on any failure.
+_JUDGE_MAX_TOKENS = int(os.getenv("JUDGE_MAX_TOKENS", "512"))
+
+
 async def _judge_score(prompt_text: str, response_text: str) -> float:
     """LLM-as-judge fallback for the SKB Decision Validation score.
 
@@ -2021,7 +2046,7 @@ async def _judge_score(prompt_text: str, response_text: str) -> float:
             {"role": "user",
              "content": f"PROMPT:\n{prompt_text[:800]}\n\nRESPONSE:\n{response_text[:1200]}\n\nScore:"},
         ],
-        temperature=0.0, max_tokens=8, timeout_secs=20.0,
+        temperature=0.0, max_tokens=_JUDGE_MAX_TOKENS, timeout_secs=20.0,
     )
     raw = (result.choices[0].message.content or "").strip()
     m = re.search(r"[01](?:\.\d+)?", raw)
