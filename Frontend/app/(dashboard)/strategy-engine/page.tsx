@@ -1427,7 +1427,7 @@ export default function StrategyEngine() {
               <p className="text-maa-45 text-sm font-mono">
                 {isArabic?'أدخل بيانات علامتك التجارية وانقر على توليد الاستراتيجية':'Fill in your brand details above and click Generate Strategy'}
               </p>
-              <div className="flex items-center justify-center gap-8 mt-6">
+              <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 sm:gap-x-8 mt-6">
                 {[['17','NVIDIA Models'],['MENA','Calibrated'],['Arabic','Native'],['PDF','Letterhead'],['Deep','Detail Mode']].map(([val,label])=>(
                   <div key={val} className="text-center">
                     <div className="text-lg font-medium text-maa-accent-label">{val}</div>

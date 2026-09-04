@@ -943,23 +943,26 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
           AI content generation — bilingual AR+EN · meta/llama-3.3-70b via NVIDIA NIM
         </p>
 
-        {/* Tab navigation */}
-        <div className="flex gap-2" role="tablist" aria-label="Campaign views">
-          {TABS.map(tab => (
-            <button
-              key={tab.id}
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 rounded-maa-control border px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-all ${
-                activeTab === tab.id
-                  ? 'border-maa-accent bg-[rgba(232,176,75,0.10)] text-maa-accent-label'
-                  : 'border-maa bg-maa-cell text-maa-45 hover:text-white'
-              }`}
-            >
-              <tab.icon size={12} aria-hidden="true" />{tab.label}
-            </button>
-          ))}
+        {/* Tab navigation — horizontally scrollable on narrow screens so the
+            three tabs never get clipped or force the page itself to overflow */}
+        <div className="-mx-1 overflow-x-auto px-1" role="tablist" aria-label="Campaign views">
+          <div className="flex flex-nowrap gap-2 w-max">
+            {TABS.map(tab => (
+              <button
+                key={tab.id}
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex shrink-0 items-center gap-2 rounded-maa-control border px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-all ${
+                  activeTab === tab.id
+                    ? 'border-maa-accent bg-[rgba(232,176,75,0.10)] text-maa-accent-label'
+                    : 'border-maa bg-maa-cell text-maa-45 hover:text-white'
+                }`}
+              >
+                <tab.icon size={12} aria-hidden="true" />{tab.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* ══ TAB: Content Generator ══ */}
