@@ -13,38 +13,8 @@ import {
   Users, FileText, Briefcase, PieChart, Sparkles
 } from 'lucide-react';
 
-const logoImages = [
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo2.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo3.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo4.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo5.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo6.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo7.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo8.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo9.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo10.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo1.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo100.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo11.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo101.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo12.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo13.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo14.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo15.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo16.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo17.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo20.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo66.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo67.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo68.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo70.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo76.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo79.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo89.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo90.jpg",
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo99.jpg"
-];
+const MAA_LOGO_URL =
+  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo-mark.jpg";
 
 const sloganMap: Record<string, string> = {
   "/war-room": "Where Strategy Becomes Action.",
@@ -188,12 +158,9 @@ export default function Sidebar() {
   const pathname = usePathname();
   const [isMasterMenuOpen, setIsMasterMenuOpen] = useState<boolean>(false);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
-  const [currentLogo, setCurrentLogo] = useState<string>("");
   const [currentSlogan, setCurrentSlogan] = useState<string>("THE ART OF MARKETING, MASTERED BY INTELLIGENCE.");
 
   useEffect(() => {
-    const randomLogo = logoImages[Math.floor(Math.random() * logoImages.length)];
-    setCurrentLogo(randomLogo);
     const pageSlogan = sloganMap[pathname] || "THE ART OF MARKETING, MASTERED BY INTELLIGENCE.";
     setCurrentSlogan(pageSlogan);
   }, [pathname]);
@@ -216,16 +183,14 @@ export default function Sidebar() {
       {/* Header */}
       <div className={`p-6 mb-2 transition-colors duration-300 ${isMasterMenuOpen ? 'border-b border-white/5' : 'border-transparent'}`}>
         <div className="flex items-start gap-3">
-          {currentLogo && (
-            <div className="relative">
-              <img
-                src={currentLogo}
-                alt="Marketing As Art Logo"
-                className="w-10 h-10 rounded-2xl object-cover border border-white/20 shadow-[0_0_20px_rgba(255,184,0,0.25)]"
-              />
-              <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-[#FFB800] rounded-full border-2 border-black animate-pulse" />
-            </div>
-          )}
+          <div className="relative">
+            <img
+              src={MAA_LOGO_URL}
+              alt="Marketing As Art Logo"
+              className="w-10 h-10 rounded-2xl object-cover border border-white/20 shadow-[0_0_20px_rgba(255,184,0,0.25)]"
+            />
+            <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-[#FFB800] rounded-full border-2 border-black animate-pulse" />
+          </div>
           <div className="flex flex-col drop-shadow-md">
             <h2 className="text-white font-black text-[13px] tracking-tighter leading-none uppercase italic">
               Marketing <span className="text-[#FFB800]">As Art</span>
