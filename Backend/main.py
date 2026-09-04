@@ -2217,6 +2217,7 @@ async def run_governed(*, user_id: str, feature: str, task_type: str,
 # ─────────────────────────────────────────────
 @app.post("/api/strategy/generate")
 async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(get_current_user)):
+    await _enforce_inspection_inference_budget(current_user)
     # Audit fix (2026-08-17): previously had no auth; req.user_id (fully
     # client-controlled) was written directly into strategies, letting any
     # caller create records under an arbitrary user_id. Identity now
@@ -2323,6 +2324,7 @@ Return:
 
 @app.post("/api/strategy/score")
 async def score_strategy(req: StrategyScoreRequest, current_user: dict = Depends(get_current_user)):
+    await _enforce_inspection_inference_budget(current_user)
     if _HAS_STRATEGY_ENGINE and strategy_engine is not None:
         try:
             loop = asyncio.get_event_loop()
@@ -2360,6 +2362,7 @@ async def score_strategy(req: StrategyScoreRequest, current_user: dict = Depends
 # ─────────────────────────────────────────────
 @app.post("/api/content/generate")
 async def generate_content(req: ContentRequest, current_user: dict = Depends(get_current_user)):
+    await _enforce_inspection_inference_budget(current_user)
     prompt = f"""
 You are a bilingual (Arabic + English) social media content strategist for MENA markets.
 Generate {req.quantity} {req.platform} content pieces. Return ONLY valid JSON.
@@ -2459,6 +2462,7 @@ async def get_intelligence_latest(req: IntelligenceLatestRequest, current_user: 
 
 @app.post("/api/intelligence/analyze")
 async def analyze_intelligence(req: IntelligenceAnalyzeRequest, current_user: dict = Depends(get_current_user)):
+    await _enforce_inspection_inference_budget(current_user)
     # Audit fix (2026-08-17): identity previously trusted from req.user_id
     # (client-supplied) and written straight into the intelligence table
     # with no verification. Now derived from the verified JWT.
@@ -2631,12 +2635,103 @@ async def save_intelligence(req: IntelligenceSaveRequest, current_user: dict = D
 # ─────────────────────────────────────────────
 # CAMPAIGNS
 # ─────────────────────────────────────────────
+#
+# Inspection-mode guard (2026-09-04): the entitlements config table
+# (app/services/entitlements.py) is NOT currently wired to ANY endpoint in
+# this file — require_feature() exists but zero call sites use it. That
+# means tier alone (including free_trial) enforces nothing server-side
+# today. Do not rely on tier to protect the NVIDIA inspection account.
+#
+# This explicit guard blocks the one dedicated inspection account (matched
+# by email, set via MAA_INSPECTION_ACCOUNT_EMAIL) from the three
+# consequential writes in this section: create, update, and launch. It is
+# defense in depth alongside the frontend not linking to these actions from
+# the inspection route — never rely on the frontend alone. Every other
+# authenticated user is completely unaffected.
+_INSPECTION_ACCOUNT_EMAIL = (os.getenv("MAA_INSPECTION_ACCOUNT_EMAIL") or "").strip().lower()
+
+# Inspection inference budget (2026-09-04): every reachable paid-generation
+# endpoint on the six inspection pages calls this FIRST, before invoking NIM.
+# For every account except the inspection account this is a no-op — normal
+# customers are completely unaffected, no new latency, no new table required
+# for them. For the inspection account it enforces a 20-calls-per-rolling-
+# 24h ceiling by reusing the EXISTING atu_ledger table (already used for
+# usage telemetry elsewhere in this codebase — see app/services/atu_ledger.py)
+# rather than standing up a new one. Rows are tagged feature_key=
+# "nvidia_inspection" so this never mixes with real ATU billing data.
+#
+# The check-then-increment happens BEFORE the NIM call, never after, so a
+# blocked 21st request never reaches NIM. On any lookup/insert failure this
+# fails OPEN (lets the call through) rather than breaking the demo on a
+# transient DB hiccup — a deliberate tradeoff for a review environment, not
+# appropriate for a real spend-limiting control.
+_INSPECTION_INFERENCE_LIMIT = 20
+
+async def _enforce_inspection_inference_budget(current_user: dict) -> None:
+    email = (current_user.get("email") or "").strip().lower()
+    if not _INSPECTION_ACCOUNT_EMAIL or email != _INSPECTION_ACCOUNT_EMAIL:
+        return  # not the inspection account — no-op, zero effect on real users
+    from datetime import datetime, timezone, timedelta
+    from app.services.supabase_rest import sb_rest
+    uid = current_user.get("id")
+    window_start = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+    try:
+        rows = await sb_rest("GET", "atu_ledger", params={
+            "user_id": f"eq.{uid}",
+            "feature_key": "eq.nvidia_inspection",
+            "created_at": f"gte.{window_start}",
+            "select": "id",
+        })
+    except Exception as e:
+        # Fail CLOSED: if the usage check cannot be verified, the paid NIM
+        # call must not happen. A transient DB hiccup blocks this one
+        # request rather than allowing unmetered inference.
+        logger.warning("[inspection] usage lookup failed, failing closed: %s", e)
+        raise HTTPException(
+            status_code=503,
+            detail="Inspection generation is temporarily unavailable. "
+                   "Please continue exploring the available intelligence and product views.",
+        )
+    if len(rows or []) >= _INSPECTION_INFERENCE_LIMIT:
+        raise HTTPException(
+            status_code=429,
+            detail="Inspection generation limit reached for this review period. "
+                   "Please continue exploring the available intelligence and product views.",
+        )
+    try:
+        await sb_rest("POST", "atu_ledger", json={
+            "user_id": uid, "feature_key": "nvidia_inspection",
+            "model": "inspection_budget_marker", "atu_weight": 0, "metadata": {},
+        }, prefer="return=minimal")
+    except Exception as e:
+        # Fail CLOSED here too: if we cannot durably record that this call
+        # is about to consume one of the 20 slots, do not let it proceed —
+        # otherwise a write failure would grant unlimited free calls.
+        logger.warning("[inspection] usage record failed, failing closed: %s", e)
+        raise HTTPException(
+            status_code=503,
+            detail="Inspection generation is temporarily unavailable. "
+                   "Please continue exploring the available intelligence and product views.",
+        )
+
+def _reject_if_inspection_account(current_user: dict) -> None:
+    if not _INSPECTION_ACCOUNT_EMAIL:
+        return
+    email = (current_user.get("email") or "").strip().lower()
+    if email and email == _INSPECTION_ACCOUNT_EMAIL:
+        raise HTTPException(
+            status_code=403,
+            detail="This action is disabled for the NVIDIA inspection account. "
+                   "The inspection environment is read-only for campaign execution.",
+        )
+
 @app.post("/api/campaigns/create")
 async def create_campaign(req: CampaignCreateRequest, current_user: dict = Depends(get_current_user)):
     # Identity audit fix (2026-08-17): user_id must come from the verified JWT
     # (current_user["id"]), never from the client-supplied request body — the
     # request body's user_id field is retained on the model for backward
     # compatibility but is intentionally ignored here.
+    _reject_if_inspection_account(current_user)
     owner_id = current_user["id"]
     campaign_id = str(uuid.uuid4())
     record = {
@@ -2676,6 +2771,7 @@ async def update_campaign(campaign_id: str, req: CampaignUpdateRequest, current_
     # Identity audit fix (2026-08-17): verify the caller owns this campaign
     # before updating. Previously any authenticated user could patch any
     # campaign_id regardless of ownership.
+    _reject_if_inspection_account(current_user)
     owner_id = current_user["id"]
     update_data = {k: v for k, v in req.dict().items() if v is not None and k != "user_id"}
     update_data["updated_at"] = datetime.now().isoformat()
@@ -2698,6 +2794,7 @@ async def update_campaign(campaign_id: str, req: CampaignUpdateRequest, current_
 async def launch_campaign(campaign_id: str, current_user: dict = Depends(get_current_user)):
     # Identity audit fix (2026-08-17): verify ownership before launching —
     # previously any authenticated user could launch any campaign by ID.
+    _reject_if_inspection_account(current_user)
     owner_id = current_user["id"]
     try:
         loop = asyncio.get_event_loop()
@@ -2948,6 +3045,7 @@ async def forecast_scenario(req: ForecastScenarioRequest, current_user: dict = D
 # ─────────────────────────────────────────────
 @app.post("/api/vision/analyze")
 async def analyze_vision(req: VisionRequest, current_user: dict = Depends(get_current_user)):
+    await _enforce_inspection_inference_budget(current_user)
     mime = req.media_type or "image/jpeg"
     if not mime.startswith("image/"): mime = "image/jpeg"
     try:
@@ -3235,6 +3333,7 @@ Return ONLY: {{"is_safe":true,"safety_score":90,"violations":[],"recommendation"
 # ─────────────────────────────────────────────
 @app.post("/api/image/generate")
 async def generate_image(req: ImageGenerationRequest, current_user: dict = Depends(get_current_user)):
+    await _enforce_inspection_inference_budget(current_user)
     try:
         full_prompt = f"{req.style} for {req.brand_name}: {req.prompt}"
         async with httpx.AsyncClient(timeout=65.0) as client:
@@ -3472,6 +3571,7 @@ async def get_kpi_matrix(current_user: dict = Depends(get_current_user)):
 # ─────────────────────────────────────────────
 @app.post("/api/insights/generate")
 async def generate_insight(req: InsightRequest, current_user: dict = Depends(get_current_user)):
+    await _enforce_inspection_inference_budget(current_user)
     model    = req.model or MODEL_STRATEGY
     messages = [
         {"role": "system", "content": "Elite marketing intelligence AI. Sharp, actionable insights."},
@@ -3495,6 +3595,7 @@ async def generate_insight(req: InsightRequest, current_user: dict = Depends(get
 
 @app.post("/api/insights/briefing")
 async def daily_briefing(current_user: dict = Depends(get_current_user)):
+    await _enforce_inspection_inference_budget(current_user)
     try:
         today  = datetime.now().strftime("%A, %B %d %Y")
         result = await call_nvidia_with_timeout(
@@ -3512,6 +3613,7 @@ async def daily_briefing(current_user: dict = Depends(get_current_user)):
 # ─────────────────────────────────────────────
 @app.post("/api/metrics/score")
 async def score_metrics(req: MetricsScoringRequest, current_user: dict = Depends(get_current_user)):
+    await _enforce_inspection_inference_budget(current_user)
     try:
         kpi_summary = "\n".join([f"- {k}: {v.get('value')} (delta: {v.get('delta',0):+.1f}%)"
                                   for k, v in req.kpis.items() if isinstance(v, dict) and 'value' in v])
@@ -7990,6 +8092,7 @@ class SimulateRequest(BaseModel):
 
 @app.post("/api/market-opportunity/analyze")
 async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user: dict = Depends(get_current_user)):
+    await _enforce_inspection_inference_budget(current_user)
     """Deep market opportunity analysis using DeepSeek + Nemotron scoring.
 
     Audit fix (2026-08-17): previously had NO auth dependency at all — any
@@ -8144,6 +8247,7 @@ Generate a comprehensive market opportunity analysis. Return JSON only:
 
 @app.post("/api/market-opportunity/simulate")
 async def market_opportunity_simulate(req: SimulateRequest, current_user: dict = Depends(get_current_user)):
+    await _enforce_inspection_inference_budget(current_user)
     import re as _re_sim
     json_schema = (
         '{"projected_revenue_aed": number, "roi_percentage": number, '

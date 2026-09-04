@@ -708,7 +708,7 @@ ${pieces.map((piece, i) => {
 }
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
-export default function CampaignsPage() {
+export default function CampaignsPage({ inspectionMode = false }: { inspectionMode?: boolean } = {}) {
   // ── Tab state ──
   const [activeTab, setActiveTab] = useState<'generate' | 'calendar' | 'performance'>('generate');
 
@@ -832,6 +832,7 @@ export default function CampaignsPage() {
 
   // ── Save generated content as campaign ──
   const handleSaveCampaign = async () => {
+    if (inspectionMode) { setError('Campaign creation is disabled in the inspection view.'); return; }
     if (!content.length) return;
     setSavingCampaign(true);
     try {
@@ -858,6 +859,7 @@ export default function CampaignsPage() {
 
   // ── Reschedule campaign (drag-drop) ──
   const handleReschedule = async (id: string, newDate: string) => {
+    if (inspectionMode) { setCalendarError('Rescheduling is disabled in the inspection view.'); return; }
     // Optimistic update
     setCampaigns(prev => prev.map(c => c.id === id ? { ...c, start_date: newDate } : c));
     try {
@@ -873,6 +875,7 @@ export default function CampaignsPage() {
 
   // ── Launch campaign ──
   const handleLaunch = async (id: string) => {
+    if (inspectionMode) { setCalendarError('Launching is disabled in the inspection view.'); return; }
     setLaunchLoading(true);
     try {
       await apiFetch(`/api/campaigns/${id}/launch`, { method: 'POST' });

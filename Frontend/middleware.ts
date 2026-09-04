@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
+import { isInspectionToken } from '@/lib/inspectionRoutes';
 
 // PROJECT_IDENTITY: ftqbsvzwcwnvonyobgmn — matches Frontend/lib/supabase.ts
 const supabaseUrl =
@@ -73,6 +74,31 @@ const EXACT_PUBLIC_PATHS = [
   '/auth/signup/ecosystem-connect',
 ];
 
+// ── Private inspection routes (unlisted, high-entropy tokens) ──────────────
+//
+// app/(dashboard)/[inspectionToken]/page.tsx renders the EXACT existing
+// dashboard page components (see lib/inspectionRoutes.ts — the single
+// source of truth for the token → product mapping, imported here and by
+// that page, never duplicated).
+//
+// Those page components call Supabase client-side exactly as they do on
+// their normal routes, so an anonymous visitor needs a REAL session for
+// those calls to return real data. This does NOT bypass RLS and does NOT
+// weaken auth for anything else: every other route is still gated exactly
+// as before. Only requests whose first path segment matches a token in the
+// registry get auto-signed-in, and only into the one dedicated inspection
+// account below — normal Supabase Auth + RLS apply to that account exactly
+// as to any other user, and it should be provisioned on the lowest
+// (free_trial) plan tier so execution/spend-gated features stay disabled
+// for it under the existing entitlements system. See the delivery report
+// for what is and is not yet verified about that isolation.
+const inspectionEmail = process.env.MAA_INSPECTION_ACCOUNT_EMAIL;
+const inspectionPassword = process.env.MAA_INSPECTION_ACCOUNT_PASSWORD;
+
+function firstSegment(pathname: string): string {
+  return pathname.split('/').filter(Boolean)[0] ?? '';
+}
+
 function isPublicPath(pathname: string): boolean {
   if (EXACT_PUBLIC_PATHS.includes(pathname)) {
     return true;
@@ -94,7 +120,9 @@ function isPublicPath(pathname: string): boolean {
 }
 
 export async function middleware(request: NextRequest) {
-  if (isPublicPath(request.nextUrl.pathname)) {
+  const pathname = request.nextUrl.pathname;
+
+  if (isPublicPath(pathname)) {
     return NextResponse.next();
   }
 
@@ -121,13 +149,38 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
-    const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('redirectedFrom', request.nextUrl.pathname);
-    return NextResponse.redirect(loginUrl);
+  if (user) {
+    // Already-authenticated visitor (e.g. our own team) browsing an
+    // inspection link keeps their own real session — normal behaviour.
+    return response;
   }
 
-  return response;
+  const segment = firstSegment(pathname);
+  if (isInspectionToken(segment)) {
+    if (!inspectionEmail || !inspectionPassword) {
+      // Inspection account not configured yet. Do NOT fail the request or
+      // fall through to the login redirect — the route is meant to be
+      // public. The page renders its normal "not signed in" empty state
+      // until MAA_INSPECTION_ACCOUNT_EMAIL / _PASSWORD are set in the
+      // deploy environment. This is a Partial state, not a broken build.
+      return response;
+    }
+    const { error } = await supabase.auth.signInWithPassword({
+      email: inspectionEmail,
+      password: inspectionPassword,
+    });
+    if (error) {
+      // Sign-in failed (bad credentials, account disabled, etc). Same
+      // fallback as "not configured" — the route stays public and simply
+      // renders its unauthenticated empty state rather than erroring.
+      return response;
+    }
+    return response;
+  }
+
+  const loginUrl = new URL('/login', request.url);
+  loginUrl.searchParams.set('redirectedFrom', pathname);
+  return NextResponse.redirect(loginUrl);
 }
 
 export const config = {
