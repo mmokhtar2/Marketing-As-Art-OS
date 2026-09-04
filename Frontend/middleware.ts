@@ -158,11 +158,10 @@ export async function middleware(request: NextRequest) {
   const segment = firstSegment(pathname);
   if (isInspectionToken(segment)) {
     if (!inspectionEmail || !inspectionPassword) {
-      // Inspection account not configured yet. Do NOT fail the request or
-      // fall through to the login redirect — the route is meant to be
-      // public. The page renders its normal "not signed in" empty state
-      // until MAA_INSPECTION_ACCOUNT_EMAIL / _PASSWORD are set in the
-      // deploy environment. This is a Partial state, not a broken build.
+      response.headers.set(
+        'x-maa-inspection-auth',
+        !inspectionEmail ? 'missing-email-env' : 'missing-password-env'
+      );
       return response;
     }
     const { error } = await supabase.auth.signInWithPassword({
@@ -170,11 +169,17 @@ export async function middleware(request: NextRequest) {
       password: inspectionPassword,
     });
     if (error) {
-      // Sign-in failed (bad credentials, account disabled, etc). Same
-      // fallback as "not configured" — the route stays public and simply
-      // renders its unauthenticated empty state rather than erroring.
+      const msg = (error.message || '').toLowerCase();
+      let cls = 'supabase-auth-error';
+      if (msg.includes('invalid login credentials')) cls = 'invalid-credentials';
+      else if (msg.includes('email not confirmed')) cls = 'email-not-confirmed';
+      else if (msg.includes('banned') || msg.includes('disabled')) cls = 'user-disabled';
+      else if (error.status === 429) cls = 'rate-limited';
+      response.headers.set('x-maa-inspection-auth', cls);
+      response.headers.set('x-maa-inspection-auth-status', String(error.status ?? 'n/a'));
       return response;
     }
+    response.headers.set('x-maa-inspection-auth', 'success');
     return response;
   }
 
