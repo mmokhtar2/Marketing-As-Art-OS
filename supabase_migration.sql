@@ -292,3 +292,33 @@ CREATE TABLE IF NOT EXISTS public.landing_pages (
 ALTER TABLE public.landing_pages ENABLE ROW LEVEL SECURITY;
 CREATE POLICY IF NOT EXISTS "landing_pages_owner" ON public.landing_pages
   FOR ALL USING (auth.uid() = user_id);
+
+-- ── kpi_snapshots ──────────────────────────────────────────────────────────
+-- Added 2026-09-06 for /what-changed (change detection).
+--
+-- This is the system's only source of metric HISTORY. /api/analytics/kpis
+-- deliberately returns delta:null and trend:null because a trend is a claim
+-- about the past and nothing was retaining the past; `logs` rows carry no
+-- metric values. One row per tenant per day is written by the
+-- `kpi_snapshot_daily` APScheduler job (00:10 UTC); GET /api/changes diffs the
+-- two most recent rows for the caller.
+--
+-- `metrics` holds ONLY values genuinely derived from that tenant's own rows —
+-- a metric the platform does not actually measure is omitted from the object
+-- entirely rather than stored as 0 or null, so it can never later be diffed
+-- into a change that was never observed.
+CREATE TABLE IF NOT EXISTS public.kpi_snapshots (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id     UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  metrics     JSONB NOT NULL DEFAULT '{}',
+  captured_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- The read path is always "latest N for one user", so order the index that way.
+CREATE INDEX IF NOT EXISTS kpi_snapshots_user_captured_idx
+  ON public.kpi_snapshots (user_id, captured_at DESC);
+
+ALTER TABLE public.kpi_snapshots ENABLE ROW LEVEL SECURITY;
+CREATE POLICY IF NOT EXISTS "kpi_snapshots_owner" ON public.kpi_snapshots
+  FOR ALL USING (auth.uid() = user_id);
