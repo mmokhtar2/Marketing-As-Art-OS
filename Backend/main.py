@@ -3137,10 +3137,52 @@ Return ONLY valid JSON:
     except Exception as e:
         raise upstream_error(e, "vision_model_call")
 
+    raw = result.choices[0].message.content or ""
+
     try:
-        analysis = parse_json_response(result.choices[0].message.content)
-    except Exception as e:
-        raise upstream_error(e, "vision_response_parse")
+        analysis = parse_json_response(raw)
+    except Exception:
+        # ROOT CAUSE (2026-09-07): the vision model reaches us fine — the
+        # upstream call succeeds in ~6s — but MODEL_VISION
+        # (meta/llama-3.2-11b-vision-instruct, an 11B model) does not reliably
+        # honour "Return ONLY valid JSON" for a ten-field schema. It answers in
+        # prose, parse_json_response raises, and every upload failed. Confirmed
+        # live: stage=vision_response_parse, error_type=ValueError, on a real
+        # 640x640 JPEG.
+        #
+        # Asking the vision model again would not help — its weakness is
+        # instruction-following on output format, not perception, and its prose
+        # description is usually good. So the prose is kept and a text model,
+        # which is reliable at exactly this, restructures it. One extra call,
+        # only on the path that was previously a hard failure; the happy path
+        # is unchanged.
+        try:
+            repair = await call_nvidia_with_timeout(
+                model=MODEL_FAST,
+                messages=[
+                    {"role": "system", "content":
+                        "You convert an image analysis into JSON. Output ONLY a JSON object, "
+                        "no prose and no code fences. Use exactly the keys given. Never invent "
+                        "an observation that is not supported by the analysis text: if the text "
+                        "does not cover a field, use null for it."},
+                    {"role": "user", "content":
+                        f"""Analysis text:
+{raw}
+
+Convert it to this exact JSON shape:
+{{"design_quality_score":<integer 1-10 or null>,"engagement_prediction":"High|Medium|Low or null",
+"brand_alignment":"<string or null>","visual_hierarchy":"<string or null>",
+"color_effectiveness":"<string or null>","text_readability":"<string or null>",
+"cta_effectiveness":"<string or null>","improvements":["<string>"],
+"platform_suitability":{{"instagram":<true/false/null>,"tiktok":<true/false/null>,
+"linkedin":<true/false/null>,"facebook":<true/false/null>}},
+"overall_verdict":"<string or null>"}}"""},
+                ],
+                temperature=0.0, max_tokens=1024, timeout_secs=30.0,
+            )
+            analysis = parse_json_response(repair.choices[0].message.content)
+        except Exception as e2:
+            raise upstream_error(e2, "vision_response_parse")
 
     return {"status": "SUCCESS", "analysis": analysis}
 
