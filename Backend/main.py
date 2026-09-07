@@ -102,6 +102,55 @@ def safe_error(exc: Exception, status_code: int = 500, public_message: str = "In
     )
 
 
+def upstream_error(exc: Exception, stage: str) -> HTTPException:
+    """Classify a model-pipeline failure instead of collapsing it into a 500.
+
+    ADDED 2026-09-07. Vision Lab returned a bare
+    {"message":"Internal server error","correlation_id":...} for every failure
+    of POST /api/vision/analyze, because the handler caught Exception and
+    called safe_error(e, 500) regardless of cause. That is wrong twice over:
+
+      * A 500 claims OUR server broke. An upstream model refusing the request,
+        timing out, or answering in prose instead of JSON are not server
+        faults, and telling a reviewer "Internal server error" for them is
+        inaccurate.
+      * It erased the only signal anyone had. The correlation id resolves
+        solely inside the host's log stream, so a failure was undiagnosable
+        from the response alone.
+
+    The returned detail carries `stage` and `error_type` — the exception class
+    name and, for an upstream HTTP error, its status code. No key material,
+    no prompt content, no stack trace. Enough to tell "the model is
+    unreachable" from "the model replied with something we could not parse"
+    without opening the log stream.
+    """
+    correlation_id = uuid.uuid4().hex[:12]
+    logger.error("[%s] %s during %s: %s", correlation_id, type(exc).__name__, stage, exc,
+                 exc_info=True)
+
+    error_type = type(exc).__name__
+    upstream_status = getattr(exc, "status_code", None) or getattr(
+        getattr(exc, "response", None), "status_code", None)
+
+    if isinstance(exc, asyncio.TimeoutError):
+        status, message = 504, "The model did not respond in time. Please retry."
+    elif isinstance(exc, ValueError):
+        # parse_json_response raises this when the model answered, but not in
+        # the JSON shape the prompt asked for. Retrying is genuinely useful.
+        status, message = 502, ("The model responded, but not in the expected format. "
+                                "Please retry.")
+    elif upstream_status is not None:
+        status, message = 502, f"The model provider rejected the request (upstream {upstream_status})."
+    else:
+        status, message = 502, "The model provider is unavailable. Please retry."
+
+    detail = {"message": message, "correlation_id": correlation_id,
+              "stage": stage, "error_type": error_type}
+    if upstream_status is not None:
+        detail["upstream_status"] = upstream_status
+    return HTTPException(status_code=status, detail=detail)
+
+
 def safe_error_body(exc: Exception, public_message: str = "Internal server error") -> dict:
     """JSONResponse-content equivalent of safe_error()."""
     correlation_id = uuid.uuid4().hex[:12]
@@ -3085,9 +3134,15 @@ Return ONLY valid JSON:
             ]}],
             temperature=0.3, max_tokens=1024, timeout_secs=45.0,
         )
-        return {"status": "SUCCESS", "analysis": parse_json_response(result.choices[0].message.content)}
     except Exception as e:
-        raise safe_error(e, 500)
+        raise upstream_error(e, "vision_model_call")
+
+    try:
+        analysis = parse_json_response(result.choices[0].message.content)
+    except Exception as e:
+        raise upstream_error(e, "vision_response_parse")
+
+    return {"status": "SUCCESS", "analysis": analysis}
 
 # ─────────────────────────────────────────────
 # AUTOMATION

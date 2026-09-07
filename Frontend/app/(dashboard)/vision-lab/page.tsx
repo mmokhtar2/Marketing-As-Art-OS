@@ -69,7 +69,22 @@ function extractDetail(body: Record<string, unknown>, status: number): string {
     return d.map((x: unknown) =>
       x && typeof x === 'object' && 'msg' in x ? String((x as { msg: unknown }).msg) : JSON.stringify(x)
     ).join(' · ');
-  if (d && typeof d === 'object') return JSON.stringify(d);
+  // MESSAGE FIX (2026-09-07): this fell through to JSON.stringify(d), so a
+  // structured backend error rendered on screen as the literal
+  // {"message":"Internal server error","correlation_id":"..."} — the raw
+  // payload shown to whoever was looking at the page. The backend's error
+  // detail always carries a human-readable `message`; use it, and keep the
+  // correlation id visible but subordinate so it can still be quoted in a
+  // support request.
+  if (d && typeof d === 'object') {
+    const o = d as { message?: unknown; correlation_id?: unknown };
+    if (typeof o.message === 'string') {
+      return typeof o.correlation_id === 'string'
+        ? `${o.message} (ref ${o.correlation_id})`
+        : o.message;
+    }
+    return JSON.stringify(d);
+  }
   return `Error ${status}`;
 }
 
