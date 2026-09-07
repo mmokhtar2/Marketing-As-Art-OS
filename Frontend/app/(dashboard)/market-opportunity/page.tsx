@@ -108,7 +108,21 @@ const THEME_ICONS = [Star, Heart, MessageSquare, Package, ShoppingBag, Globe, Us
 async function fetchWithRetry(url: string, options: RequestInit, retries = 2, delay = 800): Promise<Response> {
   for (let i = 0; i < retries; i++) {
     try {
-      const res = await fetch(url, options);
+      // AUTH FIX (2026-09-07): every endpoint this page calls is behind
+      // Depends(get_current_user) on the backend, but three of the four call
+      // sites passed no Authorization header — /latest was called with a bare
+      // `{}`, and /analyze and /strategy/generate sent only Content-Type. The
+      // backend answered 401, `!res.ok` threw, and the page reported
+      // "Could not load..." / "Market analysis failed. Please retry." for what
+      // was actually a missing token, not a failed analysis. Attaching the
+      // token here rather than per call site means a new call cannot
+      // reintroduce the bug. Re-read per attempt so a retry after an expiry
+      // picks up a refreshed token.
+      const auth = await getAuthHeaders();
+      const res = await fetch(url, {
+        ...options,
+        headers: { ...(options.headers as Record<string, string> | undefined), ...auth },
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res;
     } catch (e) {
