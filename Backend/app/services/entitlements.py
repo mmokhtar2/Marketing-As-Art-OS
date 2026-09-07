@@ -44,7 +44,26 @@ async def get_entitlements_config(force: bool = False) -> dict:
             _config_cache["ts"] = now
         except Exception as e:
             if _config_cache["rows"] is None:
-                raise
+                # RESILIENCE FIX (2026-09-07): this used to `raise`, which turned
+                # a missing config table into a 500 from GET /api/entitlements/me
+                # and took the whole page down with it — /vision-lab surfaced it
+                # as {"message":"Internal server error"} on a link currently in
+                # front of external reviewers.
+                #
+                # The `entitlements` table this reads is not created by
+                # supabase_migration.sql, so any environment where it was never
+                # provisioned by hand hits this path on every cold cache.
+                #
+                # Fail CLOSED rather than loudly: an empty config enables no
+                # feature for anyone, which is the safe direction to be wrong in
+                # for a gating system. Deliberately not written to the cache, so
+                # the next call retries instead of pinning the outage for the
+                # whole CONFIG_TTL once the table does exist.
+                logger.error(
+                    "[entitlements] config unavailable and no cache — failing "
+                    "closed with an empty entitlement set: %s", e
+                )
+                return {}
             logger.warning("[entitlements] config refresh failed, serving cached: %s", e)
     return _config_cache["rows"]
 
