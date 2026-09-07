@@ -1,0 +1,90 @@
+
+SHOPLINE_APP_KEY	fbb41e90d14e905e176985dcc91f3c70fc004bcb
+SHOPLINE_APP_SECRET	83ea84a67a493f89cfa24b14946091fddf5c5bcf	
+TIKTOK_ADS_APP_ID	from the TikTok Marketing API app
+TIKTOK_ADS_SECRET	from the TikTok Marketing API app
+
+
+
+
+
+1- at the landing page the replace the top right bottom of (request early access) wit (Login/signup) and that to be directed to /login 
+
+2- At the login page need to create an option of get early access (without card needed) only for 3 days and that has to include very limited usage like for example user can view all system features but only 1 API call or 1 usage per each feature per day not more than that after that user get error that (free access limitation or whatever so if need to fully use the system has to subscribe 
+
+3- i need also the free trial of 7 days to be having limitations of API Calling specially on the models that r suppose to be paid models 
+
+
+4- Need to know what is the most powerful for our system the current architecture or any of the below in terms of 
+
+- Outcome quality 
+- Outcome accuracy 
+- coast 
+
+
+
+1- MAA STRATEGIC CHALLENGER
+        ↓
+Nemotron 3 Ultra
+        ↓
+Challenge strategy
+Challenge assumptions
+Analyze evidence
+Evaluate alternatives
+Stress-test decisions
+        ↓
+MAA Decision Engine
+
+============================
+
+UNDERSTAND
+DISCOVER
+DECIDE
+CREATE
+ACT
+LEARN
+
+        ↓
+
+Nemotron 3 Super
+
+============================
+2- 
+
+                  MARKETING AS ART
+                         │
+                         ▼
+                ┌─────────────────┐
+                │       SKB       │
+                │   GOVERNANCE    │
+                └────────┬────────┘
+                         │
+                  REASONING CONTRACT
+                         │
+                         ▼
+                 ┌───────────────┐
+                 │ MODEL ROUTER  │
+                 └───────┬───────┘
+                         │
+          ┌──────────────┼──────────────┐
+          │              │              │
+          ▼              ▼              ▼
+    Nemotron Ultra   Nemotron Super   Lightning
+      550B            120B/12B         30B/3B
+          │              │              │
+     Strategic       Core MAA        High-volume
+     Challenger      Intelligence    Execution
+          │              │              │
+          └──────────────┼──────────────┘
+                         ▼
+                  MAA DECISION ENGINE
+                         │
+                 ┌───────┴───────┐
+                 ▼               ▼
+                ACT             LEARN
+
+
+
+5- need to adjust the API so we will be setting the paid API calls as last priorities so the system has to be set to be starting by calling the free APIs first moving to the paid APIs only if its needed and to be starting from cheaper to the higher as rates according to the NVIDIA models we r using (condition of first priority for us to be always highest Quality and Accuracy of the outcome, following the SKB standards and benchmarks as much as possible, outcome validated through the validation gates correctly before it reaches the user)   
+
+6- need the sign up to be only using business emails no personal emails 

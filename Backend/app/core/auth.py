@@ -30,6 +30,7 @@ every single request from the same token.
 from __future__ import annotations
 
 import logging
+import os
 import time
 from typing import Any, Dict, Optional
 
@@ -143,3 +144,66 @@ async def get_current_user_optional(
         return None
     token = _extract_bearer_token(authorization)
     return _verify_token(token)
+
+
+# ── Caller user-id, for routes that only need identity ─────────────────────
+#
+# WHY THIS LIVES HERE (2026-09-07): four modules — app/api/payments.py,
+# app/api/v1/{intelligence,strategy,vision}.py — each defined their own
+# `get_authenticated_user_id` that decoded the token with PyJWT against
+# os.environ["SUPABASE_JWT_SECRET"], and 500'd with {"error":
+# "auth_not_configured"} when that variable was unset.
+#
+# It has never been set. The module docstring above records the deliberate
+# decision not to introduce it, and to verify tokens through Supabase's own
+# /auth/v1/user endpoint instead. So those four dependencies returned 500 on
+# every single request, in every environment. GET /api/entitlements/me failing
+# this way is what rendered Vision Lab as {"message": "Internal server error"}.
+#
+# One definition, here, next to the verification it shares. The HS256 path is
+# kept as a fast local check for any deployment that does configure the secret;
+# without it we fall back to the same verifier every other authenticated route
+# already uses, so identity is established by exactly one mechanism.
+_JWT_SECRET = os.environ.get("SUPABASE_JWT_SECRET")
+_JWT_AUDIENCE = os.environ.get("SUPABASE_JWT_AUDIENCE", "authenticated")
+
+
+async def get_authenticated_user_id(
+    authorization: Optional[str] = Header(None, alias="authorization"),
+) -> str:
+    """FastAPI dependency returning the verified caller's user id.
+
+    Identity comes only from a verified token — never from a body field,
+    query parameter or client-supplied header.
+    """
+    token = _extract_bearer_token(authorization)
+
+    if _JWT_SECRET:
+        import jwt  # local import: only needed on the configured-secret path
+
+        try:
+            claims = jwt.decode(
+                token,
+                _JWT_SECRET,
+                algorithms=["HS256"],
+                audience=_JWT_AUDIENCE,
+            )
+        except jwt.ExpiredSignatureError:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"error": "unauthenticated", "reason": "token_expired"},
+            )
+        except jwt.InvalidTokenError:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"error": "unauthenticated", "reason": "invalid_token"},
+            )
+        uid = claims.get("sub")
+        if uid:
+            return str(uid)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"error": "unauthenticated", "reason": "token_missing_subject"},
+        )
+
+    return str(_verify_token(token)["id"])

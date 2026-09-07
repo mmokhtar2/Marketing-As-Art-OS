@@ -23,7 +23,6 @@ import os
 from datetime import datetime, timezone
 from typing import Optional
 
-import jwt
 from fastapi import APIRouter, Request, HTTPException, Header, Depends
 from pydantic import BaseModel
 
@@ -40,51 +39,19 @@ logger = logging.getLogger("maa.payments")
 
 router = APIRouter()
 
-SUPABASE_JWT_SECRET = os.environ.get("SUPABASE_JWT_SECRET")
-SUPABASE_JWT_AUDIENCE = os.environ.get("SUPABASE_JWT_AUDIENCE", "authenticated")
-SUPABASE_JWT_ALGORITHMS = ["HS256"]
 
 
 # ── Authentication dependency ──────────────────────────────────────────────
-async def get_authenticated_user_id(
-    authorization: Optional[str] = Header(None, alias="authorization"),
-) -> str:
-    """
-    Verifies a Supabase-issued access token and returns the caller's user id
-    (the JWT `sub` claim). This is the ONLY accepted source of caller
-    identity for entitlement/subscription reads and writes — a client
-    cannot assert who it is via a body field or header value.
-    """
-    if not SUPABASE_JWT_SECRET:
-        # Fail closed: an unconfigured secret must never be treated as
-        # "auth not required".
-        logger.error("[payments] SUPABASE_JWT_SECRET is not configured")
-        raise HTTPException(500, detail={"error": "auth_not_configured"})
-
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(401, detail={"error": "unauthenticated",
-                                         "reason": "missing_bearer_token"})
-
-    token = authorization.split(" ", 1)[1].strip()
-    try:
-        payload = jwt.decode(
-            token,
-            SUPABASE_JWT_SECRET,
-            algorithms=SUPABASE_JWT_ALGORITHMS,
-            audience=SUPABASE_JWT_AUDIENCE,
-        )
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(401, detail={"error": "unauthenticated",
-                                         "reason": "token_expired"})
-    except jwt.InvalidTokenError:
-        raise HTTPException(401, detail={"error": "unauthenticated",
-                                         "reason": "invalid_token"})
-
-    uid = payload.get("sub")
-    if not uid:
-        raise HTTPException(401, detail={"error": "unauthenticated",
-                                         "reason": "token_missing_subject"})
-    return uid
+# Moved to app/core/auth.py (2026-09-07). This module kept its own copy that
+# decoded the bearer token against SUPABASE_JWT_SECRET and raised
+# 500 {"error": "auth_not_configured"} when that variable was unset. It has
+# never been set — app/core/auth.py's docstring records the decision not to
+# introduce it — so every route below returned 500 in every environment.
+# GET /api/entitlements/me failing this way is what rendered Vision Lab as
+# {"message": "Internal server error"}. The shared version keeps the HS256
+# fast path for deployments that do set the secret and otherwise verifies via
+# the same Supabase call the rest of the API already uses.
+from app.core.auth import get_authenticated_user_id  # noqa: F401
 
 
 # ── Webhook alias (plan 1.2: DODO dashboard URL = /api/payments/webhook) ──────
