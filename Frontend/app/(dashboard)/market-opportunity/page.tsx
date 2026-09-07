@@ -13,7 +13,7 @@ import { MAA_CONSTANTS, supabase } from '@/lib/supabase';
 import { getBrandContext } from '@/lib/api';
 import { useBrandContext } from '@/components/brand/BrandContextProvider';
 import {
-  ScreenHeader, MaaCard, MaaButton, MaaField, MetricWall,
+  ScreenHeader, MaaCard, MaaButton, MaaField, MetricWall, FigureNote, NotComputed,
 } from '@/components/maa';
 import { getAuthHeaders } from '@/lib/api/authedFetch';
 import { checkFreshness } from '@/lib/skb/freshness';
@@ -26,33 +26,50 @@ type Severity = 'high' | 'medium' | 'low';
 type ThreatLevel = 'high' | 'medium' | 'low';
 type KanbanStatus = 'Identified' | 'In Review' | 'Prioritized' | 'In Progress';
 
+// SHAPE FIX (2026-09-07): these types described a payload the backend has
+// never produced. GET /api/market-opportunity/latest returns the model's
+// customer_voice object verbatim, whose contract (see main.py, the analyze
+// prompt) is {top_themes, pain_points: string[], sentiment_score,
+// satisfaction_rate} — no sentiment_breakdown, no per-pain-point severity.
+// The loader shallow-merged that over EMPTY_ANALYSIS, so customer_voice was
+// replaced wholesale and `sentiment_breakdown[k]` threw
+// "Cannot read properties of undefined (reading 'positive')", which took the
+// whole route down with "This page couldn't load".
+//
+// Fields the backend genuinely does not send are typed `| null` and render as
+// NOT COMPUTED. They are not defaulted to 0 — a zero here would read as a
+// measured score of zero, which is the fabrication this project's rules exist
+// to prevent.
 interface CustomerVoice {
   top_themes: { theme: string; frequency: number }[];
-  pain_points: { issue: string; severity: Severity }[];
-  satisfaction_score: number;
-  sentiment_breakdown: { positive: number; neutral: number; negative: number };
+  pain_points: { issue: string; severity: Severity | null }[];
+  satisfaction_score: number | null;
+  sentiment_score: number | null;
 }
 interface CompetitorScore {
   name: string;
-  overall_score: number;
+  overall_score: number | null;
   strengths: string[];
   weaknesses: string[];
-  threat_level: ThreatLevel;
+  threat_level: ThreatLevel | null;
 }
 interface GapAnalysis {
   unmet_needs: string[];
   blue_ocean_opportunities: string[];
-  urgency_score: number;
+  urgency_score: number | null;
 }
 interface Opportunity {
   id: string;
   title: string;
-  description: string;
-  category: string;
-  impact_score: number;
-  effort_score: number;
-  revenue_potential_aed: number;
-  confidence: number;
+  // The backend's opportunity contract is {id, title, potential_aed,
+  // confidence, stage, timeline_months}. Everything below it does not send is
+  // null, not zero.
+  description: string | null;
+  category: string | null;
+  impact_score: number | null;
+  effort_score: number | null;
+  revenue_potential_aed: number | null;
+  confidence: number | null;
 }
 interface AnalysisResult {
   customer_voice: CustomerVoice;
@@ -75,13 +92,111 @@ interface SimulationResult {
 }
 
 const EMPTY_ANALYSIS: AnalysisResult = {
-  customer_voice: { top_themes: [], pain_points: [], satisfaction_score: 0, sentiment_breakdown: { positive: 0, neutral: 0, negative: 0 } },
+  customer_voice: { top_themes: [], pain_points: [], satisfaction_score: null, sentiment_score: null },
   competitor_scores: [],
-  gap_analysis: { unmet_needs: [], blue_ocean_opportunities: [], urgency_score: 0 },
+  gap_analysis: { unmet_needs: [], blue_ocean_opportunities: [], urgency_score: null },
   opportunities: [],
   market_size_aed: 0,
   key_insights: [],
 };
+
+// ─── Backend → screen adapter ────────────────────────────────────────────────
+//
+// The analyze prompt in Backend/main.py pins the model to one JSON contract,
+// and /latest re-serves the stored copy of it. That contract and the shape
+// this screen was written against differ on nearly every field name, so the
+// mapping is done here, once, rather than being assumed at each render site.
+//
+// The rule applied throughout: a value the backend does not carry becomes
+// null and renders as NOT COMPUTED. Nothing is derived from a neighbouring
+// field to make a panel look populated — in particular, a positive/neutral/
+// negative split is NOT reconstructed from the single `sentiment_score`,
+// because that split was never measured.
+
+const num = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? v : null;
+
+const strList = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length > 0) : [];
+
+const asSeverity = (v: unknown): Severity | null =>
+  typeof v === 'string' && ['high', 'medium', 'low'].includes(v.toLowerCase())
+    ? (v.toLowerCase() as Severity)
+    : null;
+
+const asThreat = (v: unknown): ThreatLevel | null =>
+  typeof v === 'string' && ['high', 'medium', 'low'].includes(v.toLowerCase())
+    ? (v.toLowerCase() as ThreatLevel)   // backend emits "HIGH"/"MEDIUM"/"LOW"
+    : null;
+
+function normalizeAnalysis(raw: Record<string, unknown> | null | undefined): AnalysisResult {
+  const r = (raw ?? {}) as Record<string, any>;
+  const cv = (r.customer_voice ?? {}) as Record<string, any>;
+  const gap = (r.gap_analysis ?? {}) as Record<string, any>;
+
+  return {
+    customer_voice: {
+      top_themes: Array.isArray(cv.top_themes)
+        ? cv.top_themes
+            .map((t: any) => ({
+              theme: typeof t === 'string' ? t : String(t?.theme ?? ''),
+              frequency: num(t?.frequency) ?? 0,
+            }))
+            .filter((t: { theme: string }) => t.theme.length > 0)
+        : [],
+      // Backend sends plain strings; severity per pain point is not modelled.
+      pain_points: Array.isArray(cv.pain_points)
+        ? cv.pain_points
+            .map((pp: any) =>
+              typeof pp === 'string'
+                ? { issue: pp, severity: null }
+                : { issue: String(pp?.issue ?? ''), severity: asSeverity(pp?.severity) })
+            .filter((pp: { issue: string }) => pp.issue.length > 0)
+        : [],
+      satisfaction_score: num(cv.satisfaction_rate) ?? num(cv.satisfaction_score),
+      sentiment_score: num(cv.sentiment_score),
+    },
+    competitor_scores: Array.isArray(r.competitor_scores)
+      ? r.competitor_scores.map((c: any) => ({
+          name: String(c?.name ?? 'Unnamed competitor'),
+          overall_score: num(c?.score) ?? num(c?.overall_score),
+          strengths: strList(c?.strengths),
+          weaknesses: strList(c?.weaknesses),
+          threat_level: asThreat(c?.threat_level),
+        }))
+      : [],
+    gap_analysis: {
+      unmet_needs: strList(gap.unmet_needs),
+      // Backend sends `blue_ocean` as a single string, not a list.
+      blue_ocean_opportunities: Array.isArray(gap.blue_ocean)
+        ? strList(gap.blue_ocean)
+        : typeof gap.blue_ocean === 'string' && gap.blue_ocean
+        ? [gap.blue_ocean]
+        : strList(gap.blue_ocean_opportunities),
+      urgency_score: num(gap.urgency) ?? num(gap.urgency_score),
+    },
+    opportunities: Array.isArray(r.opportunities)
+      ? r.opportunities.map((o: any, i: number) => ({
+          id: String(o?.id ?? `opp_${i + 1}`),
+          title: String(o?.title ?? 'Untitled opportunity'),
+          description: typeof o?.description === 'string' ? o.description : null,
+          category: typeof o?.category === 'string' ? o.category : null,
+          impact_score: num(o?.impact_score),
+          effort_score: num(o?.effort_score),
+          revenue_potential_aed: num(o?.potential_aed) ?? num(o?.revenue_potential_aed),
+          // Backend contract states confidence 0.0-1.0; this screen renders
+          // it as a percentage. Values at or below 1 are scaled; anything
+          // already on a 0-100 scale is left alone.
+          confidence: (() => {
+            const c = num(o?.confidence);
+            return c === null ? null : c <= 1 ? Math.round(c * 100) : Math.round(c);
+          })(),
+        }))
+      : [],
+    market_size_aed: num(r.market_size_aed) ?? 0,
+    key_insights: strList(r.key_insights),
+  };
+}
 
 const KANBAN_COLUMNS: KanbanStatus[] = ['Identified', 'In Review', 'Prioritized', 'In Progress'];
 const TIMEFRAMES = [3, 6, 12, 24];
@@ -133,8 +248,10 @@ async function fetchWithRetry(url: string, options: RequestInit, retries = 2, de
   throw new Error('Max retries reached');
 }
 
-function fmtAED(n: number | undefined): string {
-  if (!n && n !== 0) return 'AED 0';
+function fmtAED(n: number | null | undefined): string {
+  // Returns the em dash rather than "AED 0" for an absent figure: a currency
+  // zero reads as a measured amount of nothing, which is a different claim.
+  if (n === null || n === undefined) return '\u2014';
   if (n >= 1_000_000) return `AED ${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1_000) return `AED ${(n / 1_000).toFixed(0)}K`;
   return `AED ${n.toLocaleString()}`;
@@ -164,7 +281,8 @@ const PanelLabel = ({ children }: { children: React.ReactNode }) => (
   <h3 className="mb-4 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">{children}</h3>
 );
 
-const ThreatBadge = ({ level }: { level: ThreatLevel }) => {
+const ThreatBadge = ({ level }: { level: ThreatLevel | null }) => {
+  if (!level) return <FigureNote kind="not-computed" />;
   const cls = level === 'high'
     ? 'text-maa-warning border-maa-accent bg-[rgba(232,176,75,0.08)]'
     : level === 'medium'
@@ -177,21 +295,33 @@ const ThreatBadge = ({ level }: { level: ThreatLevel }) => {
   );
 };
 
-const SeverityDot = ({ severity }: { severity: Severity }) => (
+const SeverityDot = ({ severity }: { severity: Severity | null }) => (
   <span
     aria-hidden="true"
-    className="h-1.5 w-1.5 shrink-0 rounded-full"
+    className={`h-1.5 w-1.5 shrink-0 rounded-full${severity ? '' : ' border border-maa'}`}
     style={{
       background:
         severity === 'high' ? 'var(--maa-warning)'
           : severity === 'medium' ? 'var(--maa-accent)'
-          : 'var(--maa-success)',
+          : severity === 'low' ? 'var(--maa-success)'
+          : 'transparent',   // severity not modelled by the backend
     }}
   />
 );
 
-const Gauge0to100 = ({ value, label }: { value: number; label: string }) => {
+const Gauge0to100 = ({ value, label }: { value: number | null; label: string }) => {
   const r = 70, c = 2 * Math.PI * r;
+  if (value === null) {
+    return (
+      <div className="flex flex-col items-center">
+        <div className="flex h-40 w-40 items-center justify-center rounded-full border border-maa">
+          <NotComputed className="font-sora text-[34px] font-light text-maa-38" />
+        </div>
+        <div className="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">{label}</div>
+        <FigureNote kind="not-computed" className="mt-2" />
+      </div>
+    );
+  }
   const pct = Math.max(0, Math.min(100, value));
   const offset = c - (pct / 100) * c;
   const color = pct >= 70 ? 'var(--maa-success)' : pct >= 40 ? 'var(--maa-accent)' : 'var(--maa-warning)';
@@ -288,7 +418,7 @@ export default function MarketOpportunityPage() {
         return;
       }
       setStaleNotice(null);
-      setAnalysis({ ...EMPTY_ANALYSIS, ...rest });
+      setAnalysis(normalizeAnalysis(rest));
     } catch {
       setError('Could not load the latest market opportunity analysis.');
     } finally {
@@ -357,7 +487,7 @@ export default function MarketOpportunityPage() {
       }, 1);
       const data = await res.json();
       const { status: _status, model_used: _model, ...rest } = data;
-      setAnalysis({ ...EMPTY_ANALYSIS, ...rest });
+      setAnalysis(normalizeAnalysis(rest));
       setKanbanStatuses({});
       if (rest.opportunities?.length) setSelectedOppId(rest.opportunities[0].id);
     } catch {
@@ -398,8 +528,16 @@ export default function MarketOpportunityPage() {
   };
 
   const topActions = useMemo(() => {
+    // Rank by whatever the analysis actually scored. impact_score is not part
+    // of the backend contract, so confidence alone usually drives this;
+    // opportunities carrying neither sort last rather than being treated as 0.
+    const weight = (o: Opportunity) =>
+      o.impact_score !== null && o.confidence !== null ? o.impact_score * o.confidence
+        : o.confidence !== null ? o.confidence
+        : o.impact_score !== null ? o.impact_score
+        : -1;
     return [...analysis.opportunities]
-      .sort((a, b) => (b.impact_score * b.confidence) - (a.impact_score * a.confidence))
+      .sort((a, b) => weight(b) - weight(a))
       .slice(0, 3);
   }, [analysis.opportunities]);
 
@@ -540,21 +678,38 @@ export default function MarketOpportunityPage() {
                   <Gauge0to100 value={analysis.customer_voice.satisfaction_score} label="Satisfaction Score" />
                 </Panel>
                 <Panel className="col-span-2 maa-md:col-span-1">
-                  <PanelLabel>Sentiment Breakdown</PanelLabel>
-                  {(['positive', 'neutral', 'negative'] as const).map(k => {
-                    const val = analysis.customer_voice.sentiment_breakdown[k];
-                    const color = k === 'positive' ? 'var(--maa-success)' : k === 'neutral' ? 'var(--maa-text-45)' : 'var(--maa-warning)';
-                    return (
-                      <div key={k} className="mb-4">
-                        <div className="mb-1.5 flex justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-maa-55">
-                          <span>{k}</span><span>{val}%</span>
-                        </div>
-                        <div className="h-[3px] overflow-hidden bg-maa-cell">
-                          <div className="h-full transition-all" style={{ width: `${val}%`, backgroundColor: color }} />
-                        </div>
+                  <PanelLabel>Sentiment</PanelLabel>
+                  {/* The analysis produces one aggregate sentiment score. A
+                      positive/neutral/negative split was never measured, so it
+                      is disclosed as such rather than being apportioned out of
+                      the aggregate — an invented breakdown would look exactly
+                      like a real one. */}
+                  {analysis.customer_voice.sentiment_score === null ? (
+                    <div className="flex items-center gap-3">
+                      <NotComputed className="font-sora text-[28px] font-light text-maa-38" />
+                      <FigureNote kind="not-computed" />
+                    </div>
+                  ) : (
+                    <>
+                      <div className="mb-1.5 flex justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-maa-55">
+                        <span>Aggregate sentiment</span>
+                        <span>{analysis.customer_voice.sentiment_score}/100</span>
                       </div>
-                    );
-                  })}
+                      <div className="h-[3px] overflow-hidden bg-maa-cell">
+                        <div
+                          className="h-full transition-all"
+                          style={{
+                            width: `${Math.max(0, Math.min(100, analysis.customer_voice.sentiment_score))}%`,
+                            backgroundColor: 'var(--maa-accent)',
+                          }}
+                        />
+                      </div>
+                    </>
+                  )}
+                  <p className="mt-4 text-[11px] leading-relaxed text-maa-38">
+                    Positive / neutral / negative split is not produced by this
+                    analysis.
+                  </p>
                 </Panel>
               </div>
 
@@ -590,7 +745,9 @@ export default function MarketOpportunityPage() {
                       <div key={i} className="flex items-center gap-3 text-[13px]">
                         <SeverityDot severity={p.severity} />
                         <span className="flex-1 text-maa-72">{p.issue}</span>
-                        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">{p.severity}</span>
+                        {p.severity
+                          ? <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">{p.severity}</span>
+                          : <FigureNote kind="not-computed" />}
                       </div>
                     ))}
                   </div>
@@ -618,10 +775,19 @@ export default function MarketOpportunityPage() {
                     <ThreatBadge level={c.threat_level} />
                   </div>
                   <div className="mb-5 flex items-center gap-3">
-                    <div className="h-[3px] flex-1 overflow-hidden bg-maa-cell">
-                      <div className="h-full bg-[var(--maa-violet)]" style={{ width: `${c.overall_score}%` }} />
-                    </div>
-                    <span className="font-sora text-[15px] font-light text-white">{c.overall_score}</span>
+                    {c.overall_score === null ? (
+                      <>
+                        <div className="h-[3px] flex-1 bg-maa-cell" />
+                        <NotComputed className="font-sora text-[15px] font-light text-maa-38" />
+                      </>
+                    ) : (
+                      <>
+                        <div className="h-[3px] flex-1 overflow-hidden bg-maa-cell">
+                          <div className="h-full bg-[var(--maa-violet)]" style={{ width: `${Math.max(0, Math.min(100, c.overall_score))}%` }} />
+                        </div>
+                        <span className="font-sora text-[15px] font-light text-white">{c.overall_score}</span>
+                      </>
+                    )}
                   </div>
                   <div className="mb-4">
                     <div className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Strengths</div>
@@ -680,8 +846,13 @@ export default function MarketOpportunityPage() {
               </Panel>
               <Panel className="flex flex-col items-center justify-center">
                 <Gauge className="mb-3 h-5 w-5 text-maa-accent-label" aria-hidden="true" />
-                <div className="font-sora text-[40px] font-light leading-none text-maa-accent-label">{analysis.gap_analysis.urgency_score}</div>
+                {analysis.gap_analysis.urgency_score === null ? (
+                  <NotComputed className="font-sora text-[40px] font-light leading-none text-maa-38" />
+                ) : (
+                  <div className="font-sora text-[40px] font-light leading-none text-maa-accent-label">{analysis.gap_analysis.urgency_score}</div>
+                )}
                 <div className="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">Gap Urgency Score</div>
+                {analysis.gap_analysis.urgency_score === null && <FigureNote kind="not-computed" className="mt-2" />}
               </Panel>
             </div>
           )}
@@ -710,16 +881,26 @@ export default function MarketOpportunityPage() {
                       <div key={opp.id}
                         draggable
                         onDragStart={() => setDraggedId(opp.id)}
-                        className={`cursor-grab rounded-maa-control border p-3 active:cursor-grabbing ${CATEGORY_COLOR[opp.category] || 'border-maa bg-maa-cell'}`}
+                        className={`cursor-grab rounded-maa-control border p-3 active:cursor-grabbing ${(opp.category && CATEGORY_COLOR[opp.category]) || 'border-maa bg-maa-cell'}`}
                       >
                         <div className="mb-1.5 flex items-start justify-between gap-2">
                           <span className="text-[12px] leading-tight text-white">{opp.title}</span>
                           <GripVertical className="h-3.5 w-3.5 shrink-0 text-maa-38" aria-hidden="true" />
                         </div>
-                        <p className="mb-2.5 line-clamp-2 text-[11px] leading-snug text-maa-45">{opp.description}</p>
+                        {opp.description && (
+                          <p className="mb-2.5 line-clamp-2 text-[11px] leading-snug text-maa-45">{opp.description}</p>
+                        )}
                         <div className="flex items-center justify-between font-mono text-[9px] tracking-[0.1em]">
                           <span className="text-maa-success">{fmtAED(opp.revenue_potential_aed)}</span>
-                          <span className="text-maa-38">I:{opp.impact_score} E:{opp.effort_score}</span>
+                          {/* Impact and effort are not part of the backend's
+                              opportunity contract; shown only if present. */}
+                          {opp.impact_score !== null || opp.effort_score !== null ? (
+                            <span className="text-maa-38">
+                              I:{opp.impact_score ?? '\u2014'} E:{opp.effort_score ?? '\u2014'}
+                            </span>
+                          ) : opp.confidence !== null ? (
+                            <span className="text-maa-38">CONF {opp.confidence}%</span>
+                          ) : null}
                         </div>
                       </div>
                     ))}
@@ -826,7 +1007,10 @@ export default function MarketOpportunityPage() {
           ) : (
             <div className="space-y-4">
               {topActions.map(opp => {
-                const urgency = opp.confidence >= 80 ? 'URGENT' : opp.confidence >= 60 ? 'HIGH' : 'MEDIUM';
+                const urgency = opp.confidence === null ? null
+                  : opp.confidence >= 80 ? 'URGENT'
+                  : opp.confidence >= 60 ? 'HIGH'
+                  : 'MEDIUM';
                 const urgencyCls = urgency === 'URGENT'
                   ? 'text-maa-warning border-maa-accent bg-[rgba(232,176,75,0.10)]'
                   : urgency === 'HIGH'
@@ -837,23 +1021,37 @@ export default function MarketOpportunityPage() {
                     <div className="flex items-start gap-5 maa-md:flex-col">
                       <div className="flex-1">
                         <div className="mb-2.5 flex items-center gap-3">
-                          <span className={`rounded-maa-chip border px-2 py-[3px] font-mono text-[9px] uppercase leading-none tracking-[0.14em] ${urgencyCls}`}>{urgency}</span>
-                          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">{opp.category}</span>
+                          {urgency
+                            ? <span className={`rounded-maa-chip border px-2 py-[3px] font-mono text-[9px] uppercase leading-none tracking-[0.14em] ${urgencyCls}`}>{urgency}</span>
+                            : <FigureNote kind="not-computed" />}
+                          {opp.category && (
+                            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">{opp.category}</span>
+                          )}
                         </div>
                         <h3 className="mb-2 font-sora text-[17px] font-normal text-white">{opp.title}</h3>
-                        <p className="mb-4 text-[13px] leading-relaxed text-maa-62">{opp.description}</p>
+                        {opp.description && (
+                          <p className="mb-4 text-[13px] leading-relaxed text-maa-62">{opp.description}</p>
+                        )}
                         <div className="grid grid-cols-3 gap-5 maa-md:grid-cols-1">
                           <div>
                             <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Expected Impact</span>
-                            <p className="mt-1.5 text-[12px] text-maa-success">{fmtAED(opp.revenue_potential_aed)} · Impact {opp.impact_score}/100</p>
+                            <p className="mt-1.5 text-[12px] text-maa-success">
+                              {fmtAED(opp.revenue_potential_aed)}
+                              {opp.impact_score !== null && <> · Impact {opp.impact_score}/100</>}
+                            </p>
                           </div>
                           <div>
                             <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Suggested KPIs</span>
-                            <p className="mt-1.5 text-[12px] text-maa-72">Adoption rate, Revenue lift, Confidence {opp.confidence}%</p>
+                            <p className="mt-1.5 text-[12px] text-maa-72">
+                              Adoption rate, Revenue lift
+                              {opp.confidence !== null && <> · Confidence {opp.confidence}%</>}
+                            </p>
                           </div>
                           <div>
                             <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">Effort</span>
-                            <p className="mt-1.5 text-[12px] text-maa-72">{opp.effort_score}/100</p>
+                            <p className="mt-1.5 text-[12px] text-maa-72">
+                              {opp.effort_score === null ? <NotComputed /> : <>{opp.effort_score}/100</>}
+                            </p>
                           </div>
                         </div>
                       </div>
