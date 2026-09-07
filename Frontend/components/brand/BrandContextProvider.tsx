@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { getBrandContext, type BrandContext } from '@/lib/api';
+import { authedFetch } from '@/lib/api/authedFetch';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 
 const BACKEND_URL = MAA_CONSTANTS.BACKEND_URL;
@@ -75,7 +76,11 @@ export function BrandContextProvider({ children }: { children: React.ReactNode }
       }
 
       try {
-        const res = await fetch(`${BACKEND_URL}/api/brand/memory`);
+        // AUTH FIX (2026-09-07): same missing-token bug as getBrandContext
+        // above — this endpoint requires a bearer token, and without one
+        // the 401 fell into the `res.ok` guard and left memory null,
+        // indistinguishable from a brand with nothing stored.
+        const res = await authedFetch(`${BACKEND_URL}/api/brand/memory`);
         if (res.ok) {
           const data = await res.json();
           if (!cancelled && data && Object.keys(data).length) setMemory(data);

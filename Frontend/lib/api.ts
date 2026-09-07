@@ -1,4 +1,5 @@
 import { MAA_CONSTANTS } from './supabase';
+import { authedFetch } from './api/authedFetch';
 
 const BACKEND_URL = MAA_CONSTANTS.BACKEND_URL;
 
@@ -23,7 +24,13 @@ export async function getBrandContext(brandId?: string): Promise<BrandContext | 
   try {
     const url = new URL(`${BACKEND_URL}/api/brand/memory`);
     if (brandId) url.searchParams.set('user_id', brandId);
-    const res = await fetch(url.toString());
+    // AUTH FIX (2026-09-07): GET /api/brand/memory sits behind
+    // Depends(get_current_user), so this bare fetch returned 401 on every
+    // call. The `if (!res.ok) return null` below swallowed it, so the
+    // brand context silently resolved to null and pages rendered as though
+    // the brand simply had no memory stored. Vision Lab showed four of
+    // these 401s per load.
+    const res = await authedFetch(url.toString());
     if (!res.ok) return null;
     const data = await res.json();
     if (!data || Object.keys(data).length === 0) return null;
