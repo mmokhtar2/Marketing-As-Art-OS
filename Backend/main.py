@@ -4288,6 +4288,28 @@ try:
 except ImportError as _e:
     print(f"[WARN] Google APIs module not loaded: {_e}")
 
+# ─────────────────────────────────────────────
+# SNOWFLAKE — SPN Connected Application
+#
+# Marketing As Art AI LLC is enrolled in the Snowflake Partner Network under the
+# AI Data Cloud Products Program, Connected Application model: our product
+# connects to the END CUSTOMER's Snowflake environment and consumption is driven
+# in their account. Partner attribution flows through a Connection String
+# Identifier set on the connection.
+#
+# The auth dependency is injected rather than imported by the module, because
+# app/api/v1/snowflake.py importing get_current_user from main would be circular.
+# ─────────────────────────────────────────────
+try:
+    from app.api.v1.snowflake import build_router as _build_snowflake_router
+    app.include_router(_build_snowflake_router(get_current_user))
+    _sf_csid = os.getenv("SNOWFLAKE_PARTNER_CSID", "").strip()
+    print("[OK] Snowflake connector loaded (read-only Connected Application). "
+          f"CSID {'configured' if _sf_csid else 'NOT SET — consumption is unattributed'}")
+except ImportError as _e:
+    print(f"[WARN] Snowflake module not loaded: {_e}")
+
+
 # ═════════════════════════════════════════════════════════════════════════════
 # TASK 2 — GA4 Graceful Fallback
 # Returns mock/empty data when no JSON key is present instead of crashing.

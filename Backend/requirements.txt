@@ -16,3 +16,8 @@ python-multipart>=0.0.20
 openai>=1.40
 supabase>=2.6
 apscheduler>=3.10
+
+# Snowflake Partner Network — Connected Application connector.
+# `cryptography` is required for key-pair auth; password auth is not accepted.
+snowflake-connector-python>=3.12
+cryptography>=42.0
