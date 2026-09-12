@@ -3110,6 +3110,289 @@ async def competitor_status(job_id: str, current_user: dict = Depends(get_curren
         raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
     return {k: v for k, v in job.items() if k != "owner_id"}
 
+
+# ─────────────────────────────────────────────
+# ONBOARDING BUILD — "brand brain" construction job
+# ─────────────────────────────────────────────
+#
+# WHY THIS EXISTS (2026-09-13)
+# ----------------------------
+# /initialize ("Building your brand brain", onboarding step 6) showed a five
+# step timeline with "Reasoning over the market — RUNNING" and a 64% bar. All
+# of it was a hardcoded array in the page: no job, no poll, no model call. The
+# step could never advance because nothing was running, and the dashboard that
+# followed was empty because no analysis had ever been produced for the user.
+# The screen was labelled honestly ("not connected to a running build yet"),
+# but a user reasonably read it as a live build and waited on it.
+#
+# This is the build it was describing. It runs the analyses the dashboard
+# needs, scoped to the verified caller, and reports real per-step state.
+#
+# Design notes:
+#  * Background task + in-memory _jobs, matching the existing competitor job
+#    (see _run_swot_job above) rather than introducing a second pattern.
+#  * Steps are independent: one failing model does not abort the build. Each
+#    step records ok/failed with its own error, so the UI can show exactly
+#    what was and was not produced instead of one opaque failure.
+#  * Truthfulness rule (§9): a failed step produces NOTHING. There is no
+#    placeholder object, no partial-credit result and no invented count.
+#    `brand_inputs` counts fields the user actually supplied.
+
+ONBOARDING_BUILD_STEPS = [
+    ("brand_dna",          "Brand DNA analysed"),
+    ("swot",               "Competitive position mapped"),
+    ("personas",           "Audience personas built"),
+    ("market_opportunity", "Market opportunity scored"),
+    ("dashboard",          "Dashboard personalised"),
+]
+
+
+class OnboardingBuildRequest(BaseModel):
+    brand_name: str
+    industry: str = "General"
+    target_market: str = "UAE/MENA"
+    product_service: str = ""
+    tone: str = ""
+    colors: str = ""
+    competitors: List[Dict] = []
+
+
+def _ob_init_steps() -> list:
+    return [
+        {"id": sid, "label": label, "state": "pending", "error": None}
+        for sid, label in ONBOARDING_BUILD_STEPS
+    ]
+
+
+def _ob_set(job_id: str, step_id: str, state: str, error: str | None = None):
+    job = _jobs.get(job_id)
+    if not job:
+        return
+    for s in job["steps"]:
+        if s["id"] == step_id:
+            s["state"] = state
+            s["error"] = error
+            break
+
+
+async def _ob_step(job_id: str, step_id: str, coro_factory):
+    """Run one build step. Returns its result, or None if it failed.
+
+    A failure is recorded against the step and the build continues — a single
+    unavailable model must not cost the user every other analysis.
+    """
+    _ob_set(job_id, step_id, "running")
+    try:
+        result = await coro_factory()
+        _ob_set(job_id, step_id, "done")
+        return result
+    except Exception as e:
+        logger.warning("[onboarding_build %s] step %s failed: %s", job_id, step_id, e)
+        _ob_set(job_id, step_id, "failed", str(e)[:300])
+        return None
+
+
+async def _run_onboarding_build(job_id: str, req: OnboardingBuildRequest, owner_id: str):
+    built: dict = {}
+
+    # ---- 1. Brand DNA ------------------------------------------------------
+    async def _brand_dna():
+        prompt = f"""
+Brand strategist. Return ONLY valid JSON.
+Brand: {req.brand_name} | Industry: {req.industry} | Tone: {req.tone}
+Colors: {req.colors} | Product: {req.product_service} | Market: {req.target_market}
+
+Return:
+{{"positioning_statement":"...","brand_voice":"...","tagline":"...",
+"key_differentiators":["...","...","..."],"brand_archetype":"...",
+"tone_descriptors":["...","...","..."],"target_persona_summary":"...",
+"competitive_advantage":"..."}}
+"""
+        result = await call_nvidia_with_timeout(
+            model=MODEL_MAIN,
+            messages=[{"role": "system", "content": "Brand strategist. Return valid JSON only."},
+                      {"role": "user", "content": prompt}],
+            temperature=0.3, max_tokens=1024, timeout_secs=60.0,
+        )
+        return await parse_or_repair_json(
+            result.choices[0].message.content,
+            '{"positioning_statement":"<string or null>","brand_voice":"<string or null>",'
+            '"tagline":"<string or null>","key_differentiators":["<string>"],'
+            '"brand_archetype":"<string or null>","tone_descriptors":["<string>"],'
+            '"target_persona_summary":"<string or null>","competitive_advantage":"<string or null>"}',
+            "onboarding_brand_dna",
+        )
+
+    built["brand_dna"] = await _ob_step(job_id, "brand_dna", _brand_dna)
+
+    # ---- 2. SWOT -----------------------------------------------------------
+    async def _swot():
+        comp_str = ", ".join(
+            (c.get("name", "") or "") + (f" ({c.get('url')})" if c.get("url") else "")
+            for c in req.competitors if c.get("name")
+        )
+        prompt = f"""You are a competitive intelligence strategist.
+
+BRAND: {req.brand_name} | INDUSTRY: {req.industry}
+COMPETITORS: {comp_str or "none supplied"}
+
+Analyse THIS brand in THIS industry. Return clean JSON only:
+{{"strengths":["..."],"weaknesses":["..."],"opportunities":["..."],"threats":["..."],
+"insights":["..."],"recommended_positioning":"...","market_gap":"..."}}"""
+        result = await call_nvidia_with_timeout(
+            model=MODEL_MAIN,
+            messages=[{"role": "system", "content": "Competitive analyst. Return valid JSON only."},
+                      {"role": "user", "content": prompt}],
+            temperature=0.2, max_tokens=2048, timeout_secs=90.0,
+        )
+        return await parse_or_repair_json(
+            result.choices[0].message.content,
+            '{"strengths":["<string>"],"weaknesses":["<string>"],"opportunities":["<string>"],'
+            '"threats":["<string>"],"insights":["<string>"],'
+            '"recommended_positioning":"<string or null>","market_gap":"<string or null>"}',
+            "onboarding_swot",
+        )
+
+    built["swot"] = await _ob_step(job_id, "swot", _swot)
+
+    # ---- 3. Personas -------------------------------------------------------
+    async def _personas():
+        prompt = f"""Audience analyst. Build 3 distinct marketing personas. Return ONLY valid JSON.
+Industry: {req.industry}
+Product/Service: {req.product_service or req.brand_name}
+Target market: {req.target_market}
+
+{{"personas":[{{"name":"...","age_range":"...","occupation":"...","income_level":"...",
+"pain_points":["..."],"goals":["..."],"preferred_platforms":["..."],
+"buying_behavior":"...","content_preferences":"..."}}]}}"""
+        result = await call_nvidia_with_timeout(
+            model=MODEL_MAIN,
+            messages=[{"role": "system", "content": "Audience analyst. Return ONLY valid JSON."},
+                      {"role": "user", "content": prompt}],
+            temperature=0.3, max_tokens=2048, timeout_secs=90.0,
+        )
+        parsed = await parse_or_repair_json(
+            result.choices[0].message.content,
+            '{"personas":[{"name":"<string>","age_range":"<string or null>",'
+            '"occupation":"<string or null>","income_level":"<string or null>",'
+            '"pain_points":["<string>"],"goals":["<string>"],'
+            '"preferred_platforms":["<string>"],"buying_behavior":"<string or null>",'
+            '"content_preferences":"<string or null>"}]}',
+            "onboarding_personas",
+        )
+        if isinstance(parsed, list):
+            parsed = {"personas": parsed}
+        people = parsed.get("personas") or []
+        if isinstance(people, list) and len(people) > MAX_PERSONAS_PER_WORKSPACE:
+            parsed["personas"] = people[:MAX_PERSONAS_PER_WORKSPACE]
+        return parsed
+
+    built["personas"] = await _ob_step(job_id, "personas", _personas)
+
+    # ---- 4. Market opportunity --------------------------------------------
+    async def _market():
+        prompt = f"""Market analyst. Return ONLY valid JSON.
+
+BRAND: {req.brand_name} | INDUSTRY: {req.industry} | TARGET MARKET: {req.target_market}
+
+{{"key_insights":["..."],"unmet_needs":["..."],
+"opportunities":[{{"title":"...","timeline_months":<number>,"confidence":<0.0-1.0>}}]}}
+
+Do not invent market-size or revenue figures. Omit any field you cannot support."""
+        result = await call_nvidia_with_timeout(
+            model=MODEL_MAIN,
+            messages=[{"role": "system", "content": "Market analyst. Return valid JSON only."},
+                      {"role": "user", "content": prompt}],
+            temperature=0.3, max_tokens=2048, timeout_secs=90.0,
+        )
+        return await parse_or_repair_json(
+            result.choices[0].message.content,
+            '{"key_insights":["<string>"],"unmet_needs":["<string>"],'
+            '"opportunities":[{"title":"<string>","timeline_months":<number or null>,'
+            '"confidence":<number or null>}]}',
+            "onboarding_market",
+        )
+
+    built["market_opportunity"] = await _ob_step(job_id, "market_opportunity", _market)
+
+    # ---- 5. Persist --------------------------------------------------------
+    produced = [k for k, v in built.items() if v]
+
+    async def _persist():
+        if not produced:
+            raise RuntimeError(
+                "No analysis was produced — nothing to personalise the dashboard with."
+            )
+        await db_insert_async("onboarding_builds", {
+            "user_id":    owner_id,
+            "brand_name": req.brand_name,
+            "industry":   req.industry,
+            "build":      built,
+            "created_at": datetime.now().isoformat(),
+        })
+        return True
+
+    await _ob_step(job_id, "dashboard", _persist)
+
+    job = _jobs.get(job_id)
+    if not job:
+        return
+
+    # brand_inputs counts what the user actually supplied — not a design figure.
+    supplied = [req.brand_name, req.industry, req.target_market,
+                req.product_service, req.tone, req.colors]
+    brand_inputs = len([v for v in supplied if v and str(v).strip()]) + len(
+        [c for c in req.competitors if c.get("name")]
+    )
+
+    failed = [s["id"] for s in job["steps"] if s["state"] == "failed"]
+    job.update({
+        "status": "done" if produced else "error",
+        "error": None if produced else "Every analysis step failed. No brand brain was built.",
+        "result": {
+            "produced":     produced,
+            "failed":       failed,
+            "brand_inputs": brand_inputs,
+            "build":        built,
+        },
+    })
+    log_event(
+        "onboarding_build",
+        f"{req.brand_name}: produced={produced} failed={failed}",
+        "SUCCESS" if produced else "FAILED",
+        owner_id,
+    )
+
+
+@app.post("/api/onboarding/build")
+async def onboarding_build(
+    req: OnboardingBuildRequest,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(get_current_user),
+):
+    """Start the brand-brain build. Returns immediately with a job id."""
+    owner_id = current_user["id"]
+    job_id = str(uuid.uuid4())
+    _jobs[job_id] = {
+        "status": "running",
+        "steps": _ob_init_steps(),
+        "result": None,
+        "error": None,
+        "owner_id": owner_id,
+        "started_at": datetime.now().isoformat(),
+    }
+    background_tasks.add_task(_run_onboarding_build, job_id, req, owner_id)
+    return {"status": "QUEUED", "job_id": job_id}
+
+
+@app.get("/api/onboarding/build/{job_id}")
+async def onboarding_build_status(job_id: str, current_user: dict = Depends(get_current_user)):
+    """Real per-step state. Ownership-checked, as the competitor job is."""
+    job = _jobs.get(job_id)
+    if not job or job.get("owner_id") != current_user["id"]:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+    return {k: v for k, v in job.items() if k != "owner_id"}
+
 # ─────────────────────────────────────────────
 # AI CHAT — STREAMING  ← most critical endpoint
 # ─────────────────────────────────────────────
