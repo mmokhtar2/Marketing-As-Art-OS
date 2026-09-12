@@ -1387,6 +1387,27 @@ def strip_model_reasoning(text: str, section_markers: tuple = ()) -> str:
     return out
 
 
+def strip_markdown_emphasis(text: str) -> str:
+    """Flatten **bold** / *italic* / `code` to plain text.
+
+    2026-09-13: the War Room decision panel renders its brief in a plain <p>
+    with `whitespace-pre-wrap` — there is no markdown renderer on that
+    element. The model returned well-formed markdown and the user saw the
+    syntax: `TOP PRIORITIES**`, `- **Maintain 100% Success Rate** - ...`.
+    The prompt now asks for plain text; this strips any that arrives anyway,
+    because a prompt is a request and the render must not depend on it.
+    """
+    import re as _re
+    if not text:
+        return ""
+    out = _re.sub(r"\*\*(.+?)\*\*", r"\1", str(text), flags=_re.DOTALL)
+    out = _re.sub(r"(?<!\w)\*(?!\s)(.+?)(?<!\s)\*(?!\w)", r"\1", out, flags=_re.DOTALL)
+    out = _re.sub(r"`([^`]+)`", r"\1", out)
+    out = _re.sub(r"\*{2,}", "", out)          # stray leftovers
+    out = _re.sub(r"^#{1,6}\s*", "", out, flags=_re.MULTILINE)
+    return out.strip()
+
+
 async def db_insert_async(table: str, data: dict):
     loop = asyncio.get_event_loop()
     def _write():
@@ -4501,6 +4522,8 @@ async def daily_briefing(current_user: dict = Depends(get_current_user)):
                     "You write a marketing operations brief for the Marketing As Art OS. "
                     "Reply with the finished brief only. Do not show your reasoning, "
                     "do not count words aloud, do not draft and redraft. "
+                    "Write PLAIN TEXT: no markdown, no asterisks, no bold, no headings "
+                    "markup. The panel that displays this does not render markdown. "
                     "You may ONLY reference the observed data supplied in the user message. "
                     "You have no market data feed: never state or estimate share prices, "
                     "indices, commodity prices, crypto prices, interest rates, macroeconomic "
@@ -4532,9 +4555,11 @@ async def daily_briefing(current_user: dict = Depends(get_current_user)):
         )
 
         choice = result.choices[0]
-        briefing = strip_model_reasoning(
-            choice.message.content,
-            section_markers=("TOP PRIORITIES", "WATCH ITEMS"),
+        briefing = strip_markdown_emphasis(
+            strip_model_reasoning(
+                choice.message.content,
+                section_markers=("TOP PRIORITIES", "WATCH ITEMS"),
+            )
         )
 
         # A truncated or unfinished brief must never render. Showing the
