@@ -1341,6 +1341,52 @@ async def parse_or_repair_json(raw: str, schema_hint: str, stage: str) -> dict:
         return parse_json_response(repair.choices[0].message.content)
 
 
+def strip_model_reasoning(text: str, section_markers: tuple = ()) -> str:
+    """Return the model's ANSWER, with its thinking removed.
+
+    ROOT CAUSE (2026-09-13): /api/insights/briefing returned
+    `result.choices[0].message.content` verbatim. MODEL_STRATEGY is a
+    reasoning model, so production rendered its planning monologue to the
+    user inside the War Room decision panel:
+
+        "We need to produce under 150 words, two sections: TOP PRIORITIES
+         and WATCH ITEMS... Let's craft ~80 words... Make sure under 150
+         words. Count words. Let's draft: TOP PRIORITIES ..."
+
+    The answer was there; it was buried under the working-out. Two passes:
+
+     1. Drop explicit <think> blocks.
+     2. When the caller names the section headers it expects, keep everything
+        from the LAST occurrence of the first header. Reasoning models
+        rehearse the headers while planning and then emit the real answer, so
+        the final occurrence is the deliverable.
+
+    Falls back to the cleaned original rather than risking an empty panel —
+    showing the thinking is bad, showing nothing is worse.
+    """
+    import re as _re
+    if not text:
+        return ""
+    out = _re.sub(r"<think>[\s\S]*?</think>", "", str(text), flags=_re.IGNORECASE)
+    out = _re.sub(r"^[\s\S]*?</think>", "", out, flags=_re.IGNORECASE).strip()
+
+    if section_markers:
+        first = section_markers[0]
+        idx = out.upper().rfind(first.upper())
+        if idx > 0:
+            candidate = out[idx:].strip()
+            # Only accept the tail if it still contains the real content.
+            if len(candidate) > 40:
+                out = candidate
+
+    # Drop any trailing "let's draft"-style lead-in left above the answer.
+    out = _re.sub(
+        r"^(?:(?:let'?s|i'?ll|we)\s[^\n]*|write:|draft:|answer:|final answer:)\s*\n+",
+        "", out, flags=_re.IGNORECASE | _re.MULTILINE,
+    ).strip()
+    return out
+
+
 async def db_insert_async(table: str, data: dict):
     loop = asyncio.get_event_loop()
     def _write():
@@ -3857,7 +3903,11 @@ async def deep_research(req: DeepResearchRequest, current_user: dict = Depends(g
                       {"role": "user",   "content": f"Research for {req.brand_name} in {req.industry}.\nQUERY: {req.query}"}],
             temperature=0.3, max_tokens=4096, timeout_secs=60.0,
         )
-        return {"status": "SUCCESS", "research": result.choices[0].message.content, "model": MODEL_RESEARCH}
+        # Reasoning models leak their planning into `content` (see
+        # strip_model_reasoning). This is user-facing prose, so strip it.
+        return {"status": "SUCCESS",
+                "research": strip_model_reasoning(result.choices[0].message.content),
+                "model": MODEL_RESEARCH}
     except Exception as e:
         raise safe_error(e, 500)
 
@@ -3950,7 +4000,8 @@ async def agent_reason(req: QuickTaskRequest, current_user: dict = Depends(get_c
                       {"role": "user",   "content": f"{req.task}\nContext: {req.context}"}],
             temperature=0.3, max_tokens=2048, timeout_secs=45.0,
         )
-        return {"status": "SUCCESS", "reasoning": result.choices[0].message.content}
+        return {"status": "SUCCESS",
+                "reasoning": strip_model_reasoning(result.choices[0].message.content)}
     except Exception as e:
         raise safe_error(e, 500)
 
@@ -4466,8 +4517,11 @@ async def daily_briefing(current_user: dict = Depends(get_current_user)):
             ],
             temperature=0.2, max_tokens=400, timeout_secs=40.0,
         )
-        return {"briefing": result.choices[0].message.content, "date": today,
-                "grounded_in": observed}
+        briefing = strip_model_reasoning(
+            result.choices[0].message.content,
+            section_markers=("TOP PRIORITIES", "WATCH ITEMS"),
+        )
+        return {"briefing": briefing, "date": today, "grounded_in": observed}
     except Exception as e:
         raise safe_error(e, 500)
 
