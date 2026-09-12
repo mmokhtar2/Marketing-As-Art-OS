@@ -22,19 +22,44 @@ const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ brand_name: brand, industry, competitors }),
   });
-  if (!res.ok) return null;
+  // ROOT CAUSE (2026-09-12): this returned null on a failed response instead
+  // of throwing. The caller's catch never ran, `usedFallback` stayed false,
+  // and the hardcoded MAA-OS SWOT below was rendered and labelled
+  // "generated from live analysis" for whatever brand the user typed.
+  // Observed live against a real estate brand: every bullet described MAA OS.
+  // A non-OK response must fail loudly.
+  if (!res.ok) {
+    let detail = '';
+    try {
+      const body = await res.json();
+      detail = typeof body?.detail === 'string' ? body.detail : JSON.stringify(body?.detail ?? '');
+    } catch {
+      detail = await res.text().catch(() => '');
+    }
+    throw new Error(`SWOT analysis failed: ${res.status}${detail ? ` — ${detail}` : ''}`);
+  }
   const data = await res.json();
-  return data.data || null;
+  const payload = data?.data ?? null;
+  if (!payload) throw new Error('SWOT analysis returned no data.');
+  return payload;
 };
 
-type VerifiedItem = { text: string; confidence: number; sources: number };
+type VerifiedItem = { text: string; confidence: number | null; sources: number | null };
 
-const scoreItems = (primary: string[], secondary: string[] = []): VerifiedItem[] =>
-  primary.filter(Boolean).map((text, idx) => ({
-    text: text.trim(),
-    confidence: 0.89 + (idx * 0.015),
-    sources: 2 + Math.floor(idx / 2),
-  })).slice(0, 8);
+// TRUTHFULNESS FIX (2026-09-12): confidence and source counts were derived
+// from the item's POSITION IN THE ARRAY (0.89 + idx*0.015, 2 + idx/2) and
+// rendered as if measured. The first bullet always "scored" 0.89 and the
+// last 0.995 regardless of content, on the live path as well as the failed
+// one. Nothing computes these, so nothing should display them: they are now
+// carried only when the model actually returns them, and null otherwise so
+// the UI renders NOT COMPUTED.
+const scoreItems = (primary: any[]): VerifiedItem[] =>
+  (primary || []).filter(Boolean).map((item) => {
+    const text = typeof item === 'string' ? item : (item?.text ?? String(item));
+    const confidence = typeof item?.confidence === 'number' ? item.confidence : null;
+    const sources = typeof item?.sources === 'number' ? item.sources : null;
+    return { text: String(text).trim(), confidence, sources };
+  }).slice(0, 8);
 
 function saveMemory(brand: string, industry: string, data: any, acc: number) {
   // History saving is handled server-side by POST /api/swot/analyze
@@ -129,7 +154,7 @@ export default function SWOTWorkspace() {
   const handleAnalyze = async () => {
     setLoading(true);
     setError(null);
-    setDetail('🚀 Connecting to NVIDIA LLaMA-3.3-70b → Generating maximum detail...');
+    setDetail('Running SWOT analysis…');   // was: named LLaMA-3.3-70b, retired upstream; the route now uses MODEL_MAIN server-side
 
     setPipeline({ wake: 'running', intel: 'idle', analyze: 'idle', verify: 'idle', synthesize: 'idle' });
     await new Promise(r => setTimeout(r, 600));
@@ -138,35 +163,36 @@ export default function SWOTWorkspace() {
     setPipeline(p => ({ ...p, intel: 'done', analyze: 'running' }));
 
     let raw: any = null;
-    let usedFallback = false;
+    let failure: string | null = null;
     try {
       raw = await callNvidiaSWOT(brandName, industry, competitors);
-    } catch (e) {
-      console.log("NVIDIA fallback activated");
-      usedFallback = true;
+    } catch (e: any) {
+      failure = e?.message || 'Live SWOT analysis failed.';
     }
 
-    // Audit fix (2026-08-17): previously a real API failure silently fell
-    // back to hardcoded demo SWOT data (fictional competitors, marketing
-    // copy about MAA OS itself) while still showing "✅ 96% NVIDIA
-    // ACCURACY • Ultra-detailed strategic SWOT generated" — indistinguishable
-    // from a genuine AI-generated analysis. usedFallback now drives an
-    // explicit banner below instead of a false-accuracy success message.
-    if (!raw) raw = {
-      competitors: [
-        { name: brandName ? competitors[0]?.name || "Competitor A" : "Lucidya", strengths: ["Established brand presence", "Existing customer base"], weaknesses: ["No full-loop AI automation", "Limited creative generation"], threat_level: "HIGH" },
-        { name: competitors[1]?.name || "Jasper", strengths: ["User-friendly interface", "Large content library"], weaknesses: ["High cost per user", "No MENA optimization"], threat_level: "MEDIUM" },
-      ],
-      strengths: ["Fully autonomous closed-loop AI marketing OS — no competitor offers end-to-end execution in one platform", "Native bilingual (Arabic + English) content and strategy generation with cultural intelligence built in", "NVIDIA LLaMA-3.3-70b stack delivering superior creative and strategic reasoning", "Self-improving evolution engine that learns from every campaign result", "17 specialized AI models covering every marketing discipline", "Complete brand DNA → campaign execution → performance loop with no human coordination required"],
-      weaknesses: ["Still in early launch phase — brand awareness lower than established players", "Requires initial onboarding for full personalization", "Some integrations still being activated"],
-      opportunities: ["Massive untapped demand in GCC/MENA for Arabic-first AI marketing platforms", "No competitor delivers a complete self-running marketing OS", "Agency white-label partnership demand is growing rapidly", "Enterprise AI adoption wave accelerating across the region", "Visual AI creative gap — most tools still generate generic content"],
-      threats: ["Big tech (Google, Meta, OpenAI) accelerating into marketing automation", "Pricing pressure from cheaper generic AI writing tools", "Platform policy changes affecting automation capabilities"],
-      insights: ["MAA OS has a clear first-mover advantage in bilingual autonomous marketing — no competitor combines Arabic excellence with full campaign execution", "The NVIDIA stack is the strongest technical moat in this category — competitors cannot replicate this without significant infrastructure investment", "Market is shifting toward full AI operating systems — point solutions are losing to platforms that handle end-to-end workflows", "GCC/MENA region is underserved by Western AI tools, creating a defensible regional moat"],
-      counter_strategies: ["Aggressive Arabic content and influencer push in GCC markets to build regional brand authority", "Launch agency partnership program to leverage existing marketing networks", "Publish public benchmark comparisons showing NVIDIA-powered superiority over generic AI tools", "Focus enterprise sales on CFO-level ROI story: MAA OS replaces $2,500-$4,000/month of fragmented tooling"],
-      ranked_threats: ["Big Tech entering the autonomous marketing space with massive distribution", "Budget constraints for early adopters in pre-revenue stage", "Platform policy changes that could affect social media automation", "Regulatory changes in AI usage across MENA markets"],
-      recommended_positioning: "The only closed-loop, bilingual, NVIDIA-powered AI Marketing Operating System purpose-built for the Middle East and global growth",
-      market_gap: "No platform delivers complete autonomous strategy → creative → execution → optimization in one seamless OS with Arabic-first intelligence",
-    };
+    // TRUTHFULNESS FIX (2026-09-12). A hardcoded SWOT used to live here:
+    // six bullets of marketing copy about MAA OS itself ("Fully autonomous
+    // closed-loop AI marketing OS", "NVIDIA LLaMA-3.3-70b stack" — a model
+    // retired weeks ago). It was shown for ANY brand the user analysed, and
+    // because callNvidiaSWOT returned null rather than throwing, it was
+    // labelled as a live analysis. The 2026-08-17 audit added a banner for
+    // the throw path but left this object in place and the null path
+    // unguarded, so the banner never appeared.
+    //
+    // Fabricated competitive intelligence must never reach the UI
+    // (architecture-facts §9). The object is DELETED rather than left
+    // unreferenced so no future edit can reintroduce it by looking for
+    // "the fallback". On failure the screen renders NOT COMPUTED and says
+    // what went wrong.
+    if (!raw) {
+      setSwotData(null);
+      setResultSource('none');
+      setPipeline({ wake: 'done', intel: 'done', analyze: 'error', verify: 'idle', synthesize: 'idle' });
+      setError(failure || 'Live SWOT analysis failed. No analysis was generated.');
+      setDetail('Analysis failed — nothing computed');
+      setLoading(false);
+      return;
+    }
 
     const finalSwot = {
       competitors: raw.competitors || [],
@@ -177,8 +203,13 @@ export default function SWOTWorkspace() {
       insights: raw.insights || [],
       counter_strategies: raw.counter_strategies || [],
       ranked_threats: raw.ranked_threats || [],
-      recommended_positioning: raw.recommended_positioning || "Positioned as the premium bilingual autonomous AI Marketing OS",
-      market_gap: raw.market_gap || "No competitor delivers a complete self-running marketing operating system",
+      // These defaulted to MAA-OS marketing copy whenever the model omitted
+      // the field, injecting our own positioning into another brand's report.
+      // null => the UI renders NOT COMPUTED.
+      recommended_positioning: typeof raw.recommended_positioning === 'string' && raw.recommended_positioning.trim()
+        ? raw.recommended_positioning : null,
+      market_gap: typeof raw.market_gap === 'string' && raw.market_gap.trim()
+        ? raw.market_gap : null,
       // DATA-TRUTHFULNESS FIX: these were hardcoded literals (96 / 29) that
       // were rendered as "Analysis accuracy" and "Signals analysed" even on
       // the live path — a number NVIDIA never returned, presented as measured.
@@ -191,14 +222,8 @@ export default function SWOTWorkspace() {
 
     setSwotData(finalSwot);
     setPipeline({ wake: 'done', intel: 'done', analyze: 'done', verify: 'done', synthesize: 'done' });
-    if (usedFallback) {
-      setError('Live NVIDIA analysis unavailable — showing example SWOT data, not a real analysis of your brand. Please retry.');
-      setDetail('⚠ Live analysis unavailable — showing example output');
-      setResultSource('fallback');
-    } else {
-      setDetail('Strategic SWOT generated from live analysis');
-      setResultSource('live');
-    }
+    setDetail('Strategic SWOT generated from live analysis');
+    setResultSource('live');
     setLoading(false);
     saveMemory(brandName, industry, finalSwot, finalSwot.accuracy ?? 0);
   };

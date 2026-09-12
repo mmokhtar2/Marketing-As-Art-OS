@@ -8568,12 +8568,17 @@ Return clean JSON only:
                 temperature=0.1, max_tokens=4096
             )
             content = response.choices[0].message.content
-            import re
-            json_match = re.search(r'\{[\s\S]*\}', content)
-            if json_match:
-                swot_data = json.loads(json_match.group())
-                break
-        except Exception:
+            # Was: re.search(r'\{[\s\S]*\}', content) + json.loads — the same
+            # greedy-regex defect fixed in parse_json_response on 2026-09-12.
+            # With a reasoning model (MODEL_MAIN) any brace in the thinking text
+            # made the match run from there to the last brace in the reply, so a
+            # valid answer failed to parse, both models "failed", and this
+            # endpoint returned 503 — which the SWOT workspace then rendered as
+            # hardcoded MAA marketing copy labelled "live analysis".
+            swot_data = parse_json_response(content)
+            break
+        except Exception as _swot_err:
+            logger.warning("SWOT model %s failed: %s", model, _swot_err)
             continue
 
     if not swot_data:
