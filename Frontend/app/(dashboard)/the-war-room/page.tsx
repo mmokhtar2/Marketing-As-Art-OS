@@ -264,6 +264,7 @@ export default function WarRoom() {
   const [liveCampaigns, setLiveCampaigns] = useState<LiveCampaign[]>([]);
   const [briefing, setBriefing]   = useState('');
   const [briefingLoading, setBriefingLoading] = useState(false);
+  const [briefingReason, setBriefingReason] = useState<string | null>(null);
   const [dataError, setDataError] = useState(false);
   const [lastGood, setLastGood]   = useState('');
   const [wsStatus, setWsStatus]   = useState<'connected' | 'polling' | 'error'>('polling');
@@ -524,10 +525,18 @@ export default function WarRoom() {
           body:    JSON.stringify({ model: 'openai/gpt-oss-120b' }),
         });
         if (res.ok) {
-          const data = await res.json() as { briefing?: string; content?: string };
-          setBriefing(data.briefing ?? data.content ?? '');
+          const data = await res.json() as
+            { briefing?: string | null; content?: string; reason?: string };
+          // 2026-09-13: the backend now returns briefing:null with a reason
+          // when the model produced nothing usable (observed: a reasoning
+          // model truncated mid-header and its working-out rendered here as
+          // the executive decision). Never fall through to partial text.
+          const text = data.briefing ?? data.content ?? null;
+          setBriefing(text && text.trim() ? text : '');
+          setBriefingReason(text && text.trim() ? null : (data.reason ?? 'No brief was generated.'));
         } else {
-          setBriefing('Unable to generate briefing — connect the backend and refresh.');
+          setBriefing('');
+          setBriefingReason('Unable to generate briefing — connect the backend and refresh.');
         }
       } catch {
         setBriefing('Backend unavailable. Check NEXT_PUBLIC_BACKEND_URL and retry.');
@@ -872,18 +881,25 @@ export default function WarRoom() {
                 <h2 className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">
                   Decision 01
                 </h2>
-                <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">
-                  gpt-oss-120b
-                </span>
+                {/* Was a hardcoded 'gpt-oss-120b' label. The route chooses the
+                    model server-side, so naming one here is a claim the screen
+                    cannot verify. */}
               </div>
               {briefingLoading ? (
                 <p className="flex items-center gap-2 text-[13px] text-maa-55" aria-live="polite">
                   <Loader size={12} className="animate-spin" aria-hidden /> Generating intelligence brief…
                 </p>
-              ) : (
+              ) : briefing ? (
                 <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-maa-72">
-                  {briefing || 'Connect backend to receive your AI-generated daily briefing.'}
+                  {briefing}
                 </p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <FigureNote kind="not-computed" prefix="DECISION BRIEF" />
+                  <p className="text-[12px] leading-relaxed text-maa-55">
+                    {briefingReason || 'No brief was generated.'}
+                  </p>
+                </div>
               )}
               <p className="text-[11px] leading-snug text-maa-45">
                 Expected-impact ranking is not rendered — no ranking model runs on the backend.

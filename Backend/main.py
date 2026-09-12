@@ -4495,10 +4495,12 @@ async def daily_briefing(current_user: dict = Depends(get_current_user)):
             observed = "No measurable activity is recorded for this workspace."
 
         result = await call_nvidia_with_timeout(
-            model=MODEL_STRATEGY,
+            model=MODEL_FAST,
             messages=[
                 {"role": "system", "content": (
                     "You write a marketing operations brief for the Marketing As Art OS. "
+                    "Reply with the finished brief only. Do not show your reasoning, "
+                    "do not count words aloud, do not draft and redraft. "
                     "You may ONLY reference the observed data supplied in the user message. "
                     "You have no market data feed: never state or estimate share prices, "
                     "indices, commodity prices, crypto prices, interest rates, macroeconomic "
@@ -4515,12 +4517,50 @@ async def daily_briefing(current_user: dict = Depends(get_current_user)):
                     "section. Do not include market or financial figures."
                 )},
             ],
-            temperature=0.2, max_tokens=400, timeout_secs=40.0,
+            # 2026-09-13: was max_tokens=400 against MODEL_STRATEGY, a
+            # reasoning model. Observed live: the model spent the whole budget
+            # planning and was cut off mid-header, so /war-room rendered
+            #     TOP PRIORITIES" (2 words) but headings maybe not counted?...
+            #     TOP PRIORIT
+            # — pure working-out, truncated, presented as the executive
+            # decision panel. The answer is ~80 words; the THINKING is what
+            # needs headroom. MODEL_FAST is used instead: this is a short
+            # formatted brief, not a reasoning task, and gpt-oss-20b follows
+            # the format without a planning monologue. The budget is raised so
+            # a fallback to a reasoning model cannot be truncated either.
+            temperature=0.2, max_tokens=1200, timeout_secs=45.0,
         )
+
+        choice = result.choices[0]
         briefing = strip_model_reasoning(
-            result.choices[0].message.content,
+            choice.message.content,
             section_markers=("TOP PRIORITIES", "WATCH ITEMS"),
         )
+
+        # A truncated or unfinished brief must never render. Showing the
+        # model's working-out in the decision panel is worse than showing
+        # nothing, and this panel is the most authoritative-looking element
+        # on the screen.
+        finish = getattr(choice, "finish_reason", None)
+        upper = (briefing or "").upper()
+        complete = (
+            "TOP PRIORITIES" in upper
+            and "WATCH ITEMS" in upper
+            and len(briefing.strip()) > 80
+        )
+        if finish == "length" or not complete:
+            logger.warning(
+                "[briefing] unusable output (finish=%s, len=%s). Not rendering.",
+                finish, len(briefing or ""),
+            )
+            return {
+                "briefing": None,
+                "date": today,
+                "grounded_in": observed,
+                "disclosure": "NOT COMPUTED",
+                "reason": "The brief could not be generated. No partial output is shown.",
+            }
+
         return {"briefing": briefing, "date": today, "grounded_in": observed}
     except Exception as e:
         raise safe_error(e, 500)
