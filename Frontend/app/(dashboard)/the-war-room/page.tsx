@@ -280,6 +280,38 @@ export default function WarRoom() {
      accident rather than a design. Declared before its first use. */
   const [realCounts, setRealCounts] = useState({ strategies: 0, content: 0, leads: 0 });
 
+  /**
+   * Brand brain (2026-09-13).
+   *
+   * The onboarding build job produced brand DNA, SWOT, personas and market
+   * opportunity — and nothing displayed any of it, so a user who completed
+   * onboarding still saw an empty dashboard. This reads the latest build.
+   * `null` means no build exists for this account: that renders an explicit
+   * NOT COMPUTED with a route back to /initialize, never a placeholder.
+   */
+  const [brain, setBrain] = useState<any | null>(null);
+  const [brainReason, setBrainReason] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await authedFetch(`${BACKEND}/api/onboarding/build/latest`);
+        if (!res.ok) {
+          if (!cancelled) setBrainReason('Could not load your brand brain.');
+          return;
+        }
+        const data = await res.json();
+        if (cancelled) return;
+        if (data?.build) setBrain(data);
+        else setBrainReason(data?.reason || 'No brand brain has been built for this account yet.');
+      } catch {
+        if (!cancelled) setBrainReason('Could not reach the backend.');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
   useEffect(() => {
     async function loadRealCounts() {
       try {
@@ -297,13 +329,12 @@ export default function WarRoom() {
         const content    = contentRes.status === 'fulfilled' ? (contentRes.value.count ?? 0) : 0;
         const leads      = leadsRes.status === 'fulfilled' ? (leadsRes.value.count ?? 0) : 0;
 
-        // Overlay real Supabase counts onto the KPI state
-        // Existing business logic preserved: the CRM lead count overlays the
-        // `conversions` KPI. Skipped when no backend KPI payload has arrived —
-        // a partial object would not satisfy KPIData and must never be built.
-        setKpis(prev =>
-          prev ? { ...prev, conversions: { ...prev.conversions, value: leads } } : prev,
-        );
+        // 2026-09-13: the CRM lead count used to be written into the
+        // `conversions` KPI. A lead is not a conversion, and with no leads it
+        // wrote 0 over a NOT CONNECTED tile — turning "we do not measure this"
+        // into "we measured this and it is zero". The count already has its
+        // own clearly labelled tile (LEADS IN CRM) below, so the overlay is
+        // removed rather than relabelled.
         setLastGood(new Date().toLocaleTimeString('en-US', { hour12: false }));
 
         // Expose counts for the executive header numbers
@@ -699,6 +730,79 @@ export default function WarRoom() {
                 },
               ]}
             />
+
+            {/* ── Brand brain (from the onboarding build) ── */}
+            <MaaCard as="section" className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">
+                  Brand brain
+                </h2>
+                {brain?.brand_name && (
+                  <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">
+                    {brain.brand_name}
+                  </span>
+                )}
+              </div>
+
+              {!brain ? (
+                <div className="flex flex-col gap-2">
+                  <FigureNote kind="not-computed" prefix="BRAND INTELLIGENCE" />
+                  <p className="text-[12px] leading-relaxed text-maa-55">
+                    {brainReason || 'No brand brain has been built for this account yet.'}
+                  </p>
+                  <a
+                    href="/initialize"
+                    className="maa-ghost inline-flex w-fit items-center px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.14em]"
+                  >
+                    Build my brand brain
+                  </a>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {brain.build?.brand_dna?.positioning_statement && (
+                    <div>
+                      <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">Positioning</p>
+                      <p className="mt-1 text-[13px] leading-relaxed text-white">
+                        {brain.build.brand_dna.positioning_statement}
+                      </p>
+                    </div>
+                  )}
+
+                  <ul className="grid grid-cols-4 gap-3.5 maa-md:grid-cols-2">
+                    {[
+                      { label: 'Strengths', v: brain.build?.swot?.strengths?.length },
+                      { label: 'Opportunities', v: brain.build?.swot?.opportunities?.length },
+                      { label: 'Personas', v: brain.build?.personas?.personas?.length },
+                      { label: 'Market insights', v: brain.build?.market_opportunity?.key_insights?.length },
+                    ].map(({ label, v }) => (
+                      <li key={label} className="rounded-maa-control border border-maa p-3">
+                        <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">{label}</p>
+                        {typeof v === 'number' ? (
+                          <p className="mt-1 font-sora text-[20px] font-light leading-none text-white">{v}</p>
+                        ) : (
+                          <div className="mt-1"><FigureNote kind="not-computed" /></div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+
+                  {Array.isArray(brain.build?.swot?.insights) && brain.build.swot.insights.length > 0 && (
+                    <div>
+                      <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">Key insights</p>
+                      <ul className="mt-1.5 flex flex-col gap-1.5">
+                        {brain.build.swot.insights.slice(0, 3).map((t: string, i: number) => (
+                          <li key={i} className="text-[12px] leading-relaxed text-maa-72">- {t}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-38">
+                    Built {brain.created_at ? new Date(brain.created_at).toLocaleString() : 'previously'}
+                  </p>
+                </div>
+              )}
+            </MaaCard>
 
             {/* ── Account activity (real Supabase counts) ── */}
             <section aria-label="Activity counts from your account">

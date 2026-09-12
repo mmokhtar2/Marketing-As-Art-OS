@@ -3385,6 +3385,42 @@ async def onboarding_build(
     return {"status": "QUEUED", "job_id": job_id}
 
 
+@app.get("/api/onboarding/build/latest")
+async def onboarding_build_latest(current_user: dict = Depends(get_current_user)):
+    """Most recent completed brand-brain build for the caller.
+
+    The dashboard reads this. Without it the build job writes results that
+    nothing displays — which is exactly why /war-room stayed empty for a user
+    who had completed onboarding.
+
+    Returns {"build": null} when none exists. That is a real answer, not an
+    error: it means this account has never had a successful build, and the
+    caller should render NOT COMPUTED and offer to run one.
+    """
+    owner_id = current_user["id"]
+    try:
+        res = supabase.table("onboarding_builds").select("*")\
+            .eq("user_id", owner_id).order("created_at", desc=True).limit(1).execute()
+        rows = res.data or []
+    except Exception as e:
+        # A missing table is a deployment state, not a server fault: say so
+        # rather than 500-ing the whole dashboard.
+        logger.warning("[onboarding_build_latest] lookup failed: %s", e)
+        return {"build": None, "disclosure": "NOT COMPUTED",
+                "reason": "Build history unavailable. The onboarding_builds "
+                          "migration may not have been applied."}
+    if not rows:
+        return {"build": None, "disclosure": "NOT COMPUTED",
+                "reason": "No brand brain has been built for this account yet."}
+    row = rows[0]
+    return {
+        "build":      row.get("build"),
+        "brand_name": row.get("brand_name"),
+        "industry":   row.get("industry"),
+        "created_at": row.get("created_at"),
+    }
+
+
 @app.get("/api/onboarding/build/{job_id}")
 async def onboarding_build_status(job_id: str, current_user: dict = Depends(get_current_user)):
     """Real per-step state. Ownership-checked, as the competitor job is."""
@@ -4066,17 +4102,40 @@ async def get_kpis(current_user: dict = Depends(get_current_user)):
             return {"value": None, "delta": None, "trend": None,
                     "source": None, "disclosure": "NOT COMPUTED"}
 
+        # 2026-09-13 — `conversions` and `campaign_health` ALSO removed.
+        #
+        # These two survived the §9 pass above because they are genuinely
+        # derived rather than invented. That was the wrong test. The value was
+        # real; the LABEL was not. `conversions` returned the number of
+        # SUCCESS rows in this user's own operation log — clicks inside the
+        # product — and rendered in /war-room under "Conversions". Observed
+        # live: a brand-new account showed "Conversions 4" and "Campaign
+        # Health 100.0%" beside eight NOT CONNECTED tiles, and the Decision
+        # panel, fed this payload, wrote marketing advice about "the 4
+        # operations already recorded" and "the observed 100% success rate".
+        #
+        # A correct number under a wrong label is still a false claim to the
+        # reader, and here it fed a model that turned it into strategy. Both
+        # are NOT CONNECTED until an analytics/CRM source exists. `success`
+        # and `health` remain computed above and are exposed as clearly named
+        # system telemetry, not as marketing KPIs.
         return {
-            # Real, from this caller's own log rows.
-            "conversions":        _m(success, "logs.status=SUCCESS"),
-            "campaign_health":    _m(health,  "logs success ratio"),
-            # Not measured by this system.
+            "conversions":        _nc(),   # was logs.status=SUCCESS — not conversions
+            "campaign_health":    _nc(),   # was logs success ratio — not campaign health
             "traffic":            _nc(),   # no analytics source wired
             "engagement_rate":    _nc(),
             "revenue":            _nc(),   # no revenue source; never a log multiple
             "brand_sentiment":    _nc(),
             "market_opportunity": _nc(),
             "cac":                _nc(),
+            # System telemetry, named for what it is. Not a marketing KPI and
+            # not rendered in the KPI row.
+            "system_telemetry": {
+                "logged_operations":     len(logs),
+                "successful_operations": success,
+                "operation_success_rate": health,
+                "source": "logs table, this user only",
+            },
             "last_updated": datetime.now().isoformat(),
         }
     except Exception as e:
