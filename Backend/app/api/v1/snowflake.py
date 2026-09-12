@@ -52,14 +52,38 @@ logger = logging.getLogger("maa.snowflake")
 
 router = APIRouter(prefix="/api/integrations/snowflake", tags=["Snowflake (SPN Connected Application)"])
 
-# ── Partner identification ───────────────────────────────────────────────────
-# Issued via the SPN Dashboard. See the module docstring: deliberately not a
-# literal. SNOWFLAKE_PARTNER_APPLICATION is the fallback label used when no CSID
-# has been issued yet, so traffic is still identifiable as ours in QUERY_HISTORY.
-PARTNER_CSID = os.getenv("SNOWFLAKE_PARTNER_CSID", "").strip()
-PARTNER_APPLICATION = os.getenv(
-    "SNOWFLAKE_PARTNER_APPLICATION", "MarketingAsArt_MAAOS"
-).strip()
+# ── Partner identification (Connection String Identifier) ────────────────────
+#
+# CONFIRMED against "Snowflake Native Connector Best Practices - January 2026",
+# section 4 "Connection Identifiers":
+#
+#   "Use the naming convention of PartnerName_ToolName for your unique ID.
+#    For example, Acme_Anvil. ... The ID must be an exact match of what you
+#    submit in SPN and must not include wildcards."
+#
+#   Python: set as a standard connect parameter, application='PartnerName_ToolName'
+#
+# The CSID is defined BY THE PARTNER and then declared to Snowflake — it is not
+# issued to us, and it is not the Snowflake account identifier. Ours is:
+#
+#     PartnerName = MarketingAsArt      ToolName = MAAOS
+#     CSID        = MarketingAsArt_MAAOS
+#
+# THIS STRING MUST MATCH THE SPN DASHBOARD SUBMISSION EXACTLY. Changing it here
+# without re-submitting in SPN silently breaks consumption attribution: queries
+# keep working, and Snowflake stops counting them as ours. If it ever needs to
+# change, change SPN first.
+DEFAULT_CSID = "MarketingAsArt_MAAOS"
+PARTNER_CSID = os.getenv("SNOWFLAKE_PARTNER_CSID", DEFAULT_CSID).strip() or DEFAULT_CSID
+
+# Tool Name as submitted alongside the CSID in the SPN Dashboard.
+PARTNER_TOOL_NAME = os.getenv("SNOWFLAKE_PARTNER_TOOL_NAME", "MAA OS").strip()
+
+# Section 3a of the same guide: "Partners are required to implement a process to
+# keep the embedded drivers as current as possible. Snowflake releases a new
+# driver version typically once per month. Partners should update drivers
+# quarterly." Tracked against requirements.txt.
+DRIVER_REVIEW_CADENCE = "quarterly"
 
 # ── Query guards ─────────────────────────────────────────────────────────────
 STATEMENT_TIMEOUT_SECONDS = int(os.getenv("SNOWFLAKE_STATEMENT_TIMEOUT", "60"))
@@ -169,7 +193,7 @@ def _connect_params(c: SnowflakeCredentials) -> Dict[str, Any]:
         "network_timeout": STATEMENT_TIMEOUT_SECONDS,
         "client_session_keep_alive": False,
         # Partner attribution. See module docstring.
-        "application": PARTNER_CSID or PARTNER_APPLICATION,
+        "application": PARTNER_CSID,
         "session_parameters": {
             "STATEMENT_TIMEOUT_IN_SECONDS": STATEMENT_TIMEOUT_SECONDS,
             "QUERY_TAG": "MAA_OS",
@@ -271,15 +295,17 @@ def _register(app_dependency):
         return {
             "status": "ok",
             "driver_installed": driver,
-            "csid_configured": bool(PARTNER_CSID),
-            "application_identifier": PARTNER_CSID or PARTNER_APPLICATION,
-            "partner_attribution": (
-                "active" if PARTNER_CSID
-                else "NOT CONFIGURED — connections are untagged and consumption is "
-                     "not attributed to Marketing As Art AI LLC. Set "
-                     "SNOWFLAKE_PARTNER_CSID once the identifier is issued in the "
-                     "SPN Dashboard."
+            "connection_string_identifier": PARTNER_CSID,
+            "tool_name": PARTNER_TOOL_NAME,
+            "naming_convention": "PartnerName_ToolName (per SPN connector guide s4a)",
+            "matches_default": PARTNER_CSID == DEFAULT_CSID,
+            "spn_submission_note": (
+                "This identifier must match the SPN Dashboard submission exactly and "
+                "must not contain wildcards. If it is changed here without being "
+                "re-submitted in SPN, queries still succeed but consumption stops "
+                "being attributed to Marketing As Art AI LLC."
             ),
+            "driver_review_cadence": DRIVER_REVIEW_CADENCE,
             "read_only": True,
             "statement_timeout_seconds": STATEMENT_TIMEOUT_SECONDS,
             "max_rows": MAX_ROWS,
@@ -306,8 +332,7 @@ def _register(app_dependency):
         return {
             "status": "SUCCESS",
             "connection": row,
-            "csid_configured": bool(PARTNER_CSID),
-            "application_identifier": PARTNER_CSID or PARTNER_APPLICATION,
+            "connection_string_identifier": PARTNER_CSID,
         }
 
     @router.post("/query")
@@ -366,7 +391,7 @@ def _register(app_dependency):
         except Exception as e:
             raise _snowflake_error(e, "snowflake_verify_attribution")
 
-        expected = PARTNER_CSID or PARTNER_APPLICATION
+        expected = PARTNER_CSID
         observed = [dict(zip(result["columns"], r)) for r in result["rows"]]
         seen = {str(o.get("CLIENT_APPLICATION_ID") or "") for o in observed}
         return {

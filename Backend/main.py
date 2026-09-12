@@ -1208,28 +1208,138 @@ async def call_nvidia_with_timeout(model, messages, temperature=0.3,
         timeout=timeout_secs,
     )
 
+def _iter_balanced_spans(s: str):
+    """
+    Yield (start, end) spans of every top-level balanced {...} / [...] block,
+    skipping braces that appear inside JSON string literals.
+
+    ROOT CAUSE (2026-09-12): the previous implementation used a GREEDY regex
+    (r'\{[\s\S]*\}') to find "the JSON". With reasoning models such as
+    MODEL_MAIN (nvidia/nemotron-3-super-120b-a12b) the reply often contains
+    prose *and* braces before the real answer, so the greedy match ran from
+    the first '{' anywhere in the thinking text to the last '}' in the file
+    and swallowed the prose between them. json.loads then failed on a reply
+    that DID contain perfectly valid JSON. That produced
+    `502 Upstream service error` on /api/brand/analyze even though the model
+    had answered correctly. Scanning for balanced spans fixes the parse; the
+    repair path added to the callers covers the case where the model truly
+    emitted no JSON at all.
+    """
+    openers = {"{": "}", "[": "]"}
+    i, n = 0, len(s)
+    while i < n:
+        ch = s[i]
+        if ch in openers:
+            closer = openers[ch]
+            depth = 0
+            in_str = False
+            esc = False
+            j = i
+            while j < n:
+                c = s[j]
+                if in_str:
+                    if esc:
+                        esc = False
+                    elif c == "\\":
+                        esc = True
+                    elif c == '"':
+                        in_str = False
+                elif c == '"':
+                    in_str = True
+                elif c == ch:
+                    depth += 1
+                elif c == closer:
+                    depth -= 1
+                    if depth == 0:
+                        yield (i, j + 1)
+                        break
+                j += 1
+            else:
+                return
+            i = j + 1
+            continue
+        i += 1
+
+
 def parse_json_response(text: str) -> dict:
     import re as _re
-    clean = text.strip()
-    # 1. Strip markdown code fences
-    if "```json" in clean:
-        clean = clean.split("```json")[1].split("```")[0].strip()
-    elif "```" in clean:
-        clean = clean.split("```")[1].split("```")[0].strip()
-    # 2. Try direct parse
+    if text is None:
+        raise ValueError("Model returned no content")
+    clean = str(text).strip()
+    if not clean:
+        raise ValueError("Model returned empty content")
+
+    # 0. Reasoning models sometimes emit an explicit thinking block. Drop it
+    #    before looking for JSON so its braces cannot be mistaken for the answer.
+    clean = _re.sub(r"<think>[\s\S]*?</think>", " ", clean, flags=_re.IGNORECASE)
+    clean = _re.sub(r"^[\s\S]*?</think>", " ", clean, flags=_re.IGNORECASE)
+
+    # 1. Strip markdown code fences, preferring a ```json fence.
+    fenced = _re.findall(r"```(?:json)?\s*([\s\S]*?)```", clean, flags=_re.IGNORECASE)
+    candidates = [f.strip() for f in fenced if f.strip()]
+
+    # 2. Whole payload, as-is.
+    candidates.append(clean)
+
+    # 3. Every balanced {...} / [...] block, longest first — the answer object
+    #    is virtually always the largest structure in the reply.
+    spans = list(_iter_balanced_spans(clean))
+    for a, b in sorted(spans, key=lambda ab: ab[1] - ab[0], reverse=True):
+        candidates.append(clean[a:b])
+
+    for cand in candidates:
+        c = cand.strip()
+        if not c:
+            continue
+        try:
+            loaded = json.loads(c)
+        except Exception:
+            continue
+        if isinstance(loaded, dict):
+            return loaded
+        if isinstance(loaded, list):
+            return {"items": loaded}
+
+    raise ValueError(f"Model returned non-JSON: {str(text)[:200]}")
+
+async def parse_or_repair_json(raw: str, schema_hint: str, stage: str) -> dict:
+    """
+    Parse a model reply as JSON; if it is prose, have a small instruction-
+    following model restructure it instead of failing the request.
+
+    Same remedy already proven on the vision path (2026-09-07): the large
+    models are good at the *analysis* and unreliable at "return ONLY JSON",
+    so the analysis is kept and MODEL_FAST (openai/gpt-oss-20b) is asked to
+    shape it. One extra call, taken only on the path that was previously a
+    hard 502. The happy path is untouched.
+
+    The repair prompt forbids inventing values: any field the prose does not
+    support must come back null, so an unbacked figure can never reach the UI
+    (architecture-facts §9 / project truthfulness rule).
+    """
     try:
-        return json.loads(clean)
-    except Exception:
-        pass
-    # 3. Extract first {...} or [...] block from the text
-    for pat in (r'\{[\s\S]*\}', r'\[[\s\S]*\]'):
-        m = _re.search(pat, clean)
-        if m:
-            try:
-                return json.loads(m.group())
-            except Exception:
-                pass
-    raise ValueError(f"Model returned non-JSON: {text[:200]}")
+        return parse_json_response(raw)
+    except Exception as first_err:
+        preview = (raw or "")[:400].replace("\n", " ")
+        logger.warning(
+            "[%s] JSON parse failed (%s); attempting repair. Model said: %s",
+            stage, first_err, preview,
+        )
+        repair = await call_nvidia_with_timeout(
+            model=MODEL_FAST,
+            messages=[
+                {"role": "system", "content":
+                    "You convert an analysis into JSON. Output ONLY a JSON object, no prose "
+                    "and no code fences. Use exactly the keys given. Never invent a value that "
+                    "is not supported by the analysis text: if the text does not cover a field, "
+                    "use null for it (or an empty array for list fields)."},
+                {"role": "user", "content":
+                    f"Analysis text:\n{raw}\n\nConvert it to this exact JSON shape:\n{schema_hint}"},
+            ],
+            temperature=0.0, max_tokens=2048, timeout_secs=30.0,
+        )
+        return parse_json_response(repair.choices[0].message.content)
+
 
 async def db_insert_async(table: str, data: dict):
     loop = asyncio.get_event_loop()
@@ -1976,7 +2086,14 @@ Return:
                       {"role": "user",   "content": prompt}],
             temperature=0.3, max_tokens=1024, timeout_secs=45.0,
         )
-        parsed = parse_json_response(result.choices[0].message.content)
+        parsed = await parse_or_repair_json(
+            result.choices[0].message.content,
+            '{"positioning_statement":"<string or null>","brand_voice":"<string or null>",'
+            '"tagline":"<string or null>","key_differentiators":["<string>"],'
+            '"brand_archetype":"<string or null>","tone_descriptors":["<string>"],'
+            '"target_persona_summary":"<string or null>","competitive_advantage":"<string or null>"}',
+            "brand_dna_response_parse",
+        )
         await db_upsert_async("businesses", {
             "user_id": owner_id, "brand_name": req.brand_name,
             "industry": req.industry, "brand_voice": req.tone,
@@ -2014,7 +2131,15 @@ Return this exact JSON structure:
                       {"role": "user",   "content": prompt}],
             temperature=0.3, max_tokens=2048, timeout_secs=50.0,
         )
-        parsed = parse_json_response(result.choices[0].message.content)
+        parsed = await parse_or_repair_json(
+            result.choices[0].message.content,
+            '{"personas":[{"name":"<string>","age_range":"<string or null>",'
+            '"occupation":"<string or null>","income_level":"<string or null>",'
+            '"pain_points":["<string>"],"goals":["<string>"],'
+            '"preferred_platforms":["<string>"],"buying_behavior":"<string or null>",'
+            '"content_preferences":"<string or null>"}]}',
+            "personas_response_parse",
+        )
         # Normalise: accept both {"personas":[...]} and [...]
         if isinstance(parsed, list):
             parsed = {"personas": parsed}
@@ -2574,7 +2699,14 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
                       {"role": "user",   "content": prompt}],
             temperature=0.4, max_tokens=2048, timeout_secs=60.0,
         )
-        parsed = parse_json_response(result.choices[0].message.content)
+        parsed = await parse_or_repair_json(
+            result.choices[0].message.content,
+            '{"trends":[{"name":"<string>","direction":"up|down|stable","score":<0-100>}],'
+            '"sentiment":{"overall_score":<-1..1>,"breakdown":{"brand_mentions":<number>,'
+            '"product_sentiment":<number>,"market_confidence":<number>},"key_themes":["<string>"]},'
+            '"insights":["<string>"],"competitor_gaps":["<string>"],"market_opportunities":["<string>"]}',
+            "intelligence_response_parse",
+        )
         await db_insert_async("intelligence", {
             "brand_name":     req.brand_name,
             "summary":        "; ".join(parsed.get("insights", [])[:2]),
