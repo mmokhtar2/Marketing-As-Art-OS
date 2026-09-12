@@ -4498,22 +4498,72 @@ async def daily_briefing(current_user: dict = Depends(get_current_user)):
         # source for. With nothing measurable, it must say so rather than
         # improvise.
         owner_id = current_user["id"]
-        try:
-            _logs = (supabase.table("logs").select("event_type,status")
-                     .eq("user_id", owner_id)
-                     .order("timestamp", desc=True).limit(200).execute()).data or []
-        except Exception:
-            _logs = []
 
-        if _logs:
-            _total = len(_logs)
-            _ok = sum(1 for l in _logs if l.get("status") == "SUCCESS")
-            observed = (
-                f"Recent activity for this workspace: {_total} logged operations, "
-                f"{_ok} succeeded ({round((_ok / _total) * 100, 1)}% success rate)."
-            )
-        else:
-            observed = "No measurable activity is recorded for this workspace."
+        # 2026-09-13 — GROUNDED IN THE BRAND BRAIN, NOT THE OPERATION LOG.
+        #
+        # The 2026-09-07 fix stopped this endpoint inventing market data by
+        # feeding it the only real rows available at the time: the `logs`
+        # table. That removed the fabrication but produced a different wrong
+        # thing — a *marketing* decision panel writing operational advice
+        # about itself. Observed live on a real estate workspace:
+        #   "Verify that the 5 logged operations completed without errors"
+        #   "Review the operation logs for any patterns or anomalies"
+        #   "Document the successful process steps ... for the team"
+        # Accurate, honest, and useless to a marketer.
+        #
+        # The onboarding build now produces real brand intelligence for this
+        # user (positioning, SWOT, personas, market insights). That is the
+        # correct grounding for a marketing brief, so it is used when present.
+        # When it is absent, the endpoint says so and returns nothing rather
+        # than falling back to log statistics dressed as strategy.
+        brain = None
+        try:
+            _b = (supabase.table("onboarding_builds").select("*")
+                  .eq("user_id", owner_id)
+                  .order("created_at", desc=True).limit(1).execute()).data or []
+            if _b:
+                brain = _b[0]
+        except Exception as e:
+            logger.warning("[briefing] brand brain lookup failed: %s", e)
+
+        if not brain or not brain.get("build"):
+            return {
+                "briefing": None,
+                "date": today,
+                "grounded_in": None,
+                "disclosure": "NOT COMPUTED",
+                "reason": (
+                    "No brand brain has been built for this workspace, so there is "
+                    "nothing to brief on. Build it from the onboarding step to get a "
+                    "strategic brief here."
+                ),
+            }
+
+        build = brain.get("build") or {}
+        dna    = build.get("brand_dna") or {}
+        swot   = build.get("swot") or {}
+        market = build.get("market_opportunity") or {}
+        people = (build.get("personas") or {}).get("personas") or []
+
+        def _lines(label, items, cap=5):
+            items = [str(i).strip() for i in (items or []) if str(i).strip()][:cap]
+            return f"{label}:\n" + "\n".join(f"- {i}" for i in items) + "\n" if items else ""
+
+        observed = (
+            f"Brand: {brain.get('brand_name') or 'unnamed'}"
+            f" | Industry: {brain.get('industry') or 'unspecified'}\n"
+            + (f"Positioning: {dna.get('positioning_statement')}\n"
+               if dna.get("positioning_statement") else "")
+            + _lines("Strengths", swot.get("strengths"))
+            + _lines("Weaknesses", swot.get("weaknesses"))
+            + _lines("Opportunities", swot.get("opportunities"))
+            + _lines("Threats", swot.get("threats"))
+            + _lines("Market insights", market.get("key_insights"))
+            + _lines("Unmet needs", market.get("unmet_needs"))
+            + (f"Audience personas: "
+               f"{', '.join([str(p.get('name')) for p in people if p.get('name')][:5])}\n"
+               if people else "")
+        ).strip()
 
         result = await call_nvidia_with_timeout(
             model=MODEL_FAST,
@@ -4533,11 +4583,16 @@ async def daily_briefing(current_user: dict = Depends(get_current_user)):
                 )},
                 {"role": "user", "content": (
                     f"Date: {today}.\n"
-                    f"Observed data: {observed}\n\n"
-                    "Write under 150 words with two sections: TOP PRIORITIES (actions "
-                    "justified only by the observed data above) and WATCH ITEMS (what cannot "
-                    "be assessed because no source is connected). Do not add any other "
-                    "section. Do not include market or financial figures."
+                    f"This workspace's brand intelligence:\n{observed}\n\n"
+                    "Write under 150 words with two sections. TOP PRIORITIES: three "
+                    "marketing actions this brand should take next, each justified only "
+                    "by the brand intelligence above and naming the strength, opportunity "
+                    "or insight it comes from. WATCH ITEMS: what cannot be assessed "
+                    "because no data source is connected (performance, spend, "
+                    "attribution, sentiment). Do not add any other section. Do not "
+                    "include market or financial figures. Do not write about logs, "
+                    "system operations, success rates or platform usage - this is a "
+                    "brief for a marketer about their brand."
                 )},
             ],
             # 2026-09-13: was max_tokens=400 against MODEL_STRATEGY, a
