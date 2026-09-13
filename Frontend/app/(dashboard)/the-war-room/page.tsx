@@ -265,6 +265,21 @@ export default function WarRoom() {
   const [briefing, setBriefing]   = useState('');
   const [briefingLoading, setBriefingLoading] = useState(false);
   const [briefingReason, setBriefingReason] = useState<string | null>(null);
+
+  /**
+   * 2026-09-13. Several panels below asserted health that nothing measured:
+   * "All systems nominal" with zero connected sources, three hardcoded green
+   * System-status dots, and reasoning copy describing a threshold pipeline
+   * that has no values to score. An empty alert list means "nothing was
+   * measured", not "everything is fine" — this distinguishes the two.
+   */
+  const measuredKpiCount = React.useMemo(
+    () => (kpis ? Object.values(kpis).filter(
+      (v: any) => v && v.value !== null && v.value !== undefined && v.value !== '',
+    ).length : 0),
+    [kpis],
+  );
+  const anyKpiMeasured = measuredKpiCount > 0;
   const [dataError, setDataError] = useState(false);
   const [lastGood, setLastGood]   = useState('');
   const [wsStatus, setWsStatus]   = useState<'connected' | 'polling' | 'error'>('polling');
@@ -572,10 +587,13 @@ export default function WarRoom() {
         authedFetch(`${BACKEND}/api/insights/generate`, {
           method:  'POST',
           headers: { 'Content-Type': 'application/json', ...authHeaders },
+          // 2026-09-13: `model` removed. A browser does not choose which
+          // model runs on our account; the route picks it server-side, and
+          // filters `kpis` to the ones that actually carry a value before
+          // they reach a prompt.
           body:    JSON.stringify({
             kpis,
             prompt: INSIGHT_ANGLES[idx],
-            model:  'openai/gpt-oss-120b',
           }),
         })
       );
@@ -1009,10 +1027,21 @@ export default function WarRoom() {
                     ))
                   ) : (
                     <li className="flex flex-col items-center gap-2 py-8 text-center">
-                      <Shield size={18} className="text-maa-success" aria-hidden />
+                      <Shield
+                        size={18}
+                        className={anyKpiMeasured ? 'text-maa-success' : 'text-maa-45'}
+                        aria-hidden
+                      />
                       <p className="text-[11px] text-maa-45">
-                        {alertsMuted ? 'Alerts muted' : 'All systems nominal'}
+                        {alertsMuted
+                          ? 'Alerts muted'
+                          : anyKpiMeasured
+                            ? 'No metric has crossed a threshold'
+                            : 'No connected metric to monitor'}
                       </p>
+                      {!alertsMuted && !anyKpiMeasured && (
+                        <div className="mt-1"><FigureNote kind="not-connected" /></div>
+                      )}
                     </li>
                   )}
                 </ul>
@@ -1022,19 +1051,32 @@ export default function WarRoom() {
                     System status
                   </p>
                   <ul className="flex flex-col gap-2" aria-label="System status">
+                    {/* 'Brand Engine', 'Strategy Engine' and 'Content Engine'
+                        were hardcoded `ok: true` — three green dots asserting
+                        three subsystems are healthy, derived from nothing. A
+                        status light is a claim; it now shows a state only
+                        where one is actually observed, and 'not monitored'
+                        where it is not. */}
                     {[
-                      { name: 'Brand Engine', ok: true },
-                      { name: 'Strategy Engine', ok: true },
-                      { name: 'Content Engine', ok: true },
-                      { name: 'Campaign API', ok: !dataError },
-                      { name: 'Live Feed', ok: wsStatus === 'connected' },
-                    ].map(({ name, ok }) => (
+                      { name: 'Brand brain', state: brain ? 'ok' : 'none' },
+                      { name: 'Backend API', state: dataError ? 'down' : 'ok' },
+                      { name: 'Live feed', state: wsStatus === 'connected' ? 'ok' : 'down' },
+                      { name: 'Analytics source', state: anyKpiMeasured ? 'ok' : 'none' },
+                    ].map(({ name, state }) => (
                       <li key={name} className="flex items-center justify-between">
                         <span className="font-mono text-[10px] text-maa-45">{name}</span>
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${ok ? 'bg-maa-success' : 'bg-maa-warning'}`}
-                          aria-label={ok ? `${name} operational` : `${name} degraded`}
-                        />
+                        {state === 'none' ? (
+                          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">
+                            not connected
+                          </span>
+                        ) : (
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              state === 'ok' ? 'bg-maa-success' : 'bg-maa-warning'
+                            }`}
+                            aria-label={state === 'ok' ? `${name} operational` : `${name} degraded`}
+                          />
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -1049,18 +1091,27 @@ export default function WarRoom() {
                   kicker: "WHAT'S HAPPENING",
                   body: alerts.length > 0
                     ? `${alerts.length} metric${alerts.length === 1 ? '' : 's'} crossed an alert threshold. The live feed is ${wsStatus}.`
-                    : `No metric has crossed an alert threshold. The live feed is ${wsStatus}.`,
+                    : anyKpiMeasured
+                      ? `No metric has crossed an alert threshold. The live feed is ${wsStatus}.`
+                      : brain
+                        ? 'Your brand brain is built, but no performance source is connected yet, so no metric is being measured.'
+                        : 'Nothing is connected to this workspace yet — no brand brain and no performance source.',
+                  note: anyKpiMeasured ? undefined : 'not-connected',
                 },
                 {
                   kicker: 'WHY IT MATTERS',
                   body: dataError
                     ? 'The analytics backend is unreachable, so the figures above are the last values received rather than current ones.'
-                    : 'Thresholds are scored on each KPI refresh, so a flagged metric reflects the most recent data received.',
-                  note: dataError ? 'not-connected' : undefined,
+                    : anyKpiMeasured
+                      ? 'Thresholds are scored on each KPI refresh, so a flagged metric reflects the most recent data received.'
+                      : 'Thresholds can only be scored against measured values. With no source connected, an empty alert list means nothing was measured — not that performance is healthy.',
+                  note: dataError || !anyKpiMeasured ? 'not-connected' : undefined,
                 },
                 {
                   kicker: 'WHAT HAPPENS NEXT',
-                  body: 'Generate an insight below for a written read of the current KPIs, or open the tactical view for live campaign detail.',
+                  body: brain
+                    ? 'Generate an insight below for a written read grounded in your brand brain, or connect an ads or analytics source to start measuring performance.'
+                    : 'Build your brand brain from onboarding so this dashboard has brand intelligence to reason from, then connect a performance source.',
                 },
               ]}
             />
@@ -1108,7 +1159,9 @@ export default function WarRoom() {
                   <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-maa-72">{insight}</p>
                 ) : !insightLoading ? (
                   <p className="text-[12px] text-maa-38">
-                    Click Generate insight to receive an AI analysis of your current KPIs.
+                    {brain
+                      ? 'Click Generate insight for a written read grounded in your brand brain and any connected metrics.'
+                      : 'Click Generate insight. With no brand brain built and no metric connected, it will report NOT COMPUTED rather than estimate.'}
                   </p>
                 ) : null}
               </div>

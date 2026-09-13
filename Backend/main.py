@@ -4455,25 +4455,128 @@ async def capture_change_snapshot(current_user: dict = Depends(get_current_user)
 # ─────────────────────────────────────────────
 @app.post("/api/insights/generate")
 async def generate_insight(req: InsightRequest, current_user: dict = Depends(get_current_user)):
+    """Written insight for /war-room.
+
+    2026-09-13 — REBUILT. Three defects, same class as the briefing:
+
+      1. It took `req.kpis` from the CLIENT and pasted them into the prompt.
+         Every KPI on that screen is NOT CONNECTED, so the model was asked to
+         "identify the single biggest opportunity in these KPIs" against an
+         object of nulls. With nothing to reason from and no instruction
+         forbidding it, invention is the only available answer.
+      2. It took `req.model` from the client. A browser does not choose which
+         model runs on our account.
+      3. The system prompt was "Elite marketing intelligence AI. Sharp,
+         actionable insights." — no grounding rule, no prohibition on
+         unsourced figures.
+
+    Now: the model is chosen server-side, KPI values are filtered to the ones
+    that actually carry a number, the brand brain is loaded server-side as the
+    real grounding, and with neither available the endpoint says so instead of
+    generating. Output is buffered so the reasoning-stripping and markdown
+    flattening applied elsewhere also apply here; it is then emitted over the
+    same SSE frame contract the client already reads.
+    """
     await _enforce_inspection_inference_budget(current_user)
-    model    = req.model or MODEL_STRATEGY
+    owner_id = current_user["id"]
+
+    # --- real grounding: this user's brand brain -----------------------------
+    brand_ctx = ""
+    try:
+        _b = (supabase.table("onboarding_builds").select("*")
+              .eq("user_id", owner_id)
+              .order("created_at", desc=True).limit(1).execute()).data or []
+        if _b and _b[0].get("build"):
+            row = _b[0]
+            b = row["build"]
+            dna = b.get("brand_dna") or {}
+            sw = b.get("swot") or {}
+            mk = b.get("market_opportunity") or {}
+            def _j(label, items, cap=5):
+                items = [str(i).strip() for i in (items or []) if str(i).strip()][:cap]
+                return f"{label}: " + "; ".join(items) + "\n" if items else ""
+            brand_ctx = (
+                f"Brand: {row.get('brand_name')} | Industry: {row.get('industry')}\n"
+                + (f"Positioning: {dna.get('positioning_statement')}\n"
+                   if dna.get("positioning_statement") else "")
+                + _j("Strengths", sw.get("strengths"))
+                + _j("Weaknesses", sw.get("weaknesses"))
+                + _j("Opportunities", sw.get("opportunities"))
+                + _j("Threats", sw.get("threats"))
+                + _j("Market insights", mk.get("key_insights"))
+                + _j("Unmet needs", mk.get("unmet_needs"))
+            ).strip()
+    except Exception as e:
+        logger.warning("[insight] brand brain lookup failed: %s", e)
+
+    # --- only KPIs that actually carry a measured value ----------------------
+    measured, unavailable = {}, []
+    for k, v in (req.kpis or {}).items():
+        val = v.get("value") if isinstance(v, dict) else v
+        if val is None or val == "":
+            unavailable.append(k)
+        else:
+            measured[k] = val
+
+    if not brand_ctx and not measured:
+        async def _nothing():
+            msg = ("NOT COMPUTED. No connected metric carries a value and no brand brain "
+                   "has been built for this workspace, so there is nothing to analyse. "
+                   "Build your brand brain from onboarding, or connect an analytics or "
+                   "ads source, and run this again.")
+            yield f"data: {json.dumps({'content': msg})}\n\n"
+            yield "data: [DONE]\n\n"
+        return StreamingResponse(_nothing(), media_type="text/event-stream")
+
+    context = ""
+    if brand_ctx:
+        context += f"BRAND INTELLIGENCE (analysed for this workspace):\n{brand_ctx}\n\n"
+    if measured:
+        context += f"MEASURED METRICS: {json.dumps(measured)}\n"
+    if unavailable:
+        context += ("METRICS WITH NO CONNECTED SOURCE (you may not estimate these): "
+                    + ", ".join(sorted(unavailable)) + "\n")
+
+    model = MODEL_FAST   # server-chosen; never req.model
     messages = [
-        {"role": "system", "content": "Elite marketing intelligence AI. Sharp, actionable insights."},
-        {"role": "user",   "content": f"KPIs:\n{json.dumps(req.kpis, indent=2)}\n\nTASK: {req.prompt}"},
+        {"role": "system", "content": (
+            "You are a marketing strategist writing a short insight for one brand's "
+            "dashboard. Use ONLY the context supplied in the user message. You have no "
+            "market data feed: never state or estimate revenue, spend, ROAS, share "
+            "prices, indices, industry benchmarks or any figure not present in the "
+            "context. If something cannot be assessed from the context, write "
+            "'NOT COMPUTED' and say which source is missing. "
+            "Reply with the finished insight only: no reasoning, no drafting aloud. "
+            "Write PLAIN TEXT — no markdown, no asterisks, no headings markup."
+        )},
+        {"role": "user", "content": f"{context}\nTASK: {req.prompt}"},
     ]
+
     async def stream():
         try:
             loop = asyncio.get_event_loop()
             completion = await loop.run_in_executor(_executor,
                 lambda: nvidia_client.chat.completions.create(
-                    model=model, messages=messages, temperature=0.5, max_tokens=1024, stream=True))
+                    model=model, messages=messages, temperature=0.4,
+                    max_tokens=1200, stream=True))
+            # Buffer, then clean. A reasoning model's planning must not reach
+            # the panel (see strip_model_reasoning), and the panel renders
+            # plain text with no markdown renderer.
+            buf = []
             for chunk in completion:
                 if chunk.choices and chunk.choices[0].delta.content is not None:
-                    yield f"data: {json.dumps({'content': chunk.choices[0].delta.content})}\n\n"
+                    buf.append(chunk.choices[0].delta.content)
+            text = strip_markdown_emphasis(strip_model_reasoning("".join(buf)))
+            if not text.strip():
+                text = ("NOT COMPUTED. The model returned no usable insight. "
+                        "No partial output is shown.")
+            # Emit over the existing SSE frame contract, in readable slices.
+            for i in range(0, len(text), 160):
+                yield f"data: {json.dumps({'content': text[i:i+160]})}\n\n"
             yield "data: [DONE]\n\n"
         except Exception as e:
             _cid = uuid.uuid4().hex[:12]
-            logger.error("[%s] stream error: %s", _cid, e, exc_info=True)
+            logger.error("[%s] insight stream error: %s", _cid, e, exc_info=True)
             yield f"data: {json.dumps({'error': 'Generation failed', 'correlation_id': _cid})}\n\n"
     return StreamingResponse(stream(), media_type="text/event-stream")
 
