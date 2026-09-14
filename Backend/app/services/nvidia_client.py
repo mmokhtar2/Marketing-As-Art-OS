@@ -79,7 +79,32 @@ async def nvidia_call(
             )
             resp.raise_for_status()
             data = resp.json()
-            content = data["choices"][0]["message"]["content"]
+            _choice = (data.get("choices") or [{}])[0]
+            _msg = _choice.get("message") or {}
+            content = _msg.get("content")
+            _finish = _choice.get("finish_reason")
+
+            # REASONING CHANNEL (2026-09-14). openai/gpt-oss models can return
+            # an empty `content` while putting the answer in
+            # `reasoning_content`, and can spend the whole max_tokens budget
+            # reasoning and return content = "" with finish_reason "length".
+            # Observed live on a landing-page build: HTTP 200, no error, 137s,
+            # empty content. Reading only `content` made that look identical
+            # to a model that legitimately had nothing to say.
+            if not content:
+                _reasoning = _msg.get("reasoning_content") or _msg.get("reasoning")
+                if _reasoning:
+                    content = _reasoning
+            if not content:
+                return {
+                    "content": None,
+                    "error": (
+                        f"model returned no content (finish_reason={_finish!r}; "
+                        f"if 'length', the token budget was consumed before the "
+                        f"answer was emitted)"
+                    ),
+                    "finish_reason": _finish,
+                }
             # ── ATU ledger (Day 1, step 1.4): every successful model call logs
             # (workspace, feature_key, model, ATU weight) via request context ──
             try:
@@ -91,7 +116,7 @@ async def nvidia_call(
                 })
             except Exception:
                 pass  # telemetry never breaks the request
-            return {"content": content, "error": None}
+            return {"content": content, "error": None, "finish_reason": _finish}
     except Exception as exc:
         return {"content": None, "error": str(exc)}
 

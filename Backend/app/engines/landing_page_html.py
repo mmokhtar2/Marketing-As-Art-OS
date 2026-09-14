@@ -233,7 +233,12 @@ REQUIREMENTS:
             {"role": "user", "content": prompt},
         ],
         temperature=0.4,
-        max_tokens=4096,
+        # TOKEN BUDGET (2026-09-14). 4096 was not enough: openai/gpt-oss
+        # emits reasoning tokens before the answer, so a full HTML document
+        # consumed the budget and the reply came back with empty content
+        # after 137s. The page itself is ~1,200 tokens; 8000 leaves room for
+        # the reasoning pass to finish and still emit the document.
+        max_tokens=8000,
         timeout_secs=timeout_secs,
     )
 
