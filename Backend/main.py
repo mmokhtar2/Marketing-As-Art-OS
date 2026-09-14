@@ -9363,10 +9363,21 @@ Generate a professional SWOT analysis. Be specific and concrete, but CONCISE:
 - at most 3 strengths and 3 weaknesses per competitor
 - one short sentence per bullet, no preamble
 
+Also place every competitor, AND the brand itself, on a two-axis
+positioning map. Both axes are integers 0-100:
+- price_index: 0 = budget / lowest price in the category, 100 = the most
+  premium price point in the category.
+- craft_index: 0 = commodity execution, 100 = the highest perceived
+  craft, quality and design standard in the category.
+Spread the values across the range — do not cluster everything near 50.
+These are your professional estimates from the evidence given, not
+measured data, and they are labelled as estimates to the user.
+
 Return clean JSON only:
 
 {{
-  "competitors": [{{"name":"string","strengths":["s1"],"weaknesses":["w1"],"threat_level":"HIGH|MEDIUM|LOW"}}],
+  "competitors": [{{"name":"string","strengths":["s1"],"weaknesses":["w1"],"threat_level":"HIGH|MEDIUM|LOW","price_index":0,"craft_index":0}}],
+  "brand_position": {{"name":"{req.brand_name}","price_index":0,"craft_index":0}},
   "strengths": ["detailed bullet 1"],
   "weaknesses": ["detailed bullet 1"],
   "opportunities": ["detailed bullet 1"],
@@ -9430,7 +9441,7 @@ Return clean JSON only:
                 # 4096 could not be generated inside the request budget. The
                 # trimmed schema above needs roughly 1200 tokens; 2000 leaves
                 # headroom without inviting another timeout.
-                temperature=0.1, max_tokens=2000,
+                temperature=0.1, max_tokens=2400,
                 timeout_secs=_remaining,
             )
             # TRUNCATION IS NOT A PARSE ERROR. finish_reason == "length" means

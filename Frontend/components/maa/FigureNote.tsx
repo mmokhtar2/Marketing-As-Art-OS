@@ -21,7 +21,8 @@ export type FigureNoteKind =
   | 'local-demo'
   | 'local-simulation'
   | 'forecast-input'
-  | 'not-computed';
+  | 'not-computed'
+  | 'model-estimate';
 
 const LABELS: Record<FigureNoteKind, string> = {
   'not-connected': 'NOT CONNECTED',
@@ -29,6 +30,7 @@ const LABELS: Record<FigureNoteKind, string> = {
   'local-simulation': 'LOCAL SIMULATION',
   'forecast-input': 'FORECAST INPUT',
   'not-computed': 'NOT COMPUTED',
+  'model-estimate': 'MODEL ESTIMATE',
 };
 
 /** Longer text for assistive tech — the chip alone is terse out of context. */
@@ -38,6 +40,7 @@ const DESCRIPTIONS: Record<FigureNoteKind, string> = {
   'local-simulation': 'This value is a local simulation, not a real result.',
   'forecast-input': 'This value is a forecast input, not a measured result.',
   'not-computed': 'This value has not been computed — no model has run.',
+  'model-estimate': 'This value is the model\u2019s judgement from the evidence given, not a measurement.',
 };
 
 export interface FigureNoteProps {

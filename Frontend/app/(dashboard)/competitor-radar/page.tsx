@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   MaaButton,
   MaaCard,
@@ -31,9 +31,11 @@ import { backendPost, describeBackendError } from '@/lib/api/backend';
  *    exist in any response, so no decimal is rendered — a two-decimal figure
  *    implies a precision of measurement that was never performed.
  *
- * 3. THE POSITION MAP STAYS EMPTY. No endpoint returns coordinates on any
- *    axis. Plotting points would assert measured positions that do not exist,
- *    so the axis frame renders complete and unplotted.
+ * 3. THE POSITION MAP is plotted from model-estimated coordinates
+ *    (price_index / craft_index, 0-100) returned by /api/swot/analyze as of
+ *    2026-09-14. These are the model's judgement, not measured market data,
+ *    and the map carries a MODEL ESTIMATE chip saying so. Before that date no
+ *    endpoint returned coordinates at all and the frame was drawn empty.
  *
  * On the fabrication fallback (fixed in the same pass): /api/swot/analyze
  * previously answered a total model failure with a hardcoded invented SWOT —
@@ -47,6 +49,15 @@ interface CompetitorEntry {
   strengths?: string[];
   weaknesses?: string[];
   threat_level?: 'HIGH' | 'MEDIUM' | 'LOW' | string;
+  /** 0-100 model estimate. Absent when the model did not place this brand. */
+  price_index?: number;
+  craft_index?: number;
+}
+
+interface BrandPosition {
+  name?: string;
+  price_index?: number;
+  craft_index?: number;
 }
 
 interface SwotData {
@@ -59,6 +70,7 @@ interface SwotData {
   counter_strategies?: string[];
   recommended_positioning?: string;
   market_gap?: string;
+  brand_position?: BrandPosition;
 }
 
 interface SwotResponse {
@@ -72,11 +84,76 @@ const THREAT_TONE: Record<string, string> = {
   LOW: 'text-maa-success',
 };
 
+/**
+ * POSITION MAP (2026-09-14).
+ *
+ * The map was previously always empty: /api/swot/analyze returned qualitative
+ * positioning prose and nothing numeric, so there was nothing to plot and the
+ * honest thing was to draw the frame and say so.
+ *
+ * The endpoint now asks the model for price_index and craft_index (0-100) per
+ * competitor plus a brand_position for the user's own brand. These are the
+ * model's judgement from the evidence it was given, NOT measured market data,
+ * and the map is labelled MODEL ESTIMATE for exactly that reason. A point is
+ * plotted only when both axes came back as finite numbers in range — a missing
+ * or malformed coordinate is dropped rather than defaulted to a midpoint,
+ * because a dot at 50/50 would assert a position the model never gave.
+ */
+const MAP = { x0: 50, x1: 380, y0: 20, y1: 250 } as const;
+
+function plotX(priceIndex: number): number {
+  return MAP.x0 + (priceIndex / 100) * (MAP.x1 - MAP.x0);
+}
+
+function plotY(craftIndex: number): number {
+  // SVG y grows downward; craft grows upward.
+  return MAP.y1 - (craftIndex / 100) * (MAP.y1 - MAP.y0);
+}
+
+function validCoord(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100;
+}
+
+interface PlottedPoint {
+  name: string;
+  x: number;
+  y: number;
+  isBrand: boolean;
+}
+
+function buildPoints(data: SwotData | null): PlottedPoint[] {
+  if (!data) return [];
+  const points: PlottedPoint[] = [];
+
+  const bp = data.brand_position;
+  if (bp && validCoord(bp.price_index) && validCoord(bp.craft_index)) {
+    points.push({
+      name: bp.name || 'Your brand',
+      x: plotX(bp.price_index),
+      y: plotY(bp.craft_index),
+      isBrand: true,
+    });
+  }
+
+  for (const c of data.competitors || []) {
+    if (!validCoord(c.price_index) || !validCoord(c.craft_index)) continue;
+    points.push({
+      name: c.name,
+      x: plotX(c.price_index),
+      y: plotY(c.craft_index),
+      isBrand: false,
+    });
+  }
+
+  return points;
+}
+
 export default function CompetitorRadarPage() {
   const { profile, loading: profileLoading } = useUserProfile();
 
   const [namesInput, setNamesInput] = useState('');
   const [result, setResult] = useState<SwotData | null>(null);
+  const points: PlottedPoint[] = useMemo(() => buildPoints(result), [result]);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [analysedAt, setAnalysedAt] = useState<Date | null>(null);
@@ -171,22 +248,36 @@ export default function CompetitorRadarPage() {
         ) : null}
 
         <div className="grid grid-cols-[1.4fr_1fr] gap-5 maa-lg:grid-cols-1">
-          {/* ── Position map — structurally real, deliberately unplotted ── */}
+          {/* ── Position map ─────────────────────────────────────────── */}
           <MaaCard as="section" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
                 Position map
               </h2>
-              <FigureNote kind="not-connected" prefix="NO POINTS PLOTTED" />
+              {points.length > 0 ? (
+                <FigureNote kind="model-estimate" prefix="POSITIONING" />
+              ) : (
+                <FigureNote kind="not-computed" prefix="NO POINTS PLOTTED" />
+              )}
             </div>
 
             <svg
               viewBox="0 0 400 300"
               className="w-full"
               role="img"
-              aria-label="Competitor position map, price against perceived craft. No competitors are plotted: no endpoint returns positional coordinates."
+              aria-label={
+                points.length > 0
+                  ? `Competitor position map, price against perceived craft. ${points.length} brands plotted from model-estimated coordinates: ${points
+                      .map((p: PlottedPoint) => p.name)
+                      .join(', ')}.`
+                  : 'Competitor position map, price against perceived craft. No brands are plotted: no coordinates were returned.'
+              }
             >
-              <title>Competitor position map — no coordinates available</title>
+              <title>
+                {points.length > 0
+                  ? 'Competitor position map — model-estimated coordinates'
+                  : 'Competitor position map — no coordinates available'}
+              </title>
               <g aria-hidden="true">
                 <line x1="50" y1="250" x2="380" y2="250" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
                 <line x1="50" y1="20" x2="50" y2="250" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
@@ -198,16 +289,54 @@ export default function CompetitorRadarPage() {
                 <text x="16" y="135" textAnchor="middle" fill="rgba(255,255,255,0.45)" fontSize="10" fontFamily="monospace" letterSpacing="1.6" transform="rotate(-90 16 135)">
                   PERCEIVED CRAFT →
                 </text>
-                <text x="215" y="140" textAnchor="middle" fill="rgba(255,255,255,0.28)" fontSize="11" fontFamily="monospace" letterSpacing="1.4">
-                  NO COORDINATES AVAILABLE
-                </text>
+
+                {points.length === 0 ? (
+                  <text x="215" y="140" textAnchor="middle" fill="rgba(255,255,255,0.28)" fontSize="11" fontFamily="monospace" letterSpacing="1.4">
+                    NO COORDINATES AVAILABLE
+                  </text>
+                ) : (
+                  points.map((p: PlottedPoint) => (
+                    <g key={`${p.name}-${p.x}-${p.y}`}>
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={p.isBrand ? 6 : 4}
+                        fill={p.isBrand ? 'var(--maa-accent, #E8B04B)' : 'rgba(255,255,255,0.55)'}
+                        stroke={p.isBrand ? 'rgba(232,176,75,0.35)' : 'transparent'}
+                        strokeWidth={p.isBrand ? 5 : 0}
+                      />
+                      <text
+                        x={p.x}
+                        y={p.y - (p.isBrand ? 12 : 9)}
+                        textAnchor="middle"
+                        fill={p.isBrand ? 'var(--maa-accent, #E8B04B)' : 'rgba(255,255,255,0.62)'}
+                        fontSize="8"
+                        fontFamily="monospace"
+                        letterSpacing="0.6"
+                      >
+                        {p.name.length > 18 ? `${p.name.slice(0, 17)}\u2026` : p.name}
+                      </text>
+                    </g>
+                  ))
+                )}
               </g>
             </svg>
 
             <p className="text-[11px] leading-relaxed text-maa-55">
-              Competitor analysis returns qualitative positioning text, not coordinates on
-              these axes. The frame is drawn and ready; nothing is placed on it because
-              nothing has been measured against it.
+              {points.length > 0 ? (
+                <>
+                  Coordinates are the model&rsquo;s estimate of each brand&rsquo;s price point and
+                  perceived craft from the evidence in this analysis &mdash; they are not
+                  measured market data, and they will shift between runs. Read the relative
+                  spacing, not the absolute values. Any brand the model did not place is
+                  omitted rather than plotted at a default position.
+                </>
+              ) : (
+                <>
+                  This run returned no usable coordinates, so nothing is placed on the frame.
+                  Re-running the analysis usually produces them.
+                </>
+              )}
             </p>
           </MaaCard>
 
