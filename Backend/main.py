@@ -971,6 +971,14 @@ class AudienceRequest(BaseModel):
     user_id: Optional[str] = None
 
 class StrategyRequest(BaseModel):
+    # custom_prompt_override (2026-09-14): the frontend has been sending this
+    # on EVERY /api/strategy/generate call since the deep-prompt builder was
+    # written, but the field did not exist here and Pydantic drops unknown
+    # fields silently. So buildDeepStrategyPrompt() — the Gulf dialect
+    # strategy, cultural considerations, local events calendar and the whole
+    # output schema — was constructed, sent over the wire, and discarded on
+    # arrival. The model only ever saw the plain fields below.
+    custom_prompt_override: Optional[str] = None
     brand_name: str; industry: str; budget: str; goals: str
     channels: Optional[str] = "Instagram, TikTok, LinkedIn"
     timeframe: Optional[str] = "90 days"
@@ -2543,9 +2551,16 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
     # engines.strategy = true -- the engine path reached the return with the
     # name unbound and raised UnboundLocalError, i.e. a 500 on the PRIMARY path
     # of the flagship endpoint. The inline path was the only one that worked.
+    # TIMEFRAME FIX (2026-09-14): this read "90-day marketing strategy for..."
+    # regardless of what the user selected. The frontend offers 30/60/90 days,
+    # 6 and 12 months and sends the choice as req.timeframe — it was simply
+    # never read here, so a 60-day request was briefed to the governance layer
+    # and the model as a 90-day one, and came back as an 11-week (~77 day) plan.
+    _timeframe = (req.timeframe or "90 days").strip() or "90 days"
     strategy_brief = (
-        f"90-day marketing strategy for {req.brand_name} in {req.industry}. "
-        f"Goals: {req.goals}. Channels: {req.channels}. Budget: {req.budget}."
+        f"{_timeframe} marketing strategy for {req.brand_name} in {req.industry}. "
+        f"Goals: {req.goals}. Channels: {req.channels}. Budget: {req.budget}. "
+        f"The plan must fit within {_timeframe} — do not exceed it."
     )
 
     async def _generate(model_id: str):
@@ -2605,12 +2620,40 @@ async def _inline_strategy_with_raw(req) -> tuple:
     return result, json.dumps(result)[:800]
 
 async def _inline_strategy(req: StrategyRequest, model_id: str = None) -> dict:
+    # Honour the client's deep prompt when one was supplied. The frontend's
+    # buildDeepStrategyPrompt() carries the industry/market schema, the Gulf
+    # dialect guidance and the milestone shape; until 2026-09-14 it was
+    # dropped on arrival and this generic prompt ran instead.
+    #
+    # Guarded rather than trusted blindly: a client-supplied prompt is still
+    # user input, so it must be a non-trivial string and is length-capped.
+    # The JSON-only instruction is re-asserted server-side afterwards so an
+    # override cannot change the response contract the parser depends on.
+    _override = (getattr(req, "custom_prompt_override", None) or "").strip()
+    if 200 <= len(_override) <= 24000:
+        prompt = (
+            _override
+            + f"\n\nHARD CONSTRAINT: the plan must fit within {req.timeframe or '90 days'} "
+              "and must not extend beyond it.\n"
+              "Return ONLY valid JSON. No prose, no code fences."
+        )
+        result = await call_nvidia_with_timeout(
+            model=model_id or MODEL_MAIN,
+            messages=[{"role": "system", "content": "Expert CMO. Return valid JSON only."},
+                      {"role": "user",   "content": prompt}],
+            temperature=0.4, max_tokens=4096, timeout_secs=90.0,
+        )
+        return parse_json_response(result.choices[0].message.content)
+
     prompt = f"""
 You are a Chief Marketing Strategist. Return ONLY valid JSON.
 Brand: {req.brand_name} | Industry: {req.industry}
 Budget: {req.budget} | Goals: {req.goals}
 Channels: {req.channels} | Timeframe: {req.timeframe}
 Intelligence: {req.intelligence_context[:300] if req.intelligence_context else ''}
+
+HARD CONSTRAINT: the entire plan must fit within {req.timeframe}. Size
+monthly_roadmap to that window — do not produce months beyond it.
 
 Return:
 {{"strategy_title":"...","executive_summary":"...",
@@ -3777,6 +3820,60 @@ class AutomationRuleToggle(BaseModel):
 class AutomationRunRequest(BaseModel):
     rule_id: str
 
+# ── automation_rules SCHEMA ADAPTER (2026-09-14) ───────────────────────
+# The live table and this code disagreed on every column, so every insert
+# raised and silently fell through to the in-memory list below — which is
+# lost on each Render restart. That is why /automation showed nothing.
+#
+#   production:  name, trigger_type, trigger_config, action_type,
+#                action_config, is_active
+#   this code:   name, description, rule_type, trigger_condition,
+#                action_logic, status, run_count_today
+#
+# The API shape is kept exactly as the frontend already consumes it, and
+# translated at the DB boundary. `description` and `run_count_today` have
+# no column in production and are added by migration 007.
+def _rule_api_to_row(rule: dict) -> dict:
+    """API shape -> production automation_rules columns."""
+    action = rule.get("action_logic")
+    if isinstance(action, str):
+        try:
+            action = json.loads(action)
+        except Exception:
+            action = {"raw": action}
+    return {
+        "id":              rule.get("id"),
+        "user_id":         rule.get("user_id"),
+        "name":            rule.get("name"),
+        "description":     rule.get("description"),
+        "trigger_type":    rule.get("rule_type"),
+        "trigger_config":  {"condition": rule.get("trigger_condition")},
+        "action_type":     (action or {}).get("fn") if isinstance(action, dict) else None,
+        "action_config":   action if isinstance(action, dict) else {},
+        "is_active":       rule.get("status", "active") == "active",
+        "run_count_today": rule.get("run_count_today", 0),
+        "created_at":      rule.get("created_at"),
+    }
+
+
+def _rule_row_to_api(row: dict) -> dict:
+    """Production columns -> the API shape the frontend already expects."""
+    cfg = row.get("trigger_config") or {}
+    action = row.get("action_config") or {}
+    return {
+        "id":                row.get("id"),
+        "user_id":           row.get("user_id"),
+        "name":              row.get("name"),
+        "description":       row.get("description"),
+        "rule_type":         row.get("trigger_type"),
+        "trigger_condition": cfg.get("condition") if isinstance(cfg, dict) else cfg,
+        "action_logic":      action,
+        "status":            "active" if row.get("is_active", True) else "paused",
+        "run_count_today":   row.get("run_count_today", 0) or 0,
+        "created_at":        row.get("created_at"),
+    }
+
+
 # In-memory rule store (replace with Supabase 'automation_rules' table when ready)
 _automation_rules: list = []
 _automation_logs: list = []
@@ -3796,9 +3893,14 @@ async def get_automation_rules(current_user: dict = Depends(get_current_user)):
             .order("created_at", desc=True).limit(50)
         result = q.execute()
         if result.data is not None:
-            return {"rules": result.data}
-    except Exception:
-        pass
+            # Translate the live table's columns back to the shape the
+            # frontend consumes — see _rule_row_to_api.
+            return {"rules": [_rule_row_to_api(r) for r in result.data]}
+    except Exception as e:
+        # Was a bare `except: pass`, which made a real DB failure look
+        # identical to "this user has no rules". Log it so a broken read is
+        # visible instead of silently rendering an empty page.
+        logger.error("[automation] rules read failed for %s: %s", owner_id, e)
     return {"rules": [r for r in _automation_rules if r.get("user_id") == owner_id]}
 
 @app.post("/api/automation/rules")
@@ -3835,9 +3937,9 @@ Return:
             "user_id": owner_id,
             **parsed,
         }
-        # Persist to Supabase
+        # Persist to Supabase, translated to the live table's columns.
         try:
-            supabase.table("automation_rules").insert(rule).execute()
+            supabase.table("automation_rules").insert(_rule_api_to_row(rule)).execute()
         except Exception:
             # Supabase table may not exist yet — fall back to in-memory
             _rule_id_counter += 1
@@ -3858,10 +3960,11 @@ async def toggle_automation_rule(rule_id: str, req: AutomationRuleToggle, curren
     """
     owner_id = current_user["id"]
     try:
-        result = supabase.table("automation_rules").update({"status": req.status})\
+        result = supabase.table("automation_rules")\
+            .update({"is_active": req.status == "active"})\
             .eq("id", rule_id).eq("user_id", owner_id).execute()
         if result.data:
-            return {"rule": result.data[0]}
+            return {"rule": _rule_row_to_api(result.data[0])}
     except Exception:
         pass
     # Fallback to in-memory
@@ -3885,7 +3988,7 @@ async def run_automation_rule(req: AutomationRunRequest, current_user: dict = De
         res = supabase.table("automation_rules").select("*")\
             .eq("id", req.rule_id).eq("user_id", owner_id).limit(1).execute()
         if res.data:
-            rule = res.data[0]
+            rule = _rule_row_to_api(res.data[0])
     except Exception:
         pass
     if not rule:
