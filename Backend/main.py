@@ -507,7 +507,7 @@ try:
     nvidia_client = OpenAI(
         base_url="https://integrate.api.nvidia.com/v1",
         api_key=NVIDIA_API_KEY,
-        timeout=float(os.getenv("NVIDIA_HTTP_TIMEOUT_SECS", "60")),
+        timeout=float(os.getenv("NVIDIA_HTTP_TIMEOUT_SECS", "180")),
         max_retries=int(os.getenv("NVIDIA_MAX_RETRIES", "0")),
     )
     db_key   = SUPABASE_SECRET or SUPABASE_ANON
@@ -9392,8 +9392,8 @@ Return clean JSON only:
     # Now the WHOLE endpoint has a wall-clock budget. Each attempt gets what
     # remains of it, and once the budget is gone we stop trying and return the
     # explicit 503 the page already knows how to render.
-    _SWOT_BUDGET_SECS = float(os.getenv("SWOT_TOTAL_BUDGET_SECS", "55"))
-    _MIN_ATTEMPT_SECS = 12.0
+    _SWOT_BUDGET_SECS = float(os.getenv("SWOT_TOTAL_BUDGET_SECS", "150"))
+    _MIN_ATTEMPT_SECS = 25.0
     _swot_started = _time.monotonic()
 
     swot_data = None
