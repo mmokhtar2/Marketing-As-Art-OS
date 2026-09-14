@@ -9318,12 +9318,23 @@ async def swot_analyze(req: SWOTRequest, current_user: dict = Depends(get_curren
     and any caller could attribute a saved SWOT record to an arbitrary
     user_id. Now requires auth and always uses the verified identity.
     """
+    # OUTPUT SIZE (2026-09-14). The prompt below used to ask for "EXTREMELY
+    # DETAILED ... 6-8 bullet points per category" against an unbounded
+    # competitor list at max_tokens=4096. Generating that much text took
+    # longer than the request budget, so openai/gpt-oss-20b — probed at a 0.3s
+    # median on a SHORT prompt — timed out at 55s and the analysis failed
+    # entirely. Asking for more produced nothing rather than more detail.
+    # The bullet caps below match what the page actually renders.
     prompt = f"""You are the Chief Competitive Intelligence Strategist for Marketing As Art OS.
 
 BRAND: {req.brand_name} | INDUSTRY: {req.industry}
-COMPETITORS: {", ".join([c.get("name","") + (" (" + c.get("url","") + ")" if c.get("url") else "") for c in req.competitors])}
+COMPETITORS: {", ".join([c.get("name","") + (" (" + c.get("url","") + ")" if c.get("url") else "") for c in req.competitors[:5]])}
 
-Generate an EXTREMELY DETAILED, professional SWOT analysis with 6-8 bullet points per category.
+Generate a professional SWOT analysis. Be specific and concrete, but CONCISE:
+- at most 4 bullets per brand-level category
+- at most 3 strengths and 3 weaknesses per competitor
+- one short sentence per bullet, no preamble
+
 Return clean JSON only:
 
 {{
@@ -9388,7 +9399,10 @@ Return clean JSON only:
             response = await call_nvidia_with_cache(
                 model=model,
                 messages=[{"role": "user", "content": prompt}],
-                temperature=0.1, max_tokens=4096,
+                # 4096 could not be generated inside the request budget. The
+                # trimmed schema above needs roughly 1200 tokens; 2000 leaves
+                # headroom without inviting another timeout.
+                temperature=0.1, max_tokens=2000,
                 timeout_secs=_remaining,
             )
             # TRUNCATION IS NOT A PARSE ERROR. finish_reason == "length" means
