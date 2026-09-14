@@ -5,6 +5,7 @@
  * renders precise gated states and routes users to /upgrade.
  */
 import { MAA_CONSTANTS } from "@/lib/supabase";
+import { authedFetch } from "@/lib/api/authedFetch";
 
 export const TIER_ORDER = ["free_trial", "creator", "growth", "pro", "enterprise"] as const;
 export type Tier = (typeof TIER_ORDER)[number];
@@ -59,7 +60,15 @@ export function tierAllows(userTier: string, requiredTier: string): boolean {
  *  fail-open (fixed 2026-08-17; see EntitlementsProvider.tsx). */
 export async function fetchMyEntitlements(userId: string): Promise<MyEntitlements | null> {
   try {
-    const res = await fetch(
+    // AUTH FIX (2026-09-14). This used a bare fetch() with no Authorization
+    // header. /api/entitlements/me requires a verified bearer token, so the
+    // call returned 401 on EVERY page load, this function returned null, and
+    // EntitlementsProvider — which fails CLOSED by design — denied every
+    // gated feature for every user. The symptom was screens rendering empty
+    // with no error: the data was never requested because the gate said no.
+    // Observed live in the browser Network tab: "me?user_id=... 401 Missing
+    // Authorization header".
+    const res = await authedFetch(
       `${MAA_CONSTANTS.BACKEND_URL}/api/entitlements/me?user_id=${encodeURIComponent(userId)}`,
       { cache: "no-store" }
     );
