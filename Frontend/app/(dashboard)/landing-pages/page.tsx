@@ -179,6 +179,7 @@ export default function LandingPagesPage() {
   const [building, setBuilding] = useState(false);
   const [form, setForm] = useState<BuildFormState>(DEFAULT_FORM);
   const [buildResult, setBuildResult] = useState<BuildResult | null>(null);
+  const [buildError, setBuildError] = useState<string | null>(null);
   const [previewHtml, setPreviewHtml] = useState<{ id: string; html: string } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -238,6 +239,7 @@ export default function LandingPagesPage() {
   const openBuilder = () => {
     setForm(DEFAULT_FORM);
     setBuildResult(null);
+    setBuildError(null);
     setShowBuilder(true);
   };
 
@@ -248,6 +250,7 @@ export default function LandingPagesPage() {
     }
     setBuilding(true);
     setBuildResult(null);
+    setBuildError(null);
     try {
       const res = await authedFetch(`${BACKEND}/api/zone/landing-pages/build`, {
         method: 'POST',
@@ -267,11 +270,40 @@ export default function LandingPagesPage() {
           brand_id: brandId,
         }),
       });
-      const data = await res.json();
-      setBuildResult(data);
+      // FABRICATED SUCCESS (2026-09-14). This used to setBuildResult(data)
+      // unconditionally. On an error response the body has no html_content,
+      // so the modal rendered its "Page Generated" heading over an iframe
+      // with srcDoc={undefined} — a blank white box — while nothing had been
+      // generated or saved. A failure was indistinguishable from a success.
+      let data: Partial<BuildResult> & { detail?: unknown } = {};
+      try {
+        data = await res.json();
+      } catch {
+        /* non-JSON body — handled by the !res.ok branch below */
+      }
+
+      if (!res.ok) {
+        const detail =
+          typeof data?.detail === 'string'
+            ? data.detail
+            : data?.detail
+              ? JSON.stringify(data.detail)
+              : `The server returned ${res.status}.`;
+        setBuildError(detail);
+        return;
+      }
+      if (!data.html_content || !data.page_id) {
+        setBuildError(
+          'The server reported success but returned no page content. Nothing was saved.',
+        );
+        return;
+      }
+
+      setBuildError(null);
+      setBuildResult(data as BuildResult);
       fetchPages();
     } catch (e) {
-      alert(`Failed to generate page: ${e}`);
+      setBuildError(e instanceof Error ? e.message : 'Could not reach the backend.');
     } finally {
       setBuilding(false);
     }
@@ -573,6 +605,22 @@ export default function LandingPagesPage() {
                   <X size={18} aria-hidden="true" />
                 </button>
               </div>
+
+              {buildError ? (
+                <div
+                  role="alert"
+                  className="mb-4 rounded-maa-card border border-maa-warning bg-[rgba(220,80,80,0.08)] px-4 py-3"
+                >
+                  <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-warning">
+                    Page not generated
+                  </p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-maa-72">{buildError}</p>
+                  <p className="mt-1 text-[11px] text-maa-55">
+                    Nothing was saved. Your settings below are unchanged &mdash; you can
+                    adjust them and try again.
+                  </p>
+                </div>
+              ) : null}
 
               {!buildResult ? (
                 <>
