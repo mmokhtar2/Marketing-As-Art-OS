@@ -482,9 +482,33 @@ MODEL_TTS        = "nvidia/magpie-tts-multilingual"
 # CLIENTS
 # ─────────────────────────────────────────────
 try:
+    # THREAD-POOL EXHAUSTION FIX (2026-09-14).
+    #
+    # This client was constructed with no timeout and no max_retries, so it
+    # took the OpenAI SDK defaults: timeout=600s and max_retries=2 — a single
+    # call could hold its thread for up to ~30 minutes.
+    #
+    # Why that is fatal here: every model call runs through
+    # call_nvidia_async -> loop.run_in_executor(_executor, ...). asyncio.
+    # wait_for() cancels the AWAIT, but it CANNOT cancel a thread already
+    # running in an executor. So each request that "timed out after 45s" left
+    # a worker pinned for up to ten more minutes. _executor has 16 workers.
+    # Once they were all pinned, new calls sat in the executor QUEUE and never
+    # reached NVIDIA at all — they were killed by wait_for having done nothing.
+    #
+    # That is why /competitor-radar reported "openai/gpt-oss-20b: timed out
+    # after 55s" for a model measured at a 0.3s median: it never got a worker.
+    # It also explains why the failure got worse over the day and why trimming
+    # the prompt changed nothing.
+    #
+    # max_retries=0 is deliberate: call_nvidia() below already implements its
+    # own retirement-chain retry. SDK-level retries only multiply how long a
+    # thread stays held on exactly the failure that causes the pileup.
     nvidia_client = OpenAI(
         base_url="https://integrate.api.nvidia.com/v1",
         api_key=NVIDIA_API_KEY,
+        timeout=float(os.getenv("NVIDIA_HTTP_TIMEOUT_SECS", "60")),
+        max_retries=int(os.getenv("NVIDIA_MAX_RETRIES", "0")),
     )
     db_key   = SUPABASE_SECRET or SUPABASE_ANON
     supabase: Client = create_client(SUPABASE_URL, db_key)
@@ -492,7 +516,11 @@ try:
 except Exception as e:
     print(f"[ERROR] Client init error: {e}")
 
-_executor = ThreadPoolExecutor(max_workers=16)
+# Raised from 16. With the client timeout above, a pinned worker is now
+# released in at most ~60s instead of ~30 minutes, so the pool recovers on its
+# own — but headroom means a burst degrades latency rather than queueing calls
+# until they are killed having never run.
+_executor = ThreadPoolExecutor(max_workers=int(os.getenv("MAA_EXECUTOR_WORKERS", "32")))
 
 # ── In-memory background job store (for async analysis) ───────────────────────
 _jobs: dict[str, dict] = {}
