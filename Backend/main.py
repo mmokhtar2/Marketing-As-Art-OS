@@ -9358,13 +9358,31 @@ Return clean JSON only:
     _swot_started = _time.monotonic()
 
     swot_data = None
-    for model in [MODEL_MAIN, MODEL_FAST]:
+    _swot_failures = []
+
+    # MODEL ORDER (2026-09-14). This was [MODEL_MAIN, MODEL_FAST].
+    #
+    # MODEL_MAIN is nvidia/nemotron-3-super-120b-a12b — a REASONING model. It
+    # spends output tokens on chain-of-thought before emitting the answer, so
+    # against a large JSON schema it is both the slowest option AND the one
+    # most likely to return something unparseable (truncated mid-JSON once the
+    # reasoning has eaten the token budget). Putting it first meant the slow,
+    # format-unreliable model consumed the whole request budget and the
+    # reliable one never ran — the endpoint then reported "no model returned a
+    # parseable result", which is true but hides that the better model was
+    # never asked.
+    #
+    # MODEL_FAST is openai/gpt-oss-20b: non-reasoning, format-reliable, proven
+    # 3/3 at a 0.3s median. It goes first. MODEL_MAIN remains as the depth
+    # fallback and now has budget left to actually run.
+    for model in [MODEL_FAST, MODEL_MAIN]:
         _remaining = _SWOT_BUDGET_SECS - (_time.monotonic() - _swot_started)
         if _remaining < _MIN_ATTEMPT_SECS:
             logger.warning(
                 "SWOT budget exhausted (%.1fs used) — not attempting %s",
                 _time.monotonic() - _swot_started, model,
             )
+            _swot_failures.append(f"{model}: not attempted (time budget spent)")
             break
         try:
             response = await call_nvidia_with_cache(
@@ -9373,6 +9391,16 @@ Return clean JSON only:
                 temperature=0.1, max_tokens=4096,
                 timeout_secs=_remaining,
             )
+            # TRUNCATION IS NOT A PARSE ERROR. finish_reason == "length" means
+            # the model was cut off mid-answer, which produces invalid JSON for
+            # a completely different reason than a malformed reply. Reporting
+            # both as "unparseable" made a token-budget problem look like a
+            # model-quality problem, so it is named explicitly here.
+            _finish = getattr(response.choices[0], "finish_reason", None)
+            if _finish == "length":
+                logger.warning("SWOT model %s TRUNCATED at max_tokens", model)
+                _swot_failures.append(f"{model}: truncated at token limit")
+                continue
             content = response.choices[0].message.content
             # Was: re.search(r'\{[\s\S]*\}', content) + json.loads — the same
             # greedy-regex defect fixed in parse_json_response on 2026-09-12.
@@ -9383,8 +9411,13 @@ Return clean JSON only:
             # hardcoded MAA marketing copy labelled "live analysis".
             swot_data = parse_json_response(content)
             break
+        except asyncio.TimeoutError:
+            logger.warning("SWOT model %s timed out with %.0fs allowed", model, _remaining)
+            _swot_failures.append(f"{model}: timed out after {_remaining:.0f}s")
+            continue
         except Exception as _swot_err:
             logger.warning("SWOT model %s failed: %s", model, _swot_err)
+            _swot_failures.append(f"{model}: {type(_swot_err).__name__}")
             continue
 
     if not swot_data:
@@ -9400,7 +9433,8 @@ Return clean JSON only:
             status_code=503,
             detail=(
                 "SWOT analysis unavailable: no model returned a parseable "
-                "result. No analysis was generated."
+                "result. No analysis was generated. Attempts — "
+                + "; ".join(_swot_failures or ["no attempt was made"])
             ),
         )
 
