@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import uuid
 import base64
 import json
+import time as _time  # wall-clock budgets (SWOT request budget, 2026-09-14)
 import asyncio
 import hashlib
 import hmac
@@ -9338,13 +9339,39 @@ Return clean JSON only:
   "market_gap": "clear exploitable gap description"
 }}"""
 
+    # REQUEST-BUDGET FIX (2026-09-14).
+    #
+    # This loop tried two models at call_nvidia_with_cache's default 45s
+    # timeout each, so a slow first model produced a 90s+ request before any
+    # response was written. Render terminates a request that long, so the
+    # browser's fetch() rejected at the network level rather than receiving
+    # the honest 503 below — and the page rendered "Could not reach the
+    # backend", which reads as an outage when the backend was healthy and
+    # still working. Intermittent by nature: it trips only when the first
+    # model is slow, which is why this endpoint "worked yesterday".
+    #
+    # Now the WHOLE endpoint has a wall-clock budget. Each attempt gets what
+    # remains of it, and once the budget is gone we stop trying and return the
+    # explicit 503 the page already knows how to render.
+    _SWOT_BUDGET_SECS = float(os.getenv("SWOT_TOTAL_BUDGET_SECS", "55"))
+    _MIN_ATTEMPT_SECS = 12.0
+    _swot_started = _time.monotonic()
+
     swot_data = None
     for model in [MODEL_MAIN, MODEL_FAST]:
+        _remaining = _SWOT_BUDGET_SECS - (_time.monotonic() - _swot_started)
+        if _remaining < _MIN_ATTEMPT_SECS:
+            logger.warning(
+                "SWOT budget exhausted (%.1fs used) — not attempting %s",
+                _time.monotonic() - _swot_started, model,
+            )
+            break
         try:
             response = await call_nvidia_with_cache(
                 model=model,
                 messages=[{"role": "user", "content": prompt}],
-                temperature=0.1, max_tokens=4096
+                temperature=0.1, max_tokens=4096,
+                timeout_secs=_remaining,
             )
             content = response.choices[0].message.content
             # Was: re.search(r'\{[\s\S]*\}', content) + json.loads — the same
