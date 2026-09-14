@@ -32,6 +32,7 @@ import {
   type MetricCellData,
 } from '@/components/maa';
 import { authedFetch } from '@/lib/api/authedFetch';
+import { useOwnedBrand } from '@/hooks/useOwnedBrand';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -194,8 +195,18 @@ export default function CRMPage() {
   const [activeTab, setActiveTab] = useState<'pipeline' | 'revenue' | 'integrations'>('pipeline');
   const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
 
-  const brandId   = MAA_CONSTANTS.BRAND_ID;
-  const userEmail = 'mohamedwafaey02@gmail.com';
+  // BRAND RESOLUTION (2026-09-14). Was MAA_CONSTANTS.BRAND_ID — a UUID baked
+  // into the bundle that is not a row in `brands`. Every /api/zone/* route
+  // below ownership-checks brand_id, so that id produced 404 Brand not found
+  // on pipeline, revenue attribution AND integrations, and all three panels
+  // rendered empty. Verified in production: the same three requests return
+  // 200 with the caller's real brand id.
+  //
+  // userEmail was a hardcoded personal address sent as a query parameter. The
+  // backend takes identity from the verified token and ignores it, so it only
+  // put an email into URLs and logs. Removed; deal-stage moves now send no
+  // client-supplied identity either.
+  const { brandId, loading: brandLoading, error: brandError } = useOwnedBrand();
 
   // Handle OAuth callback result (reads ?connected= or ?error= from URL)
   useEffect(() => {
@@ -217,8 +228,8 @@ export default function CRMPage() {
 
   const fetchData = useCallback(async () => {
     const [pipelineRes, attrRes, intRes] = await Promise.all([
-      authedFetch(`${BACKEND}/api/zone/pipeline?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`).catch(() => null),
-      authedFetch(`${BACKEND}/api/zone/revenue/attribution?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`).catch(() => null),
+      authedFetch(`${BACKEND}/api/zone/pipeline?brand_id=${brandId}`).catch(() => null),
+      authedFetch(`${BACKEND}/api/zone/revenue/attribution?brand_id=${brandId}`).catch(() => null),
       authedFetch(`${BACKEND}/api/zone/crm/integrations?brand_id=${brandId}`).catch(() => null),
     ]);
     if (pipelineRes?.ok) setPipeline(await pipelineRes.json());
@@ -234,7 +245,7 @@ export default function CRMPage() {
       setTimeout(() => setNotification(null), 6000);
     }
     setLoading(false);
-  }, [brandId, userEmail]);
+  }, [brandId]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -249,7 +260,7 @@ export default function CRMPage() {
       const res = await authedFetch(`${BACKEND}/api/zone/deals/${dealId}/stage`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ new_stage: newStage, user_email: userEmail }),
+        body: JSON.stringify({ new_stage: newStage }),
       });
       if (!res.ok) {
         setNotification({ type: 'error', msg: `Failed to move deal to ${newStage}.` });

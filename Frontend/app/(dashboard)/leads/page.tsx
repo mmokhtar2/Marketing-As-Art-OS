@@ -26,6 +26,7 @@ import {
   NotComputed,
 } from '@/components/maa';
 import { authedFetch } from '@/lib/api/authedFetch';
+import { useOwnedBrand } from '@/hooks/useOwnedBrand';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -93,18 +94,36 @@ export default function LeadsPage() {
   const [activeSegment, setActiveSegment] = useState<string>('all');
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const brandId = MAA_CONSTANTS.BRAND_ID;
-  const userEmail = 'mohamedwafaey02@gmail.com';
+  // BRAND RESOLUTION (2026-09-14). Was MAA_CONSTANTS.BRAND_ID, a UUID baked
+  // into the bundle that is not a row in `brands`. /api/zone/leads verifies
+  // ownership, so that id failed the check and this screen got 404 Brand not
+  // found on every load — rendering as "no leads". Verified in production:
+  // the same request returns 200 with the caller's real brand id.
+  //
+  // user_email was also hardcoded here and sent as a query parameter. The
+  // backend does not accept it (identity comes from the verified token), so
+  // it only served to put a personal email address into a URL. Removed.
+  const { brandId, loading: brandLoading, error: brandError } = useOwnedBrand();
 
   const fetchLeads = useCallback(async () => {
-    const params = new URLSearchParams({ brand_id: brandId, user_email: userEmail, limit: '100' });
+    if (!brandId) return;
+    const params = new URLSearchParams({ brand_id: brandId, limit: '100' });
     if (activeSegment !== 'all') params.set('segment', activeSegment);
-    const res = await authedFetch(`${BACKEND}/api/zone/leads?${params}`);
-    const data = await res.json();
-    setLeads(data.leads || []);
-    setLoading(false);
-  }, [activeSegment, brandId, userEmail]);
+    try {
+      const res = await authedFetch(`${BACKEND}/api/zone/leads?${params}`);
+      if (!res.ok) throw new Error(`Leads request failed (${res.status})`);
+      const data = await res.json();
+      setLeads(Array.isArray(data.leads) ? data.leads : []);
+      setLoadError(null);
+    } catch (e) {
+      setLeads([]);
+      setLoadError(e instanceof Error ? e.message : 'Could not load leads.');
+    } finally {
+      setLoading(false);
+    }
+  }, [activeSegment, brandId]);
 
   useEffect(() => {
     fetchLeads();
@@ -205,8 +224,26 @@ export default function LeadsPage() {
         <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-5 maa-lg:grid-cols-1">
           {/* Lead list */}
           <div className="min-w-0">
-            {loading ? (
+            {brandLoading || loading ? (
               <div className="py-12 text-center text-sm text-maa-45">Loading leads...</div>
+            ) : brandError || loadError ? (
+              /* A failed request is not an empty inbox. This branch used to not
+                 exist, so a 404 rendered as "No leads yet" and looked normal. */
+              <div
+                role="alert"
+                className="rounded-maa-card border border-maa-warning bg-[rgba(220,80,80,0.08)] px-4 py-3"
+              >
+                <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-warning">
+                  Could not load leads
+                </p>
+                <p className="mt-1 text-[13px] leading-relaxed text-maa-72">
+                  {brandError || loadError}
+                </p>
+              </div>
+            ) : !brandId ? (
+              <div className="py-12 text-center text-sm text-maa-45">
+                No brand is set up for this account, so there is no lead inbox to show.
+              </div>
             ) : leads.length === 0 ? (
               <div className="py-12 text-center text-sm text-maa-45">
                 No leads yet. Submit the landing page form to see them here.

@@ -12,6 +12,7 @@ import {
 import { MAA_CONSTANTS, supabase } from '@/lib/supabase';
 import { getBrandContext } from '@/lib/api';
 import { useBrandContext } from '@/components/brand/BrandContextProvider';
+import { useOwnedBrand } from '@/hooks/useOwnedBrand';
 import {
   ScreenHeader, MaaCard, MaaButton, MaaField, MetricWall, FigureNote, NotComputed,
 } from '@/components/maa';
@@ -357,7 +358,15 @@ const ErrorRetry = ({ message, onRetry }: { message: string; onRetry: () => void
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function MarketOpportunityPage() {
-  const brandId = MAA_CONSTANTS.BRAND_ID;
+  // BRAND RESOLUTION (2026-09-14). Was MAA_CONSTANTS.BRAND_ID — a UUID baked
+  // into the bundle that is not a row in `brands`. This screen did not 404
+  // (its endpoints do not ownership-check), which is worse rather than
+  // better: opportunities were being SAVED under a brand id belonging to
+  // nobody, so they could never be read back by a brand-scoped query.
+  // `ownedBrandId` is resolved from the server; requests are skipped until
+  // it is known rather than firing with a placeholder.
+  const { brandId: ownedBrandId } = useOwnedBrand();
+  const brandId = ownedBrandId ?? '';
 
   // Form state
   const [brandName, setBrandName] = useState('');
@@ -396,6 +405,9 @@ export default function MarketOpportunityPage() {
   const [savedActions, setSavedActions] = useState<Record<string, boolean>>({});
 
   const loadLatest = useCallback(async () => {
+    // Skip until the brand resolves — a request with an empty brand_id would
+    // either error or, worse, read someone else's scope.
+    if (!brandId) return;
     setLoadingLatest(true);
     setError(null);
     try {

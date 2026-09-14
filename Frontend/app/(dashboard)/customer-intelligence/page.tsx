@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { MaaButton, MaaCard, ScreenHeader, FigureNote, NotComputed } from '@/components/maa';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { backendGet, describeBackendError } from '@/lib/api/backend';
+import { useOwnedBrand } from '@/hooks/useOwnedBrand';
 
 /**
  * /customer-intelligence — segments + behaviour path (design handoff §03 `customer`).
@@ -83,10 +84,27 @@ export default function CustomerIntelligencePage() {
   // invokes, so no setState runs synchronously in the effect body — that shape
   // triggers cascading renders (react-hooks/set-state-in-effect). `cancelled`
   // guards against late responses landing after unmount.
+  const { brandId, loading: brandLoading, error: brandError } = useOwnedBrand();
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const brand = encodeURIComponent(MAA_CONSTANTS.BRAND_ID);
+      // BRAND RESOLUTION (2026-09-14): was MAA_CONSTANTS.BRAND_ID, which is
+      // not a row in `brands`, so both panels below got 404 Brand not found
+      // and this screen showed nothing. Resolved from the server instead.
+      if (brandLoading) return;
+      if (!brandId) {
+        const msg =
+          brandError ||
+          'No brand is set up for this account, so there is no pipeline to show.';
+        setPipeline(null);
+        setAttribution(null);
+        setPipelineError(msg);
+        setAttributionError(msg);
+        setLoading(false);
+        return;
+      }
+      const brand = encodeURIComponent(brandId);
 
       // Independent panels — one failing must not blank the other.
       const [p, a] = await Promise.allSettled([
@@ -116,7 +134,7 @@ export default function CustomerIntelligencePage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadToken]);
+  }, [reloadToken, brandId, brandLoading, brandError]);
 
   /** Re-runs the effect above. Safe to call from event handlers. */
   const reload = useCallback(() => {

@@ -11,6 +11,7 @@ import {
   FigureNote,
   type MetricCellData,
 } from '@/components/maa';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -35,20 +36,45 @@ export default function ArchivePage() {
   // Day 3.3: semantic archive search + rerank
   const [semQuery, setSemQuery]         = useState('');
   const [semResults, setSemResults]     = useState<SemanticResult[]>([]);
+  const [semError, setSemError]         = useState<string | null>(null);
   const [semLoading, setSemLoading]     = useState(false);
   const [reusedId, setReusedId]         = useState<string | null>(null);
 
   const runSemanticSearch = async () => {
     if (!semQuery.trim()) return;
+    setSemError(null);
     setSemLoading(true);
     try {
-      const res = await fetch(`${MAA_CONSTANTS.BACKEND_URL}/api/archive/search`, {
+      // SILENT FAILURE (2026-09-14). /api/archive/search does not exist in the
+      // backend — a grep across every .py file finds no matching route, and a
+      // live request returns 404 {"detail":"Not Found"}. The old code called
+      // res.json() without checking res.ok, read `results` off the 404 body,
+      // got undefined, and rendered an empty list. A search that CANNOT work
+      // was indistinguishable from a search that found nothing.
+      //
+      // Semantic retrieval is deliberately not in V1 (pgvector stays dormant;
+      // no runtime vector search), so the honest answer is to say the feature
+      // is unavailable rather than to keep returning silent empties.
+      const res = await authedFetch(`${MAA_CONSTANTS.BACKEND_URL}/api/archive/search`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: semQuery, match_count: 10, top_n: 5 }),
       });
+      if (!res.ok) {
+        setSemResults([]);
+        setSemError(
+          res.status === 404
+            ? 'Semantic search is not available: no search endpoint is deployed. This is not an empty result — nothing was searched.'
+            : `Search failed (${res.status}).`,
+        );
+        return;
+      }
       const data = await res.json();
-      setSemResults(data.results || []);
-    } catch { setSemResults([]); }
+      setSemResults(Array.isArray(data.results) ? data.results : []);
+      setSemError(null);
+    } catch (e) {
+      setSemResults([]);
+      setSemError(e instanceof Error ? e.message : 'Could not reach the backend.');
+    }
     setSemLoading(false);
   };
 
@@ -212,6 +238,18 @@ export default function ArchivePage() {
               {semLoading ? 'Searching…' : 'Search'}
             </MaaButton>
           </div>
+
+          {semError && (
+            <div
+              role="alert"
+              className="mt-3 rounded-maa-card border border-maa-warning bg-[rgba(220,80,80,0.08)] px-4 py-3"
+            >
+              <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-warning">
+                Search unavailable
+              </p>
+              <p className="mt-1 text-[13px] leading-relaxed text-maa-72">{semError}</p>
+            </div>
+          )}
 
           {semResults.length > 0 && (
             <ul className="flex flex-col gap-2">
