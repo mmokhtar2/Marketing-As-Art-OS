@@ -19,12 +19,29 @@ NVIDIA_API_KEY = os.getenv(
 )
 NVIDIA_BASE = "https://integrate.api.nvidia.com/v1"
 
-# Model aliases — verified against API Codes.docx (June 2026)
-MODEL_GLM      = "z-ai/glm4.7"                       # Arabic NLU / intent extraction (GLM 4.7)
-MODEL_NEMO     = "nvidia/nemotron-3-super-120b-a12b"  # Scoring, win probability (Nemotron Super 120B)
-MODEL_GPT_OSS  = "openai/gpt-oss-120b"               # Summaries, messages (GPT-OSS 120B)
-MODEL_DEEPSEEK = "deepseek-ai/deepseek-v3.2"          # B2B company analysis (DeepSeek V3.2)
-MODEL_MAIN     = _MODEL_MAIN        # General generation (Llama 3.3 70B)
+# Model aliases.
+#
+# RETIREMENT (2026-09-14). openai/gpt-oss-120b now returns HTTP 410 Gone from
+# https://integrate.api.nvidia.com/v1/chat/completions — observed live, exactly
+# as meta/llama-3.3-70b-instruct did on 2026-08-26. MODEL_GPT_OSS is imported
+# by six modules (nurture_service, crm_engine, rlhf_engine, lead_gen_engine,
+# lead_scoring_engine, landing_page_html), so every one of them had been
+# failing its model call; nvidia_call swallows the error into
+# {'content': None, 'error': ...}, so each caller degraded quietly rather than
+# reporting anything.
+#
+# The default now points at openai/gpt-oss-20b — the id main.py marks
+# "PROVEN 3/3, median 0.3s (2026-08-28)" and which /health reports as the live
+# `fast` model.
+#
+# Every id is environment-driven so the NEXT retirement needs a variable
+# change rather than a deploy. That was already true of MODEL_MAIN; it should
+# always have been true of the rest.
+MODEL_GLM      = _os.getenv("MODEL_GLM",      "z-ai/glm4.7")                      # Arabic NLU / intent extraction
+MODEL_NEMO     = _os.getenv("MODEL_NEMO",     "nvidia/nemotron-3-super-120b-a12b")  # Scoring, win probability
+MODEL_GPT_OSS  = _os.getenv("MODEL_GPT_OSS",  "openai/gpt-oss-20b")               # Summaries, messages
+MODEL_DEEPSEEK = _os.getenv("MODEL_DEEPSEEK", "deepseek-ai/deepseek-v3.2")         # B2B company analysis
+MODEL_MAIN     = _MODEL_MAIN        # General generation
 
 
 async def nvidia_call(
