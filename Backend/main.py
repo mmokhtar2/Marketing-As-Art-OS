@@ -9363,6 +9363,13 @@ Generate a professional SWOT analysis. Be specific and concrete, but CONCISE:
 - at most 3 strengths and 3 weaknesses per competitor
 - one short sentence per bullet, no preamble
 
+ranked_threats is a genuine PRIORITISATION, not a copy of "threats".
+Order it most-dangerous-first by how much damage the threat could do to
+this brand and how likely it is, assign each a severity band, and give a
+one-clause reason for the placement. It may contain the same threats as
+the "threats" list, but the ORDER must be your considered ranking. Never
+return it as the same sequence you listed under "threats".
+
 Also place every competitor, AND the brand itself, on a two-axis
 positioning map. Both axes are integers 0-100:
 - price_index: 0 = budget / lowest price in the category, 100 = the most
@@ -9384,7 +9391,7 @@ Return clean JSON only:
   "threats": ["detailed bullet 1"],
   "insights": ["insight 1"],
   "counter_strategies": ["strategy 1"],
-  "ranked_threats": ["#1 threat"],
+  "ranked_threats": [{{"threat":"string","severity":"HIGH|MEDIUM|LOW","why":"one short clause"}}],
   "recommended_positioning": "one powerful strategic sentence",
   "market_gap": "clear exploitable gap description"
 }}"""

@@ -66,6 +66,7 @@ interface SwotData {
   weaknesses?: string[];
   opportunities?: string[];
   threats?: string[];
+  ranked_threats?: Array<{ threat?: string; severity?: string; why?: string } | string>;
   insights?: string[];
   counter_strategies?: string[];
   recommended_positioning?: string;
@@ -216,12 +217,63 @@ function buildPoints(data: SwotData | null): PlottedPoint[] {
   return layoutLabels(raw);
 }
 
+interface RankedThreat {
+  threat: string;
+  severity?: string;
+  why?: string;
+}
+
+/**
+ * RANKED THREATS (2026-09-14). This field used to be the backend echoing the
+ * "threats" array back unchanged, so the page deliberately refused to render
+ * it as a ranking — a prioritisation nobody performed is a fabricated one.
+ *
+ * /api/swot/analyze now asks for a real ordering with a severity band and a
+ * reason per entry. The guard below stays, because a model can still return
+ * the input order: if the ranking is identical to the plain threats list, it
+ * is treated as no ranking at all and the flat list is shown instead.
+ */
+function normaliseRanked(raw: SwotData['ranked_threats']): RankedThreat[] {
+  if (!Array.isArray(raw)) return [];
+  const out: RankedThreat[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string') {
+      if (item.trim()) out.push({ threat: item.trim() });
+    } else if (item && typeof item.threat === 'string' && item.threat.trim()) {
+      out.push({
+        threat: item.threat.trim(),
+        severity: typeof item.severity === 'string' ? item.severity.toUpperCase() : undefined,
+        why: typeof item.why === 'string' && item.why.trim() ? item.why.trim() : undefined,
+      });
+    }
+  }
+  return out;
+}
+
+function isRealRanking(ranked: RankedThreat[], threats?: string[]): boolean {
+  if (ranked.length === 0) return false;
+  // A "ranking" carrying no severity and no reason, in the same order as the
+  // flat list, is the old echo behaviour wearing a new shape.
+  const hasDetail = ranked.some((r) => r.severity || r.why);
+  if (hasDetail) return true;
+  if (!threats || threats.length !== ranked.length) return true;
+  return ranked.some((r, i) => r.threat !== threats[i]);
+}
+
 export default function CompetitorRadarPage() {
   const { profile, loading: profileLoading } = useUserProfile();
 
   const [namesInput, setNamesInput] = useState('');
   const [result, setResult] = useState<SwotData | null>(null);
   const points: PlottedPoint[] = useMemo(() => buildPoints(result), [result]);
+  const ranked: RankedThreat[] = useMemo(
+    () => normaliseRanked(result?.ranked_threats),
+    [result],
+  );
+  const rankedIsReal = useMemo(
+    () => isRealRanking(ranked, result?.threats),
+    [ranked, result],
+  );
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [analysedAt, setAnalysedAt] = useState<Date | null>(null);
@@ -506,23 +558,59 @@ export default function CompetitorRadarPage() {
               <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
                 Threats
               </h2>
-              {result.threats && result.threats.length > 0 ? (
-                <ul className="flex list-disc flex-col gap-1.5 pl-4 text-[13px] leading-relaxed text-maa-72">
-                  {result.threats.map((t, i) => (
-                    <li key={i}>{t}</li>
-                  ))}
-                </ul>
+              {ranked.length > 0 && rankedIsReal ? (
+                <>
+                  <ol className="flex flex-col gap-2 text-[13px] leading-relaxed text-maa-72">
+                    {ranked.map((r: RankedThreat, i: number) => (
+                      <li key={i} className="flex gap-2.5">
+                        <span className="mt-[2px] shrink-0 font-mono text-[10px] text-maa-accent-label">
+                          {String(i + 1).padStart(2, '0')}
+                        </span>
+                        <span className="flex flex-col gap-0.5">
+                          <span>
+                            {r.threat}
+                            {r.severity ? (
+                              <span
+                                className={`ml-2 font-mono text-[9px] uppercase tracking-[0.14em] ${
+                                  THREAT_TONE[r.severity] || 'text-maa-55'
+                                }`}
+                              >
+                                {r.severity}
+                              </span>
+                            ) : null}
+                          </span>
+                          {r.why ? (
+                            <span className="text-[11px] text-maa-55">{r.why}</span>
+                          ) : null}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="text-[11px] leading-relaxed text-maa-55">
+                    Ordered most dangerous first. The ranking, the severity bands and the
+                    reasons are the model&rsquo;s judgement from this analysis &mdash; no
+                    incident data, market data or historical outcome was measured to
+                    produce them.
+                  </p>
+                </>
+              ) : result.threats && result.threats.length > 0 ? (
+                <>
+                  <ul className="flex list-disc flex-col gap-1.5 pl-4 text-[13px] leading-relaxed text-maa-72">
+                    {result.threats.map((t: string, i: number) => (
+                      <li key={i}>{t}</li>
+                    ))}
+                  </ul>
+                  <p className="text-[11px] leading-relaxed text-maa-55">
+                    Listed as returned. This run produced no distinct prioritisation, so
+                    the threats are shown in the order given rather than presented as a
+                    ranking that was never performed.
+                  </p>
+                </>
               ) : (
                 <p className="text-[13px] text-maa-72">
                   <NotComputed />
                 </p>
               )}
-              <p className="text-[11px] leading-relaxed text-maa-55">
-                Listed as returned. The backend also exposes a &ldquo;ranked threats&rdquo;
-                field, but it is the same list in the same order — it is not shown
-                separately, because presenting it as a ranking would imply a prioritisation
-                that never happened.
-              </p>
             </MaaCard>
 
             <MaaCard as="section" className="flex flex-col gap-2.5">
