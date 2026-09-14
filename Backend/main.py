@@ -3696,15 +3696,26 @@ Return ONLY valid JSON:
 # ─────────────────────────────────────────────
 # FORECAST
 # ─────────────────────────────────────────────
+# DEPENDS-NOT-INJECTED BUG (2026-09-14). Both wrappers called
+# predict_intelligence(req) with no current_user. predict_intelligence is
+# itself a route whose signature ends `current_user: dict = Depends(...)`,
+# and FastAPI only resolves that when IT invokes the handler — a direct
+# Python call passes the Depends() object as the default. The body then hits
+# log_event(..., current_user["id"]) and raises
+# `TypeError: 'Depends' object is not subscriptable`, which safe_error()
+# converts into HTTP 500. /api/intelligence/predict was unaffected because
+# FastAPI injects there; only these two wrappers 500'd, and only AFTER the
+# model call succeeded — which is why /forecast sat on "RECALIBRATING..."
+# and then showed "HTTP error! status: 500".
 @app.post("/api/forecast/predict")
 async def predict_forecast(req: IntelligencePredictRequest, current_user: dict = Depends(get_current_user)):
-    return await predict_intelligence(req)
+    return await predict_intelligence(req, current_user)
 
 @app.get("/api/forecast/predict")
 async def predict_forecast_get(current_user: dict = Depends(get_current_user)):
     """GET handler for forecast — calls predict with default params (used by Forecast page on load)."""
     req = IntelligencePredictRequest()
-    return await predict_intelligence(req)
+    return await predict_intelligence(req, current_user)
 
 
 class ForecastScenarioRequest(BaseModel):
