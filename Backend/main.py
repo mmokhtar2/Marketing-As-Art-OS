@@ -6951,6 +6951,32 @@ REQUIREMENTS:
         return _landing_page_fallback_html(req)
 
 
+@app.get("/api/brands")
+async def list_own_brands(current_user: dict = Depends(get_current_user)):
+    """The brands this caller owns, for any screen that needs to pick one.
+
+    ADDED 2026-09-14. Before this, screens hardcoded a single BRAND_ID
+    constant in the frontend. That constant is not a row in `brands`, so
+    every brand-scoped query filtered to nothing and the screens rendered
+    empty. A client cannot know a user's brand ids; only the server can.
+    """
+    try:
+        res = (
+            supabase.table(BRAND_TABLE)
+            .select("id,name")
+            .eq("user_id", current_user["id"])
+            # No .order() here on purpose: `brands` is not confirmed to have a
+            # created_at column, and ordering by a column that does not exist
+            # raises 42703 and 500s the whole route. Ordering is cosmetic; a
+            # broken endpoint is not.
+            .execute()
+        )
+        return {"status": "ok", "brands": res.data or []}
+    except Exception as e:
+        logger.error(f"[brands] list failed: {e}")
+        raise safe_error(e, 500)
+
+
 @app.get("/api/zone/landing-pages")
 async def zone_landing_pages(
     brand_id: Optional[str] = Query(None),
@@ -6969,9 +6995,15 @@ async def zone_landing_pages(
         result = q.execute()
         pages = [p for p in (result.data or []) if p.get("status") != "archived"]
         return {"status": "ok", "pages": pages}
+    except HTTPException:
+        raise
     except Exception as e:
-        print(f"[WARN] landing_pages list failed: {e}")
-        return {"status": "ok", "pages": []}
+        # Was: return {"status": "ok", "pages": []}. A query failure was
+        # reported to the client as a successful empty list, so a broken
+        # backend and a genuinely empty account rendered identically — a
+        # blank screen with no way to tell which. Fail loudly instead.
+        logger.error(f"[landing_pages] list failed: {e}")
+        raise safe_error(e, 500)
 
 
 @app.get("/api/zone/landing-pages/{page_id}")
@@ -7005,6 +7037,39 @@ async def zone_landing_pages_build(req: LandingPageBuildRequest, current_user: d
     wa_text = urllib.parse.quote(f"Hi, I'm interested in {req.campaign_name}")
     whatsapp_url = f"https://wa.me/{wa_number}?text={wa_text}" if wa_number else ""
 
+    # BRAND + TENANCY FIX (2026-09-14). Two defects met here and produced a
+    # permanently blank /landing-pages:
+    #
+    # 1. This insert wrote "user_id", but `landing_pages` has no such column —
+    #    it is scoped by brand_id + user_email. Every insert therefore failed
+    #    with Postgres 42703 and this route answered 500. Verified against
+    #    production: information_schema lists only brand_id and user_email,
+    #    and the table holds 0 rows.
+    #
+    # 2. brand_id fell back to the global BRAND_ID constant when the client
+    #    sent none. That constant is not a row in `brands` at all, so any page
+    #    that had been written would have been filtered straight back out by
+    #    the list route (which scopes to brands the caller owns) — invisible
+    #    the moment it was saved.
+    #
+    # The brand is now resolved and OWNERSHIP-CHECKED before anything is
+    # written. No global fallback: a caller with no brand gets an explicit
+    # error rather than a page filed under someone else's brand.
+    _brand_id = (req.brand_id or "").strip() or None
+    if _brand_id:
+        await _verify_brand_owner(_brand_id, current_user)
+    else:
+        _owned = await _owned_brand_ids(current_user)
+        if not _owned:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "No brand is set up for this account, so the page has "
+                    "nowhere to be filed. Complete brand onboarding first."
+                ),
+            )
+        _brand_id = _owned[0]
+
     page_id = str(uuid.uuid4())
     now = datetime.now().isoformat()
     record = {
@@ -7017,8 +7082,8 @@ async def zone_landing_pages_build(req: LandingPageBuildRequest, current_user: d
         # match an orphaned row, so such pages can never be edited or archived
         # by anyone; (3) with no owner, brand_id falling back to the global
         # BRAND_ID constant put one tenant's page under another's brand.
-        "user_id": current_user["id"],
-        "brand_id": req.brand_id or BRAND_ID,
+        "user_email": current_user.get("email"),
+        "brand_id": _brand_id,
         "brand_name": req.brand_name,
         "campaign_name": req.campaign_name,
         "language": req.language,

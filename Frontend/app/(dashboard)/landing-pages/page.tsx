@@ -27,6 +27,7 @@
  *    bound to control ids (they were unbound <label> elements before).
  */
 import { useEffect, useState } from 'react';
+import type { ChangeEvent } from 'react';
 import { Plus, X, Copy, Check, Loader2, Trash2, Layers, Send } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { ScreenHeader, MaaCard, MaaButton, FigureNote, NotComputed } from '@/components/maa';
@@ -148,11 +149,31 @@ function PreviewPanel({
   );
 }
 
+interface OwnedBrand {
+  id: string;
+  name?: string | null;
+}
+
 export default function LandingPagesPage() {
-  const brandId = MAA_CONSTANTS.BRAND_ID;
-  const userEmail = 'mohamedwafaey02@gmail.com';
+  /**
+   * BRAND + IDENTITY (2026-09-14). This screen used to hold two hardcoded
+   * values: MAA_CONSTANTS.BRAND_ID and a literal email address. Both were
+   * wrong in the same way — a client cannot know who the caller is or which
+   * brands they own, only the server can.
+   *
+   * The constant was not a row in `brands` at all, so every page built was
+   * filed under a brand nobody owns and the list route (scoped to brands the
+   * caller owns) filtered it straight back out. The literal email meant every
+   * other account would have queried against one person's address.
+   *
+   * Brands now come from GET /api/brands, and the caller's email is taken
+   * from the verified session server-side and never sent by this page.
+   */
+  const [brands, setBrands] = useState<OwnedBrand[]>([]);
+  const [brandId, setBrandId] = useState<string>('');
 
   const [pages, setPages] = useState<LandingPage[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [showBuilder, setShowBuilder] = useState(false);
   const [building, setBuilding] = useState(false);
@@ -162,19 +183,57 @@ export default function LandingPagesPage() {
   const [copied, setCopied] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const fetchPages = async () => {
+  const fetchBrands = async () => {
     try {
-      const res = await authedFetch(`${BACKEND}/api/zone/landing-pages?brand_id=${brandId}&user_email=${encodeURIComponent(userEmail)}`);
+      const res = await authedFetch(`${BACKEND}/api/brands`);
+      if (!res.ok) throw new Error(`Brands request failed (${res.status})`);
       const data = await res.json();
-      setPages(data.pages || []);
-    } catch {
+      const list: OwnedBrand[] = Array.isArray(data.brands) ? data.brands : [];
+      setBrands(list);
+      if (list.length > 0) setBrandId((prev: string) => prev || list[0].id);
+      return list;
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : 'Could not load your brands.');
+      return [];
+    }
+  };
+
+  // A failed request is NOT an empty account. This used to `catch { setPages([]) }`,
+  // so a 500 rendered as "No landing pages yet" with a build button that would
+  // fail too. The error is surfaced instead.
+  const fetchPages = async (forBrand?: string) => {
+    const target = forBrand ?? brandId;
+    try {
+      setLoadError(null);
+      const qs = target ? `?brand_id=${encodeURIComponent(target)}` : '';
+      const res = await authedFetch(`${BACKEND}/api/zone/landing-pages${qs}`);
+      if (!res.ok) {
+        let detail = `Request failed (${res.status})`;
+        try {
+          const body = await res.json();
+          if (body?.detail) detail = String(body.detail);
+        } catch {
+          /* response had no JSON body — keep the status-code message */
+        }
+        throw new Error(detail);
+      }
+      const data = await res.json();
+      setPages(Array.isArray(data.pages) ? data.pages : []);
+    } catch (e) {
       setPages([]);
+      setLoadError(e instanceof Error ? e.message : 'Could not load landing pages.');
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { fetchPages(); }, []);
+  useEffect(() => {
+    (async () => {
+      const list = await fetchBrands();
+      await fetchPages(list[0]?.id);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const openBuilder = () => {
     setForm(DEFAULT_FORM);
@@ -194,7 +253,7 @@ export default function LandingPagesPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          brand_name: 'Marketing As Art',
+          brand_name: brands.find((b: OwnedBrand) => b.id === brandId)?.name || 'My brand',
           campaign_name: form.campaign_name,
           language: form.language,
           page_type: form.page_type,
@@ -203,8 +262,9 @@ export default function LandingPagesPage() {
           cta_text: form.cta_text,
           whatsapp_number: form.whatsapp_number || undefined,
           brand_colors: { primary: form.primary_color, secondary: form.secondary_color },
+          // user_email is deliberately NOT sent: the server takes it from the
+          // verified session. A client-supplied identity is not an identity.
           brand_id: brandId,
-          user_email: userEmail,
         }),
       });
       const data = await res.json();
@@ -298,15 +358,74 @@ export default function LandingPagesPage() {
           <p className="max-w-[70ch] text-[13px] leading-relaxed text-maa-55">
             Bilingual AR/EN pages with WhatsApp CTA &amp; lead capture, generated instantly.
           </p>
-          <MaaButton variant="cta" size="sm" onClick={openBuilder}>
-            <Plus size={14} aria-hidden="true" /> New Page
-          </MaaButton>
+          <div className="flex items-center gap-2">
+            {brands.length > 1 ? (
+              <>
+                <label
+                  htmlFor="lp-brand"
+                  className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45"
+                >
+                  Brand
+                </label>
+                <select
+                  id="lp-brand"
+                  value={brandId}
+                  onChange={(e: ChangeEvent<HTMLSelectElement>) => {
+                    const next = e.target.value;
+                    setBrandId(next);
+                    setLoading(true);
+                    fetchPages(next);
+                  }}
+                  className="rounded-maa-chip border border-maa bg-transparent px-2 py-1 text-[12px] text-maa-72"
+                >
+                  {brands.map((b: OwnedBrand) => (
+                    <option key={b.id} value={b.id} className="bg-maa-bg">
+                      {b.name || b.id}
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : null}
+            <MaaButton
+              variant="cta"
+              size="sm"
+              onClick={openBuilder}
+              disabled={brands.length === 0}
+            >
+              <Plus size={14} aria-hidden="true" /> New Page
+            </MaaButton>
+          </div>
         </div>
+
+        {loadError ? (
+          <div
+            role="alert"
+            className="rounded-maa-card border border-maa-warning bg-[rgba(220,80,80,0.08)] px-4 py-3"
+          >
+            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-warning">
+              Could not load this screen
+            </p>
+            <p className="mt-1 text-[13px] leading-relaxed text-maa-72">{loadError}</p>
+            <p className="mt-1 text-[11px] text-maa-55">
+              This is a load failure, not an empty account &mdash; existing pages are not
+              shown and may still exist.
+            </p>
+          </div>
+        ) : null}
+
+        {!loading && !loadError && brands.length === 0 ? (
+          <div className="rounded-maa-card border border-dashed border-maa py-10 text-center">
+            <p className="text-sm text-maa-45">
+              No brand is set up for this account, so a page has nowhere to be filed.
+            </p>
+            <p className="mt-1 text-[12px] text-maa-38">Complete brand onboarding first.</p>
+          </div>
+        ) : null}
 
         {/* Pages grid */}
         {loading ? (
           <div className="py-16 text-center text-sm text-maa-45">Loading landing pages...</div>
-        ) : pages.length === 0 ? (
+        ) : loadError || brands.length === 0 ? null : pages.length === 0 ? (
           <div className="rounded-maa-card border border-dashed border-maa py-16 text-center">
             <Layers className="mx-auto mb-3 text-maa-38" size={32} aria-hidden="true" />
             <p className="mb-4 text-sm text-maa-45">No landing pages yet.</p>
