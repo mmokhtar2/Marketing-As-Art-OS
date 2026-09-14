@@ -119,33 +119,101 @@ interface PlottedPoint {
   x: number;
   y: number;
   isBrand: boolean;
+  /** Label anchor, resolved by the de-overlap pass below. */
+  labelX: number;
+  labelY: number;
+  labelAnchor: 'start' | 'middle' | 'end';
+}
+
+const LABEL_CHAR_W = 4.3;   // monospace advance at fontSize 8
+const LABEL_LINE_H = 10;    // minimum vertical gap between two labels
+const LABEL_MAX_CHARS = 18;
+
+function shortName(name: string): string {
+  return name.length > LABEL_MAX_CHARS ? `${name.slice(0, LABEL_MAX_CHARS - 1)}\u2026` : name;
+}
+
+/**
+ * LABEL COLLISION (2026-09-14). The model tends to cluster brands in one
+ * quadrant — which is itself a real finding, not a bug — but centred labels
+ * directly above each dot then overlap into an unreadable pile. This pass
+ * keeps the DOTS exactly where the coordinates put them (moving those would
+ * falsify the chart) and only moves the TEXT:
+ *
+ *  - labels are placed left or right of their dot, whichever side has more
+ *    room inside the frame, so they never run off the edge;
+ *  - each label is pushed down until it clears every label already placed,
+ *    so a cluster becomes a readable stack instead of a smear.
+ *
+ * Points are placed brand-first so the user's own label wins the best slot.
+ */
+function layoutLabels(points: PlottedPoint[]): PlottedPoint[] {
+  const placed: PlottedPoint[] = [];
+
+  for (const pt of points) {
+    const text = shortName(pt.name);
+    const width = text.length * LABEL_CHAR_W;
+    const gap = pt.isBrand ? 10 : 7;
+
+    // Prefer the side with room; fall back to the other.
+    const rightFits = pt.x + gap + width <= MAP.x1;
+    const anchor: 'start' | 'end' = rightFits ? 'start' : 'end';
+    const labelX = rightFits ? pt.x + gap : pt.x - gap;
+
+    // Nudge down past anything already occupying this horizontal band.
+    let labelY = pt.y + 3;
+    let moved = true;
+    let guard = 0;
+    while (moved && guard < 40) {
+      moved = false;
+      guard += 1;
+      for (const q of placed) {
+        const qWidth = shortName(q.name).length * LABEL_CHAR_W;
+        const aL = anchor === 'start' ? labelX : labelX - width;
+        const aR = anchor === 'start' ? labelX + width : labelX;
+        const bL = q.labelAnchor === 'start' ? q.labelX : q.labelX - qWidth;
+        const bR = q.labelAnchor === 'start' ? q.labelX + qWidth : q.labelX;
+        const overlapX = aL < bR && bL < aR;
+        if (overlapX && Math.abs(labelY - q.labelY) < LABEL_LINE_H) {
+          labelY = q.labelY + LABEL_LINE_H;
+          moved = true;
+        }
+      }
+    }
+
+    placed.push({ ...pt, labelX, labelY, labelAnchor: anchor });
+  }
+
+  return placed;
 }
 
 function buildPoints(data: SwotData | null): PlottedPoint[] {
   if (!data) return [];
-  const points: PlottedPoint[] = [];
+  const raw: PlottedPoint[] = [];
+
+  const push = (name: string, price: number, craft: number, isBrand: boolean) => {
+    raw.push({
+      name,
+      x: plotX(price),
+      y: plotY(craft),
+      isBrand,
+      labelX: 0,
+      labelY: 0,
+      labelAnchor: 'middle',
+    });
+  };
 
   const bp = data.brand_position;
   if (bp && validCoord(bp.price_index) && validCoord(bp.craft_index)) {
-    points.push({
-      name: bp.name || 'Your brand',
-      x: plotX(bp.price_index),
-      y: plotY(bp.craft_index),
-      isBrand: true,
-    });
+    push(bp.name || 'Your brand', bp.price_index, bp.craft_index, true);
   }
 
   for (const c of data.competitors || []) {
     if (!validCoord(c.price_index) || !validCoord(c.craft_index)) continue;
-    points.push({
-      name: c.name,
-      x: plotX(c.price_index),
-      y: plotY(c.craft_index),
-      isBrand: false,
-    });
+    push(c.name, c.price_index, c.craft_index, false);
   }
 
-  return points;
+  return layoutLabels(raw);
 }
 
 export default function CompetitorRadarPage() {
@@ -305,16 +373,24 @@ export default function CompetitorRadarPage() {
                         stroke={p.isBrand ? 'rgba(232,176,75,0.35)' : 'transparent'}
                         strokeWidth={p.isBrand ? 5 : 0}
                       />
+                      <line
+                        x1={p.x}
+                        y1={p.y}
+                        x2={p.labelX + (p.labelAnchor === 'start' ? -2 : 2)}
+                        y2={p.labelY - 3}
+                        stroke={p.isBrand ? 'rgba(232,176,75,0.45)' : 'rgba(255,255,255,0.18)'}
+                        strokeWidth="0.6"
+                      />
                       <text
-                        x={p.x}
-                        y={p.y - (p.isBrand ? 12 : 9)}
-                        textAnchor="middle"
+                        x={p.labelX}
+                        y={p.labelY}
+                        textAnchor={p.labelAnchor}
                         fill={p.isBrand ? 'var(--maa-accent, #E8B04B)' : 'rgba(255,255,255,0.62)'}
                         fontSize="8"
                         fontFamily="monospace"
                         letterSpacing="0.6"
                       >
-                        {p.name.length > 18 ? `${p.name.slice(0, 17)}\u2026` : p.name}
+                        {shortName(p.name)}
                       </text>
                     </g>
                   ))
