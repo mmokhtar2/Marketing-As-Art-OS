@@ -64,6 +64,7 @@ import hmac
 import os
 import time
 import urllib.parse
+import uuid
 from datetime import datetime
 from typing import Optional
 
@@ -223,14 +224,40 @@ async def _require_page_owner(page_id: str, current_user: dict) -> dict:
 # -------------------------------------------------
 
 class BuildPageRequest(BaseModel):
-    brand_id: str
-    brand_name: str
-    brand_voice: str = "professional"
-    campaign_objective: str
-    industry: str
-    target_audience: str
+    """Payload of the /landing-pages builder UI.
+
+    SHAPE CHANGE (2026-09-14). This model previously required
+    campaign_objective, industry and target_audience, and fed
+    lead_gen_engine.build_landing_page. The builder screen has never sent
+    those fields — it sends campaign_name, language, page_type, headline,
+    subheadline, cta_text, whatsapp_number and brand_colors — so every build
+    failed Pydantic validation with HTTP 422 and no page was ever saved
+    (the table holds 0 rows).
+
+    This route is the one FastAPI actually serves: main.py defines the same
+    path, but `app.include_router(zone10_11_router, prefix="/api/zone")` runs
+    first, so the router wins and the main.py handler is unreachable.
+
+    The three former fields are kept as OPTIONAL so any existing caller of
+    the engine-shaped payload is not broken by this change.
+    """
+    brand_id: Optional[str] = None
+    brand_name: str = "My brand"
+    campaign_name: str = "Landing page"
+    language: str = "en"                 # ar | en | both
+    page_type: str = "lead_capture"
+    headline: Optional[str] = None
+    subheadline: Optional[str] = None
+    cta_text: Optional[str] = "Get Started"
+    whatsapp_number: Optional[str] = None
+    brand_colors: Optional[dict] = None
     campaign_id: Optional[str] = None
     pixel_ids: Optional[dict] = None
+    # Legacy engine fields — accepted, not required.
+    brand_voice: str = "professional"
+    campaign_objective: Optional[str] = None
+    industry: Optional[str] = None
+    target_audience: Optional[str] = None
 
 class SubmitLeadRequest(BaseModel):
     brand_id: str
@@ -294,23 +321,115 @@ async def build_landing_page(
     body with no auth. Now requires an authenticated session and verifies
     current_user owns brand_id before creating anything under it.
     """
-    await _verify_brand_ownership(req.brand_id, current_user)
-    from app.engines.lead_gen_engine import build_landing_page as _build
+    # BRAND. No global fallback: a page filed under a brand the caller does
+    # not own is worse than an explicit error. When the client sends no
+    # brand_id we resolve the caller's own, and say so plainly if they have
+    # none.
+    brand_id = (req.brand_id or "").strip() or None
+    if brand_id:
+        await _verify_brand_ownership(brand_id, current_user)
+    else:
+        from app.services.supabase_client import db as _db
+        owned = (
+            _db.table("brands").select("id").eq("user_id", current_user["id"]).limit(1).execute()
+        ).data or []
+        if not owned:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "No brand is set up for this account, so the page has "
+                    "nowhere to be filed. Complete brand onboarding first."
+                ),
+            )
+        brand_id = owned[0]["id"]
+
+    from app.engines.landing_page_html import generate_landing_page_html, whatsapp_url
+    from app.engines.lead_gen_engine import make_slug
+    from app.services.supabase_client import db
+
+    html = await generate_landing_page_html(
+        brand_name=req.brand_name,
+        campaign_name=req.campaign_name,
+        language=req.language,
+        page_type=req.page_type,
+        headline=req.headline,
+        subheadline=req.subheadline,
+        cta_text=req.cta_text,
+        whatsapp_number=req.whatsapp_number,
+        brand_colors=req.brand_colors,
+    )
+    # generate_landing_page_html falls back to a complete deterministic page,
+    # so an empty result is impossible and indicates a bug rather than a slow
+    # model. Refuse rather than persisting a blank page.
+    if not html or "<html" not in html.lower():
+        raise HTTPException(status_code=502, detail="Page generation returned no document.")
+
+    page_id = str(uuid.uuid4())
+    now = datetime.utcnow().isoformat()
+
+    # COLUMNS. Verified against production information_schema on 2026-09-14.
+    # NOT NULL: id, brand_id, user_email, slug, content_ar, content_en,
+    # form_fields — every one is supplied below. html_content, campaign_name,
+    # brand_name, language, page_type and whatsapp_number are added by
+    # migration 010 and are nullable.
+    #
+    # content_ar / content_en are NOT NULL jsonb belonging to the engine's
+    # structured-content shape. This route produces one HTML document rather
+    # than per-language blocks, so they record what was actually generated
+    # and say so, instead of being stuffed with invented copy.
+    _rtl = req.language in ("ar", "both")
+    _content_note = {
+        "source": "html_builder",
+        "language": req.language,
+        "headline": req.headline or None,
+        "subheadline": req.subheadline or None,
+        "cta_text": req.cta_text or None,
+        "note": "Page body is a single HTML document in html_content.",
+    }
+
+    row = {
+        "id": page_id,
+        "brand_id": brand_id,
+        "user_email": current_user["email"],
+        "slug": make_slug(req.brand_name, req.campaign_name),
+        "status": "draft",
+        "content_ar": _content_note if _rtl else {"source": "html_builder", "used": False},
+        "content_en": _content_note if req.language != "ar" else {"source": "html_builder", "used": False},
+        "form_fields": [
+            {"name": "name", "type": "text", "required": True, "label_en": "Full Name", "label_ar": "الاسم الكامل"},
+            {"name": "phone", "type": "tel", "required": True, "label_en": "Phone Number", "label_ar": "رقم الهاتف"},
+            {"name": "email", "type": "email", "required": False, "label_en": "Email Address", "label_ar": "البريد الإلكتروني"},
+        ],
+        "campaign_id": req.campaign_id,
+        "pixel_ids": req.pixel_ids or {},
+        "page_views": 0,
+        "leads_count": 0,
+        "conversion_rate": 0,
+        "html_content": html,
+        "campaign_name": req.campaign_name,
+        "brand_name": req.brand_name,
+        "language": req.language,
+        "page_type": req.page_type,
+        "whatsapp_number": req.whatsapp_number or None,
+        "created_at": now,
+        "updated_at": now,
+    }
+
     try:
-        result = await _build(
-            brand_id=req.brand_id,
-            user_email=current_user["email"],
-            brand_name=req.brand_name,
-            brand_voice=req.brand_voice,
-            campaign_objective=req.campaign_objective,
-            industry=req.industry,
-            target_audience=req.target_audience,
-            campaign_id=req.campaign_id,
-            pixel_ids=req.pixel_ids,
-        )
-        return {"status": "created", **result}
+        db.table("landing_pages").insert(row).execute()
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        # Never report a save that did not happen. The builder renders this
+        # detail verbatim.
+        logger.error("[landing_pages] insert failed for %s: %s", page_id, e)
+        raise HTTPException(status_code=500, detail=f"Could not save the page: {e}")
+
+    return {
+        "status": "created",
+        "page_id": page_id,
+        "html_content": html,
+        "whatsapp_url": whatsapp_url(req.whatsapp_number, req.campaign_name),
+        "created_at": now,
+    }
 
 
 @router.get("/landing-pages")
@@ -339,8 +458,15 @@ async def update_page_status(
     any page by guessing/enumerating an id. Now the page is loaded first
     and its owning brand's ownership is verified before the update.
     """
-    if status not in ("draft", "live", "paused"):
-        raise HTTPException(status_code=400, detail="Status must be draft|live|paused")
+    # VOCABULARY (2026-09-14). This accepted only draft|live|paused, but the
+    # builder UI publishes with "published" and hides pages with "archived",
+    # so every Publish click returned 400. The UI's terms are the ones users
+    # see, so they are accepted here rather than translated behind their back.
+    if status not in ("draft", "live", "published", "paused", "archived"):
+        raise HTTPException(
+            status_code=400,
+            detail="Status must be draft|live|published|paused|archived",
+        )
     await _require_page_owner(page_id, current_user)
     from app.engines.lead_gen_engine import update_page_status as _update
     result = await _update(page_id, status)

@@ -256,7 +256,12 @@ async def build_landing_page(
     }
 
     res = db.table("landing_pages").insert(page_row).execute()
-    page_id = (res.data or [{}])[0][0]["id"] if (res.data or []) else None
+    # CRASH FIX (2026-09-14). This read `[0][0]["id"]`: res.data[0] is a dict,
+    # so the second [0] raised KeyError: 0 on every SUCCESSFUL insert. The
+    # route wrapped this in `except Exception -> HTTPException(500)`, so a
+    # page that had just been written correctly was reported to the caller as
+    # a server error.
+    page_id = (res.data or [{}])[0].get("id")
 
     return {
         "page_id": page_id,

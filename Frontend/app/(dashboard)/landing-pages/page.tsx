@@ -327,11 +327,23 @@ export default function LandingPagesPage() {
   const handleStatusChange = async (pageId: string, status: string) => {
     setBusyId(pageId);
     try {
-      await authedFetch(`${BACKEND}/api/zone/landing-pages/${pageId}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      });
+      // CONTRACT (2026-09-14): the live route reads `status` as a QUERY
+      // parameter, not a JSON body. Sending it in the body meant FastAPI saw
+      // no status at all and answered 422, so Publish never worked.
+      const res = await authedFetch(
+        `${BACKEND}/api/zone/landing-pages/${pageId}/status?status=${encodeURIComponent(status)}`,
+        { method: 'PATCH' },
+      );
+      if (!res.ok) {
+        let detail = `Status change failed (${res.status}).`;
+        try {
+          const body = await res.json();
+          if (body?.detail) detail = String(body.detail);
+        } catch {
+          /* no JSON body */
+        }
+        throw new Error(detail);
+      }
       await fetchPages();
     } finally {
       setBusyId(null);
