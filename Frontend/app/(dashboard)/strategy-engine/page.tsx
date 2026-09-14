@@ -392,7 +392,7 @@ BRAND BRIEF:
 - Budget: ${data.budget}/month
 - Goals: ${data.goals}
 - Channels: ${data.channels||'Instagram, TikTok, LinkedIn'}
-- Timeframe: ${data.timeframe||'90 days'}
+- Timeframe: ${data.timeframe||'90 days'}  (HARD CONSTRAINT: the entire plan, every week and every milestone, must fit inside ${timeframeToDays(data.timeframe)} days and must not extend beyond it)
 - Target Market: ${data.target_market}
 - Challenges: ${data.current_challenges||'None specified'}
 - Intelligence: ${data.intelligence_context||'No prior intelligence.'}
@@ -485,9 +485,7 @@ Return ONLY valid JSON. Start with { end with }. Write ALL text in ${lang}:
     "dialect_strategy": "Gulf Arabic dialect recommendations"
   },
   "90_day_milestones": [
-    { "day": 30, "milestone": "Specific milestone", "success_metric": "Specific KPI number", "owner": "Team role responsible" },
-    { "day": 60, "milestone": "Specific milestone", "success_metric": "Specific KPI number", "owner": "Team role responsible" },
-    { "day": 90, "milestone": "Specific milestone", "success_metric": "Specific KPI number", "owner": "Team role responsible" }
+${milestoneDays(data.timeframe).map(d=>`    { "day": ${d}, "milestone": "Specific milestone", "success_metric": "Specific KPI number", "owner": "Team role responsible" }`).join(',\n')}
   ],
   "content_calendar_week1": [
     { "day": "Monday", "platform": "Instagram", "content_type": "Reel", "topic": "Specific topic", "caption_direction": "Specific angle and CTA" },
@@ -544,7 +542,23 @@ export default function StrategyEngine() {
   const [approved, setApproved]                   = useState(false);
 
   const isArabic = form.language === 'ar';
-  const TIMEFRAMES = ['30 days','60 days','90 days','6 months','12 months'];
+  // TIMEFRAME FIX (2026-09-14). The deep prompt hardcoded a "90_day_milestones"
+// block with fixed day 30/60/90 entries, so selecting 60 days still instructed
+// the model to emit a 90-day structure — which is why a 60-day request came
+// back as an 11-week (~77 day) plan. Milestone markers are now derived from
+// the selected timeframe. The JSON key is left unchanged so the response
+// contract and the renderer stay stable.
+function timeframeToDays(tf?: string): number {
+  const t = (tf || '90 days').toLowerCase();
+  const n = parseInt(t.replace(/[^0-9]/g, ''), 10) || 90;
+  return t.includes('month') ? n * 30 : n;
+}
+function milestoneDays(tf?: string): number[] {
+  const total = timeframeToDays(tf);
+  return [Math.round(total / 3), Math.round((total * 2) / 3), total];
+}
+
+const TIMEFRAMES = ['30 days','60 days','90 days','6 months','12 months'];
   const SECTIONS = [
     { id:'weeks'    as const, label: isArabic?'خطة أسبوعية':'Week Plan',   icon: Calendar },
     { id:'channels' as const, label: isArabic?'القنوات':'Channels',         icon: TrendingUp },
@@ -986,7 +1000,7 @@ export default function StrategyEngine() {
                 {(strategy['90_day_milestones']?.length??0)>0 && (
                   <div className="mt-4 pt-4 border-t border-maa">
                     <p className="text-maa-accent-label text-[10px] uppercase tracking-widest font-medium mb-3">
-                      📅 {isArabic?'معالم 90 يوم':'90-Day Milestones'}
+                      📅 {isArabic?`معالم ${form.timeframe}`:`${form.timeframe} Milestones`}
                     </p>
                     <div className="flex gap-3">
                       {(strategy['90_day_milestones']??[]).map((m,i)=>(
