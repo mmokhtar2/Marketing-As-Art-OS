@@ -343,11 +343,11 @@ async def build_landing_page(
             )
         brand_id = owned[0]["id"]
 
-    from app.engines.landing_page_html import generate_landing_page_html, whatsapp_url
+    from app.engines.landing_page_html import generate_landing_page, whatsapp_url
     from app.engines.lead_gen_engine import make_slug
     from app.services.supabase_client import db
 
-    html = await generate_landing_page_html(
+    generated = await generate_landing_page(
         brand_name=req.brand_name,
         campaign_name=req.campaign_name,
         language=req.language,
@@ -358,6 +358,14 @@ async def build_landing_page(
         whatsapp_number=req.whatsapp_number,
         brand_colors=req.brand_colors,
     )
+    html = str(generated.get("html") or "")
+    gen_source = str(generated.get("source") or "unknown")   # "model" | "template"
+    gen_reason = generated.get("reason")
+    if gen_source != "model":
+        logger.warning(
+            "[landing_pages] served the deterministic template instead of model output: %s",
+            gen_reason,
+        )
     # generate_landing_page_html falls back to a complete deterministic page,
     # so an empty result is impossible and indicates a bug rather than a slow
     # model. Refuse rather than persisting a blank page.
@@ -385,6 +393,8 @@ async def build_landing_page(
         "subheadline": req.subheadline or None,
         "cta_text": req.cta_text or None,
         "note": "Page body is a single HTML document in html_content.",
+        "generated_by": gen_source,
+        "generation_reason": gen_reason,
     }
 
     row = {
@@ -429,6 +439,10 @@ async def build_landing_page(
         "html_content": html,
         "whatsapp_url": whatsapp_url(req.whatsapp_number, req.campaign_name),
         "created_at": now,
+        # Never let a template page pass as model output. The builder shows
+        # this so the user knows which they got, and why.
+        "generated_by": gen_source,
+        "generation_reason": gen_reason,
     }
 
 

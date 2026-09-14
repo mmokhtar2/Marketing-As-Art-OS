@@ -160,7 +160,7 @@ footer{{padding:32px 0;text-align:center;color:#8a8a8a;font-size:.8rem}}
 </html>"""
 
 
-async def generate_landing_page_html(
+async def generate_landing_page(
     *,
     brand_name: str,
     campaign_name: str,
@@ -172,7 +172,7 @@ async def generate_landing_page_html(
     whatsapp_number: Optional[str] = None,
     brand_colors: Optional[Dict[str, str]] = None,
     timeout_secs: float = 90.0,
-) -> str:
+) -> Dict[str, object]:
     """Generate a complete, self-contained HTML landing page.
 
     Never returns an empty string: on any model failure it returns
@@ -237,9 +237,36 @@ REQUIREMENTS:
         timeout_secs=timeout_secs,
     )
 
-    html = (result.get("content") or "").strip()
+    def _fallback(reason: str) -> Dict[str, object]:
+        return {
+            "html": fallback_html(
+                brand_name=brand_name,
+                campaign_name=campaign_name,
+                language=language,
+                headline=headline,
+                subheadline=subheadline,
+                cta_text=cta_text,
+                whatsapp_number=whatsapp_number,
+                brand_colors=brand_colors,
+            ),
+            "source": "template",
+            "reason": reason,
+        }
 
-    # Strip markdown fences if the model added them despite the instruction.
+    # DIAGNOSABILITY (2026-09-14). nvidia_call never raises: it returns
+    # {'content': None, 'error': '...'} on failure. The first version of this
+    # module discarded that error and silently returned the template, so a
+    # page built from a dead model call was indistinguishable from one the
+    # model wrote — and there was no way to find out why. The reason now
+    # travels back to the caller.
+    err = result.get("error")
+    if err:
+        return _fallback(f"model call failed: {str(err)[:200]}")
+
+    html = (result.get("content") or "").strip()
+    if not html:
+        return _fallback("model returned an empty response")
+
     if "```html" in html:
         html = html.split("```html", 1)[1].split("```", 1)[0].strip()
     elif "```" in html:
@@ -248,15 +275,6 @@ REQUIREMENTS:
             html = parts[1].strip()
 
     if "<html" not in html.lower():
-        return fallback_html(
-            brand_name=brand_name,
-            campaign_name=campaign_name,
-            language=language,
-            headline=headline,
-            subheadline=subheadline,
-            cta_text=cta_text,
-            whatsapp_number=whatsapp_number,
-            brand_colors=brand_colors,
-        )
+        return _fallback("model reply was not an HTML document")
 
-    return html
+    return {"html": html, "source": "model", "reason": None}
