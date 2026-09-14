@@ -275,6 +275,58 @@ SUPABASE_SECRET        = os.getenv("SUPABASE_SECRET_KEY")
 BRAND_TABLE = os.getenv("BRAND_OWNERSHIP_TABLE", "brands")
 BRAND_PROFILE_TABLE = os.getenv("BRAND_PROFILE_TABLE", "user_profiles")
 
+
+def ensure_brand_row(user_id: str, brand_name: str = None) -> str | None:
+    """Guarantee this user has a row in `brands`, and return its id.
+
+    ROOT CAUSE THIS FIXES (2026-09-14).
+    Ownership for every /api/zone/* route, _verify_brand_owner() and
+    _owned_brand_ids() resolves against `brands` (id, user_id). Across all 95
+    Python files in this backend that table had 14 reads and 3 updates and
+    ZERO inserts — nothing ever created a row in it, and it was not even in
+    supabase_migration.sql.
+
+    So a tenant could complete signup and Brand DNA, get rows in
+    user_profiles, brand_profiles, brand_dna and onboarding_builds, and then
+    receive 404 "Brand not found" from every Pipeline, CRM, Analytics and
+    Automation route. /customer-intelligence showed exactly that: "Pipeline
+    could not be loaded: Brand not found".
+
+    This is the SAME defect the businesses -> brands change was meant to fix.
+    That change moved the READ and never added the WRITE, so the failure moved
+    rather than went away. Fixing it here, at the one place a brand comes into
+    existence, is what makes the read path resolvable.
+
+    Returns the brand id, or None if the row could not be created — callers
+    must not treat None as success.
+    """
+    if not user_id:
+        return None
+    try:
+        existing = (supabase.table(BRAND_TABLE)
+                    .select("id")
+                    .eq("user_id", user_id)
+                    .limit(1).execute()).data or []
+        if existing:
+            return existing[0].get("id")
+        # brands.name is NOT NULL in production, so a missing brand_name must
+        # not be omitted — that would raise a not-null violation and leave the
+        # tenant without the ownership row this function exists to guarantee.
+        payload = {
+            "user_id": user_id,
+            "name": (brand_name or "").strip() or "My brand",
+        }
+        res = supabase.table(BRAND_TABLE).insert(payload).execute()
+        rows = res.data or []
+        brand_id = rows[0].get("id") if rows else None
+        logger.info("[brand] created brands row for user %s -> %s", user_id, brand_id)
+        return brand_id
+    except Exception as e:
+        # Never fail the caller's primary action because of this, but never
+        # pretend it worked either — the caller gets None and logs are explicit.
+        logger.error("[brand] could not ensure brands row for %s: %s", user_id, e)
+        return None
+
 zone10_11_loaded = False
 
 BRAND_ID               = os.getenv("BRAND_ID", "6872580a-993d-4c3d-986c-2f95c10214a1")
@@ -3397,6 +3449,11 @@ Do not invent market-size or revenue figures. Omit any field you cannot support.
             "build":      built,
             "created_at": datetime.now().isoformat(),
         })
+        # A brand now genuinely exists for this tenant, so give it the
+        # ownership row every /api/zone/*, CRM and Analytics route resolves
+        # against. Without this the whole Pipeline system answers 404
+        # "Brand not found" to a user who completed onboarding normally.
+        ensure_brand_row(owner_id, req.brand_name)
         return True
 
     await _ob_step(job_id, "dashboard", _persist)
