@@ -380,6 +380,26 @@ body{font-family:${fontFamily};direction:${dir};color:#1a1a1a;background:#fff;fo
 }
 
 // ─── DEEP STRATEGY PROMPT BUILDERS ───────────────────────────────────────────
+// TIMEFRAME FIX (2026-09-14). The deep prompt hardcoded a "90_day_milestones"
+// block with fixed day 30/60/90 entries, so selecting 60 days still instructed
+// the model to emit a 90-day structure — which is why a 60-day request came
+// back as an 11-week (~77 day) plan. Milestone markers are now derived from
+// the selected timeframe. The JSON key is left unchanged so the response
+// contract and the renderer stay stable.
+//
+// MODULE SCOPE, deliberately: these are called from buildDeepStrategyPrompt()
+// below, which is itself module scope. Declaring them inside the component
+// put them in a different scope and broke the build with TS2304.
+function timeframeToDays(tf?: string): number {
+  const t = (tf || '90 days').toLowerCase();
+  const n = parseInt(t.replace(/[^0-9]/g, ''), 10) || 90;
+  return t.includes('month') ? n * 30 : n;
+}
+function milestoneDays(tf?: string): number[] {
+  const total = timeframeToDays(tf);
+  return [Math.round(total / 3), Math.round((total * 2) / 3), total];
+}
+
 function buildDeepStrategyPrompt(data: Record<string,string>, isArabic: boolean): string {
   const lang = isArabic ? 'Arabic' : 'English';
   return `You are a world-class Chief Marketing Officer with 20+ years MENA experience.
@@ -485,7 +505,7 @@ Return ONLY valid JSON. Start with { end with }. Write ALL text in ${lang}:
     "dialect_strategy": "Gulf Arabic dialect recommendations"
   },
   "90_day_milestones": [
-${milestoneDays(data.timeframe).map(d=>`    { "day": ${d}, "milestone": "Specific milestone", "success_metric": "Specific KPI number", "owner": "Team role responsible" }`).join(',\n')}
+${milestoneDays(data.timeframe).map((d: number)=>`    { "day": ${d}, "milestone": "Specific milestone", "success_metric": "Specific KPI number", "owner": "Team role responsible" }`).join(',\n')}
   ],
   "content_calendar_week1": [
     { "day": "Monday", "platform": "Instagram", "content_type": "Reel", "topic": "Specific topic", "caption_direction": "Specific angle and CTA" },
@@ -542,23 +562,7 @@ export default function StrategyEngine() {
   const [approved, setApproved]                   = useState(false);
 
   const isArabic = form.language === 'ar';
-  // TIMEFRAME FIX (2026-09-14). The deep prompt hardcoded a "90_day_milestones"
-// block with fixed day 30/60/90 entries, so selecting 60 days still instructed
-// the model to emit a 90-day structure — which is why a 60-day request came
-// back as an 11-week (~77 day) plan. Milestone markers are now derived from
-// the selected timeframe. The JSON key is left unchanged so the response
-// contract and the renderer stay stable.
-function timeframeToDays(tf?: string): number {
-  const t = (tf || '90 days').toLowerCase();
-  const n = parseInt(t.replace(/[^0-9]/g, ''), 10) || 90;
-  return t.includes('month') ? n * 30 : n;
-}
-function milestoneDays(tf?: string): number[] {
-  const total = timeframeToDays(tf);
-  return [Math.round(total / 3), Math.round((total * 2) / 3), total];
-}
-
-const TIMEFRAMES = ['30 days','60 days','90 days','6 months','12 months'];
+  const TIMEFRAMES = ['30 days','60 days','90 days','6 months','12 months'];
   const SECTIONS = [
     { id:'weeks'    as const, label: isArabic?'خطة أسبوعية':'Week Plan',   icon: Calendar },
     { id:'channels' as const, label: isArabic?'القنوات':'Channels',         icon: TrendingUp },
