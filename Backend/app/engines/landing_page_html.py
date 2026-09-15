@@ -35,7 +35,27 @@ from __future__ import annotations
 import urllib.parse
 from typing import Optional, Dict
 
-from app.services.nvidia_client import nvidia_call, MODEL_GPT_OSS
+import os as _os
+
+from app.services.nvidia_client import nvidia_call, MODEL_NEMO
+
+# MODEL CHOICE (2026-09-15).
+#
+# This call used MODEL_GPT_OSS. Measured live, twice, against production:
+#   - openai/gpt-oss-120b  -> HTTP 410 Gone (retired upstream)
+#   - openai/gpt-oss-20b   -> HTTP 200 after 137s and 93s, with EMPTY content
+#
+# The gpt-oss family emits reasoning tokens before the answer; against a full
+# HTML document it spent the whole budget reasoning and never emitted the
+# page. Raising max_tokens from 4096 to 8000 did not change the outcome.
+#
+# nvidia/nemotron-3-super-120b-a12b is what main.py already uses as
+# MODEL_CONTENT for /api/content/generate, which produces a complete
+# bilingual campaign post in ~35s in production. That makes it the evidenced
+# choice for "generate a long document", not a guess.
+#
+# Overridable without a deploy, like every other model id in this codebase.
+LANDING_PAGE_MODEL = _os.getenv("LANDING_PAGE_MODEL", MODEL_NEMO)
 
 DEFAULT_PRIMARY = "#7c3aed"
 DEFAULT_SECONDARY = "#0f0f14"
@@ -180,11 +200,11 @@ async def generate_landing_page(
     The caller can therefore treat an empty result as impossible and reject
     it as a bug rather than rendering a blank preview.
 
-    MODEL CHOICE: MODEL_GPT_OSS is non-reasoning and format-reliable. A
-    reasoning model spends output tokens on chain-of-thought before emitting
-    the document, which against a full HTML page truncates mid-tag and fails
-    the <html> check below — the same failure mode that took down the SWOT
-    endpoint earlier today.
+    MODEL CHOICE: see LANDING_PAGE_MODEL at the top of this module. gpt-oss
+    was measured returning empty content on this prompt twice (137s, 93s)
+    because it spends its token budget reasoning before emitting the
+    document; nemotron is what main.py already uses to generate long-form
+    content successfully.
 
     TIMEOUT: 90s, not the old 55s. Generating a full HTML document is a
     long completion, and an artificially short budget converted a slow but
@@ -220,7 +240,7 @@ REQUIREMENTS:
 - Return ONLY the raw HTML document, nothing else."""
 
     result = await nvidia_call(
-        model=MODEL_GPT_OSS,
+        model=LANDING_PAGE_MODEL,
         messages=[
             {
                 "role": "system",
