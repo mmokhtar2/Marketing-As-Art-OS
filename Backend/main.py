@@ -4283,7 +4283,17 @@ async def analytics_funnel(current_user: dict = Depends(get_current_user)):
     `unattributed_leads` rather than being assigned to a channel — putting
     them in "direct" would invent an attribution the data does not support.
     """
-    STAGES = ["Lead", "Prospect", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]
+    # CANONICAL STAGE VOCABULARY (2026-09-16). These are the values `deals.stage`
+    # actually holds: app/engines/crm_engine.py PIPELINE_STAGES, which is also
+    # the column default ('new_lead') and what the live /api/zone/pipeline
+    # router returns. An earlier capitalised list here ("Prospect", "Won", …)
+    # matched nothing in the database, so every deal fell into no bucket and
+    # the funnel silently reported a channel total with no stages under it.
+    #
+    # "lead" is prepended because this endpoint adds a lead stage on top of the
+    # deal stages; it is not a deals.stage value.
+    STAGES = ["lead", "new_lead", "contacted", "qualified", "proposal",
+              "negotiation", "won", "lost"]
     try:
         owned = await _owned_brand_ids(current_user) or ["__none__"]
 
@@ -4304,6 +4314,8 @@ async def analytics_funnel(current_user: dict = Depends(get_current_user)):
             ch = d.get("source_platform") or "direct"
             stage = d.get("stage") or "Prospect"
             b = _bucket(ch)
+            # Unknown stage values are still counted, under their own key, rather
+            # than dropped — an unrecognised stage is data, not noise.
             b[stage] = b.get(stage, 0) + 1
 
         unattributed = 0
@@ -4312,7 +4324,7 @@ async def analytics_funnel(current_user: dict = Depends(get_current_user)):
             if not ch:
                 unattributed += 1
                 continue
-            _bucket(ch)["Lead"] += 1
+            _bucket(ch)["lead"] += 1
 
         funnel = [
             {"channel": ch,
