@@ -1737,6 +1737,22 @@ _PROBE_CANDIDATES = [
 ]
 
 
+@app.get("/api/providers/probe")
+async def probe_providers_endpoint(current_user: dict = Depends(get_current_user)):
+    """Measure every configured LLM provider and model with a tiny prompt.
+
+    Added 2026-09-16 alongside llm_router. Model ids go stale without warning —
+    this project has been bitten three times (gpt-oss-120b 410, glm4.7 410,
+    deepseek-v3.2 404, an id that never existed). The Groq and OpenRouter
+    defaults in llm_router are a STARTING POINT, not a verified list: run this,
+    then set GROQ_MODELS / OPENROUTER_MODELS from what actually answers.
+
+    Observation only. Nothing here is written back into any runtime chain.
+    """
+    from app.services import llm_router as _llm
+    return await _llm.probe_providers()
+
+
 @app.get("/api/models/available")
 async def list_available_models(current_user: dict = Depends(get_current_user)):
     """The models NVIDIA actually serves this API key, straight from the source.
@@ -10204,114 +10220,55 @@ Return clean JSON only:
   "market_gap": "clear exploitable gap description"
 }}"""
 
-    # REQUEST-BUDGET FIX (2026-09-14).
+    # MULTI-PROVIDER REWRITE (2026-09-16).
     #
-    # This loop tried two models at call_nvidia_with_cache's default 45s
-    # timeout each, so a slow first model produced a 90s+ request before any
-    # response was written. Render terminates a request that long, so the
-    # browser's fetch() rejected at the network level rather than receiving
-    # the honest 503 below — and the page rendered "Could not reach the
-    # backend", which reads as an outage when the backend was healthy and
-    # still working. Intermittent by nature: it trips only when the first
-    # model is slow, which is why this endpoint "worked yesterday".
+    # History of this loop, because it explains why the answer is a provider
+    # change rather than another model:
     #
-    # Now the WHOLE endpoint has a wall-clock budget. Each attempt gets what
-    # remains of it, and once the budget is gone we stop trying and return the
-    # explicit 503 the page already knows how to render.
-    _SWOT_BUDGET_SECS = float(os.getenv("SWOT_TOTAL_BUDGET_SECS", "150"))
-    _MIN_ATTEMPT_SECS = 25.0
+    #   * It first tried two models at 45s each, exceeding Render's request
+    #     limit, so the browser saw a network error rather than an honest 503.
+    #   * A total wall-clock budget fixed that, but each attempt was handed the
+    #     WHOLE budget, so the first model could starve every fallback.
+    #   * With that fixed, all four NVIDIA models ran and all four still failed:
+    #       gpt-oss-20b       timed out after 37s
+    #       nemotron-3-super  truncated at token limit
+    #       mistral-nemotron  timed out after 56s
+    #       glm-5.3           timed out after 56s
+    #
+    # mistral-nemotron answers a small prompt in ~2s — measured the same day.
+    # These are not broken models. They are models asked to emit ~2,400 tokens
+    # on an endpoint whose throughput cannot produce that inside a web request.
+    # A fifth NVIDIA model would have changed nothing: the constraint was never
+    # model choice, it was tokens-per-second against a deadline.
+    #
+    # llm_router tries other PROVIDERS as well — Groq (built for throughput,
+    # returns the same token count in seconds) and OpenRouter. Providers with
+    # no API key are skipped, so NVIDIA-only behaviour is unchanged until the
+    # keys are set.
+    #
+    # parse_json_response is passed as the validator: a model that returns
+    # prose has not succeeded for THIS caller, so the chain moves on instead of
+    # handing back something unusable.
+    from app.services import llm_router as _llm
 
-    # STARVATION FIX (2026-09-16). Observed in production today:
-    #
-    #   openai/gpt-oss-20b: timed out after 150s
-    #   nvidia/nemotron-3-super-120b-a12b: not attempted (time budget spent)
-    #
-    # Each attempt was passed timeout_secs=_remaining — i.e. the WHOLE budget.
-    # So the first model could consume all 150s and every fallback behind it
-    # was skipped. A chain whose first link can starve the rest is not a chain;
-    # it is a single point of failure with extra logging.
-    #
-    # Each attempt now gets an equal share of what remains, so every model in
-    # the list is guaranteed a turn. The cap is also absolute: no single
-    # attempt may exceed _MAX_ATTEMPT_SECS however much budget is left, because
-    # a model still silent after ~70s is not about to answer usefully.
-    _MAX_ATTEMPT_SECS = float(os.getenv("SWOT_MAX_ATTEMPT_SECS", "70"))
-    _swot_started = _time.monotonic()
+    _swot_result = await _llm.generate(
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.1,
+        max_tokens=int(os.getenv("SWOT_MAX_TOKENS", "2400")),
+        total_budget_secs=float(os.getenv("SWOT_TOTAL_BUDGET_SECS", "150")),
+        max_attempt_secs=float(os.getenv("SWOT_MAX_ATTEMPT_SECS", "60")),
+        validator=parse_json_response,
+    )
 
-    swot_data = None
-    _swot_failures = []
-
-    # MODEL ORDER (2026-09-14). This was [MODEL_MAIN, MODEL_FAST].
-    #
-    # MODEL_MAIN is nvidia/nemotron-3-super-120b-a12b — a REASONING model. It
-    # spends output tokens on chain-of-thought before emitting the answer, so
-    # against a large JSON schema it is both the slowest option AND the one
-    # most likely to return something unparseable (truncated mid-JSON once the
-    # reasoning has eaten the token budget). Putting it first meant the slow,
-    # format-unreliable model consumed the whole request budget and the
-    # reliable one never ran — the endpoint then reported "no model returned a
-    # parseable result", which is true but hides that the better model was
-    # never asked.
-    #
-    # MODEL_FAST is openai/gpt-oss-20b: non-reasoning, format-reliable, proven
-    # 3/3 at a 0.3s median. It goes first. MODEL_MAIN remains as the depth
-    # fallback and now has budget left to actually run.
-    # The two proven-live fallbacks measured on 2026-09-16 are appended so the
-    # chain here matches the depth of _TEXT_MODEL_CHAIN. Both returned content
-    # 5/5 when probed; MODEL_MAIN drops roughly 2 calls in 5 to a capacity 503.
-    _swot_chain = [MODEL_FAST, MODEL_MAIN, "mistralai/mistral-nemotron", "z-ai/glm-5.3"]
-    for _attempt_index, model in enumerate(_swot_chain):
-        _remaining = _SWOT_BUDGET_SECS - (_time.monotonic() - _swot_started)
-        _models_left = len(_swot_chain) - _attempt_index
-        # Equal share of the remaining budget, never more than the hard cap.
-        _allowance = min(_MAX_ATTEMPT_SECS, max(_MIN_ATTEMPT_SECS, _remaining / _models_left))
-        if _remaining < _MIN_ATTEMPT_SECS:
-            logger.warning(
-                "SWOT budget exhausted (%.1fs used) — not attempting %s",
-                _time.monotonic() - _swot_started, model,
-            )
-            _swot_failures.append(f"{model}: not attempted (time budget spent)")
-            break
-        try:
-            response = await call_nvidia_with_cache(
-                model=model,
-                messages=[{"role": "user", "content": prompt}],
-                # 4096 could not be generated inside the request budget. The
-                # trimmed schema above needs roughly 1200 tokens; 2000 leaves
-                # headroom without inviting another timeout.
-                temperature=0.1, max_tokens=2400,
-                # _allowance, NOT _remaining — see the starvation note above.
-                timeout_secs=_allowance,
-            )
-            # TRUNCATION IS NOT A PARSE ERROR. finish_reason == "length" means
-            # the model was cut off mid-answer, which produces invalid JSON for
-            # a completely different reason than a malformed reply. Reporting
-            # both as "unparseable" made a token-budget problem look like a
-            # model-quality problem, so it is named explicitly here.
-            _finish = getattr(response.choices[0], "finish_reason", None)
-            if _finish == "length":
-                logger.warning("SWOT model %s TRUNCATED at max_tokens", model)
-                _swot_failures.append(f"{model}: truncated at token limit")
-                continue
-            content = response.choices[0].message.content
-            # Was: re.search(r'\{[\s\S]*\}', content) + json.loads — the same
-            # greedy-regex defect fixed in parse_json_response on 2026-09-12.
-            # With a reasoning model (MODEL_MAIN) any brace in the thinking text
-            # made the match run from there to the last brace in the reply, so a
-            # valid answer failed to parse, both models "failed", and this
-            # endpoint returned 503 — which the SWOT workspace then rendered as
-            # hardcoded MAA marketing copy labelled "live analysis".
-            swot_data = parse_json_response(content)
-            break
-        except asyncio.TimeoutError:
-            logger.warning("SWOT model %s timed out with %.0fs allowed (%.0fs budget left)",
-                           model, _allowance, _remaining)
-            _swot_failures.append(f"{model}: timed out after {_allowance:.0f}s")
-            continue
-        except Exception as _swot_err:
-            logger.warning("SWOT model %s failed: %s", model, _swot_err)
-            _swot_failures.append(f"{model}: {type(_swot_err).__name__}")
-            continue
+    swot_data = _swot_result.get("parsed") if _swot_result.get("ok") else None
+    _swot_failures = [
+        f"{a.get('provider')}/{a.get('model')}: {a.get('reason')}"
+        for a in _swot_result.get("attempts", []) if not a.get("ok")
+    ]
+    if swot_data:
+        logger.info("[SWOT] served by %s/%s in %.1fs",
+                    _swot_result.get("provider"), _swot_result.get("model"),
+                    _swot_result.get("elapsed", 0.0))
 
     if not swot_data:
         # Truthfulness rule (2026-09-06): this branch previously returned a

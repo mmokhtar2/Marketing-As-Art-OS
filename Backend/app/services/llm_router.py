@@ -1,0 +1,327 @@
+"""
+llm_router — one text-generation call, tried across multiple PROVIDERS.
+
+WHY THIS EXISTS (2026-09-16)
+----------------------------
+Every fallback in this codebase was a different NVIDIA model behind the same
+NVIDIA endpoint. That survives a retired model; it does not survive anything
+wrong with the provider itself. Today's SWOT failure showed the limit clearly:
+
+    openai/gpt-oss-20b:          timed out after 37s
+    nemotron-3-super-120b-a12b:  truncated at token limit
+    mistralai/mistral-nemotron:  timed out after 56s
+    z-ai/glm-5.3:                timed out after 56s
+
+Four models, four failures, one provider. And mistral-nemotron answers a tiny
+prompt in ~2s — measured the same day — so those are not broken models. They
+are models asked to emit ~2,400 tokens on an endpoint whose throughput cannot
+produce that inside a web request. Adding a FIFTH NVIDIA model would have
+changed nothing, because the constraint was never model choice.
+
+The fix is a second and third PROVIDER. Groq in particular is built for
+throughput and returns the same token count in seconds rather than minutes,
+which turns a structural timeout into a non-event.
+
+DESIGN NOTES
+------------
+* Groq and OpenRouter are both OpenAI-compatible, so one code path serves all
+  three providers — only base_url, key and model ids differ.
+
+* A provider with no API key configured is SKIPPED, not failed. Running with
+  NVIDIA alone must keep working exactly as before, so this module is additive:
+  set GROQ_API_KEY and/or OPENROUTER_API_KEY to switch the extra providers on.
+
+* Every attempt is time-boxed individually. A chain whose first link can
+  consume the whole budget is a single point of failure with extra logging —
+  that was a real bug in the SWOT path earlier today.
+
+* Model ids are environment-driven and NOT hardcoded from memory. Every time
+  this project trusted a dated model id it went stale: gpt-oss-120b (410),
+  glm4.7 (410), deepseek-v3.2 (404, never existed). Probe before trusting;
+  see probe_providers() below.
+
+WHAT THIS MODULE WILL NOT DO
+----------------------------
+It will not invent an answer when every provider fails. Multi-provider makes
+total failure rare; it cannot make it impossible, and a fabricated analysis
+presented as a real one is worse than an honest error. On total failure the
+caller gets ok=False and the per-attempt reasons, and the UI says so.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+import time
+from typing import Any, Dict, List, Optional
+
+import httpx
+
+logger = logging.getLogger(__name__)
+
+
+# ── Provider definitions ─────────────────────────────────────────────────────
+#
+# Order is deliberate: Groq first WHEN CONFIGURED, because throughput is the
+# constraint that broke the SWOT path. NVIDIA stays in the chain (it is the
+# account that already works and costs nothing extra), and OpenRouter is the
+# breadth backstop.
+
+def _models(env_name: str, default: str) -> List[str]:
+    raw = os.getenv(env_name, default)
+    return [m.strip() for m in raw.split(",") if m.strip()]
+
+
+PROVIDERS: List[Dict[str, Any]] = [
+    {
+        "name": "groq",
+        "base_url": os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1"),
+        "key_env": "GROQ_API_KEY",
+        # Taken from Groq's published production model list (console.groq.com
+        # /docs/models, read 2026-09-16), ORDERED BY THROUGHPUT — because
+        # throughput is the exact constraint that broke the NVIDIA-only chain:
+        #
+        #   openai/gpt-oss-20b        1000 tok/s
+        #   openai/gpt-oss-120b        500 tok/s
+        #   llama-3.1-8b-instant       560 tok/s
+        #   llama-3.3-70b-versatile    280 tok/s
+        #
+        # At 1000 tok/s a 2,400-token SWOT is ~2.5 seconds of generation. The
+        # same request timed out at 37-56s on every NVIDIA model.
+        #
+        # Note openai/gpt-oss-120b: RETIRED on NVIDIA (410 Gone since
+        # 2026-09-03) but live on Groq. A model id is only dead relative to a
+        # provider — which is the case for multi-provider in one line.
+        #
+        # Still verify with GET /api/providers/probe before trusting: a
+        # published list is not a measurement, and this project has been bitten
+        # three times by dated ids.
+        "models": _models(
+            "GROQ_MODELS",
+            "openai/gpt-oss-20b,openai/gpt-oss-120b,"
+            "llama-3.3-70b-versatile,llama-3.1-8b-instant",
+        ),
+    },
+    {
+        "name": "nvidia",
+        "base_url": os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1"),
+        "key_env": "NVIDIA_API_KEY",
+        # Measured live 2026-09-16: all four returned content 5/5 on a small
+        # prompt. They are slow on LARGE outputs, which is why they are not
+        # first when Groq is available.
+        "models": _models(
+            "NVIDIA_MODELS",
+            "openai/gpt-oss-20b,mistralai/mistral-nemotron,"
+            "z-ai/glm-5.3,nvidia/nemotron-3-super-120b-a12b",
+        ),
+    },
+    {
+        "name": "openrouter",
+        "base_url": os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
+        "key_env": "OPENROUTER_API_KEY",
+        "models": _models("OPENROUTER_MODELS", "meta-llama/llama-3.3-70b-instruct"),
+    },
+]
+
+
+def configured_providers() -> List[Dict[str, Any]]:
+    """Providers that actually have a key. Others are skipped, not failed."""
+    return [p for p in PROVIDERS if os.getenv(p["key_env"])]
+
+
+def provider_status() -> Dict[str, Any]:
+    """Surfaced on /health so a missing key is visible before users report it."""
+    return {
+        p["name"]: {
+            "configured": bool(os.getenv(p["key_env"])),
+            "key_env": p["key_env"],
+            "models": p["models"],
+        }
+        for p in PROVIDERS
+    }
+
+
+async def _call_one(
+    provider: Dict[str, Any],
+    model: str,
+    messages: List[Dict[str, str]],
+    temperature: float,
+    max_tokens: int,
+    timeout_secs: float,
+) -> Dict[str, Any]:
+    """One HTTP call to one model on one provider. Never raises."""
+    key = os.getenv(provider["key_env"], "")
+    started = time.monotonic()
+    headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    if provider["name"] == "openrouter":
+        # OpenRouter asks callers to identify themselves; harmless elsewhere.
+        headers["HTTP-Referer"] = os.getenv("PUBLIC_APP_URL", "https://www.marketingasart.art")
+        headers["X-Title"] = "Marketing As Art"
+
+    payload = {
+        "model": model,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "stream": False,
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=timeout_secs) as client:
+            r = await client.post(
+                f"{provider['base_url']}/chat/completions",
+                headers=headers, json=payload,
+            )
+        elapsed = round(time.monotonic() - started, 1)
+
+        if r.status_code != 200:
+            return {"ok": False, "provider": provider["name"], "model": model,
+                    "elapsed": elapsed, "http": r.status_code,
+                    "reason": f"HTTP {r.status_code}: {r.text[:180]}"}
+
+        data = r.json()
+        choice = (data.get("choices") or [{}])[0]
+        msg = choice.get("message") or {}
+        content = (msg.get("content") or "").strip()
+        finish = choice.get("finish_reason")
+
+        if not content:
+            # Reasoning-channel models answer 200 with empty content. Some put
+            # the text in reasoning_content instead; that is still usable.
+            reasoning = (msg.get("reasoning_content") or msg.get("reasoning") or "").strip()
+            if reasoning:
+                content = reasoning
+            else:
+                return {"ok": False, "provider": provider["name"], "model": model,
+                        "elapsed": elapsed, "http": 200, "finish_reason": finish,
+                        "reason": (f"returned no content (finish_reason={finish!r})"
+                                   + ("; the token budget was spent before the answer"
+                                      if finish == "length" else ""))}
+
+        if finish == "length":
+            # Truncation is NOT a parse error and must not be reported as one:
+            # it means we cut the model off, which needs the opposite fix.
+            return {"ok": False, "provider": provider["name"], "model": model,
+                    "elapsed": elapsed, "http": 200, "finish_reason": finish,
+                    "content": content,
+                    "reason": f"truncated at the {max_tokens}-token limit"}
+
+        return {"ok": True, "provider": provider["name"], "model": model,
+                "elapsed": elapsed, "http": 200, "finish_reason": finish,
+                "content": content}
+
+    except asyncio.TimeoutError:
+        return {"ok": False, "provider": provider["name"], "model": model,
+                "elapsed": round(time.monotonic() - started, 1),
+                "reason": f"timed out after {timeout_secs:.0f}s"}
+    except httpx.TimeoutException:
+        return {"ok": False, "provider": provider["name"], "model": model,
+                "elapsed": round(time.monotonic() - started, 1),
+                "reason": f"timed out after {timeout_secs:.0f}s"}
+    except Exception as exc:
+        return {"ok": False, "provider": provider["name"], "model": model,
+                "elapsed": round(time.monotonic() - started, 1),
+                "reason": f"{type(exc).__name__}: {str(exc)[:180]}"}
+
+
+async def generate(
+    messages: List[Dict[str, str]],
+    *,
+    temperature: float = 0.2,
+    max_tokens: int = 2400,
+    total_budget_secs: float = 150.0,
+    max_attempt_secs: float = 60.0,
+    min_attempt_secs: float = 12.0,
+    validator=None,
+) -> Dict[str, Any]:
+    """Try every configured provider/model until one returns usable content.
+
+    `validator` is an optional callable taking the content string and returning
+    a parsed object, raising on failure. Supply it when the caller needs valid
+    JSON: a model that answers with prose has NOT succeeded for that caller,
+    and the chain should move on rather than hand back something unusable.
+
+    Returns {ok, content, parsed, provider, model, elapsed, attempts:[...]}.
+    On total failure ok=False and `attempts` carries the reason for each, so
+    the UI can say what happened instead of "something went wrong".
+    """
+    plan: List[tuple] = []
+    for provider in configured_providers():
+        for model in provider["models"]:
+            plan.append((provider, model))
+
+    if not plan:
+        return {"ok": False, "attempts": [],
+                "reason": ("No LLM provider is configured. Set NVIDIA_API_KEY, "
+                           "GROQ_API_KEY or OPENROUTER_API_KEY.")}
+
+    started = time.monotonic()
+    attempts: List[Dict[str, Any]] = []
+
+    for index, (provider, model) in enumerate(plan):
+        remaining = total_budget_secs - (time.monotonic() - started)
+        left = len(plan) - index
+        if remaining < min_attempt_secs:
+            attempts.append({"provider": provider["name"], "model": model,
+                             "ok": False, "reason": "not attempted (time budget spent)"})
+            continue
+        # Equal share of what remains, capped — so no single attempt can starve
+        # the rest. This was a real production bug in the SWOT path.
+        allowance = min(max_attempt_secs, max(min_attempt_secs, remaining / left))
+
+        result = await _call_one(provider, model, messages, temperature, max_tokens, allowance)
+
+        if result.get("ok") and validator is not None:
+            try:
+                result["parsed"] = validator(result["content"])
+            except Exception as verr:
+                result["ok"] = False
+                preview = (result.get("content") or "")[:200].replace("\n", " ")
+                result["reason"] = f"content failed validation ({type(verr).__name__}): {preview!r}"
+
+        attempts.append({k: v for k, v in result.items() if k != "content"})
+
+        if result.get("ok"):
+            logger.info("[llm_router] %s/%s succeeded in %.1fs (attempt %d of %d)",
+                        provider["name"], model, result["elapsed"], index + 1, len(plan))
+            result["attempts"] = attempts
+            return result
+
+        logger.warning("[llm_router] %s/%s failed: %s",
+                       provider["name"], model, result.get("reason"))
+
+    return {"ok": False, "attempts": attempts,
+            "reason": "Every configured provider and model failed.",
+            "elapsed": round(time.monotonic() - started, 1)}
+
+
+async def probe_providers(timeout_secs: float = 30.0) -> Dict[str, Any]:
+    """Measure every configured provider/model with a tiny prompt.
+
+    Model ids go stale without warning — this project has been bitten three
+    times (gpt-oss-120b 410, glm4.7 410, deepseek-v3.2 404). Measure, do not
+    trust a dated list. Observation only: nothing here is written back into
+    any chain.
+    """
+    messages = [{"role": "user", "content": "Reply with the single word: ok"}]
+    tasks, labels = [], []
+    for provider in configured_providers():
+        for model in provider["models"]:
+            tasks.append(_call_one(provider, model, messages, 0.0, 256, timeout_secs))
+            labels.append((provider["name"], model))
+
+    if not tasks:
+        return {"configured": provider_status(), "results": [],
+                "note": "No provider has an API key set."}
+
+    results = await asyncio.gather(*tasks)
+    usable = [f"{r['provider']}/{r['model']}" for r in results if r.get("ok")]
+    return {
+        "configured": provider_status(),
+        "results": [{k: v for k, v in r.items() if k != "content"} for r in results],
+        "usable": usable,
+        "note": ("Observation only — this never modifies the runtime chain. "
+                 "Set GROQ_MODELS / NVIDIA_MODELS / OPENROUTER_MODELS from what "
+                 "actually answers here."),
+    }
