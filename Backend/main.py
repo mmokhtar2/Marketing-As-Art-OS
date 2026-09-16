@@ -1193,12 +1193,19 @@ def log_event(event_type: str, content: str, status: str, user_id: str = None):
 # for the life of the process, moving to the next candidate instead.
 _TEXT_MODEL_CHAIN = [
     m for m in (
-        # Verified against build.nvidia.com on 2026-08-28: these two are the
-        # only text models still marked Available on the free hosted endpoint
-        # with no announced sunset. Every Llama 3.x id this codebase used is
-        # now deprecated or retired.
+        # STALE DEFAULT FIXED (2026-09-16). The note below said these two were
+        # verified Available on 2026-08-28. openai/gpt-oss-120b has since been
+        # RETIRED: it returns HTTP 410 Gone from
+        # integrate.api.nvidia.com/v1/chat/completions, observed directly in
+        # production. Leaving it as FALLBACK_2 meant the last resort of the
+        # whole text chain was a dead endpoint — the chain looked two deep and
+        # was really one deep.
+        #
+        # Probe live status any time with GET /api/models/probe rather than
+        # trusting a dated comment.
         os.getenv("MODEL_FALLBACK_1", "nvidia/nemotron-3-super-120b-a12b"),
-        os.getenv("MODEL_FALLBACK_2", "openai/gpt-oss-120b"),
+        os.getenv("MODEL_FALLBACK_2", "openai/gpt-oss-20b"),
+        os.getenv("MODEL_FALLBACK_3", "deepseek-ai/deepseek-v3.2"),
     ) if m
 ]
 
@@ -1223,6 +1230,33 @@ def _is_retired_error(exc: Exception) -> bool:
     if status in (404, 410) and any(m in text for m in _RETIRED_MARKERS):
         return True
     return status == 410 or any(m in text for m in _RETIRED_MARKERS)
+
+
+# Transient upstream failures. These say "not right now", never "gone". A model
+# hitting one of these MUST NOT enter _DEAD_MODELS — retiring a healthy model on
+# a capacity blip is a permanent fault caused by a temporary one. We do still
+# move to the next model for THIS request, because a 503 that kills the request
+# is the single point of failure this chain exists to remove.
+_TRANSIENT_STATUSES = (429, 500, 502, 503, 504, 529)
+_TRANSIENT_MARKERS = (
+    "temporarily overloaded",
+    "service unavailable",
+    "bad gateway",
+    "gateway timeout",
+    "too many requests",
+    "rate limit",
+    "timed out",
+    "timeout",
+    "connection reset",
+    "connection aborted",
+)
+
+
+def _is_transient_error(exc: Exception) -> bool:
+    status = getattr(exc, "status_code", None) or getattr(getattr(exc, "response", None), "status_code", None)
+    if status in _TRANSIENT_STATUSES:
+        return True
+    return any(m in str(exc).lower() for m in _TRANSIENT_MARKERS)
 
 
 def _live_alternatives(model: str) -> list:
@@ -1263,23 +1297,42 @@ def call_nvidia(model: str, messages: list, temperature: float = 0.3,
         try:
             return _invoke(current)
         except Exception as exc:
-            if not _is_retired_error(exc):
+            retired = _is_retired_error(exc)
+            transient = (not retired) and _is_transient_error(exc)
+            if not (retired or transient):
                 raise
-            _DEAD_MODELS.add(current)
+
             nxt = next((m for m in _live_alternatives(current) if m not in attempted), None)
-            if nxt is None:
-                logger.error(
-                    "[MODEL] %s is retired and every fallback is exhausted (%s). "
-                    "Set MODEL_MAIN / MODEL_FALLBACK_* in the environment to a live model.",
-                    current, ", ".join(attempted),
+
+            if retired:
+                # Permanent: remember it for the life of the process.
+                _DEAD_MODELS.add(current)
+                if nxt is None:
+                    logger.error(
+                        "[MODEL] %s is retired and every fallback is exhausted (%s). "
+                        "Set MODEL_MAIN / MODEL_FALLBACK_* in the environment to a live model.",
+                        current, ", ".join(attempted),
+                    )
+                    raise
+                _MODEL_SUBSTITUTIONS[requested] = nxt
+                logger.warning(
+                    "[MODEL] %s is retired upstream; falling back to %s for the life of this process. "
+                    "Update MODEL_* in the environment to make this permanent.",
+                    current, nxt,
                 )
-                raise
-            _MODEL_SUBSTITUTIONS[requested] = nxt
-            logger.warning(
-                "[MODEL] %s is retired upstream; falling back to %s for the life of this process. "
-                "Update MODEL_* in the environment to make this permanent.",
-                current, nxt,
-            )
+            else:
+                # Transient: this request moves on, but the model stays healthy
+                # and no substitution is recorded.
+                if nxt is None:
+                    logger.error(
+                        "[MODEL] transient upstream failure on %s and no untried model remains (%s): %s",
+                        current, ", ".join(attempted), exc,
+                    )
+                    raise
+                logger.warning(
+                    "[MODEL] transient upstream failure on %s (%s); trying %s for this request only.",
+                    current, exc, nxt,
+                )
             current = nxt
 
 async def call_nvidia_async(model: str, messages: list, temperature: float = 0.3,
@@ -1605,6 +1658,136 @@ def resolve_chat_model(model_preference: str, task_type: str) -> str:
 @app.api_route("/", methods=["GET", "HEAD"])
 async def root():
     return {"status": "Online", "engine": "MAA Neural OS", "version": "8.1.0"}
+
+# ---------------------------------------------------------------------------
+# GET /api/models/probe
+#
+# WHY (2026-09-16)
+# ----------------
+# Model availability in this codebase has been carried in dated source
+# comments, and those comments went stale: openai/gpt-oss-120b sat in the
+# fallback chain for weeks after it started returning 410 Gone, so the chain
+# looked two deep and was really one deep. A comment cannot be trusted about
+# something that changes upstream without notice.
+#
+# This endpoint replaces the comment with a measurement. It calls each
+# candidate with a deliberately tiny prompt and reports, per model, the HTTP
+# outcome, the latency, and whether content actually came back. That last
+# column matters: a reasoning-channel model can answer HTTP 200 with an EMPTY
+# message.content, which is a failure for every caller in this system even
+# though the request "succeeded".
+#
+# It deliberately does NOT mutate _DEAD_MODELS or _MODEL_SUBSTITUTIONS. A
+# probe is an observation; letting an observation retire a model would make
+# hitting this endpoint during a capacity blip permanently degrade the chain.
+# It calls the SDK directly rather than through call_nvidia() for the same
+# reason — call_nvidia falls through to other models, which is exactly what we
+# must not do when the question is "is THIS model alive".
+#
+# Authenticated, because it spends upstream quota.
+# ---------------------------------------------------------------------------
+_PROBE_CANDIDATES = [
+    "nvidia/nemotron-3-super-120b-a12b",
+    "openai/gpt-oss-20b",
+    "deepseek-ai/deepseek-v3.2",
+    "z-ai/glm4.7",
+    "openai/gpt-oss-120b",   # expected RETIRED (410) — kept so the probe proves it
+]
+
+
+@app.get("/api/models/probe")
+async def probe_models(
+    models: Optional[str] = None,
+    current_user: dict = Depends(get_current_user),
+):
+    """Measure live status of each text model candidate.
+
+    `?models=a,b` overrides the default candidate list.
+    """
+    import time as _time
+
+    candidates = [m.strip() for m in (models or "").split(",") if m.strip()] or list(_PROBE_CANDIDATES)
+
+    def _probe_one(m: str) -> dict:
+        started = _time.time()
+        try:
+            resp = nvidia_client.chat.completions.create(
+                model=m,
+                messages=[{"role": "user", "content": "Reply with the single word: ok"}],
+                temperature=0.0,
+                max_tokens=2048,   # reasoning-channel models burn budget before answering
+                stream=False,
+            )
+            elapsed = round(_time.time() - started, 2)
+            choice = (resp.choices or [None])[0]
+            msg = getattr(choice, "message", None)
+            content = (getattr(msg, "content", None) or "").strip()
+            reasoning = (getattr(msg, "reasoning_content", None)
+                         or getattr(msg, "reasoning", None) or "")
+            finish = getattr(choice, "finish_reason", None)
+            usable = bool(content)
+            return {
+                "model": m,
+                "status": "ok" if usable else "empty_content",
+                "usable": usable,
+                "http": 200,
+                "latency_secs": elapsed,
+                "finish_reason": finish,
+                "content_chars": len(content),
+                "reasoning_only": (not content) and bool(reasoning),
+                # Not a verdict, an observation. Nothing here is written back
+                # into the chain.
+                "note": None if usable else (
+                    "HTTP 200 but message.content was empty"
+                    + (" (reasoning channel only)" if reasoning else "")
+                    + (f"; finish_reason={finish!r}" if finish else "")
+                ),
+            }
+        except Exception as exc:
+            elapsed = round(_time.time() - started, 2)
+            status = (getattr(exc, "status_code", None)
+                      or getattr(getattr(exc, "response", None), "status_code", None))
+            if _is_retired_error(exc):
+                kind = "retired"
+            elif _is_transient_error(exc):
+                kind = "transient"
+            else:
+                kind = "error"
+            return {
+                "model": m,
+                "status": kind,
+                "usable": False,
+                "http": status,
+                "latency_secs": elapsed,
+                "error": str(exc)[:400],
+            }
+
+    loop = asyncio.get_event_loop()
+    results = await asyncio.gather(*[
+        loop.run_in_executor(_executor, _probe_one, m) for m in candidates
+    ])
+    results = list(results)
+
+    usable = [r["model"] for r in results if r.get("usable")]
+    return {
+        "probed_at": datetime.utcnow().isoformat() + "Z",
+        "configured_chain": _TEXT_MODEL_CHAIN,
+        "results": results,
+        "usable_models": usable,
+        # Fastest model that actually returned content. This is a measurement,
+        # not a recommendation the code acts on — changing the chain is still a
+        # deliberate edit to MODEL_FALLBACK_* .
+        "fastest_usable": min(
+            (r for r in results if r.get("usable")),
+            key=lambda r: r["latency_secs"], default={},
+        ).get("model"),
+        "note": (
+            "Observation only. This endpoint never writes to _DEAD_MODELS or "
+            "_MODEL_SUBSTITUTIONS, so probing during an outage cannot degrade "
+            "the runtime chain."
+        ),
+    }
+
 
 @app.get("/health")
 async def health():
