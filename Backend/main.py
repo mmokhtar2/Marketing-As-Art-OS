@@ -1695,6 +1695,41 @@ _PROBE_CANDIDATES = [
 ]
 
 
+@app.get("/api/models/available")
+async def list_available_models(current_user: dict = Depends(get_current_user)):
+    """The models NVIDIA actually serves this API key, straight from the source.
+
+    WHY (2026-09-16)
+    ----------------
+    /api/models/probe proved that guessing model ids does not work: ten
+    plausible candidates were probed and every one came back 410 Gone or 404.
+    NVIDIA has sunset most of the free hosted catalogue, and this codebase has
+    no way to know what replaced it.
+
+    Guessing is the wrong method. This endpoint asks the API to enumerate what
+    it will serve, so model selection is driven by the catalogue rather than by
+    a dated source comment or a hopeful string. Read-only; changes nothing.
+    """
+    import httpx as _httpx
+
+    key = os.getenv("NVIDIA_API_KEY", "")
+    if not key:
+        return {"error": "NVIDIA_API_KEY is not set in this environment."}
+    try:
+        async with _httpx.AsyncClient(timeout=30.0) as c:
+            r = await c.get(
+                "https://integrate.api.nvidia.com/v1/models",
+                headers={"Authorization": f"Bearer {key}"},
+            )
+        if r.status_code != 200:
+            return {"http": r.status_code, "error": r.text[:1000]}
+        data = r.json()
+        ids = sorted(m.get("id") for m in (data.get("data") or []) if m.get("id"))
+        return {"count": len(ids), "models": ids, "configured_chain": _TEXT_MODEL_CHAIN}
+    except Exception as exc:
+        return {"error": str(exc)[:500]}
+
+
 @app.get("/api/models/probe")
 async def probe_models(
     models: Optional[str] = None,
