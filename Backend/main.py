@@ -1203,9 +1203,36 @@ _TEXT_MODEL_CHAIN = [
         #
         # Probe live status any time with GET /api/models/probe rather than
         # trusting a dated comment.
+        # CHAIN SET FROM MEASUREMENT, 2026-09-16, via GET /api/models/probe
+        # against production with the live key. Not from a catalogue page and
+        # not from memory. Samples per model, tiny prompt, "usable" means
+        # message.content actually came back:
+        #
+        #   nvidia/nemotron-3-super-120b-a12b   3/5 ok, ~0.5s  <- 2 x HTTP 503
+        #   mistralai/mistral-nemotron          5/5 ok, ~2s    (one 108s cold start)
+        #   openai/gpt-oss-20b                  4/4 ok, ~3s
+        #   z-ai/glm-5.3                        5/5 ok, 5-12s
+        #
+        # nemotron-3-super stays first: every prompt in this codebase is tuned
+        # for it and it answers in half a second WHEN it answers. But it drops
+        # roughly two calls in five with "Service temporarily overloaded" — a
+        # capacity 503, not a retirement — so it cannot be the only model. That
+        # is what the transient-fallthrough in call_nvidia now covers.
+        #
+        # The previous defaults were fiction: MODEL_FALLBACK_3 was
+        # "deepseek-ai/deepseek-v3.2", which returns 404 (no such id), so the
+        # chain read three deep and was two. "z-ai/glm4.7" is 410 Gone,
+        # EOL 2026-09-03.
+        #
+        # CAUTION: appearing in GET /api/models/available does NOT mean a model
+        # is servable. Of ten ids read straight off that catalogue,
+        # nvidia/nemotron-nano-3-30b-a3b, moonshotai/kimi-k2.6 and
+        # nvidia/llama-3.1-nemotron-70b-instruct all returned 404 when called.
+        # Probe before adding anything here.
         os.getenv("MODEL_FALLBACK_1", "nvidia/nemotron-3-super-120b-a12b"),
-        os.getenv("MODEL_FALLBACK_2", "openai/gpt-oss-20b"),
-        os.getenv("MODEL_FALLBACK_3", "deepseek-ai/deepseek-v3.2"),
+        os.getenv("MODEL_FALLBACK_2", "mistralai/mistral-nemotron"),
+        os.getenv("MODEL_FALLBACK_3", "openai/gpt-oss-20b"),
+        os.getenv("MODEL_FALLBACK_4", "z-ai/glm-5.3"),
     ) if m
 ]
 
@@ -1688,9 +1715,10 @@ async def root():
 # ---------------------------------------------------------------------------
 _PROBE_CANDIDATES = [
     "nvidia/nemotron-3-super-120b-a12b",
+    "mistralai/mistral-nemotron",
     "openai/gpt-oss-20b",
-    "deepseek-ai/deepseek-v3.2",
-    "z-ai/glm4.7",
+    "z-ai/glm-5.3",
+    "nvidia/nemotron-3-ultra-550b-a55b",
     "openai/gpt-oss-120b",   # expected RETIRED (410) — kept so the probe proves it
 ]
 
