@@ -3449,6 +3449,22 @@ async def launch_campaign(campaign_id: str, current_user: dict = Depends(get_cur
 # ─────────────────────────────────────────────
 # COMPETITOR / SWOT  (background job pattern)
 # ─────────────────────────────────────────────
+# Wall-clock budget for the model call inside the SWOT job.
+#
+# This was a hardcoded 60.0, chosen when call_nvidia talked to exactly one
+# model. It now falls through a four-model chain on a transient failure, and
+# nvidia/nemotron-3-super-120b-a12b — the model this job asks for — drops
+# roughly two calls in five with a capacity 503 (measured 2026-09-16 via
+# /api/models/probe). Each fallthrough costs a round trip, and a cold
+# mistral-nemotron was observed at 108s. 60s could not cover that, so the job
+# timed out and reported an empty error string.
+#
+# This runs as a BackgroundTask and is polled via /api/competitor/status, so
+# it is not bound by Render's HTTP request timeout. A longer budget here costs
+# nothing but patience; too short a budget costs the whole analysis.
+_SWOT_JOB_TIMEOUT_SECS = float(os.getenv("SWOT_JOB_TIMEOUT_SECS", "180"))
+
+
 async def _run_swot_job(job_id: str, req: CompetitorRequest, owner_id: str):
     """Runs in background so Render's 30s HTTP timeout can't kill it.
 
@@ -3483,7 +3499,7 @@ Return ONLY valid JSON:
 "opportunities":["...","..."],"threats":["...","..."],
 "recommended_positioning":"...","counter_strategy":"...","market_gap":"..."}}
 """}],
-            temperature=0.3, max_tokens=900, timeout_secs=60.0,
+            temperature=0.3, max_tokens=900, timeout_secs=_SWOT_JOB_TIMEOUT_SECS,
         )
 
         _jobs[job_id]["stage"] = "counter+ranking"
@@ -3521,8 +3537,22 @@ Return ONLY valid JSON:
         log_event("competitor", f"Analyzed: {names_str}", "SUCCESS", owner_id)
 
     except Exception as e:
-        _jobs[job_id].update({"status": "error", "stage": "error", "error": str(e)})
-        log_event("competitor", str(e), "FAILED", owner_id)
+        # SILENT-FAILURE FIX (2026-09-16). This reported error=str(e), and
+        # several exceptions this path actually raises stringify to "".
+        # asyncio.TimeoutError is the main one: a timed-out SWOT produced
+        # {"status":"error","error":""}, which tells the user and the next
+        # engineer precisely nothing. Observed live in production today.
+        #
+        # Always carry the exception TYPE, and name the timeout explicitly,
+        # because "it took too long" and "it broke" need different responses.
+        if isinstance(e, asyncio.TimeoutError):
+            detail = (f"Competitor analysis timed out after {_SWOT_JOB_TIMEOUT_SECS:.0f}s "
+                      f"waiting for the model. The model chain may be falling back "
+                      f"through slow or overloaded models — check GET /api/models/probe.")
+        else:
+            detail = f"{type(e).__name__}: {e}" if str(e) else f"{type(e).__name__} (no message)"
+        _jobs[job_id].update({"status": "error", "stage": "error", "error": detail})
+        log_event("competitor", detail, "FAILED", owner_id)
 
 @app.post("/api/competitor/analyze")
 async def analyze_competitors(req: CompetitorRequest, background_tasks: BackgroundTasks, current_user: dict = Depends(get_current_user)):
