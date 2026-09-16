@@ -37,10 +37,28 @@ NVIDIA_BASE = "https://integrate.api.nvidia.com/v1"
 # Every id is environment-driven so the NEXT retirement needs a variable
 # change rather than a deploy. That was already true of MODEL_MAIN; it should
 # always have been true of the rest.
-MODEL_GLM      = _os.getenv("MODEL_GLM",      "z-ai/glm4.7")                      # Arabic NLU / intent extraction
+# DEAD DEFAULTS REPLACED 2026-09-16, from measurement (GET /api/models/probe
+# against production with the live key), not from a catalogue page:
+#
+#   z-ai/glm4.7                 410 Gone, end-of-life 2026-09-03
+#   deepseek-ai/deepseek-v3.2   404 — no such id, it never existed
+#
+# Both were live defaults. MODEL_GLM drives Arabic NLU and intent extraction
+# (whatsapp_service sentiment, lead_scoring_engine step 1, lead_gen_engine
+# Arabic content) — the Arabic path is core to this product and it was calling
+# a retired endpoint. nvidia_call swallows errors into {'content': None,
+# 'error': ...}, so every one of those callers degraded silently.
+#
+# Replacements, both measured 5/5 successful today:
+#   z-ai/glm-5.3              5/5 ok, 5-12s   (same vendor family as glm4.7)
+#   mistralai/mistral-nemotron 5/5 ok, ~2s
+#
+# deepseek-ai/deepseek-v4-flash-0731 IS in the catalogue but timed out at 181s
+# when probed, so it is deliberately NOT used here.
+MODEL_GLM      = _os.getenv("MODEL_GLM",      "z-ai/glm-5.3")                     # Arabic NLU / intent extraction
 MODEL_NEMO     = _os.getenv("MODEL_NEMO",     "nvidia/nemotron-3-super-120b-a12b")  # Scoring, win probability
 MODEL_GPT_OSS  = _os.getenv("MODEL_GPT_OSS",  "openai/gpt-oss-20b")               # Summaries, messages
-MODEL_DEEPSEEK = _os.getenv("MODEL_DEEPSEEK", "deepseek-ai/deepseek-v3.2")         # B2B company analysis
+MODEL_DEEPSEEK = _os.getenv("MODEL_DEEPSEEK", "mistralai/mistral-nemotron")        # B2B company analysis (was deepseek-v3.2 = 404)
 MODEL_MAIN     = _MODEL_MAIN        # General generation
 
 

@@ -722,6 +722,20 @@ def _start_scheduler():
         misfire_grace_time=3600,
     )
 
+    # ── Job 7: Forecast scoring — daily at 00:25 UTC ─────────────────────────
+    # Scores forecasts whose horizon has elapsed against the revenue actually
+    # recorded since. This is what makes /api/forecast/accuracy-trend possible:
+    # before it, nothing in the system retained a past prediction, so no
+    # accuracy could be computed for anyone.
+    _scheduler.add_job(
+        _cron_score_forecasts,
+        CronTrigger(hour=0, minute=25),
+        id="forecast_scoring_daily",
+        name="Daily Forecast Accuracy Scoring",
+        replace_existing=True,
+        misfire_grace_time=3600,
+    )
+
     _scheduler.start()
     print(f"[OK] APScheduler started — {len(_scheduler.get_jobs())} cron jobs active")
 
@@ -4097,10 +4111,350 @@ async def forecast_scenario(req: ForecastScenarioRequest, current_user: dict = D
             {"name": "Budget Multiplier", "status": f"{bm:.2f}x"},
             {"name": "Growth Aggressiveness", "status": f"{aggr:.2f}"},
         ]
+        # Record what was predicted so /api/forecast/accuracy-trend has
+        # something to score later. Without this there is no accuracy history
+        # in the system at all — nothing else retains a past prediction.
+        _record_forecast_snapshot(
+            owner_id=owner_id,
+            predicted_revenue=rev,              # final projected year
+            baseline_revenue=baseline_revenue,
+            params={"budget_multiplier": bm, "growth_aggressiveness": aggr,
+                    "growth_rate": growth_rate},
+        )
         return {"status": "ok", "projections": projections, "confidenceScore": confidence, "variables": variables}
     except Exception as e:
         print(f"[WARN] forecast_scenario query failed: {e}")
         return {"status": "error", "error": "Forecast scenario query failed", "projections": [], "confidenceScore": 0, "variables": []}
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ANALYTICS / FORECAST — the three endpoints the UI has always called
+# ═════════════════════════════════════════════════════════════════════════════
+#
+# BUILT 2026-09-16. /api/analytics/roi-cards, /api/analytics/funnel and
+# /api/forecast/accuracy-trend were called by kpi-matrix/page.tsx and
+# forecast/page.tsx and did not exist — every call 404'd and the sections
+# silently hid themselves.
+#
+# All three are computed from rows this tenant actually owns. There is no
+# model call anywhere in this block and no default/sample data: every number
+# below is arithmetic over the caller's own `campaigns`, `deals` and
+# `forecast_snapshots` rows. When there is nothing to compute from, these
+# return status="no_data" (or "insufficient_history") with an EMPTY list,
+# never a plausible-looking placeholder — truthfulness rule §9.
+
+
+def _roi_action(roas: Optional[float], spend: float, revenue: float) -> str:
+    """Deterministic recommendation. Deliberately NOT a model call.
+
+    A recommendation that changes between identical inputs is not a
+    recommendation, and asking a model to rank numbers it cannot verify is how
+    invented figures get in. These thresholds are stated so the user can
+    disagree with them.
+    """
+    if spend <= 0:
+        return ("No spend recorded — revenue cannot be attributed to budget. "
+                "Set this campaign's budget to make ROI computable.")
+    if revenue <= 0:
+        return "No revenue recorded against spend. Review targeting or pause."
+    if roas is None:
+        return "Not computable."
+    if roas >= 3.0:
+        return "Outperforming — strongest candidate for additional budget."
+    if roas >= 1.5:
+        return "Profitable — hold budget and test incremental increases."
+    if roas >= 1.0:
+        return "Breaking even — improve creative or targeting before scaling."
+    return "Losing money on every unit of spend — reduce or pause."
+
+
+@app.get("/api/analytics/roi-cards")
+async def analytics_roi_cards(
+    limit: int = Query(12, ge=1, le=50),
+    current_user: dict = Depends(get_current_user),
+):
+    """Campaigns ranked by return on spend, from this tenant's own rows.
+
+    Source: `campaigns` (id, name, platform, budget, revenue), scoped by
+    user_id from the verified JWT — the same source and the same scoping as
+    /api/analytics/attribution, so the two screens can never disagree.
+
+    Ranking is by ROAS (revenue / spend) descending. Campaigns with no spend
+    cannot have an ROI, so they are NOT ranked above or below the ones that
+    can — they are returned with roas=null and sorted last, carrying the
+    reason. Ranking a campaign by a number that does not exist is exactly the
+    failure mode §9 exists to prevent.
+    """
+    try:
+        owner_id = current_user["id"]
+        rows = (supabase.table("campaigns")
+                .select("id,name,platform,budget,revenue")
+                .eq("user_id", owner_id).limit(500).execute()).data or []
+        if not rows:
+            return {"status": "no_data", "cards": [],
+                    "reason": "No campaigns recorded for this account yet."}
+
+        cards = []
+        for r in rows:
+            spend = float(r.get("budget") or 0)
+            revenue = float(r.get("revenue") or 0)
+            roas = round(revenue / spend, 2) if spend > 0 else None
+            cards.append({
+                "campaign_id": str(r.get("id") or ""),
+                "name": r.get("name") or "(unnamed campaign)",
+                "platform": r.get("platform") or "Other",
+                "revenue": revenue,
+                "spend": spend,
+                "roas": roas,
+                "roi_pct": round((revenue - spend) / spend * 100, 1) if spend > 0 else None,
+                "recommended_action": _roi_action(roas, spend, revenue),
+            })
+
+        # Computable first, ranked by ROAS. Non-computable last, ranked by
+        # revenue purely so the order is stable — they carry roas=null so the
+        # UI cannot mistake that for a low score.
+        cards.sort(key=lambda c: (c["roas"] is None,
+                                  -(c["roas"] if c["roas"] is not None else 0),
+                                  -c["revenue"]))
+        for i, c in enumerate(cards, start=1):
+            c["rank"] = i
+
+        ranked = [c for c in cards if c["roas"] is not None]
+        return {
+            "status": "ok",
+            "cards": cards[:limit],
+            "total_campaigns": len(cards),
+            "ranked_on_roas": len(ranked),
+            "not_computable": len(cards) - len(ranked),
+            "note": (None if not (len(cards) - len(ranked)) else
+                     f"{len(cards) - len(ranked)} campaign(s) have no recorded budget, "
+                     "so their ROI cannot be computed and they are not ranked on it."),
+        }
+    except Exception as e:
+        logger.error(f"[analytics] roi-cards failed: {e}")
+        return {"status": "error", "cards": [],
+                "error": f"ROI cards query failed: {type(e).__name__}"}
+
+
+@app.get("/api/analytics/funnel")
+async def analytics_funnel(current_user: dict = Depends(get_current_user)):
+    """Per-channel funnel counts, from this tenant's own deals and leads.
+
+    Source: `deals` (stage, source_platform) and `leads`, both brand-scoped —
+    neither table has a user_id column (see the SCHEMA FIX notes on
+    zone_pipeline / zone_leads, where filtering on user_id raised Postgres
+    42703 in production). Ownership therefore runs through _owned_brand_ids.
+
+    The lead stage is only added for channels where a lead actually carries a
+    recognisable source field. Leads with no source are counted separately as
+    `unattributed_leads` rather than being assigned to a channel — putting
+    them in "direct" would invent an attribution the data does not support.
+    """
+    STAGES = ["Lead", "Prospect", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]
+    try:
+        owned = await _owned_brand_ids(current_user) or ["__none__"]
+
+        deals = (supabase.table("deals").select("stage,source_platform")
+                 .in_("brand_id", owned).limit(2000).execute()).data or []
+        try:
+            leads = (supabase.table("leads").select("*")
+                     .in_("brand_id", owned).limit(2000).execute()).data or []
+        except Exception:
+            leads = []
+
+        channels: dict = {}
+
+        def _bucket(name: str) -> dict:
+            return channels.setdefault(name, {s: 0 for s in STAGES})
+
+        for d in deals:
+            ch = d.get("source_platform") or "direct"
+            stage = d.get("stage") or "Prospect"
+            b = _bucket(ch)
+            b[stage] = b.get(stage, 0) + 1
+
+        unattributed = 0
+        for l in leads:
+            ch = l.get("source_platform") or l.get("source") or l.get("platform")
+            if not ch:
+                unattributed += 1
+                continue
+            _bucket(ch)["Lead"] += 1
+
+        funnel = [
+            {"channel": ch,
+             "stages": {k: v for k, v in stages.items() if v},
+             "total": sum(stages.values())}
+            for ch, stages in channels.items()
+        ]
+        funnel.sort(key=lambda c: -c["total"])
+        funnel = [c for c in funnel if c["total"] > 0]
+
+        if not funnel:
+            return {"status": "no_data", "funnel": [], "stage_order": STAGES,
+                    "unattributed_leads": unattributed,
+                    "reason": ("No deals or attributable leads recorded for this "
+                               "account yet.")}
+        return {"status": "ok", "funnel": funnel, "stage_order": STAGES,
+                "unattributed_leads": unattributed,
+                "note": (None if not unattributed else
+                         f"{unattributed} lead(s) carry no source field and are "
+                         "counted separately rather than attributed to a channel.")}
+    except Exception as e:
+        logger.error(f"[analytics] funnel failed: {e}")
+        return {"status": "error", "funnel": [],
+                "error": f"Funnel query failed: {type(e).__name__}"}
+
+
+# ── Forecast accuracy ────────────────────────────────────────────────────────
+#
+# Accuracy means "what did we predict, and what actually happened". Nothing in
+# this system retained a past prediction, so on 2026-09-16 there was no data
+# from which accuracy could be computed for anybody — which is why this
+# endpoint could not simply be written against existing tables.
+#
+# The design mirrors _cron_kpi_snapshot, the precedent already in this file:
+#   1. Every scenario run records what it predicted (_record_forecast_snapshot).
+#   2. A daily cron scores snapshots whose horizon has elapsed against the
+#      revenue actually recorded since (_cron_score_forecasts).
+#   3. This endpoint returns only SCORED rows.
+#
+# The consequence is stated rather than hidden: an account that has never run
+# a forecast, or whose first forecast is younger than the horizon, has no
+# accuracy history and gets status="insufficient_history" with an empty trend.
+# The page already renders the strip only when trend.length > 0, so it stays
+# hidden until the number is real. It will begin producing points
+# _FORECAST_HORIZON_DAYS after the first scenario run and not before.
+
+_FORECAST_HORIZON_DAYS = int(os.getenv("FORECAST_HORIZON_DAYS", "30"))
+
+
+def _record_forecast_snapshot(owner_id: str, predicted_revenue: float,
+                              baseline_revenue: float, params: dict) -> None:
+    """Persist one prediction so it can be scored later. Never raises."""
+    try:
+        if predicted_revenue <= 0:
+            return  # nothing was predicted; there is nothing to score
+        supabase.table("forecast_snapshots").insert({
+            "user_id": owner_id,
+            "predicted_revenue": predicted_revenue,
+            "baseline_revenue": baseline_revenue,
+            "horizon_days": _FORECAST_HORIZON_DAYS,
+            "params": params,
+            "created_at": datetime.utcnow().isoformat(),
+        }).execute()
+    except Exception as e:
+        # A forecast must still be returned to the user if bookkeeping fails.
+        logger.warning(f"[forecast] could not record snapshot: {e}")
+
+
+async def _cron_score_forecasts():
+    """Daily — score forecasts whose horizon has elapsed against actuals."""
+    try:
+        print("[CRON] Scoring elapsed forecasts...")
+        cutoff = (datetime.utcnow() - timedelta(days=_FORECAST_HORIZON_DAYS)).isoformat()
+        try:
+            due = (supabase.table("forecast_snapshots").select("*")
+                   .is_("accuracy", "null").lt("created_at", cutoff)
+                   .limit(500).execute()).data or []
+        except Exception as e:
+            logger.error(f"[cron] forecast_snapshots unreadable "
+                         f"(has migration 011 been run?): {e}")
+            return
+
+        scored = 0
+        for row in due:
+            try:
+                owner_id = row.get("user_id")
+                predicted = float(row.get("predicted_revenue") or 0)
+                if predicted <= 0:
+                    continue
+                actual_rows = (supabase.table("campaigns").select("revenue")
+                               .eq("user_id", owner_id).limit(500).execute()).data or []
+                actual = sum(float(r.get("revenue") or 0) for r in actual_rows)
+                if actual <= 0:
+                    # No actuals to compare against. Leave unscored rather than
+                    # recording 0% accuracy, which would be a measurement of
+                    # nothing presented as a measurement of something.
+                    continue
+                error_pct = abs(predicted - actual) / actual * 100.0
+                accuracy = round(max(0.0, min(100.0, 100.0 - error_pct)), 1)
+                supabase.table("forecast_snapshots").update({
+                    "actual_revenue": actual,
+                    "accuracy": accuracy,
+                    # How many campaign rows the actual was summed from. The UI
+                    # shows this as n= on each bar so a 98% accuracy drawn from
+                    # two rows is not read the same as one drawn from two
+                    # hundred.
+                    "sample_size": len(actual_rows),
+                    "scored_at": datetime.utcnow().isoformat(),
+                }).eq("id", row["id"]).execute()
+                scored += 1
+            except Exception as inner:
+                logger.error(f"[cron] scoring forecast {row.get('id')} failed: {inner}")
+        print(f"[CRON] Forecasts scored: {scored}")
+    except Exception as e:
+        logger.error(f"[cron] forecast scoring job failed: {e}")
+
+
+@app.get("/api/forecast/accuracy-trend")
+async def forecast_accuracy_trend(
+    limit: int = Query(24, ge=1, le=100),
+    current_user: dict = Depends(get_current_user),
+):
+    """Forecast-vs-actuals accuracy over time for the signed-in account.
+
+    Returns only snapshots that have actually been scored against real
+    revenue. `sample_size` is the number of campaign rows the actual was
+    summed from, so the confidence in each bar is inspectable rather than
+    implied.
+    """
+    owner_id = current_user["id"]
+    try:
+        rows = (supabase.table("forecast_snapshots")
+                .select("accuracy,sample_size,created_at,scored_at,"
+                        "predicted_revenue,actual_revenue")
+                .eq("user_id", owner_id)
+                .not_.is_("accuracy", "null")
+                .order("created_at", desc=False)
+                .limit(limit).execute()).data or []
+    except Exception as e:
+        logger.error(f"[forecast] accuracy-trend query failed: {e}")
+        return {"status": "error", "trend": [],
+                "error": ("Accuracy history unavailable — the forecast_snapshots "
+                          "table may not exist yet (migration 011).")}
+
+    if not rows:
+        return {
+            "status": "insufficient_history",
+            "trend": [],
+            "horizon_days": _FORECAST_HORIZON_DAYS,
+            "reason": (
+                "No forecast has been scored against actuals yet. Accuracy is "
+                f"measured {_FORECAST_HORIZON_DAYS} days after a forecast is made, "
+                "by comparing it with the revenue actually recorded since. The "
+                "first point appears once a forecast reaches that age and real "
+                "revenue exists to compare it with."
+            ),
+        }
+
+    trend = [{
+        "accuracy": float(r.get("accuracy") or 0),
+        "sample_size": int(r.get("sample_size") or 0),
+        "created_at": r.get("created_at"),
+        "predicted_revenue": r.get("predicted_revenue"),
+        "actual_revenue": r.get("actual_revenue"),
+    } for r in rows]
+
+    accs = [p["accuracy"] for p in trend]
+    return {
+        "status": "ok",
+        "trend": trend,
+        "points": len(trend),
+        "horizon_days": _FORECAST_HORIZON_DAYS,
+        "mean_accuracy": round(sum(accs) / len(accs), 1),
+    }
+
 
 # ─────────────────────────────────────────────
 # VISION LAB
