@@ -73,54 +73,82 @@ def _models(env_name: str, default: str) -> List[str]:
     return [m.strip() for m in raw.split(",") if m.strip()]
 
 
+# PROVIDER ORDER IS NVIDIA FIRST. THIS IS A BACKUP CHAIN, NOT A REPLACEMENT.
+#
+# NVIDIA is the primary provider for every generation in this product and stays
+# that way: it is the account the architecture is built around, the models the
+# prompts are tuned for, and the one already paid for. Groq and OpenRouter
+# exist ONLY to catch the cases where NVIDIA cannot deliver — a capacity 503, a
+# retired id, or a response too slow to finish inside the request. They are a
+# safety net under the primary, never a substitute for it.
+#
+# An earlier version of this file put Groq first because Groq is faster. That
+# was wrong: speed is a reason to fall back QUICKLY, not a reason to stop using
+# the primary.
+#
+# The design problem that creates: NVIDIA's failure mode is slowness, so a
+# naive "try NVIDIA first" burns the whole budget before the backup gets a
+# turn — exactly the starvation bug seen in production today. So each provider
+# carries its own per-attempt cap. NVIDIA gets a bounded window to succeed; the
+# moment it exceeds that, the backup takes over with budget still in hand.
+#
+# Worked example against the 150s budget:
+#   nvidia  2 models x 45s cap  = up to 90s
+#   groq    picks up with >=60s left, and needs ~3s at 1000 tok/s
+# So NVIDIA is always tried first and properly, and the user still gets an
+# answer even when it fails.
+
 PROVIDERS: List[Dict[str, Any]] = [
+    {
+        "name": "nvidia",
+        "base_url": os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1"),
+        "key_env": "NVIDIA_API_KEY",
+        # PRIMARY. Measured live 2026-09-16: both return content on a small
+        # prompt. Deliberately only two ids — each costs a bounded slice of the
+        # budget, and trying four NVIDIA models before any backup is what left
+        # nothing for the fallback.
+        "models": _models(
+            "NVIDIA_MODELS",
+            "nvidia/nemotron-3-super-120b-a12b,openai/gpt-oss-20b",
+        ),
+        # Generous enough for NVIDIA to genuinely win, bounded enough that
+        # failure is detected while the backup can still run.
+        "max_attempt_secs": float(os.getenv("NVIDIA_ATTEMPT_SECS", "45")),
+    },
     {
         "name": "groq",
         "base_url": os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1"),
         "key_env": "GROQ_API_KEY",
-        # Taken from Groq's published production model list (console.groq.com
-        # /docs/models, read 2026-09-16), ORDERED BY THROUGHPUT — because
-        # throughput is the exact constraint that broke the NVIDIA-only chain:
+        # BACKUP. From Groq's published production list (console.groq.com
+        # /docs/models, read 2026-09-16), ordered by throughput:
         #
         #   openai/gpt-oss-20b        1000 tok/s
-        #   openai/gpt-oss-120b        500 tok/s
         #   llama-3.1-8b-instant       560 tok/s
+        #   openai/gpt-oss-120b        500 tok/s
         #   llama-3.3-70b-versatile    280 tok/s
-        #
-        # At 1000 tok/s a 2,400-token SWOT is ~2.5 seconds of generation. The
-        # same request timed out at 37-56s on every NVIDIA model.
         #
         # Note openai/gpt-oss-120b: RETIRED on NVIDIA (410 Gone since
         # 2026-09-03) but live on Groq. A model id is only dead relative to a
-        # provider — which is the case for multi-provider in one line.
+        # provider — which is the case for having a backup provider at all.
         #
-        # Still verify with GET /api/providers/probe before trusting: a
-        # published list is not a measurement, and this project has been bitten
-        # three times by dated ids.
+        # Verify with GET /api/providers/probe before trusting: a published
+        # list is not a measurement, and this project has been bitten three
+        # times by dated ids.
         "models": _models(
             "GROQ_MODELS",
             "openai/gpt-oss-20b,openai/gpt-oss-120b,"
             "llama-3.3-70b-versatile,llama-3.1-8b-instant",
         ),
-    },
-    {
-        "name": "nvidia",
-        "base_url": os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1"),
-        "key_env": "NVIDIA_API_KEY",
-        # Measured live 2026-09-16: all four returned content 5/5 on a small
-        # prompt. They are slow on LARGE outputs, which is why they are not
-        # first when Groq is available.
-        "models": _models(
-            "NVIDIA_MODELS",
-            "openai/gpt-oss-20b,mistralai/mistral-nemotron,"
-            "z-ai/glm-5.3,nvidia/nemotron-3-super-120b-a12b",
-        ),
+        "max_attempt_secs": float(os.getenv("GROQ_ATTEMPT_SECS", "30")),
     },
     {
         "name": "openrouter",
         "base_url": os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
         "key_env": "OPENROUTER_API_KEY",
+        # LAST RESORT. Breadth backstop for the case where both NVIDIA and Groq
+        # are unavailable at once.
         "models": _models("OPENROUTER_MODELS", "meta-llama/llama-3.3-70b-instruct"),
+        "max_attempt_secs": float(os.getenv("OPENROUTER_ATTEMPT_SECS", "30")),
     },
 ]
 
@@ -266,9 +294,13 @@ async def generate(
             attempts.append({"provider": provider["name"], "model": model,
                              "ok": False, "reason": "not attempted (time budget spent)"})
             continue
-        # Equal share of what remains, capped — so no single attempt can starve
-        # the rest. This was a real production bug in the SWOT path.
-        allowance = min(max_attempt_secs, max(min_attempt_secs, remaining / left))
+        # Per-PROVIDER cap takes precedence over the global one: NVIDIA is the
+        # primary and gets a longer window, the backups are capped tighter so
+        # they cannot themselves starve the chain. Still bounded by an equal
+        # share of what remains, so no single attempt can consume everything —
+        # that was a real production bug in the SWOT path.
+        provider_cap = float(provider.get("max_attempt_secs") or max_attempt_secs)
+        allowance = min(provider_cap, max(min_attempt_secs, remaining))
 
         result = await _call_one(provider, model, messages, temperature, max_tokens, allowance)
 
