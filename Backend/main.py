@@ -4088,8 +4088,10 @@ async def forecast_scenario(req: ForecastScenarioRequest, current_user: dict = D
     try:
         owner_id = current_user["id"]
         rows = supabase.table("campaigns").select("revenue,budget").eq("user_id", owner_id).limit(500).execute().data or []
-        baseline_revenue = sum(float(r.get("revenue", 0) or 0) for r in rows)
-        baseline_spend   = sum(float(r.get("budget", 0) or 0) for r in rows)
+        # campaigns.budget is TEXT holding free-form input ("AED 5,000"), so
+        # float() on it raised and this endpoint answered status="error".
+        baseline_revenue = sum(_money(r.get("revenue")) for r in rows)
+        baseline_spend   = sum(_money(r.get("budget")) for r in rows)
         if baseline_revenue <= 0:
             return {"status": "no_data", "projections": [], "confidenceScore": 0, "variables": []}
 
@@ -4144,6 +4146,37 @@ async def forecast_scenario(req: ForecastScenarioRequest, current_user: dict = D
 # never a plausible-looking placeholder — truthfulness rule §9.
 
 
+def _money(value) -> float:
+    """Coerce a money-ish value to a float, tolerating the real column type.
+
+    SCHEMA REALITY (checked against the live database, 2026-09-16):
+    `campaigns.budget` is **text**, not numeric. It is filled from free-form
+    user input, so it legitimately holds "5000", "AED 5,000", "$12,000/mo" or
+    "". A plain float() raises ValueError on every one of those except the
+    first, and because each endpoint wraps its body in try/except, ONE badly
+    formatted budget string turned the whole screen into status="error" for
+    that tenant. Three endpoints were doing exactly that.
+
+    `campaigns.revenue` is numeric and needs none of this, but it costs
+    nothing to send both through the same function.
+
+    A value with no digits returns 0.0, which callers treat as "no spend
+    recorded" and report as not-computable. It never guesses a figure.
+    """
+    if value is None:
+        return 0.0
+    if isinstance(value, (int, float)):
+        return float(value)
+    import re as _re
+    m = _re.search(r"-?\d+(?:[\d,]*\d)?(?:\.\d+)?", str(value))
+    if not m:
+        return 0.0
+    try:
+        return float(m.group(0).replace(",", ""))
+    except ValueError:
+        return 0.0
+
+
 def _roi_action(roas: Optional[float], spend: float, revenue: float) -> str:
     """Deterministic recommendation. Deliberately NOT a model call.
 
@@ -4196,8 +4229,8 @@ async def analytics_roi_cards(
 
         cards = []
         for r in rows:
-            spend = float(r.get("budget") or 0)
-            revenue = float(r.get("revenue") or 0)
+            spend = _money(r.get("budget"))
+            revenue = _money(r.get("revenue"))
             roas = round(revenue / spend, 2) if spend > 0 else None
             cards.append({
                 "campaign_id": str(r.get("id") or ""),
@@ -4371,7 +4404,7 @@ async def _cron_score_forecasts():
                     continue
                 actual_rows = (supabase.table("campaigns").select("revenue")
                                .eq("user_id", owner_id).limit(500).execute()).data or []
-                actual = sum(float(r.get("revenue") or 0) for r in actual_rows)
+                actual = sum(_money(r.get("revenue")) for r in actual_rows)
                 if actual <= 0:
                     # No actuals to compare against. Leave unscored rather than
                     # recording 0% accuracy, which would be a measurement of
@@ -7495,8 +7528,8 @@ async def zone_revenue_attribution(
         for row in rows:
             ch = row.get("platform", "Other")
             attribution[ch] = attribution.get(ch, {"spend": 0, "revenue": 0, "roas": 0})
-            attribution[ch]["spend"]   += float(row.get("budget", 0) or 0)
-            attribution[ch]["revenue"] += float(row.get("revenue", 0) or 0)
+            attribution[ch]["spend"]   += _money(row.get("budget"))
+            attribution[ch]["revenue"] += _money(row.get("revenue"))
         for ch in attribution:
             spend = attribution[ch]["spend"]
             rev   = attribution[ch]["revenue"]
