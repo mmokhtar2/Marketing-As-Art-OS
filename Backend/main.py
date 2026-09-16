@@ -3464,6 +3464,25 @@ async def launch_campaign(campaign_id: str, current_user: dict = Depends(get_cur
 # nothing but patience; too short a budget costs the whole analysis.
 _SWOT_JOB_TIMEOUT_SECS = float(os.getenv("SWOT_JOB_TIMEOUT_SECS", "180"))
 
+# Token budget for the SWOT reply.
+#
+# This was 900, and that was the real cause of "model response was not valid
+# JSON" (observed 2026-09-16). The model was not misbehaving at all — the
+# preview added to the error showed clean, correctly-formed JSON that simply
+# STOPPED mid-array:
+#
+#   {"competitors":[{"name":"Emaar","strengths":["Strong brand recognition
+#   globally","Extensive portfolio of iconic projects (Burj Khalifa, Dubai
+#   Mall)","Robust financial backing and access to capital","Integrated
+#   master-planned communities"    <- cut off here
+#
+# Truncated JSON is unparseable AND unrepairable, so the repair path could not
+# save it either. The requested schema is three competitors each with
+# strengths, weaknesses, threat_level, market_position, key_differentiator and
+# positioning, plus opportunities, threats, counter_strategy and market_gap.
+# That does not fit in 900 tokens.
+_SWOT_MAX_TOKENS = int(os.getenv("SWOT_MAX_TOKENS", "3000"))
+
 
 async def _run_swot_job(job_id: str, req: CompetitorRequest, owner_id: str):
     """Runs in background so Render's 30s HTTP timeout can't kill it.
@@ -3499,7 +3518,7 @@ Return ONLY valid JSON:
 "opportunities":["...","..."],"threats":["...","..."],
 "recommended_positioning":"...","counter_strategy":"...","market_gap":"..."}}
 """}],
-            temperature=0.3, max_tokens=900, timeout_secs=_SWOT_JOB_TIMEOUT_SECS,
+            temperature=0.3, max_tokens=_SWOT_MAX_TOKENS, timeout_secs=_SWOT_JOB_TIMEOUT_SECS,
         )
 
         _jobs[job_id]["stage"] = "counter+ranking"
@@ -3538,9 +3557,21 @@ Return ONLY valid JSON:
             # Carry a preview of what actually came back. "Not valid JSON" with
             # no sample is not diagnosable; the next person needs to see it.
             _preview = (str(_raw) or "")[:300].replace("\n", " ")
+            _finish = getattr(reasoning_result.choices[0], "finish_reason", None)
+            if _finish == "length":
+                # Distinguish "the model wrote nonsense" from "we cut the model
+                # off mid-sentence". They need opposite fixes, and for weeks
+                # this reported as the former while being the latter.
+                raise ValueError(
+                    "Competitor analysis failed: the reply was cut off at the token "
+                    f"limit ({_SWOT_MAX_TOKENS} tokens), so the JSON is incomplete and "
+                    "cannot be repaired. Raise SWOT_MAX_TOKENS or ask for fewer "
+                    f"competitors. Model returned: {_preview!r}"
+                ) from parse_err
             raise ValueError(
                 "Competitor analysis failed: model response could not be parsed "
-                f"or repaired into JSON. Model returned: {_preview!r}"
+                f"or repaired into JSON (finish_reason={_finish!r}). "
+                f"Model returned: {_preview!r}"
             ) from parse_err
 
         final = {
