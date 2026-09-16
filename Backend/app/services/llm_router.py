@@ -357,3 +357,115 @@ async def probe_providers(timeout_secs: float = 30.0) -> Dict[str, Any]:
                  "Set GROQ_MODELS / NVIDIA_MODELS / OPENROUTER_MODELS from what "
                  "actually answers here."),
     }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SYNCHRONOUS ENTRY POINT
+#
+# Three engine modules (content.py, strategy.py, intelligence.py) each carry
+# their own `_nim_chat` built on `requests` — synchronous, NVIDIA-only, and
+# bypassing both call_nvidia_async and nvidia_call. They were therefore NOT
+# covered by the backup wired under those two helpers, which is exactly the
+# kind of gap that a claim of "everything is covered" hides. Found by grepping
+# for direct calls rather than by assuming.
+#
+# These helpers return the provider's raw JSON, and their callers read
+# resp["choices"][0]["message"]["content"], so the backup has to answer in that
+# same shape to be transparent.
+# ─────────────────────────────────────────────────────────────────────────────
+
+def generate_sync(
+    messages: List[Dict[str, str]],
+    *,
+    temperature: float = 0.2,
+    max_tokens: int = 2048,
+    total_budget_secs: float = 60.0,
+    max_attempt_secs: float = 30.0,
+) -> Dict[str, Any]:
+    """Blocking wrapper around generate().
+
+    Safe to call from a thread that already has a running event loop: in that
+    case the coroutine is run on its own loop in a separate thread rather than
+    raising "asyncio.run() cannot be called from a running event loop".
+    """
+    async def _run():
+        return await generate(
+            messages, temperature=temperature, max_tokens=max_tokens,
+            total_budget_secs=total_budget_secs, max_attempt_secs=max_attempt_secs,
+        )
+
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(_run())
+
+    import concurrent.futures as _cf
+    with _cf.ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(lambda: asyncio.run(_run())).result()
+
+
+def nim_chat_with_backup(
+    model: str,
+    messages: List[Dict[str, str]],
+    *,
+    temperature: float = 0.3,
+    max_tokens: int = 2048,
+    timeout: int = 60,
+    extra: Optional[Dict[str, Any]] = None,
+    chat_url: str = "https://integrate.api.nvidia.com/v1/chat/completions",
+) -> Dict[str, Any]:
+    """NVIDIA first, exactly as before; backup providers only if it fails.
+
+    Returns the raw provider JSON shape the existing callers already parse, so
+    no calling code changes. `_served_by` is added when a backup answered —
+    silent substitution is how retired models (gpt-oss-120b, glm4.7) stayed
+    hidden for weeks in this codebase.
+
+    Raises when every provider fails, preserving the original behaviour: these
+    callers already handle an exception, and inventing content here would be
+    far worse than an error.
+    """
+    import requests as _requests
+
+    payload = {"model": model, "messages": messages,
+               "temperature": temperature, "max_tokens": max_tokens}
+    if extra:
+        payload.update(extra)
+
+    nvidia_error = None
+    try:
+        resp = _requests.post(
+            chat_url,
+            headers={"Authorization": f"Bearer {os.getenv('NVIDIA_API_KEY', '')}",
+                     "Content-Type": "application/json", "Accept": "application/json"},
+            json=payload, timeout=timeout,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        content = (((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+        if content:
+            return data
+        nvidia_error = "model returned no content"
+    except Exception as exc:
+        nvidia_error = f"{type(exc).__name__}: {str(exc)[:200]}"
+
+    if not [p for p in configured_providers() if p["name"] != "nvidia"]:
+        raise RuntimeError(f"NVIDIA call failed and no backup provider is configured: {nvidia_error}")
+
+    logger.warning("[BACKUP] NVIDIA failed for %s (%s) — trying backup providers", model, nvidia_error)
+    result = generate_sync(messages, temperature=temperature, max_tokens=max_tokens)
+    if not result.get("ok"):
+        raise RuntimeError(
+            f"All providers failed. NVIDIA: {nvidia_error}. Backups: "
+            + "; ".join(f"{a.get('provider')}/{a.get('model')}: {a.get('reason')}"
+                        for a in result.get("attempts", []))
+        )
+
+    logger.info("[BACKUP] served by %s/%s in %.1fs",
+                result.get("provider"), result.get("model"), result.get("elapsed", 0.0))
+    return {
+        "choices": [{"message": {"content": result["content"], "role": "assistant"},
+                     "finish_reason": result.get("finish_reason")}],
+        "model": result.get("model"),
+        "_served_by": f"{result.get('provider')}/{result.get('model')}",
+    }

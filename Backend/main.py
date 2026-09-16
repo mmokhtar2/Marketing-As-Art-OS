@@ -522,8 +522,91 @@ except Exception as e:
 # until they are killed having never run.
 _executor = ThreadPoolExecutor(max_workers=int(os.getenv("MAA_EXECUTOR_WORKERS", "32")))
 
-# ── In-memory background job store (for async analysis) ───────────────────────
-_jobs: dict[str, dict] = {}
+# ── Background job store — memory-first, Supabase-backed ─────────────────────
+#
+# WHY THIS IS NOT A PLAIN DICT (2026-09-16)
+# -----------------------------------------
+# This WAS `_jobs: dict[str, dict] = {}` — process memory and nothing else.
+# Every long analysis (competitor/SWOT, onboarding brand-brain build) is a
+# BackgroundTask that writes progress here while the client polls for it. So:
+#
+#   * any Render restart or deploy loses every job in flight, and
+#   * on the free tier the instance also spins down when idle.
+#
+# The client then polls a job id that no longer exists and gets
+# "Job <id> not found" — observed in production today, mid-test. The analysis
+# may even have SUCCEEDED; the result simply died with the process. The user
+# sees a feature that silently never finishes.
+#
+# These two classes keep the exact dict interface the 12 call sites already
+# use, so no calling code changes, while mirroring every write to Supabase and
+# reading back from it on a miss. Memory stays the fast path; the database is
+# the durable one.
+#
+# Persistence never breaks a job: every Supabase call is guarded, because
+# failing to RECORD progress must not fail the work itself. That is the same
+# rule applied to the on_deal_won trigger today.
+class _Job(dict):
+    """One job. Mutating it writes through to Supabase."""
+    def __init__(self, job_id: str, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._job_id = job_id
+
+    def _persist(self):
+        try:
+            supabase.table("background_jobs").upsert({
+                "id": self._job_id,
+                "owner_id": self.get("owner_id"),
+                "status": self.get("status"),
+                "stage": self.get("stage"),
+                "result": self.get("result"),
+                "error": self.get("error"),
+                "updated_at": datetime.utcnow().isoformat(),
+            }, on_conflict="id").execute()
+        except Exception as exc:
+            logger.warning("[jobs] could not persist %s: %s", self._job_id, exc)
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        self._persist()
+
+    def update(self, *args, **kwargs):
+        super().update(*args, **kwargs)
+        self._persist()
+
+
+class _JobStore(dict):
+    """Dict of job_id -> _Job, falling back to Supabase on a miss."""
+    def __setitem__(self, job_id, value):
+        job = value if isinstance(value, _Job) else _Job(job_id, value)
+        super().__setitem__(job_id, job)
+        job._persist()
+
+    def get(self, job_id, default=None):
+        job = super().get(job_id)
+        if job is not None:
+            return job
+        # Not in this process — another instance may have run it, or this one
+        # restarted. This is the whole point of the class.
+        try:
+            rows = (supabase.table("background_jobs").select("*")
+                    .eq("id", job_id).limit(1).execute()).data or []
+        except Exception as exc:
+            logger.warning("[jobs] could not read %s from Supabase: %s", job_id, exc)
+            return default
+        if not rows:
+            return default
+        row = rows[0]
+        restored = _Job(job_id, {
+            "status": row.get("status"), "stage": row.get("stage"),
+            "result": row.get("result"), "error": row.get("error"),
+            "owner_id": row.get("owner_id"),
+        })
+        super().__setitem__(job_id, restored)
+        return restored
+
+
+_jobs: _JobStore = _JobStore()
 
 # ── ML Infrastructure Initialization (Phase 0 Closed-Loop System) ────────────────
 _ml_scoring_client = None
@@ -1376,13 +1459,79 @@ def call_nvidia(model: str, messages: list, temperature: float = 0.3,
                 )
             current = nxt
 
+class _RouterMessage:
+    """Minimal stand-in for the OpenAI SDK's message object."""
+    def __init__(self, content): self.content = content; self.reasoning_content = None
+
+
+class _RouterChoice:
+    def __init__(self, content, finish_reason):
+        self.message = _RouterMessage(content); self.finish_reason = finish_reason
+
+
+class _RouterResponse:
+    """Shapes an llm_router result like an OpenAI SDK response.
+
+    Every caller in this file reads response.choices[0].message.content, so a
+    backup provider can only be transparent if it answers in the same shape.
+    Carries `router` for anything that wants to know who actually served it.
+    """
+    def __init__(self, result: dict):
+        self.choices = [_RouterChoice(result.get("content"), result.get("finish_reason"))]
+        self.router = {"provider": result.get("provider"), "model": result.get("model"),
+                       "elapsed": result.get("elapsed"), "attempts": result.get("attempts")}
+
+
 async def call_nvidia_async(model: str, messages: list, temperature: float = 0.3,
                              max_tokens: int = 1024, extra_body: dict = None):
+    """NVIDIA first; on total NVIDIA failure, fall through to backup providers.
+
+    UNIVERSAL BACKUP (2026-09-16)
+    -----------------------------
+    47 call sites in this file and 15 more across app/ reach generation through
+    this function or nvidia_client.nvidia_call. Wiring a backup into each one
+    would be 62 edits, 62 chances to get it wrong, and 62 places for the next
+    person to forget. The fallback belongs UNDER the shared helper, so every
+    caller inherits it and no feature can be accidentally left unprotected.
+
+    NVIDIA remains primary and is always tried first — call_nvidia() runs its
+    full model chain before anything here executes. llm_router only runs when
+    NVIDIA has exhausted every model, and it skips providers with no API key,
+    so with only NVIDIA_API_KEY set the behaviour is exactly as it was.
+    """
     loop = asyncio.get_event_loop()
-    return await loop.run_in_executor(
-        _executor,
-        lambda: call_nvidia(model, messages, temperature, max_tokens, False, extra_body),
-    )
+    try:
+        return await loop.run_in_executor(
+            _executor,
+            lambda: call_nvidia(model, messages, temperature, max_tokens, False, extra_body),
+        )
+    except Exception as nvidia_err:
+        from app.services import llm_router as _llm
+        if not [p for p in _llm.configured_providers() if p["name"] != "nvidia"]:
+            # No backup configured — re-raise so the caller reports the real
+            # NVIDIA error rather than a vaguer "all providers failed".
+            raise
+        logger.warning("[BACKUP] NVIDIA exhausted for %s (%s) — trying backup providers",
+                       model, nvidia_err)
+        result = await _llm.generate(
+            messages=messages, temperature=temperature, max_tokens=max_tokens,
+            # NVIDIA already spent its share getting here; give the backups a
+            # tight window so a slow fallback cannot outlast the caller.
+            total_budget_secs=float(os.getenv("BACKUP_BUDGET_SECS", "60")),
+            max_attempt_secs=float(os.getenv("BACKUP_ATTEMPT_SECS", "30")),
+        )
+        if not result.get("ok"):
+            # Truthfulness rule §9: no invented content on total failure. The
+            # caller's own honest-failure path must run.
+            raise RuntimeError(
+                "All providers failed. NVIDIA: "
+                f"{nvidia_err}. Backups: "
+                + "; ".join(f"{a.get('provider')}/{a.get('model')}: {a.get('reason')}"
+                            for a in result.get("attempts", []))
+            )
+        logger.info("[BACKUP] served by %s/%s in %.1fs",
+                    result.get("provider"), result.get("model"), result.get("elapsed", 0.0))
+        return _RouterResponse(result)
 
 async def call_nvidia_with_timeout(model, messages, temperature=0.3,
                                     max_tokens=512, timeout_secs=45.0, extra_body=None):

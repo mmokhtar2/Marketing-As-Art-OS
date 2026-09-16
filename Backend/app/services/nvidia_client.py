@@ -62,7 +62,7 @@ MODEL_DEEPSEEK = _os.getenv("MODEL_DEEPSEEK", "mistralai/mistral-nemotron")     
 MODEL_MAIN     = _MODEL_MAIN        # General generation
 
 
-async def nvidia_call(
+async def _nvidia_call_direct(
     model: str,
     messages: list,
     temperature: float = 0.2,
@@ -137,6 +137,68 @@ async def nvidia_call(
             return {"content": content, "error": None, "finish_reason": _finish}
     except Exception as exc:
         return {"content": None, "error": str(exc)}
+
+
+async def nvidia_call(
+    model: str,
+    messages: list,
+    temperature: float = 0.2,
+    max_tokens: int = 1024,
+    timeout_secs: float = 30.0,
+    json_mode: bool = False,
+) -> dict:
+    """NVIDIA first; backup providers only if NVIDIA returns nothing usable.
+
+    UNIVERSAL BACKUP (2026-09-16)
+    -----------------------------
+    Eight modules call this — nurture_service, whatsapp_service, crm_engine,
+    rlhf_engine, lead_gen_engine, lead_scoring_engine, landing_page_html — and
+    every one of them degrades QUIETLY when it returns {'content': None}, which
+    is how a retired model (gpt-oss-120b, glm4.7) went unnoticed for weeks.
+    Putting the backup here means all eight are covered at once and none can be
+    forgotten later.
+
+    NVIDIA stays primary: _nvidia_call_direct runs first and its result is
+    returned untouched when it works. Providers with no API key are skipped, so
+    with only NVIDIA_API_KEY set nothing changes.
+
+    On total failure this still returns {'content': None, 'error': ...}. The
+    contract is unchanged and no caller receives invented content.
+    """
+    result = await _nvidia_call_direct(
+        model=model, messages=messages, temperature=temperature,
+        max_tokens=max_tokens, timeout_secs=timeout_secs, json_mode=json_mode,
+    )
+    if result.get("content"):
+        return result
+
+    try:
+        from app.services import llm_router as _llm
+        if not [p for p in _llm.configured_providers() if p["name"] != "nvidia"]:
+            return result  # no backup configured — original error stands
+        backup = await _llm.generate(
+            messages=messages, temperature=temperature, max_tokens=max_tokens,
+            total_budget_secs=float(_os.getenv("BACKUP_BUDGET_SECS", "60")),
+            max_attempt_secs=float(_os.getenv("BACKUP_ATTEMPT_SECS", "30")),
+        )
+        if backup.get("ok"):
+            return {
+                "content": backup["content"],
+                "error": None,
+                "finish_reason": backup.get("finish_reason"),
+                # Named so a caller (and /health) can tell a backup answer from
+                # a primary one. Silent substitution is how stale models hide.
+                "served_by": f"{backup.get('provider')}/{backup.get('model')}",
+            }
+        return {
+            "content": None,
+            "error": (f"NVIDIA: {result.get('error')}. Backups: "
+                      + "; ".join(f"{a.get('provider')}/{a.get('model')}: {a.get('reason')}"
+                                  for a in backup.get("attempts", []))),
+        }
+    except Exception as exc:
+        return {"content": None,
+                "error": f"{result.get('error')} (backup router failed: {exc})"}
 
 
 def parse_json_response(content: Optional[str]) -> dict:

@@ -39,20 +39,23 @@ def _nim_chat(
     max_tokens: int = 1024,
     timeout: int = 45,
 ) -> dict:
-    headers = {
-        "Authorization": f"Bearer {NVIDIA_API_KEY}",
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-    }
-    resp = requests.post(
-        CHAT_URL,
-        headers=headers,
-        json={"model": model, "messages": messages,
-              "temperature": temperature, "max_tokens": max_tokens},
-        timeout=timeout,
+    """NVIDIA first; backup providers only if it fails.
+
+    BACKUP COVERAGE FIX (2026-09-16). This module carried its own `requests`
+    based NVIDIA call, so it bypassed both call_nvidia_async and nvidia_call —
+    the two helpers the universal backup was wired under. It was therefore one
+    of the paths a claim of "everything is covered" would have hidden.
+
+    llm_router.nim_chat_with_backup calls NVIDIA exactly as this function did
+    and returns the same raw JSON shape, so nothing downstream changes. It only
+    reaches a backup provider when NVIDIA fails outright, and skips providers
+    with no API key.
+    """
+    from app.services.llm_router import nim_chat_with_backup
+    return nim_chat_with_backup(
+        model, messages, temperature=temperature, max_tokens=max_tokens,
+        timeout=timeout, chat_url=CHAT_URL,
     )
-    resp.raise_for_status()
-    return resp.json()
 
 
 def _parse_json(text: str):

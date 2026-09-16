@@ -63,13 +63,38 @@ async def get_dashboard_strategy(
 async def execute_strategy(uid: str = Depends(get_authenticated_user_id)):
     try:
         logger.info(f"[strategy] execute_strategy user={uid}")
-        completion = ai_client.chat.completions.create(
-            model=_MODEL_MAIN,
-            messages=[{"role": "user", "content": "Generate a 30-day blitzscaling roadmap to 25k users using Production by Math protocol."}],
-            temperature=0.2,
-            max_tokens=1024
-        )
-        return {"roadmap": completion.choices[0].message.content}
+        # BACKUP COVERAGE FIX (2026-09-16). This called the NVIDIA SDK client
+        # directly, bypassing both call_nvidia_async and nvidia_call — the two
+        # helpers the universal backup was wired under — so a NVIDIA outage
+        # turned this route into a 500 with no fallback.
+        _messages = [{"role": "user", "content": (
+            "Generate a 30-day blitzscaling roadmap to 25k users using "
+            "Production by Math protocol."
+        )}]
+        from app.services.llm_router import generate as _router_generate
+        try:
+            completion = ai_client.chat.completions.create(
+                model=_MODEL_MAIN, messages=_messages,
+                temperature=0.2, max_tokens=1024,
+            )
+            _content = completion.choices[0].message.content
+            _served_by = f"nvidia/{_MODEL_MAIN}"
+        except Exception as _nv_err:
+            logger.warning("[strategy] NVIDIA failed (%s) — trying backup providers", _nv_err)
+            _r = await _router_generate(_messages, temperature=0.2, max_tokens=1024)
+            if not _r.get("ok"):
+                # No invented roadmap on total failure.
+                raise HTTPException(
+                    status_code=503,
+                    detail=("Strategy generation unavailable — every provider failed. "
+                            + "; ".join(f"{a.get('provider')}/{a.get('model')}: {a.get('reason')}"
+                                        for a in _r.get("attempts", []))),
+                )
+            _content = _r["content"]
+            _served_by = f"{_r.get('provider')}/{_r.get('model')}"
+        # Named rather than silent: silent substitution is how retired models
+        # stayed hidden in this codebase for weeks.
+        return {"roadmap": _content, "served_by": _served_by}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
