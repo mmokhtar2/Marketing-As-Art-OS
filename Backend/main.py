@@ -10220,6 +10220,22 @@ Return clean JSON only:
     # explicit 503 the page already knows how to render.
     _SWOT_BUDGET_SECS = float(os.getenv("SWOT_TOTAL_BUDGET_SECS", "150"))
     _MIN_ATTEMPT_SECS = 25.0
+
+    # STARVATION FIX (2026-09-16). Observed in production today:
+    #
+    #   openai/gpt-oss-20b: timed out after 150s
+    #   nvidia/nemotron-3-super-120b-a12b: not attempted (time budget spent)
+    #
+    # Each attempt was passed timeout_secs=_remaining — i.e. the WHOLE budget.
+    # So the first model could consume all 150s and every fallback behind it
+    # was skipped. A chain whose first link can starve the rest is not a chain;
+    # it is a single point of failure with extra logging.
+    #
+    # Each attempt now gets an equal share of what remains, so every model in
+    # the list is guaranteed a turn. The cap is also absolute: no single
+    # attempt may exceed _MAX_ATTEMPT_SECS however much budget is left, because
+    # a model still silent after ~70s is not about to answer usefully.
+    _MAX_ATTEMPT_SECS = float(os.getenv("SWOT_MAX_ATTEMPT_SECS", "70"))
     _swot_started = _time.monotonic()
 
     swot_data = None
@@ -10240,8 +10256,15 @@ Return clean JSON only:
     # MODEL_FAST is openai/gpt-oss-20b: non-reasoning, format-reliable, proven
     # 3/3 at a 0.3s median. It goes first. MODEL_MAIN remains as the depth
     # fallback and now has budget left to actually run.
-    for model in [MODEL_FAST, MODEL_MAIN]:
+    # The two proven-live fallbacks measured on 2026-09-16 are appended so the
+    # chain here matches the depth of _TEXT_MODEL_CHAIN. Both returned content
+    # 5/5 when probed; MODEL_MAIN drops roughly 2 calls in 5 to a capacity 503.
+    _swot_chain = [MODEL_FAST, MODEL_MAIN, "mistralai/mistral-nemotron", "z-ai/glm-5.3"]
+    for _attempt_index, model in enumerate(_swot_chain):
         _remaining = _SWOT_BUDGET_SECS - (_time.monotonic() - _swot_started)
+        _models_left = len(_swot_chain) - _attempt_index
+        # Equal share of the remaining budget, never more than the hard cap.
+        _allowance = min(_MAX_ATTEMPT_SECS, max(_MIN_ATTEMPT_SECS, _remaining / _models_left))
         if _remaining < _MIN_ATTEMPT_SECS:
             logger.warning(
                 "SWOT budget exhausted (%.1fs used) — not attempting %s",
@@ -10257,7 +10280,8 @@ Return clean JSON only:
                 # trimmed schema above needs roughly 1200 tokens; 2000 leaves
                 # headroom without inviting another timeout.
                 temperature=0.1, max_tokens=2400,
-                timeout_secs=_remaining,
+                # _allowance, NOT _remaining — see the starvation note above.
+                timeout_secs=_allowance,
             )
             # TRUNCATION IS NOT A PARSE ERROR. finish_reason == "length" means
             # the model was cut off mid-answer, which produces invalid JSON for
@@ -10280,8 +10304,9 @@ Return clean JSON only:
             swot_data = parse_json_response(content)
             break
         except asyncio.TimeoutError:
-            logger.warning("SWOT model %s timed out with %.0fs allowed", model, _remaining)
-            _swot_failures.append(f"{model}: timed out after {_remaining:.0f}s")
+            logger.warning("SWOT model %s timed out with %.0fs allowed (%.0fs budget left)",
+                           model, _allowance, _remaining)
+            _swot_failures.append(f"{model}: timed out after {_allowance:.0f}s")
             continue
         except Exception as _swot_err:
             logger.warning("SWOT model %s failed: %s", model, _swot_err)
