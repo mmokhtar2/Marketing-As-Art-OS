@@ -3504,17 +3504,43 @@ Return ONLY valid JSON:
 
         _jobs[job_id]["stage"] = "counter+ranking"
 
+        _raw = reasoning_result.choices[0].message.content
         try:
-            base = parse_json_response(reasoning_result.choices[0].message.content)
-        except ValueError as parse_err:
+            # USE THE REPAIR PATH (2026-09-16). This called the strict
+            # parse_json_response directly, and a real run failed on it today:
+            # "model response was not valid JSON".
+            #
+            # That is expected now rather than exceptional. MODEL_COMPETITOR is
+            # nemotron-3-super, which drops ~2 calls in 5 with a capacity 503,
+            # so call_nvidia increasingly serves this prompt from a FALLBACK
+            # model. The fallbacks are good analysts and less obedient about
+            # "return ONLY JSON" — they wrap it in prose or fences.
+            #
+            # parse_or_repair_json already solves exactly this and was proven
+            # on the vision path on 2026-09-07: keep the analysis, hand the
+            # shaping to MODEL_FAST. Its repair prompt forbids inventing
+            # values (unsupported fields come back null), so this cannot
+            # manufacture a number — truthfulness rule §9 still holds.
+            base = await parse_or_repair_json(
+                _raw,
+                schema_hint='{"competitors":[...],"opportunities":[...],"threats":[...],'
+                            '"recommended_positioning":"...","counter_strategy":"...","market_gap":"..."}',
+                stage="competitor_swot",
+            )
+        except Exception as parse_err:
             # Truthfulness rule (2026-09-06): this previously fell back to an
             # all-empty result object and still reported status="done", so a
             # failed analysis was indistinguishable from a real analysis that
             # genuinely found nothing. An unparseable model response is a
             # failure — report it as one so the client renders NOT COMPUTED
             # rather than an empty-but-authoritative-looking radar.
+            #
+            # Carry a preview of what actually came back. "Not valid JSON" with
+            # no sample is not diagnosable; the next person needs to see it.
+            _preview = (str(_raw) or "")[:300].replace("\n", " ")
             raise ValueError(
-                "Competitor analysis failed: model response was not valid JSON."
+                "Competitor analysis failed: model response could not be parsed "
+                f"or repaired into JSON. Model returned: {_preview!r}"
             ) from parse_err
 
         final = {
