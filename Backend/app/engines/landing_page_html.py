@@ -37,25 +37,45 @@ from typing import Optional, Dict
 
 import os as _os
 
-from app.services.nvidia_client import nvidia_call, MODEL_NEMO
+from app.services.nvidia_client import (
+    nvidia_call,
+    MODEL_NEMO,
+    MODEL_DEEPSEEK,
+    MODEL_GPT_OSS,
+)
 
-# MODEL CHOICE (2026-09-15).
+# MODEL CHAIN (2026-09-16).
 #
-# This call used MODEL_GPT_OSS. Measured live, twice, against production:
-#   - openai/gpt-oss-120b  -> HTTP 410 Gone (retired upstream)
-#   - openai/gpt-oss-20b   -> HTTP 200 after 137s and 93s, with EMPTY content
+# Measured live against production, every one of these observed directly:
+#   - openai/gpt-oss-120b -> HTTP 410 Gone (retired upstream)
+#   - openai/gpt-oss-20b  -> HTTP 200 after 137s and 93s, with EMPTY content
+#                            (spends its token budget reasoning; 8000 tokens
+#                             did not help)
+#   - nemotron-3-super    -> HTTP 503 Service Unavailable, five times running
 #
-# The gpt-oss family emits reasoning tokens before the answer; against a full
-# HTML document it spent the whole budget reasoning and never emitted the
-# page. Raising max_tokens from 4096 to 8000 did not change the outcome.
+# The 503 is NVIDIA-side capacity ("service temporarily overloaded"), not an
+# account or key problem: changing the API key made no difference, and
+# /api/content/generate — untouched code on the same model — failed at the
+# same moment.
 #
-# nvidia/nemotron-3-super-120b-a12b is what main.py already uses as
-# MODEL_CONTENT for /api/content/generate, which produces a complete
-# bilingual campaign post in ~35s in production. That makes it the evidenced
-# choice for "generate a long document", not a guess.
+# A single-model call therefore loses the AI copy entirely whenever one model
+# is congested. main.py already has a retirement chain for exactly this
+# reason; this module now has one too. Each model is tried in order and the
+# first that returns a real HTML document wins.
 #
-# Overridable without a deploy, like every other model id in this codebase.
-LANDING_PAGE_MODEL = _os.getenv("LANDING_PAGE_MODEL", MODEL_NEMO)
+# ORDER: nemotron first (main.py uses it as MODEL_CONTENT and it generates a
+# full bilingual post in ~35s when healthy), then deepseek as the general
+# alternate, then gpt-oss-20b last — it is the weakest of the three for this
+# prompt but is a live endpoint and better than falling to the template.
+#
+# Override without a deploy with a comma-separated list, e.g.
+#   LANDING_PAGE_MODELS="deepseek-ai/deepseek-v3.2,nvidia/nemotron-3-super-120b-a12b"
+_DEFAULT_CHAIN = [MODEL_NEMO, MODEL_DEEPSEEK, MODEL_GPT_OSS]
+LANDING_PAGE_MODELS = [
+    m.strip()
+    for m in _os.getenv("LANDING_PAGE_MODELS", ",".join(_DEFAULT_CHAIN)).split(",")
+    if m.strip()
+] or list(_DEFAULT_CHAIN)
 
 DEFAULT_PRIMARY = "#7c3aed"
 DEFAULT_SECONDARY = "#0f0f14"
@@ -200,11 +220,12 @@ async def generate_landing_page(
     The caller can therefore treat an empty result as impossible and reject
     it as a bug rather than rendering a blank preview.
 
-    MODEL CHOICE: see LANDING_PAGE_MODEL at the top of this module. gpt-oss
-    was measured returning empty content on this prompt twice (137s, 93s)
-    because it spends its token budget reasoning before emitting the
-    document; nemotron is what main.py already uses to generate long-form
-    content successfully.
+    Returns {html, source, model, reason, attempts}. `source` is "model" when
+    a model produced the document and "template" when every model in the
+    chain failed; `model` names which one succeeded; `attempts` lists each
+    failure in order, so a caller can show exactly what happened.
+
+    MODEL CHAIN: see LANDING_PAGE_MODELS at the top of this module.
 
     TIMEOUT: 90s, not the old 55s. Generating a full HTML document is a
     long completion, and an artificially short budget converted a slow but
@@ -239,67 +260,88 @@ REQUIREMENTS:
 - The whole document must be under 15KB.
 - Return ONLY the raw HTML document, nothing else."""
 
-    result = await nvidia_call(
-        model=LANDING_PAGE_MODEL,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "You are an expert bilingual (Arabic/English) landing page HTML "
-                    "generator. You output only complete, valid, self-contained HTML "
-                    "documents — no explanations, no markdown fences."
-                ),
-            },
-            {"role": "user", "content": prompt},
-        ],
-        temperature=0.4,
-        # TOKEN BUDGET (2026-09-14). 4096 was not enough: openai/gpt-oss
-        # emits reasoning tokens before the answer, so a full HTML document
-        # consumed the budget and the reply came back with empty content
-        # after 137s. The page itself is ~1,200 tokens; 8000 leaves room for
-        # the reasoning pass to finish and still emit the document.
-        max_tokens=8000,
-        timeout_secs=timeout_secs,
-    )
-
-    def _fallback(reason: str) -> Dict[str, object]:
-        return {
-            "html": fallback_html(
-                brand_name=brand_name,
-                campaign_name=campaign_name,
-                language=language,
-                headline=headline,
-                subheadline=subheadline,
-                cta_text=cta_text,
-                whatsapp_number=whatsapp_number,
-                brand_colors=brand_colors,
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You are an expert bilingual (Arabic/English) landing page HTML "
+                "generator. You output only complete, valid, self-contained HTML "
+                "documents — no explanations, no markdown fences."
             ),
-            "source": "template",
-            "reason": reason,
+        },
+        {"role": "user", "content": prompt},
+    ]
+
+    def _clean(raw: str) -> str:
+        """Strip markdown fences the model may have added despite instruction."""
+        out = (raw or "").strip()
+        if "```html" in out:
+            out = out.split("```html", 1)[1].split("```", 1)[0].strip()
+        elif "```" in out:
+            parts = out.split("```")
+            if len(parts) >= 3:
+                out = parts[1].strip()
+        return out
+
+    # MODEL CHAIN. Each entry is tried in order; the first that returns a
+    # real HTML document wins. Every failure is recorded so the caller can
+    # see the whole sequence rather than just the last error.
+    attempts: list = []
+
+    for model in LANDING_PAGE_MODELS:
+        result = await nvidia_call(
+            model=model,
+            messages=messages,
+            temperature=0.4,
+            # TOKEN BUDGET. 4096 was not enough: openai/gpt-oss emits
+            # reasoning tokens before the answer, so a full HTML document
+            # consumed the budget and the reply came back empty after 137s.
+            # The page itself is ~1,200 tokens; 8000 leaves headroom.
+            max_tokens=8000,
+            timeout_secs=timeout_secs,
+        )
+
+        # nvidia_call never raises — it returns {'content': None, 'error': ...}.
+        # An earlier version of this module discarded that error and silently
+        # returned the template, so a page built from a dead model call was
+        # indistinguishable from one the model wrote.
+        err = result.get("error")
+        if err:
+            attempts.append(f"{model}: {str(err)[:160]}")
+            continue
+
+        html = _clean(result.get("content") or "")
+        if not html:
+            attempts.append(f"{model}: empty response")
+            continue
+        if "<html" not in html.lower():
+            attempts.append(f"{model}: reply was not an HTML document")
+            continue
+
+        return {
+            "html": html,
+            "source": "model",
+            "model": model,
+            "reason": None if not attempts else "recovered after: " + "; ".join(attempts),
+            "attempts": attempts,
         }
 
-    # DIAGNOSABILITY (2026-09-14). nvidia_call never raises: it returns
-    # {'content': None, 'error': '...'} on failure. The first version of this
-    # module discarded that error and silently returned the template, so a
-    # page built from a dead model call was indistinguishable from one the
-    # model wrote — and there was no way to find out why. The reason now
-    # travels back to the caller.
-    err = result.get("error")
-    if err:
-        return _fallback(f"model call failed: {str(err)[:200]}")
-
-    html = (result.get("content") or "").strip()
-    if not html:
-        return _fallback("model returned an empty response")
-
-    if "```html" in html:
-        html = html.split("```html", 1)[1].split("```", 1)[0].strip()
-    elif "```" in html:
-        parts = html.split("```")
-        if len(parts) >= 3:
-            html = parts[1].strip()
-
-    if "<html" not in html.lower():
-        return _fallback("model reply was not an HTML document")
-
-    return {"html": html, "source": "model", "reason": None}
+    # Every model failed. The template is a real, complete page built from the
+    # user's own inputs — never blank, never invented — and the full attempt
+    # log travels back so the cause is visible rather than guessed at.
+    return {
+        "html": fallback_html(
+            brand_name=brand_name,
+            campaign_name=campaign_name,
+            language=language,
+            headline=headline,
+            subheadline=subheadline,
+            cta_text=cta_text,
+            whatsapp_number=whatsapp_number,
+            brand_colors=brand_colors,
+        ),
+        "source": "template",
+        "model": None,
+        "reason": "all models failed — " + "; ".join(attempts) if attempts else "no model configured",
+        "attempts": attempts,
+    }

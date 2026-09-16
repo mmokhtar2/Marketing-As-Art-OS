@@ -361,10 +361,21 @@ async def build_landing_page(
     html = str(generated.get("html") or "")
     gen_source = str(generated.get("source") or "unknown")   # "model" | "template"
     gen_reason = generated.get("reason")
+    gen_model = generated.get("model")                       # which model won
+    gen_attempts = generated.get("attempts") or []
     if gen_source != "model":
         logger.warning(
-            "[landing_pages] served the deterministic template instead of model output: %s",
-            gen_reason,
+            "[landing_pages] every model failed; served the deterministic "
+            "template instead. Attempts: %s",
+            "; ".join(gen_attempts) or gen_reason,
+        )
+    elif gen_attempts:
+        # Succeeded, but not on the first model. Worth a log line: a chain
+        # that is always falling through means the head of the chain is sick.
+        logger.warning(
+            "[landing_pages] generated with fallback model %s after: %s",
+            gen_model,
+            "; ".join(gen_attempts),
         )
     # generate_landing_page_html falls back to a complete deterministic page,
     # so an empty result is impossible and indicates a bug rather than a slow
@@ -394,7 +405,9 @@ async def build_landing_page(
         "cta_text": req.cta_text or None,
         "note": "Page body is a single HTML document in html_content.",
         "generated_by": gen_source,
+        "generated_model": gen_model,
         "generation_reason": gen_reason,
+        "generation_attempts": gen_attempts,
     }
 
     row = {
@@ -442,7 +455,9 @@ async def build_landing_page(
         # Never let a template page pass as model output. The builder shows
         # this so the user knows which they got, and why.
         "generated_by": gen_source,
+        "generated_model": gen_model,
         "generation_reason": gen_reason,
+        "generation_attempts": gen_attempts,
     }
 
 
