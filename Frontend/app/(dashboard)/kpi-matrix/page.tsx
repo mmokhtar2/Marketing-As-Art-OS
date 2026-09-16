@@ -40,6 +40,10 @@ interface ROICard {
   platform: string;
   rank: number;
   revenue: number;
+  /** Spend and ROAS are null when the campaign has no recorded budget. */
+  spend?: number | null;
+  roas?: number | null;
+  roi_pct?: number | null;
   recommended_action: string;
 }
 
@@ -100,7 +104,10 @@ export default function KPIMatrix() {
   const [cards, setCards] = useState<KPICard[]>([]);
 
   const [roiCards, setRoiCards] = useState<ROICard[]>([]);
+  const [roiNote, setRoiNote] = useState<string | null>(null);
   const [funnel, setFunnel] = useState<FunnelChannel[]>([]);
+  const [funnelNote, setFunnelNote] = useState<string | null>(null);
+  const [unattributedLeads, setUnattributedLeads] = useState<number>(0);
 
   const [matrixData, setMatrixData] = useState<MatrixRow[]>([]);
 
@@ -135,9 +142,15 @@ export default function KPIMatrix() {
   // the dead UI sections — not done here since it needs new backend logic.
   useEffect(() => {
     authedFetch(`${BACKEND_URL}/api/analytics/roi-cards`).then(r => r.ok ? r.json() : { cards: [] })
-      .then(d => setRoiCards(d.cards || [])).catch(() => setRoiCards([]));
+      .then(d => { setRoiCards(d.cards || []); setRoiNote(d.note ?? null); })
+      .catch(() => { setRoiCards([]); setRoiNote(null); });
     authedFetch(`${BACKEND_URL}/api/analytics/funnel`).then(r => r.ok ? r.json() : { funnel: [] })
-      .then(d => setFunnel(d.funnel || [])).catch(() => setFunnel([]));
+      .then(d => {
+        setFunnel(d.funnel || []);
+        setFunnelNote(d.note ?? null);
+        setUnattributedLeads(Number(d.unattributed_leads ?? 0));
+      })
+      .catch(() => { setFunnel([]); setFunnelNote(null); setUnattributedLeads(0); });
   }, []);
 
   // ── Derived, real-data-only view models ───────────────────────────────────
@@ -420,11 +433,51 @@ export default function KPIMatrix() {
                     <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">{c.platform}</span>
                   </div>
                   <p className="mb-1 truncate font-sora text-[13px] text-white">{c.name}</p>
-                  <p className="mb-2 font-mono text-[11px] text-maa-cyan">AED {Number(c.revenue).toLocaleString()}</p>
+                  {/*
+                    TRUTHFULNESS FIX (2026-09-16). This showed revenue ALONE on
+                    a card headed "Ranked ROI". A campaign that spent 30,000 to
+                    make 21,000 therefore rendered as a confident "AED 21,000"
+                    next to the words "losing money on every unit of spend" —
+                    a correct number under a label that implies the opposite,
+                    which §9 counts as a violation just as much as a wrong one.
+                    Revenue is not ROI. Show what the ranking is actually made
+                    of: spend, revenue and the resulting ROAS.
+                  */}
+                  <dl className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                    <div className="flex items-baseline gap-1">
+                      <dt className="font-mono text-[9px] uppercase tracking-[0.12em] text-maa-45">Rev</dt>
+                      <dd className="font-mono text-[11px] text-maa-cyan">AED {Number(c.revenue).toLocaleString()}</dd>
+                    </div>
+                    <div className="flex items-baseline gap-1">
+                      <dt className="font-mono text-[9px] uppercase tracking-[0.12em] text-maa-45">Spend</dt>
+                      <dd className="font-mono text-[11px] text-maa-62">
+                        {c.spend != null && c.spend > 0 ? `AED ${Number(c.spend).toLocaleString()}` : '—'}
+                      </dd>
+                    </div>
+                  </dl>
+                  {c.roas != null ? (
+                    <p className={`mb-2 font-mono text-[11px] ${Number(c.roas) >= 1 ? 'text-maa-accent-label' : 'text-maa-warning'}`}>
+                      {Number(c.roas).toFixed(2)}x ROAS
+                      {c.roi_pct != null && (
+                        <span className="text-maa-55">
+                          {' · '}{Number(c.roi_pct) >= 0 ? '+' : ''}{Number(c.roi_pct).toFixed(0)}% ROI
+                        </span>
+                      )}
+                    </p>
+                  ) : (
+                    // Not a zero and not a low score — genuinely not computable.
+                    // Saying so beats printing a number that does not exist.
+                    <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.12em] text-maa-45">
+                      ROI not computable
+                    </p>
+                  )}
                   <p className="text-[11px] leading-snug text-maa-55">{c.recommended_action}</p>
                 </li>
               ))}
             </ul>
+            {roiNote && (
+              <p className="text-[11px] leading-snug text-maa-55">{roiNote}</p>
+            )}
           </MaaCard>
         )}
 
@@ -438,17 +491,38 @@ export default function KPIMatrix() {
               {funnel.map((f) => (
                 <li key={f.channel} className="flex items-center gap-3">
                   <span className="w-28 shrink-0 truncate font-mono text-[10px] uppercase tracking-[0.14em] text-maa-62">{f.channel}</span>
+                  {/*
+                    READABILITY FIX (2026-09-16). The stage name lived only in a
+                    `title` tooltip, so the row rendered as "META 4 2 1 1 8" —
+                    five bare numbers with nothing saying which stage each one
+                    was. A funnel whose stages are unlabelled is not a funnel.
+                    The label is now on the bar itself.
+                  */}
                   <div className="flex flex-1 gap-1">
                     {Object.entries(f.stages).map(([stage, count]) => (
-                      <div key={stage} className="flex-1 rounded-[4px] bg-[rgba(232,176,75,0.14)] py-1 text-center" title={`${stage}: ${count}`}>
-                        <span className="font-mono text-[10px] text-maa-accent-label">{count}</span>
+                      <div key={stage} className="flex-1 rounded-[4px] bg-[rgba(232,176,75,0.14)] px-1 py-1 text-center">
+                        <span className="block truncate font-mono text-[8px] uppercase tracking-[0.1em] text-maa-45">{stage}</span>
+                        <span className="font-mono text-[11px] text-maa-accent-label">{count}</span>
                       </div>
                     ))}
                   </div>
-                  <span className="w-12 shrink-0 text-right font-mono text-[11px] text-white">{f.total}</span>
+                  <div className="w-14 shrink-0 text-right">
+                    <span className="block font-mono text-[8px] uppercase tracking-[0.1em] text-maa-45">Total</span>
+                    <span className="font-mono text-[11px] text-white">{f.total}</span>
+                  </div>
                 </li>
               ))}
             </ul>
+            {/*
+              The backend counts leads with no source field separately rather
+              than attributing them to "direct". That distinction is the whole
+              point, so it has to be visible — the UI was discarding it.
+            */}
+            {(funnelNote || unattributedLeads > 0) && (
+              <p className="text-[11px] leading-snug text-maa-55">
+                {funnelNote ?? `${unattributedLeads} lead(s) carry no source field and are not attributed to a channel.`}
+              </p>
+            )}
           </MaaCard>
         )}
 
