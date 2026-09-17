@@ -418,13 +418,30 @@ def _model(env_name: str, default: str) -> str:
 MODEL_MAIN       = _model("MODEL_MAIN",       "nvidia/nemotron-3-super-120b-a12b")
 MODEL_STRATEGY   = _model("MODEL_STRATEGY",   "nvidia/nemotron-3-super-120b-a12b")
 MODEL_CONTENT    = _model("MODEL_CONTENT",    "nvidia/nemotron-3-super-120b-a12b")
-MODEL_FAST       = _model("MODEL_FAST",       "openai/gpt-oss-20b")  # PROVEN 3/3, median 0.3s (2026-08-28)
+# MODEL_FAST REPOINTED 2026-09-17, from measurement.
+#
+# The comment this replaces said "PROVEN 3/3, median 0.3s (2026-08-28)". On
+# 2026-09-17, openai/gpt-oss-20b on NVIDIA answered a one-word prompt in
+# 113 SECONDS. It is not retired — it is severely degraded, which is worse,
+# because nothing reports it as broken. Three constants named for SPEED
+# (FAST, AUTOMATION, JUDGE) all pointed at the slowest model in the stack.
+#
+# Measured the same minute, same key:
+#   nvidia/nemotron-3-super-120b-a12b   1.79s
+#   mistralai/mistral-nemotron          2.73s
+#   openai/gpt-oss-20b                113.35s   <- was MODEL_FAST
+#
+# The Groq backup serves openai/gpt-oss-20b in 2.3s, so these paths were never
+# going to FAIL — they would just burn the NVIDIA attempt window first on every
+# single call. Pointing the primary at a model that actually responds is the
+# fix; the backup then stays a backup instead of doing the work.
+MODEL_FAST       = _model("MODEL_FAST",       "mistralai/mistral-nemotron")  # 2.73s measured 2026-09-17
 MODEL_COMPETITOR = _model("MODEL_COMPETITOR", "nvidia/nemotron-3-super-120b-a12b")
 MODEL_RESEARCH   = _model("MODEL_RESEARCH", "nvidia/nemotron-3-super-120b-a12b")  # deep research scoring
 MODEL_VISION     = _model("MODEL_VISION", "meta/llama-3.2-11b-vision-instruct")  # PROVEN 3/3, median 0.4s; the 90b variant timed out 0/3
 MODEL_IMAGE_GEN  = "black-forest-labs/flux.1-kontext-dev"
 MODEL_SAFETY     = _model("MODEL_SAFETY", "nvidia/nemotron-3.5-content-safety")  # safety-guard-8b-v3 superseded
-MODEL_AUTOMATION = _model("MODEL_AUTOMATION", "openai/gpt-oss-20b")  # PROVEN 3/3, median 0.3s (2026-08-28)
+MODEL_AUTOMATION = _model("MODEL_AUTOMATION", "mistralai/mistral-nemotron")  # was gpt-oss-20b: 113s on 2026-09-17
 # Both NVIDIA hosted reward models are deprecated (llama-3.1-nemotron-70b-reward
 # and nemotron-4-340b-reward). Kept as the preferred path in case a reward
 # endpoint is restored or self-hosted; _nemotron_score falls back to a judge.
@@ -461,7 +478,9 @@ MODEL_REWARD     = _model("MODEL_REWARD", "")
 # have quietly restored the exact self-judging arrangement this change exists
 # to remove. gpt-oss-20b is a different family AND is serving live traffic
 # today as MODEL_FAST, so its availability is observed rather than assumed.
-MODEL_JUDGE      = _model("MODEL_JUDGE",  "openai/gpt-oss-20b")
+# Must stay DISTINCT from MODEL_MAIN (see _judge_is_distinct below) —
+# mistral-nemotron differs from nemotron-3-super, so that check still holds.
+MODEL_JUDGE      = _model("MODEL_JUDGE",  "mistralai/mistral-nemotron")  # was gpt-oss-20b: 113s on 2026-09-17
 
 
 def judge_is_independent() -> bool:
