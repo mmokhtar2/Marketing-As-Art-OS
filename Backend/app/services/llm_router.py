@@ -107,9 +107,14 @@ PROVIDERS: List[Dict[str, Any]] = [
         # prompt. Deliberately only two ids — each costs a bounded slice of the
         # budget, and trying four NVIDIA models before any backup is what left
         # nothing for the fallback.
+        # MEASURED 2026-09-17: nemotron-3-super answered in 3.5s, while
+        # openai/gpt-oss-20b TIMED OUT after 30s on NVIDIA. Keeping a model
+        # that reliably burns the full attempt window as the second primary
+        # would spend ~45s achieving nothing before any backup runs, so it is
+        # replaced by mistralai/mistral-nemotron (measured 5/5, ~2s, 2026-09-16).
         "models": _models(
             "NVIDIA_MODELS",
-            "nvidia/nemotron-3-super-120b-a12b,openai/gpt-oss-20b",
+            "nvidia/nemotron-3-super-120b-a12b,mistralai/mistral-nemotron",
         ),
         # Generous enough for NVIDIA to genuinely win, bounded enough that
         # failure is detected while the backup can still run.
@@ -134,11 +139,21 @@ PROVIDERS: List[Dict[str, Any]] = [
         # Verify with GET /api/providers/probe before trusting: a published
         # list is not a measurement, and this project has been bitten three
         # times by dated ids.
-        "models": _models(
-            "GROQ_MODELS",
-            "openai/gpt-oss-20b,openai/gpt-oss-120b,"
-            "llama-3.3-70b-versatile,llama-3.1-8b-instant",
-        ),
+        # MEASURED on this account 2026-09-17 via GET /api/providers/probe —
+        # not taken from the docs, which is how the two ids below got in:
+        #
+        #   openai/gpt-oss-20b        ok, 2.3s
+        #   openai/gpt-oss-120b       ok, 2.1s
+        #   llama-3.3-70b-versatile   404 — "does not exist or you do not have
+        #   llama-3.1-8b-instant      404    access to it" (Enterprise tier)
+        #
+        # Groq's published list marks the Llama models Enterprise; this key has
+        # no access. A published catalogue is not an entitlement.
+        #
+        # THE HEADLINE RESULT: openai/gpt-oss-20b — the SAME id — answers in
+        # 2.3s here and TIMED OUT AFTER 30s on NVIDIA in the same probe run.
+        # That single pair is the whole case for a backup provider.
+        "models": _models("GROQ_MODELS", "openai/gpt-oss-20b,openai/gpt-oss-120b"),
         "max_attempt_secs": float(os.getenv("GROQ_ATTEMPT_SECS", "30")),
     },
     {
@@ -147,6 +162,13 @@ PROVIDERS: List[Dict[str, Any]] = [
         "key_env": "OPENROUTER_API_KEY",
         # LAST RESORT. Breadth backstop for the case where both NVIDIA and Groq
         # are unavailable at once.
+        #
+        # STATUS 2026-09-17: probing returned HTTP 402 "Insufficient credits.
+        # This account never purchased credits." So OpenRouter is configured but
+        # CANNOT currently serve anything — it is a third tier on paper only
+        # until credits are added. It costs ~1s to fail, so it is harmless to
+        # leave in place, and it starts working the moment the account is
+        # funded. Stated here rather than left to look like real coverage.
         "models": _models("OPENROUTER_MODELS", "meta-llama/llama-3.3-70b-instruct"),
         "max_attempt_secs": float(os.getenv("OPENROUTER_ATTEMPT_SECS", "30")),
     },
