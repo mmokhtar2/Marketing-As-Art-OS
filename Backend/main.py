@@ -5670,21 +5670,48 @@ async def generate_insight(req: InsightRequest, current_user: dict = Depends(get
 
     async def stream():
         try:
+            # BACKUP COVERAGE FIX (2026-09-20). This called the NVIDIA SDK
+            # directly with stream=True, bypassing call_nvidia_async — the last
+            # user-facing generation path in this file with no fallback. It was
+            # missed by the first sweep because a STREAMING call does not match
+            # the patterns the other call sites use.
+            #
+            # The output is buffered and cleaned before it is sent anyway (see
+            # below), so streaming buys nothing the user can perceive here. That
+            # means a non-streaming backup is a perfectly good substitute: the
+            # panel receives the same sliced SSE frames either way.
             loop = asyncio.get_event_loop()
-            completion = await loop.run_in_executor(_executor,
-                lambda: nvidia_client.chat.completions.create(
-                    model=model, messages=messages, temperature=0.4,
-                    max_tokens=1200, stream=True))
-            # Buffer, then clean. A reasoning model's planning must not reach
-            # the panel (see strip_model_reasoning), and the panel renders
-            # plain text with no markdown renderer.
-            buf = []
-            for chunk in completion:
-                if chunk.choices and chunk.choices[0].delta.content is not None:
-                    buf.append(chunk.choices[0].delta.content)
-            text = strip_markdown_emphasis(strip_model_reasoning("".join(buf)))
-            if not text.strip():
-                text = ("NOT COMPUTED. The model returned no usable insight. "
+            text = None
+            try:
+                completion = await loop.run_in_executor(_executor,
+                    lambda: nvidia_client.chat.completions.create(
+                        model=model, messages=messages, temperature=0.4,
+                        max_tokens=1200, stream=True))
+                # Buffer, then clean. A reasoning model's planning must not reach
+                # the panel (see strip_model_reasoning), and the panel renders
+                # plain text with no markdown renderer.
+                buf = []
+                for chunk in completion:
+                    if chunk.choices and chunk.choices[0].delta.content is not None:
+                        buf.append(chunk.choices[0].delta.content)
+                text = strip_markdown_emphasis(strip_model_reasoning("".join(buf)))
+            except Exception as _nv_err:
+                logger.warning("[insight] NVIDIA stream failed (%s) — trying backup", _nv_err)
+                text = None
+
+            if not (text or "").strip():
+                from app.services import llm_router as _llm
+                if [p for p in _llm.configured_providers() if p["name"] != "nvidia"]:
+                    _r = await _llm.generate(messages, temperature=0.4, max_tokens=1200,
+                                             total_budget_secs=60.0, max_attempt_secs=30.0)
+                    if _r.get("ok"):
+                        logger.info("[insight] served by %s/%s",
+                                    _r.get("provider"), _r.get("model"))
+                        text = strip_markdown_emphasis(strip_model_reasoning(_r["content"]))
+
+            if not (text or "").strip():
+                # Still nothing: say so. No partial or invented insight.
+                text = ("NOT COMPUTED. No model returned a usable insight. "
                         "No partial output is shown.")
             # Emit over the existing SSE frame contract, in readable slices.
             for i in range(0, len(text), 160):
