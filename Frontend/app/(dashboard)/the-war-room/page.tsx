@@ -302,7 +302,11 @@ export default function WarRoom() {
      It happened to work because effects run after the component body is
      evaluated, but the linter is right that it is a temporal-dead-zone
      accident rather than a design. Declared before its first use. */
-  const [realCounts, setRealCounts] = useState({ strategies: 0, content: 0, leads: 0 });
+  // null means "could not be counted", NOT zero. See the schema fix in
+  // loadRealCounts: a failed query used to render as a confident 0.
+  const [realCounts, setRealCounts] = useState<{ strategies: number | null; content: number | null; leads: number | null }>(
+    { strategies: null, content: null, leads: null },
+  );
 
   /**
    * Brand brain (2026-09-13).
@@ -343,15 +347,34 @@ export default function WarRoom() {
         if (!user) return;
         const uid = user.id;
 
+        // SCHEMA FIX (2026-09-20). This filtered `leads` by user_id. The
+        // `leads` table HAS NO user_id COLUMN — it is brand-scoped
+        // (brand_id, user_email), the same 42703 defect documented on
+        // zone_leads and zone_pipeline in main.py. PostgREST answered 400 on
+        // every load, confirmed live in the browser.
+        //
+        // The failure was invisible: Promise.allSettled swallowed the
+        // rejection and `?? 0` turned it into a zero, so the LEADS IN CRM
+        // tile displayed a confident "0" for a query that never ran. A broken
+        // query rendering as a measured zero is exactly what truthfulness
+        // rule §9 exists to prevent.
+        const email = user.email ?? '';
         const [stratRes, contentRes, leadsRes] = await Promise.allSettled([
           supabase.from('strategies').select('id', { count: 'exact', head: true }).eq('user_id', uid),
           supabase.from('content_posts').select('id', { count: 'exact', head: true }).eq('user_id', uid),
-          supabase.from('leads').select('id', { count: 'exact', head: true }).eq('user_id', uid),
+          supabase.from('leads').select('id', { count: 'exact', head: true }).eq('user_email', email),
         ]);
 
-        const strategies = stratRes.status === 'fulfilled' ? (stratRes.value.count ?? 0) : 0;
-        const content    = contentRes.status === 'fulfilled' ? (contentRes.value.count ?? 0) : 0;
-        const leads      = leadsRes.status === 'fulfilled' ? (leadsRes.value.count ?? 0) : 0;
+        // null, not 0, when a count could not be obtained — the tiles below
+        // render NotComputed for null and a number for a real count, so a
+        // failed query can never again be shown as "we measured zero".
+        const countOf = (r: PromiseSettledResult<{ count: number | null }>): number | null =>
+          r.status === 'fulfilled' && r.value.count !== null && r.value.count !== undefined
+            ? r.value.count
+            : null;
+        const strategies = countOf(stratRes as PromiseSettledResult<{ count: number | null }>);
+        const content    = countOf(contentRes as PromiseSettledResult<{ count: number | null }>);
+        const leads      = countOf(leadsRes as PromiseSettledResult<{ count: number | null }>);
 
         // 2026-09-13: the CRM lead count used to be written into the
         // `conversions` KPI. A lead is not a conversion, and with no leads it
@@ -759,9 +782,12 @@ export default function WarRoom() {
                 },
                 {
                   label: 'Qualified pipeline (leads)',
-                  value: realCounts.leads.toLocaleString(),
+                  value: realCounts.leads !== null ? realCounts.leads.toLocaleString() : null,
                   valueTone: 'accent',
-                  caption: 'Live count from your CRM records.',
+                  caption: realCounts.leads !== null
+                    ? 'Live count from your CRM records.'
+                    : 'Lead count could not be read from the CRM.',
+                  ...(realCounts.leads === null ? { note: 'not-computed' as const } : {}),
                 },
                 {
                   // No decision-confidence model runs today.
@@ -853,9 +879,11 @@ export default function WarRoom() {
               </h2>
               <ul className="grid grid-cols-3 gap-3.5 maa-md:grid-cols-1">
                 {[
-                  { label: 'Strategies generated', value: realCounts.strategies, icon: <BarChart2 size={13} aria-hidden /> },
-                  { label: 'Content pieces', value: realCounts.content, icon: <Zap size={13} aria-hidden /> },
-                  { label: 'Leads in CRM', value: realCounts.leads, icon: <Users size={13} aria-hidden /> },
+                  // An em dash where a count could not be read. Rendering 0 for a
+                  // failed query is the defect this whole block was fixed for.
+                  { label: 'Strategies generated', value: realCounts.strategies ?? '\u2014', icon: <BarChart2 size={13} aria-hidden /> },
+                  { label: 'Content pieces', value: realCounts.content ?? '\u2014', icon: <Zap size={13} aria-hidden /> },
+                  { label: 'Leads in CRM', value: realCounts.leads ?? '\u2014', icon: <Users size={13} aria-hidden /> },
                 ].map(({ label, value, icon }) => (
                   <MaaCard as="li" key={label} className="flex items-center gap-3">
                     <span className="text-maa-accent-label">{icon}</span>
