@@ -20,11 +20,35 @@ interface LiveCampaign {
   note?: string;
 }
 
-function formatCurrency(val: number): string {
-  return `AED ${(val).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+// CRASH FIX (2026-09-20). /dashboard rendered the error boundary — "This page
+// couldn't load" — with ALL SEVEN of its API calls returning 200.
+//
+//   TypeError: Cannot read properties of null (reading 'toLocaleString')
+//
+// The guards below were `kpi?.new_leads ? kpi.new_leads.value.toLocaleString()`
+// — they check that the METRIC OBJECT exists, but the backend deliberately
+// returns { value: null, delta: null } for a metric it cannot measure. That is
+// the §9 contract working as designed: the object is present, the number is
+// honestly absent. The object is truthy, `.value` is null, and formatting it
+// threw and took the whole page down.
+//
+// So the more honest the backend became, the more reliably this page crashed.
+// These helpers now accept null and the call sites test `.value != null`
+// rather than the object.
+function formatCurrency(val: number | null | undefined): string | null {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return null;
+  return `AED ${Number(val).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 }
 
-function fmtDelta(delta: number, suffix = '%'): string {
+/** A metric is renderable only when its VALUE is present, not merely its object. */
+function hasValue(m: { value?: number | null } | null | undefined): boolean {
+  return !!m && m.value !== null && m.value !== undefined;
+}
+
+function fmtDelta(delta: number | null | undefined, suffix = '%'): string | null {
+  // delta is null whenever there is no prior period to compare against — a
+  // real state in this system, not an error. Render nothing rather than "null%".
+  if (delta === null || delta === undefined || Number.isNaN(Number(delta))) return null;
   return `${delta > 0 ? '+' : ''}${delta}${suffix}`;
 }
 
@@ -57,29 +81,29 @@ export default function Dashboard() {
   const tiles = [
     {
       label: 'Revenue · 30d',
-      value: kpi?.revenue ? formatCurrency(kpi.revenue.value) : null,
-      delta: kpi?.revenue ? fmtDelta(kpi.revenue.delta) + ' VS FORECAST' : null,
+      value: hasValue(kpi?.revenue) ? formatCurrency(kpi!.revenue!.value) : null,
+      delta: fmtDelta(kpi?.revenue?.delta) ? `${fmtDelta(kpi!.revenue!.delta)} VS FORECAST` : null,
       deltaColor: '#7ce0a0',
       valueColor: '#fff',
     },
     {
       label: 'Active campaigns',
-      value: kpi?.active_campaigns ? String(kpi.active_campaigns.value) : null,
-      delta: kpi?.active_campaigns ? fmtDelta(kpi.active_campaigns.delta, '') + ' WoW' : null,
+      value: hasValue(kpi?.active_campaigns) ? String(kpi!.active_campaigns!.value) : null,
+      delta: fmtDelta(kpi?.active_campaigns?.delta, '') ? `${fmtDelta(kpi!.active_campaigns!.delta, '')} WoW` : null,
       deltaColor: '#7ce0a0',
       valueColor: '#fff',
     },
     {
       label: 'New leads',
-      value: kpi?.new_leads ? kpi.new_leads.value.toLocaleString() : null,
-      delta: kpi?.new_leads ? fmtDelta(kpi.new_leads.delta) : null,
+      value: hasValue(kpi?.new_leads) ? Number(kpi!.new_leads!.value).toLocaleString() : null,
+      delta: fmtDelta(kpi?.new_leads?.delta),
       deltaColor: '#7ce0a0',
       valueColor: '#fff',
     },
     {
       label: 'System ROI',
-      value: kpi?.roi ? `${kpi.roi.value}×` : null,
-      delta: kpi?.roi ? fmtDelta(kpi.roi.delta, '×') : null,
+      value: hasValue(kpi?.roi) ? `${kpi!.roi!.value}×` : null,
+      delta: fmtDelta(kpi?.roi?.delta, '×'),
       deltaColor: '#7ce0a0',
       valueColor: '#e8b04b',
     },

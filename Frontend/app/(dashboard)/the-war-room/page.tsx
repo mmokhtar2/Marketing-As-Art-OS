@@ -203,8 +203,16 @@ function scoreAlertsLocally(kpis: KPIData): AlertScore[] {
     });
 }
 
-/** Format KPI value for display */
-function fmt(key: KPIKey, value: number): string {
+/** Format KPI value for display.
+ *
+ * NULL-SAFETY (2026-09-20). This took `value: number` and formatted it
+ * unconditionally. The backend returns null for any metric it cannot measure
+ * — the §9 contract — and an unguarded .toLocaleString() on null took the
+ * whole /dashboard page down with an error boundary. Same defect class here.
+ * An em dash is the honest render for "no value", and it cannot crash.
+ */
+function fmt(key: KPIKey, value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '\u2014';
   if (key === 'revenue')          return `$${value.toLocaleString()}`;
   if (key === 'cac')              return `$${value.toFixed(0)}`;
   if (key === 'traffic')          return value >= 1000 ? `${(value / 1000).toFixed(1)}K` : String(value);
@@ -1207,9 +1215,10 @@ export default function WarRoom() {
                         <tr key={c.id} className="border-b border-maa">
                           <td className="max-w-[160px] truncate py-2.5 pr-4 font-mono">{c.name}</td>
                           <td className="py-2.5 pr-4">{c.platform}</td>
-                          <td className="py-2.5 pr-4 text-right">{c.impressions.toLocaleString()}</td>
-                          <td className="py-2.5 pr-4 text-right">{c.ctr.toFixed(2)}%</td>
-                          <td className="py-2.5 pr-4 text-right">${c.spend.toLocaleString()}</td>
+                          {/* Campaign metrics are nullable; formatting null threw. */}
+                          <td className="py-2.5 pr-4 text-right">{c.impressions != null ? Number(c.impressions).toLocaleString() : '\u2014'}</td>
+                          <td className="py-2.5 pr-4 text-right">{c.ctr != null ? `${Number(c.ctr).toFixed(2)}%` : '\u2014'}</td>
+                          <td className="py-2.5 pr-4 text-right">{c.spend != null ? `$${Number(c.spend).toLocaleString()}` : '\u2014'}</td>
                           <td className="py-2.5 text-right">
                             <span className={`font-mono text-[9px] uppercase tracking-[0.14em] ${
                               c.status === 'active' ? 'text-maa-success' :

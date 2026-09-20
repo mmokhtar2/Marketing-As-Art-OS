@@ -140,7 +140,9 @@ function DealCard({
         </span>
         <span className="mb-2 flex items-center justify-between gap-2">
           <span className="font-mono text-[11px] text-maa-success">
-            AED {deal.value_aed.toLocaleString()}
+            {/* value_aed is nullable in the DB; an unguarded .toLocaleString()
+                on null crashed /dashboard the same way (2026-09-20). */}
+            {deal.value_aed != null ? `AED ${Number(deal.value_aed).toLocaleString()}` : <NotComputed />}
           </span>
           <span className="rounded-maa-chip border border-maa px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-maa-62">
             {typeof deal.win_probability === 'number' ? `${deal.win_probability}% win` : <NotComputed />}
@@ -526,7 +528,9 @@ export default function CRMPage() {
                   <div>
                     <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">Value</p>
                     <p className="mt-1 font-sora text-[20px] font-light text-maa-success">
-                      AED {selectedDeal.value_aed.toLocaleString()}
+                      {selectedDeal.value_aed != null
+                        ? `AED ${Number(selectedDeal.value_aed).toLocaleString()}`
+                        : <NotComputed />}
                     </p>
                   </div>
                   <div>
