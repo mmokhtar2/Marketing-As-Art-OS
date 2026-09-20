@@ -140,7 +140,12 @@ export default function BrandEvolution() {
 
         <div className="flex flex-wrap items-center gap-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
-            AI learning &amp; strategy progression — nemotron-70b-reward
+            {/* MODEL LABEL REMOVED (2026-09-20). This named
+                nemotron-70b-reward. MODEL_REWARD is empty by default in
+                main.py (reward scoring is off unless explicitly enabled) and
+                nvidia/llama-3.1-nemotron-70b-instruct returns 404 when probed.
+                The page was advertising a scorer that is not running. */}
+            AI learning &amp; strategy progression
           </p>
           <button
             type="button"

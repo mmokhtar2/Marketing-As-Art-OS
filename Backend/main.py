@@ -1905,6 +1905,75 @@ _PROBE_CANDIDATES = [
 ]
 
 
+@app.get("/api/evolution/corpus-stats")
+async def evolution_corpus_stats(current_user: dict = Depends(get_current_user)):
+    """Learning-corpus statistics for the /evolution screen.
+
+    BUILT 2026-09-20. /evolution called this endpoint and it did not exist —
+    three 404s per page load (the page retries), and the corpus panel rendered
+    nothing with no explanation. Confirmed live in the browser.
+
+    The data is real: app/skb/learning.py writes one row per request into
+    `skb_learning_corpus` (migration 007). This reads that table, scoped to the
+    caller.
+
+    Every field is measured or null. In particular `avg_quality_score` comes
+    from `outcome_score`, which migration 007 documents as "Null until
+    measured — never seeded with a placeholder score". Rows without a measured
+    outcome are excluded from the average rather than counted as zero, and if
+    NO row has an outcome the average is null, not 0.0. Zero is a measurement;
+    absence is not.
+    """
+    owner_id = current_user["id"]
+    try:
+        rows = (supabase.table("skb_learning_corpus")
+                .select("outcome_score,created_at,signal_type,priority")
+                .eq("user_id", owner_id)
+                .order("created_at", desc=True)
+                .limit(2000).execute()).data or []
+    except Exception as exc:
+        # The table may genuinely be absent: migration 007 uses
+        # `CREATE POLICY IF NOT EXISTS`, which is NOT valid PostgreSQL and has
+        # silently aborted migration files in this project before. Say that
+        # rather than returning zeros that would read as "corpus is empty".
+        logger.error(f"[evolution] corpus-stats query failed: {exc}")
+        return {"status": "error", "corpus_size": None, "avg_quality_score": None,
+                "quality_trend": None, "injected_examples_eligible": None,
+                "error": ("Learning corpus unavailable — skb_learning_corpus could not "
+                          "be read. Check that migration 007 actually applied; it uses "
+                          "CREATE POLICY IF NOT EXISTS, which is invalid PostgreSQL.")}
+
+    scored = [float(r["outcome_score"]) for r in rows if r.get("outcome_score") is not None]
+
+    # Trend needs two comparable halves of MEASURED outcomes. With fewer than
+    # four scored rows there is no trend to report — say so instead of
+    # inventing a direction from noise.
+    trend = None
+    if len(scored) >= 4:
+        half = len(scored) // 2
+        recent, older = scored[:half], scored[half:]
+        r_avg, o_avg = sum(recent) / len(recent), sum(older) / len(older)
+        delta = r_avg - o_avg
+        trend = "improving" if delta > 0.02 else "declining" if delta < -0.02 else "stable"
+
+    return {
+        "status": "ok",
+        "corpus_size": len(rows),
+        # None, not 0.0, when nothing has been scored yet.
+        "avg_quality_score": round(sum(scored) / len(scored), 3) if scored else None,
+        "quality_trend": trend,
+        # Few-shot eligibility requires a MEASURED outcome — an unscored row
+        # cannot teach anything.
+        "injected_examples_eligible": len(scored),
+        "scored_rows": len(scored),
+        "unscored_rows": len(rows) - len(scored),
+        "note": (None if scored else
+                 "No corpus row has a measured outcome yet, so quality cannot be "
+                 "averaged. Outcomes are joined back from RLHF once real "
+                 "performance lands."),
+    }
+
+
 @app.get("/api/providers/probe")
 async def probe_providers_endpoint(current_user: dict = Depends(get_current_user)):
     """Measure every configured LLM provider and model with a tiny prompt.
