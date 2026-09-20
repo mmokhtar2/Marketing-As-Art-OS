@@ -524,7 +524,11 @@ function CampaignDrawer({
         <div className="bg-[#f0c574]/5 border border-[#f0c574]/15 rounded-maa-control p-3">
           <p className="text-[9px] text-[#f0c574]/60 uppercase tracking-widest font-black mb-2">AI Content Models</p>
           <div className="flex flex-wrap gap-1.5">
-            {['z-ai/glm4.7', 'meta/llama-3.3-70b', 'openai/gpt-oss (refinement)'].map(m => (
+            {/* These named three models; glm4.7 (410 Gone, EOL 2026-09-03) and
+                meta/llama-3.3-70b (410 Gone, retired 2026-08-26) are both dead.
+                The server picks the model and falls back across providers, so no
+                fixed list here can stay true. Describe the STAGE instead. */}
+            {['Bilingual generation', 'Quality gate', 'Refinement'].map(m => (
               <span key={m} className="text-[8px] bg-[#f0c574]/8 border border-[#f0c574]/20 text-[#f0c574]/60 rounded px-2 py-0.5 font-mono">{m}</span>
             ))}
           </div>
@@ -940,7 +944,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
         />
 
         <p className="-mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-38">
-          AI content generation — bilingual AR+EN · meta/llama-3.3-70b via NVIDIA NIM
+          AI content generation — bilingual AR+EN · via NVIDIA NIM with automatic provider fallback
         </p>
 
         {/* Tab navigation — horizontally scrollable on narrow screens so the
@@ -1081,7 +1085,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
             <div className="flex items-center gap-3 rounded-maa-card border border-maa bg-maa-cell px-4 py-2.5">
               <Sparkles size={11} className="text-maa-accent-label" aria-hidden="true" />
               <p className="font-mono text-[9px] leading-relaxed text-maa-38">
-                Content: meta/llama-3.3-70b (bilingual AR+EN primary) · nvidia/nemotron (quality gate) — via NVIDIA NIM
+                Content: bilingual AR+EN generation with a nemotron quality gate — NVIDIA NIM primary, automatic provider fallback
               </p>
             </div>
 

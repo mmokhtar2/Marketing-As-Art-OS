@@ -222,7 +222,7 @@ export default function AutomationEngine() {
             loading
               ? { text: 'LOADING', tone: 'warning' }
               : engineOnline
-                ? { text: `${rules.length} RULES · LLAMA-3.1 CORE`, tone: 'success' }
+                ? { text: `${rules.length} RULES ACTIVE`, tone: 'success' }
                 : { text: 'NOT CONNECTED', tone: 'warning' }
           }
         />
@@ -236,7 +236,7 @@ export default function AutomationEngine() {
         {/* ── Rule generator ── */}
         <MaaCard as="section" className="flex flex-col gap-3">
           <label htmlFor="automation-rule-prompt" className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
-            Generate new automation rule · llama-3.1-70b
+            Generate new automation rule
           </label>
           <div className="flex gap-3 maa-md:flex-col">
             <input

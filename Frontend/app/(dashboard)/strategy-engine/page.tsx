@@ -305,7 +305,7 @@ body{font-family:${fontFamily};direction:${dir};color:#1a1a1a;background:#fff;fo
 <div class="orange-stripe"></div>
 <div class="meta-strip">
   <div class="meta-cell"><div class="meta-key">${isArabic?'العلامة التجارية':'Brand'}</div><div class="meta-val">${brandName}</div></div>
-  <div class="meta-cell"><div class="meta-key">${isArabic?'النموذج':'Engine'}</div><div class="meta-val">${strategy._model_used?.split('/').pop()||'nemotron-70b'}</div></div>
+  <div class="meta-cell"><div class="meta-key">${isArabic?'النموذج':'Engine'}</div><div class="meta-val">${strategy._model_used?.split('/').pop()||'not reported'}</div></div>
   <div class="meta-cell"><div class="meta-key">${isArabic?'اللغة':'Language'}</div><div class="meta-val">${isArabic?'عربي أصلي':'English'}</div></div>
   ${score?`<div class="meta-cell"><div class="meta-key">${isArabic?'التقييم':'Score'}</div><div class="meta-val" style="color:${MAA_COLOR}">${score.grade} · ${score.overall_score.toFixed(1)}/10</div></div>`:''}
   <div class="meta-cell"><div class="meta-key">${isArabic?'التاريخ':'Generated'}</div><div class="meta-val">${date}</div></div>
@@ -614,7 +614,7 @@ export default function StrategyEngine() {
       // Auto-score
       try {
         const scored = await apiFetch<StrategyScore>('/api/strategy/score', {
-          brand_name: form.brand_name, strategy: base, model: 'nvidia/nemotron-3-super-120b-a12b',
+          brand_name: form.brand_name, strategy: base,
         });
         setStrategyScore(scored);
       } catch (_) {}
@@ -647,7 +647,7 @@ export default function StrategyEngine() {
     setLoadingScore(true);
     try {
       const s = await apiFetch<StrategyScore>('/api/strategy/score', {
-        brand_name: form.brand_name, strategy, model: 'nvidia/nemotron-3-super-120b-a12b',
+        brand_name: form.brand_name, strategy,
       });
       setStrategyScore(s);
     } catch (_) {
@@ -666,7 +666,14 @@ export default function StrategyEngine() {
       const d = await apiFetch<{competitor_insights:CompetitorInsight[]}>('/api/intelligence/analyze', {
         brand_name: form.brand_name, industry: form.industry,
         strategy_context: strategy.competitor_gaps_to_exploit ?? [],
-        analysis_type: 'competitor_counter_strategy', model: 'deepseek-ai/deepseek-v3.2',
+        // MODEL ID REMOVED (2026-09-20). The client was dictating a model id, and the
+        // one it sent is DEAD: deepseek-ai/deepseek-v3.2 returns HTTP 404 - it never existed. The server already
+        // chooses per-role models (MODEL_* constants) and now falls back across
+        // providers; a client-supplied id bypasses that judgement and pins the
+        // request to whatever was true the day this line was written. Let the server
+        // choose — the same rule main.py already applies to the insight stream
+        // ('server-chosen; never req.model').
+        analysis_type: 'competitor_counter_strategy',
       });
       setCompetitorInsights(d.competitor_insights ?? []);
     } catch (_) {
@@ -849,7 +856,7 @@ export default function StrategyEngine() {
                   {isArabic?'نيموترون يبني خطتك المفصلة الكاملة بالعربية...':'Neural OS building your deeply detailed week-by-week strategy...'}
                 </p>
                 <p className="text-maa-accent-label text-xs mt-1">
-                  {isArabic?'nemotron-70b · تحليل السوق الخليجي · قد يستغرق 45-60 ثانية':'nemotron-70b · MENA market calibration · full detail mode · ~45-60 seconds'}
+                  {isArabic?'تحليل السوق الخليجي · قد يستغرق 45-60 ثانية':'MENA market calibration · full detail mode · ~45-60 seconds'}
                 </p>
               </div>
             </div>

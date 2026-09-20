@@ -194,7 +194,10 @@ export default function IntelligencePage() {
         keywords: form.keywords
           ? form.keywords.split(',').map(s => s.trim()).filter(Boolean)
           : [],
-        model: 'deepseek-ai/deepseek-v3.2',
+        // MODEL ID REMOVED (2026-09-20). deepseek-ai/deepseek-v3.2 returns HTTP
+        // 404 — the id never existed on this provider. The server chooses the
+        // model per role and falls back across providers; a client-supplied id
+        // bypasses that and pins the request to a string that was never valid.
       });
       setAnalysis(data);
       setActiveTab('trends');
@@ -218,7 +221,8 @@ export default function IntelligencePage() {
         market_segment: form.market_segment,
         keywords:       form.keywords,
         analysis_context: analysis ?? {},
-        model: 'openai/gpt-oss-120b',
+        // MODEL ID REMOVED (2026-09-20). openai/gpt-oss-120b returns HTTP 410
+        // Gone on NVIDIA (EOL 2026-09-03). Server-chosen from here.
       });
       setPrediction(data);
       setActiveTab('prediction');
@@ -299,7 +303,7 @@ export default function IntelligencePage() {
     {
       kicker: 'WHAT HAPPENED',
       body: trendCount !== null
-        ? `deepseek-v3.2 returned ${trendCount} market trend${trendCount === 1 ? '' : 's'} for ${form.brand_name || 'this brand'}.`
+        ? `Analysis returned ${trendCount} market trend${trendCount === 1 ? '' : 's'} for ${form.brand_name || 'this brand'}.`
         : 'No market analysis has been run in this session, so there is nothing observed to report.',
       ...(trendCount === null ? { note: 'not-connected' as const } : {}),
     },

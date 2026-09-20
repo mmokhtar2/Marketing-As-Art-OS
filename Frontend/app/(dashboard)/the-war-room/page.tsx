@@ -545,7 +545,14 @@ export default function WarRoom() {
         const res = await fetch(`${BACKEND}/api/insights/briefing`, {
           method:  'POST',
           headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
-          body:    JSON.stringify({ model: 'openai/gpt-oss-120b' }),
+          // MODEL ID REMOVED (2026-09-20). The client was dictating a model id, and the
+          // one it sent is DEAD: openai/gpt-oss-120b returns HTTP 410 Gone. The server already
+          // chooses per-role models (MODEL_* constants) and now falls back across
+          // providers; a client-supplied id bypasses that judgement and pins the
+          // request to whatever was true the day this line was written. Let the server
+          // choose — the same rule main.py already applies to the insight stream
+          // ('server-chosen; never req.model').
+          body:    JSON.stringify({}),
         });
         if (res.ok) {
           const data = await res.json() as
@@ -1160,7 +1167,7 @@ export default function WarRoom() {
               <div aria-live="polite" aria-label="Insight output">
                 {insightLoading && !insight && (
                   <p className="flex items-center gap-2 text-[13px] text-maa-55">
-                    <Loader size={12} className="animate-spin" aria-hidden /> Analyzing KPIs with gpt-oss-120b…
+                    <Loader size={12} className="animate-spin" aria-hidden /> Analyzing KPIs…
                   </p>
                 )}
                 {insight ? (

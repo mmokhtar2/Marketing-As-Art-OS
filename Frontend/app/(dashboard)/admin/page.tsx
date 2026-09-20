@@ -36,11 +36,22 @@ const ADMIN_METRICS_CONNECTED = false;
  * are not — nothing meters them client-side and no admin endpoint reports
  * them — so each row renders an empty utilisation track and NotComputed.
  */
+// MODEL LIST CORRECTED (2026-09-20) — from live probes, not from memory.
+// Three of the four ids here were dead:
+//   meta/llama-3.1-70b-instruct  410 Gone
+//   deepseek-ai/deepseek-v3.2    404 — never existed
+//   openai/gpt-oss-120b          410 Gone on NVIDIA (alive on Groq)
+// An admin screen listing retired models as the active roster is worse than
+// showing nothing: it is a confident answer that is wrong.
+//
+// This stays a hardcoded list only because no admin endpoint reports the live
+// roster yet. GET /api/providers/probe does report it, per provider, measured.
+// Wiring this list to that endpoint is the real fix.
 const MODELS = [
-  'meta/llama-3.1-70b-instruct',
   'nvidia/nemotron-3-super-120b-a12b',
-  'deepseek-ai/deepseek-v3.2',
-  'openai/gpt-oss-120b',
+  'mistralai/mistral-nemotron',
+  'z-ai/glm-5.3',
+  'groq: openai/gpt-oss-20b (backup)',
 ];
 
 const CELLS: MetricCellData[] = [
