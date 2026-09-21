@@ -362,7 +362,7 @@ export default function AIChat() {
       setThreads(prev => prev.map(t => t.id === activeId ? { ...t, messages: [...t.messages, aiMsg] } : t));
       setCurrentAI('');
 
-      logTelemetry({ event: 'chat_response', model, task_type: taskType,
+      logTelemetry({ event: 'chat_response', route, task_type: taskType,
         /* eslint-disable-next-line react-hooks/purity --
            Date.now() here is inside sendMessage, which only ever runs from a user
            event, never during render. The compiler cannot prove that for a plain
