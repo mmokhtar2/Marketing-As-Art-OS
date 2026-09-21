@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { DollarSign, PieChart, TrendingUp, Layers, MousePointer2, Menu } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { authedFetch } from '@/lib/api/authedFetch';
+import { useOwnedBrand } from '@/hooks/useOwnedBrand';
 
 const BACKEND_URL = MAA_CONSTANTS.BACKEND_URL;
 
@@ -20,9 +21,31 @@ export default function RevenueAttribution() {
   const [attribution, setAttribution] = useState<Record<string, ChannelAttribution>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // MISSING PARAMETER FIX (2026-09-21). This called
+  // /api/zone/revenue/attribution with NO brand_id and got HTTP 422 on every
+  // load — the page always rendered "Revenue attribution unavailable".
+  // Confirmed live in the browser.
+  //
+  // brand_id is REQUIRED on the live handler. main.py has a copy where it is
+  // optional, but that copy is unreachable: the zone router is included before
+  // main.py's route definitions, so for this path THE ROUTER WINS (see the
+  // ROUTE SHADOWING note in main.py). Reading the optional signature and
+  // assuming it applied is exactly the trap that note exists to prevent.
+  //
+  // useOwnedBrand resolves the caller's real brand from GET /api/brands. It
+  // deliberately has no fallback id, so a user who owns no brand gets a stated
+  // reason rather than a 404 from a placeholder.
+  const { brandId, loading: brandLoading, error: brandError } = useOwnedBrand();
+
   useEffect(() => {
+    if (brandLoading) return;
+    if (brandError || !brandId) {
+      setErrorMessage(brandError ?? 'No brand is associated with this account yet.');
+      setState('error');
+      return;
+    }
     let cancelled = false;
-    authedFetch(`${BACKEND_URL}/api/zone/revenue/attribution`)
+    authedFetch(`${BACKEND_URL}/api/zone/revenue/attribution?brand_id=${encodeURIComponent(brandId)}`)
       .then((r) => r.json())
       .then((data) => {
         if (cancelled) return;
@@ -33,7 +56,7 @@ export default function RevenueAttribution() {
           setAttribution({});
           setState('no_data');
         } else {
-          setErrorMessage(data.error || 'Revenue attribution unavailable');
+          setErrorMessage(data.error || data.detail || 'Revenue attribution unavailable');
           setState('error');
         }
       })
@@ -43,7 +66,7 @@ export default function RevenueAttribution() {
         setState('error');
       });
     return () => { cancelled = true; };
-  }, []);
+  }, [brandId, brandLoading, brandError]);
 
   const entries: [string, ChannelAttribution][] = Object.entries(attribution);
   const channels = entries.map(([channel, v]) => ({
