@@ -29,22 +29,40 @@ type Thread   = { id: string; title: string; messages: Message[] };
 type TaskType = 'content' | 'strategy' | 'fast' | 'default';
 
 interface BrandMemory    { brand_name?: string; brand_voice?: string; positioning?: string; campaign_history?: string }
-interface ChatRequest    { message: string; history: Message[]; brand_context: string; model_preference: string; task_type: TaskType; session_id?: string }
+interface ChatRequest    { message: string; history: Message[]; brand_context: string; model_preference?: string; task_type: TaskType; session_id?: string }
 interface TranscribeResp { text: string }
 interface SafetyResp     { safe: boolean; filtered?: string }
 
-// ── Model routing — Verified NVIDIA NIM models (July 2026) ────
-const MODEL_MAP: Record<TaskType, string> = {
-  content:  'meta/llama-3.1-70b-instruct',  // reliable for content generation
-  strategy: 'meta/llama-3.3-70b-instruct',  // primary brain for strategic reasoning
-  fast:     'meta/llama3-8b-instruct',       // llama3-8b → low-latency quick answers
-  default:  'meta/llama3-8b-instruct',       // default to fast model to avoid Render timeout
+// ── Route routing, not model routing ─────────────────────────────────────────
+//
+// FICTION REMOVED (2026-09-21). This mapped each task to a named model and
+// displayed that name to the user, per message and in the header. Two problems:
+//
+//   1. ALL THREE IDS ARE DEAD. meta/llama-3.1-70b-instruct and
+//      meta/llama-3.3-70b-instruct return HTTP 410 Gone (retired 2026-08-26);
+//      meta/llama3-8b-instruct is from the same retired family. The comment
+//      above them said "Verified NVIDIA NIM models (July 2026)" — another
+//      dated verification that stopped being true.
+//
+//   2. THE SERVER NEVER USED THEM ANYWAY. /api/chat/message ignores
+//      model_preference and always uses MODEL_FAST. So the page stamped a
+//      model name onto every reply that had not produced it, and the header
+//      read "Llama 3.3 70B · Strategy Brain" while something else answered.
+//
+// The second point is the real defect: a confident, specific, wrong statement
+// about how the answer was produced. The route is what actually varies and is
+// true, so that is what is shown.
+const ROUTE_MAP: Record<TaskType, string> = {
+  content:  'content',
+  strategy: 'strategy',
+  fast:     'fast',
+  default:  'fast',
 };
 
-const MODEL_LABELS: Record<string, string> = {
-  'meta/llama-3.3-70b-instruct': 'Llama 3.3 70B · Strategy Brain',
-  'meta/llama-3.1-70b-instruct': 'Llama 3.1 70B · Content Brain',
-  'meta/llama3-8b-instruct':     'Llama 3 8B · Fast',
+const ROUTE_LABELS: Record<string, string> = {
+  strategy: 'Strategy · deeper reasoning',
+  content:  'Content · generation',
+  fast:     'Fast · low latency',
 };
 
 const SUGGESTED = [
@@ -132,7 +150,8 @@ export default function AIChat() {
   const [modelOverride, setModelOverride] = useState<string | null>(null);
   const [showModelMenu, setShowModelMenu] = useState(false);
   const [brandMemory,   setBrandMemory]   = useState<BrandMemory>({});
-  const [activeModel,   setActiveModel]   = useState('meta/llama-3.3-70b-instruct');
+  // Initial route, not a model id — see the ROUTE_MAP note above.
+  const [activeModel,   setActiveModel]   = useState('fast');
   const [backendError,  setBackendError]  = useState<string | null>(null);
   // UI-only: index of the assistant message whose routing trace is expanded.
   const [openTrace,     setOpenTrace]     = useState<number | null>(null);
@@ -257,8 +276,9 @@ export default function AIChat() {
     setBackendError(null);
 
     const taskType = detectTaskType(msg);
-    const model    = modelOverride ?? MODEL_MAP[taskType];
-    setActiveModel(model);
+    // `route` is a routing hint only. The server chooses the model.
+    const route    = modelOverride ?? ROUTE_MAP[taskType];
+    setActiveModel(route);
 
     const userMsg: Message = {
       role: 'user', content: msg,
@@ -287,7 +307,10 @@ export default function AIChat() {
 
       const body: ChatRequest = {
         message: msg, history: active.messages.slice(-10),
-        brand_context: brandCtx, model_preference: model, task_type: taskType,
+        // model_preference deliberately omitted — the server picks the model
+        // per role and falls back across providers. A client-supplied id
+        // bypasses that, and every id this page used to send was dead.
+        brand_context: brandCtx, task_type: taskType,
         session_id: sessionId,
       };
 
@@ -333,7 +356,8 @@ export default function AIChat() {
       const safe = await checkSafety(full);
       const aiMsg: Message = {
         role: 'assistant', content: safe,
-        ts: new Date().toLocaleTimeString('en-US', { hour12: false }), model,
+        // Stamp the ROUTE, not a model name we did not choose and cannot verify.
+        ts: new Date().toLocaleTimeString('en-US', { hour12: false }), model: route,
       };
       setThreads(prev => prev.map(t => t.id === activeId ? { ...t, messages: [...t.messages, aiMsg] } : t));
       setCurrentAI('');
@@ -377,7 +401,7 @@ export default function AIChat() {
     if (activeId === id) setActiveId(threads.find(t => t.id !== id)!.id);
   };
 
-  const modelLabel = MODEL_LABELS[activeModel] ?? activeModel.split('/').pop() ?? activeModel;
+  const modelLabel = ROUTE_LABELS[activeModel] ?? activeModel;
 
   // Presentation-only: which assistant turn has its routing trace expanded.
   // No backend involvement — purely a disclosure toggle over data already held.
@@ -570,7 +594,7 @@ export default function AIChat() {
                     </div>
                     {openTrace === i && (
                       <div className="rounded-maa-control border border-maa bg-maa-cell px-3 py-2 font-mono text-[10px] text-maa-55">
-                        <p>Model · {m.model ? (MODEL_LABELS[m.model] ?? m.model) : <NotComputed />}</p>
+                        <p>Route · {m.model ? (ROUTE_LABELS[m.model] ?? m.model) : <NotComputed />}</p>
                         <p>Turn at · {m.ts || <NotComputed />}</p>
                       </div>
                     )}
@@ -639,7 +663,7 @@ export default function AIChat() {
             </button>
           </div>
           <p className="mt-2 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">
-            {modelOverride ? `${MODEL_LABELS[modelOverride] ?? modelOverride} · routed` : 'Auto-routing to optimal model'}
+            {modelOverride ? `${ROUTE_LABELS[modelOverride] ?? modelOverride} \u00b7 routed` : 'Auto-routing by task type'}
           </p>
         </div>
       </section>
@@ -673,7 +697,7 @@ export default function AIChat() {
             <button onClick={() => setShowModelMenu(v => !v)} aria-expanded={showModelMenu}
               aria-haspopup="listbox" aria-label="Select AI model"
               className="flex w-full items-center justify-between gap-2 rounded-maa-control border border-maa bg-maa-cell px-3 py-2 font-mono text-[10px] text-maa-62">
-              <span className="truncate">{modelOverride ? MODEL_LABELS[modelOverride] ?? modelOverride : 'Auto-route'}</span>
+              <span className="truncate">{modelOverride ? ROUTE_LABELS[modelOverride] ?? modelOverride : 'Auto-route'}</span>
               <ChevronDown size={10} aria-hidden="true" className={`ml-1 shrink-0 transition-transform ${showModelMenu ? 'rotate-180' : ''}`} />
             </button>
             {showModelMenu && (
@@ -684,7 +708,7 @@ export default function AIChat() {
                   className="flex w-full items-center gap-2 px-3 py-2 text-left font-mono text-[10px] text-maa-62 hover:bg-maa-cell">
                   <Zap size={9} aria-hidden="true" className="text-maa-accent-label" /> Auto-route (recommended)
                 </button>
-                {Object.entries(MODEL_LABELS).map(([m, label]) => (
+                {Object.entries(ROUTE_LABELS).map(([m, label]) => (
                   <button key={m} role="option" aria-selected={modelOverride === m}
                     onClick={() => { setModelOverride(m); setShowModelMenu(false); }}
                     className={`flex w-full items-center gap-2 px-3 py-2 text-left font-mono text-[10px] hover:bg-maa-cell ${
@@ -698,7 +722,7 @@ export default function AIChat() {
           </div>
 
           <ul className="mt-3 space-y-2">
-            {Object.entries(MODEL_LABELS).map(([m, label]) => {
+            {Object.entries(ROUTE_LABELS).map(([m, label]) => {
               const [name, role] = label.split(' · ');
               const isActive = m === activeModel;
               return (

@@ -322,10 +322,19 @@ export default function IntelligencePage() {
     },
   ];
 
+  // MODEL NAMES REMOVED (2026-09-21). These three labels named specific models
+  // to the user, and two of the three are DEAD:
+  //   deepseek-v3.2   HTTP 404 — the id never existed on this provider
+  //   gpt-oss-120b    HTTP 410 Gone on NVIDIA (EOL 2026-09-03)
+  //
+  // The request bodies that pinned those ids were removed on 2026-09-20; these
+  // display strings were missed, so the page went on advertising them. The
+  // server now chooses per role and falls back across providers, so no fixed
+  // label here can stay true. Name the STAGE, which does not change.
   const modelsReasoning = [
-    loadingAnalysis   ? 'deepseek-v3.2'          : null,
-    loadingPrediction ? 'gpt-oss-120b'           : null,
-    loadingScoring    ? 'nemotron-super-120b'    : null,
+    loadingAnalysis   ? 'market analysis'  : null,
+    loadingPrediction ? 'prediction'       : null,
+    loadingScoring    ? 'scoring'          : null,
   ].filter(Boolean) as string[];
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -358,7 +367,7 @@ export default function IntelligencePage() {
         <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
           {modelsReasoning.length > 0
             ? `Reasoning now — ${modelsReasoning.join(' · ')}`
-            : 'Models available — deepseek-v3.2 (analysis) · gpt-oss-120b (prediction) · nemotron-super-120b (scoring). None reasoning.'}
+            : 'Analysis, prediction and scoring are available. None running.'}
         </p>
 
         {/* ── Reasoning row (§03) ── */}
@@ -505,13 +514,13 @@ export default function IntelligencePage() {
         {loadingAnalysis && (
           <div className="flex items-center gap-3 rounded-maa-card border border-maa bg-maa-panel px-5 py-3">
             <Sparkles size={14} className="animate-spin text-maa-accent-label" aria-hidden="true" />
-            <p className="text-xs text-maa-72">deepseek-v3.2 analyzing market signals, competitor landscape, and trend data… (~20 seconds)</p>
+            <p className="text-xs text-maa-72">Analyzing market signals, competitor landscape, and trend data… (~20 seconds)</p>
           </div>
         )}
         {loadingPrediction && (
           <div className="flex items-center gap-3 rounded-maa-card border border-maa bg-maa-panel px-5 py-3">
             <Sparkles size={14} className="animate-spin text-maa-accent-label" aria-hidden="true" />
-            <p className="text-xs text-maa-72">gpt-oss-120b generating forward-looking predictions and growth scenarios… (~30 seconds)</p>
+            <p className="text-xs text-maa-72">Generating forward-looking predictions and growth scenarios… (~30 seconds)</p>
           </div>
         )}
         {loadingScoring && (

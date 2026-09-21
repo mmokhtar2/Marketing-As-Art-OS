@@ -189,7 +189,11 @@ export default function AutomationEngine() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           description: newRulePrompt,
-          model: 'meta/llama-3.1-70b-instruct',  // spec: llama-3.1 → automation logic
+          // MODEL ID REMOVED (2026-09-21). meta/llama-3.1-70b-instruct returns
+          // HTTP 410 Gone (retired 2026-08-26). The comment beside it cited the
+          // spec, but a spec written against a retired model is just a stale
+          // note. MODEL_AUTOMATION on the server picks a live model and falls
+          // back across providers; a client-supplied id bypasses both.
         }),
       });
       if (!res.ok) throw new Error(`Error ${res.status}`);
