@@ -96,7 +96,17 @@ export default function SWOTWorkspace() {
   const [swotData, setSwotData] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState('');
-  const [pipeline, setPipeline] = useState({ wake: 'done', intel: 'done', analyze: 'done', verify: 'done', synthesize: 'done' });
+  // FABRICATED STATUS FIX (2026-09-20). The initial state was every stage
+  // 'done', so on first load — before any analysis had run — the page
+  // rendered "Pipeline · wake done · intel done · analyze done · verify done
+  // · synthesize done". Five completed stages for work that never started.
+  //
+  // Same defect that was already removed from /initialize, where a hardcoded
+  // timeline showed "Reasoning over the market — RUNNING" at 64% with no job
+  // behind it. A status display that cannot be wrong is not a status display.
+  //
+  // 'idle' is the honest starting state; handleAnalyze drives the rest.
+  const [pipeline, setPipeline] = useState({ wake: 'idle', intel: 'idle', analyze: 'idle', verify: 'idle', synthesize: 'idle' });
   const [activeTab, setActiveTab] = useState<'swot' | 'comparison' | 'insights'>('swot');
   const [resultSource, setResultSource] = useState<ResultSource>('none');
 
