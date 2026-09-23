@@ -1209,6 +1209,11 @@ class ChatRequest(BaseModel):
     history: Optional[List[dict]] = []
     model_preference: Optional[str] = MODEL_MAIN
     task_type: Optional[str] = "default"; user_id: Optional[str] = None
+    # The chat page has always sent session_id. It was never declared here, so
+    # Pydantic dropped it on every request and nothing was ever persisted
+    # against a session -- which is why /api/chat/history had nothing to
+    # return (and, until 2026-09-21, did not exist at all).
+    session_id: Optional[str] = None
 
 class AutomationRequest(BaseModel):
     campaign_name: str; goals: str; budget: str; platforms: str
@@ -4259,6 +4264,11 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
             chunk_size = 80
             for i in range(0, len(content), chunk_size):
                 yield f"data: {json.dumps({'content': content[i:i+chunk_size]})}\n\n"
+            # Record the turn only once the reply actually succeeded, so a
+            # failed generation never leaves a user message stranded in
+            # history with no answer beside it.
+            _persist_chat_turn(current_user["id"], req.session_id, "user", req.message)
+            _persist_chat_turn(current_user["id"], req.session_id, "assistant", content)
             yield "data: [DONE]\n\n"
         except Exception as e:
             _cid = uuid.uuid4().hex[:12]
@@ -4268,6 +4278,63 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
 
     log_event("chat", req.message[:100], "SUCCESS", current_user["id"])
     return StreamingResponse(stream_response(), media_type="text/event-stream")
+
+
+def _persist_chat_turn(owner_id: str, session_id: Optional[str], role: str, content: str) -> None:
+    """Best-effort write of one chat turn to `chat_messages`.
+
+    Deliberately swallows every error. Persistence is a convenience (it backs
+    conversation restore on refresh); a failure here must never break or
+    truncate the reply the user is actively reading. A miss costs history for
+    that turn, nothing more.
+    """
+    if not session_id or not content:
+        return
+    try:
+        supabase.table("chat_messages").insert({
+            "user_id": owner_id,
+            "session_id": session_id,
+            "role": role,
+            "content": content[:20000],
+        }).execute()
+    except Exception as e:
+        print(f"[WARN] chat history persist skipped ({role}): {e}")
+
+
+@app.get("/api/chat/history")
+async def chat_history(
+    session_id: str = Query(...),
+    limit: int = Query(40, ge=1, le=200),
+    current_user: dict = Depends(get_current_user),
+):
+    """Conversation restore for the chat page.
+
+    BUILT 2026-09-21. Frontend/app/(dashboard)/chat/page.tsx has always called
+    this on mount to restore a thread after refresh. The route did not exist,
+    so every load 404'd and the page silently started a fresh "New Session"
+    thread -- observed live in the browser.
+
+    Scoped to the caller's own user_id as well as the session_id, so a guessed
+    or leaked session id cannot read another tenant's conversation. Returns an
+    empty list for an unknown session rather than an error: a brand-new
+    session legitimately has no history, and the page treats both the same.
+    """
+    try:
+        rows = (
+            supabase.table("chat_messages")
+            .select("role,content,created_at")
+            .eq("user_id", current_user["id"])
+            .eq("session_id", session_id)
+            .order("created_at", desc=False)
+            .limit(limit)
+            .execute()
+        ).data or []
+        return {"status": "ok", "messages": rows}
+    except Exception as e:
+        print(f"[WARN] chat_history query failed: {e}")
+        # Reported honestly. The page treats a non-ok response as "could not
+        # restore" and starts fresh -- it never shows invented turns.
+        return {"status": "error", "error": "Chat history unavailable", "messages": []}
 
 # ─────────────────────────────────────────────
 # SENTIMENT

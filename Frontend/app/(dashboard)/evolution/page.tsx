@@ -32,6 +32,10 @@ async function fetchWithRetry(url: string, options: RequestInit, retries = 3, de
   for (let i = 0; i < retries; i++) {
     try {
       const res = await fetch(url, options);
+      // A 4xx is a verdict, not a blip. Retrying it cannot change the answer
+      // and only multiplies the failure -- corpus-stats was firing three
+      // identical 401s per page load. Only 5xx/network faults are retried.
+      if (res.status >= 400 && res.status < 500) return res;
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       return res;
     } catch (e) {
@@ -66,17 +70,46 @@ export default function BrandEvolution() {
   const [corpus, setCorpus]         = useState<CorpusStats>(null);
 
   useEffect(() => {
-    fetchWithRetry(`${BACKEND}/api/evolution/corpus-stats`, {})
-      .then(r => r.json()).then(setCorpus).catch(() => setCorpus(null));
+    // AUTH FIX (2026-09-21). This called corpus-stats with an empty options
+    // object, so no bearer token was sent and the backend answered 401 on
+    // every page load (observed live: three 401s, one per retry). The module
+    // already imported getAuthHeaders -- it just was not used here.
+    (async () => {
+      try {
+        const res = await fetchWithRetry(`${BACKEND}/api/evolution/corpus-stats`, {
+          headers: await getAuthHeaders(),
+        });
+        setCorpus(res.ok ? await res.json() : null);
+      } catch { setCorpus(null); }
+    })();
   }, []);
 
   const fetchStrategies = async () => {
     setLoading(true);
     try {
+      // RLS FIX (2026-09-21). This sent the ANON key as the bearer, so
+      // PostgREST evaluated `strategies` RLS with no authenticated user and
+      // returned an empty array -- which the page rendered as
+      // "0 STRATEGIES LOGGED". That is a false empty: it is indistinguishable
+      // from "this brand has genuinely never generated a strategy", which is
+      // exactly the class of thing that must never be silently reported.
+      // apikey stays the anon key (that is what it is for); the bearer must
+      // be the caller's own session token.
+      const auth = await getAuthHeaders();
+      if (!auth.Authorization) {
+        setError('Not signed in — strategy history cannot be read.');
+        setStrategies([]);
+        return;
+      }
       const res = await fetchWithRetry(
         `${SUPABASE_URL}/rest/v1/strategies?select=*&order=created_at.desc&limit=10`,
-        { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}` } }
+        { headers: { apikey: SUPABASE_ANON, ...auth } }
       );
+      if (!res.ok) {
+        setError(`Strategy history unavailable (HTTP ${res.status}).`);
+        setStrategies([]);
+        return;
+      }
       const data = await res.json();
       setStrategies(Array.isArray(data) ? data : []);
     } catch { setError('Failed to load strategy history'); }

@@ -854,17 +854,92 @@ async def get_pipeline(brand_id: str, current_user: dict = Depends(get_current_u
     return result
 
 
+def _attr_money(value) -> float:
+    """Coerce a money-ish value to a float, tolerating the real column type.
+
+    SCHEMA REALITY (live database, 2026-09-16): `campaigns.budget` is **text**,
+    filled from free-form input, so it legitimately holds "5000", "AED 5,000",
+    "$12,000/mo" or "". A plain float() raises on all but the first. Mirrors
+    main.py::_money deliberately -- this router cannot import from main.py
+    without a circular import.
+
+    A value with no digits returns 0.0, which callers report as "no spend
+    recorded". It never guesses a figure.
+    """
+    if value is None:
+        return 0.0
+    if isinstance(value, (int, float)):
+        return float(value)
+    import re as _re
+    m = _re.search(r"-?\d+(?:[\d,]*\d)?(?:\.\d+)?", str(value))
+    if not m:
+        return 0.0
+    try:
+        return float(m.group(0).replace(",", ""))
+    except ValueError:
+        return 0.0
+
+
 @router.get("/revenue/attribution")
 async def get_revenue_attribution(brand_id: str, current_user: dict = Depends(get_current_user)):
-    """Revenue attribution dashboard.
+    """Revenue attribution by channel.
 
-    Audit fix: brand_id/user_email were the sole filters with no auth at
-    all. Now ownership-verified before querying.
+    CONTRACT FIX (2026-09-21). This handler used to delegate to
+    crm_engine.get_revenue_attribution(), which returns
+    {total_won_aed, won_deals_count, revenue_by_platform} -- a shape the
+    /revenue page cannot read. The page tests `data.status` and renders
+    `data.attribution[channel].{spend,revenue,roas}`. Neither key existed, so
+    every load fell through to the else-branch and rendered
+    "Revenue attribution unavailable" on a perfectly healthy HTTP 200.
+    Confirmed live in the browser: 200 with the wrong body.
+
+    main.py has a copy of this route that DOES return the right contract, but
+    it is unreachable -- the zone router is included before main.py's route
+    definitions, so for this path THE ROUTER WINS (see the ROUTE SHADOWING
+    note in main.py). Fixing the main.py copy would have changed nothing.
+
+    Deals alone cannot produce ROAS: they carry revenue but no spend. Spend
+    lives on `campaigns.budget`. This reads campaigns so spend, revenue and
+    ROAS all come from the same row -- no cross-table guessing.
+
+    Returns status="no_data" when the brand has no campaigns, rather than an
+    empty object the page would render as zeroes.
+
+    Scoped on brand_id alone, deliberately. _verify_brand_ownership() has
+    already proven this caller owns this brand, so brand_id is a complete
+    tenant boundary here. main.py's copy also filters campaigns.user_id, but
+    adding that here would silently return no_data for any campaign row whose
+    user_id is null while its brand_id is set -- reporting "no campaigns" for
+    a brand that has them, which is the failure mode this fix exists to remove.
     """
     await _verify_brand_ownership(brand_id, current_user)
-    from app.engines.crm_engine import get_revenue_attribution as _get_attr
-    result = await _get_attr(brand_id, current_user["email"])
-    return result
+    from app.services.supabase_client import db as _db
+    try:
+        res = (
+            _db.table("campaigns")
+            .select("platform,budget,revenue")
+            .eq("brand_id", brand_id)
+            .limit(200)
+            .execute()
+        )
+        rows = res.data or []
+        attribution: dict = {}
+        for row in rows:
+            ch = row.get("platform") or "Other"
+            bucket = attribution.setdefault(ch, {"spend": 0.0, "revenue": 0.0, "roas": 0})
+            bucket["spend"] += _attr_money(row.get("budget"))
+            bucket["revenue"] += _attr_money(row.get("revenue"))
+        for ch, bucket in attribution.items():
+            bucket["roas"] = round(bucket["revenue"] / bucket["spend"], 2) if bucket["spend"] else 0
+        return {"status": "ok" if rows else "no_data", "attribution": attribution}
+    except Exception as e:
+        # Reported honestly, never backfilled with invented channel totals.
+        print(f"[WARN] zone router revenue_attribution failed: {e}")
+        return {
+            "status": "error",
+            "error": "Revenue attribution query failed -- campaigns table unreachable",
+            "attribution": {},
+        }
 
 
 # -------------------------------------------------
