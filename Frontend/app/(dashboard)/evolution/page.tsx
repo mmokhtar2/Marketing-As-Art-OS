@@ -20,12 +20,26 @@ const SUPABASE_ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 type Strategy = { id: string; brand_name: string; strategy_data: Record<string, unknown>; created_at: string };
 type ScoreResult = { reward_score: string; comparison: string } | null;
+// SHAPE CORRECTED 2026-09-23 against the live /api/evolution/corpus-stats
+// response. This type claimed `quality_trend: string` and a REQUIRED
+// `lora_progress` object. The endpoint returns neither: quality_trend is null
+// until outcomes land, and lora_progress does not exist at all. The page read
+// `corpus.lora_progress.percent` unguarded and threw
+// "Cannot read properties of undefined (reading 'percent')", blanking the
+// whole screen with "This page couldn't load".
+//
+// It had never surfaced because corpus-stats was answering 401 on every load,
+// so `corpus` was always null and this branch never rendered. Fixing the auth
+// bug is what exposed it -- the crash was always latent.
 type CorpusStats = {
   corpus_size: number;
   avg_quality_score: number | null;
-  quality_trend: string;
+  quality_trend: string | null;
   injected_examples_eligible: number;
-  lora_progress: { current: number; target: number; percent: number };
+  scored_rows?: number;
+  unscored_rows?: number;
+  note?: string | null;
+  lora_progress?: { current: number; target: number; percent: number } | null;
 } | null;
 
 async function fetchWithRetry(url: string, options: RequestInit, retries = 3, delay = 1000): Promise<Response> {
@@ -150,7 +164,15 @@ export default function BrandEvolution() {
           label: 'Avg quality',
           value: corpus.avg_quality_score === null ? null : String(corpus.avg_quality_score),
         },
-        { label: 'Quality trend', value: corpus.quality_trend, valueTone: 'success' },
+        // quality_trend is null until at least one row has a measured
+        // outcome. Passing null through renders NotComputed; the previous
+        // code would have printed the literal string "null" under a
+        // success-toned label.
+        {
+          label: 'Quality trend',
+          value: corpus.quality_trend ?? null,
+          ...(corpus.quality_trend ? { valueTone: 'success' as const } : {}),
+        },
         { label: 'Few-shot eligible', value: String(corpus.injected_examples_eligible) },
       ]
     : [];
@@ -359,11 +381,24 @@ export default function BrandEvolution() {
             <>
               <MetricWall cells={corpusCells} columns={4} />
               <ul className="flex flex-col gap-2 text-[12px] leading-relaxed text-maa-72">
+                {/*
+                  TRUTHFULNESS FIX (2026-09-23). This read
+                  "{corpus_size} scored examples are in the learning corpus".
+                  Live, corpus_size is 6 while scored_rows is 0 -- none of them
+                  are scored. The number was right and the label was wrong,
+                  which is still a violation. Now states the split the backend
+                  actually reports.
+                */}
                 <li>
-                  {corpus.corpus_size} scored examples are in the learning corpus; {corpus.injected_examples_eligible} of
-                  them are eligible for few-shot injection.
+                  {corpus.corpus_size} examples are in the learning corpus
+                  {typeof corpus.scored_rows === 'number' && typeof corpus.unscored_rows === 'number'
+                    ? ` (${corpus.scored_rows} scored, ${corpus.unscored_rows} awaiting a measured outcome)`
+                    : ''}
+                  ; {corpus.injected_examples_eligible} of them are eligible for few-shot injection.
                 </li>
-                <li>Corpus quality trend is currently reported as “{corpus.quality_trend}”.</li>
+                {corpus.quality_trend
+                  ? <li>Corpus quality trend is currently reported as “{corpus.quality_trend}”.</li>
+                  : <li>Corpus quality trend is not computed yet{corpus.note ? ` — ${corpus.note}` : '.'}</li>}
                 {strategies.length > 0 ? (
                   <li>{strategies.length} strategy versions are logged against this workspace.</li>
                 ) : null}
@@ -400,7 +435,7 @@ export default function BrandEvolution() {
             <p className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
               <Gauge size={12} aria-hidden="true" /> Next model update
             </p>
-            {corpus ? (
+            {corpus?.lora_progress ? (
               <>
                 <p className="font-sora text-[26px] font-light leading-none text-white">
                   {corpus.lora_progress.percent}%
@@ -428,7 +463,9 @@ export default function BrandEvolution() {
                   <NotComputed />
                 </p>
                 <p className="text-[12px] leading-relaxed text-maa-55">
-                  Fine-tuning progress is unavailable while corpus statistics cannot be read.
+                  {corpus
+                    ? 'The corpus endpoint does not report fine-tuning progress, so none is shown.'
+                    : 'Fine-tuning progress is unavailable while corpus statistics cannot be read.'}
                 </p>
                 <FigureNote kind="not-computed" className="self-start" />
               </>
