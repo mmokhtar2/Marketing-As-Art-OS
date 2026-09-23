@@ -1557,12 +1557,80 @@ async def call_nvidia_async(model: str, messages: list, temperature: float = 0.3
                     result.get("provider"), result.get("model"), result.get("elapsed", 0.0))
         return _RouterResponse(result)
 
+# Share of a caller's deadline given to NVIDIA before the backup takes over.
+# The remainder is reserved for the backup, so a slow primary can never eat
+# the whole budget and leave nothing for the fallback.
+_NVIDIA_BUDGET_SHARE = float(os.getenv("NVIDIA_BUDGET_SHARE", "0.6"))
+
+
 async def call_nvidia_with_timeout(model, messages, temperature=0.3,
                                     max_tokens=512, timeout_secs=45.0, extra_body=None):
-    return await asyncio.wait_for(
-        call_nvidia_async(model, messages, temperature, max_tokens, extra_body),
-        timeout=timeout_secs,
+    """NVIDIA first, then backup providers — both inside the caller's deadline.
+
+    BACKUP-UNREACHABLE BUG (found live 2026-09-23, /api/chat/message).
+    ------------------------------------------------------------------
+    This used to be a single `asyncio.wait_for` around call_nvidia_async. The
+    backup lives INSIDE that coroutine, behind `except Exception`. When the
+    outer deadline fired first, wait_for cancelled the coroutine, and the
+    CancelledError that propagates derives from BaseException, NOT Exception —
+    so the backup branch was never entered. The fallback was structurally
+    unreachable for every caller whose timeout was shorter than the time
+    NVIDIA takes to exhaust its model chain.
+
+    Observed: /api/chat/message passes timeout_secs=25 while NVIDIA's own
+    chain runs well past that. The call died at 25s with "Generation failed"
+    and Groq was never contacted, despite being configured and healthy.
+    That is the exact failure mode the backup exists to prevent, and 24 of
+    the 43 call sites here carry a timeout in the at-risk range.
+
+    Now the deadline is SPLIT: NVIDIA gets _NVIDIA_BUDGET_SHARE of it, and
+    whatever remains is reserved for the backup. NVIDIA is still strictly
+    primary and still always tried first — it simply can no longer consume
+    the entire budget. On total failure this raises, so each caller's own
+    honest-failure path still runs; no content is ever invented.
+
+    Note: run_in_executor cannot truly cancel the worker thread, so a timed-out
+    NVIDIA request may finish in the background. Its result is discarded.
+    """
+    nvidia_budget = max(8.0, timeout_secs * _NVIDIA_BUDGET_SHARE)
+    backup_budget = max(6.0, timeout_secs - nvidia_budget)
+
+    loop = asyncio.get_event_loop()
+    try:
+        return await asyncio.wait_for(
+            loop.run_in_executor(
+                _executor,
+                lambda: call_nvidia(model, messages, temperature, max_tokens, False, extra_body),
+            ),
+            timeout=nvidia_budget,
+        )
+    except asyncio.TimeoutError:
+        nvidia_err = f"timed out after {nvidia_budget:.0f}s"
+    except Exception as e:
+        nvidia_err = str(e) or type(e).__name__
+
+    from app.services import llm_router as _llm
+    if not [p for p in _llm.configured_providers() if p["name"] != "nvidia"]:
+        # No backup configured — report the real NVIDIA error, not a vaguer one.
+        raise RuntimeError(f"NVIDIA failed and no backup provider is configured: {nvidia_err}")
+
+    logger.warning("[BACKUP] NVIDIA %s for %s — trying backup providers (%.0fs left)",
+                   nvidia_err, model, backup_budget)
+    result = await _llm.generate(
+        messages=messages, temperature=temperature, max_tokens=max_tokens,
+        total_budget_secs=backup_budget,
+        max_attempt_secs=backup_budget,
     )
+    if not result.get("ok"):
+        # Truthfulness rule §9: no invented content on total failure.
+        raise RuntimeError(
+            f"All providers failed. NVIDIA: {nvidia_err}. Backups: "
+            + "; ".join(f"{a.get('provider')}/{a.get('model')}: {a.get('reason')}"
+                        for a in result.get("attempts", []))
+        )
+    logger.info("[BACKUP] served by %s/%s in %.1fs",
+                result.get("provider"), result.get("model"), result.get("elapsed", 0.0))
+    return _RouterResponse(result)
 
 def _iter_balanced_spans(s: str):
     """
@@ -4251,13 +4319,26 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
     messages.append({"role": "user", "content": req.message})
 
     async def stream_response():
+        # Render drops a request that produces no bytes within ~30s. That is a
+        # TIME-TO-FIRST-BYTE limit, and this generator previously sent nothing
+        # until the model had fully answered — so the whole generation had to
+        # fit in 25s, which left no room for a backup provider to run.
+        #
+        # Emitting an SSE comment right away starts the response, after which
+        # the 30s ceiling no longer applies. Lines beginning ":" are comments
+        # per the SSE spec: EventSource ignores them, and the chat page reads
+        # only "data:" lines, so nothing renders it.
+        yield ": connected\n\n"
         try:
             result = await call_nvidia_with_timeout(
                 model=model,
                 messages=messages,
                 temperature=0.6,
                 max_tokens=800,
-                timeout_secs=25.0,  # Stay under Render's 30s limit
+                # Budget raised from 25s now that first-byte is no longer the
+                # binding constraint. Split by call_nvidia_with_timeout into
+                # ~36s for NVIDIA (primary) and ~24s reserved for the backup.
+                timeout_secs=float(os.getenv("CHAT_TIMEOUT_SECS", "60")),
             )
             content = result.choices[0].message.content or ""
             # Stream in chunks so the frontend shows progressive output
