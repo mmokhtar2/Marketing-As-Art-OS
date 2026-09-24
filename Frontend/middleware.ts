@@ -58,6 +58,12 @@ const PUBLIC_PATHS = [
 // before the redirect stub ever runs, defeating its purpose.
 const EXACT_PUBLIC_PATHS = [
   '/',
+  // The company/team page (2026-09-24). It exists FOR unauthenticated
+  // visitors -- the Google for Startups reviewer who asked for it is not
+  // going to sign in. Without this entry the middleware bounces them to
+  // /login and the page they asked for is invisible to the only people it
+  // was built for.
+  '/about',
   // Legal documents are linked from the SIGNUP FORM — a visitor checks these
   // before creating an account, so they must be reachable pre-authentication.
   // (They previously had no route at all and 404'd; see MIGRATION_LOG.md D-010.)
