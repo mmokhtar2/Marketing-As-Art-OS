@@ -28,6 +28,10 @@ export default function LandingPage() {
           <span className="text-white font-black text-sm uppercase tracking-[0.2em]">Marketing As Art</span>
         </div>
         <div className="flex items-center gap-4">
+          {/* Added 2026-09-24. The Google for Startups review asked for company
+              and team information on the site; a page a reviewer cannot reach
+              from the homepage does not count as being on the site. */}
+          <Link href="/about" className="text-white/60 hover:text-white text-xs font-bold uppercase tracking-widest transition-colors">About</Link>
           <Link href="/login" className="text-white/60 hover:text-white text-xs font-bold uppercase tracking-widest transition-colors">Sign In</Link>
           <Link href="/login?earlyAccess=1" className="px-5 py-2 text-black text-xs font-black uppercase tracking-widest rounded-lg transition-all" style={{ background: 'linear-gradient(135deg, #C9A84C, #f0cc70)' }}>Early Access</Link>
           <Link href="/auth/signup/plan-selection" className="px-6 py-2 bg-[#A855F7] text-white text-xs font-black uppercase tracking-widest rounded-lg hover:bg-[#9333EA] transition-all">Get Started</Link>
@@ -102,6 +106,8 @@ export default function LandingPage() {
         </div>
 
         <div className="mt-4 flex items-center gap-4 text-white/20 text-[9px] uppercase tracking-[0.3em]">
+          <Link href="/about" className="hover:text-white/50 transition-colors">About</Link>
+          <span>&middot;</span>
           <Link href="https://www.marketingasart.art/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-[#C9A84C] transition-colors">Privacy Policy</Link>
           <span>&middot;</span>
           <Link href="/terms" className="hover:text-white/50 transition-colors">Terms</Link>

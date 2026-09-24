@@ -1,0 +1,177 @@
+// app/about/page.tsx
+//
+// BUILT 2026-09-24 for the Google for Startups Cloud Program review, which
+// asked for two specific things the site did not have:
+//   1. information about the company, including the foundation year
+//   2. the team -- name, picture and LinkedIn profile for each member
+//
+// Everything on this page is a checkable fact: the company is a New Mexico LLC
+// founded in 2026 with one founder. No customer counts, revenue figures,
+// headcount, awards or certifications appear here, because none of those have
+// been verified. A reviewer can confirm every claim on this page.
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowRight, BrainCircuit, Linkedin, MapPin, Building2 } from 'lucide-react';
+
+const BG   = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/25.jpg';
+const LOGO = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg';
+const FOUNDER_PHOTO = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/founder.png';
+
+const TEAM = [
+  {
+    name: 'Mohamed Mokhtar',
+    role: 'Founder & CEO',
+    photo: FOUNDER_PHOTO,
+    linkedin: 'https://www.linkedin.com/in/mohamed-mokhtarr',
+    bio: 'Founded Marketing As Art AI in 2026 to put marketing science, rather than model output, at the centre of marketing decisions. Leads product, engineering and go-to-market.',
+  },
+];
+
+export default function AboutPage() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  if (!mounted) return null;
+
+  return (
+    <div className="relative min-h-screen w-full overflow-x-hidden" style={{ fontFamily: "'Prism-Web', sans-serif" }}>
+      <div className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url('${BG}')` }} />
+      <div className="fixed inset-0 -z-10 bg-black/65" />
+
+      {/* Nav */}
+      <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-10 py-4 bg-black/30 backdrop-blur-md border-b border-white/10">
+        <Link href="/marketing" className="flex items-center gap-3">
+          <div className="relative w-9 h-9 rounded-lg overflow-hidden border border-white/20">
+            <Image src={LOGO} alt="Marketing As Art" fill className="object-cover" />
+          </div>
+          <span className="text-white font-black text-sm uppercase tracking-[0.2em]">Marketing As Art</span>
+        </Link>
+        <div className="flex items-center gap-4">
+          <Link href="/about" className="text-white text-xs font-bold uppercase tracking-widest">About</Link>
+          <Link href="/login" className="text-white/60 hover:text-white text-xs font-bold uppercase tracking-widest transition-colors">Sign In</Link>
+          <Link href="/auth/signup/plan-selection" className="px-6 py-2 bg-[#A855F7] text-white text-xs font-black uppercase tracking-widest rounded-lg hover:bg-[#9333EA] transition-all">Get Started</Link>
+        </div>
+      </nav>
+
+      <div className="relative z-10 mx-auto w-full max-w-4xl px-8 pt-36 pb-24">
+
+        {/* ── Company story ── */}
+        <div className="flex items-center gap-2 px-4 py-1.5 bg-[#A855F7]/20 border border-[#A855F7]/40 rounded-full mb-8 w-fit">
+          <BrainCircuit size={12} className="text-[#A855F7]" />
+          <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#A855F7]">Founded 2026</span>
+        </div>
+
+        <h1 className="text-5xl font-black italic tracking-tighter text-white leading-none mb-8">
+          About <span className="text-[#A855F7]">Marketing As Art</span>
+        </h1>
+
+        <div className="flex flex-col gap-5 text-[#DDD6FE]/75 text-base leading-relaxed">
+          <p>
+            Marketing As Art AI LLC was founded in 2026 and is registered in the State of
+            New Mexico, United States. We build MAA OS, a marketing intelligence platform
+            for brands operating in the Middle East and North Africa.
+          </p>
+          <p>
+            The company started from a straightforward observation. Most marketing tools
+            that describe themselves as AI-powered ask a language model what to do and
+            present the answer as strategy. A language model is good at producing text that
+            reads like marketing advice, which is not the same thing as advice that holds
+            up. The decision and the confident-sounding sentence come from the same place,
+            so there is no way to tell a grounded recommendation from a fluent guess.
+          </p>
+          <p>
+            We built the platform the other way around. Published marketing science and
+            the brand&apos;s own data decide what the recommendation is; the language model
+            only writes it down. That ordering is the product. It is why the system can
+            say what a recommendation rests on, and why it reports a figure as not
+            computed rather than filling the gap with something plausible.
+          </p>
+          <p>
+            The MENA focus is deliberate rather than incidental. Arabic and English
+            campaigns are treated as first-class from the start, not as a translation step
+            bolted on at the end.
+          </p>
+        </div>
+
+        {/* ── Company facts ── */}
+        <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-6 bg-white/5 border border-white/10 rounded-2xl">
+            <div className="flex items-center gap-2 mb-3">
+              <Building2 size={13} className="text-[#A855F7]" />
+              <span className="text-[9px] font-mono uppercase tracking-[0.3em] text-[#A855F7]">Legal entity</span>
+            </div>
+            <p className="text-white font-bold text-sm">Marketing As Art AI LLC</p>
+            <p className="text-white/50 text-xs mt-1">Founded 2026 &middot; Registered in New Mexico, USA</p>
+          </div>
+          <div className="p-6 bg-white/5 border border-white/10 rounded-2xl">
+            <div className="flex items-center gap-2 mb-3">
+              <MapPin size={13} className="text-[#A855F7]" />
+              <span className="text-[9px] font-mono uppercase tracking-[0.3em] text-[#A855F7]">Registered office</span>
+            </div>
+            <p className="text-white/70 text-xs leading-relaxed">
+              8206 Louisiana Blvd NE, Ste A #10077<br />
+              Albuquerque, New Mexico 87113<br />
+              United States
+            </p>
+          </div>
+        </div>
+
+        {/* ── Team ── */}
+        <h2 className="mt-20 text-3xl font-black italic tracking-tighter text-white mb-3">Our team</h2>
+        <p className="text-white/45 text-sm mb-8">
+          Marketing As Art AI is currently a single-founder company.
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {TEAM.map((m) => (
+            <div key={m.name} className="p-7 bg-white/5 border border-white/10 rounded-2xl">
+              <div className="flex items-center gap-5">
+                <div className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-[#A855F7]/50 shrink-0">
+                  <Image src={m.photo} alt={`${m.name}, ${m.role}`} fill className="object-cover" sizes="80px" />
+                </div>
+                <div>
+                  <p className="text-white font-black text-lg leading-tight">{m.name}</p>
+                  <p className="text-[#A855F7] text-[11px] font-bold uppercase tracking-[0.2em] mt-1">{m.role}</p>
+                  <a
+                    href={m.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center gap-1.5 text-white/55 hover:text-[#A855F7] text-[11px] font-bold transition-colors"
+                  >
+                    <Linkedin size={12} /> LinkedIn profile
+                  </a>
+                </div>
+              </div>
+              <p className="mt-5 text-white/55 text-[13px] leading-relaxed">{m.bio}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* ── Contact + CTA ── */}
+        <div className="mt-20 p-8 bg-white/5 border border-white/10 rounded-2xl">
+          <h3 className="text-white font-black text-lg mb-2">Get in touch</h3>
+          <p className="text-white/55 text-sm mb-5">
+            For partnership, press or programme enquiries, contact us at{' '}
+            <a href="mailto:contact@marketingasart.online" className="text-[#A855F7] hover:underline">contact@marketingasart.online</a>.
+          </p>
+          <Link
+            href="/auth/signup/plan-selection"
+            className="inline-flex items-center gap-2 px-8 py-3 bg-[#A855F7] text-white font-black uppercase tracking-widest text-xs rounded-xl hover:bg-[#9333EA] transition-all"
+          >
+            Start free trial <ArrowRight size={14} />
+          </Link>
+        </div>
+
+        <div className="mt-12 flex items-center gap-4 text-white/20 text-[9px] uppercase tracking-[0.3em]">
+          <Link href="/marketing" className="hover:text-white/50 transition-colors">Home</Link>
+          <span>&middot;</span>
+          <Link href="/privacy" className="hover:text-[#C9A84C] transition-colors">Privacy Policy</Link>
+          <span>&middot;</span>
+          <Link href="/terms" className="hover:text-white/50 transition-colors">Terms</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
