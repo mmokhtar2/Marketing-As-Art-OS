@@ -519,6 +519,72 @@ async def track_page_view(req: PageViewRequest, background_tasks: BackgroundTask
 # ZONE 10 -- LEADS (Phase 3 + 4)
 # -------------------------------------------------
 
+def _resolve_brand_owner_email(brand_id: str) -> Optional[str]:
+    """Best-effort lookup of the email that owns `brand_id`.
+
+    WHY THIS EXISTS (diagnosed live 2026-09-24).
+    -------------------------------------------
+    `leads.user_email` is NOT NULL. /leads/submit built its insert row from
+    `req.dict()` alone, which has no user_email field, so EVERY submission
+    violated the not-null constraint and the endpoint answered HTTP 500. The
+    500 also escapes the CORS middleware, so a real landing-page form saw only
+    an opaque "Failed to fetch" with nothing to diagnose. Lead capture -- the
+    public front door -- has been broken for every visitor.
+
+    Everywhere else in the codebase user_email comes from
+    `current_user["email"]`. This route is deliberately public (anonymous site
+    visitors submit it), so there is no session to take it from and the owner
+    must be resolved from the brand instead.
+
+    Three sources are tried in order, each guarded, because the exact column
+    layout differs between deployments:
+      1. an email column on the brand row itself,
+      2. Supabase Auth, via the brand's user_id,
+      3. an existing lead for the same brand (the value is by definition the
+         one this table already uses for this tenant).
+    Returns None if none resolve; the caller then fails with a clear message
+    rather than writing a row under a guessed identity.
+    """
+    from app.services.supabase_client import db as _db
+
+    # 1. an email column directly on the brand row
+    for col in ("user_email", "owner_email", "email"):
+        try:
+            res = _db.table(BRAND_TABLE).select(col).eq("id", brand_id).limit(1).execute()
+            rows = res.data or []
+            if rows and rows[0].get(col):
+                return rows[0][col]
+        except Exception:
+            pass  # column does not exist on this deployment -- try the next
+
+    # 2. Supabase Auth, via brands.user_id
+    try:
+        owner = _fetch_one(BRAND_TABLE, "id", brand_id, "user_id")
+        owner_id = (owner or {}).get("user_id")
+        if owner_id:
+            user = _db.auth.admin.get_user_by_id(owner_id)
+            email = getattr(getattr(user, "user", None), "email", None)
+            if email:
+                return email
+    except Exception:
+        pass
+
+    # 3. whatever this brand's existing leads already use
+    try:
+        res = (
+            _db.table("leads").select("user_email")
+            .eq("brand_id", brand_id).not_.is_("user_email", "null")
+            .limit(1).execute()
+        )
+        rows = res.data or []
+        if rows and rows[0].get("user_email"):
+            return rows[0]["user_email"]
+    except Exception:
+        pass
+
+    return None
+
+
 @router.post("/leads/submit")
 async def submit_lead(req: SubmitLeadRequest, background_tasks: BackgroundTasks):
     """
@@ -545,6 +611,20 @@ async def submit_lead(req: SubmitLeadRequest, background_tasks: BackgroundTasks)
             raise HTTPException(status_code=400, detail="landing_page_id does not belong to brand_id")
 
     lead_row = req.dict()
+
+    # NOT-NULL FIX (2026-09-24): leads.user_email is NOT NULL and was never
+    # populated here, so every public form submission 500'd. See
+    # _resolve_brand_owner_email above.
+    owner_email = _resolve_brand_owner_email(req.brand_id)
+    if not owner_email:
+        # Fail with a stated reason instead of inventing an owner. A lead filed
+        # under a guessed identity is worse than a lead rejected out loud.
+        raise HTTPException(
+            status_code=500,
+            detail="Lead cannot be filed: the owning account for this brand could not be resolved.",
+        )
+    lead_row["user_email"] = owner_email
+
     lead_row["score"] = 0
     lead_row["segment"] = "unscored"
     lead_row["nurture_status"] = "pending"
@@ -572,11 +652,33 @@ async def _score_and_nurture_lead(lead_id: str, brand_id: str):
 
     score_result = await score_lead(lead_id)
 
-    # Hot lead alert
+    # Hot lead alert.
+    #
+    # BROKEN-ALERT FIX (2026-09-24). `brand_dna.owner_whatsapp` DOES NOT EXIST
+    # in the live database -- verified directly: PostgREST answers 42703
+    # "column brand_dna.owner_whatsapp does not exist". Two consequences, both
+    # shipped:
+    #   1. owner_wa was always empty, so the hot-lead WhatsApp alert could
+    #      never fire. A "hot lead alert" that never alerts is worse than none,
+    #      because it is silently trusted.
+    #   2. _fetch_one was called WITHOUT a guard here, so the 42703 propagated
+    #      and killed this background task before generate_nurture_sequence()
+    #      ran -- meaning the hottest leads were also the ones that got no
+    #      nurture sequence at all.
+    # The lookup is now guarded so a missing column can never cost the lead its
+    # nurture sequence, and the misconfiguration is logged rather than hidden.
     if score_result.get("score", 0) >= 75:
-        from app.services.supabase_client import db
-        brand_row = _fetch_one("brand_dna", "id", brand_id, "owner_whatsapp")
-        owner_wa = (brand_row or {}).get("owner_whatsapp")
+        owner_wa = None
+        try:
+            brand_row = _fetch_one("brand_dna", "id", brand_id, "owner_whatsapp")
+            owner_wa = (brand_row or {}).get("owner_whatsapp")
+        except Exception as e:
+            print(f"[WARN] hot-lead alert skipped for brand {brand_id}: "
+                  f"owner WhatsApp could not be read ({e}). Lead {lead_id} scored hot "
+                  f"but no alert was sent.")
+        if not owner_wa:
+            print(f"[WARN] lead {lead_id} scored hot but no owner WhatsApp is configured "
+                  f"for brand {brand_id} -- no alert sent.")
         if owner_wa:
             # Day 4.1: resolve the brand owner's user_id (best-effort, via
             # businesses.id == brand_id) so trigger_hot_alert can honor
