@@ -26,7 +26,43 @@
 // Nothing here needs client state, so it is a plain server component.
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, BrainCircuit, Linkedin, MapPin, Building2 } from 'lucide-react';
+// NOTE: no brand icons from lucide-react. This build's lucide-react does not
+// export `Linkedin` -- brand/social glyphs were removed from the library -- and
+// importing it failed the Vercel build three times with
+// "The export Linkedin was not found in module lucide-react".
+// The LinkedIn mark below is inlined as SVG so it depends on nothing.
+// Only icons PROVEN present in this repo's installed lucide-react are imported:
+// ArrowRight, BrainCircuit and Building2 are all already used by pages that
+// build today. MapPin was NOT verifiable against the installed package, and an
+// unverified icon import is exactly what broke this build three times -- so the
+// pin below is inlined as SVG rather than guessed at.
+import { ArrowRight, BrainCircuit, Building2 } from 'lucide-react';
+
+function PinMark({ size = 13 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+      strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+      <circle cx="12" cy="10" r="3" />
+    </svg>
+  );
+}
+
+function LinkedInMark({ size = 12 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.55V9h3.57v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.22.79 24 1.77 24h20.45c.98 0 1.78-.78 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" />
+    </svg>
+  );
+}
 
 const BG   = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/25.jpg';
 const LOGO = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg';
@@ -120,7 +156,7 @@ export default function AboutPage() {
           </div>
           <div className="p-6 bg-white/5 border border-white/10 rounded-2xl">
             <div className="flex items-center gap-2 mb-3">
-              <MapPin size={13} className="text-[#A855F7]" />
+              <span className="text-[#A855F7]"><PinMark size={13} /></span>
               <span className="text-[9px] font-mono uppercase tracking-[0.3em] text-[#A855F7]">Registered office</span>
             </div>
             <p className="text-white/70 text-xs leading-relaxed">
@@ -157,7 +193,7 @@ export default function AboutPage() {
                     rel="noopener noreferrer"
                     className="mt-2 inline-flex items-center gap-1.5 text-white/55 hover:text-[#A855F7] text-[11px] font-bold transition-colors"
                   >
-                    <Linkedin size={12} /> LinkedIn profile
+                    <LinkedInMark size={12} /> LinkedIn profile
                   </a>
                 </div>
               </div>
