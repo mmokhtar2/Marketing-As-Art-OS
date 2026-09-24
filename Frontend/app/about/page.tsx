@@ -9,10 +9,22 @@
 // founded in 2026 with one founder. No customer counts, revenue figures,
 // headcount, awards or certifications appear here, because none of those have
 // been verified. A reviewer can confirm every claim on this page.
-'use client';
-
-import React, { useEffect, useState } from 'react';
-import Image from 'next/image';
+// SERVER COMPONENT, DELIBERATELY (2026-09-24 revision).
+//
+// The first version was a client component behind `if (!mounted) return null`
+// and used next/image for the founder photo. Both were wrong for this page:
+//
+//   * next/image refuses any remote host not listed in
+//     next.config.ts -> images.remotePatterns, and that block is COMMENTED OUT
+//     in this repo. The founder photo and logo are both on Supabase storage,
+//     so they were exactly the hosts it would reject. Plain <img> has no such
+//     dependency and cannot fail a build.
+//   * The mount gate meant the page rendered NOTHING on the server. This page
+//     exists to be read by a Google reviewer and indexed by a crawler; serving
+//     them an empty shell defeats the entire purpose of building it.
+//
+// Nothing here needs client state, so it is a plain server component.
+import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, BrainCircuit, Linkedin, MapPin, Building2 } from 'lucide-react';
 
@@ -30,11 +42,14 @@ const TEAM = [
   },
 ];
 
-export default function AboutPage() {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
-  if (!mounted) return null;
+export const metadata = {
+  title: 'About Marketing As Art AI LLC',
+  description:
+    'Marketing As Art AI LLC was founded in 2026 and is registered in New Mexico, USA. '
+    + 'We build MAA OS, a marketing intelligence platform for brands in the Middle East and North Africa.',
+};
 
+export default function AboutPage() {
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden" style={{ fontFamily: "'Prism-Web', sans-serif" }}>
       <div className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url('${BG}')` }} />
@@ -43,9 +58,7 @@ export default function AboutPage() {
       {/* Nav */}
       <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-10 py-4 bg-black/30 backdrop-blur-md border-b border-white/10">
         <Link href="/marketing" className="flex items-center gap-3">
-          <div className="relative w-9 h-9 rounded-lg overflow-hidden border border-white/20">
-            <Image src={LOGO} alt="Marketing As Art" fill className="object-cover" />
-          </div>
+          <img src={LOGO} alt="Marketing As Art" className="w-9 h-9 rounded-lg object-cover border border-white/20" />
           <span className="text-white font-black text-sm uppercase tracking-[0.2em]">Marketing As Art</span>
         </Link>
         <div className="flex items-center gap-4">
@@ -128,9 +141,13 @@ export default function AboutPage() {
           {TEAM.map((m) => (
             <div key={m.name} className="p-7 bg-white/5 border border-white/10 rounded-2xl">
               <div className="flex items-center gap-5">
-                <div className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-[#A855F7]/50 shrink-0">
-                  <Image src={m.photo} alt={`${m.name}, ${m.role}`} fill className="object-cover" sizes="80px" />
-                </div>
+                <img
+                  src={m.photo}
+                  alt={`${m.name}, ${m.role}`}
+                  width={80}
+                  height={80}
+                  className="w-20 h-20 rounded-full object-cover border-2 border-[#A855F7]/50 shrink-0"
+                />
                 <div>
                   <p className="text-white font-black text-lg leading-tight">{m.name}</p>
                   <p className="text-[#A855F7] text-[11px] font-bold uppercase tracking-[0.2em] mt-1">{m.role}</p>
