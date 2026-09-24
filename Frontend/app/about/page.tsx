@@ -68,13 +68,40 @@ const BG   = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/
 const LOGO = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg';
 const FOUNDER_PHOTO = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/founder.png';
 
+// Founder biography, supplied verbatim by Mohamed Mokhtar (2026-09-24).
+// These are the founder's own statements about his company and background;
+// they are published as written and were not independently verified here.
+// Apostrophes are escaped as &apos; because next build runs ESLint and
+// react/no-unescaped-entities fails a raw ' in JSX text.
+const FOUNDER_STORY = [
+  'Mohamed Mokhtar is the Founder and Chief Technology Architect of Marketing As Art AI LLC (MAA AI). '
+  + 'Over the past two years, working entirely solo and without external financing, he designed and built '
+  + 'MAA OS, incorporating the company in 2026. It is a Scientific Marketing Intelligence System that '
+  + 'inverts the usual approach to AI marketing tools: instead of asking a language model to originate '
+  + 'strategy, MAA OS '
+  + 'derives every decision deterministically from a 1,000+-page in-house scientific knowledge base, drawn '
+  + 'from nine world-class institutions, and uses the model only to communicate an already-validated decision.',
+
+  'The system runs on NVIDIA NIM and the Nemotron model family as its inference backbone, with Google '
+  + 'Cloud\u2019s Gemini stack handling auxiliary NLP. MAA AI is a verified Meta Tech Provider, has a signed '
+  + 'partnership with SHOPLINE opening a path to 600,000+ merchants globally, and holds active partnerships '
+  + 'with Snowflake and Google Cloud.',
+
+  'Before founding MAA AI, Mohamed spent over 12 years in senior operations and customer experience '
+  + 'leadership across telecom, insurance, government, and BPO sectors in the UAE and Egypt, specializing in '
+  + 'turning complex service operations into data-driven, measurable systems. He is a Six Sigma Black Belt '
+  + '(ASQ), a Google Cloud Innovator, and has completed 50+ professional certifications spanning AI, data '
+  + 'engineering, and operational excellence \u2014 training he now applies to building governed AI '
+  + 'infrastructure from first principles.',
+];
+
 const TEAM = [
   {
     name: 'Mohamed Mokhtar',
-    role: 'Founder & CEO',
+    role: 'Founder & Chief Technology Architect',
     photo: FOUNDER_PHOTO,
     linkedin: 'https://www.linkedin.com/in/mohamed-mokhtarr',
-    bio: 'Founded Marketing As Art AI in 2026 to put marketing science, rather than model output, at the centre of marketing decisions. Leads product, engineering and go-to-market.',
+    bio: 'Founded Marketing As Art AI in 2026 to put marketing science, rather than model output, at the centre of marketing decisions. Designed and built the MAA OS architecture, and leads product and engineering.',
   },
 ];
 
@@ -200,6 +227,16 @@ export default function AboutPage() {
               <p className="mt-5 text-white/55 text-[13px] leading-relaxed">{m.bio}</p>
             </div>
           ))}
+        </div>
+
+        {/* ── Founder story ── */}
+        <div className="mt-8 p-8 bg-white/5 border border-white/10 rounded-2xl">
+          <h3 className="text-white font-black text-lg mb-5">Founder story</h3>
+          <div className="flex flex-col gap-4 text-[#DDD6FE]/75 text-[14px] leading-relaxed">
+            {FOUNDER_STORY.map((para, i) => (
+              <p key={i}>{para}</p>
+            ))}
+          </div>
         </div>
 
         {/* ── Contact + CTA ── */}
