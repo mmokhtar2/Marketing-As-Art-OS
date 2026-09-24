@@ -52,7 +52,18 @@ Return STRICT JSON with exactly these keys (0-10 float each):
         json_mode=True,
     )
     parsed = parse_json_response(result.get("content"))
-    return parsed if parsed else {
+    # Test for the EXPECTED KEYS, not mere truthiness. parse_json_response
+    # returns {"raw": <text>} when it cannot parse -- a non-empty dict -- so
+    # `if parsed` was always True and this fallback never ran. The result was
+    # that urgency_language and friends silently read as 0 on every lead,
+    # zeroing two of the five scoring dimensions. Measured live 2026-09-24.
+    _expected = ("urgency_language", "decision_maker_indicators",
+                 "budget_signals", "timeline_language", "company_size_clues")
+    if isinstance(parsed, dict) and any(k in parsed for k in _expected):
+        return parsed
+    print(f"[WARN] arabic intent extraction returned no usable signals for lead "
+          f"{lead.get('id')}; scoring will treat intent/urgency as not measured.")
+    return {
         "urgency_language": 0, "decision_maker_indicators": 0,
         "budget_signals": 0, "timeline_language": 0, "company_size_clues": 0,
         "notes": "extraction_failed",

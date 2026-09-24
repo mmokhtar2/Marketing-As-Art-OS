@@ -201,11 +201,73 @@ async def nvidia_call(
                 "error": f"{result.get('error')} (backup router failed: {exc})"}
 
 
+def _iter_balanced_spans(s: str):
+    """Yield (start, end) of every top-level balanced {...} / [...] block,
+    ignoring braces that appear inside JSON string literals."""
+    openers = {"{": "}", "[": "]"}
+    i, n = 0, len(s)
+    while i < n:
+        ch = s[i]
+        if ch in openers:
+            closer = openers[ch]
+            depth = 0
+            in_str = False
+            esc = False
+            j = i
+            while j < n:
+                c = s[j]
+                if in_str:
+                    if esc:
+                        esc = False
+                    elif c == "\\":
+                        esc = True
+                    elif c == '"':
+                        in_str = False
+                elif c == '"':
+                    in_str = True
+                elif c == ch:
+                    depth += 1
+                elif c == closer:
+                    depth -= 1
+                    if depth == 0:
+                        yield (i, j + 1)
+                        i = j
+                        break
+                j += 1
+        i += 1
+
+
 def parse_json_response(content: Optional[str]) -> dict:
-    """Safely parse JSON from an LLM response string."""
+    """Parse JSON out of an LLM response, tolerating prose around it.
+
+    REASONING-MODEL FIX (2026-09-24).
+    ---------------------------------
+    This used to be: strip fences, json.loads, and on failure return
+    {"raw": content}. Two problems, both live:
+
+      1. The models in use are REASONING models (z-ai/glm-5.3,
+         nvidia/nemotron-*). They routinely emit their thinking before the
+         JSON, so a bare json.loads fails on a reply that DOES contain valid
+         JSON.
+      2. The failure value {"raw": ...} is a NON-EMPTY dict, so every caller
+         written as `parsed = parse_json_response(...)` /
+         `return parsed if parsed else <fallback>` treated the failure as a
+         SUCCESS and silently skipped its own fallback.
+
+    Measured consequence: a lead's arabic_intent_signals column held the
+    model's raw chain-of-thought instead of signals, and because the caller's
+    zero-fallback never ran, `urgency_language` and the rest read as absent ->
+    intent and urgency scored 0 on EVERY lead. Two of the five scoring
+    dimensions were structurally dead, and the composite score was quietly
+    computed from three.
+
+    Now: fences are stripped, then a direct parse is tried, then every
+    balanced {...}/[...] span in the text is tried in order. {"raw": ...} is
+    returned only when the reply genuinely contains no parseable JSON -- and
+    callers should test for their expected keys rather than mere truthiness.
+    """
     if not content:
         return {}
-    # Strip markdown code fences if present
     stripped = content.strip()
     if stripped.startswith("```"):
         lines = stripped.split("\n")
@@ -213,4 +275,19 @@ def parse_json_response(content: Optional[str]) -> dict:
     try:
         return json.loads(stripped)
     except json.JSONDecodeError:
-        return {"raw": content}
+        pass
+
+    # Reasoning models wrap the answer in prose. Try each balanced span.
+    for start, end in _iter_balanced_spans(stripped):
+        candidate = stripped[start:end]
+        try:
+            parsed = json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+        # Returned as-is, exactly as the direct json.loads path above does.
+        # The nurture step-plan caller tests `isinstance(step_plan, list)`, so
+        # wrapping a list in a dict here would silently defeat it.
+        if isinstance(parsed, (dict, list)):
+            return parsed
+
+    return {"raw": content}

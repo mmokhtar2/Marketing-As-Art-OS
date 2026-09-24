@@ -5,8 +5,22 @@ Dispatches pending steps (called by pg_cron or background task).
 """
 from __future__ import annotations
 import asyncio
+import os
 from datetime import datetime, timedelta
 from typing import Optional
+
+# NOT-NULL FIX (2026-09-24). `nurture_sequences.sequence_type` is NOT NULL and
+# was never written by this file -- verified against the live schema. Every
+# insert therefore violated the constraint, generate_nurture_sequence() raised
+# before it could flip the lead to nurture_status="active", and NO LEAD HAS
+# EVER RECEIVED A NURTURE SEQUENCE. Confirmed live: a lead scored fine, then
+# sat at nurture_status="pending" with zero rows in nurture_sequences.
+#
+# Nothing anywhere in this repository reads or writes the column, so there is
+# no in-code vocabulary to copy. It is env-overridable so that if the database
+# carries a CHECK constraint with a different vocabulary, correcting it is a
+# config change rather than another deploy cycle.
+NURTURE_SEQUENCE_TYPE = os.getenv("NURTURE_SEQUENCE_TYPE", "lead_nurture")
 
 from app.services.supabase_client import db
 from app.services.nvidia_client import (
@@ -127,6 +141,7 @@ Return text only."""
             "lead_id": lead_id,
             "brand_id": brand_id,
             "step_number": step_num,
+            "sequence_type": NURTURE_SEQUENCE_TYPE,  # NOT NULL -- see note at top
             "channel": channel,
             "content_ar": content_ar,
             "content_en": content_en,
@@ -141,9 +156,17 @@ Return text only."""
 
     step_rows = await asyncio.gather(*[generate_step_content(s) for s in step_plan])
 
-    # Insert all steps
+    # Insert all steps.
+    # The insert is no longer left bare: when it failed, the exception escaped
+    # into the background task and the only symptom a user ever saw was a lead
+    # stuck on nurture_status="pending" forever, with nothing explaining why.
     if step_rows:
-        db.table("nurture_sequences").insert(list(step_rows)).execute()
+        try:
+            db.table("nurture_sequences").insert(list(step_rows)).execute()
+        except Exception as e:
+            print(f"[ERROR] nurture sequence insert failed for lead {lead_id}: {e}. "
+                  f"Lead will remain nurture_status='pending'.")
+            raise
 
     # Update lead nurture_status
     db.table("leads").update({
