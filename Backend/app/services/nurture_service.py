@@ -22,6 +22,21 @@ from typing import Optional
 # config change rather than another deploy cycle.
 NURTURE_SEQUENCE_TYPE = os.getenv("NURTURE_SEQUENCE_TYPE", "lead_nurture")
 
+# MODEL CHOICE FOR CUSTOMER-FACING COPY (2026-09-25).
+# MODEL_GPT_OSS and MODEL_GLM are REASONING models. They think out loud in the
+# content channel, so the nurture steps kept being stored as the model's
+# planning ("We need to produce a WhatsApp message...", "tags. Nothing outside
+# tags. So we produce...") rather than the message. Two prompt revisions did
+# not stop it: asking for <message> tags made them echo the tag example, and
+# forbidding commentary just moved the commentary around.
+#
+# The fix is model selection, not prompt wrestling. mistralai/mistral-nemotron
+# is a clean instruction-follower on this account -- measured on
+# /api/chat/message, where "Reply with exactly: PERSISTENCE OK" returned
+# exactly "PERSISTENCE OK" and nothing else. Copy is generated with it; the
+# reasoning models keep the jobs they are actually good at (planning, scoring).
+MODEL_COPY = os.getenv("MODEL_COPY", "mistralai/mistral-nemotron")
+
 from app.services.supabase_client import db
 from app.services.nvidia_client import (
     nvidia_call,
@@ -76,9 +91,11 @@ def _extract_message(text: Optional[str]) -> Optional[str]:
     # reasoning is still accepted -- a model that simply forgot the tags
     # should not cost the lead its message.
     if not m:
-        _markers = ("we need to", "let me", "the user wants", "i should",
+        # Every string here was observed leaking into a stored message.
+        _markers = ("we need to", "we produce", "let me", "the user wants", "i should",
                     "first, i", "okay, ", "here's the message", "here is the message",
-                    "as an ai", "step 1 of", "i'll write")
+                    "as an ai", "step 1 of", "i'll write", "tags.", "nothing outside",
+                    "so we produce", "the message should", "i need to write")
         _low = body.lower()
         if any(_low.startswith(k) or f"\n{k}" in _low for k in _markers):
             return None
@@ -167,19 +184,17 @@ Return JSON array of 5 steps:
 الخطوة: {step_num} من 5
 النبرة: {brand.get('brand_voice', 'مهني ودود')}
 أقل من 80 كلمة. طبيعي، شخصي، غير مبيعي.
-اكتب الرسالة النهائية محاطة بوسمي <message> و </message> فقط، بدون أي شرح خارجهما.
-لا تكرر نص التعليمات."""
+اكتب نص الرسالة فقط. لا تكتب أي مقدمة أو شرح أو تعليق."""
 
         en_prompt = f"""Write a {channel} message for a MENA B2B lead.
 Brand: {brand['brand_name']} | Goal: {angle} | Step {step_num} of 5
 Tone: {brand.get('brand_voice', 'professional warm')}
 Under 80 words. Natural, personalised, not salesy.
-Write the finished message and wrap it in <message> and </message> tags.
-Put nothing outside the tags. Do not repeat these instructions."""
+Output the message text only. No preamble, no explanation, no commentary."""
 
         ar_res, en_res = await asyncio.gather(
-            nvidia_call(MODEL_GLM, [{"role": "user", "content": ar_prompt}], temperature=0.5, max_tokens=300),
-            nvidia_call(MODEL_GPT_OSS, [{"role": "user", "content": en_prompt}], temperature=0.5, max_tokens=300),
+            nvidia_call(MODEL_COPY, [{"role": "user", "content": ar_prompt}], temperature=0.5, max_tokens=400),
+            nvidia_call(MODEL_COPY, [{"role": "user", "content": en_prompt}], temperature=0.5, max_tokens=400),
         )
 
         _msg_ar = _extract_message(ar_res.get("content"))
