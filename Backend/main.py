@@ -2098,6 +2098,90 @@ async def list_available_models(current_user: dict = Depends(get_current_user)):
         return {"error": str(exc)[:500]}
 
 
+# 64x64 JPEG (a red square on white). Small enough to send to every candidate
+# cheaply, and a real decodable image -- a 1x1 pixel is rejected by some
+# providers' preprocessors and would produce a false negative.
+_PROBE_IMAGE_B64 = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCABAAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD2aiivnisatX2dtD08vy/65ze9a1ul97+a7H0PRXzxRWH1vyPT/sD/AKefh/wT6Hor54oo+t+Qf2B/08/D/gn0PRXzxXu3h7/kWtL/AOvOH/0AVtSre0bVjzsflv1OMZc17+Vv1Zo188V9D188Vji+h6OQf8vPl+oUUV9D1jSpe0vqenmGYfU+X3b3v1ttbyfc+eKK+h68J8Q/8jLqn/X5N/6GadWj7NJ3JwGZfXJOPLa3nf8ARGdXu3h7/kWtL/684f8A0AV4TXu3h7/kWtL/AOvOH/0AVphfiZx59/Dh6mjXzxX0PXzxTxfQyyD/AJefL9Qr6Hr54rR/4SHW/wDoM3//AIEv/jWVGqqd7o9HMsBLGcvK7Wv+Nv8AI92rwnxD/wAjLqn/AF+Tf+hmj/hIdb/6DN//AOBL/wCNUJJHmlaWV2eR2LMzHJYnqSe5orVlUSSRGXZdPCTlKUr3G17t4e/5FrS/+vOH/wBAFeE17t4e/wCRa0v/AK84f/QBWmF+JnNn38OHqaNfPFfQ9Z3/AAj2if8AQGsP/AZP8K3rUnUtZnk5bj44Pm5le9vwv/meE0V7t/wj2if9Aaw/8Bk/wo/4R7RP+gNYf+Ayf4Vh9Vfc9b+3qf8AIzwmivdv+Ee0T/oDWH/gMn+FH/CPaJ/0BrD/AMBk/wAKPqr7h/b1P+RnhNe7eHv+Ra0v/rzh/wDQBR/wj2if9Aaw/wDAZP8ACr8caQxLFEipGihVVRgKB0AHYVtRoum22zzMxzGGLjGMY2sf/9k="
+
+# Vision candidates seen in NVIDIA's /v1/models catalogue. Being LISTED does not
+# mean servable -- that lesson cost us a dead default already -- so this list is
+# only the set to MEASURE, never a set to trust.
+_VISION_PROBE_CANDIDATES = (
+    "meta/llama-3.2-11b-vision-instruct",
+    "meta/llama-3.2-90b-vision-instruct",
+    "microsoft/phi-3-vision-128k-instruct",
+    "google/gemma-3-12b-it",
+    "google/gemma-3-4b-it",
+)
+
+
+@app.get("/api/models/probe-vision")
+async def probe_vision_models(
+    models: Optional[str] = None,
+    current_user: dict = Depends(get_current_user),
+):
+    """Measure which vision models actually accept an image and answer.
+
+    BUILT 2026-09-23. /api/models/probe sends TEXT only, so it cannot tell a
+    working vision model from one that serves text and rejects image content --
+    a distinction that matters, because MODEL_VISION
+    (meta/llama-3.2-11b-vision-instruct) is present in the catalogue, carries a
+    "PROVEN 3/3" comment in this file, and nevertheless returned 502
+    "model provider is unavailable" on a real creative (measured live).
+
+    Sends a genuine 64x64 JPEG to each candidate and reports what came back.
+    Writes nothing back to config: the operator reads the measurement and
+    decides. `?models=a,b` overrides the candidate list.
+    """
+    import time as _time
+
+    candidates = [m.strip() for m in (models or "").split(",") if m.strip()] or list(_VISION_PROBE_CANDIDATES)
+
+    def _probe_one(m: str) -> dict:
+        started = _time.time()
+        try:
+            resp = nvidia_client.chat.completions.create(
+                model=m,
+                messages=[{"role": "user", "content": [
+                    {"type": "image_url",
+                     "image_url": {"url": f"data:image/jpeg;base64,{_PROBE_IMAGE_B64}"}},
+                    {"type": "text", "text": "What colour is the shape? Answer in one word."},
+                ]}],
+                temperature=0.0, max_tokens=64, stream=False,
+            )
+            elapsed = round(_time.time() - started, 2)
+            choice = (resp.choices or [None])[0]
+            content = (getattr(getattr(choice, "message", None), "content", None) or "").strip()
+            return {
+                "model": m,
+                "status": "ok" if content else "empty_content",
+                "usable": bool(content),
+                "latency_secs": elapsed,
+                "answer": content[:80],
+            }
+        except Exception as e:
+            return {
+                "model": m,
+                "status": "error",
+                "usable": False,
+                "latency_secs": round(_time.time() - started, 2),
+                "error": f"{type(e).__name__}: {str(e)[:200]}",
+            }
+
+    loop = asyncio.get_event_loop()
+    results = await asyncio.gather(*[
+        loop.run_in_executor(_executor, _probe_one, m) for m in candidates
+    ])
+    usable = [r for r in results if r["usable"]]
+    return {
+        "probed_at": datetime.now(timezone.utc).isoformat(),
+        "current_MODEL_VISION": MODEL_VISION,
+        "results": sorted(results, key=lambda r: (not r["usable"], r["latency_secs"])),
+        "usable_models": [r["model"] for r in sorted(usable, key=lambda r: r["latency_secs"])],
+        "note": "Measurement only. Nothing is written back; set MODEL_VISION from this.",
+    }
+
+
 @app.get("/api/models/probe")
 async def probe_models(
     models: Optional[str] = None,
@@ -2351,6 +2435,13 @@ async def whatsapp_webhook(request: Request):
                     from_number = msg.get("from", "")
                     msg_id = msg.get("id", "")
                     msg_type = msg.get("type", "text")
+
+                    # MEDIA FIX (2026-09-25). Only "text" and "interactive" were
+                    # parsed, so an image, voice note, document, location or
+                    # contact card was stored as a BLANK row with no indication
+                    # anything had been received. Observed live: two empty rows
+                    # from 18482279987. Every other type now gets a readable
+                    # marker plus any caption the sender attached.
                     text = ""
                     if msg_type == "text":
                         text = msg.get("text", {}).get("body", "")
@@ -2360,36 +2451,94 @@ async def whatsapp_webhook(request: Request):
                             text = interactive.get("button_reply", {}).get("title", "")
                         elif interactive.get("type") == "list_reply":
                             text = interactive.get("list_reply", {}).get("title", "")
+                    elif msg_type == "button":
+                        text = msg.get("button", {}).get("text", "")
+                    else:
+                        caption = (msg.get(msg_type) or {}).get("caption", "") if isinstance(msg.get(msg_type), dict) else ""
+                        text = f"[{msg_type}]" + (f" {caption}" if caption else "")
 
-                    logger.info(f"[WhatsApp] Message from {from_number}: {text[:100]}")
+                    logger.info(f"[WhatsApp] Message from {from_number} ({msg_type}): {text[:100]}")
+
+                    # IDEMPOTENCY (2026-09-25). Meta webhooks are AT-LEAST-ONCE
+                    # and every message here was arriving twice, ~1s apart --
+                    # confirmed in the data. The handler already had the WhatsApp
+                    # message id and simply threw it away, so a repeat delivery
+                    # was indistinguishable from a second message. It is now
+                    # stored, and migration 016 puts a UNIQUE index on it so a
+                    # duplicate is rejected by the database rather than trusted.
+                    already_seen = False
+                    if msg_id:
+                        try:
+                            dup = (supabase.table("whatsapp_messages")
+                                   .select("id").eq("wa_message_id", msg_id)
+                                   .limit(1).execute())
+                            already_seen = bool(dup.data)
+                        except Exception:
+                            already_seen = False  # column missing = fail open
+                    if already_seen:
+                        logger.info(f"[WhatsApp] duplicate delivery ignored: {msg_id}")
+                        continue
 
                     # Process via whatsapp_service if available
                     try:
                         from app.services.whatsapp_service import handle_whatsapp_reply
-                        # Look up lead by phone number
-                        wa_import = supabase.table("leads").select("id").eq("phone", from_number).execute()
-                        if wa_import.data:
-                            lead_id = wa_import.data[0]["id"]
+                        # LEAD MATCH FIX (2026-09-25). This looked up ONLY
+                        # leads.phone, but the lead-capture form writes the
+                        # number to leads.whatsapp -- `phone` is left null on
+                        # every lead the funnel creates. So a prospect could
+                        # reply to a nurture message and the reply was never
+                        # attached to their lead, never scored, and never
+                        # advanced the sequence. Both columns are now checked.
+                        lead_id = None
+                        for _col in ("whatsapp", "phone"):
+                            try:
+                                _res = (supabase.table("leads").select("id")
+                                        .eq(_col, from_number).limit(1).execute())
+                                if _res.data:
+                                    lead_id = _res.data[0]["id"]
+                                    break
+                            except Exception:
+                                continue
+                        if lead_id:
                             await handle_whatsapp_reply(
                                 lead_id=lead_id,
                                 message_text=text,
                                 wa_message_id=msg_id,
                                 from_number=from_number,
                             )
+                        else:
+                            logger.info(f"[WhatsApp] no lead matches {from_number}; message logged only")
                     except Exception as inner_e:
                         logger.warning(f"[WhatsApp] handle_whatsapp_reply failed: {inner_e}")
 
                     # Log raw message to supabase regardless
                     try:
-                        supabase.table("whatsapp_messages").insert({
+                        _row = {
                             "phone": from_number,
                             "body": text,
                             "direction": "inbound",
                             "status": "received",
                             "sent_at": datetime.utcnow().isoformat(),
-                        }).execute()
+                            "wa_message_id": msg_id or None,
+                            "message_type": msg_type,
+                        }
+                        supabase.table("whatsapp_messages").insert(_row).execute()
                     except Exception as db_e:
-                        logger.warning(f"[WhatsApp] DB log failed: {db_e}")
+                        # If migration 016 has not been run yet the two new
+                        # columns do not exist. Retry without them so inbound
+                        # logging keeps working rather than silently dropping
+                        # the message.
+                        logger.warning(f"[WhatsApp] DB log failed ({db_e}); retrying without new columns")
+                        try:
+                            supabase.table("whatsapp_messages").insert({
+                                "phone": from_number,
+                                "body": text,
+                                "direction": "inbound",
+                                "status": "received",
+                                "sent_at": datetime.utcnow().isoformat(),
+                            }).execute()
+                        except Exception as db_e2:
+                            logger.warning(f"[WhatsApp] DB log retry failed: {db_e2}")
 
         return {"status": "ok"}
     except Exception as e:
