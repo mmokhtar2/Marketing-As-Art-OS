@@ -4,6 +4,7 @@ Pipeline: GLM4.7 (Arabic NLU) → DeepSeek (B2B) → Nemotron 70B (5D score) →
 Called async after INSERT on leads table.
 """
 from __future__ import annotations
+import os as _os
 import asyncio
 from datetime import datetime
 from typing import Optional
@@ -22,6 +23,23 @@ from app.services.nvidia_client import (
 # ─────────────────────────────────────────────
 # STEP 1 — Arabic intent extraction (GLM4.7)
 # ─────────────────────────────────────────────
+
+# REASONING-BUDGET FIX (2026-09-24).
+# MODEL_NEMO / MODEL_GLM / MODEL_GPT_OSS are all REASONING models: they emit a
+# thinking pass before the answer. At max_tokens=512 they spend the whole
+# budget thinking and the reply is cut off BEFORE the JSON is written, so
+# parse_json_response finds nothing and every caller silently takes its
+# fallback.
+#
+# Measured live: a lead scored exactly 35 twice in a row. 35 is not a judgement
+# -- it is score_lead_nemotron's fallback arithmetic,
+# urgency_language(0) * 10 * 0.3 + 50 * 0.7, with intent and urgency pinned to
+# 0 and the other three dimensions hard-coded to 50. Every lead scored by this
+# system has been getting a fabricated constant, not an assessment.
+#
+# main.py's own model probe already uses 2048 with the note "reasoning-channel
+# models burn budget before answering". Same reason, same number.
+_REASONING_MAX_TOKENS = int(_os.getenv("SCORING_MAX_TOKENS", "2048"))
 
 async def extract_arabic_intent(lead: dict) -> dict:
     """Extract 5 Arabic intent signals from all text fields."""
@@ -48,7 +66,7 @@ Return STRICT JSON with exactly these keys (0-10 float each):
         MODEL_GLM,
         [{"role": "user", "content": prompt}],
         temperature=0.1,
-        max_tokens=512,
+        max_tokens=_REASONING_MAX_TOKENS,
         json_mode=True,
     )
     parsed = parse_json_response(result.get("content"))
@@ -95,7 +113,7 @@ Return JSON:
         MODEL_DEEPSEEK,
         [{"role": "user", "content": prompt}],
         temperature=0.1,
-        max_tokens=512,
+        max_tokens=_REASONING_MAX_TOKENS,
         json_mode=True,
     )
     parsed = parse_json_response(result.get("content"))
@@ -144,7 +162,7 @@ Where hot=75+, warm=45-74, cold=0-44."""
         MODEL_NEMO,
         [{"role": "user", "content": prompt}],
         temperature=0.1,
-        max_tokens=512,
+        max_tokens=_REASONING_MAX_TOKENS,
         json_mode=True,
     )
     parsed = parse_json_response(result.get("content"))
@@ -188,7 +206,7 @@ Return JSON:
         MODEL_GPT_OSS,
         [{"role": "user", "content": prompt}],
         temperature=0.4,
-        max_tokens=600,
+        max_tokens=_REASONING_MAX_TOKENS,
         json_mode=True,
     )
     parsed = parse_json_response(result.get("content"))

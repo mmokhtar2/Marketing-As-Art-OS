@@ -36,6 +36,30 @@ from app.services.nvidia_client import (
 # Sequence generation
 # ─────────────────────────────────────────────
 
+def _extract_message(text: Optional[str]) -> Optional[str]:
+    """Pull the deliverable message out of a reasoning model's reply.
+
+    REASONING-LEAK FIX (2026-09-24). The nurture steps were being stored with
+    the model's thinking as the message body -- rows read
+    "We need to produce a WhatsApp message for a MENA B2B lead. Brand: ..."
+    instead of the message itself. That text is what would have been SENT to a
+    customer over WhatsApp.
+
+    These are plain-text (not JSON) generations, so parse_json_response never
+    applied. The prompts now demand the message inside <message></message> and
+    this pulls it out. If the tag is absent the text is returned unchanged
+    rather than guessed at -- a visible imperfect message beats a silently
+    truncated one -- but the caller logs it so the leak is not invisible.
+    """
+    if not text:
+        return text
+    import re as _re
+    m = _re.search(r"<message>(.*?)</message>", text, _re.S | _re.I)
+    if m:
+        return m.group(1).strip()
+    return text.strip()
+
+
 async def generate_nurture_sequence(lead_id: str) -> list:
     """
     Generate 5-step nurture sequence for a lead.
@@ -118,21 +142,31 @@ Return JSON array of 5 steps:
 الخطوة: {step_num} من 5
 النبرة: {brand.get('brand_voice', 'مهني ودود')}
 أقل من 80 كلمة. طبيعي، شخصي، غير مبيعي.
-أعد النص فقط."""
+أعد الرسالة فقط داخل الوسم التالي ولا تكتب أي شرح خارجه:
+<message>الرسالة هنا</message>"""
 
         en_prompt = f"""Write a {channel} message for a MENA B2B lead.
 Brand: {brand['brand_name']} | Goal: {angle} | Step {step_num} of 5
 Tone: {brand.get('brand_voice', 'professional warm')}
 Under 80 words. Natural, personalised, not salesy.
-Return text only."""
+Return ONLY the message wrapped in tags, with no commentary outside them:
+<message>your message here</message>"""
 
         ar_res, en_res = await asyncio.gather(
             nvidia_call(MODEL_GLM, [{"role": "user", "content": ar_prompt}], temperature=0.5, max_tokens=300),
             nvidia_call(MODEL_GPT_OSS, [{"role": "user", "content": en_prompt}], temperature=0.5, max_tokens=300),
         )
 
-        content_ar = ar_res.get("content") or f"مرحباً، {angle}"
-        content_en = en_res.get("content") or f"Hi, {angle}"
+        _raw_ar = ar_res.get("content")
+        _raw_en = en_res.get("content")
+        content_ar = _extract_message(_raw_ar) or f"مرحباً، {angle}"
+        content_en = _extract_message(_raw_en) or f"Hi, {angle}"
+        # If the tag was missing the model probably leaked its reasoning into
+        # the body. Say so -- this text is customer-facing.
+        for _lang, _raw in (("ar", _raw_ar), ("en", _raw_en)):
+            if _raw and "<message>" not in _raw.lower():
+                print(f"[WARN] nurture step {step_num} ({_lang}) returned no <message> tag for "
+                      f"lead {lead_id}; stored text may contain model commentary.")
 
         now = datetime.utcnow()
         scheduled_at = now + timedelta(minutes=step_data.get("timing_minutes", 1440))
