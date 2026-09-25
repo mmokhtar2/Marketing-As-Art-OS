@@ -55,9 +55,34 @@ def _extract_message(text: Optional[str]) -> Optional[str]:
         return text
     import re as _re
     m = _re.search(r"<message>(.*?)</message>", text, _re.S | _re.I)
-    if m:
-        return m.group(1).strip()
-    return text.strip()
+    body = m.group(1).strip() if m else text.strip()
+
+    # PLACEHOLDER GUARD. The first version of this prompt showed a fillable
+    # example inside the tags ("<message>your message here</message>") and the
+    # models copied it verbatim -- four of five steps were stored as the string
+    # "your message here". A placeholder that reaches the database looks like
+    # real content to every downstream reader, so it is rejected here and the
+    # caller reports the step rather than storing it.
+    _placeholders = {
+        "your message here", "the message here", "message here",
+        "الرسالة هنا", "...", "…", "[message]", "<message>", "your message",
+    }
+    if body.strip().lower() in _placeholders or len(body.strip()) < 15:
+        return None
+
+    # Untagged output is where reasoning leaks in. This text gets SENT to a
+    # customer over WhatsApp, so an obvious thinking-out-loud opener is
+    # rejected rather than delivered. Untagged text that does not look like
+    # reasoning is still accepted -- a model that simply forgot the tags
+    # should not cost the lead its message.
+    if not m:
+        _markers = ("we need to", "let me", "the user wants", "i should",
+                    "first, i", "okay, ", "here's the message", "here is the message",
+                    "as an ai", "step 1 of", "i'll write")
+        _low = body.lower()
+        if any(_low.startswith(k) or f"\n{k}" in _low for k in _markers):
+            return None
+    return body
 
 
 async def generate_nurture_sequence(lead_id: str) -> list:
@@ -142,31 +167,30 @@ Return JSON array of 5 steps:
 الخطوة: {step_num} من 5
 النبرة: {brand.get('brand_voice', 'مهني ودود')}
 أقل من 80 كلمة. طبيعي، شخصي، غير مبيعي.
-أعد الرسالة فقط داخل الوسم التالي ولا تكتب أي شرح خارجه:
-<message>الرسالة هنا</message>"""
+اكتب الرسالة النهائية محاطة بوسمي <message> و </message> فقط، بدون أي شرح خارجهما.
+لا تكرر نص التعليمات."""
 
         en_prompt = f"""Write a {channel} message for a MENA B2B lead.
 Brand: {brand['brand_name']} | Goal: {angle} | Step {step_num} of 5
 Tone: {brand.get('brand_voice', 'professional warm')}
 Under 80 words. Natural, personalised, not salesy.
-Return ONLY the message wrapped in tags, with no commentary outside them:
-<message>your message here</message>"""
+Write the finished message and wrap it in <message> and </message> tags.
+Put nothing outside the tags. Do not repeat these instructions."""
 
         ar_res, en_res = await asyncio.gather(
             nvidia_call(MODEL_GLM, [{"role": "user", "content": ar_prompt}], temperature=0.5, max_tokens=300),
             nvidia_call(MODEL_GPT_OSS, [{"role": "user", "content": en_prompt}], temperature=0.5, max_tokens=300),
         )
 
-        _raw_ar = ar_res.get("content")
-        _raw_en = en_res.get("content")
-        content_ar = _extract_message(_raw_ar) or f"مرحباً، {angle}"
-        content_en = _extract_message(_raw_en) or f"Hi, {angle}"
-        # If the tag was missing the model probably leaked its reasoning into
-        # the body. Say so -- this text is customer-facing.
-        for _lang, _raw in (("ar", _raw_ar), ("en", _raw_en)):
-            if _raw and "<message>" not in _raw.lower():
-                print(f"[WARN] nurture step {step_num} ({_lang}) returned no <message> tag for "
-                      f"lead {lead_id}; stored text may contain model commentary.")
+        _msg_ar = _extract_message(ar_res.get("content"))
+        _msg_en = _extract_message(en_res.get("content"))
+        for _lang, _msg in (("ar", _msg_ar), ("en", _msg_en)):
+            if not _msg:
+                print(f"[WARN] nurture step {step_num} ({_lang}) produced no usable message for "
+                      f"lead {lead_id} (placeholder or empty). Step stored WITHOUT copy; "
+                      f"it must not be dispatched as-is.")
+        content_ar = _msg_ar
+        content_en = _msg_en
 
         now = datetime.utcnow()
         scheduled_at = now + timedelta(minutes=step_data.get("timing_minutes", 1440))
