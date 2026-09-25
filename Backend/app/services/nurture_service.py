@@ -51,6 +51,12 @@ from app.services.nvidia_client import (
 # Sequence generation
 # ─────────────────────────────────────────────
 
+async def _noop():
+    """Placeholder awaitable so asyncio.gather can skip a language that already
+    produced a usable message."""
+    return None
+
+
 def _extract_message(text: Optional[str]) -> Optional[str]:
     """Pull the deliverable message out of a reasoning model's reply.
 
@@ -82,6 +88,11 @@ def _extract_message(text: Optional[str]) -> Optional[str]:
         "your message here", "the message here", "message here",
         "الرسالة هنا", "...", "…", "[message]", "<message>", "your message",
     }
+    # A message containing unfilled brackets is not a message -- "Hi [First
+    # Name]" reaches the prospect exactly like that.
+    import re as _re2
+    if _re2.search(r"\[[^\]]{2,30}\]", body):
+        return None
     if body.strip().lower() in _placeholders or len(body.strip()) < 15:
         return None
 
@@ -178,18 +189,59 @@ Return JSON array of 5 steps:
         channel = step_data.get("channel")
         angle = step_data.get("angle")
 
+        # PERSONALISATION FIX (2026-09-25). These prompts previously contained
+        # NO lead details at all -- only the brand, the angle and the step
+        # number. The model was asked for a "personalised" message while being
+        # told nothing about the person, so it did the only thing it could and
+        # emitted placeholders: "Hi [First Name], I'm [Your Name] from ...
+        # I noticed your work in [industry/sector]". Those rows would have gone
+        # out to real prospects with the brackets intact.
+        #
+        # The lead's real details are right there on the row. They are now in
+        # the prompt, and bracketed placeholders are explicitly forbidden.
+        _lead_name = lead.get("name_en") or lead.get("name_ar") or ""
+        _company = lead.get("company") or ""
+        _title = lead.get("job_title") or ""
+        _industry = lead.get("industry") or brand["industry"]
+
         ar_prompt = f"""اكتب رسالة {channel} للتواصل مع عميل محتمل في الخليج.
+
+عن المرسل:
 العلامة التجارية: {brand['brand_name']}
-الهدف: {angle}
+
+عن العميل المحتمل:
+الاسم: {_lead_name}
+الشركة: {_company}
+المنصب: {_title}
+القطاع: {_industry}
+
+الهدف من الرسالة: {angle}
 الخطوة: {step_num} من 5
 النبرة: {brand.get('brand_voice', 'مهني ودود')}
+
 أقل من 80 كلمة. طبيعي، شخصي، غير مبيعي.
+استخدم الاسم والشركة الحقيقيين أعلاه. ممنوع تمامًا استخدام عناصر نائبة مثل [الاسم] أو [الشركة].
 اكتب نص الرسالة فقط. لا تكتب أي مقدمة أو شرح أو تعليق."""
 
         en_prompt = f"""Write a {channel} message for a MENA B2B lead.
-Brand: {brand['brand_name']} | Goal: {angle} | Step {step_num} of 5
+
+From:
+Brand: {brand['brand_name']}
+
+To this specific person:
+Name: {_lead_name}
+Company: {_company}
+Job title: {_title}
+Industry: {_industry}
+
+Goal of this message: {angle}
+Step {step_num} of 5
 Tone: {brand.get('brand_voice', 'professional warm')}
+
 Under 80 words. Natural, personalised, not salesy.
+Use the real name and company given above. NEVER write bracketed placeholders
+such as [First Name], [Your Name], [Company] or [industry] -- the message is
+sent exactly as written.
 Output the message text only. No preamble, no explanation, no commentary."""
 
         ar_res, en_res = await asyncio.gather(
@@ -199,6 +251,21 @@ Output the message text only. No preamble, no explanation, no commentary."""
 
         _msg_ar = _extract_message(ar_res.get("content"))
         _msg_en = _extract_message(en_res.get("content"))
+
+        # One retry for whichever language came back unusable. Steps were
+        # arriving empty roughly one in three; a single retry costs one call
+        # and is far better than shipping a sequence with holes in it.
+        if not _msg_ar or not _msg_en:
+            _retry_ar, _retry_en = await asyncio.gather(
+                nvidia_call(MODEL_COPY, [{"role": "user", "content": ar_prompt}],
+                            temperature=0.7, max_tokens=400) if not _msg_ar else _noop(),
+                nvidia_call(MODEL_COPY, [{"role": "user", "content": en_prompt}],
+                            temperature=0.7, max_tokens=400) if not _msg_en else _noop(),
+            )
+            if not _msg_ar and _retry_ar:
+                _msg_ar = _extract_message(_retry_ar.get("content"))
+            if not _msg_en and _retry_en:
+                _msg_en = _extract_message(_retry_en.get("content"))
         for _lang, _msg in (("ar", _msg_ar), ("en", _msg_en)):
             if not _msg:
                 print(f"[WARN] nurture step {step_num} ({_lang}) produced no usable message for "
