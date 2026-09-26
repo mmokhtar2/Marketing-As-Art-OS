@@ -2,10 +2,11 @@ import os
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from groq import AsyncGroq
+from fastapi_mcp import FastApiMCP
 
 app = FastAPI(title="Marketing As Art Connector", version="1.0.0")
 
-# Initialize non-blocking Groq client using your connector key
+# Initialize Groq client
 groq_client = AsyncGroq(
     api_key=os.getenv("GROQ_CONNECTOR_API_KEY")
 )
@@ -27,3 +28,7 @@ async def process_prompt(data: PromptRequest):
         return PromptResponse(result=response.choices[0].message.content)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+# Expose all FastAPI routes as MCP tools at /mcp
+mcp = FastApiMCP(app, name="Marketing As Art")
+mcp.mount()
