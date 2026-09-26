@@ -21,3 +21,7 @@ apscheduler>=3.10
 # `cryptography` is required for key-pair auth; password auth is not accepted.
 snowflake-connector-python>=3.12
 cryptography>=42.0
+
+# Claude Custom Connector (/mcp) — app/api/connector.py
+fastapi-mcp>=0.3
+groq>=0.11

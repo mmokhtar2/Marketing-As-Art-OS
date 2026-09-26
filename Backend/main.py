@@ -11421,3 +11421,23 @@ async def shopline_webhook(request: Request):
     except Exception as e:
         logger.warning(f"[SHOPLINE] webhook persist failed: {e}")
     return {"status": "ok"}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# CLAUDE CUSTOM CONNECTOR — /mcp  (added 2026-09-26)
+#
+# app/api/connector.py used to build a SECOND FastAPI app and mount MCP on it.
+# Render starts `uvicorn main:app`, so that app was never served and
+# https://<host>/mcp returned 404 — which is why the Claude connector dialog
+# could not complete the add. It is attached to THIS app now.
+#
+# Must stay at the END of this file: FastApiMCP introspects the route table at
+# mount time, so every route must already be registered.
+# ─────────────────────────────────────────────────────────────────────────────
+try:
+    from app.api.connector import attach_connector
+    _MCP_LIVE = attach_connector(app)
+    print(f"[OK] Claude connector attached (mcp_live={_MCP_LIVE})")
+except Exception as _e:
+    _MCP_LIVE = False
+    print(f"[WARN] Claude connector not attached: {_e}")
