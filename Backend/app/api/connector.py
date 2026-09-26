@@ -113,8 +113,20 @@ def attach_connector(app) -> bool:
             description="Marketing As Art OS connector.",
             include_operations=["process_prompt"],
         )
-        mcp.mount()
-        logger.info("[CONNECTOR] MCP mounted at /mcp (1 tool: process_prompt)")
+        # TRANSPORT (fixed 2026-09-26).
+        #
+        # mcp.mount() is an alias for mount_sse(): it registers GET /mcp only.
+        # Claude's connector check uses Streamable HTTP, which POSTs to /mcp,
+        # and a POST to an SSE-only route answers 404. That is the
+        # "server asked for sign-in when checked (status 404)" message --
+        # Claude reads the 404 as an auth challenge, not as a wrong transport.
+        #
+        # Both transports are now mounted on distinct paths:
+        #   /mcp      Streamable HTTP  (what Claude connectors use)
+        #   /mcp-sse  SSE              (legacy clients)
+        mcp.mount_http(mount_path="/mcp")
+        mcp.mount_sse(mount_path="/mcp-sse")
+        logger.info("[CONNECTOR] MCP mounted: /mcp (streamable-http), /mcp-sse (sse)")
         return True
     except Exception as e:
         logger.warning("[CONNECTOR] MCP mount failed: %s", e)
