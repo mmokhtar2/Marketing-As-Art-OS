@@ -34,6 +34,11 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
+# Why a status dict: when /mcp 404s in production there is no way to tell a
+# missing dependency from a failed mount from an old library version without
+# reading Render logs. This makes the reason fetchable.
+_STATUS = {"ok": False, "transport": None, "version": None, "error": None}
+
 _CONNECTOR_MODEL = os.getenv("CONNECTOR_MODEL", "openai/gpt-oss-20b")
 
 
@@ -98,8 +103,10 @@ def attach_connector(app) -> bool:
         return False
 
     try:
+        import fastapi_mcp as _fm
         from fastapi_mcp import FastApiMCP
-    except ImportError:
+    except ImportError as e:
+        _STATUS["error"] = f"fastapi-mcp not importable: {e}"
         logger.warning(
             "[CONNECTOR] fastapi-mcp not installed - /api/v1/process-prompt is live "
             "but /mcp is NOT. Add fastapi-mcp to requirements.txt."
@@ -124,10 +131,40 @@ def attach_connector(app) -> bool:
         # Both transports are now mounted on distinct paths:
         #   /mcp      Streamable HTTP  (what Claude connectors use)
         #   /mcp-sse  SSE              (legacy clients)
-        mcp.mount_http(mount_path="/mcp")
-        mcp.mount_sse(mount_path="/mcp-sse")
-        logger.info("[CONNECTOR] MCP mounted: /mcp (streamable-http), /mcp-sse (sse)")
+        if hasattr(mcp, "mount_http"):
+            mcp.mount_http(mount_path="/mcp")
+            try:
+                mcp.mount_sse(mount_path="/mcp-sse")
+            except Exception as e:
+                logger.warning("[CONNECTOR] SSE mount skipped: %s", e)
+            _STATUS["transport"] = "streamable-http"
+        else:
+            # fastapi-mcp < 0.4 has no mount_http. Falling back to SSE at /mcp
+            # keeps the endpoint alive; Claude must then be configured with the
+            # SSE transport rather than Streamable HTTP.
+            mcp.mount(mount_path="/mcp")
+            _STATUS["transport"] = "sse-only (fastapi-mcp < 0.4)"
+        _STATUS["ok"] = True
+        _STATUS["version"] = getattr(_fm, "__version__", "unknown")
+        logger.info("[CONNECTOR] MCP mounted (%s)", _STATUS["transport"])
         return True
     except Exception as e:
+        _STATUS["error"] = f"{type(e).__name__}: {e}"
         logger.warning("[CONNECTOR] MCP mount failed: %s", e)
         return False
+
+
+@router.get(
+    "/api/v1/connector-status",
+    operation_id="connector_status",
+    include_in_schema=False,
+    tags=["connector"],
+)
+async def connector_status() -> dict:
+    """Why /mcp is or is not mounted. Diagnostic only; publishes no secrets."""
+    import os as _os
+    return {
+        **_STATUS,
+        "groq_key_set": bool(_os.getenv("GROQ_CONNECTOR_API_KEY")),
+        "model": _CONNECTOR_MODEL,
+    }

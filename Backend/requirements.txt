@@ -23,5 +23,5 @@ snowflake-connector-python>=3.12
 cryptography>=42.0
 
 # Claude Custom Connector (/mcp) — app/api/connector.py
-fastapi-mcp>=0.3
+fastapi-mcp>=0.4.0
 groq>=0.11
