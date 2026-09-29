@@ -23,5 +23,13 @@ snowflake-connector-python>=3.12
 cryptography>=42.0
 
 # Claude Custom Connector (/mcp) — app/api/connector.py
-fastapi-mcp>=0.4.0
+# PINNED EXACT, 2026-09-27. Unpinned ranges resolved a fastapi-mcp/mcp pair on
+# Render that raises at mount time:
+#   TypeError: Server.__init__() takes 2 positional arguments but 3 were given
+# fastapi-mcp passes (name, description) to mcp's lowlevel Server; that signature
+# differs across mcp releases. This exact pair is the one verified working
+# locally (mcp_live=True). Do not relax to >= without re-probing
+# /api/v1/connector-status after deploy.
+fastapi-mcp==0.4.0
+mcp==1.29.0
 groq>=0.11
