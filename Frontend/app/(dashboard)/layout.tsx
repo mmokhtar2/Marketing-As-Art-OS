@@ -4,6 +4,7 @@ import React from "react";
 import Sidebar from "@/components/Sidebar";
 import EntitlementsProvider from "@/components/entitlements/EntitlementsProvider";
 import BrandContextProvider from "@/components/brand/BrandContextProvider";
+import AccessBanner from "@/components/entitlements/AccessBanner";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -31,7 +32,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 Each page now owns its own scroll via overflow-y-auto on its
                 message list only (with min-h-0 to prevent flex blowout).
         */}
-        <main className="flex-1 overflow-hidden flex flex-col h-full p-0">
+        {/* Plan state + plan refusals from the server (see AccessBanner). */}
+        <AccessBanner />
+        <main className="flex-1 min-h-0 overflow-hidden flex flex-col p-0">
           {children}
         </main>
       </div>

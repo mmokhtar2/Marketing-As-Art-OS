@@ -4,8 +4,8 @@
  * /upgrade — plan comparison + checkout hand-off.
  *
  * UI migration note (2026-08-19): restyled onto the MAA design system in
- * place. Every DodoPayments checkout URL, trial URL, plan definition and the
- * enterprise mailto below is unchanged from the pre-migration file.
+ * place. Plan definitions and checkout now come from lib/plans.ts
+ * (2026-10-02): Growth, Pro and Enterprise; checkout URLs are built server-side.
  *
  * TRUTHFULNESS — the handoff personalises this screen with a logged-outcome
  * count ("388 / 500"). That is demo content and is NOT reproduced. The
@@ -17,7 +17,8 @@
  */
 
 import React from 'react';
-import { Zap, Rocket, Crown, Building2, Check, ArrowRight } from 'lucide-react';
+import { Rocket, Crown, Building2, Check, ArrowRight } from 'lucide-react';
+import { PLAN_CARDS, TRIAL_DAYS, enterpriseMailto, startCheckout, type PaidPlanId } from '@/lib/plans';
 import { useEntitlements } from '@/components/entitlements/EntitlementsProvider';
 import { TIER_LABELS, type Tier } from '@/lib/entitlements';
 import {
@@ -30,79 +31,20 @@ import {
   type MetricCellData,
 } from '@/components/maa';
 
-const REDIRECT = encodeURIComponent('https://www.marketingasart.art/payment-confirm');
-const DODO = {
-  creator:       `https://checkout.dodopayments.com/buy/pdt_0NdrfuhUpC3o2OiXIE8gC?quantity=1&redirect_url=${REDIRECT}`,
-  creator_trial: `https://checkout.dodopayments.com/buy/pdt_0NgqNkzPweP2kuDi25qEE?quantity=1&redirect_url=${REDIRECT}`,
-  growth:        `https://checkout.dodopayments.com/buy/pdt_0NdrgOCxzXIjzhM0DIQcA?quantity=1&redirect_url=${REDIRECT}`,
-  growth_trial:  `https://checkout.dodopayments.com/buy/pdt_0NgqO89tecGAWcPvn5jdE?quantity=1&redirect_url=${REDIRECT}`,
-  pro:           `https://checkout.dodopayments.com/buy/pdt_0NdzV1wa8C08626kQ108Q?quantity=1&redirect_url=${REDIRECT}`,
-  pro_trial:     `https://checkout.dodopayments.com/buy/pdt_0NgqO3L8FgfX5S8mHFJ7E?quantity=1&redirect_url=${REDIRECT}`,
+// Plans, prices and checkout come from lib/plans.ts. The static Dodo links
+// that used to live here carried no user id, so a payment could not be matched
+// to the account that made it; checkout URLs are now built by the backend.
+const ACCENTS: Record<string, string> = { growth: '#00D1FF', pro: '#E8B04B' };
+const TAGLINES: Record<string, string> = {
+  growth: 'For scaling teams running full-funnel marketing',
+  pro: 'For agencies and multi-brand growth teams',
 };
-
-const PLANS = [
-  {
-    id: 'creator', name: 'Creator', price: '399', accent: '#6366F1',
-    icon: <Zap size={20} aria-hidden="true" />, highlight: false,
-    tagline: 'For freelancers, consultants & solo founders',
-    features: [
-      '1 Brand Workspace',
-      '10 AI Campaigns / month',
-      'Bilingual Arabic / English Generation',
-      'Content Calendar (30 posts/mo)',
-      '40 AI Image Generations / month',
-      '3 Landing Pages / month',
-      '100 Lead Captures / month',
-      'Analytics Dashboard (5 KPIs)',
-      'Meta & Twitter/X Integrations',
-      'GA4 & Tracking Pixel Setup',
-    ],
-    cta: 'Start Creator',
-    link: DODO.creator,
-    trialLink: DODO.creator_trial,
-  },
-  {
-    id: 'growth', name: 'Growth', price: '799', accent: '#00E5FF',
-    icon: <Rocket size={20} aria-hidden="true" />, highlight: true,
-    tagline: 'For growing businesses ready to scale',
-    features: [
-      'Everything in Creator',
-      'Full Strategy Engine (90-day plans)',
-      'WhatsApp Business Inbox + 500 Messages',
-      'CRM Pipeline & AI Lead Scoring',
-      'Market Intelligence & SWOT Analysis',
-      'A/B Testing & Campaign Scoring',
-      'Funnel & Revenue Analytics',
-      '5 Automation Rules',
-      'Google Ads, TikTok, LinkedIn, YouTube',
-      'Unlimited Content Generation',
-      '3 Brand Workspaces',
-    ],
-    cta: 'Upgrade to Growth',
-    link: DODO.growth,
-    trialLink: DODO.growth_trial,
-  },
-  {
-    id: 'pro', name: 'Pro', price: '1,899', accent: '#A855F7',
-    icon: <Crown size={20} aria-hidden="true" />, highlight: false,
-    tagline: 'For agencies managing multiple brands',
-    features: [
-      'Everything in Growth',
-      'Unlimited Brand Workspaces',
-      'White-Label Agency Mode',
-      'Priority NVIDIA GPU Allocation',
-      'Dedicated Account Manager',
-      'Advanced Competitor Intelligence',
-      'Custom AI Model Fine-tuning',
-      'Full API Access',
-      'Custom Reporting & Exports',
-      'SLA 99.9% Uptime Guarantee',
-    ],
-    cta: 'Upgrade to Pro',
-    link: DODO.pro,
-    trialLink: DODO.pro_trial,
-  },
-];
+const ICONS: Record<string, React.ReactNode> = {
+  growth: <Rocket size={20} aria-hidden="true" />,
+  pro: <Crown size={20} aria-hidden="true" />,
+};
+const PLANS = PLAN_CARDS.filter(p => p.id === 'growth' || p.id === 'pro');
+const ENTERPRISE = PLAN_CARDS.find(p => p.id === 'enterprise')!;
 
 /** Human label for a feature key, falling back to the key itself. */
 function featureLabel(key: string) {
@@ -111,6 +53,21 @@ function featureLabel(key: string) {
 
 export default function Upgrade() {
   const { loading, tier, entitlements } = useEntitlements();
+  const [busy, setBusy] = React.useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = React.useState<string | null>(null);
+
+  // A 7-day trial requires card details on the checkout page; the plan is
+  // granted only when the payment provider confirms it.
+  const checkout = async (plan: PaidPlanId, trial: boolean) => {
+    setCheckoutError(null);
+    setBusy(`${plan}:${trial}`);
+    try {
+      await startCheckout(plan, trial);
+    } catch (e) {
+      setCheckoutError(e instanceof Error ? e.message : 'Checkout is unavailable right now.');
+      setBusy(null);
+    }
+  };
 
   const enabled = entitlements
     ? Object.entries(entitlements.features ?? {}).filter(([, f]) => f.enabled).map(([k]) => k)
@@ -205,7 +162,7 @@ export default function Upgrade() {
             <MetricWall cells={statCells} columns={3} />
 
             <div className="flex flex-wrap gap-3">
-              <MaaButton href={DODO.pro}>
+              <MaaButton disabled={busy !== null} onClick={() => checkout('pro', false)}>
                 Upgrade to Pro <ArrowRight size={14} aria-hidden="true" />
               </MaaButton>
               <MaaButton href="/plan-selection" variant="ghost">
@@ -262,12 +219,15 @@ export default function Upgrade() {
         </div>
 
         {/* ── Plans ── */}
-        <ul className="grid grid-cols-3 gap-3.5 maa-lg:grid-cols-1">
+        {checkoutError ? (
+          <p role="alert" className="font-mono text-[11px] text-maa-accent-label">{checkoutError}</p>
+        ) : null}
+        <ul className="grid grid-cols-2 gap-3.5 maa-lg:grid-cols-1">
           {PLANS.map(plan => (
             <MaaCard as="li" key={plan.id} highlighted={plan.highlight} className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2" style={{ color: plan.accent }}>
-                  {plan.icon}
+                <div className="flex items-center gap-2" style={{ color: ACCENTS[plan.id] }}>
+                  {ICONS[plan.id]}
                   <h2 className="font-sora text-[16px] leading-none">{plan.name}</h2>
                   {plan.highlight ? (
                     <span className="ml-auto rounded-maa-chip border border-maa-accent bg-[rgba(232,176,75,0.08)] px-2 py-[3px] font-mono text-[9px] uppercase tracking-[0.14em] text-maa-accent-label">
@@ -275,7 +235,7 @@ export default function Upgrade() {
                     </span>
                   ) : null}
                 </div>
-                <p className="text-[12px] leading-relaxed text-maa-45">{plan.tagline}</p>
+                <p className="text-[12px] leading-relaxed text-maa-45">{TAGLINES[plan.id]}</p>
                 <p className="font-sora text-[26px] font-light leading-none text-white">
                   ${plan.price}
                   <span className="ml-1 font-mono text-[11px] text-maa-38">/ month</span>
@@ -285,25 +245,32 @@ export default function Upgrade() {
               <ul className="flex flex-1 flex-col gap-2">
                 {plan.features.map(f => (
                   <li key={f} className="flex items-start gap-2 text-[12px] leading-relaxed text-maa-62">
-                    <Check size={12} className="mt-1 shrink-0" style={{ color: plan.accent }} aria-hidden="true" />
+                    <Check size={12} className="mt-1 shrink-0" style={{ color: ACCENTS[plan.id] }} aria-hidden="true" />
                     {f}
                   </li>
                 ))}
               </ul>
 
               <div className="flex flex-col gap-2">
-                <a
-                  href={plan.link}
-                  className="maa-cta inline-flex items-center justify-center gap-2 px-5 py-3 font-mono text-xs uppercase tracking-[0.14em]"
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => checkout(plan.id as PaidPlanId, false)}
+                  className="maa-cta inline-flex items-center justify-center gap-2 px-5 py-3 font-mono text-xs uppercase tracking-[0.14em] disabled:cursor-wait disabled:opacity-60"
                 >
-                  {plan.cta} <ArrowRight size={14} aria-hidden="true" />
-                </a>
-                <a
-                  href={plan.trialLink}
-                  className="maa-ghost inline-flex items-center justify-center px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em]"
+                  {busy === `${plan.id}:false` ? 'Opening checkout…' : `Subscribe to ${plan.name}`}{' '}
+                  <ArrowRight size={14} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => checkout(plan.id as PaidPlanId, true)}
+                  className="maa-ghost inline-flex items-center justify-center px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] disabled:cursor-wait disabled:opacity-60"
                 >
-                  Start 7-day free trial
-                </a>
+                  {busy === `${plan.id}:true`
+                    ? 'Opening checkout…'
+                    : `Start ${TRIAL_DAYS}-day trial · card required`}
+                </button>
               </div>
             </MaaCard>
           ))}
@@ -321,7 +288,7 @@ export default function Upgrade() {
             <div>
               <h2 className="font-sora text-[16px] text-white">Enterprise</h2>
               <p className="text-[12px] text-maa-45">500+ employees · Multi-brand · Custom SLAs</p>
-              <p className="mt-1 font-sora text-[15px] text-maa-violet-text">From $5,000 / month</p>
+              <p className="mt-1 font-sora text-[15px] text-maa-violet-text">${ENTERPRISE.price} / month</p>
             </div>
           </div>
           <div className="flex flex-col gap-2.5">
@@ -334,7 +301,7 @@ export default function Upgrade() {
               ))}
             </ul>
             <a
-              href="mailto:enterprise@marketingasart.art?subject=Enterprise%20Plan%20Inquiry"
+              href={enterpriseMailto()}
               className="maa-cta inline-flex items-center justify-center gap-2 px-5 py-3 font-mono text-xs uppercase tracking-[0.14em]"
             >
               Contact Sales <ArrowRight size={14} aria-hidden="true" />

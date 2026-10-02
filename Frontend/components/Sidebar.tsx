@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEntitlements } from '@/components/entitlements/EntitlementsProvider';
 import {
   Menu, ChevronDown, ChevronRight, MoreVertical, X,
   ShieldAlert, MessageSquare,
@@ -156,6 +157,11 @@ const menuSections = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  // The Admin screen is for operators only. The server decides who that is
+  // (MAA_ADMIN_EMAILS) and reports it in /api/entitlements/me; until that
+  // answer arrives the link stays hidden.
+  const { entitlements } = useEntitlements();
+  const isAdmin = Boolean(entitlements?.is_admin);
   const [isMasterMenuOpen, setIsMasterMenuOpen] = useState<boolean>(false);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [currentSlogan, setCurrentSlogan] = useState<string>("THE ART OF MARKETING, MASTERED BY INTELLIGENCE.");
@@ -241,7 +247,7 @@ export default function Sidebar() {
 
             {isOpen && (
               <div className="mt-2 ml-1 border-l border-white/10 space-y-1 pl-3">
-                {section.links.map((link) => {
+                {section.links.filter((link) => link.href !== '/admin' || isAdmin).map((link) => {
                   const isActive = pathname === link.href || pathname.startsWith(link.href + '/');
                   return (
                     <div key={link.href}>

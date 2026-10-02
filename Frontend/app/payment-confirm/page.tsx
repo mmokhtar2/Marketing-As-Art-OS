@@ -76,14 +76,13 @@ import { CheckCircle2, Cpu, ArrowRight, AlertCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { MaaButton, MaaCard, FigureNote, NotComputed } from '@/components/maa';
 
-type PlanTier = 'creator' | 'growth' | 'pro';
+type PlanTier = 'growth' | 'pro';
 
 /**
  * Catalogue list prices, mirroring the table rendered by /plan-selection.
  * These are NOT the amount Dodo charged — see the FigureNote on the summary.
  */
 const PLAN_CATALOGUE: Record<PlanTier, { name: string; monthlyUsd: number }> = {
-  creator: { name: 'Creator', monthlyUsd: 399 },
   growth: { name: 'Growth', monthlyUsd: 799 },
   pro: { name: 'Pro', monthlyUsd: 1899 },
 };
@@ -189,7 +188,7 @@ function PaymentConfirmContent() {
   const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying');
   const [message, setMessage] = useState('Validating payment…');
   // Display-only mirrors of the recovered selection. Never persisted anywhere.
-  const [planTier, setPlanTier] = useState<PlanTier>('creator');
+  const [planTier, setPlanTier] = useState<PlanTier>('growth');
   const [planKnown, setPlanKnown] = useState(false);
   const [trial, setTrial] = useState(true);
 
@@ -231,13 +230,13 @@ function PaymentConfirmContent() {
       // written to the database from here. The account's real plan_tier is
       // set server-side by the Dodo webhook handler once it verifies the
       // payment/subscription event, never by this page.
-      let planTierLocal: PlanTier = 'creator';
+      let planTierLocal: PlanTier = 'growth';
       let planKnownLocal = false;
       let isTrial = true;
       try {
         const storedPlan = sessionStorage.getItem('maa_plan_id');
         const storedTrial = sessionStorage.getItem('maa_trial');
-        if (storedPlan === 'creator' || storedPlan === 'growth' || storedPlan === 'pro') {
+        if (storedPlan === 'growth' || storedPlan === 'pro') {
           planTierLocal = storedPlan;
           planKnownLocal = true;
         }

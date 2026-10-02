@@ -7,12 +7,13 @@
 import { MAA_CONSTANTS } from "@/lib/supabase";
 import { authedFetch } from "@/lib/api/authedFetch";
 
-export const TIER_ORDER = ["free_trial", "creator", "growth", "pro", "enterprise"] as const;
+// Plans as the backend reports them (Backend/app/services/plans.py).
+// `early_access` is the free, no-card, 3-day state every new account starts in.
+export const TIER_ORDER = ["early_access", "growth", "pro", "enterprise"] as const;
 export type Tier = (typeof TIER_ORDER)[number];
 
 export const TIER_LABELS: Record<Tier, string> = {
-  free_trial: "Free Trial",
-  creator: "Creator",
+  early_access: "Early Access",
   growth: "Growth",
   pro: "Pro",
   enterprise: "Enterprise",
@@ -25,6 +26,24 @@ export interface FeatureEntitlement {
   enabled: boolean;
   limit: number | null;
   mode: "standard" | "metered" | "unlimited" | "addon";
+  /** Calls made in the current window (metered features only). */
+  used?: number;
+  /** Calls left in the current window; null when unlimited. */
+  remaining?: number | null;
+  window?: "early_access" | "day" | "month";
+  required_plan?: Tier | null;
+}
+
+/** The account's access window. `active: false` means every generation is
+ *  refused by the server until the user chooses a plan. */
+export interface AccessWindow {
+  plan: Tier;
+  plan_label: string;
+  active: boolean;
+  reason: "early_access_expired" | "early_access_closed" | null;
+  expires_at: string | null;
+  seconds_left: number | null;
+  is_admin: boolean;
 }
 
 export interface MyEntitlements {
@@ -32,6 +51,8 @@ export interface MyEntitlements {
   tier: Tier;
   features: Record<string, FeatureEntitlement>;
   atu: { used_this_month: number; limit: number | null };
+  access?: AccessWindow;
+  is_admin?: boolean;
 }
 
 /** Dashboard routes gated above a given feature (middleware + UI share this). */
@@ -68,8 +89,11 @@ export async function fetchMyEntitlements(userId: string): Promise<MyEntitlement
     // with no error: the data was never requested because the gate said no.
     // Observed live in the browser Network tab: "me?user_id=... 401 Missing
     // Authorization header".
+    // No user_id in the URL: the server takes identity from the bearer token
+    // only, and a personal id must not be placed in a query string.
+    void userId;
     const res = await authedFetch(
-      `${MAA_CONSTANTS.BACKEND_URL}/api/entitlements/me?user_id=${encodeURIComponent(userId)}`,
+      `${MAA_CONSTANTS.BACKEND_URL}/api/entitlements/me`,
       { cache: "no-store" }
     );
     if (!res.ok) return null;
@@ -80,18 +104,42 @@ export async function fetchMyEntitlements(userId: string): Promise<MyEntitlement
 }
 
 /** Structured backend denial (Guide 13.2) → upgrade prompt payload. */
+export type DenialCode =
+  | "feature_not_in_plan"
+  | "quota_exceeded"
+  | "early_access_limit"
+  | "early_access_expired"
+  | "early_access_closed"
+  | "atu_budget_exceeded"
+  | "rate_limited"
+  | "metering_unavailable";
+
 export interface EntitlementDenial {
-  error: "feature_not_in_plan" | "quota_exceeded" | "unauthenticated";
+  error: DenialCode | "unauthenticated";
   feature?: string;
-  required_tier?: Tier;
-  current_tier?: Tier;
+  feature_label?: string;
+  message?: string;
+  required_plan?: Tier | null;
+  current_plan?: Tier;
   limit?: number;
   used?: number;
+  retry_after?: number;
+  upgrade_url?: string;
 }
+
+const DENIAL_CODES: ReadonlySet<string> = new Set<DenialCode>([
+  "feature_not_in_plan", "quota_exceeded", "early_access_limit",
+  "early_access_expired", "early_access_closed", "atu_budget_exceeded",
+  "rate_limited", "metering_unavailable",
+]);
 
 export function parseEntitlementDenial(body: unknown): EntitlementDenial | null {
   const detail = (body as { detail?: unknown })?.detail ?? body;
   const d = detail as EntitlementDenial;
-  if (d && (d.error === "feature_not_in_plan" || d.error === "quota_exceeded")) return d;
+  if (d && typeof d === "object" && DENIAL_CODES.has(String(d.error))) return d;
   return null;
 }
+
+/** Window event raised by authedFetch when the server refuses a call for a
+ *  plan reason. AccessBanner listens for it. */
+export const ACCESS_DENIED_EVENT = "maa:access-denied";

@@ -30,8 +30,29 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
   }
 }
 
-/** fetch() with the caller's Supabase bearer token attached. */
+/**
+ * fetch() with the caller's Supabase bearer token attached.
+ *
+ * When the server refuses a call for a PLAN reason (402 limit / expired early
+ * access, 403 not in plan, 429 rate limit) this raises a window event carrying
+ * the server's explanation, so one banner can tell the user what happened and
+ * where to upgrade — instead of every screen failing silently in its own way.
+ * The response is returned untouched; callers keep their own error handling.
+ */
 export async function authedFetch(input: string, init: RequestInit = {}): Promise<Response> {
   const auth = await getAuthHeaders();
-  return fetch(input, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), ...auth } });
+  const res = await fetch(input, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), ...auth } });
+  if ((res.status === 402 || res.status === 403 || res.status === 429) && typeof window !== 'undefined') {
+    res
+      .clone()
+      .json()
+      .then((body: unknown) => {
+        const detail = (body as { detail?: { error?: string } })?.detail;
+        if (detail && typeof detail === 'object' && typeof detail.error === 'string') {
+          window.dispatchEvent(new CustomEvent('maa:access-denied', { detail }));
+        }
+      })
+      .catch(() => { /* not JSON — nothing to surface */ });
+  }
+  return res;
 }

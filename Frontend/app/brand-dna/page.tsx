@@ -349,7 +349,9 @@ export default function BrandDNAPage() {
             email:              user.email,
             brand_name:         brandName,
             industry,
-            plan_tier:          'free_trial',
+            // plan_tier is deliberately NOT written here. It used to be set to
+            // 'free_trial' on every save, which overwrote a tier the payment
+            // webhook had just granted. The plan is server-owned.
             monthly_budget:     '',
             target_market:      targetMarket,
             social_media_links: socialLinks,

@@ -4,32 +4,22 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Zap, Rocket, Crown, ShieldCheck, Building2 } from 'lucide-react';
 import { MaaButton, MaaCard, FigureNote } from '@/components/maa';
+import {
+  PLAN_CARDS,
+  EARLY_ACCESS_FEATURES,
+  EARLY_ACCESS_DAYS,
+  TRIAL_DAYS,
+  enterpriseMailto,
+  startCheckout,
+  type PaidPlanId,
+} from '@/lib/plans';
 
-// ─────────────────────────────────────────────
-// DODO PAYMENT LINKS — live product IDs (updated July 2026)
-// ─────────────────────────────────────────────
-// Canonical top-level payment-confirm route (reconciled 2026-08-17 — was
-// /auth/signup/payment-confirm, an implementation artifact; the MAA OS
-// architecture map defines /payment-confirm as a top-level Acquisition route).
-const REDIRECT = encodeURIComponent('https://www.marketingasart.art/payment-confirm');
-
-// Plan ids whose free trial skips the payment step entirely and start the
-// 7-day trial immediately. Default 'pro' (the 1,899 tier); set the env var to
-// change the list, or to an empty string to send every trial via checkout.
-const TRIAL_SKIP_CHECKOUT: string[] = (
-  process.env.NEXT_PUBLIC_TRIAL_SKIP_CHECKOUT ?? 'pro'
-).split(',').map((p) => p.trim()).filter(Boolean);
-
-const DODO_LINKS = {
-  creator:        `https://checkout.dodopayments.com/buy/pdt_0NdrfuhUpC3o2OiXIE8gC?quantity=1&redirect_url=${REDIRECT}`,
-  creator_trial:  `https://checkout.dodopayments.com/buy/pdt_0NgqNkzPweP2kuDi25qEE?quantity=1&redirect_url=${REDIRECT}`,
-  growth:         `https://checkout.dodopayments.com/buy/pdt_0NdrgOCxzXIjzhM0DIQcA?quantity=1&redirect_url=${REDIRECT}`,
-  growth_trial:   `https://checkout.dodopayments.com/buy/pdt_0NgqO89tecGAWcPvn5jdE?quantity=1&redirect_url=${REDIRECT}`,
-  pro:            `https://checkout.dodopayments.com/buy/pdt_0NdzV1wa8C08626kQ108Q?quantity=1&redirect_url=${REDIRECT}`,
-  pro_trial:      `https://checkout.dodopayments.com/buy/pdt_0NgqO3L8FgfX5S8mHFJ7E?quantity=1&redirect_url=${REDIRECT}`,
-} as const;
-
-type PlanId = 'creator' | 'growth' | 'pro';
+// Prices, plan copy and checkout all come from lib/plans.ts (prices and limits
+// themselves are decided on the server — Backend/app/services/plans.py).
+// Checkout URLs are built by the backend so they carry the signed-in user's id;
+// the static Dodo links that used to live here identified nobody, which is why
+// a payment could not be matched to an account.
+type PlanIcon = Record<PaidPlanId, React.ReactNode>;
 
 // Onboarding wizard tracker (§03). This is a STATIC sequence label describing
 // the six-screen onboarding path — it is not live progress state, and the app
@@ -48,80 +38,13 @@ const WIZARD_STEPS = [
 // It therefore renders with a FigureNote and is never presented as computed.
 const GROWTH_FIT_PERCENT = 78;
 
-const plans: {
-  id: PlanId; name: string; price: string; currency: string;
-  period: string; hasTrial: boolean; icon: React.ReactNode;
-  features: string[]; highlight: boolean;
-}[] = [
-  {
-    id: 'creator', name: 'Creator', price: '399', currency: 'USD',
-    period: '/ month', hasTrial: true, icon: <Zap size={18} />,
-    features: [
-      '1 Brand Workspace',
-      '10 AI Campaigns / month',
-      'Bilingual Arabic / English Generation',
-      'Content Calendar & Scheduling (30 posts)',
-      '40 AI Image Generations / month',
-      '3 Landing Pages / month',
-      '100 Lead Captures / month',
-      'Analytics Dashboard (5 KPIs)',
-      'Meta & Twitter/X Integrations',
-      'GA4 & Tracking Pixel Setup',
-      'AI Safety Guard (all tiers)',
-    ],
-    highlight: false,
-  },
-  {
-    id: 'growth', name: 'Growth', price: '799', currency: 'USD',
-    period: '/ month', hasTrial: true, icon: <Rocket size={18} />,
-    features: [
-      'Everything in Creator',
-      'Full Strategy Engine (90-day plans)',
-      'WhatsApp Business Inbox & 500 Messages',
-      'CRM Pipeline & AI Lead Scoring',
-      'Market Intelligence & SWOT Analysis',
-      'A/B Testing & Campaign Scoring',
-      'Funnel & Revenue Analytics',
-      '5 Automation Rules',
-      'Google Ads, TikTok, LinkedIn, YouTube',
-      'Unlimited Content Generation',
-      'Cross-Session AI Memory',
-    ],
-    highlight: true,
-  },
-  {
-    id: 'pro', name: 'Pro', price: '1,899', currency: 'USD',
-    period: '/ month', hasTrial: true, icon: <Crown size={22} />,
-    features: [
-      'Everything in Growth',
-      'Autonomous Campaign Execution',
-      'Voice AI (Arabic + English)',
-      'RLHF Self-Improving ML Infrastructure',
-      'Neural OS API Access',
-      'Performance Forecasting & Scenario Simulation',
-      'Revenue Impact Simulator',
-      'Win Probability & CRM Sync (HubSpot/Zoho/Salesforce)',
-      '5,000 WhatsApp Messages / month',
-      '25 Automation Workflows',
-      'Multi-Brand Workspaces',
-    ],
-    highlight: false,
-  },
-];
+const PLAN_ICONS: PlanIcon = {
+  growth: <Rocket size={18} />,
+  pro: <Crown size={22} />,
+};
 
-const ENTERPRISE_FEATURES = [
-  'Everything in Pro',
-  'Dedicated GPU Infrastructure',
-  'Private AI Environment',
-  'Custom Brand Model Fine-Tuning',
-  'SSO / Azure AD Enforcement',
-  'Unlimited Brand Workspaces',
-  'White-Labeling',
-  'Named Technical Account Manager',
-  'Custom SLAs & Compliance Modules',
-  'Audit Logging (12+ months)',
-  'Unlimited Everything',
-];
+const paidPlans = PLAN_CARDS.filter((p) => p.id === 'growth' || p.id === 'pro');
+const enterprise = PLAN_CARDS.find((p) => p.id === 'enterprise')!;
 
 function FeatureList({ features }: { features: string[] }) {
   return (
@@ -169,43 +92,39 @@ function WizardTracker() {
 
 export default function PlanSelectionPage() {
   const router = useRouter();
-  void router; // preserved from the pre-migration file; checkout navigation uses window.location (external URL)
+  const [busy, setBusy] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
 
-  // ── PAID FLOW — direct subscribe → Dodo checkout ────────────────────
-  const handleSubscribe = (planId: PlanId, planName: string) => {
+  // ── PAID + TRIAL — both go through hosted checkout ──────────────────
+  // A 7-day trial REQUIRES card details: it is a trial product on the
+  // checkout page, and the plan is only granted when the payment provider
+  // confirms it. There is no card-less trial of a paid plan.
+  const goToCheckout = async (planId: PaidPlanId, planName: string, trial: boolean) => {
+    setError(null);
+    setBusy(`${planId}:${trial ? 'trial' : 'paid'}`);
     try {
       sessionStorage.setItem('maa_selected_plan', planName);
       sessionStorage.setItem('maa_plan_id', planId);
-      sessionStorage.setItem('maa_trial', 'false');
+      sessionStorage.setItem('maa_trial', String(trial));
     } catch { /* storage unavailable */ }
-    window.location.href = DODO_LINKS[planId];
+    try {
+      await startCheckout(planId, trial);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Checkout is unavailable right now.');
+      setBusy(null);
+    }
   };
 
-  // ── FREE TRIAL FLOW ────────────────────────────────────────────────
-  // Plans listed in NEXT_PUBLIC_TRIAL_SKIP_CHECKOUT start their 7-day trial
-  // immediately and go straight to Brand DNA — no card, no Dodo checkout.
-  // Everything else keeps the existing checkout-first trial.
-  //
-  // Default is 'pro' (the 1,899 tier). Set the env var to change the list,
-  // or to an empty string to send every trial back through checkout.
-  const handleFreeTrial = (planId: PlanId, planName: string) => {
+  // ── EARLY ACCESS — no card, 3 days, one generation per output type ──
+  // Nothing is granted here: every new account already starts in early
+  // access, and the server enforces the window and the one-each rule.
+  const startEarlyAccess = () => {
     try {
-      sessionStorage.setItem('maa_selected_plan', planName);
-      sessionStorage.setItem('maa_plan_id', planId);
-      sessionStorage.setItem('maa_trial', 'true');
+      sessionStorage.setItem('maa_selected_plan', 'Early Access');
+      sessionStorage.setItem('maa_plan_id', 'early_access');
+      sessionStorage.setItem('maa_trial', 'false');
     } catch { /* storage unavailable */ }
-
-    if (TRIAL_SKIP_CHECKOUT.includes(planId)) {
-      router.push('/brand-dna');
-      return;
-    }
-
-    /* eslint-disable-next-line react-hooks/immutability --
-       External navigation. This leaves the Next app entirely (OAuth provider /
-       hosted checkout), so useRouter().push() cannot be used — it only handles
-       internal routes. Assigning window.location.href is the correct API here;
-       the react-hooks/immutability rule is over-firing on a browser global. */
-    window.location.href = DODO_LINKS[`${planId}_trial` as keyof typeof DODO_LINKS];
+    router.push('/brand-dna');
   };
 
   return (
@@ -251,11 +170,39 @@ export default function PlanSelectionPage() {
           </div>
 
           <WizardTracker />
+          {error ? (
+            <p role="alert" className="font-mono text-[11px] text-[var(--maa-danger,#ff6b6b)]">
+              {error}
+            </p>
+          ) : null}
         </header>
 
         {/* Plan cards — repeat(4, 1fr), collapsing responsively */}
         <div className="grid w-full grid-cols-4 items-stretch gap-5 maa-lg:grid-cols-2 maa-sm:grid-cols-1">
-          {plans.map((plan) => (
+          {/* ── EARLY ACCESS CARD ── */}
+          <MaaCard as="section" className="relative flex flex-col">
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="font-mono text-[10px] uppercase tracking-[0.3em] text-maa-55">Early Access</h2>
+              <span className="text-maa-accent-label" aria-hidden="true"><Zap size={18} /></span>
+            </div>
+            <div>
+              <p className="font-sora text-4xl font-semibold tracking-tight text-white">Free</p>
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-45">
+                {EARLY_ACCESS_DAYS} days · no card
+              </p>
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-accent-label">
+                One generation per output
+              </p>
+            </div>
+            <FeatureList features={EARLY_ACCESS_FEATURES} />
+            <div className="flex flex-col gap-2.5">
+              <MaaButton variant="ghost" size="md" className="w-full" onClick={startEarlyAccess}>
+                Request Early Access →
+              </MaaButton>
+            </div>
+          </MaaCard>
+
+          {paidPlans.map((plan) => (
             <MaaCard
               key={plan.id}
               as="section"
@@ -270,45 +217,40 @@ export default function PlanSelectionPage() {
 
               <div className="mb-5 flex items-center justify-between">
                 <h2 className="font-mono text-[10px] uppercase tracking-[0.3em] text-maa-55">{plan.name}</h2>
-                <span className="text-maa-accent-label" aria-hidden="true">{plan.icon}</span>
+                <span className="text-maa-accent-label" aria-hidden="true">{PLAN_ICONS[plan.id as PaidPlanId]}</span>
               </div>
 
               <div>
                 <div className="flex items-baseline gap-2">
                   <span className="font-sora text-4xl font-semibold tracking-tight text-white">${plan.price}</span>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-maa-55">{plan.currency}</span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-maa-55">USD</span>
                 </div>
-                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-45">{plan.period}</p>
-                {plan.hasTrial && (
-                  <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-accent-label">
-                    7 Days Free Trial Available
-                  </p>
-                )}
+                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-45">{plan.priceNote}</p>
+                <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-accent-label">
+                  {TRIAL_DAYS}-day free trial · card required
+                </p>
               </div>
 
               <FeatureList features={plan.features} />
 
               <div className="flex flex-col gap-2.5">
-                {/* FREE TRIAL — 7-day trial via Dodo */}
-                {plan.hasTrial && (
-                  <MaaButton
-                    variant={plan.highlight ? 'cta' : 'ghost'}
-                    size="md"
-                    className="w-full"
-                    onClick={() => handleFreeTrial(plan.id, plan.name)}
-                  >
-                    Start Free Trial →
-                  </MaaButton>
-                )}
-
-                {/* SUBSCRIBE NOW — direct payment via Dodo */}
+                <MaaButton
+                  variant={plan.highlight ? 'cta' : 'ghost'}
+                  size="md"
+                  className="w-full"
+                  disabled={busy !== null}
+                  onClick={() => goToCheckout(plan.id as PaidPlanId, plan.name, true)}
+                >
+                  {busy === `${plan.id}:trial` ? 'Opening checkout…' : `Start ${TRIAL_DAYS}-Day Trial →`}
+                </MaaButton>
                 <MaaButton
                   variant="ghost"
                   size="sm"
                   className="w-full"
-                  onClick={() => handleSubscribe(plan.id, plan.name)}
+                  disabled={busy !== null}
+                  onClick={() => goToCheckout(plan.id as PaidPlanId, plan.name, false)}
                 >
-                  Subscribe Now (No Trial)
+                  {busy === `${plan.id}:paid` ? 'Opening checkout…' : 'Subscribe Now (No Trial)'}
                 </MaaButton>
               </div>
             </MaaCard>
@@ -323,22 +265,21 @@ export default function PlanSelectionPage() {
 
             <div>
               <p className="font-sora text-2xl font-semibold leading-tight tracking-tight text-white">
-                Custom Pricing
+                ${enterprise.price}
               </p>
               <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-45">
-                From ~$5,000 / month
+                {enterprise.priceNote}
               </p>
               <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-accent-label">
                 Dedicated Infrastructure
               </p>
             </div>
 
-            <FeatureList features={ENTERPRISE_FEATURES} />
+            <FeatureList features={enterprise.features} />
 
             <div className="flex flex-col gap-2.5">
-              {/* Real mailto link — href preserved verbatim from the pre-migration file. */}
               <a
-                href="mailto:contact@marketingasart.art?subject=Enterprise%20Quote%20Request"
+                href={enterpriseMailto('Enterprise Quote Request')}
                 className="maa-cta inline-flex w-full cursor-pointer select-none items-center justify-center gap-2 px-5 py-3 font-mono text-xs font-medium uppercase tracking-[0.14em]"
               >
                 Request a Quote →

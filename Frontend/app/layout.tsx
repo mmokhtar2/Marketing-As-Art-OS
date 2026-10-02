@@ -5,6 +5,7 @@ import './globals.css';
 // IBM Plex Mono and IBM Plex Sans Arabic. See app/fonts.ts.
 import './fonts';
 import { BrandContextProvider } from '@/components/brand/BrandContextProvider';
+import CookieConsent from '@/components/CookieConsent';
 
 // Brand mark. `metadataBase` makes the icon and og:image URLs absolute, which
 // crawlers require -- a relative og:image is ignored by most of them.
@@ -111,6 +112,7 @@ export default function RootLayout({
       </head>
       <body>
         <BrandContextProvider>{children}</BrandContextProvider>
+        {GA_MEASUREMENT_ID ? <CookieConsent /> : null}
         {GA_MEASUREMENT_ID ? (
           <>
             {/* afterInteractive: the tag must not block first paint, but must
@@ -123,6 +125,11 @@ export default function RootLayout({
             <Script id="ga4-init" strategy="afterInteractive">
               {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
+// Consent Mode: nothing is stored until the visitor allows analytics
+// (components/CookieConsent.tsx). A choice made earlier is honoured at once.
+var __maaConsent = 'denied';
+try { if (localStorage.getItem('maa_cookie_consent') === 'granted') __maaConsent = 'granted'; } catch (e) {}
+gtag('consent', 'default', { analytics_storage: __maaConsent, ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
 gtag('js', new Date());
 gtag('config', '${GA_MEASUREMENT_ID}');`}
             </Script>

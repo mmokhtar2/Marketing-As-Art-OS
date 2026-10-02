@@ -13,7 +13,6 @@ import { MAA_CONSTANTS } from '@/lib/supabase';
 import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
-const USER_ID = MAA_CONSTANTS.BRAND_ID;
 
 interface Prefs {
   hot_lead_alerts: boolean;
@@ -56,7 +55,7 @@ export default function NotificationsPage() {
   const [saving, setSaving] = useState<string | null>(null);
 
   useEffect(() => {
-    authedFetch(`${BACKEND}/api/user/notification-prefs?user_id=${USER_ID}`)
+    authedFetch(`${BACKEND}/api/user/notification-prefs`)
       .then((r) => (r.ok ? r.json() : DEFAULT_PREFS))
       .then((data) => setPrefs({ ...DEFAULT_PREFS, ...data }))
       .catch(() => setPrefs(DEFAULT_PREFS))
@@ -71,7 +70,7 @@ export default function NotificationsPage() {
       const res = await authedFetch(`${BACKEND}/api/user/notification-prefs`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: USER_ID, [key]: next[key] }),
+        body: JSON.stringify({ [key]: next[key] }),
       });
       if (!res.ok) throw new Error('save failed');
     } catch {
@@ -94,7 +93,7 @@ export default function NotificationsPage() {
       await authedFetch(`${BACKEND}/api/user/notification-prefs`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: USER_ID, ...next }),
+        body: JSON.stringify(next),
       });
     } finally {
       setSaving(null);

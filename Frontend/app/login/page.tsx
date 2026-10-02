@@ -248,6 +248,12 @@ export default function LoginPage() {
               <MaaButton type="submit" variant="cta" size="md" disabled={loginPending} className="mt-6 w-full">
                 {loginPending ? 'Authenticating…' : 'Login'}
               </MaaButton>
+              <a
+                href="/forgot-password"
+                className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45 transition-colors hover:text-maa-accent"
+              >
+                Forgot password?
+              </a>
               <Divider>Secure Access</Divider>
               <OAuthRow redirectTo="/dashboard" disabled={loginPending} />
             </form>
