@@ -41,3 +41,16 @@ credentials/
 *service-account*.json
 *service_account*.json
 client_secret*.json
+
+# ── Added 2026-10-02: files that must never be tracked ──────────────────────
+# Contained a mail API key / an account password. The values are still in git
+# history: rotating them is the fix, untracking only stops it happening again.
+SUPABASE_SMTP_ANSWER.txt
+get-fresh-token.js
+validate-token.js
+# Build and run artefacts
+Frontend/test-results/
+_to_delete/
+*.tgz
+*.zip
+~$*

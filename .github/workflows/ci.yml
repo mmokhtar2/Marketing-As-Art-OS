@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, launch-hardening ]
   pull_request:
     branches: [ main ]
 
@@ -27,10 +27,60 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest
+          pip install pytest pytest-asyncio
 
-      - name: Run test suite
+      # All four suites. Until 2026-10-02 only `tests` ran, so the SKB,
+      # webhook and ML suites could break without CI noticing.
+      # --import-mode=importlib is required: several directories are named
+      # `tests`, and the default import mode cannot collect them together.
+      - name: Run test suites
         env:
           MAA_ENV_STRICT: '0'
         run: |
-          PYTHONPATH=. pytest tests -q
+          PYTHONPATH=. python -m pytest tests app/skb/tests app/api/webhooks/tests ml_infrastructure/tests -q --import-mode=importlib
+
+      - name: Application imports and serves its route table
+        env:
+          MAA_ENV_STRICT: '0'
+        run: |
+          PYTHONPATH=. python -c "import main; assert len(main.app.openapi()['paths']) > 200"
+
+  frontend:
+    name: Frontend (typecheck, lint, unit tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit -p .
+
+      # Lint reports but does not yet fail the build: the tree carried 52
+      # ESLint errors before this branch. Remove continue-on-error once the
+      # count is zero so new errors cannot be introduced.
+      - name: Lint
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+          NEXT_PUBLIC_BACKEND_URL: https://example.invalid
+        run: npm run build

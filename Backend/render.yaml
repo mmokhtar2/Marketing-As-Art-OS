@@ -63,6 +63,33 @@ services:
         sync: false
       - key: RESEND_API_KEY
         sync: false
+      # ── Launch access control and operations (added 2026-10-02) ─────────
+      # Fallback model providers: without these a NVIDIA outage is a full
+      # outage of every generation feature.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      # Comma-separated emails allowed to open /admin. Empty = nobody.
+      - key: MAA_ADMIN_EMAILS
+        sync: false
+      # Slack or Discord incoming webhook for payment and error alerts.
+      - key: ALERT_WEBHOOK_URL
+        sync: false
+      # Shared cache and rate limits across instances.
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      # enhance = SKB gates improve a weak draft once and never block.
+      - key: MAA_GOVERNANCE_MODE
+        value: enhance
+      # No-card 3-day early access. Set to "0" to close the offer.
+      - key: MAA_EARLY_ACCESS_ENABLED
+        value: "1"
+      # Interactive API docs stay off in production.
+      - key: MAA_EXPOSE_DOCS
+        value: "0"
       # Add any other RECOMMENDED_VARS this deployment relies on
       # (OAuth client secrets, GOOGLE_SERVICE_ACCOUNT_JSON, etc.) —
       # see Backend/.env.example for the full reconciled list.
