@@ -23,7 +23,7 @@ from typing import Optional, List, Dict, Any
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Request, Query, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse, RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from openai import OpenAI
 from supabase import create_client, Client
@@ -898,6 +898,21 @@ def _start_scheduler():
         id="billing_apply_plan_changes",
         replace_existing=True,
         misfire_grace_time=3600,
+    )
+
+    # ── CRM: pull deal-stage updates — every 15 minutes ──────────────────────
+    # This was documented as a pg_cron job that was never created, so stage
+    # changes made in HubSpot / Zoho / Salesforce never came back.
+    async def _cron_crm_pull():
+        from app.services.crm_adapters import run_all_crm_pulls
+        await run_all_crm_pulls()
+
+    _add_locked_job(
+        _cron_crm_pull,
+        IntervalTrigger(minutes=15),
+        id="crm_pull_deals",
+        replace_existing=True,
+        misfire_grace_time=600,
     )
 
     # ── Content calendar: publish due posts — every 5 minutes ────────────────
@@ -2436,7 +2451,9 @@ app.include_router(ops_router, tags=["ops"])
 print("[OK] Ops loaded: /api/admin/*, /api/archive/search")
 
 from app.api.api_keys import router as api_keys_router
+from app.api.commerce import router as commerce_router
 app.include_router(api_keys_router, tags=["api-keys"])
+app.include_router(commerce_router)
 
 # Scheduled posts (content calendar). The router gets this module's OAuth token
 # reader lazily, because that function is defined further down the file.
@@ -2802,6 +2819,8 @@ async def list_wa_conversations(current_user: dict = Depends(get_current_user)):
             .limit(500)\
             .execute()
 
+        from app.services.whatsapp_stats import summarise as _wa_summarise
+        _wa_state = _wa_summarise(result.data or [])["conversations"]
         convs: dict = {}
         for msg in (result.data or []):
             phone = msg.get("phone", "")
@@ -2814,8 +2833,8 @@ async def list_wa_conversations(current_user: dict = Depends(get_current_user)):
                     "name": phone,
                     "last_message": msg.get("body", ""),
                     "last_message_at": msg.get("sent_at", ""),
-                    "unread": 0,
-                    "status": "open",
+                    "unread": _wa_state.get(phone, {}).get("unread", 0),
+                    "status": _wa_state.get(phone, {}).get("status", "answered"),
                 }
 
         # Enrich with lead names
@@ -2930,25 +2949,17 @@ async def get_wa_stats(current_user: dict = Depends(get_current_user)):
             .limit(1000)\
             .execute()
 
-        msgs = result.data or []
-        phones = set()
-        for m in msgs:
-            phone = m.get("phone", "")
-            if phone:
-                phones.add(phone)
-
-        today_msgs = [m for m in msgs if (m.get("sent_at") or "").startswith(today)]
-
-        return {
-            "total_conversations": len(phones),
-            "open": len(phones),
-            "resolved": 0,
-            "avg_response_time_min": 5,
-            "messages_today": len(today_msgs),
-        }
+        from app.services.whatsapp_stats import summarise
+        stats = summarise(result.data or [])
+        stats.pop("conversations", None)
+        # Measured over the most recent 1000 messages.
+        stats["window_messages"] = len(result.data or [])
+        return stats
     except Exception as e:
+        # A failure is reported as a failure. Returning zeros here made an
+        # outage look like an empty inbox.
         logger.error(f"[WhatsApp] stats error: {e}")
-        return {"total_conversations": 0, "open": 0, "resolved": 0, "avg_response_time_min": 0, "messages_today": 0}
+        raise HTTPException(status_code=503, detail="WhatsApp statistics are unavailable right now.")
 
 
 # ─────────────────────────────────────────────
@@ -5352,6 +5363,9 @@ async def create_automation_rule(req: AutomationRuleCreate, current_user: dict =
     # JWT rather than left unset (which made every rule ownerless/global).
     global _rule_id_counter
     owner_id = current_user["id"]
+    # New rules start active, so they count against the plan's limit.
+    from app.services import access as _access
+    await _access.require_resource(current_user, "active_automations", await _active_rule_count(owner_id))
     prompt = f"""You are an automation rule designer.
 Convert this description into a structured automation rule. Return ONLY valid JSON.
 Description: {req.description}
@@ -5398,6 +5412,9 @@ async def toggle_automation_rule(rule_id: str, req: AutomationRuleToggle, curren
     the in-memory fallback).
     """
     owner_id = current_user["id"]
+    if req.status == "active":
+        from app.services import access as _access
+        await _access.require_resource(current_user, "active_automations", await _active_rule_count(owner_id))
     try:
         result = supabase.table("automation_rules")\
             .update({"is_active": req.status == "active"})\
@@ -5435,13 +5452,25 @@ async def run_automation_rule(req: AutomationRunRequest, current_user: dict = De
     if not rule:
         raise HTTPException(status_code=404, detail="Rule not found")
 
+    # The rule is actually executed. This used to log "success" and do nothing.
+    from app.services import automation_engine
+    from app.api.posts import run_due_posts
+
+    async def _publish_due(uid: str) -> dict:
+        return await run_due_posts(user_id=uid)
+
+    run = await automation_engine.run_rule(
+        rule, owner_id,
+        campaign_performance=_meta_campaign_performance,
+        publish_due=_publish_due,
+    )
     log_entry = {
         "id": str(uuid.uuid4()),
         "rule_id": req.rule_id,
         "rule_name": rule.get("name", req.rule_id),
         "user_id": owner_id,
-        "outcome": "success",
-        "detail": f"Manually triggered — action: {rule.get('action_logic', '{}')}",
+        "outcome": run["outcome"],
+        "detail": run["detail"],
         "executed_at": datetime.utcnow().isoformat(),
     }
     try:
@@ -5450,7 +5479,55 @@ async def run_automation_rule(req: AutomationRunRequest, current_user: dict = De
             .eq("id", req.rule_id).eq("user_id", owner_id).execute()
     except Exception:
         _automation_logs.insert(0, log_entry)
-    return {"status": "SUCCESS", "log": log_entry}
+    return {"status": run["outcome"].upper(), "log": log_entry, "result": run.get("result")}
+
+
+async def _active_rule_count(owner_id: str) -> int:
+    try:
+        res = supabase.table("automation_rules").select("id")\
+            .eq("user_id", owner_id).eq("is_active", True).execute()
+        return len(res.data or [])
+    except Exception:
+        return len([r for r in _automation_rules
+                    if r.get("user_id") == owner_id and r.get("status") == "active"])
+
+
+async def _meta_campaign_performance(user_id: str) -> list:
+    """Campaign-level spend and results over the last 14 days, across the
+    ad accounts this user connected. Used by budget-optimisation rules."""
+    from app.services.automation_engine import NotConnected, meta_results
+
+    token = await _get_oauth_token("meta", user_id)
+    if not token or token.get("needs_reconnect") or not token.get("access_token"):
+        raise NotConnected("Connect a Meta ad account to run budget optimisation.")
+    extra = token.get("extra")
+    if isinstance(extra, str):
+        try:
+            extra = json.loads(extra)
+        except Exception:
+            extra = {}
+    accounts = ((extra or {}).get("assets") or token.get("assets") or {}).get("ad_accounts") or []
+    if not accounts:
+        raise NotConnected("The connected Meta account has no ad account.")
+    out = []
+    for acct in accounts[:5]:
+        acct_id = _meta_safe_id(str(acct.get("id") or acct.get("account_id") or ""), "ad_account_id")
+        if not acct_id.startswith("act_"):
+            acct_id = f"act_{acct_id}"
+        data = await _meta_get(
+            f"{acct_id}/insights", token["access_token"], "reading campaign delivery",
+            fields="campaign_id,campaign_name,spend,actions",
+            date_preset="last_14d", level="campaign", limit=100,
+        )
+        for row in data.get("data", []) or []:
+            results, metric = meta_results(row.get("actions"))
+            try:
+                spend = float(row.get("spend") or 0)
+            except (TypeError, ValueError):
+                spend = 0.0
+            out.append({"id": row.get("campaign_id"), "name": row.get("campaign_name") or "Campaign",
+                        "spend": spend, "results": results, "result_metric": metric})
+    return out
 
 @app.get("/api/automation/logs")
 async def get_automation_logs(current_user: dict = Depends(get_current_user)):
@@ -6736,7 +6813,7 @@ else:
     print(
         "[WARN] No GA4 service account found. Set GOOGLE_SERVICE_ACCOUNT_JSON "
         f"or place a key file at {GA4_KEY_FILE}. "
-        "Analytics endpoints will return mock data. See Backend/GA4_SETUP.md."
+        "Not required: customer GA4 reports use each customer's own Google connection."
     )
 
 
@@ -6754,113 +6831,60 @@ async def ga4_report(req: GA4ReportRequest, current_user: dict = Depends(get_cur
     """
     GA4 Analytics report via service account auth.
 
-    GRACEFUL FALLBACK: If ./credentials/maa-analytics-key.json is missing,
-    returns mock empty data instead of crashing.
-
-    TO ENABLE: See Backend/GA4_SETUP.md for step-by-step key generation.
-    Service account: maa-analytics@marketing-as-art-os.iam.gserviceaccount.com
+    Reads the caller's own GA4 property through their Google connection.
     """
-    # Review fix 2026-08-30: this used to be `req.property_id or GA4_PROPERTY`,
-    # trusting a property id straight from the request body. With real service
-    # account credentials now loaded in production, that let any authenticated
-    # user read ANY GA4 property the service account can see simply by naming
-    # it -- a cross-tenant read, and the exact reason the credentials being
-    # absent had been masking the problem. The property is server-configured;
-    # a caller-supplied id is accepted only when it matches, so the field stays
-    # in the API contract without being a way to pivot.
-    requested = (req.property_id or "").strip()
-    if requested and requested != str(GA4_PROPERTY):
-        raise HTTPException(
-            403,
-            "property_id does not match the GA4 property configured for this "
-            "deployment. Analytics are served only for the configured property.",
-        )
-    pid = GA4_PROPERTY
+    # 2026-10-02: reports are read with the CUSTOMER'S Google connection from
+    # one of THEIR properties. The previous version served the single
+    # server-configured property to every account (each customer saw the
+    # platform's own traffic) and returned zeros as `mock_kpis` when no key
+    # was installed.
+    from app.services import ga4 as _ga4
 
-    # ── GRACEFUL FALLBACK — no key file → return mock data ────────────────
-    if not _GA4_KEY_EXISTS:
+    token = await _get_oauth_token("google", current_user["id"])
+    if not token or not token.get("access_token") or token.get("needs_reconnect"):
         return {
-            "status": "MOCK",
-            "note": (
-                f"GA4 service account key not found at {GA4_KEY_FILE}. "
-                "Add the JSON key to enable real analytics. "
-                "See Backend/GA4_SETUP.md for instructions."
-            ),
-            "property_id": pid,
-            "date_range": {"start": req.start_date, "end": req.end_date},
-            "row_count": 0,
-            "rows": [],
-            "mock_kpis": {
-                "sessions": 0,
-                "active_users": 0,
-                "bounce_rate": 0,
-                "conversions": 0,
-            },
-            "setup_guide": "Backend/GA4_SETUP.md",
+            "status": "NOT_CONNECTED",
+            "note": "Connect your Google account to read your Google Analytics 4 data.",
+            "connect_url": "/api/oauth/google/auth-url",
+            "rows": None, "row_count": None,
         }
-
-    # ── REAL GA4 DATA — service account key exists ────────────────────────
     try:
-        import google.auth.transport.requests
-        import google.oauth2.service_account
+        properties = await _ga4.list_properties(token["access_token"])
+        if not properties:
+            return {"status": "NO_PROPERTY", "rows": None, "row_count": None,
+                    "note": "The connected Google account has no Google Analytics 4 property."}
+        requested = (req.property_id or "").strip()
+        allowed = {p["property_id"] for p in properties}
+        if requested and requested not in allowed:
+            raise HTTPException(403, "That GA4 property is not in your connected Google account.")
+        pid = requested or properties[0]["property_id"]
+        report = await _ga4.run_report(
+            token["access_token"], pid, req.start_date, req.end_date,
+            req.metrics or ["activeUsers", "sessions", "bounceRate", "conversions"],
+            req.dimensions or ["date", "sessionSource", "deviceCategory"])
+    except _ga4.GA4Error as e:
+        raise HTTPException(e.status, e.message)
+    return {
+        "status": "SUCCESS",
+        "property_id": pid,
+        "property_name": next((p["name"] for p in properties if p["property_id"] == pid), pid),
+        "properties": properties,
+        "date_range": {"start": req.start_date, "end": req.end_date},
+        **report,
+    }
 
-        # from_service_account_info, not _file: the credentials may have come
-        # from GOOGLE_SERVICE_ACCOUNT_JSON, in which case there is no file.
-        credentials = google.oauth2.service_account.Credentials.from_service_account_info(
-            GA4_KEY_INFO,
-            scopes=["https://www.googleapis.com/auth/analytics.readonly"],
-        )
-        credentials.refresh(google.auth.transport.requests.Request())
-        token = credentials.token
 
-        metrics = req.metrics or ["activeUsers", "sessions", "bounceRate", "conversions"]
-        dimensions = req.dimensions or ["date", "sessionSource", "deviceCategory"]
-
-        async with httpx.AsyncClient(timeout=30) as client:
-            r = await client.post(
-                f"https://analyticsdata.googleapis.com/v1beta/properties/{pid}:runReport",
-                json={
-                    "dateRanges": [{"startDate": req.start_date, "endDate": req.end_date}],
-                    "metrics": [{"name": m} for m in metrics],
-                    "dimensions": [{"name": d} for d in dimensions],
-                    "limit": 100,
-                },
-                headers={"Authorization": f"Bearer {token}"},
-            )
-
-        if r.status_code != 200:
-            logger.error(f"[GA4] API error {r.status_code}: {r.text[:300]}")
-            raise HTTPException(r.status_code, f"GA4 API error: {r.text[:200]}")
-
-        data = r.json()
-        dim_h = [h["name"] for h in data.get("dimensionHeaders", [])]
-        met_h = [h["name"] for h in data.get("metricHeaders", [])]
-        rows = []
-        for row in data.get("rows", []):
-            d = {dim_h[i]: v["value"] for i, v in enumerate(row.get("dimensionValues", []))}
-            d.update({met_h[i]: v["value"] for i, v in enumerate(row.get("metricValues", []))})
-            rows.append(d)
-
-        return {
-            "status": "SUCCESS",
-            "property_id": pid,
-            "date_range": {"start": req.start_date, "end": req.end_date},
-            "row_count": data.get("rowCount", 0),
-            "rows": rows,
-        }
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"[GA4] Service account auth error: {e}")
-        # Return mock instead of 500 — graceful degradation
-        return {
-            "status": "ERROR_FALLBACK",
-            "note": f"GA4 auth error: {str(e)[:200]}. Returning empty data.",
-            "property_id": pid,
-            "row_count": 0,
-            "rows": [],
-        }
+@app.get("/api/analytics/ga4/properties")
+async def ga4_properties(current_user: dict = Depends(get_current_user)):
+    """GA4 properties in the caller's connected Google account."""
+    from app.services import ga4 as _ga4
+    token = await _get_oauth_token("google", current_user["id"])
+    if not token or not token.get("access_token") or token.get("needs_reconnect"):
+        return {"status": "NOT_CONNECTED", "properties": []}
+    try:
+        return {"status": "SUCCESS", "properties": await _ga4.list_properties(token["access_token"])}
+    except _ga4.GA4Error as e:
+        raise HTTPException(e.status, e.message)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -8419,6 +8443,42 @@ REQUIREMENTS:
     except Exception as e:
         print(f"[WARN] Landing page AI generation failed, using fallback template: {e}")
         return _landing_page_fallback_html(req)
+
+
+class BrandCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
+@app.post("/api/brands")
+async def create_brand(req: BrandCreate, current_user: dict = Depends(get_current_user)):
+    """Add a brand workspace. Counted against the plan's brand limit.
+
+    Until 2026-10-02 nothing could create a second brand, so "5 brand
+    workspaces" on Pro described something no account could do.
+    """
+    from app.services import access as _access
+    owned = await _owned_brand_ids(current_user)
+    await _access.require_resource(current_user, "brands", len(owned))
+    try:
+        res = supabase.table(BRAND_TABLE).insert(
+            {"user_id": current_user["id"], "name": req.name.strip()}).execute()
+    except Exception as e:
+        raise safe_error(e, 500)
+    rows = res.data or []
+    if not rows:
+        raise HTTPException(status_code=500, detail="The brand could not be created.")
+    return {"status": "ok", "brand": {"id": rows[0].get("id"), "name": rows[0].get("name")}}
+
+
+@app.patch("/api/brands/{brand_id}")
+async def rename_brand(brand_id: str, req: BrandCreate, current_user: dict = Depends(get_current_user)):
+    await _verify_brand_owner(brand_id, current_user)
+    try:
+        supabase.table(BRAND_TABLE).update({"name": req.name.strip()})\
+            .eq("id", brand_id).eq("user_id", current_user["id"]).execute()
+    except Exception as e:
+        raise safe_error(e, 500)
+    return {"status": "ok", "brand": {"id": brand_id, "name": req.name.strip()}}
 
 
 @app.get("/api/brands")

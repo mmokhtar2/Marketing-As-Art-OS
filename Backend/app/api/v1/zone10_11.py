@@ -1071,7 +1071,6 @@ async def connect_crm(req: CRMIntegrationRequest, current_user: dict = Depends(g
         "oauth_tokens": tokens,
         "field_mapping": req.field_mapping or {},
         "stage_mapping": req.stage_mapping or {},
-        "enabled": True,
         "last_sync_at": None,
         "created_at": datetime.utcnow().isoformat(),
     }
@@ -1107,7 +1106,12 @@ async def get_crm_fields(
     if not crm_row:
         raise HTTPException(status_code=404, detail="CRM integration not found")
 
-    tokens = crm_row.get("oauth_tokens") or {}
+    from app.services.crm_adapters import fresh_tokens
+    tokens = await fresh_tokens(crm_row)
+    if tokens.get("needs_reconnect"):
+        raise HTTPException(status_code=409, detail={
+            "code": "needs_reconnect",
+            "message": f"The {platform} connection has expired. Reconnect it to continue."})
     adapter = get_adapter(platform, tokens)
     if not adapter:
         raise HTTPException(status_code=400, detail=f"Unsupported platform: {platform}")
@@ -1206,7 +1210,6 @@ async def initiate_crm_oauth(req: CRMOAuthInitiateRequest, current_user: dict = 
                 "oauth_tokens": {"access_token": pat},
                 "field_mapping": {},
                 "stage_mapping": {},
-                "enabled": True,
                 "last_sync_at": None,
                 "created_at": datetime.utcnow().isoformat(),
             }
@@ -1334,6 +1337,8 @@ async def exchange_crm_oauth_code(req: CRMOAuthExchangeRequest, current_user: di
         "refresh_token": token_data.get("refresh_token"),
         "expires_in":    token_data.get("expires_in"),
     }
+    from app.services.oauth_refresh import with_expiry
+    tokens = with_expiry(tokens)
     if platform == "salesforce":
         tokens["instance_url"] = token_data.get("instance_url", "")
     if platform == "zoho":
@@ -1346,7 +1351,6 @@ async def exchange_crm_oauth_code(req: CRMOAuthExchangeRequest, current_user: di
         "oauth_tokens": tokens,
         "field_mapping": {},
         "stage_mapping": {},
-        "enabled": True,
         "last_sync_at": None,
         "created_at": datetime.utcnow().isoformat(),
     }

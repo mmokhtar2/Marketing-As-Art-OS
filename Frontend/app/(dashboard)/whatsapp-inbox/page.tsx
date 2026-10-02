@@ -60,7 +60,7 @@ interface WaStats {
   total_conversations: number;
   open: number;
   resolved: number;
-  avg_response_time_min: number;
+  avg_response_time_min: number | null;
   messages_today: number;
 }
 
@@ -264,9 +264,9 @@ export default function WhatsAppInbox() {
         {stats && (
           <div className="grid grid-cols-3 gap-px overflow-hidden rounded-maa-card border border-maa bg-[var(--maa-border)] maa-md:grid-cols-1">
             {[
-              { label: 'Open', value: String(stats.open) },
+              { label: 'Awaiting reply', value: String(stats.open) },
               { label: 'Messages today', value: String(stats.messages_today) },
-              { label: 'Avg response', value: `${stats.avg_response_time_min}m` },
+              { label: 'Avg response', value: stats.avg_response_time_min === null ? '—' : `${stats.avg_response_time_min}m` },
             ].map(({ label, value }) => (
               <div key={label} className="bg-maa-cell p-4">
                 <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">{label}</p>

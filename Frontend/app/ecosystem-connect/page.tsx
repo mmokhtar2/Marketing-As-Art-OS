@@ -226,6 +226,9 @@ function EcosystemConnectContent() {
   const [connected, setConnected]           = useState<Set<string>>(new Set(['whatsapp'])); // pre-connected from server-side static token only
   const [activeCategory, setActiveCategory] = useState('Advertising');
   const [apiKeys, setApiKeys]               = useState<Record<string, string>>({});
+  // Shopify / WooCommerce need the store address (and, for WooCommerce, a
+  // secret) as well as a key. Keyed by `${platformId}:${field}`.
+  const [storeFields, setStoreFields]       = useState<Record<string, string>>({});
   const [showApiInput, setShowApiInput]     = useState<string | null>(null);
   const [googleOAuthStatus, setGoogleOAuthStatus] = useState<'loading'|'connected'|'disconnected'>('loading');
   const [oauthMessage, setOauthMessage]     = useState<string | null>(null);
@@ -597,6 +600,44 @@ function EcosystemConnectContent() {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           setActionMessage(`✗ ${platform.name}: ${data.detail || res.statusText}`);
+        } else if (data.status !== 'SUCCESS') {
+          // NOT_CONNECTED / NO_PROPERTY: there is no data, and none is shown.
+          setActionMessage(`⚠ ${platform.name}: ${data.note || 'No Google Analytics data is available for this account.'}`);
+        } else {
+          setAnalyticsData(data as Record<string, unknown>);
+          setActionMessage(`✓ ${platform.name}: live from the Meta Graph API`);
+        }
+      } catch {
+        setActionMessage(`✗ Could not reach the backend for ${platform.name}.`);
+      }
+      setActionLoading(false);
+      return;
+    }
+
+    // Review fix 2026-08-30: this branch used to fire for EVERY tile whose
+    // backendProvider is 'google' — Google Ads, YouTube and Search Console
+    // included — and render the GA4 report under that tile's name. Three tiles
+    // were therefore presenting website analytics as if it were their own ad,
+    // video or search data. GA4 is the only Google source actually wired, so it
+    // is the only tile allowed to claim one.
+    if (platform.backendProvider === 'google' && platform.id !== 'ga4') {
+      setActionMessage(
+        `✗ ${platform.name} analytics are not wired up yet. Only Google Analytics 4 has a live data source — showing GA4 figures here would mislabel website traffic as ${platform.name} data.`
+      );
+      setActionLoading(false);
+      return;
+    }
+
+    if (platform.backendProvider === 'google') {
+      try {
+        const res = await authedFetch(`${BACKEND_URL}/api/analytics/ga4/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ start_date: '30daysAgo', end_date: 'today' }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setActionMessage(`✗ ${platform.name}: ${data.detail || res.statusText}`);
         } else if (data.status === 'MOCK') {
           // The backend answers 200 with status:'MOCK' when the GA4 service
           // account key file is absent on the server. Surfaced honestly rather
@@ -750,6 +791,43 @@ function EcosystemConnectContent() {
     // persisted server-side. Now only marks connected on a genuine
     // res.ok, and surfaces an error message + keeps the input open on
     // failure so the user can retry.
+    // Stores are connected through the commerce endpoint, which checks the
+    // credentials against the live store and keeps them encrypted so sales
+    // can actually be read. The generic endpoint below only keeps a hash.
+    if (id === 'shopify' || id === 'woocommerce') {
+      const address = storeFields[`${id}:address`]?.trim();
+      const secret = storeFields[`${id}:secret`]?.trim();
+      if (!address || (id === 'woocommerce' && !secret)) {
+        setActionMessage('✗ Enter the store address' + (id === 'woocommerce' ? ' and consumer secret.' : '.'));
+        return;
+      }
+      try {
+        const res = await authedFetch(`${BACKEND_URL}/api/integrations/commerce/connect`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            id === 'shopify'
+              ? { provider: id, shop_domain: address, access_token: key }
+              : { provider: id, site_url: address, consumer_key: key, consumer_secret: secret },
+          ),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          const detail = err.detail;
+          setActionMessage(`✗ ${typeof detail === 'string' ? detail : detail?.message || res.statusText}`);
+          return;
+        }
+      } catch {
+        setActionMessage('✗ Could not reach the server to connect the store. Please try again.');
+        return;
+      }
+      setApiKeys(prev => ({ ...prev, [id]: '' }));
+      setStoreFields(prev => ({ ...prev, [`${id}:secret`]: '' }));
+      setActionMessage('');
+      setConnected(prev => new Set([...prev, id]));
+      setShowApiInput(null);
+      return;
+    }
     try {
       const res = await authedFetch(`${BACKEND_URL}/api/integrations/api-key`, {
         method: 'POST',
@@ -769,8 +847,37 @@ function EcosystemConnectContent() {
     setShowApiInput(null);
   };
 
-  const disconnect = (id: string) => {
-    setConnected(prev => { const n = new Set(prev); n.delete(id); return n; });
+  // Disconnecting used to clear the tile in this browser only: the stored
+  // token stayed on the server and the tile came back on the next load.
+  const disconnect = async (id: string) => {
+    const platform = PLATFORMS.flatMap(cat => cat.items).find(p => p.id === id);
+    const url =
+      id === 'shopify' || id === 'woocommerce'
+        ? `${BACKEND_URL}/api/integrations/commerce/${id}`
+        : platform?.backendProvider
+          ? `${BACKEND_URL}/api/oauth/${platform.backendProvider}/disconnect`
+          : null;
+    if (url) {
+      try {
+        const res = await authedFetch(url, { method: 'DELETE' });
+        if (!res.ok) {
+          setOauthMessage(`⚠ ${platform?.name ?? id} could not be disconnected (${res.status}).`);
+          return;
+        }
+      } catch {
+        setOauthMessage(`⚠ ${platform?.name ?? id} could not be disconnected. Please try again.`);
+        return;
+      }
+    }
+    const provider = platform?.backendProvider;
+    setConnected(prev => {
+      const n = new Set(prev);
+      // Tiles that share one provider connection (e.g. the Google tiles) go together.
+      for (const p of PLATFORMS.flatMap(cat => cat.items)) {
+        if (p.id === id || (provider && p.backendProvider === provider)) n.delete(p.id);
+      }
+      return n;
+    });
   };
 
   const connectedItems = PLATFORMS.flatMap(cat => cat.items).filter(p => connected.has(p.id));
@@ -947,14 +1054,43 @@ function EcosystemConnectContent() {
                     {/* API key input — identical wiring, now a real labelled field */}
                     {isApiKey && showInput && (
                       <div className="rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.05)] p-4">
+                        {(platform.id === 'shopify' || platform.id === 'woocommerce') && (
+                          <MaaField
+                            label={platform.id === 'shopify' ? 'Store address' : 'Store URL'}
+                            type="text"
+                            placeholder={platform.id === 'shopify' ? 'my-store.myshopify.com' : 'https://shop.example.com'}
+                            value={storeFields[`${platform.id}:address`] || ''}
+                            onChange={e => setStoreFields(prev => ({ ...prev, [`${platform.id}:address`]: e.target.value }))}
+                            className="mb-3"
+                          />
+                        )}
                         <MaaField
-                          label={`${platform.name} API key`}
-                          type="text"
-                          placeholder={`Enter ${platform.name} API key...`}
+                          label={
+                            platform.id === 'shopify' ? 'Admin API access token'
+                              : platform.id === 'woocommerce' ? 'Consumer key'
+                                : `${platform.name} API key`
+                          }
+                          type="password"
+                          autoComplete="off"
+                          placeholder={`Enter ${platform.name} key...`}
                           value={apiKeys[platform.id] || ''}
                           onChange={e => setApiKeys(prev => ({ ...prev, [platform.id]: e.target.value }))}
-                          hint="Stored server-side and encrypted before storage."
+                          hint={
+                            platform.id === 'shopify' || platform.id === 'woocommerce'
+                              ? 'Checked against your store, then encrypted before it is stored.'
+                              : 'Only a fingerprint of this key is stored; it is used to mark the connection.'
+                          }
                         />
+                        {platform.id === 'woocommerce' && (
+                          <MaaField
+                            label="Consumer secret"
+                            type="password"
+                            autoComplete="off"
+                            value={storeFields['woocommerce:secret'] || ''}
+                            onChange={e => setStoreFields(prev => ({ ...prev, 'woocommerce:secret': e.target.value }))}
+                            className="mt-3"
+                          />
+                        )}
                         <MaaButton
                           size="sm"
                           className="mt-3 w-full"

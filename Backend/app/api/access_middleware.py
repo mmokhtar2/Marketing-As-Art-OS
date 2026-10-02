@@ -63,6 +63,19 @@ class AccessControlMiddleware(BaseHTTPMiddleware):
                 "error": "api_key_scope",
                 "message": "API keys are valid for the Neural OS API only."}})
 
+        # Connecting a new integration counts against the plan's limit.
+        provider = access.connect_provider_for_route(request.method, path)
+        if provider is not None and request.headers.get("authorization"):
+            try:
+                from app.core.auth import _extract_bearer_token, _verify_token
+                who = await run_in_threadpool(
+                    _verify_token, _extract_bearer_token(request.headers["authorization"]))
+                await access.integration_gate(who, provider)
+            except HTTPException as exc:
+                if exc.status_code == 403:
+                    return JSONResponse(status_code=403, content={"detail": exc.detail})
+                # 401 and friends: the endpoint reports those itself.
+
         feature = access.feature_for_route(request.method, path)
         if not feature:
             return await call_next(request)

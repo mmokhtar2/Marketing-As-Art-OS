@@ -53,6 +53,27 @@ export interface UseOwnedBrandResult {
   refresh: () => Promise<void>;
 }
 
+const ACTIVE_BRAND_KEY = 'maa_active_brand';
+
+/** Every screen mounts its own copy of this hook, so the selection has to live
+ *  outside React state to hold across navigation. Storage can be unavailable
+ *  (private windows); the first brand is then used, as before. */
+function readStoredBrand(): string | null {
+  try {
+    return window.localStorage.getItem(ACTIVE_BRAND_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function storeBrand(id: string): void {
+  try {
+    window.localStorage.setItem(ACTIVE_BRAND_KEY, id);
+  } catch {
+    /* storage unavailable: selection lasts for this screen only */
+  }
+}
+
 export function useOwnedBrand(): UseOwnedBrandResult {
   const [brands, setBrands] = useState<OwnedBrand[]>([]);
   const [brandId, setBrandId] = useState<string | null>(null);
@@ -69,9 +90,10 @@ export function useOwnedBrand(): UseOwnedBrandResult {
         ? data.brands.filter((b: OwnedBrand) => b && typeof b.id === 'string')
         : [];
       setBrands(list);
-      setBrandId((prev: string | null) =>
-        prev && list.some((b: OwnedBrand) => b.id === prev) ? prev : list[0]?.id ?? null,
-      );
+      setBrandId((prev: string | null) => {
+        const wanted = prev ?? readStoredBrand();
+        return wanted && list.some((b: OwnedBrand) => b.id === wanted) ? wanted : list[0]?.id ?? null;
+      });
     } catch (e) {
       setBrands([]);
       setBrandId(null);
@@ -87,7 +109,9 @@ export function useOwnedBrand(): UseOwnedBrandResult {
 
   const selectBrand = useCallback(
     (id: string) => {
-      setBrandId((prev: string | null) => (brands.some((b: OwnedBrand) => b.id === id) ? id : prev));
+      if (!brands.some((b: OwnedBrand) => b.id === id)) return;
+      storeBrand(id);
+      setBrandId(id);
     },
     [brands],
   );

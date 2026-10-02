@@ -119,9 +119,9 @@ FEATURES: dict[str, dict] = {
 # ── Resource limits (counts, not calls) ─────────────────────────────────────
 # Reported by /api/entitlements/me; enforced where a creation route exists.
 RESOURCE_LIMITS: dict[str, dict] = {
-    "seats":              {"early_access": 1, "growth": 5,    "pro": 20,    "enterprise": UNLIMITED},
+    # No "seats" entry: team membership is not built, so no plan sells seats.
     "brands":             {"early_access": 1, "growth": 1,    "pro": 5,     "enterprise": UNLIMITED},
-    "active_automations": {"early_access": 0, "growth": 5,    "pro": 25,    "enterprise": UNLIMITED},
+    "active_automations": {"early_access": 1, "growth": 5,    "pro": 25,    "enterprise": UNLIMITED},
     "integrations":       {"early_access": 2, "growth": 13,   "pro": 17,    "enterprise": UNLIMITED},
     "crm_records":        {"early_access": 25, "growth": 2500, "pro": 25000, "enterprise": UNLIMITED},
     "storage_gb":         {"early_access": 1, "growth": 25,   "pro": 100,   "enterprise": UNLIMITED},

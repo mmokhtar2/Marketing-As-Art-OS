@@ -52,7 +52,7 @@ interface ExecLog {
   id: string;
   rule_id: string;
   rule_name: string;
-  outcome: 'success' | 'failed' | 'skipped';
+  outcome: 'success' | 'failed' | 'skipped' | 'no_action' | 'not_executed';
   detail: string;
   executed_at: string;
 }
@@ -67,6 +67,10 @@ const OUTCOME_ICON = {
   success: <CheckCircle size={12} className="text-maa-success" />,
   failed:  <AlertCircle size={12} className="text-maa-warning" />,
   skipped: <Zap size={12} className="text-maa-accent-label" />,
+  // The rule ran and found nothing to do.
+  no_action: <Zap size={12} className="text-maa-accent-label" />,
+  // The rule could not run (no executor yet, or the account is not connected).
+  not_executed: <AlertCircle size={12} className="text-maa-45" />,
 };
 
 /**

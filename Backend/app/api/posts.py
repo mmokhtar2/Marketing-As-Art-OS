@@ -211,13 +211,19 @@ async def publish_now(post_id: str, user: dict = Depends(get_current_user)):
     return {"status": done["status"], "results": done["results"]}
 
 
-async def run_due_posts(limit: int = 25) -> dict:
-    """Scheduler job: publish every pending post whose time has come."""
+async def run_due_posts(limit: int = 25, user_id: Optional[str] = None) -> dict:
+    """Publish every pending post whose time has come.
+
+    Scheduler job when `user_id` is None; one owner's posts when it is given
+    (used by a content-distribution automation rule).
+    """
     now = datetime.now(timezone.utc).isoformat()
+    params = {"status": "eq.pending", "scheduled_at": f"lte.{now}",
+              "select": "id", "order": "scheduled_at.asc", "limit": str(limit)}
+    if user_id:
+        params["user_id"] = f"eq.{user_id}"
     try:
-        due = await _sb("GET", "scheduled_posts", params={
-            "status": "eq.pending", "scheduled_at": f"lte.{now}",
-            "select": "id", "order": "scheduled_at.asc", "limit": str(limit)})
+        due = await _sb("GET", "scheduled_posts", params=params)
     except Exception as e:  # noqa: BLE001
         logger.error("[posts] could not read due posts: %s", e)
         return {"due": 0, "published": 0, "failed": 0}

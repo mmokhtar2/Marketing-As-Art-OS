@@ -362,6 +362,44 @@ create unique index if not exists api_keys_hash_uidx on public.api_keys (key_has
 create index if not exists api_keys_user_idx on public.api_keys (user_id) where revoked_at is null;
 alter table public.api_keys enable row level security;          -- service role only
 
+-- ── 14. Store credentials (Shopify, WooCommerce) ─────────────────────────────
+-- Encrypted by the API before it is written here; the database never holds a
+-- usable store key. No browser role may read this table.
+create table if not exists public.integration_credentials (
+  user_id    uuid not null,
+  provider   text not null,
+  ciphertext text not null,
+  label      text,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, provider)
+);
+alter table public.integration_credentials enable row level security;   -- service role only
+
+-- ── 15. CRM sync columns ─────────────────────────────────────────────────────
+-- The API writes field_mapping / stage_mapping and upserts on
+-- (brand_id, platform); both are made true here if they are not already.
+do $$
+begin
+  if to_regclass('public.crm_integrations') is not null then
+    alter table public.crm_integrations add column if not exists field_mapping jsonb not null default '{}'::jsonb;
+    alter table public.crm_integrations add column if not exists stage_mapping jsonb not null default '{}'::jsonb;
+    if not exists (
+      select 1 from pg_indexes where schemaname = 'public' and tablename = 'crm_integrations'
+         and indexdef ilike '%unique%' and indexdef ilike '%brand_id%' and indexdef ilike '%platform%'
+    ) then
+      -- Nothing is deleted here. If duplicate rows exist the index is skipped
+      -- and reported, so they can be reviewed by hand.
+      if exists (select 1 from public.crm_integrations
+                  group by brand_id, platform having count(*) > 1) then
+        raise notice 'crm_integrations has duplicate (brand_id, platform) rows; unique index NOT created';
+      else
+        create unique index crm_integrations_brand_platform_uidx
+          on public.crm_integrations (brand_id, platform);
+      end if;
+    end if;
+  end if;
+end $$;
+
 commit;
 
 -- ── Verify (read-only) ───────────────────────────────────────────────────────

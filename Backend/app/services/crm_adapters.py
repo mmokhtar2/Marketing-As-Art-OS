@@ -324,6 +324,58 @@ def get_adapter(platform: str, tokens: dict) -> Optional[CRMAdapter]:
     return None
 
 
+_ZOHO_DCS = {"com", "eu", "in", "com.au", "jp", "ca", "sa", "com.cn"}
+
+
+async def fresh_tokens(integration: dict) -> dict:
+    """The integration's OAuth tokens, refreshed first if they are about to expire.
+
+    HubSpot access tokens last 30 minutes and Zoho's an hour. Nothing refreshed
+    them, so a CRM connection worked for the first sync and then failed on
+    every one after it. A refreshed token is written back to the row.
+    """
+    from app.services import oauth_refresh
+
+    platform = integration.get("platform") or ""
+    tokens = dict(integration.get("oauth_tokens") or {})
+    if not tokens.get("expires_at") and tokens.get("expires_in"):
+        # Rows written before expiry was stamped: count from connection time.
+        tokens.setdefault("connected_at", integration.get("created_at"))
+
+    token_url = None
+    if platform == "zoho":
+        dc = tokens.get("data_center") or "com"
+        if dc in _ZOHO_DCS:
+            token_url = f"https://accounts.zoho.{dc}/oauth/v2/token"
+
+    async def _save(merged: dict) -> None:
+        keep = {k: tokens[k] for k in ("instance_url", "data_center") if tokens.get(k)}
+        db.table("crm_integrations").update(
+            {"oauth_tokens": {**keep, **merged}}
+        ).eq("id", integration["id"]).execute()
+
+    fresh = await oauth_refresh.ensure_fresh(platform, tokens, _save, token_url=token_url)
+    return fresh or tokens
+
+
+async def run_all_crm_pulls() -> dict:
+    """Pull deal updates for every brand with a connected CRM (scheduler entry
+    point). One brand failing does not stop the rest."""
+    try:
+        rows = db.table("crm_integrations").select("brand_id").execute().data or []
+    except Exception as exc:  # noqa: BLE001
+        return {"error": str(exc)[:200], "brands": 0, "updated": 0}
+    brands = sorted({r["brand_id"] for r in rows if r.get("brand_id")})
+    updated, failed = 0, 0
+    for brand_id in brands:
+        try:
+            res = await pull_crm_deal_updates(brand_id)
+            updated += int(res.get("updated") or 0)
+        except Exception:  # noqa: BLE001
+            failed += 1
+    return {"brands": len(brands), "updated": updated, "failed": failed}
+
+
 async def sync_lead_to_crm(lead_id: str, brand_id: str) -> dict:
     """Push a lead to all configured CRMs for this brand."""
     # Get lead data
@@ -341,7 +393,9 @@ async def sync_lead_to_crm(lead_id: str, brand_id: str) -> dict:
 
     for integration in integrations:
         platform = integration.get("platform")
-        tokens = integration.get("oauth_tokens") or {}
+        tokens = await fresh_tokens(integration)
+        if tokens.get("needs_reconnect"):
+            continue
         field_map = integration.get("field_mapping") or {}
 
         adapter = get_adapter(platform, tokens)
@@ -397,7 +451,9 @@ async def pull_crm_deal_updates(brand_id: str) -> dict:
 
     for integration in integrations:
         platform = integration.get("platform")
-        tokens = integration.get("oauth_tokens") or {}
+        tokens = await fresh_tokens(integration)
+        if tokens.get("needs_reconnect"):
+            continue
         field_map = integration.get("field_mapping") or {}
         last_sync = integration.get("last_sync_at")
 

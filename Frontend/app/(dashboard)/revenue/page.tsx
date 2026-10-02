@@ -16,10 +16,23 @@ interface ChannelAttribution {
 
 type FetchState = 'loading' | 'ok' | 'no_data' | 'error';
 
+interface StoreSummary {
+  provider: string;
+  store?: string | null;
+  status: 'ok' | 'needs_reconnect' | 'error';
+  message?: string;
+  orders?: number;
+  revenue?: number;
+  currency?: string | null;
+  average_order_value?: number | null;
+  truncated?: boolean;
+}
+
 export default function RevenueAttribution() {
   const [state, setState] = useState<FetchState>('loading');
   const [attribution, setAttribution] = useState<Record<string, ChannelAttribution>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [stores, setStores] = useState<StoreSummary[] | 'loading' | 'error'>('loading');
 
   // MISSING PARAMETER FIX (2026-09-21). This called
   // /api/zone/revenue/attribution with NO brand_id and got HTTP 422 on every
@@ -67,6 +80,19 @@ export default function RevenueAttribution() {
       });
     return () => { cancelled = true; };
   }, [brandId, brandLoading, brandError]);
+
+  useEffect(() => {
+    let cancelled = false;
+    authedFetch(`${BACKEND_URL}/api/integrations/commerce/summary?days=30`)
+      .then(async (res) => {
+        if (cancelled) return;
+        if (!res.ok) { setStores('error'); return; }
+        const body = (await res.json()) as { stores?: StoreSummary[] };
+        setStores(body.stores ?? []);
+      })
+      .catch(() => { if (!cancelled) setStores('error'); });
+    return () => { cancelled = true; };
+  }, []);
 
   const entries: [string, ChannelAttribution][] = Object.entries(attribution);
   const channels = entries.map(([channel, v]) => ({
@@ -188,12 +214,37 @@ export default function RevenueAttribution() {
                   )}
                 </div>
 
-                <div className="bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9] text-white rounded-2xl p-8 flex flex-col justify-between group cursor-pointer hover:scale-[1.02] transition-transform shadow-lg">
-                  <div className="flex justify-between items-start">
-                    <Layers size={24} className="text-white/80"/>
-                    <span className="text-[10px] font-black uppercase text-white/80">Deep Audit</span>
-                  </div>
-                  <h4 className="text-lg font-black uppercase italic mt-5 leading-tight">Generate Detailed Attribution Report</h4>
+{/* Store sales: read live from the connected Shopify / WooCommerce
+                    store. Replaced a "Generate Detailed Attribution Report"
+                    card that had no action behind it. */}
+                <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-8">
+                  <h3 className="text-[10px] font-black text-[#8B5CF6] uppercase tracking-widest mb-5">Store sales · last 30 days</h3>
+                  {stores === 'loading' && <div className="text-xs font-mono text-[#F5F3FF]/40">Loading…</div>}
+                  {stores === 'error' && <div className="text-xs font-mono text-red-400/80">Store sales could not be loaded.</div>}
+                  {Array.isArray(stores) && stores.length === 0 && (
+                    <div className="text-xs font-mono text-[#F5F3FF]/40 leading-relaxed">
+                      NOT CONNECTED · Connect Shopify or WooCommerce in{' '}
+                      <a href="/ecosystem-connect" className="underline">Ecosystem Connect</a> to see orders and revenue here.
+                    </div>
+                  )}
+                  {Array.isArray(stores) && stores.map((s) => (
+                    <div key={s.provider} className="mb-4 last:mb-0">
+                      <div className="text-[10px] font-mono uppercase tracking-widest text-[#F5F3FF]/50">{s.store || s.provider}</div>
+                      {s.status === 'ok' ? (
+                        <>
+                          <div className="text-3xl font-black italic text-[#F8FAFC]">
+                            {(s.revenue ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} <span className="text-sm text-[#F5F3FF]/40">{s.currency ?? ''}</span>
+                          </div>
+                          <div className="text-xs font-mono text-[#F5F3FF]/60">
+                            {s.orders} orders{s.average_order_value !== null && s.average_order_value !== undefined ? ` · avg ${s.average_order_value}` : ''}
+                            {s.truncated ? ' · partial: store has more orders than were read' : ''}
+                          </div>
+                        </>
+                      ) : (
+                        <div className="text-xs font-mono text-red-400/80">{s.message}</div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>

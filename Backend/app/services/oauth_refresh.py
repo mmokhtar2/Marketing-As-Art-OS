@@ -146,7 +146,8 @@ def status(provider: str, token: Optional[dict], now: Optional[datetime] = None)
 
 
 async def refresh(provider: str, refresh_token: str,
-                  client: Optional[httpx.AsyncClient] = None) -> dict:
+                  client: Optional[httpx.AsyncClient] = None,
+                  token_url: Optional[str] = None) -> dict:
     """Exchange a refresh token for a new access token. Raises on failure."""
     cfg = PROVIDERS.get(provider)
     if not cfg:
@@ -170,7 +171,7 @@ async def refresh(provider: str, refresh_token: str,
     own = client is None
     client = client or httpx.AsyncClient(timeout=20)
     try:
-        resp = await client.post(cfg["token_url"], data=data, headers=headers)
+        resp = await client.post(token_url or cfg["token_url"], data=data, headers=headers)
     finally:
         if own:
             await client.aclose()
@@ -189,7 +190,8 @@ async def refresh(provider: str, refresh_token: str,
 async def ensure_fresh(provider: str, token: Optional[dict],
                        save: Callable[[dict], Awaitable[None]],
                        now: Optional[datetime] = None,
-                       client: Optional[httpx.AsyncClient] = None) -> Optional[dict]:
+                       client: Optional[httpx.AsyncClient] = None,
+                       token_url: Optional[str] = None) -> Optional[dict]:
     """Return a usable token row, refreshing it first when it is about to expire.
 
     Never raises: a failed refresh returns the token marked `needs_reconnect`
@@ -207,7 +209,7 @@ async def ensure_fresh(provider: str, token: Optional[dict],
             return {**token, "needs_reconnect": True}
         return token
     try:
-        fresh = await refresh(provider, refresh_token, client=client)
+        fresh = await refresh(provider, refresh_token, client=client, token_url=token_url)
     except Exception as e:  # noqa: BLE001
         logger.warning("[OAuth] %s refresh failed: %s", provider, e)
         if exp <= now:

@@ -112,6 +112,7 @@ export type DenialCode =
   | "early_access_closed"
   | "atu_budget_exceeded"
   | "rate_limited"
+  | "resource_limit"
   | "metering_unavailable";
 
 export interface EntitlementDenial {
@@ -130,7 +131,7 @@ export interface EntitlementDenial {
 const DENIAL_CODES: ReadonlySet<string> = new Set<DenialCode>([
   "feature_not_in_plan", "quota_exceeded", "early_access_limit",
   "early_access_expired", "early_access_closed", "atu_budget_exceeded",
-  "rate_limited", "metering_unavailable",
+  "rate_limited", "resource_limit", "metering_unavailable",
 ]);
 
 export function parseEntitlementDenial(body: unknown): EntitlementDenial | null {

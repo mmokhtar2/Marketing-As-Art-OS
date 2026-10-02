@@ -484,3 +484,66 @@ async def entitlements_for(user: dict, now: Optional[datetime] = None) -> dict:
         "metering_available": metering_ok,
         "is_admin": state.is_admin,
     }
+
+
+async def require_resource(user: dict, resource: str, current: int) -> None:
+    """Refuse to create one more of a counted resource (brands, active
+    automations, integrations, ...) when the plan's limit is already reached.
+
+    The limits were published on the pricing page and returned by the
+    entitlements endpoint, but nothing enforced them.
+    """
+    from fastapi import HTTPException
+
+    profile = await ensure_profile(str(user["id"]), user.get("email") or "")
+    state = resolve_state(user, profile)
+    limit = plans.RESOURCE_LIMITS.get(resource, {}).get(state.plan)
+    if limit is None or current < limit:      # None = unlimited
+        return
+    raise HTTPException(status_code=403, detail={
+        "error": "resource_limit", "resource": resource, "limit": limit,
+        "current": current, "current_plan": state.plan,
+        "required_plan": _next_plan(state.plan),
+        "message": (f"Your plan includes {limit} {resource.replace('_', ' ')}. "
+                    "Upgrade to add more."),
+    })
+
+
+# Routes that start connecting a third-party account.
+_CONNECT_ROUTES = (
+    ("GET", re.compile(r"^/api/oauth/([a-z0-9_-]+)/auth-url$")),
+    ("POST", re.compile(r"^/api/integrations/api-key$")),
+)
+
+
+def connect_provider_for_route(method: str, path: str) -> Optional[str]:
+    """The provider being connected, "" when it is in the request body, or
+    None when this route does not connect anything."""
+    for m, rx in _CONNECT_ROUTES:
+        if m == method:
+            hit = rx.match(path.rstrip("/") or "/")
+            if hit:
+                return hit.group(1) if hit.groups() else ""
+    return None
+
+
+async def connected_providers(user_id: str) -> Optional[set]:
+    """Providers this user has connected, or None when that cannot be read."""
+    out: set = set()
+    try:
+        for table in ("oauth_tokens", "integration_keys"):
+            rows = await _sb("GET", table, params={"user_id": f"eq.{user_id}", "select": "provider"})
+            out.update(r["provider"] for r in rows or [] if r.get("provider"))
+    except Exception:  # noqa: BLE001
+        return None
+    return out
+
+
+async def integration_gate(user: dict, provider: str) -> None:
+    """Enforce the plan's integrations limit when a NEW provider is connected.
+    Reconnecting one that is already connected is always allowed, and so is
+    connecting when the count cannot be read (a limit must not become an outage)."""
+    have = await connected_providers(str(user["id"]))
+    if have is None or (provider and provider in have):
+        return
+    await require_resource(user, "integrations", len(have))

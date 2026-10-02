@@ -40,7 +40,7 @@ export const PLAN_CARDS: PlanCard[] = [
     hasTrial: true,
     highlight: true,
     features: [
-      '1 Brand Workspace · 5 Seats',
+      '1 Brand Workspace',
       'Strategy Engine (2 strategies / month)',
       'Unlimited Content & Campaign Generation',
       'Bilingual Arabic / English Generation',
@@ -62,7 +62,7 @@ export const PLAN_CARDS: PlanCard[] = [
     highlight: false,
     features: [
       'Everything in Growth',
-      '5 Brand Workspaces · 20 Seats',
+      '5 Brand Workspaces',
       'Strategy Engine (5 strategies / month)',
       'Performance Forecasting & Scenario Simulation',
       'Revenue Impact Simulator',
@@ -83,7 +83,7 @@ export const PLAN_CARDS: PlanCard[] = [
     highlight: false,
     features: [
       'Everything in Pro',
-      'Unlimited Brand Workspaces & Seats',
+      'Unlimited Brand Workspaces',
       'Dedicated Infrastructure',
       'Private AI Environment',
       'Custom Brand Model Fine-Tuning',

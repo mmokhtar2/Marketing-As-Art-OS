@@ -81,6 +81,11 @@ services:
         sync: false
       - key: UPSTASH_REDIS_REST_TOKEN
         sync: false
+      # Fernet key that encrypts Shopify / WooCommerce credentials. Generate
+      # once with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+      # Losing it means every store must be reconnected.
+      - key: MAA_CREDENTIAL_KEY
+        sync: false
       # enhance = SKB gates improve a weak draft once and never block.
       - key: MAA_GOVERNANCE_MODE
         value: enhance
