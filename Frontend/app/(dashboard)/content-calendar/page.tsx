@@ -1,209 +1,342 @@
 'use client';
 
-import React, { useState } from 'react';
-import { FigureNote, NotComputed } from '@/components/maa';
+/**
+ * /content-calendar — schedule posts and see what is queued, sent or failed.
+ *
+ * REBUILT 2026-10-02 on GET/POST /api/posts. The previous version had no data
+ * source: an always-empty grid, and a "Platform Connection" panel whose lit
+ * indicators were hardcoded (Instagram, LinkedIn and TikTok showed as
+ * connected for every account). Connection state now comes from
+ * GET /api/posts/platforms, i.e. from the account's real OAuth tokens.
+ *
+ * TikTok and YouTube are listed as not publishable: both need a video-upload
+ * flow that is not built. They are shown disabled with that reason rather
+ * than offered and then failed.
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ScreenHeader, MaaCard, MaaButton, MaaField } from '@/components/maa';
+import { MAA_CONSTANTS } from '@/lib/supabase';
+import { authedFetch } from '@/lib/api/authedFetch';
 
-// Manual SVG Icon Components to replace Lucide
-const IconVideo = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>;
-const IconType = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg>;
-const IconClock = () => <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
-const IconPlus = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
-const IconZap = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-[#D946EF]"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>;
+const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
-// Truthfulness fix (2026-08-16): this page previously displayed five
-// fabricated scheduled posts ("Neural Fitting Demo", "Math vs. Art
-// Carousel", etc.) with fake times and statuses, none backed by any query.
-// No content-scheduling/calendar backend endpoint exists in Backend/main.py
-// (POST /api/automation/create-sequence is a different capability — content
-// sequencing, not a dated calendar). Left empty rather than fabricated.
-const CONTENT_CALENDAR_CONNECTED = false;
-const scheduledContent: { id: number; day: number; type: string; platform: string; title: string; time: string; status: string }[] = [];
+interface PlatformInfo {
+  label: string;
+  supported: boolean;
+  connected: boolean;
+  needs_reconnect?: boolean;
+  reason?: string;
+}
+interface PlatformResult {
+  status: 'published' | 'failed';
+  id?: string;
+  error?: string;
+}
+interface Post {
+  id: string;
+  content: string;
+  platforms: string[];
+  scheduled_at: string;
+  status: 'pending' | 'publishing' | 'published' | 'partial' | 'failed' | 'cancelled';
+  results?: Record<string, PlatformResult>;
+}
 
-/** Live neural-queue items. Empty until a real signal service is wired —
- *  never seed this with example deltas (see §9 data-truthfulness contract). */
-const NEURAL_QUEUE: { platform: string; title: string; trend: string }[] = [];
+const STATUS_TONE: Record<Post['status'], string> = {
+  pending: 'text-maa-accent-label',
+  publishing: 'text-maa-accent-label',
+  published: 'text-maa-success',
+  partial: 'text-maa-warning',
+  failed: 'text-maa-warning',
+  cancelled: 'text-maa-45',
+};
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const pad = (n: number) => String(n).padStart(2, '0');
+const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/** Default the form to one hour from now, rounded to the next quarter hour. */
+function defaultWhen(): string {
+  const d = new Date(Date.now() + 60 * 60 * 1000);
+  d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
+  return `${dayKey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 export default function ContentCalendar() {
-  const days = Array.from({ length: 31 }, (_, i) => i + 1);
+  const [month, setMonth] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  });
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [platforms, setPlatforms] = useState<Record<string, PlatformInfo>>({});
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const [content, setContent] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
+  const [when, setWhen] = useState(defaultWhen);
+  const [mediaUrl, setMediaUrl] = useState('');
+  const [pageId, setPageId] = useState('');
+  const [igUserId, setIgUserId] = useState('');
+  const [boardId, setBoardId] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const range = useMemo(() => {
+    const start = new Date(month.getFullYear(), month.getMonth(), 1);
+    const end = new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59);
+    return { start, end, days: end.getDate(), offset: start.getDay() };
+  }, [month]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const qs = `start=${encodeURIComponent(range.start.toISOString())}&end=${encodeURIComponent(range.end.toISOString())}`;
+      const [p, pl] = await Promise.all([
+        authedFetch(`${BACKEND}/api/posts?${qs}`, { cache: 'no-store' }),
+        authedFetch(`${BACKEND}/api/posts/platforms`, { cache: 'no-store' }),
+      ]);
+      if (!p.ok) throw new Error(`The calendar could not be loaded (${p.status}).`);
+      setPosts(((await p.json()) as { posts: Post[] }).posts ?? []);
+      if (pl.ok) setPlatforms(((await pl.json()) as { platforms: Record<string, PlatformInfo> }).platforms ?? {});
+    } catch (e) {
+      setPosts([]);
+      setLoadError(e instanceof Error ? e.message : 'The calendar could not be loaded.');
+    } finally {
+      setLoading(false);
+    }
+  }, [range.start, range.end]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const byDay = useMemo(() => {
+    const map: Record<string, Post[]> = {};
+    for (const post of posts) {
+      const key = dayKey(new Date(post.scheduled_at));
+      (map[key] ||= []).push(post);
+    }
+    return map;
+  }, [posts]);
+
+  const toggle = (platform: string) =>
+    setSelected((cur) => (cur.includes(platform) ? cur.filter((p) => p !== platform) : [...cur, platform]));
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    if (!content.trim()) return setFormError('Write the post first.');
+    if (!selected.length) return setFormError('Choose at least one platform.');
+    setSaving(true);
+    try {
+      const metadata: Record<string, string> = {};
+      if (pageId.trim()) metadata.page_id = pageId.trim();
+      if (igUserId.trim()) metadata.ig_user_id = igUserId.trim();
+      if (boardId.trim()) metadata.board_id = boardId.trim();
+      const res = await authedFetch(`${BACKEND}/api/posts/schedule`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content,
+          platforms: selected,
+          scheduled_at: new Date(when).toISOString(),
+          media_url: mediaUrl.trim() || null,
+          metadata,
+        }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as {
+          detail?: { error?: string; platforms?: Record<string, string> | string[] };
+        };
+        const d = body.detail;
+        if (d?.error === 'cannot_publish' && d.platforms && !Array.isArray(d.platforms)) {
+          setFormError(Object.values(d.platforms).join(' '));
+        } else if (d?.error === 'platform_not_connected' && Array.isArray(d.platforms)) {
+          setFormError(`Connect ${d.platforms.join(', ')} in Settings → Integrations first.`);
+        } else if (d?.error === 'scheduled_in_the_past') {
+          setFormError('Choose a time in the future.');
+        } else {
+          setFormError(`The post could not be scheduled (${res.status}).`);
+        }
+        return;
+      }
+      setContent('');
+      setMediaUrl('');
+      setWhen(defaultWhen());
+      await load();
+    } catch {
+      setFormError('Could not reach the server.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const act = async (id: string, action: 'cancel' | 'publish') => {
+    await authedFetch(`${BACKEND}/api/posts/${id}${action === 'publish' ? '/publish' : ''}`, {
+      method: action === 'publish' ? 'POST' : 'DELETE',
+    });
+    await load();
+  };
+
+  const monthLabel = month.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
 
   return (
-    <div
-      className="fixed inset-0 h-screen w-full overflow-hidden bg-transparent"
-      style={{ 
-        fontFamily: "'Hyper-Creative', sans-serif",
-        transform: 'scale(0.78)',
-        transformOrigin: 'top left',
-        width: 'calc(100% / 0.78)',
-        height: 'calc(100% / 0.78)'
-      }}
-    >
-      {/* Background - Full frame cover */}
-      <div
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: "url('https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/4.jpg')",
-          backgroundSize: 'cover',
-        }}
-      />
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-maa-bg px-8 py-8 maa-md:px-4 maa-md:py-6">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
+        <ScreenHeader
+          system="EXECUTION SYSTEM"
+          route="/content-calendar"
+          title="Content calendar"
+          status={
+            loadError
+              ? { text: 'NOT AVAILABLE', tone: 'warning' }
+              : loading
+                ? { text: 'LOADING', tone: 'warning' }
+                : { text: `${posts.length} POST${posts.length === 1 ? '' : 'S'} · ${monthLabel.toUpperCase()}`, tone: 'success' }
+          }
+        />
 
-      {/* Content Layer - Centered */}
-      <div className="absolute inset-0 z-10 overflow-y-auto">
-        <div className="flex justify-center min-h-full">
-          <div className="flex flex-col w-full max-w-[1800px] mx-auto gap-8 px-8 py-8">
-            
-            {/* Header - Centered Title */}
-            <div className="flex flex-col items-center border-b border-white/20 pb-8">
-              <h1 className="text-5xl font-black tracking-tighter text-[#FFFFFF] italic uppercase text-center">
-                Content <span className="text-[#D946EF]">Orchestra</span>
-              </h1>
-              <p className="text-xs font-mono text-[#F5D0FE]/60 mt-2 tracking-[0.3em] uppercase">
-                Automated Narrative Deployment // Syncing to Neural Core
-              </p>
-              
-              <div className="flex items-center gap-4 bg-white/10 backdrop-blur-[2px] border border-white/20 p-2 rounded-full mt-6">
-                <button className="px-3 py-1 hover:bg-white/10 text-[#F5D0FE]/60 hover:text-[#FFFFFF] transition-all rounded-full"> ◀ </button>
-                <span className="text-sm font-black text-[#FFFFFF] uppercase tracking-widest px-4 italic">October 2026</span>
-                <button className="px-3 py-1 hover:bg-white/10 text-[#F5D0FE]/60 hover:text-[#FFFFFF] transition-all rounded-full"> ▶ </button>
+        {loadError ? (
+          <p role="alert" className="rounded-maa-control border border-maa-accent bg-[rgba(232,176,75,0.08)] px-4 py-3 text-[12px] text-maa-accent-label">
+            {loadError}
+          </p>
+        ) : null}
+
+        <div className="grid grid-cols-[1fr_380px] gap-6 maa-lg:grid-cols-1">
+          <MaaCard as="section" className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">{monthLabel}</h2>
+              <div className="flex gap-2">
+                <MaaButton variant="ghost" size="sm" onClick={() => shift(-1)} aria-label="Previous month">◀</MaaButton>
+                <MaaButton variant="ghost" size="sm" onClick={() => shift(1)} aria-label="Next month">▶</MaaButton>
               </div>
             </div>
-
-            <div className="grid grid-cols-12 gap-8">
-              {/* Main Calendar Grid */}
-              <div className="col-span-12 lg:col-span-8">
-                <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl overflow-hidden shadow-lg">
-                  <div className="grid grid-cols-7 border-b border-white/20 bg-white/10">
-                    {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-                      <div key={day} className="py-3 text-center text-[10px] font-black text-[#D946EF] uppercase tracking-[0.3em]">
-                        {day}
-                      </div>
-                    ))}
+            <div className="grid grid-cols-7 gap-px overflow-hidden rounded-maa-control border border-maa bg-[rgba(255,255,255,0.06)]">
+              {WEEKDAYS.map((d) => (
+                <div key={d} className="bg-maa-bg py-2 text-center font-mono text-[9px] uppercase tracking-[0.2em] text-maa-45">{d}</div>
+              ))}
+              {Array.from({ length: range.offset }, (_, i) => (
+                <div key={`pad-${i}`} className="min-h-[92px] bg-maa-bg" />
+              ))}
+              {Array.from({ length: range.days }, (_, i) => {
+                const date = new Date(month.getFullYear(), month.getMonth(), i + 1);
+                const items = byDay[dayKey(date)] ?? [];
+                return (
+                  <div key={i} className="min-h-[92px] bg-maa-bg p-1.5">
+                    <span className="font-mono text-[10px] text-maa-45">{i + 1}</span>
+                    <ul className="mt-1 flex flex-col gap-1">
+                      {items.map((post) => (
+                        <li key={post.id} className="rounded border border-maa px-1.5 py-1 text-[10px] leading-snug text-maa-72" title={post.content}>
+                          <span className={`font-mono uppercase ${STATUS_TONE[post.status]}`}>
+                            {new Date(post.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>{' '}
+                          {post.content.slice(0, 28)}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-
-                  <div className="grid grid-cols-7 text-[#FFFFFF]">
-                    {days.map((day) => {
-                      const content = scheduledContent.find(c => c.day === day);
-                      return (
-                        <div key={day} className="min-h-[120px] border-r border-b border-white/10 p-2 hover:bg-[#D946EF]/10 transition-colors group relative">
-                          <span className="text-xs font-mono text-[#F5D0FE]/40">{day}</span>
-                          
-                          {content && (
-                            <div className={`mt-2 p-2 border-l-2 rounded-lg text-[9px] font-bold space-y-1 ${
-                              content.status === 'Ready' ? 'bg-[#D946EF]/20 border-[#D946EF] text-[#D946EF]' : 'bg-[#F5D0FE]/10 border-[#D946EF] text-[#F5D0FE]'
-                            }`}>
-                              <div className="flex items-center justify-between">
-                                <span className="uppercase tracking-tighter">{content.platform}</span>
-                                {content.type === 'Video' ? <IconVideo /> : <IconType />}
-                              </div>
-                              <p className="leading-tight text-[#FFFFFF]/90 truncate italic">{content.title}</p>
-                              <div className="flex items-center gap-1 opacity-60 font-mono">
-                                <IconClock /> {content.time}
-                              </div>
-                            </div>
-                          )}
-
-                          <button className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 p-1 bg-white/20 hover:bg-[#D946EF] text-[#FFFFFF] transition-all rounded-lg">
-                            <IconPlus />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Sidebar */}
-              <div className="col-span-12 lg:col-span-4 space-y-6">
-                {/* AI Generator Card */}
-                <div className="bg-[#D946EF] p-6 rounded-2xl shadow-lg group">
-                  <div className="flex items-center gap-4 mb-4">
-                    <span className="text-xl animate-pulse">✨</span>
-                    <h3 className="text-[#FFFFFF] font-black text-lg italic uppercase tracking-tighter">AI_Content_Engine</h3>
-                  </div>
-                  <p className="text-[#F5D0FE]/90 text-[11px] leading-relaxed mb-6 font-medium">
-                    Generate 30 days of high-conversion assets in 12 seconds.
-                  </p>
-                  <button className="w-full py-3 bg-[#701A75] text-[#FFFFFF] text-[10px] font-black uppercase tracking-widest hover:bg-[#4C0B5E] transition-colors rounded-full">
-                    Initialize Generation
-                  </button>
-                </div>
-
-                {/* Neural Queue */}
-                <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 p-6 rounded-2xl">
-                  <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-[#FFFFFF] font-black text-sm uppercase tracking-widest italic">Neural_Queue</h3>
-                    <IconZap />
-                  </div>
-                  <div className="space-y-4">
-                    {/* DATA-TRUTHFULNESS FIX (§9): the three queue cards carried
-                        hardcoded trend deltas ("+14% Signal", "+8%", "+22%") with
-                        no signal service behind them. The calendar grid on this
-                        page was emptied in an earlier truthfulness pass but this
-                        sidebar was missed, so invented per-platform performance
-                        intelligence survived. The queue is now empty until a real
-                        source fills it — an empty queue is honest, a fabricated
-                        one is not. */}
-                    {NEURAL_QUEUE.length === 0 ? (
-                      <div className="p-3 border border-white/20 bg-white/10 rounded-xl">
-                        <p className="text-xs font-bold text-[#FFFFFF] italic">
-                          <NotComputed />
-                        </p>
-                        <p className="text-[9px] text-[#F5D0FE]/60 mt-1">
-                          No signal service is connected to this workspace.
-                        </p>
-                        <div className="mt-2">
-                          <FigureNote kind="not-connected" />
-                        </div>
-                      </div>
-                    ) : (
-                      NEURAL_QUEUE.map((item, i) => (
-                        <div key={i} className="p-3 border border-white/20 bg-white/10 rounded-xl">
-                          <span className="text-[10px] font-black text-[#D946EF] uppercase tracking-widest">{item.platform}</span>
-                          <p className="text-xs font-bold text-[#FFFFFF] italic">{item.title}</p>
-                          <p className="text-[8px] text-[#F5D0FE]/60 mt-1">{item.trend}</p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                {/* Platform Status */}
-                <div className="p-6 border border-white/20 bg-white/10 backdrop-blur-[2px] rounded-2xl">
-                  <h4 className="text-[9px] text-[#D946EF] font-black uppercase tracking-[0.4em] mb-4 italic">Platform Connection</h4>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-[#F5D0FE]/80">
-                        <span className="text-xs">📸</span>
-                        <span className="text-[10px] font-bold uppercase">Instagram</span>
-                      </div>
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#D946EF] shadow-[0_0_8px_rgba(217,70,239,1)]"></div>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-[#F5D0FE]/80">
-                        <span className="text-xs">💼</span>
-                        <span className="text-[10px] font-bold uppercase">LinkedIn</span>
-                      </div>
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#D946EF] shadow-[0_0_8px_rgba(217,70,239,1)]"></div>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-[#F5D0FE]/80">
-                        <span className="text-xs font-bold">𝕏</span>
-                        <span className="text-[10px] font-bold uppercase">Twitter</span>
-                      </div>
-                      <div className="w-1.5 h-1.5 rounded-full bg-white/20"></div>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-[#F5D0FE]/80">
-                        <span className="text-xs">🎵</span>
-                        <span className="text-[10px] font-bold uppercase">TikTok</span>
-                      </div>
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#D946EF] shadow-[0_0_8px_rgba(217,70,239,1)]"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                );
+              })}
             </div>
-          </div>
+          </MaaCard>
+
+          <MaaCard as="section">
+            <form onSubmit={submit} className="flex flex-col gap-4">
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">Schedule a post</h2>
+              <label className="flex flex-col gap-2">
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">Post</span>
+                <textarea
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  rows={5}
+                  maxLength={5000}
+                  className="rounded-maa-control border border-maa bg-transparent px-3 py-2 text-[13px] text-white outline-none focus:border-maa-accent"
+                />
+                <span className="font-mono text-[10px] text-maa-45">{content.length} characters · X allows 280</span>
+              </label>
+
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">Platforms</legend>
+                {Object.entries(platforms).map(([key, info]) => {
+                  const usable = info.supported && info.connected;
+                  return (
+                    <label key={key} className={`flex items-start gap-2 text-[12px] ${usable ? 'text-maa-72' : 'text-maa-45'}`}>
+                      <input
+                        type="checkbox"
+                        className="mt-0.5"
+                        disabled={!usable}
+                        checked={selected.includes(key)}
+                        onChange={() => toggle(key)}
+                      />
+                      <span>
+                        {info.label}
+                        {!info.supported ? ` — ${info.reason}` : info.needs_reconnect ? ' — reconnect required' : !info.connected ? ' — not connected' : ''}
+                      </span>
+                    </label>
+                  );
+                })}
+                {Object.keys(platforms).length === 0 ? (
+                  <p className="text-[12px] text-maa-45">Platform connections could not be read.</p>
+                ) : null}
+              </fieldset>
+
+              <MaaField label="Publish at" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} required />
+              <MaaField label="Image URL (https)" type="url" value={mediaUrl} onChange={(e) => setMediaUrl(e.target.value)} hint="Required for Instagram and Pinterest." />
+              {selected.includes('facebook') ? (
+                <MaaField label="Facebook Page ID" value={pageId} onChange={(e) => setPageId(e.target.value)} required />
+              ) : null}
+              {selected.includes('instagram') ? (
+                <MaaField label="Instagram account ID" value={igUserId} onChange={(e) => setIgUserId(e.target.value)} required />
+              ) : null}
+              {selected.includes('pinterest') ? (
+                <MaaField label="Pinterest board ID" value={boardId} onChange={(e) => setBoardId(e.target.value)} required />
+              ) : null}
+
+              {formError ? <p role="alert" className="text-[12px] text-maa-warning">{formError}</p> : null}
+              <MaaButton type="submit" disabled={saving} className="w-full">
+                {saving ? 'Scheduling…' : 'Schedule post'}
+              </MaaButton>
+            </form>
+          </MaaCard>
         </div>
+
+        <MaaCard as="section" className="flex flex-col gap-3">
+          <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">Posts this month</h2>
+          {posts.length ? (
+            <ul className="flex flex-col divide-y divide-[rgba(255,255,255,0.08)]">
+              {posts.map((post) => (
+                <li key={post.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] leading-relaxed text-maa-72">{post.content}</p>
+                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-45">
+                      {new Date(post.scheduled_at).toLocaleString()} · {post.platforms.join(', ')} ·{' '}
+                      <span className={STATUS_TONE[post.status]}>{post.status}</span>
+                    </p>
+                    {Object.entries(post.results ?? {})
+                      .filter(([, r]) => r.status === 'failed')
+                      .map(([platform, r]) => (
+                        <p key={platform} className="mt-1 text-[11px] text-maa-warning">{platform}: {r.error}</p>
+                      ))}
+                  </div>
+                  <div className="flex gap-2">
+                    {post.status === 'pending' || post.status === 'failed' || post.status === 'partial' ? (
+                      <MaaButton variant="ghost" size="sm" onClick={() => act(post.id, 'publish')}>
+                        {post.status === 'pending' ? 'Publish now' : 'Retry'}
+                      </MaaButton>
+                    ) : null}
+                    {post.status === 'pending' ? (
+                      <MaaButton variant="ghost" size="sm" onClick={() => act(post.id, 'cancel')}>Cancel</MaaButton>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-[12px] text-maa-55">{loading ? 'Loading…' : 'Nothing is scheduled for this month.'}</p>
+          )}
+        </MaaCard>
       </div>
     </div>
   );

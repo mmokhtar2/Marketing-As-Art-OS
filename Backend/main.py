@@ -900,6 +900,21 @@ def _start_scheduler():
         misfire_grace_time=3600,
     )
 
+    # ── Content calendar: publish due posts — every 5 minutes ────────────────
+    # The lease (240s) is shorter than the interval so the next tick can run,
+    # and each post is additionally claimed row-by-row before it is sent.
+    async def _cron_publish_due_posts():
+        from app.api.posts import run_due_posts
+        await run_due_posts()
+
+    _scheduler.add_job(
+        _with_lock("publish_due_posts", _cron_publish_due_posts, lease_seconds=240),
+        IntervalTrigger(minutes=5),
+        id="publish_due_posts",
+        replace_existing=True,
+        misfire_grace_time=300,
+    )
+
     _scheduler.start()
     print(f"[OK] APScheduler started — {len(_scheduler.get_jobs())} cron jobs active")
 
@@ -2419,6 +2434,13 @@ print("[OK] Account/Plans loaded: /api/plans, /api/account/bootstrap, "
 from app.api.ops import router as ops_router
 app.include_router(ops_router, tags=["ops"])
 print("[OK] Ops loaded: /api/admin/*, /api/archive/search")
+
+# Scheduled posts (content calendar). The router gets this module's OAuth token
+# reader lazily, because that function is defined further down the file.
+from app.api import posts as posts_api
+app.include_router(posts_api.router, tags=["posts"])
+posts_api.configure(lambda provider, user_id: _get_oauth_token(provider, user_id))
+print("[OK] Posts loaded: /api/posts, /api/posts/schedule")
 
 # Payments + Entitlements router (Day 1, steps 1.5/1.6 — WS1)
 try:
@@ -8937,6 +8959,10 @@ def _parse_oauth_state(state: str) -> Dict:
 
 async def _store_oauth_token(provider: str, user_id: str, token_data: Dict):
     """Persist OAuth token to Supabase and in-memory cache."""
+    # Stamp an absolute expiry so it survives storage: the provider only
+    # returns the relative `expires_in`, which means nothing once reloaded.
+    from app.services import oauth_refresh as _oauth_refresh
+    token_data = _oauth_refresh.with_expiry(token_data)
     cache_key = f"{user_id}:{provider}"
     _oauth_tokens[cache_key] = {**token_data, "provider": provider, "user_id": user_id,
                                  "connected_at": datetime.utcnow().isoformat()}
@@ -8958,20 +8984,36 @@ async def _store_oauth_token(provider: str, user_id: str, token_data: Dict):
 
 
 async def _get_oauth_token(provider: str, user_id: str) -> Optional[Dict]:
-    """Fetch OAuth token from cache or Supabase."""
+    """Fetch OAuth token from cache or Supabase, refreshed if about to expire.
+
+    Token refresh (2026-10-02): only Google refreshed before. Every other
+    connection silently stopped working when its access token expired. The
+    token is now refreshed here, on read, so every caller gets a usable one —
+    or a row marked `needs_reconnect` when the provider issues no refresh token.
+    """
+    from app.services import oauth_refresh as _oauth_refresh
     uid = user_id or "anonymous"
     cache_key = f"{uid}:{provider}"
-    if cache_key in _oauth_tokens:
-        return _oauth_tokens[cache_key]
-    try:
-        result = supabase.table("oauth_tokens").select("*")\
-            .eq("user_id", uid).eq("provider", provider).limit(1).execute()
-        if result.data:
-            _oauth_tokens[cache_key] = result.data[0]
-            return result.data[0]
-    except Exception:
-        pass
-    return None
+    token = _oauth_tokens.get(cache_key)
+    if token is None:
+        try:
+            result = supabase.table("oauth_tokens").select("*")\
+                .eq("user_id", uid).eq("provider", provider).limit(1).execute()
+            if result.data:
+                token = result.data[0]
+                _oauth_tokens[cache_key] = token
+        except Exception:
+            pass
+    if token is None:
+        return None
+
+    async def _save(fresh: dict) -> None:
+        await _store_oauth_token(provider, uid, fresh)
+
+    token = await _oauth_refresh.ensure_fresh(provider, token, _save)
+    if token is not None and not token.get("needs_reconnect"):
+        _oauth_tokens[cache_key] = {**_oauth_tokens.get(cache_key, {}), **token}
+    return token
 
 
 # ── Generic OAuth status endpoint ─────────────────────────────────────────────
@@ -8986,10 +9028,15 @@ async def oauth_provider_status(provider: str, current_user: dict = Depends(get_
     uid = current_user["id"]
     token_data = await _get_oauth_token(provider, uid)
     if token_data:
-        return {"connected": True, "provider": provider,
+        from app.services import oauth_refresh as _oauth_refresh
+        state = _oauth_refresh.status(provider, token_data)
+        if token_data.get("needs_reconnect"):
+            state.update(connected=False, needs_reconnect=True)
+        return {**state, "provider": provider,
                 "connected_at": token_data.get("connected_at"),
-                "scopes": (token_data.get("scope") or "").split(" ")}
-    return {"connected": False, "provider": provider,
+                "scopes": (token_data.get("scope") or "").split(" "),
+                "connect_url": f"/api/oauth/{provider}/auth-url"}
+    return {"connected": False, "needs_reconnect": False, "provider": provider,
             "connect_url": f"/api/oauth/{provider}/auth-url"}
 
 

@@ -301,6 +301,51 @@ create table if not exists public.scheduler_locks (
 );
 alter table public.scheduler_locks enable row level security;  -- service role only
 
+-- ── 12. scheduled posts (content calendar) ───────────────────────────────────
+-- supabase_scheduled_posts.sql shipped this table with the policy
+--   "Service role full access" USING (true) WITH CHECK (true)
+-- which has no role restriction: it lets ANY signed-in or anonymous caller read
+-- and write every user's scheduled posts. It is replaced with an owner-read
+-- policy; all writes go through the backend with the service role.
+create table if not exists public.scheduled_posts (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      text not null,
+  platforms    text[] not null default '{}',
+  content      text not null,
+  scheduled_at timestamptz not null,
+  status       text not null default 'pending',
+  metadata     jsonb default '{}'::jsonb,
+  created_at   timestamptz default now()
+);
+alter table public.scheduled_posts add column if not exists media_url    text;
+alter table public.scheduled_posts add column if not exists campaign_id  text;
+alter table public.scheduled_posts add column if not exists results      jsonb not null default '{}'::jsonb;
+alter table public.scheduled_posts add column if not exists attempts     integer not null default 0;
+alter table public.scheduled_posts add column if not exists published_at timestamptz;
+do $$
+declare c record;
+begin
+  for c in
+    select conname from pg_constraint
+     where conrelid = 'public.scheduled_posts'::regclass and contype = 'c'
+       and pg_get_constraintdef(oid) ilike '%status%'
+  loop
+    execute format('alter table public.scheduled_posts drop constraint %I', c.conname);
+  end loop;
+end $$;
+alter table public.scheduled_posts
+  add constraint scheduled_posts_status_check
+  check (status in ('pending','publishing','published','partial','failed','cancelled'));
+create index if not exists scheduled_posts_due_idx
+  on public.scheduled_posts (scheduled_at) where status = 'pending';
+create index if not exists scheduled_posts_user_idx
+  on public.scheduled_posts (user_id, scheduled_at);
+alter table public.scheduled_posts enable row level security;
+drop policy if exists "Service role full access"   on public.scheduled_posts;
+drop policy if exists "scheduled_posts_owner_read" on public.scheduled_posts;
+create policy "scheduled_posts_owner_read" on public.scheduled_posts
+  for select using (auth.uid()::text = user_id::text);
+
 commit;
 
 -- ── Verify (read-only) ───────────────────────────────────────────────────────

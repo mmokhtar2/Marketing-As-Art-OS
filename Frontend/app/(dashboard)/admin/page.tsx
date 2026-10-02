@@ -1,6 +1,18 @@
 'use client';
 
-import React from 'react';
+/**
+ * /admin — operator view.
+ *
+ * WIRED 2026-10-02 to GET /api/admin/{metrics,users,errors,orphans}. Until then
+ * this screen had no backend and rendered every figure as "not computed".
+ *
+ * Truthfulness rules that still hold:
+ *  - a field the backend returns as null is shown as not computed, with the
+ *    name of the source that was unavailable; it is never replaced by 0;
+ *  - the screen is for operators (MAA_ADMIN_EMAILS). The backend answers 404
+ *    to anyone else, and this page says so rather than showing empty tables.
+ */
+import React, { useEffect, useState } from 'react';
 import {
   ScreenHeader,
   MetricWall,
@@ -9,191 +21,269 @@ import {
   NotComputed,
   type MetricCellData,
 } from '@/components/maa';
+import { MAA_CONSTANTS } from '@/lib/supabase';
+import { authedFetch } from '@/lib/api/authedFetch';
 
-// Truthfulness fix (2026-08-16): this page previously displayed fabricated
-// system stats (Active Users: 1,284, API Calls: 84.2M, etc.) and a fabricated
-// user table (Alpha_User_01, Dev_Root, ...) with zero backend wiring — these
-// numbers were invented UI placeholders presented as live system state.
-// No `/api/admin/*` metrics endpoint exists in the backend
-// (checked Backend/main.py's full route table — confirmed absent), so this
-// cannot be honestly wired without first defining and implementing that
-// endpoint (a real backend/product decision, not something to invent here).
-// Per the "no fabricated data disguised as live" rule, this now shows an
-// explicit NOT CONNECTED state instead of fake numbers.
-//
-// UI migration note (2026-08-19): restyled onto the MAA design system and
-// extended toward the /admin handoff (metric wall, model utilisation, health
-// and residency notes). The extension is *structural only*. This screen still
-// has no metrics backend, so every figure the handoff shows — model call
-// counts, median latency, gate blocks, cache hit rate, token expiry dates —
-// renders NotComputed with a disclosure chip. Do not fill these in with
-// plausible values; wire `/api/admin/*` first, then replace the nulls.
-const ADMIN_METRICS_CONNECTED = false;
+const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
-/**
- * Model names are real: these are the model IDs this frontend actually sends
- * in its generation requests (grep `model:` across app/). The *call counts*
- * are not — nothing meters them client-side and no admin endpoint reports
- * them — so each row renders an empty utilisation track and NotComputed.
- */
-// MODEL LIST CORRECTED (2026-09-20) — from live probes, not from memory.
-// Three of the four ids here were dead:
-//   meta/llama-3.1-70b-instruct  410 Gone
-//   deepseek-ai/deepseek-v3.2    404 — never existed
-//   openai/gpt-oss-120b          410 Gone on NVIDIA (alive on Groq)
-// An admin screen listing retired models as the active roster is worse than
-// showing nothing: it is a confident answer that is wrong.
-//
-// This stays a hardcoded list only because no admin endpoint reports the live
-// roster yet. GET /api/providers/probe does report it, per provider, measured.
-// Wiring this list to that endpoint is the real fix.
-const MODELS = [
-  'nvidia/nemotron-3-super-120b-a12b',
-  'mistralai/mistral-nemotron',
-  'z-ai/glm-5.3',
-  'groq: openai/gpt-oss-20b (backup)',
-];
+interface Metrics {
+  model_calls: number | null;
+  atu_used: number | null;
+  active_users: number | null;
+  calls_by_feature: Record<string, number> | null;
+  median_latency_ms: number | null;
+  governed_calls: number | null;
+  gate_blocks: number | null;
+  calls_by_model: Record<string, number> | null;
+  errors: number | null;
+  critical_errors: number | null;
+  unresolved_payments: number | null;
+  accounts: number | null;
+  accounts_by_plan: Record<string, number> | null;
+  governance_mode: string;
+}
+interface AdminUser {
+  user_id: string;
+  email: string | null;
+  plan: string;
+  joined_at: string | null;
+  atu_30d: number | null;
+}
+interface AdminError {
+  created_at: string;
+  correlation_id: string | null;
+  kind: string;
+  severity: string;
+  message: string | null;
+  path: string | null;
+}
+interface Orphan {
+  event_id: string;
+  event_type: string | null;
+  reason: string | null;
+  customer_email: string | null;
+  created_at: string;
+}
 
-const CELLS: MetricCellData[] = [
-  { label: 'Model calls · 24h', value: null, caption: 'No admin metrics endpoint', note: 'not-connected' },
-  { label: 'Median latency', value: null, caption: 'No admin metrics endpoint', note: 'not-connected' },
-  { label: 'Gate blocks', value: null, caption: 'No admin metrics endpoint', note: 'not-connected' },
-  { label: 'Cache hit rate', value: null, caption: 'Never computed — no cache instrumentation', note: 'not-computed' },
-];
+type Load = 'loading' | 'ready' | 'forbidden' | 'error';
+
+const fmt = (n: number | null | undefined) => (n === null || n === undefined ? null : n.toLocaleString());
+const day = (iso: string | null) => (iso ? iso.slice(0, 10) : '—');
+
+async function getJson<T>(path: string): Promise<{ status: number; body: T | null }> {
+  const res = await authedFetch(`${BACKEND}${path}`, { cache: 'no-store' });
+  return { status: res.status, body: res.ok ? ((await res.json()) as T) : null };
+}
 
 export default function AdminPanel() {
+  const [load, setLoad] = useState<Load>('loading');
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [errors, setErrors] = useState<AdminError[]>([]);
+  const [orphans, setOrphans] = useState<Orphan[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const m = await getJson<Metrics>('/api/admin/metrics');
+        if (cancelled) return;
+        if (m.status === 404 || m.status === 401) {
+          setLoad('forbidden');
+          return;
+        }
+        if (!m.body) {
+          setLoad('error');
+          return;
+        }
+        setMetrics(m.body);
+        const [u, e, o] = await Promise.all([
+          getJson<{ users: AdminUser[] }>('/api/admin/users'),
+          getJson<{ errors: AdminError[] }>('/api/admin/errors?limit=25'),
+          getJson<{ orphans: Orphan[] }>('/api/admin/orphans'),
+        ]);
+        if (cancelled) return;
+        setUsers(u.body?.users ?? []);
+        setErrors(e.body?.errors ?? []);
+        setOrphans(o.body?.orphans ?? []);
+        setLoad('ready');
+      } catch {
+        if (!cancelled) setLoad('error');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const cell = (label: string, value: number | null | undefined, caption: string, tone?: MetricCellData['valueTone']): MetricCellData => ({
+    label,
+    value: fmt(value),
+    caption: value === null || value === undefined ? 'Source unavailable' : caption,
+    valueTone: tone,
+    note: value === null || value === undefined ? 'not-computed' : undefined,
+  });
+
+  const cells: MetricCellData[] = [
+    cell('Model calls · 24h', metrics?.model_calls, `${fmt(metrics?.atu_used) ?? '—'} ATU`),
+    cell('Active accounts · 24h', metrics?.active_users, `of ${fmt(metrics?.accounts) ?? '—'} total`),
+    cell('Median latency', metrics?.median_latency_ms, 'ms, governed calls'),
+    cell('Gate blocks · 24h', metrics?.gate_blocks, `mode: ${metrics?.governance_mode ?? '—'}`),
+    cell('Errors · 24h', metrics?.errors, `${fmt(metrics?.critical_errors) ?? '—'} critical`, metrics?.critical_errors ? 'warning' : 'default'),
+    cell('Unattributed payments', metrics?.unresolved_payments, 'need manual resolution', metrics?.unresolved_payments ? 'warning' : 'success'),
+  ];
+
+  const models = Object.entries(metrics?.calls_by_model ?? {}).sort((a, b) => b[1] - a[1]);
+  const maxCalls = models.length ? models[0][1] : 0;
+  const plans = Object.entries(metrics?.accounts_by_plan ?? {});
+
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-maa-bg px-8 py-8 maa-md:px-4 maa-md:py-6">
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
-
         <ScreenHeader
           system="CONTROL LAYER"
           route="/admin"
           title="Admin nexus"
           status={
-            ADMIN_METRICS_CONNECTED
-              ? { text: 'METRICS LIVE', tone: 'success' }
-              : { text: 'NOT CONNECTED', tone: 'warning' }
+            load === 'ready'
+              ? { text: 'METRICS LIVE · LAST 24H', tone: 'success' }
+              : load === 'loading'
+                ? { text: 'LOADING', tone: 'warning' }
+                : { text: load === 'forbidden' ? 'OPERATORS ONLY' : 'NOT AVAILABLE', tone: 'warning' }
           }
         />
 
-        {!ADMIN_METRICS_CONNECTED && (
-          <p
-            role="status"
-            className="rounded-maa-control border border-maa-accent bg-[rgba(232,176,75,0.08)] px-4 py-3 text-[12px] leading-relaxed text-maa-accent-label"
-          >
-            NOT CONNECTED · No admin metrics backend exists yet. Every figure on this screen is
-            shown as not computed until an authenticated `/api/admin/*` endpoint is implemented
-            and wired.
+        {load === 'forbidden' ? (
+          <p role="status" className="rounded-maa-control border border-maa-accent bg-[rgba(232,176,75,0.08)] px-4 py-3 text-[12px] leading-relaxed text-maa-accent-label">
+            This screen is available to platform operators only.
           </p>
-        )}
+        ) : null}
+        {load === 'error' ? (
+          <p role="alert" className="rounded-maa-control border border-maa-accent bg-[rgba(232,176,75,0.08)] px-4 py-3 text-[12px] leading-relaxed text-maa-accent-label">
+            The admin metrics could not be loaded. Nothing below is shown rather than showing stale or estimated figures.
+          </p>
+        ) : null}
 
-        <MetricWall cells={CELLS} columns={4} />
+        {load === 'ready' || load === 'loading' ? <MetricWall cells={cells} columns={3} /> : null}
 
-        <div className="grid grid-cols-[1fr_360px] gap-6 maa-lg:grid-cols-1">
-          {/* ── Model utilisation ── */}
-          <MaaCard as="section" className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
-                Model utilisation
-              </h2>
-              <FigureNote kind="not-computed" prefix="CALL COUNTS" />
+        {load === 'ready' ? (
+          <>
+            <div className="grid grid-cols-[1fr_360px] gap-6 maa-lg:grid-cols-1">
+              <MaaCard as="section" className="flex flex-col gap-4">
+                <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                  Model utilisation · governed calls, 24h
+                </h2>
+                {models.length ? (
+                  <ul className="flex flex-col gap-3.5">
+                    {models.map(([model, calls]) => (
+                      <li key={model} className="flex flex-col gap-1.5">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="font-mono text-[11px] text-maa-72">{model}</span>
+                          <span className="font-mono text-[11px] text-maa-45">{calls.toLocaleString()} calls</span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[rgba(255,255,255,0.06)]" aria-hidden="true">
+                          <div className="h-full rounded-full bg-[var(--maa-accent)]" style={{ width: `${maxCalls ? (calls / maxCalls) * 100 : 0}%` }} />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-[12px] leading-relaxed text-maa-55">
+                    <NotComputed /> — no governed model calls were traced in the last 24 hours
+                    {metrics?.calls_by_model === null ? ', or the trace table is unavailable' : ''}.
+                  </p>
+                )}
+              </MaaCard>
+
+              <aside className="flex flex-col gap-4">
+                <MaaCard as="section" className="flex flex-col gap-2.5">
+                  <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">Accounts by plan</h2>
+                  {plans.length ? (
+                    <ul className="flex flex-col gap-1.5">
+                      {plans.map(([plan, n]) => (
+                        <li key={plan} className="flex items-baseline justify-between text-[12px] text-maa-72">
+                          <span className="capitalize">{plan.replace('_', ' ')}</span>
+                          <span className="font-mono text-maa-55">{n.toLocaleString()}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-[12px] text-maa-55"><NotComputed /></p>
+                  )}
+                </MaaCard>
+
+                <MaaCard as="section" className="flex flex-col gap-2.5">
+                  <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">Payments needing attention</h2>
+                  {orphans.length ? (
+                    <ul className="flex flex-col gap-2">
+                      {orphans.map((o) => (
+                        <li key={o.event_id} className="text-[12px] leading-relaxed text-maa-72">
+                          <span className="font-mono text-maa-accent-label">{day(o.created_at)}</span>{' '}
+                          {o.customer_email ?? 'unknown customer'} · {o.reason}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-[12px] leading-relaxed text-maa-55">Every received payment is attributed to an account.</p>
+                  )}
+                </MaaCard>
+
+                <MaaCard as="section" className="flex flex-col gap-2.5">
+                  <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">Data residency</h2>
+                  <p className="text-[12px] leading-relaxed text-maa-72">
+                    Stated deployment posture, not a value read back from infrastructure at runtime.
+                  </p>
+                  <div><FigureNote kind="not-connected" prefix="REGION READBACK" /></div>
+                </MaaCard>
+              </aside>
             </div>
 
-            <ul className="flex flex-col gap-3.5">
-              {MODELS.map(model => (
-                <li key={model} className="flex flex-col gap-1.5">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="font-mono text-[11px] text-maa-72">{model}</span>
-                    <span className="font-mono text-[11px] text-maa-45">
-                      <NotComputed /> calls
-                    </span>
-                  </div>
-                  <div
-                    className="h-1.5 w-full overflow-hidden rounded-full bg-[rgba(255,255,255,0.06)]"
-                    aria-hidden="true"
-                  />
-                </li>
-              ))}
-            </ul>
-
-            <p className="text-[12px] leading-relaxed text-maa-55">
-              These are the model IDs the application actually requests. Utilisation tracks are
-              intentionally empty: no metering exists on either side of the call, so any bar
-              length drawn here would be decoration presented as measurement.
-            </p>
-          </MaaCard>
-
-          {/* ── Right rail ── */}
-          <aside className="flex flex-col gap-4">
-            <MaaCard as="section" className="flex flex-col gap-2.5">
-              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
-                Integration health
-              </h2>
-              <p className="text-[13px] leading-relaxed text-maa-72">
-                The handoff surfaces a token-expiry warning here. The app has no integration
-                health or credential-expiry endpoint, so no connector state — healthy, degraded
-                or expiring — can be reported.
-              </p>
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-maa-45">
-                Tokens expiring: <NotComputed />
-              </p>
-              <div>
-                <FigureNote kind="not-connected" prefix="INTEGRATION HEALTH" />
+            <MaaCard as="section" className="flex flex-col gap-3">
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">Accounts</h2>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left">
+                  <caption className="sr-only">Accounts with plan and 30-day usage</caption>
+                  <thead>
+                    <tr className="border-b border-maa">
+                      {['Email', 'Plan', 'Joined', 'ATU · 30 days'].map((h) => (
+                        <th key={h} scope="col" className="px-3 py-2.5 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {users.length ? users.map((u) => (
+                      <tr key={u.user_id} className="border-b border-maa">
+                        <td className="px-3 py-2.5 text-[12px] text-maa-72">{u.email ?? '—'}</td>
+                        <td className="px-3 py-2.5 text-[12px] capitalize text-maa-72">{u.plan.replace('_', ' ')}</td>
+                        <td className="px-3 py-2.5 font-mono text-[11px] text-maa-55">{day(u.joined_at)}</td>
+                        <td className="px-3 py-2.5 font-mono text-[11px] text-maa-55">{u.atu_30d === null ? '—' : u.atu_30d.toLocaleString()}</td>
+                      </tr>
+                    )) : (
+                      <tr><td colSpan={4} className="px-3 py-8 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-maa-45">No accounts returned</td></tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             </MaaCard>
 
-            <MaaCard as="section" className="flex flex-col gap-2.5">
-              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
-                Data residency
-              </h2>
-              <p className="text-[13px] leading-relaxed text-maa-72">
-                Workspace data is isolated per brand workspace, and the platform is operated for
-                the UAE region. This is a stated deployment posture, not a value read back from
-                infrastructure at runtime.
-              </p>
-              <div>
-                <FigureNote kind="not-connected" prefix="REGION READBACK" />
-              </div>
-            </MaaCard>
-          </aside>
-        </div>
-
-        {/* ── User entitlements ── */}
-        <MaaCard as="section" className="flex flex-col gap-3">
-          <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
-            User entitlements
-          </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left">
-              <caption className="sr-only">User entitlements — not connected to a backend</caption>
-              <thead>
-                <tr className="border-b border-maa">
-                  {['Identity', 'Access level', 'Join date', 'API status'].map(h => (
-                    <th
-                      key={h}
-                      scope="col"
-                      className="px-3 py-2.5 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45"
-                    >
-                      {h}
-                    </th>
+            <MaaCard as="section" className="flex flex-col gap-3">
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">Recent errors</h2>
+              {errors.length ? (
+                <ul className="flex flex-col gap-2">
+                  {errors.map((e, i) => (
+                    <li key={`${e.correlation_id ?? i}`} className="text-[12px] leading-relaxed text-maa-72">
+                      <span className="font-mono text-maa-45">{e.created_at.slice(0, 16).replace('T', ' ')}</span>{' '}
+                      <span className={e.severity === 'critical' ? 'text-maa-warning' : 'text-maa-accent-label'}>{e.kind}</span>{' '}
+                      {e.message} <span className="font-mono text-maa-38">{e.correlation_id ? `· ref ${e.correlation_id}` : ''}</span>
+                    </li>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td
-                    colSpan={4}
-                    className="px-3 py-8 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-maa-45"
-                  >
-                    NOT CONNECTED · No user entitlements backend exists yet
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </MaaCard>
-
+                </ul>
+              ) : (
+                <p className="text-[12px] leading-relaxed text-maa-55">No errors recorded.</p>
+              )}
+            </MaaCard>
+          </>
+        ) : null}
       </div>
     </div>
   );

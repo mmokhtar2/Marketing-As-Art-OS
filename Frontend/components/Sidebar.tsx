@@ -92,6 +92,7 @@ const menuSections = [
         icon: Rocket,
         tabs: ["Create", "Calendar"],
       },
+      { name: "Content Calendar", href: "/content-calendar", icon: Calendar },
       { name: "Landing Pages", href: "/landing-pages", icon: FileText },
       { name: "Automation", href: "/automation", icon: Zap },
       { name: "Live Stream", href: "/live-stream", icon: Play },
