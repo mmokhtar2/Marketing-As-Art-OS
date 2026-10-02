@@ -1,7 +1,20 @@
 import asyncio
+import sys
+import types
 from datetime import datetime, timedelta, timezone
 
-from app.services import crm_adapters, oauth_refresh
+# crm_adapters imports the database client at module load, and that client
+# refuses to load without credentials. Tests supply their own fake, so a stub
+# stands in when no credentials are configured (as in CI).
+if "app.services.supabase_client" not in sys.modules:
+    try:
+        import app.services.supabase_client  # noqa: F401
+    except RuntimeError:
+        _stub = types.ModuleType("app.services.supabase_client")
+        _stub.db = None
+        sys.modules["app.services.supabase_client"] = _stub
+
+from app.services import crm_adapters, oauth_refresh  # noqa: E402
 
 
 class _Tbl:
