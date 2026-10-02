@@ -324,6 +324,25 @@ create table if not exists public.scheduled_posts (
   metadata     jsonb default '{}'::jsonb,
   created_at   timestamptz default now()
 );
+-- The live table predates this file and has a different shape (one `platform`,
+-- `scheduled_for`). `create table if not exists` skips it, so every column the
+-- API uses is added here. The old columns are left in place.
+alter table public.scheduled_posts add column if not exists platforms    text[] not null default '{}';
+alter table public.scheduled_posts add column if not exists scheduled_at timestamptz;
+alter table public.scheduled_posts add column if not exists metadata     jsonb default '{}'::jsonb;
+do $$
+begin
+  if exists (select 1 from information_schema.columns where table_schema='public'
+              and table_name='scheduled_posts' and column_name='scheduled_for') then
+    update public.scheduled_posts set scheduled_at = scheduled_for where scheduled_at is null;
+  end if;
+  if exists (select 1 from information_schema.columns where table_schema='public'
+              and table_name='scheduled_posts' and column_name='platform') then
+    alter table public.scheduled_posts alter column platform drop not null;
+    update public.scheduled_posts set platforms = array[platform]
+     where platforms = '{}' and platform is not null;
+  end if;
+end $$;
 alter table public.scheduled_posts add column if not exists media_url    text;
 alter table public.scheduled_posts add column if not exists campaign_id  text;
 alter table public.scheduled_posts add column if not exists results      jsonb not null default '{}'::jsonb;
@@ -349,6 +368,9 @@ create index if not exists scheduled_posts_user_idx
   on public.scheduled_posts (user_id, scheduled_at);
 alter table public.scheduled_posts enable row level security;
 drop policy if exists "Service role full access"   on public.scheduled_posts;
+-- The live owner policy is FOR ALL: a browser could insert or edit posts
+-- directly, past the plan limits. Reads only; writes go through the API.
+drop policy if exists "scheduled_posts_owner"      on public.scheduled_posts;
 drop policy if exists "scheduled_posts_owner_read" on public.scheduled_posts;
 create policy "scheduled_posts_owner_read" on public.scheduled_posts
   for select using (auth.uid()::text = user_id::text);
@@ -365,12 +387,18 @@ create table if not exists public.api_keys (
   last_used_at timestamptz,
   revoked_at   timestamptz
 );
+-- The live table has `revoked boolean` instead of `revoked_at`.
+alter table public.api_keys add column if not exists revoked_at   timestamptz;
+alter table public.api_keys add column if not exists last_used_at timestamptz;
+alter table public.api_keys add column if not exists key_prefix   text;
 create unique index if not exists api_keys_hash_uidx on public.api_keys (key_hash);
 create index if not exists api_keys_user_idx on public.api_keys (user_id) where revoked_at is null;
 alter table public.api_keys enable row level security;          -- service role only
 
 -- ── 13b. More than one brand per account ────────────────────────────────────
 -- Migration 001 allowed exactly one brand per user. Pro includes five.
+alter table public.brands drop constraint if exists unique_user_brand;   -- its live name
+alter table public.brands drop constraint if exists brands_user_id_key;
 drop index if exists public.brands_user_id_key;
 create index if not exists brands_user_id_idx on public.brands (user_id);
 
@@ -393,6 +421,21 @@ alter table public.integration_credentials enable row level security;   -- servi
 do $$
 begin
   if to_regclass('public.crm_integrations') is not null then
+    -- The live table stores tokens in separate columns; the API reads and
+    -- writes one `oauth_tokens` object, so connecting a CRM always failed.
+    alter table public.crm_integrations add column if not exists oauth_tokens  jsonb not null default '{}'::jsonb;
+    -- The old per-column token fields are no longer written; they must not
+    -- reject a row that leaves them empty.
+    declare col text;
+    begin
+      foreach col in array array['access_token','refresh_token','user_email','token_expires_at'] loop
+        if exists (select 1 from information_schema.columns
+                    where table_schema='public' and table_name='crm_integrations'
+                      and column_name=col and is_nullable='NO') then
+          execute format('alter table public.crm_integrations alter column %I drop not null', col);
+        end if;
+      end loop;
+    end;
     alter table public.crm_integrations add column if not exists field_mapping jsonb not null default '{}'::jsonb;
     alter table public.crm_integrations add column if not exists stage_mapping jsonb not null default '{}'::jsonb;
     if not exists (
