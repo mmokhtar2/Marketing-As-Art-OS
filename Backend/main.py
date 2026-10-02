@@ -711,7 +711,28 @@ async def _init_ml_infrastructure():
 # ─────────────────────────────────────────────
 # APP + CORS
 # ─────────────────────────────────────────────
-app = FastAPI(title="MAA Neural OS", version="8.1.0")
+# Interactive docs and the OpenAPI document are OFF in production (launch review
+# P1, 2026-10-02): /openapi.json was publicly listing all 127 paths together
+# with internal audit notes from the route docstrings. Set MAA_EXPOSE_DOCS=1 for
+# local development. The Claude connector builds from app.openapi() in-process
+# and does not need the public URL.
+_EXPOSE_DOCS = (os.getenv("MAA_EXPOSE_DOCS", "0") or "0").strip().lower() in {"1", "true", "yes", "on"}
+app = FastAPI(
+    title="MAA Neural OS",
+    version="8.2.0",
+    docs_url="/docs" if _EXPOSE_DOCS else None,
+    redoc_url="/redoc" if _EXPOSE_DOCS else None,
+    openapi_url="/openapi.json" if _EXPOSE_DOCS else None,
+)
+
+# ── Access control — plans, quotas, trial windows, rate limits ───────────────
+# Registered BEFORE CORS on purpose: Starlette runs the most recently added
+# middleware outermost, so adding CORS after this makes CORS wrap it and a
+# 402/403/429 produced by the gate still carries CORS headers (without them
+# the browser cannot read why the request was refused). A hard import: if the
+# gate cannot load, the API must not boot ungated.
+from app.api.access_middleware import AccessControlMiddleware
+app.add_middleware(AccessControlMiddleware)
 
 # ── CORS — must be registered immediately after app creation ──────────────────
 app.add_middleware(
@@ -834,6 +855,22 @@ def _start_scheduler():
         CronTrigger(hour=0, minute=25),
         id="forecast_scoring_daily",
         name="Daily Forecast Accuracy Scoring",
+        replace_existing=True,
+        misfire_grace_time=3600,
+    )
+
+    # ── Billing: apply scheduled plan changes — hourly ───────────────────────
+    # A cancelled subscription keeps access to the end of its paid period and is
+    # then downgraded. Nothing applied those scheduled rows before 2026-10-02,
+    # so a cancelled account kept its paid tier indefinitely.
+    async def _cron_apply_plan_changes():
+        from app.services.billing import apply_due_plan_changes
+        await apply_due_plan_changes()
+
+    _scheduler.add_job(
+        _cron_apply_plan_changes,
+        IntervalTrigger(hours=1),
+        id="billing_apply_plan_changes",
         replace_existing=True,
         misfire_grace_time=3600,
     )
@@ -2276,6 +2313,16 @@ async def probe_models(
     }
 
 
+def _governance_mode_for_health() -> str:
+    """Report the mode the pipeline is ACTUALLY running in, not a second
+    reading of the environment variable that could disagree with it."""
+    try:
+        from app import pipeline as _pipeline
+        return _pipeline.governance_mode()
+    except Exception:
+        return "unavailable"
+
+
 @app.get("/health")
 async def health():
     ml_status = {
@@ -2290,7 +2337,7 @@ async def health():
         # classifier were never actually called on a request. These two report
         # WIRING, not construction.
         "router_wired": True,
-        "governance_mode": (__import__("os").getenv("MAA_GOVERNANCE_MODE", "shadow") or "shadow").lower(),
+        "governance_mode": _governance_mode_for_health(),
         # False here means the zone router failed to import and the API is
         # serving main.py's shadowed fallback handlers instead.
         "zone_router_loaded": zone10_11_loaded,
@@ -2336,6 +2383,13 @@ try:
     print("[OK] DodoPay webhook handler loaded at /api/webhooks/dodo")
 except ImportError as _e:
     print(f"[WARN] DodoPay webhook handler not loaded: {_e}")
+
+# Account, plan catalogue, entitlements and checkout. Hard import, like the
+# access middleware: these routes are what the pricing and gating UI run on.
+from app.api.account import router as account_router
+app.include_router(account_router, tags=["account"])
+print("[OK] Account/Plans loaded: /api/plans, /api/account/bootstrap, "
+      "/api/entitlements/me, /api/payments/checkout")
 
 # Payments + Entitlements router (Day 1, steps 1.5/1.6 — WS1)
 try:
@@ -3327,7 +3381,14 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
         f"The plan must fit within {_timeframe} — do not exceed it."
     )
 
-    async def _generate(model_id: str):
+    async def _generate(model_id: str, feedback: str = ""):
+        # `feedback` is set only on the governance layer's enhancement pass
+        # (MAA_GOVERNANCE_MODE=enhance): the first draft scored below the bar
+        # and this is the one guided rewrite. The engine path cannot take
+        # guidance, so the rewrite always goes through the inline prompt.
+        if feedback:
+            result = await _inline_strategy(req, model_id, feedback=feedback)
+            return result, json.dumps(result)[:800]
         if _HAS_STRATEGY_ENGINE and strategy_engine is not None:
             try:
                 loop = asyncio.get_event_loop()
@@ -3383,7 +3444,7 @@ async def _inline_strategy_with_raw(req) -> tuple:
     result = await _inline_strategy(req)
     return result, json.dumps(result)[:800]
 
-async def _inline_strategy(req: StrategyRequest, model_id: str = None) -> dict:
+async def _inline_strategy(req: StrategyRequest, model_id: str = None, feedback: str = "") -> dict:
     # Honour the client's deep prompt when one was supplied. The frontend's
     # buildDeepStrategyPrompt() carries the industry/market schema, the Gulf
     # dialect guidance and the milestone shape; until 2026-09-14 it was
@@ -3429,6 +3490,8 @@ Return:
 "kpi_targets":{{"reach":"50000","engagement_rate":"3.5%","conversions":"200","revenue_target":"AED 50000","monthly_reach":"15000","leads_per_month":"80","follower_growth":"500"}},
 "quick_wins":["...","..."],"risk_mitigation":["...","..."]}}
 """
+    if feedback:
+        prompt += f"\nQUALITY REVIEW OF THE PREVIOUS DRAFT — address this:\n{feedback[:1500]}\n"
     result = await call_nvidia_with_timeout(
         model=model_id or MODEL_MAIN,   # model comes from the router, not a constant
         messages=[{"role": "system", "content": "Expert CMO. Return valid JSON only."},

@@ -1,0 +1,311 @@
+-- =============================================================================
+-- 017_launch_access_control.sql                                    2026-10-02
+--
+-- Launch hardening: plans, early access, payment activation, metering, and the
+-- tables the new backend services write to.
+--
+-- SAFE TO RE-RUN. Every statement is idempotent (IF NOT EXISTS / OR REPLACE /
+-- guarded DO blocks). It was written WITHOUT sight of the live schema, so it
+-- assumes nothing: it creates what is missing and adds only the columns that
+-- are absent. It drops no table and deletes no row.
+--
+-- Runs in one transaction: if any statement fails, nothing is applied. Send the
+-- error text back rather than running parts by hand.
+--
+-- What it changes for users:
+--   * plan_tier can no longer be written from the browser (blocker P0-2)
+--   * a profile row is created at signup (blocker P0-1)
+--   * subscriptions become read-only to their owner
+-- =============================================================================
+begin;
+
+create extension if not exists pgcrypto;
+
+-- ── 1. user_profiles: columns the access gate and the webhook use ────────────
+alter table public.user_profiles add column if not exists email             text;
+alter table public.user_profiles add column if not exists created_at        timestamptz default now();
+alter table public.user_profiles add column if not exists tier_updated_at   timestamptz;
+alter table public.user_profiles add column if not exists access_started_at timestamptz;
+alter table public.user_profiles add column if not exists access_expires_at timestamptz;
+
+-- plan_tier CHECK: the shipped constraint allowed only
+-- ('free_trial','creator','growth','pro'), so an Enterprise activation failed.
+-- The constraint name is not known, so every CHECK that mentions plan_tier is
+-- dropped and one known constraint is put back.
+do $$
+declare c record;
+begin
+  for c in
+    select conname from pg_constraint
+     where conrelid = 'public.user_profiles'::regclass and contype = 'c'
+       and pg_get_constraintdef(oid) ilike '%plan_tier%'
+  loop
+    execute format('alter table public.user_profiles drop constraint %I', c.conname);
+  end loop;
+end $$;
+alter table public.user_profiles
+  add constraint user_profiles_plan_tier_check
+  check (plan_tier in ('free_trial','creator','growth','pro','enterprise'));
+
+-- The webhook and the signup trigger both upsert ON CONFLICT (user_id).
+do $$
+begin
+  create unique index if not exists user_profiles_user_id_uidx on public.user_profiles (user_id);
+exception when others then
+  raise notice 'user_profiles(user_id) could not be made unique (duplicates?): %', sqlerrm;
+end $$;
+
+create index if not exists user_profiles_email_idx on public.user_profiles (lower(email));
+
+-- ── 2. plan_tier is server-only ──────────────────────────────────────────────
+-- The row policy is `FOR ALL USING (auth.uid() = user_id)`: it restricts WHICH
+-- row a user may write, not WHICH COLUMNS. Any signed-in user could PATCH their
+-- own row to plan_tier = 'pro' with the public anon key.
+--
+-- This trigger keeps billing columns unchanged for browser roles. It preserves
+-- rather than raises, so an older frontend build that still sends plan_tier in
+-- its profile upsert keeps working during rollout — the value is just ignored.
+-- SECURITY INVOKER on purpose: current_user must be the calling role.
+create or replace function public.guard_profile_billing_columns()
+returns trigger language plpgsql as $$
+begin
+  if current_user not in ('authenticated', 'anon') then
+    return new;                       -- service_role, postgres, dashboard
+  end if;
+  if tg_op = 'INSERT' then
+    new.plan_tier         := 'free_trial';
+    new.tier_updated_at   := null;
+    new.access_started_at := now();
+    new.access_expires_at := null;
+  else
+    new.plan_tier         := old.plan_tier;
+    new.tier_updated_at   := old.tier_updated_at;
+    new.access_started_at := old.access_started_at;
+    new.access_expires_at := old.access_expires_at;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists guard_profile_billing_columns on public.user_profiles;
+create trigger guard_profile_billing_columns
+  before insert or update on public.user_profiles
+  for each row execute function public.guard_profile_billing_columns();
+
+-- ── 3. profile row at signup ─────────────────────────────────────────────────
+-- The payment webhook finds the payer in user_profiles. The row used to be
+-- created only by the Brand DNA page, which comes AFTER checkout.
+-- The exception handler means a profile problem can never block a signup.
+create or replace function public.handle_new_user_profile()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.user_profiles (user_id, email, plan_tier, access_started_at)
+  values (new.id, lower(new.email), 'free_trial', now())
+  on conflict (user_id) do nothing;
+  return new;
+exception when others then
+  raise warning 'handle_new_user_profile failed for %: %', new.id, sqlerrm;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created_profile on auth.users;
+create trigger on_auth_user_created_profile
+  after insert on auth.users
+  for each row execute function public.handle_new_user_profile();
+
+-- Backfill: every existing account gets a profile; missing emails are filled.
+-- Existing accounts get access_started_at = their signup time, so the 3-day
+-- early-access window is measured from when they actually joined.
+do $$
+begin
+  insert into public.user_profiles (user_id, email, plan_tier, access_started_at)
+  select u.id, lower(u.email), 'free_trial', u.created_at
+    from auth.users u
+   where not exists (select 1 from public.user_profiles p where p.user_id = u.id);
+exception when others then
+  raise notice 'profile backfill skipped: %', sqlerrm;
+end $$;
+
+update public.user_profiles p
+   set email = lower(u.email)
+  from auth.users u
+ where u.id = p.user_id and (p.email is null or p.email = '');
+
+update public.user_profiles p
+   set access_started_at = u.created_at
+  from auth.users u
+ where u.id = p.user_id and p.access_started_at is null;
+
+-- ── 4. subscriptions: written by the webhook only ────────────────────────────
+create table if not exists public.subscriptions (
+  id                 uuid primary key default gen_random_uuid(),
+  user_id            uuid not null,
+  plan_tier          text not null default 'free_trial',
+  status             text not null default 'active',
+  created_at         timestamptz not null default now()
+);
+alter table public.subscriptions add column if not exists dodo_sub_id        text;
+alter table public.subscriptions add column if not exists dodo_product_id    text;
+alter table public.subscriptions add column if not exists dodo_customer_id   text;
+alter table public.subscriptions add column if not exists last_payment_id    text;
+alter table public.subscriptions add column if not exists current_period_end timestamptz;
+alter table public.subscriptions add column if not exists cancelled_at       timestamptz;
+alter table public.subscriptions add column if not exists updated_at         timestamptz default now();
+
+do $$
+declare c record;
+begin
+  for c in
+    select conname from pg_constraint
+     where conrelid = 'public.subscriptions'::regclass and contype = 'c'
+       and (pg_get_constraintdef(oid) ilike '%plan_tier%' or pg_get_constraintdef(oid) ilike '%status%')
+  loop
+    execute format('alter table public.subscriptions drop constraint %I', c.conname);
+  end loop;
+end $$;
+
+do $$
+begin
+  create unique index if not exists subscriptions_user_id_uidx on public.subscriptions (user_id);
+exception when others then
+  raise notice 'subscriptions(user_id) could not be made unique: %', sqlerrm;
+end $$;
+
+alter table public.subscriptions enable row level security;
+drop policy if exists "subscriptions_owner"      on public.subscriptions;
+drop policy if exists "subscriptions_owner_read" on public.subscriptions;
+create policy "subscriptions_owner_read" on public.subscriptions
+  for select using (auth.uid() = user_id);
+
+-- ── 5. usage metering ────────────────────────────────────────────────────────
+-- One row per metered model call. The gate reserves a row BEFORE the call and
+-- deletes it if the call fails. Service-role writes only.
+create table if not exists public.usage_events (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null,
+  feature_key text not null,
+  units       numeric not null default 1,
+  plan        text,
+  created_at  timestamptz not null default now()
+);
+create index if not exists usage_events_user_created_idx
+  on public.usage_events (user_id, created_at desc);
+create index if not exists usage_events_user_feature_idx
+  on public.usage_events (user_id, feature_key, created_at desc);
+alter table public.usage_events enable row level security;
+drop policy if exists "usage_events_owner_read" on public.usage_events;
+create policy "usage_events_owner_read" on public.usage_events
+  for select using (auth.uid() = user_id);
+
+-- ── 6. webhook idempotency: reconcile, do not recreate ───────────────────────
+-- Known state: the table exists live WITHOUT received_at, so the original
+-- migration 004 failed. This only adds what is missing.
+create table if not exists public.webhook_events (
+  event_id   text not null,
+  provider   text not null default 'dodo',
+  event_type text,
+  payload    jsonb
+);
+alter table public.webhook_events add column if not exists provider    text not null default 'dodo';
+alter table public.webhook_events add column if not exists event_type  text;
+alter table public.webhook_events add column if not exists payload     jsonb;
+alter table public.webhook_events add column if not exists received_at timestamptz not null default now();
+-- Deduplication depends on a uniqueness guarantee; this adds one if no
+-- existing key already provides it.
+do $$
+begin
+  create unique index if not exists webhook_events_provider_event_uidx
+    on public.webhook_events (provider, event_id);
+exception when others then
+  raise notice 'webhook_events uniqueness not added (duplicate rows?): %', sqlerrm;
+end $$;
+create index if not exists webhook_events_received_at_idx on public.webhook_events (received_at desc);
+alter table public.webhook_events enable row level security;   -- no policies: service role only
+
+-- ── 7. scheduled plan changes ────────────────────────────────────────────────
+create table if not exists public.scheduled_plan_changes (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null,
+  from_tier     text,
+  to_tier       text not null,
+  effective_at  timestamptz not null,
+  created_at    timestamptz not null default now()
+);
+alter table public.scheduled_plan_changes add column if not exists resource_selection jsonb;
+alter table public.scheduled_plan_changes add column if not exists applied_at         timestamptz;
+create index if not exists scheduled_plan_changes_due_idx
+  on public.scheduled_plan_changes (effective_at) where applied_at is null;
+alter table public.scheduled_plan_changes enable row level security;
+drop policy if exists "scheduled_plan_changes_owner_read" on public.scheduled_plan_changes;
+create policy "scheduled_plan_changes_owner_read" on public.scheduled_plan_changes
+  for select using (auth.uid() = user_id);
+
+-- ── 8. payments we could not attribute ───────────────────────────────────────
+create table if not exists public.payment_orphans (
+  event_id       text primary key,
+  event_type     text,
+  reason         text,
+  customer_email text,
+  product_id     text,
+  payload        jsonb,
+  resolved_at    timestamptz,
+  created_at     timestamptz not null default now()
+);
+alter table public.payment_orphans enable row level security;  -- service role only
+
+-- ── 9. application error log ─────────────────────────────────────────────────
+create table if not exists public.app_errors (
+  id             uuid primary key default gen_random_uuid(),
+  correlation_id text,
+  kind           text not null,
+  severity       text not null default 'error',
+  message        text,
+  user_id        uuid,
+  path           text,
+  context        jsonb not null default '{}'::jsonb,
+  stack          text,
+  environment    text,
+  created_at     timestamptz not null default now()
+);
+create index if not exists app_errors_created_idx on public.app_errors (created_at desc);
+create index if not exists app_errors_kind_idx    on public.app_errors (kind, created_at desc);
+alter table public.app_errors enable row level security;       -- service role only
+
+-- ── 10. notification preferences (flat booleans, one row per user) ───────────
+create table if not exists public.notification_prefs (
+  user_id uuid primary key
+);
+alter table public.notification_prefs add column if not exists hot_lead_alerts  boolean not null default true;
+alter table public.notification_prefs add column if not exists campaign_alerts  boolean not null default true;
+alter table public.notification_prefs add column if not exists weekly_summary   boolean not null default true;
+alter table public.notification_prefs add column if not exists channel_email    boolean not null default true;
+alter table public.notification_prefs add column if not exists channel_whatsapp boolean not null default true;
+alter table public.notification_prefs add column if not exists updated_at       timestamptz not null default now();
+do $$
+begin
+  create unique index if not exists notification_prefs_user_id_uidx on public.notification_prefs (user_id);
+exception when others then
+  raise notice 'notification_prefs(user_id) could not be made unique: %', sqlerrm;
+end $$;
+alter table public.notification_prefs enable row level security;
+drop policy if exists "notification_prefs_owner" on public.notification_prefs;
+create policy "notification_prefs_owner" on public.notification_prefs
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ── 11. scheduler lock (one runner per job, even with several web processes) ─
+create table if not exists public.scheduler_locks (
+  job_id      text primary key,
+  locked_by   text,
+  locked_until timestamptz not null default now(),
+  last_run_at timestamptz,
+  last_status text
+);
+alter table public.scheduler_locks enable row level security;  -- service role only
+
+commit;
+
+-- ── Verify (read-only) ───────────────────────────────────────────────────────
+-- select tgname from pg_trigger where tgrelid = 'public.user_profiles'::regclass and not tgisinternal;
+-- select count(*) filter (where p.user_id is null) as users_without_profile
+--   from auth.users u left join public.user_profiles p on p.user_id = u.id;
+-- select column_name from information_schema.columns
+--  where table_schema='public' and table_name='webhook_events' order by ordinal_position;

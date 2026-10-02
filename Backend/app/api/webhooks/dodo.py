@@ -35,9 +35,12 @@ DODO_WEBHOOK_SECRET = os.getenv("DODO_PAYMENTS_WEBHOOK_SECRET", "")
 DODO_API_KEY = os.getenv("DODO_PAYMENTS_API_KEY", "")
 DODO_ENVIRONMENT = os.getenv("DODO_PAYMENTS_ENVIRONMENT", "test_mode")
 
-# Pricing SSOT (Pricing & Packaging Guide v1.0): creator 399 / growth 799 /
-# pro 1899 / enterprise 5000+. Product-id map wins when provided.
-TIER_PRICES_USD = {"creator": 399, "growth": 799, "pro": 1899, "enterprise": 5000}
+# Prices come from the single plan catalogue (app/services/plans.py). Kept
+# under this name because app/api/payments.py imports it.
+from app.services import plans as _plans
+from app.services import billing as _billing
+
+TIER_PRICES_USD = dict(_plans.PRICES_USD)
 
 
 def _product_tier_map() -> dict:
@@ -237,80 +240,34 @@ def _extract(data: dict, *keys, default=None):
 
 
 async def _resolve_user_id(data: dict) -> Optional[str]:
-    """user_id from metadata, else user_profiles lookup by customer email."""
-    meta = data.get("metadata") or {}
-    uid = meta.get("user_id") or data.get("user_id")
-    if uid:
-        return str(uid)
-    customer = data.get("customer") or {}
-    email = customer.get("email") if isinstance(customer, dict) else None
-    if not email:
-        return None
-    try:
-        from app.services.supabase_rest import sb_rest
-        rows = await sb_rest("GET", "user_profiles",
-                             params={"email": f"eq.{email}", "select": "user_id"})
-        return rows[0]["user_id"] if rows else None
-    except Exception as e:
-        logger.error(f"[dodo_webhook] user lookup failed for {email}: {e}")
-        return None
+    """Payer: metadata.user_id (set on every checkout link we build), else the
+    profile whose email matches the Dodo customer. See app/services/billing.py."""
+    return await _billing.resolve_user_id(data)
 
 
 def _resolve_tier(data: dict) -> Optional[str]:
-    """Tier: metadata.plan_tier > product map > amount heuristic (USD or cents)."""
-    meta = data.get("metadata") or {}
-    tier = meta.get("plan_tier") or meta.get("tier")
-    if tier in TIER_PRICES_USD or tier == "free_trial":
-        return tier
-    product_id = _extract(data, "product_id", "plan_id")
-    if product_id:
-        mapped = _product_tier_map().get(str(product_id))
-        if mapped:
-            return mapped
-    amount = _extract(data, "total_amount", "amount", "recurring_pre_tax_amount")
-    if amount is not None:
-        try:
-            usd = float(amount)
-            if usd >= 10000:  # cents
-                usd /= 100.0
-            for t in ("enterprise", "pro", "growth", "creator"):
-                if usd >= TIER_PRICES_USD[t] * 0.9:
-                    return t
-        except (TypeError, ValueError):
-            pass
-    return None
+    """Plan: metadata.plan_tier > product id > amount heuristic."""
+    return _billing.resolve_plan(data)
 
 
-async def _activate_tier(user_id: str, tier: str, data: dict) -> None:
-    """Write tier to subscriptions + user_profiles; unlock without re-login."""
-    from app.services.supabase_rest import sb_rest
-    now = datetime.utcnow().isoformat()
-    sub_row = {
-        "user_id": user_id,
-        "plan_tier": tier,
-        "status": "active",
-        "dodo_sub_id": _extract(data, "subscription_id", "id"),
-        "dodo_product_id": _extract(data, "product_id", "plan_id"),
-        "dodo_customer_id": (data.get("customer") or {}).get("customer_id")
-                            if isinstance(data.get("customer"), dict) else None,
-        "last_payment_id": _extract(data, "payment_id"),
-        "current_period_end": _extract(data, "current_period_end", "next_billing_date"),
-        "cancelled_at": None,
-        "updated_at": now,
-    }
-    await sb_rest("POST", "subscriptions", json=sub_row,
-                  params={"on_conflict": "user_id"},
-                  prefer="resolution=merge-duplicates,return=minimal")
-    await sb_rest("PATCH", "user_profiles",
-                  params={"user_id": f"eq.{user_id}"},
-                  json={"plan_tier": tier, "tier_updated_at": now},
-                  prefer="return=minimal")
+async def _activate_tier(user_id: str, tier: str, data: dict, status: str = "active") -> None:
+    await _billing.activate_plan(user_id, tier, data, status=status)
+
+
+async def _forget_event(event_id: str) -> None:
+    """Remove the idempotency record so a retry of this event is processed.
+
+    Used only when we are about to answer 5xx: the event was recorded as seen
+    before it was handled, and a retry that found the record would be treated
+    as a duplicate and dropped — turning 'please retry' into 'never processed'.
+    """
     try:
-        from app.services.entitlements import invalidate_user_tier
-        invalidate_user_tier(user_id)
-    except Exception:
-        pass
-    logger.info(f"[dodo_webhook] ACTIVATED tier={tier} user={user_id}")
+        from app.services.supabase_rest import sb_rest
+        await sb_rest("DELETE", "webhook_events",
+                      params={"event_id": f"eq.{event_id}", "provider": "eq.dodo"},
+                      prefer="return=minimal")
+    except Exception as e:
+        logger.error(f"[dodo_webhook] could not clear idempotency record {event_id}: {e}")
 
 
 async def process_dodo_event(
@@ -367,19 +324,49 @@ async def process_dodo_event(
 
     data = payload.get("data", payload)
 
-    if event_type in ("payment.succeeded", "subscription.created",
-                      "subscription.active", "subscription.renewed"):
-        user_id = await _resolve_user_id(data)
+    GRANT_EVENTS = ("payment.succeeded", "subscription.created",
+                    "subscription.active", "subscription.renewed",
+                    "subscription.plan_changed")
+    END_EVENTS = ("subscription.failed", "subscription.expired", "subscription.on_hold")
+
+    if event_type in GRANT_EVENTS:
+        try:
+            user_id = await _resolve_user_id(data)
+        except Exception as e:
+            # The lookup itself failed (store down). Not the same as "no such
+            # user": retrying can succeed, so ask for a retry.
+            await _forget_event(event_id)
+            raise HTTPException(status_code=503,
+                                detail="Customer lookup unavailable — please retry") from e
         tier = _resolve_tier(data)
         if user_id and tier:
-            await _activate_tier(user_id, tier, data)
+            trialing = str(data.get("status") or "").lower() in ("trialing", "on_trial")
+            await _activate_tier(user_id, tier, data,
+                                 status="trialing" if trialing else "active")
+        elif event_type == "payment.succeeded" and not tier and user_id:
+            # A one-off or add-on payment for a known customer that maps to no
+            # plan. Nothing to grant; not an error.
+            logger.info(f"[dodo_webhook] payment for user={user_id} maps to no plan — ignored")
         else:
-            logger.warning(
-                f"[dodo_webhook] {event_type} without resolvable user/tier "
-                f"(user={user_id}, tier={tier}) — logged only")
+            # A PAID event we cannot attribute. Never answer 2xx: record it,
+            # alert a human, and ask Dodo to retry (the customer's profile may
+            # simply not exist yet).
+            why = "no matching user" if not user_id else "no matching plan"
+            logger.error(f"[dodo_webhook] {event_type} UNATTRIBUTED ({why}) "
+                         f"user={user_id} tier={tier}")
+            await _billing.record_orphan_payment(event_id, event_type, data, why)
+            await _forget_event(event_id)
+            raise HTTPException(status_code=503,
+                                detail=f"Payment could not be attributed ({why}) — will retry")
     elif event_type == "payment.failed":
         reason = _extract(data, "error_message", "failure_reason", default="Unknown")
         logger.warning(f"[dodo_webhook] PAYMENT FAILED | reason={reason}")
+    elif event_type in END_EVENTS:
+        # The trial's card was declined, or the subscription lapsed: paid access
+        # ends now. (A voluntary cancellation keeps access to period end — below.)
+        user_id = await _resolve_user_id(data)
+        if user_id:
+            await _billing.end_paid_access(user_id, reason=event_type.split(".", 1)[1])
     elif event_type == "subscription.cancelled":
         user_id = await _resolve_user_id(data)
         if user_id:
@@ -392,16 +379,14 @@ async def process_dodo_event(
                           json={"status": "cancelled", "cancelled_at": now,
                                 "updated_at": now},
                           prefer="return=minimal")
-            # next-cycle downgrade (keeps access until period end)
+            # Access continues to the end of the paid period; the hourly
+            # billing job (billing.apply_due_plan_changes) applies the change.
             try:
                 rows = await sb_rest("GET", "user_profiles",
                                      params={"user_id": f"eq.{user_id}",
                                              "select": "plan_tier"})
-                from_tier = rows[0]["plan_tier"] if rows else "creator"
-                await sb_rest("POST", "scheduled_plan_changes", json={
-                    "user_id": user_id, "from_tier": from_tier,
-                    "to_tier": "free_trial", "effective_at": effective,
-                }, prefer="return=minimal")
+                from_tier = rows[0]["plan_tier"] if rows else "growth"
+                await _billing.schedule_downgrade(user_id, from_tier, effective)
             except Exception as e:
                 logger.warning(f"[dodo_webhook] downgrade scheduling failed: {e}")
             logger.info(f"[dodo_webhook] CANCELLED user={user_id} effective={effective}")

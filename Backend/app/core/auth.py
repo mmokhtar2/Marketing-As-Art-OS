@@ -114,6 +114,9 @@ def _verify_token(token: str) -> Dict[str, Any]:
         "role": getattr(user, "role", None),
         "app_metadata": getattr(user, "app_metadata", None) or {},
         "user_metadata": getattr(user, "user_metadata", None) or {},
+        # Signup time: the early-access clock (app/services/access.py) starts
+        # here, so it cannot be reset by anything the client controls.
+        "created_at": str(getattr(user, "created_at", "") or "") or None,
     }
     if not user_dict["id"]:
         raise HTTPException(

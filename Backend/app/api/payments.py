@@ -72,34 +72,11 @@ async def payments_webhook(
     return await process_dodo_event(body, webhook_signature, webhook_id, webhook_timestamp)
 
 
-# ── Entitlements read APIs (frontend middleware + gated UI states) ────────────
-@router.get("/api/entitlements/config")
-async def entitlements_config():
-    cfg = await get_entitlements_config()
-    matrix: dict = {}
-    for (tier, feature), row in cfg.items():
-        matrix.setdefault(feature, {})[tier] = {
-            "enabled": row.get("enabled", False),
-            "limit": row.get("limit_value"),
-            "mode": row.get("mode", "standard"),
-        }
-    return {"tiers": TIER_ORDER, "features": matrix}
-
-
-@router.get("/api/entitlements/me")
-async def entitlements_me(uid: str = Depends(get_authenticated_user_id)):
-    tier = await get_user_tier(uid)
-    cfg = await get_entitlements_config()
-    features = {
-        fk: {"enabled": row.get("enabled", False),
-             "limit": row.get("limit_value"),
-             "mode": row.get("mode", "standard")}
-        for (t, fk), row in cfg.items() if t == tier
-    }
-    atu_row = features.get("atu_quota") or {}
-    used = await get_month_atu_used(uid) if atu_row.get("mode") == "metered" else 0.0
-    return {"user_id": uid, "tier": tier, "features": features,
-            "atu": {"used_this_month": used, "limit": atu_row.get("limit")}}
+# ── Entitlements read APIs ────────────────────────────────────────────────────
+# GET /api/entitlements/me and /api/entitlements/config moved to
+# app/api/account.py (2026-10-02). They are now generated from the single plan
+# catalogue (app/services/plans.py) instead of a database table that no
+# migration created.
 
 
 # ── Plan changes (Guide 13.5) ─────────────────────────────────────────────────
@@ -119,6 +96,7 @@ def _tier_rank(tier: str) -> int:
 @router.post("/api/payments/change-plan")
 async def change_plan(
     req: ChangePlanRequest,
+    request: Request,
     uid: str = Depends(get_authenticated_user_id),
 ):
     """
@@ -127,12 +105,14 @@ async def change_plan(
     Downgrade-> scheduled at current_period_end with resource-selection dialog
                 payload; access continues until cycle end.
     """
-    if req.target_tier not in TIER_ORDER:
+    from app.services import plans as _plans
+    req.target_tier = (req.target_tier or "").strip().lower()
+    if req.target_tier not in ("growth", "pro", "enterprise"):
         raise HTTPException(400, detail={"error": "unknown_tier",
-                                         "valid": TIER_ORDER})
+                                         "valid": ["growth", "pro", "enterprise"]})
     from app.services.supabase_rest import sb_rest
 
-    current_tier = await get_user_tier(uid)
+    current_tier = _plans.plan_for_db_tier(await get_user_tier(uid))
     if req.target_tier == current_tier:
         return {"status": "noop", "tier": current_tier}
 
@@ -142,48 +122,40 @@ async def change_plan(
                                  "select": "current_period_end,plan_tier,status"})
     period_end_raw = rows[0].get("current_period_end") if rows else None
 
-    upgrading = _tier_rank(req.target_tier) > _tier_rank(current_tier)
+    upgrading = _plans.plan_rank(req.target_tier) > _plans.plan_rank(current_tier)
 
     if upgrading:
-        # ── prorated immediate upgrade ────────────────────────────────────────
-        old_price = TIER_PRICES_USD.get(current_tier, 0)
-        new_price = TIER_PRICES_USD.get(req.target_tier, 0)
-        remaining_ratio = 0.0
-        if period_end_raw:
-            try:
-                period_end = datetime.fromisoformat(str(period_end_raw).replace("Z", "+00:00"))
-                remaining = max((period_end - now).total_seconds(), 0.0)
-                remaining_ratio = min(remaining / (30 * 86400), 1.0)
-            except ValueError:
-                remaining_ratio = 0.0
-        prorated_charge = round(max(new_price - old_price, 0) * remaining_ratio, 2)
-
-        await sb_rest("PATCH", "user_profiles",
-                      params={"user_id": f"eq.{uid}"},
-                      json={"plan_tier": req.target_tier,
-                            "tier_updated_at": now.isoformat()},
-                      prefer="return=minimal")
-        await sb_rest("POST", "subscriptions",
-                      json={"user_id": uid, "plan_tier": req.target_tier,
-                            "status": "active", "updated_at": now.isoformat()},
-                      params={"on_conflict": "user_id"},
-                      prefer="resolution=merge-duplicates,return=minimal")
-        invalidate_user_tier(uid)
-        logger.info(f"[payments] UPGRADE {current_tier}->{req.target_tier} "
-                    f"user={uid} prorated=${prorated_charge}")
-        return {"status": "upgraded", "effective": "immediate",
+        # SECURITY FIX (2026-10-02). This branch used to write the higher tier
+        # to user_profiles and subscriptions immediately and return a "prorated
+        # charge" figure that nothing ever collected — any signed-in user could
+        # POST {"target_tier": "pro"} and receive Pro without paying.
+        #
+        # An upgrade is a purchase. It now returns a hosted-checkout URL, and
+        # the tier changes only when the signed payment webhook confirms it.
+        if req.target_tier == "enterprise":
+            return {"status": "contact_sales", "to_tier": "enterprise",
+                    "email": "enterprise@marketingasart.art"}
+        from app.core.auth import _extract_bearer_token, _verify_token
+        from app.services import billing
+        user = _verify_token(_extract_bearer_token(request.headers.get("authorization")))
+        try:
+            url = billing.build_checkout_url(plan=req.target_tier, trial=False,
+                                             user_id=uid, email=user.get("email") or "")
+        except ValueError as e:
+            raise HTTPException(503, detail={"error": "checkout_unavailable", "reason": str(e)})
+        logger.info(f"[payments] UPGRADE checkout {current_tier}->{req.target_tier} user={uid}")
+        return {"status": "checkout_required", "effective": "on_payment",
                 "from_tier": current_tier, "to_tier": req.target_tier,
-                "prorated_charge_usd": prorated_charge,
-                "note": "Feature unlock is immediate — no re-login required."}
+                "checkout_url": url,
+                "note": "The new plan activates when payment is confirmed."}
 
     # ── next-cycle downgrade with resource-selection dialog ───────────────────
     effective_at = period_end_raw or now.isoformat()
     if not req.resource_selection:
-        cfg = await get_entitlements_config()
         losing = sorted(
-            fk for (t, fk), row in cfg.items()
-            if t == req.target_tier and not row.get("enabled")
-            and (cfg.get((current_tier, fk)) or {}).get("enabled")
+            key for key in _plans.FEATURES
+            if _plans.feature_limit(req.target_tier, key) == 0
+            and _plans.feature_limit(current_tier, key) != 0
         )
         return {"status": "resource_selection_required",
                 "from_tier": current_tier, "to_tier": req.target_tier,

@@ -59,15 +59,27 @@ logger = logging.getLogger("maa.pipeline")
 # start blocking output that ships today. That is the layer working, not
 # breaking -- but it must be measured before it is enforced. `governance_mode`
 # is reported on every result so nobody has to guess which mode produced it.
-_MODE = (os.getenv("MAA_GOVERNANCE_MODE", "shadow") or "shadow").strip().lower()
+#
+# enhance : the gates RUN and their verdict is acted on, but only to improve the
+#           output -- a weak first draft is regenerated once with the gate's own
+#           findings as guidance and the better of the two ships, always with
+#           its disclosure. Nothing is withheld from the user. LAUNCH DEFAULT
+#           (2026-10): the SKB is enforced as an output-enhancement layer, not
+#           yet as a hard stop, until coverage is developed in later phases.
+_MODE = (os.getenv("MAA_GOVERNANCE_MODE", "enhance") or "enhance").strip().lower()
+_VALID_MODES = ("shadow", "enhance", "enforce")
 
 
 def governance_mode() -> str:
-    return "enforce" if _MODE == "enforce" else "shadow"
+    return _MODE if _MODE in _VALID_MODES else "enhance"
 
 
 def enforcing() -> bool:
     return governance_mode() == "enforce"
+
+
+def enhancing() -> bool:
+    return governance_mode() == "enhance"
 
 
 # ── Composite scoring ───────────────────────────────────────────────────────
@@ -235,6 +247,11 @@ class GovernedResult:
     governance_mode: str = "shadow"
     composite_weights_provisional: bool = True
 
+    # enhance mode: was a second, guided draft attempted, and did it replace
+    # the first? Reported so "the gates improved this" is a measured statement.
+    enhanced: bool = False
+    enhancement: dict = field(default_factory=dict)
+
     latency_ms: int = 0
     blocked: bool = False
 
@@ -276,6 +293,8 @@ class GovernedResult:
             "quality_score": self.judge_score,
             "quality_disclosure": self.quality_disclosure,
             "governance_mode": self.governance_mode,
+            "enhanced": self.enhanced,
+            "enhancement": self.enhancement,
         }
 
 
@@ -314,6 +333,40 @@ async def select_model(
                            default_main, e)
 
     return default_main, "default", False
+
+
+def _enhancement_guidance(assessment: dict, rules: list) -> str:
+    """Turn a gate verdict into rewrite guidance. Uses only what was measured
+    and the SKB rules that were retrieved -- it never invents a standard."""
+    weak = [k.replace("_", " ") for k, v in (assessment.get("alignment") or {}).items()
+            if v.get("measured") and isinstance(v.get("value"), (int, float))
+            and v["value"] < ALIGNMENT_SECONDARY]
+    lines = ["The previous draft scored below the quality bar and must be improved."]
+    if weak:
+        lines.append("Weakest measured dimensions: " + ", ".join(weak) + ".")
+    titles = []
+    for r in (rules or [])[:5]:
+        t = (r.get("rule_name") or r.get("title") or r.get("statement") or "").strip()
+        if t:
+            titles.append(t[:160])
+    if titles:
+        lines.append("Apply these standards explicitly: " + " | ".join(titles))
+    lines.append("Answer the stated objective directly and keep the same output format.")
+    return " ".join(lines)
+
+
+async def _generate_with_guidance(generate, model: str, guidance: str):
+    """Second draft. Passes the guidance when the caller's generator accepts a
+    `feedback` argument; otherwise re-runs it unchanged (a fresh sample is
+    still a legitimate second attempt, just an unguided one)."""
+    import inspect
+    try:
+        accepts = "feedback" in inspect.signature(generate).parameters
+    except (TypeError, ValueError):
+        accepts = False
+    if accepts:
+        return await generate(model, feedback=guidance)
+    return await generate(model)
 
 
 async def classify(task_description: str, task_type: str) -> str:
@@ -435,50 +488,92 @@ async def run(
     # leaving them absent. A caller may still pass them explicitly (tests do);
     # anything it does not supply is measured here, and anything that cannot be
     # measured stays None -- NOT MEASURED, not zero.
-    try:
-        from app import alignment as _align
-        rules = retrieval_sink[0].decision_rules if retrieval_sink else []
-        measured = _align.measure_all(brief_text=brief_text,
-                                      output_text=raw_text,
-                                      decision_rules=rules)
-        res.alignment = {k: {"value": m.value, "measured": m.measured,
-                             "method": m.method, "detail": m.detail}
-                         for k, m in measured.items()}
-        if objective_alignment is None:
-            objective_alignment = measured["objective_alignment"].value
-        if standards_alignment is None:
-            standards_alignment = measured["standards_alignment"].value
-        if cep_distinctiveness is None:
-            cep_distinctiveness = measured["cep_distinctiveness"].value
-    except Exception as e:  # noqa: BLE001
-        logger.warning("[pipeline] alignment measurement unavailable: %s", e)
-
-    res.composite = composite_score(objective_alignment, standards_alignment,
-                                    cep_distinctiveness)
+    rules = retrieval_sink[0].decision_rules if retrieval_sink else []
     hard = {
         "feasibility_budget": feasibility_ok,
         "dba_presence": dba_present,
         "schema_completeness": schema_complete,
         "factual_fidelity": factual_fidelity_ok,
     }
-    res.hard_gate_failures = [k for k, ok in hard.items() if not ok]
+    hard_failures = [k for k, ok in hard.items() if not ok]
 
-    if res.hard_gate_failures:
-        res.validation_action = "fail"
-        res.escalation_required = True
-        res.escalation_reason = "hard_gate:" + ",".join(res.hard_gate_failures)
-    else:
-        res.validation_action = band(res.composite)
-        if res.validation_action == "not_measured":
-            # Cannot confirm quality. Flagged for attention, but the reason
-            # says "unmeasured", never "failed" -- the two are different
-            # facts and the trace must not conflate them.
-            res.escalation_required = True
-            unmeasured = [k for k, v in res.alignment.items() if not v.get("measured")]
-            res.escalation_reason = "not_measured:" + ",".join(unmeasured or ["unknown"])
-        elif res.validation_action in ("flag", "regenerate", "fail"):
-            res.escalation_required = True
-            res.escalation_reason = f"composite_{res.validation_action}:{res.composite}"
+    def _assess(text: str) -> dict:
+        """Grade one draft. Pure: it reads the caller-supplied alignment values
+        and never mutates them, so a second draft is graded on its own text."""
+        oa, sa, cep = objective_alignment, standards_alignment, cep_distinctiveness
+        alignment: dict = {}
+        try:
+            from app import alignment as _align
+            measured = _align.measure_all(brief_text=brief_text, output_text=text,
+                                          decision_rules=rules)
+            alignment = {k: {"value": m.value, "measured": m.measured,
+                             "method": m.method, "detail": m.detail}
+                         for k, m in measured.items()}
+            if oa is None:
+                oa = measured["objective_alignment"].value
+            if sa is None:
+                sa = measured["standards_alignment"].value
+            if cep is None:
+                cep = measured["cep_distinctiveness"].value
+        except Exception as e:  # noqa: BLE001
+            logger.warning("[pipeline] alignment measurement unavailable: %s", e)
+        composite = composite_score(oa, sa, cep)
+        required, reason = False, ""
+        if hard_failures:
+            action = "fail"
+            required, reason = True, "hard_gate:" + ",".join(hard_failures)
+        else:
+            action = band(composite)
+            if action == "not_measured":
+                # Cannot confirm quality. Flagged for attention, but the reason
+                # says "unmeasured", never "failed" -- the two are different
+                # facts and the trace must not conflate them.
+                required = True
+                unmeasured = [k for k, v in alignment.items() if not v.get("measured")]
+                reason = "not_measured:" + ",".join(unmeasured or ["unknown"])
+            elif action in ("flag", "regenerate", "fail"):
+                required, reason = True, f"composite_{action}:{composite}"
+        return {"alignment": alignment, "composite": composite, "action": action,
+                "escalation_required": required, "escalation_reason": reason}
+
+    def _adopt(a: dict) -> None:
+        res.alignment = a["alignment"]
+        res.composite = a["composite"]
+        res.validation_action = a["action"]
+        res.escalation_required = a["escalation_required"]
+        res.escalation_reason = a["escalation_reason"]
+
+    res.hard_gate_failures = hard_failures
+    first = _assess(raw_text)
+    _adopt(first)
+
+    # ── 4b. enhancement (enhance mode only) ────────────────────────────────
+    # The gates act on their verdict by improving the draft, not by withholding
+    # it. A draft in the REGENERATE or FAIL band gets ONE guided second attempt;
+    # the better-scoring draft ships. A hard-gate failure is a fact about the
+    # request (budget, schema), not the wording, so a rewrite cannot fix it and
+    # none is attempted. One attempt only: this must bound inference spend.
+    if (enhancing() and not hard_failures
+            and first["action"] in ("regenerate", "fail")):
+        res.enhancement = {"attempted": True, "adopted": False,
+                           "initial_score": first["composite"],
+                           "initial_validation": first["action"]}
+        try:
+            guidance = _enhancement_guidance(first, rules)
+            out2, raw2 = await _generate_with_guidance(generate, model, guidance)
+            second = _assess(raw2)
+            if (second["composite"] or -1) > (first["composite"] or -1):
+                output, raw_text = out2, raw2
+                res.output = out2
+                _adopt(second)
+                res.enhanced = True
+                res.enhancement["adopted"] = True
+            res.enhancement["final_score"] = res.composite
+        except Exception as e:  # noqa: BLE001
+            # The first draft already exists; an enhancement failure must never
+            # cost the user the answer they would otherwise have received.
+            logger.warning("[pipeline] enhancement attempt failed, keeping first draft: %s", e)
+            res.enhancement["error"] = type(e).__name__
 
     # ── 5. independent judge ───────────────────────────────────────────────
     if judge is not None and raw_text:
@@ -503,9 +598,10 @@ async def run(
         )
 
     # ── 6. enforcement ─────────────────────────────────────────────────────
-    # Shadow mode records the verdict and ships. Enforce mode blocks on a hard
-    # gate or an outright FAIL -- never on FLAG, which by definition means
-    # "ship, but mark for review".
+    # Shadow mode records the verdict and ships. Enhance mode has already acted
+    # on the verdict above (step 4b) and ships the better draft with its
+    # disclosure. Enforce mode blocks on a hard gate or an outright FAIL --
+    # never on FLAG, which by definition means "ship, but mark for review".
     if enforcing() and (res.hard_gate_failures or res.validation_action == "fail"):
         res.blocked = True
         res.output = None

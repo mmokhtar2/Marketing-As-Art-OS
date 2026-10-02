@@ -1,0 +1,486 @@
+"""
+MAA OS — server-side access control (launch blocker P0-3, 2026-10-02).
+
+Before this module nothing on the server limited what an account could consume:
+`require_feature()` had zero call sites, there was no rate limit, and the trial
+never expired. Tier gating existed only in the browser, where it hides buttons
+but does not stop API calls.
+
+WHAT THIS ENFORCES, for every model-calling route in ROUTE_FEATURES:
+  * early access  — 3 days from signup, ONE generation per output type, no card
+  * paid plans    — per-feature limits and a monthly ATU budget (app/services/plans.py)
+  * every plan    — a requests-per-minute ceiling
+
+HOW. `authorize()` is called by the HTTP middleware (app/api/access_middleware.py)
+before the endpoint runs. It RESERVES one usage row first and counts after, so
+parallel requests cannot all slip under a limit; the middleware releases the
+reservation if the endpoint fails, so a 500 never burns a user's one attempt.
+
+FAILURE DIRECTION. If the usage store is unreachable:
+  * early access is DENIED (503). An unmetered free account is the abuse case
+    this module exists to stop, so it must not fail open.
+  * paid plans are ALLOWED and the error is logged. A paying customer must not
+    lose service because our metering is down.
+
+Identity always comes from the verified bearer token, never from a client-
+supplied id.
+"""
+from __future__ import annotations
+
+import logging
+import os
+import re
+import time
+from collections import defaultdict, deque
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from typing import Any, Optional
+
+from app.services import plans
+
+logger = logging.getLogger("maa.access")
+
+USAGE_TABLE = "usage_events"
+
+# ── Route -> output type ────────────────────────────────────────────────────
+# One table, auditable in one place. A model-calling route that is NOT listed
+# here is not metered — tests/test_access_control.py asserts every route in
+# main.py that calls a model appears below, so a new endpoint cannot ship
+# unmetered by omission.
+_R = re.compile
+ROUTE_FEATURES: list[tuple[str, "re.Pattern[str]", str]] = [
+    ("POST", _R(r"^/api/brand/analyze(-parallel)?$"), "brand_dna"),
+    ("POST", _R(r"^/api/brand/vision$"), "brand_vision"),
+    ("POST", _R(r"^/api/onboarding/build$"), "brand_brain"),
+    ("POST", _R(r"^/api/audience/personas$"), "personas"),
+    ("POST", _R(r"^/api/(swot|competitor)/analyze$"), "swot"),
+    ("POST", _R(r"^/api/strategy/generate$"), "strategy"),
+    ("POST", _R(r"^/api/content/generate$"), "content"),
+    ("POST", _R(r"^/api/campaigns/[^/]+/launch$"), "campaign"),
+    ("POST", _R(r"^/api/intelligence/(analyze|predict)$"), "intelligence"),
+    ("POST", _R(r"^/api/market-opportunity/analyze$"), "market_opportunity"),
+    ("POST", _R(r"^/api/market-opportunity/simulate$"), "revenue_simulation"),
+    ("POST", _R(r"^/api/zone/landing-pages/build$"), "landing_page"),
+    ("POST", _R(r"^/api/image/generate$"), "image"),
+    ("POST", _R(r"^/api/vision/analyze$"), "vision"),
+    ("POST", _R(r"^/api/research/deep$"), "deep_research"),
+    ("POST", _R(r"^/api/forecast/(predict|scenario)$"), "forecast"),
+    ("POST", _R(r"^/api/voice/(transcribe|speak|synthesize)$"), "voice"),
+    ("POST", _R(r"^/api/(chat/message|quick/task|agent/reason)$"), "chat"),
+    ("POST", _R(r"^/api/automation/(rules|run|create-sequence)$"), "automation"),
+    ("POST", _R(r"^/api/zone/leads/[^/]+/score$"), "lead_scoring"),
+    ("POST", _R(r"^/api/(insights/(generate|briefing)|changes/snapshot)$"), "insights"),
+    ("POST", _R(r"^/api/(strategy|intelligence|optimize|metrics|sentiment)/score$"), "scoring"),
+    ("POST", _R(r"^/api/safety/check$"), "scoring"),
+    ("POST", _R(r"^/api/google/(gemini|nlp|translate)/.+$"), "google_ai"),
+    ("POST", _R(r"^/v1/chat/completions$"), "neural_api"),
+    ("POST", _R(r"^/api/v1/neural/generate$"), "neural_api"),
+]
+
+
+def feature_for_route(method: str, path: str) -> Optional[str]:
+    m = (method or "").upper()
+    p = path.rstrip("/") or "/"
+    for meth, pattern, feature in ROUTE_FEATURES:
+        if meth == m and pattern.match(p):
+            return feature
+    return None
+
+
+# ── Access state ────────────────────────────────────────────────────────────
+@dataclass
+class AccessState:
+    user_id: str
+    email: str = ""
+    plan: str = "early_access"
+    db_tier: str = "free_trial"
+    active: bool = True
+    reason: str = ""                       # why access is not active
+    started_at: Optional[datetime] = None  # early access start
+    expires_at: Optional[datetime] = None  # early access end
+    is_admin: bool = False
+
+    def window_start(self, window: str, now: datetime) -> datetime:
+        """Start of the counting window for this plan + feature window."""
+        if self.plan == "early_access":
+            # one-per-output-type is over the WHOLE early-access period
+            return self.started_at or (now - timedelta(days=plans.EARLY_ACCESS_DAYS))
+        if window == "day":
+            return now.replace(hour=0, minute=0, second=0, microsecond=0)
+        return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+    def public(self, now: Optional[datetime] = None) -> dict:
+        now = now or _utcnow()
+        seconds_left = None
+        if self.plan == "early_access" and self.expires_at:
+            seconds_left = max(int((self.expires_at - now).total_seconds()), 0)
+        return {
+            "plan": self.plan,
+            "plan_label": plans.PLAN_LABELS.get(self.plan, self.plan),
+            "active": self.active,
+            "reason": self.reason or None,
+            "expires_at": self.expires_at.isoformat() if self.expires_at else None,
+            "seconds_left": seconds_left,
+            "is_admin": self.is_admin,
+        }
+
+
+@dataclass
+class Decision:
+    allowed: bool
+    status: int = 200
+    body: dict = field(default_factory=dict)
+    user_id: str = ""
+    feature: str = ""
+    reservation_id: Optional[str] = None
+    plan: str = ""
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _parse_ts(value: Any) -> Optional[datetime]:
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def admin_emails() -> set[str]:
+    raw = os.getenv("MAA_ADMIN_EMAILS", "") or ""
+    return {e.strip().lower() for e in raw.split(",") if e.strip()}
+
+
+def is_admin_email(email: Optional[str]) -> bool:
+    return bool(email) and email.strip().lower() in admin_emails()
+
+
+# ── Profile (service-role) ──────────────────────────────────────────────────
+_profile_cache: dict[str, tuple[float, dict]] = {}
+PROFILE_TTL = 30.0
+
+
+def invalidate_profile(user_id: str) -> None:
+    _profile_cache.pop(user_id, None)
+
+
+async def _sb(method: str, path: str, **kw):
+    from app.services.supabase_rest import sb_rest  # late import: test seam
+    return await sb_rest(method, path, **kw)
+
+
+async def ensure_profile(user_id: str, email: str = "") -> dict:
+    """Return the caller's user_profiles row, creating it if it does not exist.
+
+    The profile row used to be created only by the Brand DNA page — i.e. AFTER
+    checkout — so the payment webhook, which looks the payer up in this table,
+    could not find a customer who had just paid. The row now exists from the
+    first authenticated request (and from signup, once the database trigger in
+    migrations/017 is applied).
+    """
+    now = time.time()
+    cached = _profile_cache.get(user_id)
+    if cached and now - cached[0] < PROFILE_TTL:
+        return cached[1]
+    rows = await _sb("GET", "user_profiles",
+                     params={"user_id": f"eq.{user_id}", "select": "*"})
+    if rows:
+        row = rows[0]
+        if email and not row.get("email"):
+            try:
+                await _sb("PATCH", "user_profiles", params={"user_id": f"eq.{user_id}"},
+                          json={"email": email}, prefer="return=minimal")
+                row["email"] = email
+            except Exception as e:  # noqa: BLE001
+                logger.warning("[access] could not backfill profile email: %s", e)
+    else:
+        row = {"user_id": user_id, "email": email or None, "plan_tier": "free_trial"}
+        try:
+            created = await _sb("POST", "user_profiles", json=row,
+                                params={"on_conflict": "user_id"},
+                                prefer="resolution=ignore-duplicates,return=representation")
+            if created:
+                row = created[0]
+            logger.info("[access] created profile for user=%s", user_id)
+        except Exception as e:  # noqa: BLE001
+            # Do not cache a row we failed to write: the next call retries.
+            logger.error("[access] profile bootstrap failed for %s: %s", user_id, e)
+            return row
+    _profile_cache[user_id] = (now, row)
+    return row
+
+
+def resolve_state(user: dict, profile: Optional[dict], now: Optional[datetime] = None) -> AccessState:
+    """Pure: (verified user, profile row) -> access state. No I/O."""
+    now = now or _utcnow()
+    profile = profile or {}
+    email = (user.get("email") or profile.get("email") or "").strip().lower()
+    db_tier = (profile.get("plan_tier") or "free_trial").strip().lower()
+    plan = plans.plan_for_db_tier(db_tier)
+    state = AccessState(user_id=str(user.get("id")), email=email, plan=plan, db_tier=db_tier)
+
+    if is_admin_email(email):
+        state.is_admin = True
+        state.plan = "enterprise"
+        return state
+
+    if plan != "early_access":
+        return state
+
+    # Early access runs from SIGNUP, not from first use. The auth user's own
+    # created_at is the source of truth because nothing a client can do changes
+    # it: a user is allowed to delete and re-create their own profile row, and
+    # a clock read from that row could be reset that way. The profile columns
+    # are only a fallback for a token that carries no signup time.
+    started = (_parse_ts(user.get("created_at"))
+               or _parse_ts(profile.get("access_started_at"))
+               or _parse_ts(profile.get("created_at")))
+    if started is None:
+        # No trustworthy start time: treat as expired rather than open-ended.
+        state.active, state.reason = False, "early_access_expired"
+        return state
+    expires = _parse_ts(profile.get("access_expires_at")) or (
+        started + timedelta(days=plans.EARLY_ACCESS_DAYS))
+    state.started_at, state.expires_at = started, expires
+    if now >= expires:
+        state.active, state.reason = False, "early_access_expired"
+    elif not plans.early_access_enabled() and not _parse_ts(profile.get("access_expires_at")):
+        # The offer is closed; only accounts explicitly granted a window
+        # (access_expires_at, a server-only column) keep it.
+        state.active, state.reason = False, "early_access_closed"
+    return state
+
+
+# ── Usage store ─────────────────────────────────────────────────────────────
+class UsageStoreUnavailable(Exception):
+    pass
+
+
+async def reserve_usage(user_id: str, feature: str, units: float, plan: str) -> str:
+    try:
+        rows = await _sb("POST", USAGE_TABLE,
+                         json={"user_id": user_id, "feature_key": feature,
+                               "units": units, "plan": plan},
+                         prefer="return=representation")
+        return str(rows[0]["id"])
+    except Exception as e:  # noqa: BLE001
+        raise UsageStoreUnavailable(str(e)) from e
+
+
+async def release_usage(reservation_id: Optional[str]) -> None:
+    """Give a reservation back (the endpoint failed, or the limit was hit)."""
+    if not reservation_id:
+        return
+    try:
+        await _sb("DELETE", USAGE_TABLE, params={"id": f"eq.{reservation_id}"},
+                  prefer="return=minimal")
+    except Exception as e:  # noqa: BLE001
+        logger.warning("[access] could not release reservation %s: %s", reservation_id, e)
+
+
+async def usage_since(user_id: str, since: datetime) -> list[dict]:
+    try:
+        return await _sb("GET", USAGE_TABLE, params={
+            "user_id": f"eq.{user_id}",
+            "created_at": f"gte.{since.isoformat()}",
+            "select": "id,feature_key,units,created_at",
+            "limit": "10000",
+        })
+    except Exception as e:  # noqa: BLE001
+        raise UsageStoreUnavailable(str(e)) from e
+
+
+def _sum(rows: list[dict], feature: Optional[str] = None, since: Optional[datetime] = None) -> tuple[int, float]:
+    n, units = 0, 0.0
+    for r in rows:
+        if feature and r.get("feature_key") != feature:
+            continue
+        if since:
+            ts = _parse_ts(r.get("created_at"))
+            if ts and ts < since:
+                continue
+        n += 1
+        units += float(r.get("units") or 0)
+    return n, units
+
+
+# ── Rate limiting (in-process sliding window) ───────────────────────────────
+# One web process serves the API today. If that changes this must move to the
+# shared cache (app/services/cache.py) — a per-process window would then allow
+# N times the limit.
+_rate: dict[str, deque] = defaultdict(deque)
+RATE_WINDOW_SECS = 60.0
+
+
+def rate_check(key: str, limit: int, now: Optional[float] = None) -> tuple[bool, int]:
+    """Returns (allowed, retry_after_seconds)."""
+    now = time.monotonic() if now is None else now
+    q = _rate[key]
+    while q and now - q[0] >= RATE_WINDOW_SECS:
+        q.popleft()
+    if len(q) >= limit:
+        return False, max(int(RATE_WINDOW_SECS - (now - q[0])) + 1, 1)
+    q.append(now)
+    return True, 0
+
+
+def _rate_reset() -> None:   # test seam
+    _rate.clear()
+
+
+# ── The gate ────────────────────────────────────────────────────────────────
+def _deny(status: int, error: str, state: AccessState, feature: str, **extra) -> Decision:
+    body = {"error": error, "feature": feature,
+            "feature_label": plans.FEATURES.get(feature, {}).get("label", feature),
+            "current_plan": state.plan, "upgrade_url": "/upgrade", **extra}
+    return Decision(False, status, {"detail": body}, user_id=state.user_id,
+                    feature=feature, plan=state.plan)
+
+
+async def authorize(user: dict, feature: str, now: Optional[datetime] = None) -> Decision:
+    """Decide whether `user` may make one call to `feature`, and reserve it.
+
+    Order matters: cheapest and most final checks first, the usage store last.
+    """
+    now = now or _utcnow()
+    user_id = str(user.get("id"))
+    try:
+        profile = await ensure_profile(user_id, user.get("email") or "")
+    except Exception as e:  # noqa: BLE001
+        logger.error("[access] profile read failed for %s: %s", user_id, e)
+        profile = None
+    state = resolve_state(user, profile, now)
+
+    if state.is_admin:
+        return Decision(True, user_id=user_id, feature=feature, plan=state.plan)
+
+    if not state.active:
+        return _deny(402, state.reason or "access_expired", state, feature,
+                     message=("Your 3-day early access has ended. Choose a plan to continue."
+                              if state.reason == "early_access_expired"
+                              else "Early access is closed. Choose a plan to continue."),
+                     expires_at=state.expires_at.isoformat() if state.expires_at else None)
+
+    limit = plans.feature_limit(state.plan, feature)
+    if limit == 0:
+        return _deny(403, "feature_not_in_plan", state, feature,
+                     required_plan=plans.required_plan_for(feature),
+                     message="This capability is not part of your plan.")
+
+    ok, retry_after = rate_check(f"u:{user_id}", plans.RATE_PER_MINUTE.get(state.plan, 10))
+    if not ok:
+        return _deny(429, "rate_limited", state, feature, retry_after=retry_after,
+                     message="Too many requests. Please retry shortly.")
+
+    spec = plans.FEATURES[feature]
+    units = float(spec["atu"])
+    feature_since = state.window_start(spec["window"], now)
+    budget_since = state.window_start("month", now)
+
+    try:
+        reservation_id = await reserve_usage(user_id, feature, units, state.plan)
+        rows = await usage_since(user_id, min(feature_since, budget_since))
+    except UsageStoreUnavailable as e:
+        if state.plan == "early_access":
+            logger.error("[access] usage store unavailable — DENYING early access "
+                         "call (%s) for %s: %s", feature, user_id, e)
+            return _deny(503, "metering_unavailable", state, feature,
+                         message="Usage metering is temporarily unavailable. Please retry.")
+        logger.error("[access] usage store unavailable — ALLOWING paid call (%s) "
+                     "for %s unmetered: %s", feature, user_id, e)
+        return Decision(True, user_id=user_id, feature=feature, plan=state.plan)
+
+    used_calls, _ = _sum(rows, feature=feature, since=feature_since)
+    if limit is not None and used_calls > limit:      # our own reservation is included
+        await release_usage(reservation_id)
+        early = state.plan == "early_access"
+        return _deny(402, "early_access_limit" if early else "quota_exceeded",
+                     state, feature, limit=limit, used=used_calls - 1,
+                     window="early_access" if early else spec["window"],
+                     required_plan=("growth" if early else _next_plan(state.plan)),
+                     message=(f"Early access includes {limit} "
+                              f"{spec['label'].lower()} generation"
+                              f"{'' if limit == 1 else 's'}. Choose a plan to generate more."
+                              if early else
+                              f"You have used all {limit} {spec['label'].lower()} "
+                              f"calls for this {spec['window']}."))
+
+    budget = plans.ATU_BUDGET.get(state.plan)
+    _, used_units = _sum(rows, since=budget_since)
+    if budget is not None and used_units > budget:
+        await release_usage(reservation_id)
+        return _deny(402, "atu_budget_exceeded", state, feature, limit=budget,
+                     used=round(used_units - units, 2),
+                     required_plan=_next_plan(state.plan),
+                     message="Your monthly AI budget is used up.")
+
+    return Decision(True, user_id=user_id, feature=feature,
+                    reservation_id=reservation_id, plan=state.plan)
+
+
+def _next_plan(plan: str) -> Optional[str]:
+    i = plans.plan_rank(plan)
+    return plans.PLAN_ORDER[i + 1] if i + 1 < len(plans.PLAN_ORDER) else None
+
+
+# ── What the UI renders from ────────────────────────────────────────────────
+async def entitlements_for(user: dict, now: Optional[datetime] = None) -> dict:
+    """Plan, access window, and per-feature limit/usage for GET /api/entitlements/me."""
+    now = now or _utcnow()
+    user_id = str(user.get("id"))
+    profile = await ensure_profile(user_id, user.get("email") or "")
+    state = resolve_state(user, profile, now)
+    plan = state.plan
+
+    rows: list[dict] = []
+    metering_ok = True
+    try:
+        earliest = min(state.window_start("month", now), state.window_start("day", now))
+        rows = await usage_since(user_id, earliest)
+    except UsageStoreUnavailable:
+        metering_ok = False
+
+    features: dict[str, dict] = {}
+    for key, spec in plans.FEATURES.items():
+        limit = plans.feature_limit(plan, key)
+        used, _ = _sum(rows, feature=key, since=state.window_start(spec["window"], now))
+        enabled = state.active and limit != 0
+        features[key] = {
+            "enabled": enabled,
+            "limit": limit,
+            "used": used,
+            "remaining": None if limit is None else max(limit - used, 0),
+            "window": "early_access" if plan == "early_access" else spec["window"],
+            "mode": "unlimited" if limit is None else "metered",
+            "required_plan": None if enabled else plans.required_plan_for(key),
+        }
+    for cap, by_plan in plans.CAPABILITIES.items():
+        on = bool(by_plan.get(plan)) and state.active
+        features[cap] = {"enabled": on, "limit": None, "mode": "standard",
+                         "required_plan": None if on else next(
+                             (p for p in plans.PAID_PLANS if by_plan.get(p)), None)}
+    for alias, target in plans.FEATURE_ALIASES.items():
+        if target and target in features:
+            features[alias] = features[target]
+
+    budget = plans.ATU_BUDGET.get(plan)
+    _, used_units = _sum(rows, since=state.window_start("month", now))
+    features["atu_quota"] = {"enabled": state.active, "limit": budget, "mode": "metered"}
+
+    return {
+        "user_id": user_id,
+        "tier": plan,                       # the frontend's existing field name
+        "plan": plan,
+        "access": state.public(now),
+        "features": features,
+        "resources": {k: v.get(plan) for k, v in plans.RESOURCE_LIMITS.items()},
+        "atu": {"used_this_month": round(used_units, 2), "limit": budget},
+        "metering_available": metering_ok,
+        "is_admin": state.is_admin,
+    }
