@@ -102,8 +102,36 @@ async def _sb(method: str, path: str, **kw):
     return await sb_rest(method, path, **kw)
 
 
-async def resolve_user_id(data: dict) -> Optional[str]:
-    """metadata.user_id, else the profile whose email matches the customer's."""
+def _subscription_id(data: dict) -> Optional[str]:
+    sid = data.get("subscription_id")
+    return str(sid) if sid else None
+
+
+async def user_for_subscription(subscription_id: Optional[str]) -> Optional[str]:
+    """The account that owns this provider subscription, from OUR record of it."""
+    if not subscription_id:
+        return None
+    rows = await _sb("GET", "subscriptions", params={
+        "dodo_sub_id": f"eq.{subscription_id}", "select": "user_id", "limit": "1"})
+    return str(rows[0]["user_id"]) if rows else None
+
+
+async def resolve_user_id(data: dict, *, new_customer_ok: bool = True) -> Optional[str]:
+    """Who an event is about.
+
+    1. The subscription id, matched against the subscription we recorded. This
+       is the only identity the payer cannot choose, and the only one accepted
+       for events that END access (`new_customer_ok=False`).
+    2. For a first payment only: `metadata.user_id` from the checkout link,
+       else the profile whose email matches the customer's.
+
+    The checkout link is a URL the payer can edit, and the email is whatever
+    they type. Trusting either for a cancellation or a failed payment let
+    anyone end another account's plan by starting a checkout in its name.
+    """
+    owner = await user_for_subscription(_subscription_id(data))
+    if owner or not new_customer_ok:
+        return owner
     meta = data.get("metadata") or {}
     uid = meta.get("user_id") or data.get("user_id")
     if uid:
@@ -125,31 +153,22 @@ async def resolve_user_id(data: dict) -> Optional[str]:
 
 
 def resolve_plan(data: dict) -> Optional[str]:
-    """Plan: metadata.plan_tier > product id > amount heuristic."""
-    meta = data.get("metadata") or {}
-    tier = (meta.get("plan_tier") or meta.get("tier") or "").strip().lower()
-    if tier in ("growth", "pro", "enterprise", "creator"):
-        return plans.plan_for_db_tier(tier)
-    product_id = data.get("product_id") or data.get("plan_id")
-    if product_id:
-        mapped = product_tier_map().get(str(product_id))
-        if mapped:
-            return mapped
-    for key in ("total_amount", "amount", "recurring_pre_tax_amount"):
-        amount = data.get(key)
-        if amount is None:
-            continue
-        try:
-            minor = float(amount)
-        except (TypeError, ValueError):
-            continue
-        # Dodo reports amounts in the currency's minor unit (cents). The
-        # previous rule — "treat it as cents only when >= 10000" — read a $50
-        # charge (5000 cents) as $5,000 and would have granted Enterprise.
-        currency = str(data.get("currency") or "USD").upper()
-        if currency != "USD":
-            return None      # prices are USD; never guess a plan across currencies
-        return plans.tier_from_amount_usd(minor / 100.0)
+    """The plan that was PAID FOR: the product on the event, nothing else.
+
+    `metadata.plan_tier` used to win. It comes from the checkout URL, which the
+    payer can edit, so changing one query parameter bought Enterprise at the
+    Growth price. It also went stale after a plan change and re-granted the old
+    plan on the next renewal. A guess from the charged amount is gone too: an
+    event with no recognised product grants nothing.
+    """
+    candidates = [data.get("product_id"), data.get("plan_id")]
+    for item in data.get("product_cart") or []:
+        if isinstance(item, dict):
+            candidates.append(item.get("product_id"))
+    mapping = product_tier_map()
+    for pid in candidates:
+        if pid and str(pid) in mapping:
+            return mapping[str(pid)]
     return None
 
 
@@ -170,9 +189,9 @@ def _invalidate(user_id: str) -> None:
 async def _write_profile_tier(user_id: str, db_tier: str, email: Optional[str] = None) -> None:
     """UPSERT, not PATCH: a PATCH on a missing row updates nothing and reports
     success, which is how a paid tier used to vanish."""
+    # `email` is accepted for compatibility and deliberately not written: the
+    # address typed at checkout is not proof of who owns the account.
     row = {"user_id": user_id, "plan_tier": db_tier, "tier_updated_at": _now()}
-    if email:
-        row["email"] = email.strip().lower()
     try:
         await _sb("POST", "user_profiles", json=row, params={"on_conflict": "user_id"},
                   prefer="resolution=merge-duplicates,return=minimal")
@@ -186,24 +205,56 @@ async def _write_profile_tier(user_id: str, db_tier: str, email: Optional[str] =
                   prefer="resolution=merge-duplicates,return=minimal")
 
 
+class SubscriptionConflict(Exception):
+    """The account is already billed through a different live subscription."""
+
+
 async def activate_plan(user_id: str, plan: str, data: dict, *, status: str = "active") -> None:
     now = _now()
     customer = data.get("customer") if isinstance(data.get("customer"), dict) else {}
+    incoming_sub = data.get("subscription_id")
+
+    # Never let a second subscription take over an account that is already
+    # being billed through another one: that is how a stranger's checkout
+    # (started with someone else's id or email) displaced a real subscription.
+    try:
+        existing = await _sb("GET", "subscriptions", params={
+            "user_id": f"eq.{user_id}", "select": "dodo_sub_id,status", "limit": "1"})
+    except Exception:  # noqa: BLE001
+        existing = []
+    if (existing and incoming_sub and existing[0].get("dodo_sub_id")
+            and existing[0]["dodo_sub_id"] != incoming_sub
+            and existing[0].get("status") in ("active", "trialing")):
+        raise SubscriptionConflict(
+            f"user {user_id} already has live subscription {existing[0]['dodo_sub_id']}")
+
     sub_row = {
         "user_id": user_id,
         "plan_tier": plans.PLAN_TO_DB_TIER[plan],
         "status": status,
-        "dodo_sub_id": data.get("subscription_id") or data.get("id"),
+        "dodo_sub_id": incoming_sub,
         "dodo_product_id": data.get("product_id") or data.get("plan_id"),
         "dodo_customer_id": customer.get("customer_id"),
         "last_payment_id": data.get("payment_id"),
         "current_period_end": data.get("current_period_end") or data.get("next_billing_date"),
-        "cancelled_at": None,
         "updated_at": now,
     }
+    # An event that omits a field must not erase what an earlier event stored
+    # (a payment event has no billing date; it used to null the period end).
+    sub_row = {k: v for k, v in sub_row.items() if v is not None}
+    sub_row["cancelled_at"] = None
     await _sb("POST", "subscriptions", json=sub_row, params={"on_conflict": "user_id"},
               prefer="resolution=merge-duplicates,return=minimal")
     await _write_profile_tier(user_id, plans.PLAN_TO_DB_TIER[plan], customer.get("email"))
+    # A cancellation that was waiting to take effect no longer applies: the
+    # account is paying again.
+    try:
+        await _sb("PATCH", "scheduled_plan_changes",
+                  params={"user_id": f"eq.{user_id}", "to_tier": "eq.free_trial",
+                          "applied_at": "is.null"},
+                  json={"applied_at": now}, prefer="return=minimal")
+    except Exception as e:  # noqa: BLE001
+        logger.warning("[billing] could not clear pending cancellation for %s: %s", user_id, e)
     _invalidate(user_id)
     logger.info("[billing] ACTIVATED plan=%s status=%s user=%s", plan, status, user_id)
 
@@ -295,8 +346,11 @@ class PlanChangeError(Exception):
 
 
 def _dodo_api_base() -> str:
-    env = (os.getenv("DODO_PAYMENTS_ENVIRONMENT") or "test_mode").strip().lower()
-    return "https://live.dodopayments.com" if env == "live_mode" else "https://test.dodopayments.com"
+    # Follows the checkout host, so the API that changes a subscription is
+    # always the one that created it (live checkout with the test API, or the
+    # reverse, can only fail).
+    return ("https://test.dodopayments.com" if "test." in checkout_base()
+            else "https://live.dodopayments.com")
 
 
 async def change_subscription_plan(subscription_id: str, plan: str, *, at_period_end: bool,

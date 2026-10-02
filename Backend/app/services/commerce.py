@@ -80,6 +80,25 @@ def assert_public_host(hostname: str) -> None:
             raise CommerceError(400, "That store address is not a public address.")
 
 
+def assert_public_peer(response: httpx.Response) -> None:
+    """Check the address the connection actually reached.
+
+    The host is resolved and checked before the request, but the HTTP client
+    resolves it again; a hostname that answers with a public address first and
+    a private one second would slip through. This rejects the response when
+    the peer turns out to be private, so nothing from an internal service is
+    ever read or returned.
+    """
+    stream = response.extensions.get("network_stream")
+    addr = stream.get_extra_info("server_addr") if stream is not None else None
+    if not addr:
+        return                      # mocked transport in tests: nothing to check
+    ip = ipaddress.ip_address(addr[0])
+    if (ip.is_loopback or ip.is_link_local or ip.is_private or ip.is_multicast
+            or ip.is_reserved or ip.is_unspecified):
+        raise CommerceError(400, "That store address is not a public address.")
+
+
 def normalise_shop_domain(value: str) -> str:
     host = (value or "").strip().lower()
     host = re.sub(r"^https?://", "", host).split("/")[0]
@@ -138,7 +157,11 @@ async def shopify_summary(shop_domain: str, access_token: str, days: int = 30,
                 raise CommerceError(409, "Shopify rejected the stored access token. Reconnect the store.")
             if r.status_code != 200:
                 raise CommerceError(502, f"Shopify could not be read (HTTP {r.status_code}).")
-            for o in r.json().get("orders", []):
+            try:
+                page_orders = r.json().get("orders", [])
+            except (ValueError, AttributeError) as exc:
+                raise CommerceError(502, "Shopify returned an unreadable response.") from exc
+            for o in page_orders:
                 if (o.get("financial_status") or "") in _SHOPIFY_EXCLUDED:
                     continue
                 orders += 1
@@ -171,12 +194,20 @@ async def woocommerce_summary(site_url: str, consumer_key: str, consumer_secret:
                                  params={"after": since, "per_page": 100, "page": page,
                                          "status": _WOO_COUNTED},
                                  auth=(consumer_key, consumer_secret))
+            assert_public_peer(r)
             if r.status_code in (401, 403):
                 raise CommerceError(409, "WooCommerce rejected the stored keys. Reconnect the store.")
             if r.status_code != 200:
                 raise CommerceError(502, f"WooCommerce could not be read (HTTP {r.status_code}).")
-            batch = r.json() or []
+            try:
+                batch = r.json() or []
+            except ValueError as exc:
+                raise CommerceError(502, "WooCommerce returned an unreadable response.") from exc
+            if not isinstance(batch, list):
+                raise CommerceError(502, "WooCommerce returned an unexpected response.")
             for o in batch:
+                if not isinstance(o, dict):
+                    continue
                 orders += 1
                 revenue += float(o.get("total") or 0)
                 currency = currency or o.get("currency")

@@ -51,6 +51,12 @@ class DB:
                 t[path].setdefault(json["user_id"], {}).update(json)
                 return []
         if path == "subscriptions":
+            if method == "GET":
+                if "dodo_sub_id" in params:
+                    sid = params["dodo_sub_id"].replace("eq.", "")
+                    return [r for r in t[path].values() if r.get("dodo_sub_id") == sid]
+                uid = params["user_id"].replace("eq.", "")
+                return [t[path][uid]] if uid in t[path] else []
             if method == "POST":
                 t[path].setdefault(json["user_id"], {}).update(json)
                 return []
@@ -65,10 +71,16 @@ class DB:
             if method == "GET":
                 return [r for r in t[path] if r["applied_at"] is None]
             if method == "PATCH":
-                rid = params["id"].replace("eq.", "")
                 for r in t[path]:
-                    if r["id"] == rid:
-                        r.update(json)
+                    if "id" in params and r["id"] != params["id"].replace("eq.", ""):
+                        continue
+                    if "user_id" in params and r["user_id"] != params["user_id"].replace("eq.", ""):
+                        continue
+                    if "to_tier" in params and r["to_tier"] != params["to_tier"].replace("eq.", ""):
+                        continue
+                    if params.get("applied_at") == "is.null" and r["applied_at"] is not None:
+                        continue
+                    r.update(json)
                 return []
         if path == "payment_orphans":
             t[path][json["event_id"]] = json
@@ -93,7 +105,8 @@ def db(monkeypatch):
 
 def deliver(event_type, data, event_id="evt_1"):
     body = json.dumps({"id": event_id, "type": event_type, "data": data}).encode()
-    return run(dodo.process_dodo_event(body, "v1,sig", "msg_1", "1"))
+    # The signed webhook-id is the idempotency key: same on a retry, new per delivery.
+    return run(dodo.process_dodo_event(body, "v1,sig", event_id, "1"))
 
 
 # ── checkout link identifies the payer ──────────────────────────────────────
@@ -123,36 +136,45 @@ def test_product_ids_can_be_overridden(monkeypatch):
     assert billing.product_tier_map()["pdt_new"] == "pro"
 
 
-# ── plan resolution ─────────────────────────────────────────────────────────
-def test_plan_from_metadata_wins():
-    assert billing.resolve_plan({"metadata": {"plan_tier": "pro"}, "total_amount": 79900}) == "pro"
+# ── plan resolution: the product that was paid for, nothing else ───────────
+def test_plan_comes_from_the_product_id():
+    assert billing.resolve_plan({"product_id": billing.product_ids()["growth_trial"]}) == "growth"
+    assert billing.resolve_plan({"product_cart": [{"product_id": billing.product_ids()["pro"]}]}) == "pro"
 
 
-def test_plan_from_product_id():
-    pid = billing.product_ids()["growth_trial"]
-    assert billing.resolve_plan({"product_id": pid}) == "growth"
+def test_editing_the_checkout_link_cannot_buy_a_higher_plan():
+    """`metadata_plan_tier` is a query parameter on a URL the payer controls."""
+    data = {"metadata": {"plan_tier": "enterprise"}, "product_id": billing.product_ids()["growth_trial"]}
+    assert billing.resolve_plan(data) == "growth"
 
 
-@pytest.mark.parametrize("cents,plan", [(79900, "growth"), (189900, "pro"), (500000, "enterprise"),
-                                        (1000000, "enterprise"), (5000, None)])
-def test_plan_from_amount(cents, plan):
-    assert billing.resolve_plan({"total_amount": cents}) == plan
+def test_no_recognised_product_grants_nothing():
+    assert billing.resolve_plan({"metadata": {"plan_tier": "pro"}}) is None
+    assert billing.resolve_plan({"total_amount": 500000}) is None
+    assert billing.resolve_plan({"product_id": "pdt_someone_elses"}) is None
 
 
-def test_retired_creator_metadata_maps_to_growth():
-    assert billing.resolve_plan({"metadata": {"plan_tier": "creator"}}) == "growth"
+def test_stale_metadata_does_not_regrant_the_old_plan_after_a_downgrade(db):
+    deliver("subscription.active", _sub("u1", "pro"), "e1")
+    renewed = {**_sub("u1", "growth"), "metadata": {"user_id": "u1", "plan_tier": "pro"}}
+    deliver("subscription.renewed", renewed, "e2")
+    assert db.tables["user_profiles"]["u1"]["plan_tier"] == "growth"
+
+
+def _sub(user_id, plan, sub_id="sub_1", **extra):
+    return {"metadata": {"user_id": user_id}, "subscription_id": sub_id,
+            "product_id": billing.product_ids()[plan], **extra}
 
 
 # ── THE scenario: pay before any profile exists ─────────────────────────────
 def test_payment_activates_the_plan_when_no_profile_row_existed(db):
     """The original defect: the tier write was a PATCH on a row that did not
     exist yet, which updates nothing and reports success."""
-    deliver("subscription.active", {"metadata": {"user_id": "u1", "plan_tier": "growth"},
-                                    "subscription_id": "sub_1",
-                                    "customer": {"email": "A@B.co", "customer_id": "c1"}})
+    deliver("subscription.active", _sub("u1", "growth", customer={"email": "A@B.co", "customer_id": "c1"}))
     assert db.tables["user_profiles"]["u1"]["plan_tier"] == "growth"
-    assert db.tables["user_profiles"]["u1"]["email"] == "a@b.co"
     assert db.tables["subscriptions"]["u1"]["status"] == "active"
+    # The address typed at checkout is not written onto the account.
+    assert "email" not in db.tables["user_profiles"]["u1"]
 
 
 def test_payer_resolved_by_email_when_metadata_is_missing(db):
@@ -163,8 +185,7 @@ def test_payer_resolved_by_email_when_metadata_is_missing(db):
 
 
 def test_trial_subscription_is_recorded_as_trialing(db):
-    deliver("subscription.active", {"metadata": {"user_id": "u1", "plan_tier": "pro"},
-                                    "status": "trialing"})
+    deliver("subscription.active", _sub("u1", "pro", status="trialing"))
     assert db.tables["subscriptions"]["u1"]["status"] == "trialing"
     assert db.tables["user_profiles"]["u1"]["plan_tier"] == "pro"
 
@@ -176,10 +197,10 @@ def test_unattributable_payment_is_retried_recorded_and_alerted(db):
         deliver("payment.succeeded", {"customer": {"email": "nobody@nowhere.co"},
                                       "product_id": billing.product_ids()["pro"]})
     assert e.value.status_code == 503
-    assert "evt_1:payment.succeeded" in db.tables["payment_orphans"]
+    assert "evt_1" in db.tables["payment_orphans"]
     assert db.tables["app_errors"][0]["severity"] == "critical"
     # the retry must be processed, not swallowed as a duplicate:
-    assert "evt_1:payment.succeeded" not in db.tables["webhook_events"]
+    assert "evt_1" not in db.tables["webhook_events"]
 
 
 def test_retry_succeeds_once_the_customer_exists(db):
@@ -192,12 +213,40 @@ def test_retry_succeeds_once_the_customer_exists(db):
     assert db.tables["user_profiles"]["u3"]["plan_tier"] == "growth"
 
 
-def test_replayed_event_is_a_noop(db):
-    data = {"metadata": {"user_id": "u1", "plan_tier": "growth"}}
-    deliver("subscription.active", data)
+def test_replayed_delivery_is_a_noop(db):
+    deliver("subscription.active", _sub("u1", "growth"))
     db.tables["user_profiles"]["u1"]["plan_tier"] = "pro"     # later change
-    assert deliver("subscription.active", data)["status"] == "duplicate"
+    assert deliver("subscription.active", _sub("u1", "growth"))["status"] == "duplicate"
     assert db.tables["user_profiles"]["u1"]["plan_tier"] == "pro"
+
+
+def test_second_event_of_the_same_type_for_a_subscription_is_processed(db):
+    """The idempotency key used to be subscription id + event type, so the
+    second hold or failure of a subscription was dropped as a duplicate."""
+    deliver("subscription.active", _sub("u1", "growth"), "e1")
+    deliver("subscription.on_hold", {"subscription_id": "sub_1"}, "e2")
+    assert db.tables["user_profiles"]["u1"]["plan_tier"] == "free_trial"
+    deliver("subscription.active", _sub("u1", "growth"), "e3")       # reactivated
+    assert db.tables["user_profiles"]["u1"]["plan_tier"] == "growth"
+    deliver("subscription.on_hold", {"subscription_id": "sub_1"}, "e4")
+    assert db.tables["user_profiles"]["u1"]["plan_tier"] == "free_trial"
+
+
+def test_event_that_fails_part_way_is_retried_not_dropped(db):
+    real = db.sb_rest
+    state = {"fail": True}
+
+    async def flaky(method, path, json=None, **kw):
+        if state["fail"] and path == "subscriptions" and method == "POST":
+            raise Exception("connection reset")
+        return await real(method, path, json=json, **kw)
+    sys.modules["app.services.supabase_rest"].sb_rest = flaky
+    with pytest.raises(HTTPException) as e:
+        deliver("subscription.active", _sub("u1", "growth"))
+    assert e.value.status_code == 503 and "evt_1" not in db.tables["webhook_events"]
+    state["fail"] = False
+    deliver("subscription.active", _sub("u1", "growth"))
+    assert db.tables["user_profiles"]["u1"]["plan_tier"] == "growth"
 
 
 def test_failed_payment_grants_nothing(db):
@@ -206,19 +255,59 @@ def test_failed_payment_grants_nothing(db):
 
 
 def test_declined_trial_card_ends_paid_access_immediately(db):
-    db.tables["user_profiles"]["u1"] = {"user_id": "u1", "plan_tier": "pro"}
-    deliver("subscription.failed", {"metadata": {"user_id": "u1"}})
+    deliver("subscription.active", _sub("u1", "pro", status="trialing"), "e1")
+    deliver("subscription.failed", {"subscription_id": "sub_1"}, "e2")
     assert db.tables["user_profiles"]["u1"]["plan_tier"] == "free_trial"
 
 
+# ── nobody can end or take over someone else's subscription ────────────────
+def test_a_strangers_failed_checkout_cannot_end_your_plan(db):
+    deliver("subscription.active", _sub("victim", "pro"), "e1")
+    deliver("subscription.failed", {"subscription_id": "sub_attacker",
+                                    "metadata": {"user_id": "victim"},
+                                    "customer": {"email": "victim@x.co"}}, "e2")
+    deliver("subscription.cancelled", {"subscription_id": "sub_attacker",
+                                       "metadata": {"user_id": "victim"}}, "e3")
+    assert db.tables["user_profiles"]["victim"]["plan_tier"] == "pro"
+    assert db.tables["subscriptions"]["victim"]["status"] == "active"
+    assert db.tables["scheduled_plan_changes"] == []
+
+
+def test_a_second_subscription_cannot_displace_a_live_one(db):
+    deliver("subscription.active", _sub("victim", "pro"), "e1")
+    deliver("subscription.active", _sub("victim", "growth", sub_id="sub_attacker", status="trialing"), "e2")
+    assert db.tables["subscriptions"]["victim"]["dodo_sub_id"] == "sub_1"
+    assert db.tables["user_profiles"]["victim"]["plan_tier"] == "pro"
+    assert "e2" in db.tables["payment_orphans"]
+
+
+# ── cancellation and re-subscription ───────────────────────────────────────
 def test_cancellation_keeps_access_until_period_end_then_downgrades(db):
-    db.tables["user_profiles"]["u1"] = {"user_id": "u1", "plan_tier": "growth"}
-    deliver("subscription.cancelled", {"metadata": {"user_id": "u1"},
-                                       "current_period_end": "2020-01-01T00:00:00+00:00"})
+    deliver("subscription.active", _sub("u1", "growth", next_billing_date="2020-01-01T00:00:00+00:00"), "e1")
+    deliver("subscription.cancelled", {"subscription_id": "sub_1",
+                                       "cancelled_at": "2019-12-10T00:00:00+00:00"}, "e2")
     assert db.tables["user_profiles"]["u1"]["plan_tier"] == "growth"   # still paid
+    # effective at the END of the paid period, not at the moment of cancelling
+    assert db.tables["scheduled_plan_changes"][0]["effective_at"] == "2020-01-01T00:00:00+00:00"
     assert run(billing.apply_due_plan_changes()) == 1
     assert db.tables["user_profiles"]["u1"]["plan_tier"] == "free_trial"
     assert run(billing.apply_due_plan_changes()) == 0                  # applied once
+
+
+def test_resubscribing_cancels_the_pending_downgrade(db):
+    deliver("subscription.active", _sub("u1", "growth", next_billing_date="2020-01-01T00:00:00+00:00"), "e1")
+    deliver("subscription.cancelled", {"subscription_id": "sub_1"}, "e2")
+    deliver("subscription.active", _sub("u1", "pro", sub_id="sub_2"), "e3")
+    assert run(billing.apply_due_plan_changes()) == 0
+    assert db.tables["user_profiles"]["u1"]["plan_tier"] == "pro"
+
+
+def test_payment_event_does_not_erase_the_billing_date(db):
+    deliver("subscription.active", _sub("u1", "growth", next_billing_date="2026-11-01T00:00:00+00:00"), "e1")
+    deliver("payment.succeeded", {"subscription_id": "sub_1", "payment_id": "pay_9",
+                                  "product_cart": [{"product_id": billing.product_ids()["growth"]}]}, "e2")
+    assert db.tables["subscriptions"]["u1"]["current_period_end"] == "2026-11-01T00:00:00+00:00"
+    assert db.tables["subscriptions"]["u1"]["last_payment_id"] == "pay_9"
 
 
 def test_tier_write_survives_a_missing_tier_updated_at_column(db, monkeypatch):
@@ -248,7 +337,7 @@ def test_change_plan_upgrade_no_longer_writes_the_tier():
 def _dodo(monkeypatch, status):
     import httpx
     monkeypatch.setenv("DODO_PAYMENTS_API_KEY", "k")
-    monkeypatch.setenv("DODO_PAYMENTS_ENVIRONMENT", "test_mode")
+    monkeypatch.setenv("DODO_CHECKOUT_BASE", "https://test.checkout.dodopayments.com")
     seen = {}
 
     def handler(request):

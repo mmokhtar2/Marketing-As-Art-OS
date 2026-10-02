@@ -2005,7 +2005,7 @@ async def datastudio_embed_url(report_id: str = Query(...)):
 
 # ─── 29. Google Translate API ────────────────────────────────────────────────
 @router.post("/translate/text")
-async def translate_text(req: TranslateRequest):
+async def translate_text(req: TranslateRequest, current_user: dict = Depends(get_current_user)):
     """
     Translate text. FREE: 500,000 characters/month (permanent monthly reset).
     Mission: Arabic-native MENA delivery — bilingual content engine.
@@ -2035,7 +2035,7 @@ async def translate_text(req: TranslateRequest):
 
 
 @router.post("/translate/detect")
-async def detect_language(req: TextRequest):
+async def detect_language(req: TextRequest, current_user: dict = Depends(get_current_user)):
     """Detect language of text. FREE via Google Translate API."""
     _require_key("GOOGLE_CLOUD_API_KEY", GOOGLE_CLOUD_API_KEY)
     async with httpx.AsyncClient(timeout=10) as c:

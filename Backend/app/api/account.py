@@ -86,6 +86,12 @@ async def create_checkout(req: CheckoutRequest, user: dict = Depends(get_current
             "user_id": f"eq.{user['id']}", "select": "status,dodo_sub_id", "limit": "1"})
     except Exception:  # noqa: BLE001
         subs = []
+    # One free trial per account. Without this, cancel-and-restart gave an
+    # unlimited run of 7-day trials.
+    if req.trial and subs:
+        raise HTTPException(409, detail={
+            "error": "trial_used",
+            "message": "This account has already had a trial. Subscribe to continue."})
     if subs and subs[0].get("dodo_sub_id") and subs[0].get("status") in ("active", "trialing"):
         raise HTTPException(409, detail={
             "error": "already_subscribed",

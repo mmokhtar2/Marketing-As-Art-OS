@@ -2141,6 +2141,16 @@ async def probe_providers_endpoint(current_user: dict = Depends(get_current_user
     return await _llm.probe_providers()
 
 
+async def _operator_only(current_user: dict = Depends(get_current_user)) -> dict:
+    """Operator routes (model probes, cache clear, manual job trigger) were
+    open to every signed-in account: any customer could fire the scheduler or
+    spend model quota on probes. Admins only; 404 so the routes are not advertised."""
+    from app.services.access import is_admin_email
+    if current_user.get("api_key_id") or not is_admin_email(current_user.get("email")):
+        raise HTTPException(status_code=404, detail="Not Found")
+    return current_user
+
+
 @app.get("/api/models/available")
 async def list_available_models(current_user: dict = Depends(get_current_user)):
     """The models NVIDIA actually serves this API key, straight from the source.
@@ -2196,7 +2206,7 @@ _VISION_PROBE_CANDIDATES = (
 @app.get("/api/models/probe-vision")
 async def probe_vision_models(
     models: Optional[str] = None,
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(_operator_only),
 ):
     """Measure which vision models actually accept an image and answer.
 
@@ -2263,7 +2273,7 @@ async def probe_vision_models(
 @app.get("/api/models/probe")
 async def probe_models(
     models: Optional[str] = None,
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(_operator_only),
 ):
     """Measure live status of each text model candidate.
 
@@ -5368,13 +5378,17 @@ Return:
         )
         parsed = parse_json_response(result.choices[0].message.content)
         rule_id = str(uuid.uuid4())
+        # Only these keys are taken from the model. Spreading its whole
+        # output last let generated text overwrite `user_id` and `id`, so a
+        # crafted description could plant a rule in another account.
+        _allowed = ("name", "description", "rule_type", "trigger_condition", "action_logic")
         rule = {
+            **{k: parsed[k] for k in _allowed if isinstance(parsed, dict) and k in parsed},
             "id": rule_id,
             "status": "active",
             "run_count_today": 0,
             "created_at": datetime.utcnow().isoformat(),
             "user_id": owner_id,
-            **parsed,
         }
         # Persist to Supabase, translated to the live table's columns.
         try:
@@ -7599,7 +7613,7 @@ async def cache_stats(current_user: dict = Depends(get_current_user)):
 
 
 @app.delete("/api/cache/clear")
-async def clear_cache(current_user: dict = Depends(get_current_user)):
+async def clear_cache(current_user: dict = Depends(_operator_only)):
     """Task 11 — Clear the AI response cache."""
     count = len(_response_cache)
     _response_cache.clear()
@@ -7630,7 +7644,7 @@ async def scheduler_status(current_user: dict = Depends(get_current_user)):
 
 
 @app.post("/api/scheduler/trigger/{job_id}")
-async def trigger_scheduler_job(job_id: str, current_user: dict = Depends(get_current_user)):
+async def trigger_scheduler_job(job_id: str, current_user: dict = Depends(_operator_only)):
     """Task 3 — Manually trigger a specific APScheduler job."""
     if not _HAS_APSCHEDULER or not _scheduler:
         raise HTTPException(503, "APScheduler not available")
@@ -8804,6 +8818,8 @@ async def save_integration_api_key(req: ApiKeyRequest, current_user: dict = Depe
     provider = req.provider.lower().strip()
     api_key  = req.api_key.strip()
     uid      = current_user["id"]  # identity resolved from the verified session, never from the request body
+    from app.services import access as _access
+    await _access.integration_gate(current_user, provider)
 
     if not api_key:
         raise HTTPException(400, "api_key cannot be empty")

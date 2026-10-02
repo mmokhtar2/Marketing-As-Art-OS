@@ -366,14 +366,25 @@ async def run_all_crm_pulls() -> dict:
     except Exception as exc:  # noqa: BLE001
         return {"error": str(exc)[:200], "brands": 0, "updated": 0}
     brands = sorted({r["brand_id"] for r in rows if r.get("brand_id")})
-    updated, failed = 0, 0
+    updated, failed, skipped = 0, 0, 0
+    from app.services import access
     for brand_id in brands:
+        # CRM sync is a Pro capability; a brand whose owner is no longer on a
+        # plan that includes it is left alone.
+        try:
+            owner = db.table("brands").select("user_id").eq("id", brand_id).limit(1).execute().data or []
+            if not owner or not await access.plan_allows(str(owner[0].get("user_id")), "crm_sync"):
+                skipped += 1
+                continue
+        except Exception:  # noqa: BLE001
+            skipped += 1
+            continue
         try:
             res = await pull_crm_deal_updates(brand_id)
             updated += int(res.get("updated") or 0)
         except Exception:  # noqa: BLE001
             failed += 1
-    return {"brands": len(brands), "updated": updated, "failed": failed}
+    return {"brands": len(brands), "updated": updated, "failed": failed, "skipped": skipped}
 
 
 async def sync_lead_to_crm(lead_id: str, brand_id: str) -> dict:

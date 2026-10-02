@@ -65,6 +65,8 @@ ROUTE_FEATURES: list[tuple[str, "re.Pattern[str]", str]] = [
     ("POST", _R(r"^/api/vision/analyze$"), "vision"),
     ("POST", _R(r"^/api/research/deep$"), "deep_research"),
     ("POST", _R(r"^/api/forecast/(predict|scenario)$"), "forecast"),
+    # The GET form runs the same model call as the POST.
+    ("GET", _R(r"^/api/forecast/predict$"), "forecast"),
     ("POST", _R(r"^/api/voice/(transcribe|speak|synthesize)$"), "voice"),
     ("POST", _R(r"^/api/(chat/message|quick/task|agent/reason)$"), "chat"),
     ("POST", _R(r"^/api/automation/(rules|run|create-sequence)$"), "automation"),
@@ -220,7 +222,10 @@ def resolve_state(user: dict, profile: Optional[dict], now: Optional[datetime] =
     """Pure: (verified user, profile row) -> access state. No I/O."""
     now = now or _utcnow()
     profile = profile or {}
-    email = (user.get("email") or profile.get("email") or "").strip().lower()
+    # Identity comes from the verified session only. The profile row's email is
+    # writable by its owner, and an API key carries no verified email, so
+    # neither may confer admin.
+    email = (user.get("email") or "").strip().lower() if not user.get("api_key_id") else ""
     db_tier = (profile.get("plan_tier") or "free_trial").strip().lower()
     plan = plans.plan_for_db_tier(db_tier)
     state = AccessState(user_id=str(user.get("id")), email=email, plan=plan, db_tier=db_tier)
@@ -284,16 +289,34 @@ async def release_usage(reservation_id: Optional[str]) -> None:
         logger.warning("[access] could not release reservation %s: %s", reservation_id, e)
 
 
+USAGE_PAGE = 1000
+USAGE_MAX_PAGES = 100
+
+
 async def usage_since(user_id: str, since: datetime) -> list[dict]:
+    """Every usage row in the window, read page by page.
+
+    The API server caps how many rows one request returns (1000 by default).
+    A single request with a large `limit` silently returned only the first
+    page, so a heavy account stopped being counted and never hit its budget.
+    """
+    rows: list[dict] = []
     try:
-        return await _sb("GET", USAGE_TABLE, params={
-            "user_id": f"eq.{user_id}",
-            "created_at": f"gte.{since.isoformat()}",
-            "select": "id,feature_key,units,created_at",
-            "limit": "10000",
-        })
+        for page in range(USAGE_MAX_PAGES):
+            batch = await _sb("GET", USAGE_TABLE, params={
+                "user_id": f"eq.{user_id}",
+                "created_at": f"gte.{since.isoformat()}",
+                "select": "id,feature_key,units,created_at",
+                "order": "created_at.desc,id.desc",
+                "limit": str(USAGE_PAGE),
+                "offset": str(page * USAGE_PAGE),
+            }) or []
+            rows.extend(batch)
+            if len(batch) < USAGE_PAGE:
+                break
     except Exception as e:  # noqa: BLE001
         raise UsageStoreUnavailable(str(e)) from e
+    return rows
 
 
 def _sum(rows: list[dict], feature: Optional[str] = None, since: Optional[datetime] = None) -> tuple[int, float]:
@@ -321,6 +344,10 @@ RATE_WINDOW_SECS = 60.0
 def rate_check(key: str, limit: int, now: Optional[float] = None) -> tuple[bool, int]:
     """Returns (allowed, retry_after_seconds)."""
     now = time.monotonic() if now is None else now
+    if len(_rate) > 20000:
+        # Idle keys are dropped so the table cannot grow without bound.
+        for k in [k for k, v in _rate.items() if not v or now - v[-1] >= RATE_WINDOW_SECS]:
+            del _rate[k]
     q = _rate[key]
     while q and now - q[0] >= RATE_WINDOW_SECS:
         q.popleft()
@@ -383,10 +410,14 @@ async def authorize(user: dict, feature: str, now: Optional[datetime] = None) ->
     feature_since = state.window_start(spec["window"], now)
     budget_since = state.window_start("month", now)
 
+    reservation_id = None
     try:
         reservation_id = await reserve_usage(user_id, feature, units, state.plan)
         rows = await usage_since(user_id, min(feature_since, budget_since))
     except UsageStoreUnavailable as e:
+        # The call is not going ahead as a counted one: give the reservation
+        # back, or an early-access account loses its single allowance to an outage.
+        await release_usage(reservation_id)
         if state.plan == "early_access":
             logger.error("[access] usage store unavailable — DENYING early access "
                          "call (%s) for %s: %s", feature, user_id, e)
@@ -543,7 +574,75 @@ async def integration_gate(user: dict, provider: str) -> None:
     """Enforce the plan's integrations limit when a NEW provider is connected.
     Reconnecting one that is already connected is always allowed, and so is
     connecting when the count cannot be read (a limit must not become an outage)."""
+    if not provider:
+        # The provider is in the request body; the route calls this again with
+        # it. Refusing here would block reconnecting an existing provider.
+        return
     have = await connected_providers(str(user["id"]))
-    if have is None or (provider and provider in have):
+    if have is None or provider in have:
         return
     await require_resource(user, "integrations", len(have))
+
+
+# ── Capabilities and account state on routes that are not metered ───────────
+# Plan gating first covered only the model routes. CRM sync and WhatsApp are
+# sold on specific plans, and an account whose early access has ended could
+# still publish posts, sync a CRM and send WhatsApp messages.
+CAPABILITY_ROUTES: tuple = (
+    (_R(r"^/api/zone/crm/(connect|connect/initiate|connect/exchange|pull-deals)$"), "crm_sync"),
+    (_R(r"^/api/whatsapp/send$"), "whatsapp"),
+    (_R(r"^/api/zone/leads/[^/]+/whatsapp-reply$"), "whatsapp"),
+)
+# Writes that do work on the account's behalf: an active account is required.
+ACTIVE_ONLY_ROUTES: tuple = (
+    _R(r"^/api/posts(/.*)?$"),
+    _R(r"^/api/integrations/commerce/connect$"),
+    _R(r"^/api/automation/(rules|run)(/.*)?$"),
+    _R(r"^/api/brands(/.*)?$"),
+    _R(r"^/api/zone/(leads|deals|crm)(/.*)?$"),
+)
+
+
+def route_requirements(method: str, path: str) -> tuple[Optional[str], bool]:
+    """(capability required, active account required) for this request."""
+    if method in ("GET", "HEAD", "OPTIONS"):
+        return None, False
+    path = path.rstrip("/") or "/"
+    for rx, cap in CAPABILITY_ROUTES:
+        if rx.match(path):
+            return cap, True
+    # Public lead capture (a visitor submitting a form) is not the account acting.
+    if path == "/api/zone/leads/submit":
+        return None, False
+    return None, any(rx.match(path) for rx in ACTIVE_ONLY_ROUTES)
+
+
+async def check_requirements(user: dict, capability: Optional[str], need_active: bool) -> Optional[Decision]:
+    """None when allowed, otherwise the refusal to return."""
+    try:
+        profile = await ensure_profile(str(user["id"]), user.get("email") or "")
+    except Exception:  # noqa: BLE001
+        return None                       # cannot read the plan: do not block a paying account
+    state = resolve_state(user, profile)
+    if state.is_admin:
+        return None
+    if need_active and not state.active:
+        return _deny(402, state.reason or "access_expired", state, capability or "account",
+                     message="Your early access has ended. Choose a plan to continue.")
+    if capability and not plans.CAPABILITIES.get(capability, {}).get(state.plan, False):
+        required = next((p for p in plans.PLAN_ORDER
+                         if plans.CAPABILITIES.get(capability, {}).get(p)), None)
+        return _deny(403, "feature_not_in_plan", state, capability, required_plan=required,
+                     message="This capability is not part of your plan.")
+    return None
+
+
+async def plan_allows(user_id: str, capability: str) -> bool:
+    """For background jobs: does this account's plan include the capability?"""
+    try:
+        rows = await _sb("GET", "user_profiles", params={
+            "user_id": f"eq.{user_id}", "select": "plan_tier", "limit": "1"})
+    except Exception:  # noqa: BLE001
+        return False
+    plan = plans.plan_for_db_tier((rows[0].get("plan_tier") if rows else None) or "free_trial")
+    return bool(plans.CAPABILITIES.get(capability, {}).get(plan, False))

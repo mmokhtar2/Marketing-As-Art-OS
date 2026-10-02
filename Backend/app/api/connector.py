@@ -27,8 +27,8 @@ restricts the tool list to the single operation below.
 import os
 import logging
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,9 @@ _CONNECTOR_MODEL = os.getenv("CONNECTOR_MODEL", "openai/gpt-oss-20b")
 
 
 class PromptRequest(BaseModel):
-    prompt: str
+    # Bounded: this route is public (the Claude connector calls it without a
+    # login), so the size of what it will send to the model is capped.
+    prompt: str = Field(min_length=1, max_length=8000)
 
 
 class PromptResponse(BaseModel):
@@ -73,8 +75,20 @@ def _groq_client():
     summary="Send a prompt to the Marketing As Art connector model",
     tags=["connector"],
 )
-async def process_prompt(data: PromptRequest) -> PromptResponse:
+async def process_prompt(data: PromptRequest, request: Request) -> PromptResponse:
     """Run one prompt through the dedicated connector model and return the text."""
+    # PUBLIC ROUTE: no login, by design of the connector. Without a limit it is
+    # a free model proxy on this service's key for anyone who finds the URL.
+    from app.api.access_middleware import client_ip
+    from app.services.access import rate_check
+    ok, retry_after = rate_check(f"connector:{client_ip(request)}",
+                                 int(os.getenv("MAA_CONNECTOR_RATE_LIMIT", "20")))
+    if not ok:
+        raise HTTPException(status_code=429, detail="Too many requests. Please retry shortly.",
+                            headers={"Retry-After": str(retry_after)})
+    secret = (os.getenv("MAA_CONNECTOR_SECRET") or "").strip()
+    if secret and request.headers.get("x-connector-secret") != secret:
+        raise HTTPException(status_code=401, detail="Connector secret required.")
     client = _groq_client()
     try:
         response = await client.chat.completions.create(

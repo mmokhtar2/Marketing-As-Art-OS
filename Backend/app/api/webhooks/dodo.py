@@ -270,6 +270,74 @@ async def _forget_event(event_id: str) -> None:
         logger.error(f"[dodo_webhook] could not clear idempotency record {event_id}: {e}")
 
 
+GRANT_EVENTS = ("payment.succeeded", "subscription.created",
+                "subscription.active", "subscription.renewed",
+                "subscription.plan_changed")
+END_EVENTS = ("subscription.failed", "subscription.expired", "subscription.on_hold")
+
+
+async def _dispatch(event_type: str, event_id: str, data: dict) -> None:
+    if event_type in GRANT_EVENTS:
+        user_id = await _resolve_user_id(data)
+        tier = _resolve_tier(data)
+        if user_id and tier:
+            trialing = str(data.get("status") or "").lower() in ("trialing", "on_trial")
+            try:
+                await _activate_tier(user_id, tier, data,
+                                     status="trialing" if trialing else "active")
+            except _billing.SubscriptionConflict as e:
+                # Not retried: a retry cannot change the answer. Recorded for a
+                # person to look at.
+                logger.error(f"[dodo_webhook] {event_type} refused: {e}")
+                await _billing.record_orphan_payment(
+                    event_id, event_type, data, "account already has a different live subscription")
+        elif not tier and user_id:
+            # A payment for a known customer that names no plan product (a
+            # subscription's own events carry the product). Nothing to grant.
+            logger.info(f"[dodo_webhook] {event_type} for user={user_id} names no plan product — ignored")
+        elif not user_id:
+            # A PAID event we cannot attribute. Never answer 2xx: record it,
+            # alert a human, and ask for a retry (the profile may not exist yet).
+            logger.error(f"[dodo_webhook] {event_type} UNATTRIBUTED (no matching user) tier={tier}")
+            await _billing.record_orphan_payment(event_id, event_type, data, "no matching user")
+            raise HTTPException(status_code=503,
+                                detail="Payment could not be attributed (no matching user) — will retry")
+    elif event_type == "payment.failed":
+        reason = _extract(data, "error_message", "failure_reason", default="Unknown")
+        logger.warning(f"[dodo_webhook] PAYMENT FAILED | reason={reason}")
+    elif event_type in END_EVENTS:
+        # Only the subscription we recorded can end an account's access.
+        user_id = await _billing.resolve_user_id(data, new_customer_ok=False)
+        if user_id:
+            await _billing.end_paid_access(user_id, reason=event_type.split(".", 1)[1])
+        else:
+            logger.warning(f"[dodo_webhook] {event_type} for an unknown subscription — ignored")
+    elif event_type == "subscription.cancelled":
+        user_id = await _billing.resolve_user_id(data, new_customer_ok=False)
+        if not user_id:
+            logger.warning("[dodo_webhook] cancellation for an unknown subscription — ignored")
+            return
+        from app.services.supabase_rest import sb_rest
+        now = datetime.utcnow().isoformat()
+        rows = await sb_rest("GET", "subscriptions",
+                             params={"user_id": f"eq.{user_id}",
+                                     "select": "current_period_end,plan_tier"})
+        stored_end = rows[0].get("current_period_end") if rows else None
+        # Access runs to the end of the period already paid for. `cancelled_at`
+        # is when they cancelled, not when the period ends; using it cut
+        # customers off within the hour.
+        effective = _extract(data, "next_billing_date", "expires_at", default=None) or stored_end or now
+        await sb_rest("PATCH", "subscriptions",
+                      params={"user_id": f"eq.{user_id}"},
+                      json={"status": "cancelled", "cancelled_at": now, "updated_at": now},
+                      prefer="return=minimal")
+        from_tier = (rows[0].get("plan_tier") if rows else None) or "growth"
+        await _billing.schedule_downgrade(user_id, from_tier, effective)
+        logger.info(f"[dodo_webhook] CANCELLED user={user_id} effective={effective}")
+    else:
+        logger.info(f"[dodo_webhook] Unhandled event type: {event_type}")
+
+
 async def process_dodo_event(
     body: bytes,
     signature_header: Optional[str],
@@ -306,10 +374,15 @@ async def process_dodo_event(
         raise HTTPException(status_code=400, detail="Invalid JSON payload")
 
     event_type = payload.get("type", payload.get("event_type", "unknown"))
-    event_id = str(payload.get("id")
-                   or (payload.get("data") or {}).get("payment_id")
-                   or (payload.get("data") or {}).get("subscription_id")
-                   or "") + f":{event_type}"
+    # The signed `webhook-id` header is unique per delivery and identical on a
+    # retry. The old key (subscription id + event type) was the same for every
+    # renewal, hold or failure of one subscription, so only the first of each
+    # was ever processed.
+    event_id = (webhook_id or "").strip() or (
+        str(payload.get("id")
+            or (payload.get("data") or {}).get("payment_id")
+            or (payload.get("data") or {}).get("subscription_id")
+            or "") + f":{event_type}")
     logger.info(f"[dodo_webhook] EVENT={event_type} id={event_id}")
 
     try:
@@ -324,74 +397,20 @@ async def process_dodo_event(
 
     data = payload.get("data", payload)
 
-    GRANT_EVENTS = ("payment.succeeded", "subscription.created",
-                    "subscription.active", "subscription.renewed",
-                    "subscription.plan_changed")
-    END_EVENTS = ("subscription.failed", "subscription.expired", "subscription.on_hold")
-
-    if event_type in GRANT_EVENTS:
-        try:
-            user_id = await _resolve_user_id(data)
-        except Exception as e:
-            # The lookup itself failed (store down). Not the same as "no such
-            # user": retrying can succeed, so ask for a retry.
-            await _forget_event(event_id)
-            raise HTTPException(status_code=503,
-                                detail="Customer lookup unavailable — please retry") from e
-        tier = _resolve_tier(data)
-        if user_id and tier:
-            trialing = str(data.get("status") or "").lower() in ("trialing", "on_trial")
-            await _activate_tier(user_id, tier, data,
-                                 status="trialing" if trialing else "active")
-        elif event_type == "payment.succeeded" and not tier and user_id:
-            # A one-off or add-on payment for a known customer that maps to no
-            # plan. Nothing to grant; not an error.
-            logger.info(f"[dodo_webhook] payment for user={user_id} maps to no plan — ignored")
-        else:
-            # A PAID event we cannot attribute. Never answer 2xx: record it,
-            # alert a human, and ask Dodo to retry (the customer's profile may
-            # simply not exist yet).
-            why = "no matching user" if not user_id else "no matching plan"
-            logger.error(f"[dodo_webhook] {event_type} UNATTRIBUTED ({why}) "
-                         f"user={user_id} tier={tier}")
-            await _billing.record_orphan_payment(event_id, event_type, data, why)
-            await _forget_event(event_id)
-            raise HTTPException(status_code=503,
-                                detail=f"Payment could not be attributed ({why}) — will retry")
-    elif event_type == "payment.failed":
-        reason = _extract(data, "error_message", "failure_reason", default="Unknown")
-        logger.warning(f"[dodo_webhook] PAYMENT FAILED | reason={reason}")
-    elif event_type in END_EVENTS:
-        # The trial's card was declined, or the subscription lapsed: paid access
-        # ends now. (A voluntary cancellation keeps access to period end — below.)
-        user_id = await _resolve_user_id(data)
-        if user_id:
-            await _billing.end_paid_access(user_id, reason=event_type.split(".", 1)[1])
-    elif event_type == "subscription.cancelled":
-        user_id = await _resolve_user_id(data)
-        if user_id:
-            from app.services.supabase_rest import sb_rest
-            now = datetime.utcnow().isoformat()
-            effective = _extract(data, "cancelled_at", "ends_at",
-                                 "current_period_end", default=now)
-            await sb_rest("PATCH", "subscriptions",
-                          params={"user_id": f"eq.{user_id}"},
-                          json={"status": "cancelled", "cancelled_at": now,
-                                "updated_at": now},
-                          prefer="return=minimal")
-            # Access continues to the end of the paid period; the hourly
-            # billing job (billing.apply_due_plan_changes) applies the change.
-            try:
-                rows = await sb_rest("GET", "user_profiles",
-                                     params={"user_id": f"eq.{user_id}",
-                                             "select": "plan_tier"})
-                from_tier = rows[0]["plan_tier"] if rows else "growth"
-                await _billing.schedule_downgrade(user_id, from_tier, effective)
-            except Exception as e:
-                logger.warning(f"[dodo_webhook] downgrade scheduling failed: {e}")
-            logger.info(f"[dodo_webhook] CANCELLED user={user_id} effective={effective}")
-    else:
-        logger.info(f"[dodo_webhook] Unhandled event type: {event_type}")
+    try:
+        await _dispatch(event_type, event_id, data)
+    except HTTPException:
+        # Every refusal asks the provider to retry, so the record of having
+        # seen this delivery must go or the retry would be dropped as a duplicate.
+        await _forget_event(event_id)
+        raise
+    except Exception as e:
+        # A failure part-way through (the store blinked while writing the plan)
+        # used to leave the event marked as handled: the retry was discarded
+        # and a paying customer was never activated.
+        await _forget_event(event_id)
+        logger.error(f"[dodo_webhook] {event_type} failed while processing: {e}")
+        raise HTTPException(status_code=503, detail="Event could not be processed, please retry") from e
 
     return {"status": "received", "event": event_type,
             "timestamp": datetime.utcnow().isoformat()}

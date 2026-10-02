@@ -30,9 +30,19 @@ _IP_LIMIT_EXEMPT_PREFIXES = ("/health", "/webhooks/", "/api/webhooks/", "/api/pa
 
 
 def client_ip(request: Request) -> str:
+    """The address the platform's proxy saw, not one the client wrote.
+
+    A caller can put anything at the START of X-Forwarded-For; each trusted
+    proxy appends the address it received the request from. So the entry
+    counted from the END is the real one. MAA_TRUSTED_PROXY_HOPS is how many
+    proxies sit in front of the app (1 on Render).
+    """
     fwd = request.headers.get("x-forwarded-for")
     if fwd:
-        return fwd.split(",")[0].strip()
+        parts = [p.strip() for p in fwd.split(",") if p.strip()]
+        hops = max(int(os.getenv("MAA_TRUSTED_PROXY_HOPS", "1") or "1"), 1)
+        if parts:
+            return parts[-hops] if len(parts) >= hops else parts[0]
     return request.client.host if request.client else "unknown"
 
 
@@ -42,10 +52,23 @@ def _enabled() -> bool:
 
 class AccessControlMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        if request.method == "OPTIONS" or not _enabled():
+        if request.method == "OPTIONS":
             return await call_next(request)
 
         path = request.url.path
+        # An API key is a Neural OS API credential, not a login. Anywhere else
+        # it is refused, so a leaked key cannot read campaigns, leads or
+        # billing. Checked before the kill switch: turning plan gating off
+        # must not turn every API key into a full session.
+        bearer = (request.headers.get("authorization") or "")[7:].strip()
+        if api_keys.is_api_key(bearer) and path.rstrip("/") not in api_keys.NEURAL_API_PATHS:
+            return JSONResponse(status_code=403, content={"detail": {
+                "error": "api_key_scope",
+                "message": "API keys are valid for the Neural OS API only."}})
+
+        if not _enabled():
+            return await call_next(request)
+
         if not path.startswith(_IP_LIMIT_EXEMPT_PREFIXES):
             ok, retry_after = access.rate_check(f"ip:{client_ip(request)}", IP_LIMIT_PER_MINUTE)
             if not ok:
@@ -54,14 +77,6 @@ class AccessControlMiddleware(BaseHTTPMiddleware):
                     content={"detail": {"error": "rate_limited", "retry_after": retry_after,
                                         "message": "Too many requests. Please retry shortly."}},
                     headers={"Retry-After": str(retry_after)})
-
-        # An API key is a Neural OS API credential, not a login. Anywhere else
-        # it is refused, so a leaked key cannot read campaigns, leads or billing.
-        bearer = (request.headers.get("authorization") or "")[7:].strip()
-        if api_keys.is_api_key(bearer) and path.rstrip("/") not in api_keys.NEURAL_API_PATHS:
-            return JSONResponse(status_code=403, content={"detail": {
-                "error": "api_key_scope",
-                "message": "API keys are valid for the Neural OS API only."}})
 
         # Connecting a new integration counts against the plan's limit.
         provider = access.connect_provider_for_route(request.method, path)
@@ -75,6 +90,19 @@ class AccessControlMiddleware(BaseHTTPMiddleware):
                 if exc.status_code == 403:
                     return JSONResponse(status_code=403, content={"detail": exc.detail})
                 # 401 and friends: the endpoint reports those itself.
+
+        capability, need_active = access.route_requirements(request.method, path)
+        if (capability or need_active) and request.headers.get("authorization"):
+            try:
+                from app.core.auth import _extract_bearer_token, _verify_token
+                who = await run_in_threadpool(
+                    _verify_token, _extract_bearer_token(request.headers["authorization"]))
+            except HTTPException:
+                who = None                 # the endpoint reports auth failures itself
+            if who:
+                refusal = await access.check_requirements(who, capability, need_active)
+                if refusal is not None:
+                    return JSONResponse(status_code=refusal.status, content=refusal.body)
 
         feature = access.feature_for_route(request.method, path)
         if not feature:

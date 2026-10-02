@@ -72,10 +72,9 @@ def lookup_sync(key: str) -> Optional[dict]:
                              json={"last_used_at": datetime.now(timezone.utc).isoformat()})
             except Exception:  # noqa: BLE001
                 pass
-            profile = client.get(f"{url}/rest/v1/user_profiles", headers=headers, params={
-                "user_id": f"eq.{row['user_id']}", "select": "email"}).json()
-            email = profile[0].get("email") if isinstance(profile, list) and profile else None
-            return {"id": row["user_id"], "email": email, "api_key_id": row["id"]}
+            # No email: the profile's email column is writable by its owner, so
+            # it must never become part of a verified identity.
+            return {"id": row["user_id"], "email": None, "api_key_id": row["id"]}
     except Exception as e:  # noqa: BLE001
         logger.warning("[api_keys] lookup failed: %s", e)
         return None

@@ -73,11 +73,16 @@ begin
     return new;                       -- service_role, postgres, dashboard
   end if;
   if tg_op = 'INSERT' then
+    -- The address on the verified session, not one the browser supplies.
+    new.email             := lower(nullif(auth.jwt() ->> 'email', ''));
     new.plan_tier         := 'free_trial';
     new.tier_updated_at   := null;
     new.access_started_at := now();
     new.access_expires_at := null;
   else
+    -- The payment webhook falls back to this column to find a payer, so a
+    -- browser must not be able to point it at someone else's address.
+    new.email             := old.email;
     new.plan_tier         := old.plan_tier;
     new.tier_updated_at   := old.tier_updated_at;
     new.access_started_at := old.access_started_at;
@@ -128,7 +133,9 @@ end $$;
 update public.user_profiles p
    set email = lower(u.email)
   from auth.users u
- where u.id = p.user_id and (p.email is null or p.email = '');
+ where u.id = p.user_id and p.email is distinct from lower(u.email);
+-- (every row, not only empty ones: the column was writable from the browser
+--  until this migration, so an existing value cannot be assumed genuine)
 
 update public.user_profiles p
    set access_started_at = u.created_at
@@ -362,6 +369,11 @@ create unique index if not exists api_keys_hash_uidx on public.api_keys (key_has
 create index if not exists api_keys_user_idx on public.api_keys (user_id) where revoked_at is null;
 alter table public.api_keys enable row level security;          -- service role only
 
+-- ── 13b. More than one brand per account ────────────────────────────────────
+-- Migration 001 allowed exactly one brand per user. Pro includes five.
+drop index if exists public.brands_user_id_key;
+create index if not exists brands_user_id_idx on public.brands (user_id);
+
 -- ── 14. Store credentials (Shopify, WooCommerce) ─────────────────────────────
 -- Encrypted by the API before it is written here; the database never holds a
 -- usable store key. No browser role may read this table.
@@ -403,6 +415,15 @@ end $$;
 commit;
 
 -- ── Verify (read-only) ───────────────────────────────────────────────────────
+-- REVIEW BEFORE LAUNCH. plan_tier was writable from the browser until this
+-- migration, so a paid tier with no provider subscription behind it may have
+-- been self-assigned. This lists them; nothing is changed automatically.
+-- select p.user_id, p.email, p.plan_tier
+--   from public.user_profiles p
+--   left join public.subscriptions s on s.user_id = p.user_id
+--  where p.plan_tier not in ('free_trial')
+--    and (s.dodo_sub_id is null or s.status not in ('active','trialing'));
+-- To reset one:  update public.user_profiles set plan_tier='free_trial' where user_id='<id>';
 -- select tgname from pg_trigger where tgrelid = 'public.user_profiles'::regclass and not tgisinternal;
 -- select count(*) filter (where p.user_id is null) as users_without_profile
 --   from auth.users u left join public.user_profiles p on p.user_id = u.id;
