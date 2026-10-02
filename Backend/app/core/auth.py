@@ -80,11 +80,42 @@ def _extract_bearer_token(authorization: Optional[str]) -> str:
     return parts[1].strip()
 
 
+def _jwt_claim(token: str, claim: str) -> Optional[str]:
+    """Read one claim from a JWT's payload WITHOUT verifying it. Only ever used
+    on a token Supabase has already verified in the same call."""
+    try:
+        import base64
+        import json as _json
+        payload = token.split(".")[1]
+        payload += "=" * (-len(payload) % 4)
+        return _json.loads(base64.urlsafe_b64decode(payload)).get(claim)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _verify_token(token: str) -> Dict[str, Any]:
     now = time.time()
     cached = _TOKEN_CACHE.get(token)
     if cached and cached[0] > now:
         return cached[1]
+
+    # ── API key (Neural OS API). Scope is enforced by the access middleware:
+    #    a key is accepted only on the Neural API routes.
+    from app.services import api_keys as _api_keys
+    if _api_keys.is_api_key(token):
+        owner = _api_keys.lookup_sync(token)
+        if not owner:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"error": "invalid_api_key"},
+            )
+        key_user: Dict[str, Any] = {
+            "id": owner["id"], "email": owner.get("email"), "role": "authenticated",
+            "app_metadata": {}, "user_metadata": {}, "created_at": None,
+            "api_key_id": owner["api_key_id"],
+        }
+        _TOKEN_CACHE[token] = (now + _CACHE_TTL_SECS, key_user)
+        return key_user
 
     if _auth_client is None:
         raise HTTPException(
@@ -122,6 +153,22 @@ def _verify_token(token: str) -> Dict[str, Any]:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired session token.",
+        )
+
+    # ── Two-factor: an account that has enrolled a verified factor must present
+    # a session that has passed it (aal2). Without this, 2FA would be a screen
+    # in the browser and nothing more — a password alone would still work
+    # against the API.
+    factors = getattr(user, "factors", None) or []
+    has_verified_factor = any(
+        str(getattr(f, "status", "") or (f.get("status") if isinstance(f, dict) else "")) == "verified"
+        for f in factors
+    )
+    if has_verified_factor and _jwt_claim(token, "aal") != "aal2":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"error": "mfa_required",
+                    "message": "Enter your authenticator code to continue."},
         )
 
     _TOKEN_CACHE[token] = (now + _CACHE_TTL_SECS, user_dict)
@@ -181,32 +228,9 @@ async def get_authenticated_user_id(
     """
     token = _extract_bearer_token(authorization)
 
-    if _JWT_SECRET:
-        import jwt  # local import: only needed on the configured-secret path
-
-        try:
-            claims = jwt.decode(
-                token,
-                _JWT_SECRET,
-                algorithms=["HS256"],
-                audience=_JWT_AUDIENCE,
-            )
-        except jwt.ExpiredSignatureError:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail={"error": "unauthenticated", "reason": "token_expired"},
-            )
-        except jwt.InvalidTokenError:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail={"error": "unauthenticated", "reason": "invalid_token"},
-            )
-        uid = claims.get("sub")
-        if uid:
-            return str(uid)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"error": "unauthenticated", "reason": "token_missing_subject"},
-        )
-
+    # One verification path for every route (2026-10-02). The local HS256 fast
+    # path that used to sit here decoded the token without asking Supabase, so
+    # it could not see whether the account had two-factor enrolled and would
+    # have accepted a password-only session for a 2FA account. _verify_token
+    # caches for 60 seconds, so the cost is one call per minute per session.
     return str(_verify_token(token)["id"])

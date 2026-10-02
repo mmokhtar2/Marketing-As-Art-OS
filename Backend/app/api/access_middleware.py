@@ -18,7 +18,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from app.services import access
+from app.services import access, api_keys
 
 logger = logging.getLogger("maa.access.http")
 
@@ -54,6 +54,14 @@ class AccessControlMiddleware(BaseHTTPMiddleware):
                     content={"detail": {"error": "rate_limited", "retry_after": retry_after,
                                         "message": "Too many requests. Please retry shortly."}},
                     headers={"Retry-After": str(retry_after)})
+
+        # An API key is a Neural OS API credential, not a login. Anywhere else
+        # it is refused, so a leaked key cannot read campaigns, leads or billing.
+        bearer = (request.headers.get("authorization") or "")[7:].strip()
+        if api_keys.is_api_key(bearer) and path.rstrip("/") not in api_keys.NEURAL_API_PATHS:
+            return JSONResponse(status_code=403, content={"detail": {
+                "error": "api_key_scope",
+                "message": "API keys are valid for the Neural OS API only."}})
 
         feature = access.feature_for_route(request.method, path)
         if not feature:

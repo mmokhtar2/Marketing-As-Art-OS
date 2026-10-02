@@ -2435,6 +2435,9 @@ from app.api.ops import router as ops_router
 app.include_router(ops_router, tags=["ops"])
 print("[OK] Ops loaded: /api/admin/*, /api/archive/search")
 
+from app.api.api_keys import router as api_keys_router
+app.include_router(api_keys_router, tags=["api-keys"])
+
 # Scheduled posts (content calendar). The router gets this module's OAuth token
 # reader lazily, because that function is defined further down the file.
 from app.api import posts as posts_api
@@ -7435,13 +7438,45 @@ async def call_nvidia_with_cache(
         if cached is not None:
             logger.debug(f"[CACHE] HIT for model={model}")
             return cached
+        # Second tier: the shared cache (Redis). It survives restarts and is
+        # visible to every instance, which the in-process dict above is not.
+        shared = await _shared_cache_get_completion(key)
+        if shared is not None:
+            _cache_set(key, shared)
+            return shared
 
     result = await call_nvidia_with_timeout(model, messages, temperature, max_tokens, timeout_secs, extra_body)
 
     if use_cache:
         _cache_set(key, result)
+        await _shared_cache_set_completion(key, result)
 
     return result
+
+
+async def _shared_cache_get_completion(key: str):
+    """A cached chat completion rebuilt from the shared cache, or None."""
+    try:
+        from app.services import cache as shared_cache
+        data = await shared_cache.get_json(f"ai:{key}")
+        if not data:
+            return None
+        from openai.types.chat import ChatCompletion
+        return ChatCompletion.model_validate(data)
+    except Exception as e:
+        logger.debug("[CACHE] shared read skipped: %s", e)
+        return None
+
+
+async def _shared_cache_set_completion(key: str, result) -> None:
+    try:
+        if not hasattr(result, "model_dump"):
+            return
+        from app.services import cache as shared_cache
+        await shared_cache.set_json(f"ai:{key}", result.model_dump(mode="json"),
+                                    ttl=_CACHE_TTL_SECONDS)
+    except Exception as e:
+        logger.debug("[CACHE] shared write skipped: %s", e)
 
 
 @app.post("/api/brand/analyze-parallel")
@@ -7563,6 +7598,7 @@ async def cache_stats(current_user: dict = Depends(get_current_user)):
         "expired_entries": len(_response_cache) - active,
         "ttl_seconds": _CACHE_TTL_SECONDS,
         "note": "Cache automatically evicted after TTL. Max 500 entries.",
+        "shared": __import__("app.services.cache", fromlist=["stats"]).stats(),
     }
 
 

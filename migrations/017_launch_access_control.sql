@@ -346,6 +346,22 @@ drop policy if exists "scheduled_posts_owner_read" on public.scheduled_posts;
 create policy "scheduled_posts_owner_read" on public.scheduled_posts
   for select using (auth.uid()::text = user_id::text);
 
+-- ── 13. API keys (Neural OS API) ─────────────────────────────────────────────
+-- Only the SHA-256 hash of a key is stored. No browser role may read this table.
+create table if not exists public.api_keys (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null,
+  name         text not null,
+  key_prefix   text not null,
+  key_hash     text not null,
+  created_at   timestamptz not null default now(),
+  last_used_at timestamptz,
+  revoked_at   timestamptz
+);
+create unique index if not exists api_keys_hash_uidx on public.api_keys (key_hash);
+create index if not exists api_keys_user_idx on public.api_keys (user_id) where revoked_at is null;
+alter table public.api_keys enable row level security;          -- service role only
+
 commit;
 
 -- ── Verify (read-only) ───────────────────────────────────────────────────────

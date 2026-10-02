@@ -82,12 +82,18 @@ async def admin_metrics(_: dict = Depends(require_admin)):
         "accounts": sum(by_plan.values()) if profiles is not None else None,
         "accounts_by_plan": dict(by_plan) if profiles is not None else None,
         "governance_mode": _governance_mode(),
+        "cache": _cache_stats(),
         "sources": {
             "usage_events": usage is not None, "maa_pipeline_traces": traces is not None,
             "app_errors": errors is not None, "payment_orphans": orphans is not None,
             "user_profiles": profiles is not None,
         },
     }
+
+
+def _cache_stats() -> dict:
+    from app.services import cache
+    return cache.stats()
 
 
 def _governance_mode() -> str:
