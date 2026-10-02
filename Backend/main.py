@@ -734,6 +734,21 @@ app = FastAPI(
 from app.api.access_middleware import AccessControlMiddleware
 app.add_middleware(AccessControlMiddleware)
 
+# ── Unhandled errors are recorded, never just printed ────────────────────────
+# There was no error tracking: a 500 left a line in Render's log stream and
+# nothing else. Every unhandled exception is now written to public.app_errors
+# with a correlation id the user can quote (see app/services/alerts.py).
+@app.exception_handler(Exception)
+async def _unhandled_exception_handler(request: Request, exc: Exception):
+    from app.services.alerts import record_error
+    correlation_id = await record_error(
+        "unhandled_exception", f"{type(exc).__name__}: {exc}",
+        path=f"{request.method} {request.url.path}", exc=exc)
+    logger.exception("[unhandled] %s %s (ref %s)", request.method, request.url.path, correlation_id)
+    return JSONResponse(status_code=500, content={
+        "status": "error", "error": "Internal server error", "correlation_id": correlation_id})
+
+
 # ── CORS — must be registered immediately after app creation ──────────────────
 app.add_middleware(
     CORSMiddleware,
@@ -775,9 +790,18 @@ def _start_scheduler():
 
     _scheduler = AsyncIOScheduler(timezone="UTC")
 
+    # Every job goes through a database lease so that it runs on at most one
+    # instance per interval (see app/services/scheduler_lock.py). Without it a
+    # second web instance would double-send nurture messages and double-apply
+    # plan changes.
+    from app.services.scheduler_lock import with_lock as _with_lock
+
+    def _add_locked_job(fn, trigger, *, id, **kw):
+        _scheduler.add_job(_with_lock(id, fn), trigger, id=id, **kw)
+
     # ── Job 1: Lead Nurture Emails — daily at 09:00 UTC ─────────────────────
     # Sends follow-up emails to cold leads via Gmail API
-    _scheduler.add_job(
+    _add_locked_job(
         _cron_lead_nurture,
         CronTrigger(hour=9, minute=0),
         id="lead_nurture_daily",
@@ -788,7 +812,7 @@ def _start_scheduler():
 
     # ── Job 2: Metrics Aggregation — every 4 hours ───────────────────────────
     # Pulls GA4 + Supabase logs and aggregates KPIs
-    _scheduler.add_job(
+    _add_locked_job(
         _cron_metrics_aggregation,
         IntervalTrigger(hours=4),
         id="metrics_aggregation",
@@ -799,7 +823,7 @@ def _start_scheduler():
 
     # ── Job 3: Competitor Intel Refresh — weekly Monday 08:00 UTC ────────────
     # Refreshes competitor intelligence for active brand
-    _scheduler.add_job(
+    _add_locked_job(
         _cron_competitor_refresh,
         CronTrigger(day_of_week="mon", hour=8, minute=0),
         id="competitor_refresh_weekly",
@@ -810,7 +834,7 @@ def _start_scheduler():
 
     # ── Job 4: GA4 Analytics Sync — every 4 hours ────────────────────────────
     # Syncs GA4 data into Supabase for dashboard
-    _scheduler.add_job(
+    _add_locked_job(
         _cron_ga4_sync,
         IntervalTrigger(hours=4),
         id="ga4_sync",
@@ -820,7 +844,8 @@ def _start_scheduler():
     )
 
     # ── Job 5: Cache Pre-warm — every 6 hours ────────────────────────────────
-    # Pre-warms the most common AI model prompts
+    # Pre-warms the most common AI model prompts. NOT lease-locked: the cache
+    # is per-process, so every instance has to warm its own.
     _scheduler.add_job(
         _prewarm_model_cache,
         IntervalTrigger(hours=6),
@@ -836,7 +861,7 @@ def _start_scheduler():
     # period-over-period change can ever be computed, because /api/analytics/kpis
     # returns delta:null and trend:null by design (see the §9 note there) and
     # `logs` carries no metric values. /api/changes diffs consecutive rows.
-    _scheduler.add_job(
+    _add_locked_job(
         _cron_kpi_snapshot,
         CronTrigger(hour=0, minute=10),
         id="kpi_snapshot_daily",
@@ -850,7 +875,7 @@ def _start_scheduler():
     # recorded since. This is what makes /api/forecast/accuracy-trend possible:
     # before it, nothing in the system retained a past prediction, so no
     # accuracy could be computed for anyone.
-    _scheduler.add_job(
+    _add_locked_job(
         _cron_score_forecasts,
         CronTrigger(hour=0, minute=25),
         id="forecast_scoring_daily",
@@ -867,7 +892,7 @@ def _start_scheduler():
         from app.services.billing import apply_due_plan_changes
         await apply_due_plan_changes()
 
-    _scheduler.add_job(
+    _add_locked_job(
         _cron_apply_plan_changes,
         IntervalTrigger(hours=1),
         id="billing_apply_plan_changes",
@@ -2390,6 +2415,10 @@ from app.api.account import router as account_router
 app.include_router(account_router, tags=["account"])
 print("[OK] Account/Plans loaded: /api/plans, /api/account/bootstrap, "
       "/api/entitlements/me, /api/payments/checkout")
+
+from app.api.ops import router as ops_router
+app.include_router(ops_router, tags=["ops"])
+print("[OK] Ops loaded: /api/admin/*, /api/archive/search")
 
 # Payments + Entitlements router (Day 1, steps 1.5/1.6 — WS1)
 try:
