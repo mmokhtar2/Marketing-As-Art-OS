@@ -177,7 +177,10 @@ export async function startCheckout(plan: PaidPlanId, trial: boolean): Promise<v
   if (res.status === 401) {
     throw new Error('Please sign in again to continue to checkout.');
   }
-  const body = (await res.json().catch(() => ({}))) as CheckoutResult & { detail?: { error?: string } };
+  const body = (await res.json().catch(() => ({}))) as CheckoutResult & { detail?: { error?: string; message?: string } };
+  if (res.status === 409 && body.detail?.error === 'trial_used') {
+    throw new Error(body.detail.message ?? 'This account has already had a trial.');
+  }
   if (res.status === 409 && body.detail?.error === 'already_subscribed') {
     // Already a paying account: move the existing subscription to this plan.
     const outcome = await changePlan(plan);
