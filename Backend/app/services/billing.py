@@ -286,3 +286,54 @@ async def record_orphan_payment(event_id: str, event_type: str, data: dict, why:
                            dedupe_key=f"orphan:{event_id}")
     except Exception as e:  # noqa: BLE001
         logger.warning("[billing] orphan alert skipped: %s", e)
+
+
+# ── changing the plan of an existing subscription ────────────────────────────
+
+class PlanChangeError(Exception):
+    """The payment provider did not accept the plan change."""
+
+
+def _dodo_api_base() -> str:
+    env = (os.getenv("DODO_PAYMENTS_ENVIRONMENT") or "test_mode").strip().lower()
+    return "https://live.dodopayments.com" if env == "live_mode" else "https://test.dodopayments.com"
+
+
+async def change_subscription_plan(subscription_id: str, plan: str, *, at_period_end: bool,
+                                   client=None) -> None:
+    """Move an existing subscription to another plan at the payment provider.
+
+    Without this, an upgrade opened a second subscription beside the first
+    (two charges a month), and a downgrade lowered the tier here while the
+    provider went on charging the old price.
+
+    Raises PlanChangeError on any failure, so the caller changes nothing
+    locally unless the provider has accepted the change.
+    """
+    import httpx
+
+    product_id = product_ids().get(plan)
+    api_key = (os.getenv("DODO_PAYMENTS_API_KEY") or "").strip()
+    if not product_id or not api_key:
+        raise PlanChangeError("Plan changes are not configured.")
+    body = {
+        "product_id": product_id,
+        "quantity": 1,
+        "proration_billing_mode": "prorated_immediately",
+        "effective_at": "next_billing_date" if at_period_end else "immediately",
+        # A declined card must not leave the customer on a plan they did not pay for.
+        "on_payment_failure": "prevent_change",
+    }
+    own = client is None
+    client = client or httpx.AsyncClient(timeout=20)
+    try:
+        r = await client.post(f"{_dodo_api_base()}/subscriptions/{subscription_id}/change-plan",
+                              json=body, headers={"Authorization": f"Bearer {api_key}"})
+    except Exception as e:  # noqa: BLE001
+        raise PlanChangeError("The payment provider could not be reached.") from e
+    finally:
+        if own:
+            await client.aclose()
+    if r.status_code >= 300:
+        logger.error("[billing] change-plan refused: HTTP %s", r.status_code)
+        raise PlanChangeError(f"The payment provider refused the plan change (HTTP {r.status_code}).")

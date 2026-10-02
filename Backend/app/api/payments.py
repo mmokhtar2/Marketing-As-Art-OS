@@ -119,8 +119,11 @@ async def change_plan(
     now = datetime.now(timezone.utc)
     rows = await sb_rest("GET", "subscriptions",
                          params={"user_id": f"eq.{uid}",
-                                 "select": "current_period_end,plan_tier,status"})
+                                 "select": "current_period_end,plan_tier,status,dodo_sub_id"})
     period_end_raw = rows[0].get("current_period_end") if rows else None
+    # A subscription the provider still bills. Changing its plan there, rather
+    # than starting a second one, is what keeps the customer on one invoice.
+    live_sub_id = (rows[0].get("dodo_sub_id") if rows and rows[0].get("status") in ("active", "trialing") else None)
 
     upgrading = _plans.plan_rank(req.target_tier) > _plans.plan_rank(current_tier)
 
@@ -137,6 +140,16 @@ async def change_plan(
                     "email": "enterprise@marketingasart.art"}
         from app.core.auth import _extract_bearer_token, _verify_token
         from app.services import billing
+        if live_sub_id:
+            try:
+                await billing.change_subscription_plan(live_sub_id, req.target_tier, at_period_end=False)
+            except billing.PlanChangeError as e:
+                raise HTTPException(502, detail={"error": "plan_change_failed", "message": str(e)})
+            logger.info(f"[payments] UPGRADE requested {current_tier}->{req.target_tier} user={uid}")
+            return {"status": "upgrade_requested", "effective": "on_payment",
+                    "from_tier": current_tier, "to_tier": req.target_tier,
+                    "note": "The prorated difference is charged to the card on file. "
+                            "The new plan activates when that payment is confirmed."}
         user = _verify_token(_extract_bearer_token(request.headers.get("authorization")))
         try:
             url = billing.build_checkout_url(plan=req.target_tier, trial=False,
@@ -163,6 +176,15 @@ async def change_plan(
                 "features_lost": losing,
                 "note": "Re-submit with resource_selection to confirm which "
                         "resources to keep within the lower tier's limits."}
+
+    if live_sub_id:
+        # Billing first: if the provider does not accept the lower plan, nothing
+        # is scheduled here, so access and price can never disagree.
+        from app.services import billing
+        try:
+            await billing.change_subscription_plan(live_sub_id, req.target_tier, at_period_end=True)
+        except billing.PlanChangeError as e:
+            raise HTTPException(502, detail={"error": "plan_change_failed", "message": str(e)})
 
     await sb_rest("POST", "scheduled_plan_changes", json={
         "user_id": uid, "from_tier": current_tier,

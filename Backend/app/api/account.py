@@ -78,6 +78,18 @@ async def create_checkout(req: CheckoutRequest, user: dict = Depends(get_current
         raise HTTPException(400, detail={"error": "email_required"})
     # Make sure the payer's profile exists BEFORE they pay (webhook fallback).
     await access.ensure_profile(str(user["id"]), user["email"])
+    # An account that is already being billed must change its plan, not buy a
+    # second subscription alongside the first.
+    from app.services.supabase_rest import sb_rest
+    try:
+        subs = await sb_rest("GET", "subscriptions", params={
+            "user_id": f"eq.{user['id']}", "select": "status,dodo_sub_id", "limit": "1"})
+    except Exception:  # noqa: BLE001
+        subs = []
+    if subs and subs[0].get("dodo_sub_id") and subs[0].get("status") in ("active", "trialing"):
+        raise HTTPException(409, detail={
+            "error": "already_subscribed",
+            "message": "This account already has a subscription. Change its plan instead."})
     try:
         url = billing.build_checkout_url(plan=plan, trial=req.trial,
                                          user_id=str(user["id"]), email=user["email"])

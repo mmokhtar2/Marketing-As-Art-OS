@@ -242,3 +242,46 @@ def test_change_plan_upgrade_no_longer_writes_the_tier():
     assert "checkout_required" in upgrade
     assert 'sb_rest("PATCH", "user_profiles"' not in upgrade
     assert 'sb_rest("POST", "subscriptions"' not in upgrade
+
+
+# ── plan changes go through the payment provider ────────────────────────────
+def _dodo(monkeypatch, status):
+    import httpx
+    monkeypatch.setenv("DODO_PAYMENTS_API_KEY", "k")
+    monkeypatch.setenv("DODO_PAYMENTS_ENVIRONMENT", "test_mode")
+    seen = {}
+
+    def handler(request):
+        seen["url"] = str(request.url)
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(status, json={})
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler)), seen
+
+
+def test_upgrade_changes_the_existing_subscription_instead_of_opening_a_second(monkeypatch):
+    client, seen = _dodo(monkeypatch, 200)
+    run(billing.change_subscription_plan("sub_1", "pro", at_period_end=False, client=client))
+    assert seen["url"] == "https://test.dodopayments.com/subscriptions/sub_1/change-plan"
+    assert seen["body"]["product_id"] == billing.product_ids()["pro"]
+    assert seen["body"]["effective_at"] == "immediately"
+    assert seen["body"]["on_payment_failure"] == "prevent_change"
+
+
+def test_downgrade_takes_effect_at_the_next_billing_date(monkeypatch):
+    client, seen = _dodo(monkeypatch, 200)
+    run(billing.change_subscription_plan("sub_1", "growth", at_period_end=True, client=client))
+    assert seen["body"]["effective_at"] == "next_billing_date"
+    # Never the trial product: that would restart a free trial.
+    assert seen["body"]["product_id"] != billing.product_ids()["growth_trial"]
+
+
+def test_refused_plan_change_raises_so_nothing_changes_locally(monkeypatch):
+    client, _ = _dodo(monkeypatch, 422)
+    with pytest.raises(billing.PlanChangeError):
+        run(billing.change_subscription_plan("sub_1", "pro", at_period_end=False, client=client))
+
+
+def test_change_plan_route_bills_before_it_schedules():
+    src = open(__import__("app.api.payments", fromlist=["x"]).__file__, encoding="utf-8").read()
+    downgrade = src.rsplit("next-cycle downgrade", 1)[1]
+    assert downgrade.index("change_subscription_plan") < downgrade.index('"scheduled_plan_changes"')

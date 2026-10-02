@@ -821,27 +821,11 @@ def _start_scheduler():
         misfire_grace_time=1800,
     )
 
-    # ── Job 3: Competitor Intel Refresh — weekly Monday 08:00 UTC ────────────
-    # Refreshes competitor intelligence for active brand
-    _add_locked_job(
-        _cron_competitor_refresh,
-        CronTrigger(day_of_week="mon", hour=8, minute=0),
-        id="competitor_refresh_weekly",
-        name="Weekly Competitor Intel Refresh",
-        replace_existing=True,
-        misfire_grace_time=3600,
-    )
-
-    # ── Job 4: GA4 Analytics Sync — every 4 hours ────────────────────────────
-    # Syncs GA4 data into Supabase for dashboard
-    _add_locked_job(
-        _cron_ga4_sync,
-        IntervalTrigger(hours=4),
-        id="ga4_sync",
-        name="GA4 Analytics Sync",
-        replace_existing=True,
-        misfire_grace_time=1800,
-    )
+    # ── Jobs 3 and 4 (weekly competitor refresh, GA4 sync) are NOT scheduled.
+    # Both functions only wrote a log row with status SUCCESS and refreshed or
+    # synced nothing. Those rows also fed the health score, which is the share
+    # of SUCCESS events in `logs`, so they inflated it with work that never
+    # happened. Competitor analysis and GA4 reports run on demand.
 
     # ── Job 5: Cache Pre-warm — every 6 hours ────────────────────────────────
     # Pre-warms the most common AI model prompts. NOT lease-locked: the cache
@@ -1058,8 +1042,10 @@ async def _cron_lead_nurture():
                     continue
                 supabase.table("logs").insert({
                     "event_type": "cron_lead_nurture",
-                    "content": f"Nurture run: {len(cold_leads)} cold leads queued",
-                    "status": "SUCCESS",
+                    # Counted only. This job does not send or queue anything;
+                    # it used to say "queued" with status SUCCESS.
+                    "content": f"Nurture check: {len(cold_leads)} cold leads with no activity for 7 days",
+                    "status": "INFO",
                     "user_id": owner_id,
                     "timestamp": datetime.utcnow().isoformat(),
                 }).execute()
@@ -5706,49 +5692,35 @@ async def agent_reason(req: QuickTaskRequest, current_user: dict = Depends(get_c
 # VOICE
 # ─────────────────────────────────────────────
 @app.post("/api/voice/transcribe")
-async def transcribe_voice(file: UploadFile = File(...), language: str = "en", current_user: dict = Depends(get_current_user)):
+async def transcribe_voice(
+    file: Optional[UploadFile] = File(None),
+    audio: Optional[UploadFile] = File(None),      # the chat screen's field name
+    language: str = "en",
+    current_user: dict = Depends(get_current_user),
+):
+    from app.services import voice as _voice
+    upload = file or audio
+    if upload is None:
+        raise HTTPException(status_code=400, detail="No recording was uploaded.")
     try:
-        audio_bytes = await file.read()
-        audio_b64   = base64.b64encode(audio_bytes).decode("utf-8")
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.post(
-                "https://integrate.api.nvidia.com/v1/audio/transcriptions",
-                headers={"Authorization": f"Bearer {NVIDIA_API_KEY}"},
-                json={"model": MODEL_ASR, "audio": audio_b64, "language": language},
-            )
-        if response.status_code != 200:
-            raise HTTPException(status_code=response.status_code, detail=response.text)
-        data       = response.json()
-        transcript = data.get("text", data.get("transcript", ""))
-        return {"status": "SUCCESS", "text": transcript, "transcript": transcript, "language": language}
-    except HTTPException:
-        # An HTTPException here carries a deliberate upstream status code.
-        # Re-raise it rather than flattening every failure into a 500.
-        raise
-    except Exception as e:
-        raise safe_error(e, 500)
+        transcript = await _voice.transcribe(
+            await upload.read(), upload.filename or "recording.webm",
+            upload.content_type or "audio/webm", language)
+    except _voice.VoiceError as e:
+        raise HTTPException(status_code=e.status, detail=e.message)
+    return {"status": "SUCCESS", "text": transcript, "transcript": transcript, "language": language}
+
 
 @app.post("/api/voice/speak")
 @app.post("/api/voice/synthesize")
 async def text_to_speech(req: TTSRequest, current_user: dict = Depends(get_current_user)):
+    from app.services import voice as _voice
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.post(
-                "https://integrate.api.nvidia.com/v1/audio/speech",
-                headers={"Authorization": f"Bearer {NVIDIA_API_KEY}", "Content-Type": "application/json"},
-                json={"model": MODEL_TTS, "input": req.text,
-                      "voice": "arabic_female" if req.language == "ar" else "english_female",
-                      "response_format": "mp3"},
-            )
-        if response.status_code != 200:
-            raise HTTPException(status_code=response.status_code, detail=response.text)
-        return {"status": "SUCCESS", "audio_base64": base64.b64encode(response.content).decode("utf-8"), "format": "mp3"}
-    except HTTPException:
-        # An HTTPException here carries a deliberate upstream status code.
-        # Re-raise it rather than flattening every failure into a 500.
-        raise
-    except Exception as e:
-        raise safe_error(e, 500)
+        out = await _voice.speak(req.text, req.language or "en")
+    except _voice.VoiceError as e:
+        raise HTTPException(status_code=e.status, detail=e.message)
+    return {"status": "SUCCESS", "audio_base64": base64.b64encode(out["audio"]).decode("utf-8"),
+            "format": out["format"], "truncated": out["truncated"]}
 
 # ─────────────────────────────────────────────
 # BRAND MEMORY

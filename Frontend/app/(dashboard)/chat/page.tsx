@@ -235,8 +235,20 @@ export default function AIChat() {
           if (res.ok) {
             const { text }: TranscribeResp = await res.json();
             if (text?.trim()) { setInput(text.trim()); inputRef.current?.focus(); }
+            else setBackendError('Nothing was heard in that recording.');
+          } else {
+            // A failed transcription used to be dropped silently, so the
+            // microphone looked like it did nothing.
+            const body = await res.json().catch(() => ({}));
+            const detail = (body as { detail?: unknown }).detail;
+            setBackendError(
+              typeof detail === 'string' ? detail
+                : (detail as { message?: string })?.message ?? `Voice input failed (${res.status}).`,
+            );
           }
-        } catch {}
+        } catch {
+          setBackendError('Voice input could not reach the server.');
+        }
         stream.getTracks().forEach(t => t.stop());
       };
       recorder.start();
@@ -257,7 +269,12 @@ export default function AIChat() {
         body: JSON.stringify({ text }),
       });
       if (!res.ok) return;
-      const buf    = await res.arrayBuffer();
+      // The endpoint answers with JSON carrying base64 audio. This used to
+      // hand the JSON itself to the audio decoder, which can never play.
+      const { audio_base64 } = (await res.json()) as { audio_base64?: string };
+      if (!audio_base64) return;
+      const bytes  = Uint8Array.from(atob(audio_base64), ch => ch.charCodeAt(0));
+      const buf    = bytes.buffer;
       const ctx    = new AudioContext();
       const source = ctx.createBufferSource();
       source.buffer = await ctx.decodeAudioData(buf);

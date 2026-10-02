@@ -122,6 +122,52 @@ export interface CheckoutResult {
  *
  * Throws with a readable message on failure; callers show it to the user.
  */
+/** Not a failure: the plan change was accepted and there is no checkout page
+ *  to go to. Carried as an Error so existing callers surface the message. */
+export class PlanChangeNotice extends Error {}
+
+/**
+ * Change the plan of an account that is already subscribed. Upgrades charge
+ * the prorated difference to the card on file; downgrades take effect at the
+ * end of the current billing period. Returns the sentence to show the user.
+ */
+export async function changePlan(plan: PaidPlanId): Promise<string> {
+  const call = (confirm: boolean) =>
+    authedFetch(`${MAA_CONSTANTS.BACKEND_URL}/api/payments/change-plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(confirm ? { target_tier: plan, resource_selection: { confirmed: true } } : { target_tier: plan }),
+    });
+  let res = await call(false);
+  let body = (await res.json().catch(() => ({}))) as {
+    status?: string; checkout_url?: string; effective_at?: string; features_lost?: string[];
+    detail?: { message?: string };
+  };
+  if (res.ok && body.status === 'resource_selection_required') {
+    const lost = body.features_lost?.length
+      ? ` You will lose: ${body.features_lost.map((f) => f.replace(/_/g, ' ')).join(', ')}.`
+      : '';
+    if (!window.confirm(`Move to the lower plan at the end of this billing period?${lost}`)) {
+      return 'Your plan was not changed.';
+    }
+    res = await call(true);
+    body = await res.json().catch(() => ({}));
+  }
+  if (!res.ok) throw new Error(body.detail?.message ?? 'Your plan could not be changed. Nothing was charged.');
+  if (body.status === 'checkout_required' && body.checkout_url) {
+    window.location.assign(body.checkout_url);
+    return 'Opening checkout…';
+  }
+  if (body.status === 'upgrade_requested') {
+    return 'Upgrade requested. The prorated difference is charged to your card on file, and the new plan starts when that payment is confirmed.';
+  }
+  if (body.status === 'downgrade_scheduled') {
+    return `Your plan changes on ${(body.effective_at ?? '').slice(0, 10) || 'your next billing date'}. You keep your current plan until then.`;
+  }
+  if (body.status === 'noop') return 'You are already on this plan.';
+  return 'Your plan change was received.';
+}
+
 export async function startCheckout(plan: PaidPlanId, trial: boolean): Promise<void> {
   const res = await authedFetch(`${MAA_CONSTANTS.BACKEND_URL}/api/payments/checkout`, {
     method: 'POST',
@@ -131,7 +177,12 @@ export async function startCheckout(plan: PaidPlanId, trial: boolean): Promise<v
   if (res.status === 401) {
     throw new Error('Please sign in again to continue to checkout.');
   }
-  const body = (await res.json().catch(() => ({}))) as CheckoutResult & { detail?: unknown };
+  const body = (await res.json().catch(() => ({}))) as CheckoutResult & { detail?: { error?: string } };
+  if (res.status === 409 && body.detail?.error === 'already_subscribed') {
+    // Already a paying account: move the existing subscription to this plan.
+    const outcome = await changePlan(plan);
+    throw new PlanChangeNotice(outcome);
+  }
   if (!res.ok || !body.url) {
     throw new Error('Checkout is unavailable right now. Please try again in a moment.');
   }
