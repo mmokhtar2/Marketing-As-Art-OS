@@ -48,7 +48,7 @@ CI (`.github/workflows/ci.yml`) runs both on every push and pull request.
 ## Plans and access
 
 One catalogue defines every plan, limit and price: `Backend/app/services/plans.py`.
-The frontend reads it from `GET /api/plans`; do not hard-code a limit anywhere else.
+It is served at `GET /api/plans`. The pricing cards in `Frontend/lib/plans.ts` and `Frontend/public/landing.html` must be kept in step with it.
 
 | Plan | Price | How it starts |
 |---|---|---|
