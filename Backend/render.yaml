@@ -76,6 +76,18 @@ services:
       # Slack or Discord incoming webhook for payment and error alerts.
       - key: ALERT_WEBHOOK_URL
         sync: false
+      # Founder sign-up notifications. Recipients live here, never in code.
+      # Comma-separated emails; falls back to MAA_ADMIN_EMAILS when empty.
+      - key: MAA_NOTIFY_EMAILS
+        sync: false
+      # Telegram bot token from @BotFather and the numeric chat id to notify.
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      # Shared secret the Supabase database webhook sends in x-maa-webhook-secret.
+      - key: MAA_INTERNAL_WEBHOOK_SECRET
+        sync: false
       # Shared cache and rate limits across instances.
       - key: UPSTASH_REDIS_REST_URL
         sync: false

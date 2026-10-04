@@ -26,7 +26,8 @@ logger = logging.getLogger("maa.access.http")
 # stop floods and credential stuffing, not to shape normal use.
 IP_LIMIT_PER_MINUTE = int(os.getenv("MAA_IP_RATE_LIMIT", "300"))
 # Provider callbacks arrive from a handful of provider IPs at their own pace.
-_IP_LIMIT_EXEMPT_PREFIXES = ("/health", "/webhooks/", "/api/webhooks/", "/api/payments/webhook")
+_IP_LIMIT_EXEMPT_PREFIXES = ("/health", "/webhooks/", "/api/webhooks/", "/api/payments/webhook",
+                             "/internal/")
 
 
 def client_ip(request: Request) -> str:

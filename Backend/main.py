@@ -839,6 +839,21 @@ def _start_scheduler():
         misfire_grace_time=3600,
     )
 
+    # ── Founder notifications sweep — every 5 minutes ────────────────────────
+    # Safety net behind the database webhook: sends any sign-up event the
+    # webhook missed (it is not retried, and this service may have been asleep),
+    # retries failed deliveries and reminds about accounts waiting > 12 hours.
+    # Every delivery is claimed through a unique key, so it never double-sends.
+    from app.services import founder_notify as _founder_notify
+    _scheduler.add_job(
+        _with_lock("founder_notify_sweep", _founder_notify.sweep, 240),
+        IntervalTrigger(minutes=5),
+        id="founder_notify_sweep",
+        name="Founder sign-up notifications",
+        replace_existing=True,
+        misfire_grace_time=300,
+    )
+
     # ── Job 6: KPI Snapshot — daily at 00:10 UTC ─────────────────────────────
     # Captures one row per tenant of the metrics that are GENUINELY derivable
     # today. This is the only source of history in the system: without it no
@@ -2445,6 +2460,11 @@ print("[OK] Account/Plans loaded: /api/plans, /api/account/bootstrap, "
 from app.api.ops import router as ops_router
 app.include_router(ops_router, tags=["ops"])
 print("[OK] Ops loaded: /api/admin/*, /api/archive/search")
+
+# Founder notifications: sign-up, email confirmed, onboarding finished.
+from app.api.founder_notify import router as founder_notify_router
+app.include_router(founder_notify_router, tags=["founder-notify"])
+print("[OK] Founder notifications loaded: /internal/founder-notify, /api/admin/notify-test")
 
 from app.api.api_keys import router as api_keys_router
 from app.api.commerce import router as commerce_router
