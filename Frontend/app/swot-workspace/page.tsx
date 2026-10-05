@@ -120,7 +120,7 @@ export default function SWOTWorkspace() {
         { text: "Fully autonomous closed-loop AI marketing operating system — no competitor offers end-to-end execution", confidence: 0.97, sources: 3 },
         { text: "Native bilingual (Arabic + English) content + strategy generation with cultural intelligence", confidence: 0.96, sources: 3 },
         { text: "Direct NVIDIA LLaMA-3.3-70b + Picasso + Riva stack for unmatched creative + voice capability", confidence: 0.95, sources: 2 },
-        { text: "Built-in self-improving evolution engine that learns from every campaign", confidence: 0.94, sources: 2 },
+        { text: "Built-in workflow automation engine covering the full campaign lifecycle", confidence: 0.94, sources: 2 },
       ],
       weaknessItems: [
         { text: "Still in launch phase — brand awareness lower than established players", confidence: 0.91, sources: 2 },
