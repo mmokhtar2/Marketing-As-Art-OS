@@ -854,6 +854,19 @@ def _start_scheduler():
         misfire_grace_time=900,
     )
 
+    # ── Trial-ending emails (T04) — every 6 hours ────────────────────────────
+    # Emails each trialing customer whose trial ends within 2 days. Each email
+    # is claimed through a unique key first, so overlapping runs send it once.
+    from app.services import customer_emails as _customer_emails
+    _scheduler.add_job(
+        _with_lock("trial_ending_emails", _customer_emails.trial_ending_sweep, 900),
+        IntervalTrigger(hours=6),
+        id="trial_ending_emails",
+        name="Trial-ending customer emails",
+        replace_existing=True,
+        misfire_grace_time=3600,
+    )
+
     # ── Job 6: KPI Snapshot — daily at 00:10 UTC ─────────────────────────────
     # Captures one row per tenant of the metrics that are GENUINELY derivable
     # today. This is the only source of history in the system: without it no
@@ -11701,6 +11714,144 @@ async def shopline_webhook(request: Request):
     except Exception as e:
         logger.warning(f"[SHOPLINE] webhook persist failed: {e}")
     return {"status": "ok"}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# WORKSPACE BUILD (T04) — the founder builds an approved account's workspace.
+# The five steps reuse the same handlers the customer's own screens call, with
+# the account's verified id; the build itself is in app/services/workspace_build.py.
+# A step whose input was never saved during onboarding reports `failed` with
+# that reason; it never invents an input.
+# ─────────────────────────────────────────────────────────────────────────────
+from app.api.workspace import router as workspace_router
+from app.services import workspace_build as _workspace_build
+app.include_router(workspace_router, tags=["workspace"])
+
+
+def _wb_user(ctx: dict) -> dict:
+    return {"id": ctx["user_id"], "email": (ctx.get("profile") or {}).get("email"), "created_at": None}
+
+
+def _wb_profile(ctx: dict) -> dict:
+    if ctx.get("profile") is None:
+        raise RuntimeError("the account's profile could not be read")
+    return ctx["profile"]
+
+
+def _wb_http_reason(e: HTTPException) -> dict:
+    detail = e.detail if isinstance(e.detail, str) else (e.detail or {}).get("message") or str(e.detail)
+    return {"status": "failed", "detail": f"HTTP {e.status_code}: {detail}"[:200]}
+
+
+async def _wb_brand_dna(ctx: dict) -> dict:
+    p = _wb_profile(ctx)
+    if not p.get("brand_name"):
+        return {"status": "failed", "detail": "no brand name was saved during onboarding"}
+    req = BrandDNARequest(brand_name=p["brand_name"], industry=p.get("industry") or "General",
+                          tone=p.get("tone") or "Professional", product_service=p.get("product_service") or "",
+                          target_market=p.get("target_market") or "")
+    try:
+        out = await analyze_brand(req, current_user=_wb_user(ctx))
+    except HTTPException as e:
+        return _wb_http_reason(e)
+    return {"status": "done", "detail": "Brand DNA generated and saved"} if out.get("status") == "SUCCESS" \
+        else {"status": "failed", "detail": "the brand analysis returned no result"}
+
+
+def _wb_competitors(ctx: dict) -> list:
+    rows = supabase_request("GET", f"swot_history?user_id=eq.{ctx['user_id']}&order=created_at.desc&limit=1") or []
+    data = (rows[0].get("swot_data") if rows else None) or {}
+    if isinstance(data, str):
+        try:
+            data = json.loads(data)
+        except ValueError:
+            data = {}
+    names = [c.get("name") for c in (data.get("competitors") or []) if isinstance(c, dict) and c.get("name")]
+    return names[:5]
+
+
+async def _wb_competitor_scan(ctx: dict) -> dict:
+    p = _wb_profile(ctx)
+    names = _wb_competitors(ctx)
+    ctx["competitors"] = names
+    if not names:
+        return {"status": "failed", "detail": "no competitors were saved during onboarding (SWOT step)"}
+    job_id = str(uuid.uuid4())
+    _jobs[job_id] = {"status": "running", "stage": "starting", "result": None, "error": None,
+                     "owner_id": ctx["user_id"]}
+    req = CompetitorRequest(competitors=[CompetitorEntry(name=n) for n in names],
+                            brand_name=p.get("brand_name") or "My Brand", industry=p.get("industry") or "General")
+    await _run_swot_job(job_id, req, ctx["user_id"])
+    job = _jobs.pop(job_id, {})
+    if job.get("status") == "error":
+        return {"status": "failed", "detail": str(job.get("error") or "competitor analysis failed")[:200]}
+    return {"status": "done", "detail": f"{len(names)} competitors analysed: {', '.join(names)}"}
+
+
+async def _wb_swot(ctx: dict) -> dict:
+    p = _wb_profile(ctx)
+    if not p.get("brand_name"):
+        return {"status": "failed", "detail": "no brand name was saved during onboarding"}
+    req = SWOTRequest(brand_name=p["brand_name"], industry=p.get("industry") or "General",
+                      competitors=[{"name": n} for n in (ctx.get("competitors") or [])])
+    try:
+        out = await swot_analyze(req, current_user=_wb_user(ctx))
+    except HTTPException as e:
+        return _wb_http_reason(e)
+    return {"status": "done", "detail": "SWOT generated and saved"} if out.get("success") \
+        else {"status": "failed", "detail": "the SWOT analysis returned no result"}
+
+
+async def _wb_strategy(ctx: dict) -> dict:
+    p = _wb_profile(ctx)
+    if not p.get("brand_name"):
+        return {"status": "failed", "detail": "no brand name was saved during onboarding"}
+    req = StrategyRequest(brand_name=p["brand_name"], industry=p.get("industry") or "General",
+                          budget=str(p.get("monthly_budget") or "not stated"),
+                          goals="First strategy draft for a new workspace",
+                          target_market=p.get("target_market") or "")
+    try:
+        out = await generate_strategy(req, current_user=_wb_user(ctx))
+    except HTTPException as e:
+        return _wb_http_reason(e)
+    ok = isinstance(out, dict) and str(out.get("status", "")).upper() not in ("ERROR", "FAILED")
+    return {"status": "done", "detail": "First strategy draft generated"} if ok \
+        else {"status": "failed", "detail": "the strategy engine returned no draft"}
+
+
+async def _wb_pull_meta(ctx: dict) -> dict:
+    try:
+        out = await meta_ad_accounts(current_user=_wb_user(ctx))
+    except HTTPException as e:
+        return _wb_http_reason(e)
+    return {"status": "done", "detail": f"{len(out.get('ad_accounts') or [])} Meta ad accounts read"}
+
+
+async def _wb_pull_google(ctx: dict) -> dict:
+    from app.services import ga4 as _ga4
+    token = await _get_oauth_token("google", ctx["user_id"])
+    if not token or not token.get("access_token"):
+        return {"status": "failed", "detail": "the Google authorisation could not be read"}
+    props = await _ga4.list_properties(token["access_token"])
+    return {"status": "done", "detail": f"{len(props)} Google Analytics properties read"}
+
+
+async def _wb_pull_crm(ctx: dict) -> dict:
+    from app.services.crm_adapters import pull_crm_deal_updates
+    brands = supabase_request("GET", f"brands?user_id=eq.{ctx['user_id']}&limit=1") or []
+    if not brands:
+        return {"status": "failed", "detail": "the account has no brand to pull CRM deals for"}
+    out = await pull_crm_deal_updates(str(brands[0].get("id")))
+    return {"status": "done", "detail": f"CRM deals pulled: {out}"[:200]}
+
+
+_workspace_build.configure(
+    steps={"brand_dna": _wb_brand_dna, "competitor_scan": _wb_competitor_scan,
+           "swot": _wb_swot, "strategy": _wb_strategy},
+    pullers={"meta": _wb_pull_meta, "google": _wb_pull_google,
+             "hubspot": _wb_pull_crm, "salesforce": _wb_pull_crm, "zoho": _wb_pull_crm},
+)
+print("[OK] Workspace build loaded: /api/admin/accounts/{id}/build, /api/account/connections")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
