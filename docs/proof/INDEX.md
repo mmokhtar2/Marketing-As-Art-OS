@@ -15,4 +15,5 @@ One row per task. Status is one of `DONE`, `PARTIAL`, `BLOCKED`. This is the cop
 | T09 | One source for the version label, and clean start-up | DONE | `task/T09-version-label-r2` | 2026-10-06 | [T09.md](T09.md) |
 | T10 | Fix lint and make it blocking | DONE | `task/T10-blocking-lint` | 2026-10-05 | [T10.md](T10.md) |
 | T11 | Pin one Python version | PARTIAL | `task/T11-pin-python` | 2026-10-05 | [T11.md](T11.md) |
+| T12 | Browser end-to-end tests in CI | DONE | `task/T12-e2e-ci-r2` | 2026-10-06 | [T12.md](T12.md) |
 | T38 | Telegram as a two-way channel between the founder and the platform | DONE | `task/T38-telegram-channel-r2` | 2026-10-06 | [T38.md](T38.md) |
