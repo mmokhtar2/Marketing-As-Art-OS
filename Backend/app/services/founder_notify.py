@@ -27,6 +27,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
@@ -97,9 +98,10 @@ def _from_address() -> str:
     return (os.getenv("MAA_NOTIFY_FROM") or "MAA OS <onboarding@marketingasart.art>").strip()
 
 
-def _admin_url() -> str:
+def _admin_url(user_id: str = "") -> str:
+    """The admin page, opened on one account when a user id is given."""
     base = (os.getenv("FRONTEND_URL") or "https://www.marketingasart.art").rstrip("/")
-    return f"{base}/admin"
+    return f"{base}/admin?account={user_id}" if user_id else f"{base}/admin"
 
 
 def _mask(recipient: str) -> str:
@@ -330,13 +332,49 @@ def build_message(event: str, profile: dict, details: Optional[dict] = None) -> 
     else:
         subject = "MAA OS: test notification"
         lines = ["This is a test of the founder notification channels."]
-    lines.append(f"Admin: {_admin_url()}")
+    lines.append(f"Admin: {_admin_url(str(profile.get('user_id') or ''))}")
     return subject, "\n".join(lines)
+
+
+_USER_ID = re.compile(r"^[0-9A-Fa-f-]{8,64}$")
+
+
+async def _auth_get(path: str) -> Any:
+    """GET on the Supabase Auth admin API with the service key (test seam)."""
+    from app.services import supabase_rest as sr
+    url = getattr(sr, "SUPABASE_URL", "") or ""
+    key = getattr(sr, "_SERVICE_KEY", "") or ""
+    if not url or not key:
+        raise RuntimeError("Supabase auth admin API not configured")
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.get(f"{url}/auth/v1/{path}",
+                                headers={"apikey": key, "Authorization": f"Bearer {key}"})
+        resp.raise_for_status()
+        return resp.json()
+
+
+async def _customer_name(user_id: str) -> Optional[str]:
+    """The name the customer gave at sign-up (Google and LinkedIn provide one;
+    the email form does not). None when it is not known."""
+    if not _USER_ID.match(user_id or ""):
+        return None
+    try:
+        user = await _auth_get(f"admin/users/{user_id}")
+    except Exception as e:  # noqa: BLE001
+        logger.info("[founder_notify] customer name unavailable (%s)", type(e).__name__)
+        return None
+    meta = (user or {}).get("user_metadata") or {}
+    name = meta.get("full_name") or meta.get("name")
+    name = str(name or "").strip()
+    return name or None
 
 
 async def _onboarding_details(user_id: str) -> dict:
     """Best effort. Anything that cannot be read is reported as not available."""
     details: dict[str, Any] = {}
+    name = await _customer_name(user_id)
+    if name:
+        details["name"] = name
     try:
         rows = await _sb("GET", "brands", params={"user_id": f"eq.{user_id}", "select": "*",
                                                   "order": "created_at.asc", "limit": "1"})

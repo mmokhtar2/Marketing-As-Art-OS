@@ -462,3 +462,33 @@ def test_telegram_candidates_lists_private_chats_only(env, monkeypatch):
     monkeypatch.setattr(fn, "_get", get)
     assert run(fn.telegram_chat_candidates()) == [
         {"chat_id": "7", "username": "founder", "first_name": None}]
+
+
+# ── onboarding message: customer name and a link to that account ──────────
+def test_onboarding_message_links_to_that_account_in_admin(env):
+    run(fn.process_profile(profile(account_status="pending_review")))
+    body = next(j["text"] for c, j in env.sent
+                if c == "telegram" and "finished onboarding" in j["text"])
+    assert "/admin?account=u1" in body
+
+
+def test_onboarding_message_carries_the_name_given_at_sign_up(env, monkeypatch):
+    async def auth_get(path):
+        assert path == "admin/users/0b6e1f9a-0000-4000-8000-000000000001"
+        return {"user_metadata": {"full_name": "Test Customer"}}
+    monkeypatch.setattr(fn, "_auth_get", auth_get, raising=False)
+    run(fn.process_profile(profile(user_id="0b6e1f9a-0000-4000-8000-000000000001",
+                                   account_status="pending_review")))
+    body = next(j["text"] for c, j in env.sent
+                if c == "telegram" and "finished onboarding" in j["text"])
+    assert "Name: Test Customer" in body
+
+
+def test_name_is_not_available_when_auth_cannot_be_read(env, monkeypatch):
+    async def auth_get(_path):
+        raise RuntimeError("auth down")
+    monkeypatch.setattr(fn, "_auth_get", auth_get, raising=False)
+    run(fn.process_profile(profile(account_status="pending_review")))
+    body = next(j["text"] for c, j in env.sent
+                if c == "telegram" and "finished onboarding" in j["text"])
+    assert "Name: not available" in body
