@@ -1300,7 +1300,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
                     <p className="text-[11px] leading-relaxed text-maa-55">
                       Budget is captured per campaign at creation time and stored with the
                       campaign record. This app exposes no allocation or pacing endpoint, so
-                      no split, spend-to-date or reallocation is shown here.
+                      no split, spend-to-date or budget-shift view is shown here.
                     </p>
                     <div className="mt-3">
                       <RoadmapLabel feature="Budget allocation" />

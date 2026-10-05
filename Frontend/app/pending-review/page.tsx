@@ -61,7 +61,7 @@ const MILESTONES = [
 
 const CAPABILITY_TAGS = [
   '17 AI Models', '5-Layer ML', 'Arabic-Native', 'MENA-First',
-  'Self-Improving', 'Science-Backed', 'WhatsApp-First', 'Closes Deals',
+  'Science-Backed', 'WhatsApp-First', 'Closes Deals',
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -62,9 +62,9 @@
 | 56 | Conversion Optimization | `/landing-pages` | AI recommends layout and copy changes to improve CVR |
 | 57 | Automation Rule Engine | `/automation` | Define trigger → condition → action workflows |
 | 58 | Lead Nurture Sequences | `/automation` | Automated 5-step multi-channel follow-up sequences |
-| 59 | Budget Optimization | `/automation` | Auto-reallocates spend to best-performing channels and ads |
+| 59 | Budget Optimization | `/automation` | Recommends shifting spend to best-performing channels and ads |
 | 60 | Campaign Auto-Adjustment | `/automation` | Real-time campaign changes based on live performance |
-| 61 | Background Cron Jobs | System | Lead nurturing, metrics aggregation, competitor refresh, GA4 sync — fully automated |
+| 61 | Background Cron Jobs | System | Lead nurturing and metrics aggregation are automated; competitor refresh and GA4 sync are not yet scheduled |
 | 62 | Lead Capture | `/leads` (Pipeline) | Captures leads from landing pages, WhatsApp, LinkedIn, Google Ads |
 | 63 | AI Lead Scoring (0–100) | `/leads` | 5-dimension intent scoring: urgency, budget, timeline, fit, engagement |
 | 64 | Arabic Intent Extraction | `/leads` | Extracts intent signals from Arabic WhatsApp conversations |

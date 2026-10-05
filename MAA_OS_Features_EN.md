@@ -7,7 +7,7 @@
 1. Brand DNA Analysis — transforms brand inputs into a structured AI identity used across the entire system
 2. Audience Persona Generation — psychographic modeling, behavioral segmentation, customer profiling
 3. Market Intelligence — aggregates and analyzes real-time market signals and trends
-4. Competitor Intelligence — automated competitor research, positioning analysis, counter-strategy generation
+4. Competitor Intelligence — on-demand competitor research, positioning analysis, counter-strategy generation
 5. SWOT Analysis — AI-generated strengths, weaknesses, opportunities, and threats with competitive scoring
 6. Sentiment Analysis — brand and market sentiment tracking across platforms
 7. Market Opportunity Scanning — identifies untapped market gaps with difficulty and revenue scoring
@@ -67,9 +67,9 @@
 
 31. Automation Rule Engine — define trigger → condition → action workflows
 32. Lead Nurture Sequences — automated 5-step multi-channel follow-up sequences
-33. Budget Optimization — auto-reallocates spend to best-performing channels and ads
+33. Budget Optimization — recommends shifting spend to best-performing channels and ads
 34. Campaign Auto-Adjustment — real-time campaign changes based on live performance
-35. Background Cron Jobs — lead nurturing, metrics aggregation, competitor refresh, GA4 sync (automated)
+35. Background Cron Jobs — lead nurturing and metrics aggregation (automated); competitor refresh and GA4 sync are not yet scheduled
 
 ---
 
@@ -133,7 +133,7 @@
 
 ---
 
-## 🧠 SELF-IMPROVING ML INFRASTRUCTURE
+## 🧠 ML QUALITY & FEEDBACK INFRASTRUCTURE
 
 71. Brand Memory Injection — injects brand context into every single AI call
 72. Pre-delivery Output Scoring — every AI output is scored by Nemotron before the user sees it
