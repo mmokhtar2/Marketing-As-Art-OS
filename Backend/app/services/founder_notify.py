@@ -60,8 +60,19 @@ def email_recipients() -> list[str]:
     return [a.lower() for a in (_csv("MAA_NOTIFY_EMAILS") or _csv("MAA_ADMIN_EMAILS"))]
 
 
+def _whatsapp_recipients() -> list[str]:
+    return _csv("MAA_NOTIFY_WHATSAPP")
+
+
+def _sms_recipients() -> list[str]:
+    return _csv("MAA_NOTIFY_SMS")
+
+
 def configured_channels() -> dict[str, list[str]]:
-    """channel -> recipients. A channel that is not fully configured is absent."""
+    """channel -> recipients. A channel that is not fully configured is absent.
+
+    WhatsApp and SMS are optional adapters that stay off until every one of
+    their variables is set (launch channels are email and Telegram only)."""
     out: dict[str, list[str]] = {}
     if (os.getenv("RESEND_API_KEY") or "").strip() and email_recipients():
         out["email"] = email_recipients()
@@ -69,6 +80,16 @@ def configured_channels() -> dict[str, list[str]]:
         out["telegram"] = _csv("TELEGRAM_CHAT_ID")
     if (os.getenv("ALERT_WEBHOOK_URL") or "").strip():
         out["webhook"] = ["webhook"]
+    if ((os.getenv("WHATSAPP_TOKEN") or "").strip()
+            and (os.getenv("WHATSAPP_PHONE_ID") or "").strip()
+            and (os.getenv("MAA_NOTIFY_WHATSAPP_TEMPLATE") or "").strip()
+            and _whatsapp_recipients()):
+        out["whatsapp"] = _whatsapp_recipients()
+    if ((os.getenv("TWILIO_ACCOUNT_SID") or "").strip()
+            and (os.getenv("TWILIO_AUTH_TOKEN") or "").strip()
+            and (os.getenv("TWILIO_FROM_NUMBER") or "").strip()
+            and _sms_recipients()):
+        out["sms"] = _sms_recipients()
     return out
 
 
@@ -110,6 +131,13 @@ async def _get(url: str, *, timeout: float = 10.0) -> tuple[int, Any]:
             return resp.status_code, None
 
 
+async def _post_form(url: str, *, data: dict, auth: tuple[str, str],
+                     timeout: float = 10.0) -> tuple[int, str]:
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        resp = await client.post(url, data=data, auth=auth)
+        return resp.status_code, (resp.text or "")[:200]
+
+
 async def _send_email(to: str, subject: str, text: str) -> tuple[bool, str]:
     status, body = await _post(
         "https://api.resend.com/emails",
@@ -131,14 +159,48 @@ async def _send_telegram(chat_id: str, subject: str, text: str) -> tuple[bool, s
 
 
 async def _send_webhook(_: str, subject: str, text: str) -> tuple[bool, str]:
-    url = os.getenv("ALERT_WEBHOOK_URL", "").strip()
-    body = f"{subject}\n{text}"
-    payload = {"content": body[:1900]} if "discord" in url else {"text": body[:2900]}
-    status, _ = await _post(url, json=payload)
-    return status < 300, "" if status < 300 else f"webhook {status}"
+    # Reuses the existing Slack/Discord alert channel rather than posting to
+    # ALERT_WEBHOOK_URL a second way.
+    from app.services import alerts
+    ok = await alerts.send_alert(f"{subject}\n{text}", dedupe_key=f"founder_notify:{subject}"[:80])
+    return ok, "" if ok else "alerts.send_alert returned false"
 
 
-_SENDERS = {"email": _send_email, "telegram": _send_telegram, "webhook": _send_webhook}
+async def _send_whatsapp(to: str, _subject: str, _text: str) -> tuple[bool, str]:
+    # Template message only: WhatsApp Business API refuses free-form text
+    # outside the 24-hour customer service window, and the spec forbids it
+    # anyway. The template itself (its copy and parameters) is created and
+    # approved by the founder in Meta Business Manager; this call only
+    # supplies its name and language code.
+    token = os.getenv("WHATSAPP_TOKEN", "").strip()
+    phone_id = os.getenv("WHATSAPP_PHONE_ID", "").strip()
+    template = os.getenv("MAA_NOTIFY_WHATSAPP_TEMPLATE", "").strip()
+    lang = (os.getenv("MAA_NOTIFY_WHATSAPP_LANG") or "en_US").strip()
+    to_number = to.strip().replace(" ", "").replace("-", "")
+    if not to_number.startswith("+"):
+        to_number = f"+{to_number}"
+    status, body = await _post(
+        f"https://graph.facebook.com/v20.0/{phone_id}/messages",
+        json={"messaging_product": "whatsapp", "to": to_number, "type": "template",
+              "template": {"name": template, "language": {"code": lang}}},
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    return status < 300, "" if status < 300 else f"whatsapp {status}: {body}"
+
+
+async def _send_sms(to: str, subject: str, text: str) -> tuple[bool, str]:
+    sid = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
+    token = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+    from_number = os.getenv("TWILIO_FROM_NUMBER", "").strip()
+    status, body = await _post_form(
+        f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
+        data={"To": to, "From": from_number, "Body": f"{subject}\n{text}"[:300]},
+        auth=(sid, token))
+    # The response body can echo the account SID back; never keep it.
+    return status < 300, "" if status < 300 else f"sms {status}"
+
+
+_SENDERS = {"email": _send_email, "telegram": _send_telegram, "webhook": _send_webhook,
+           "whatsapp": _send_whatsapp, "sms": _send_sms}
 
 
 # ── delivery log / idempotency store ─────────────────────────────────────────

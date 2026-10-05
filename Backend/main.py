@@ -839,19 +839,19 @@ def _start_scheduler():
         misfire_grace_time=3600,
     )
 
-    # ── Founder notifications sweep — every 5 minutes ────────────────────────
+    # ── Founder notifications sweep — every 30 minutes ───────────────────────
     # Safety net behind the database webhook: sends any sign-up event the
     # webhook missed (it is not retried, and this service may have been asleep),
     # retries failed deliveries and reminds about accounts waiting > 12 hours.
     # Every delivery is claimed through a unique key, so it never double-sends.
     from app.services import founder_notify as _founder_notify
     _scheduler.add_job(
-        _with_lock("founder_notify_sweep", _founder_notify.sweep, 240),
-        IntervalTrigger(minutes=5),
+        _with_lock("founder_notify_sweep", _founder_notify.sweep, 900),
+        IntervalTrigger(minutes=30),
         id="founder_notify_sweep",
         name="Founder sign-up notifications",
         replace_existing=True,
-        misfire_grace_time=300,
+        misfire_grace_time=900,
     )
 
     # ── Job 6: KPI Snapshot — daily at 00:10 UTC ─────────────────────────────
