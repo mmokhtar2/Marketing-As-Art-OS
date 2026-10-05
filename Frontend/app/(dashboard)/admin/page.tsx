@@ -23,6 +23,7 @@ import {
 } from '@/components/maa';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { authedFetch } from '@/lib/api/authedFetch';
+import ReviewQueue from '@/components/admin/ReviewQueue';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -163,6 +164,9 @@ export default function AdminPanel() {
             The admin metrics could not be loaded. Nothing below is shown rather than showing stale or estimated figures.
           </p>
         ) : null}
+
+        {/* T03: accounts waiting for approval come first: they are the founder's queue. */}
+        {load === 'ready' ? <ReviewQueue /> : null}
 
         {load === 'ready' || load === 'loading' ? <MetricWall cells={cells} columns={3} /> : null}
 

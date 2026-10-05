@@ -12,6 +12,7 @@ import {
   NotComputed,
 } from '@/components/maa';
 import { authedFetch } from '@/lib/api/authedFetch';
+import { afterOnboarding } from '@/lib/review';
 import { describePostError, loadPublishablePlatforms } from '@/lib/publishing';
 import PlatformActions from '@/components/connect/PlatformActions';
 
@@ -219,15 +220,18 @@ function EcosystemConnectContent() {
   const router = useRouter();
 
   // Onboarding ends here. Tell the backend so the founder is notified and the
-  // account moves to review. A no-op for accounts that are already active, and
-  // it must never stand between the customer and the next screen.
+  // account moves to review (T03). An account the server reports as active
+  // (an admin, or one approved earlier) goes on to build its workspace; every
+  // other account goes to the waiting screen, which reads the real state again.
   const finishOnboarding = async () => {
+    let status: string | null = null;
     try {
-      await authedFetch(`${BACKEND_URL}/api/account/onboarding-complete`, { method: 'POST' });
+      const res = await authedFetch(`${BACKEND_URL}/api/account/onboarding-complete`, { method: 'POST' });
+      if (res.ok) status = ((await res.json()) as { account_status?: string | null }).account_status ?? null;
     } catch {
-      /* non-blocking: the customer continues even if this call fails */
+      /* the waiting screen re-reads the state */
     }
-    router.push('/initialize');
+    router.push(afterOnboarding(status));
   };
   const searchParams = useSearchParams();
   // Only 'whatsapp' is pre-connected here, and only because it is a real

@@ -2466,6 +2466,11 @@ from app.api.founder_notify import router as founder_notify_router
 app.include_router(founder_notify_router, tags=["founder-notify"])
 print("[OK] Founder notifications loaded: /internal/founder-notify, /api/admin/notify-test")
 
+# Review-mode onboarding (T03): waiting list, questions, the customer's review state.
+from app.api.review import router as review_router
+app.include_router(review_router, tags=["review"])
+print("[OK] Review mode loaded: /api/account/review, /api/admin/review-queue")
+
 from app.api.api_keys import router as api_keys_router
 from app.api.commerce import router as commerce_router
 app.include_router(api_keys_router, tags=["api-keys"])

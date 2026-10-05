@@ -238,12 +238,30 @@ def resolve_state(user: dict, profile: Optional[dict], now: Optional[datetime] =
     if plan != "early_access":
         return state
 
-    # Early access runs from SIGNUP, not from first use. The auth user's own
-    # created_at is the source of truth because nothing a client can do changes
-    # it: a user is allowed to delete and re-create their own profile row, and
-    # a clock read from that row could be reset that way. The profile columns
-    # are only a fallback for a token that carries no signup time.
-    started = (_parse_ts(user.get("created_at"))
+    # T03: an account held in review has not been given its workspace yet, so
+    # its early-access clock has not started. The review gate (review_refusal)
+    # keeps it on its account, onboarding and connection routes meanwhile.
+    approved = _parse_ts(profile.get("approved_at"))
+    if account_status(profile) in REVIEW_STATUSES and not approved:
+        granted = _parse_ts(profile.get("access_expires_at"))
+        state.expires_at = granted
+        if granted and now >= granted:
+            state.active, state.reason = False, "early_access_expired"
+        elif not plans.early_access_enabled() and not granted:
+            state.active, state.reason = False, "early_access_closed"
+        return state
+
+    # Early access runs from APPROVAL for an account that went through review
+    # (T03), otherwise from SIGNUP. approved_at is a server-only column (the
+    # migration 018 guard stops the browser writing it). The auth user's own
+    # created_at is the source of truth for signup because nothing a client
+    # can do changes it: a user is allowed to delete and re-create their own
+    # profile row, and a clock read from that row could be reset that way.
+    # Recreating the row clears approved_at, which can only move the clock
+    # back to signup, never later. Accounts that were already active when
+    # review mode arrived have no approved_at and keep their signup clock.
+    started = (approved
+               or _parse_ts(user.get("created_at"))
                or _parse_ts(profile.get("access_started_at"))
                or _parse_ts(profile.get("created_at")))
     if started is None:
@@ -635,6 +653,69 @@ async def check_requirements(user: dict, capability: Optional[str], need_active:
         return _deny(403, "feature_not_in_plan", state, capability, required_plan=required,
                      message="This capability is not part of your plan.")
     return None
+
+
+# ── Review mode (T03) ───────────────────────────────────────────────────────
+# A new account is `onboarding` until it finishes onboarding, then
+# `pending_review` until the founder approves it. In both states it may call
+# only its own account, onboarding and connection routes. Hiding screens in
+# the browser is not enough, so this is enforced here, on every API request.
+REVIEW_STATUSES = frozenset({"onboarding", "pending_review"})
+REVIEW_ALLOWED_ROUTES: tuple = (
+    # the account itself
+    _R(r"^/api/account(/.*)?$"),
+    _R(r"^/api/entitlements/(me|config)$"),
+    _R(r"^/api/user/(delete-account|export-data|notification-prefs)$"),
+    _R(r"^/api/payments/(checkout|change-plan)$"),
+    # the onboarding steps (brand DNA, audience, SWOT, workspace build)
+    _R(r"^/api/brand/(upload-logo|vision|analyze|analyze-parallel)$"),
+    _R(r"^/api/audience/personas$"),
+    _R(r"^/api/(swot|competitor)/analyze$"),
+    _R(r"^/api/onboarding/build(/.*)?$"),
+    # connecting the ecosystem
+    _R(r"^/api/oauth/[a-z0-9_-]+/(auth-url|status|disconnect|assets)$"),
+    _R(r"^/api/integrations/(api-key|commerce/connect|commerce/summary|commerce/[a-z0-9_-]+"
+       r"|status/[a-z0-9_-]+|shopify/validate|woocommerce/validate)$"),
+    _R(r"^/api/posts/platforms$"),
+)
+
+
+def account_status(profile: Optional[dict]) -> str:
+    """The profile's review state. A row without the column (migration 018 not
+    applied) is treated as active, so applying review mode never depends on it."""
+    raw = (profile or {}).get("account_status")
+    return str(raw).strip().lower() if raw else "active"
+
+
+def review_route_allowed(path: str) -> bool:
+    p = path.rstrip("/") or "/"
+    if not (p.startswith("/api/") or p.startswith("/v1/")):
+        return True               # pages, health checks, webhooks: not account API calls
+    if p.startswith(("/api/webhooks/", "/api/payments/webhook")):
+        return True
+    return any(rx.match(p) for rx in REVIEW_ALLOWED_ROUTES)
+
+
+async def review_refusal(user: dict, path: str) -> Optional[Decision]:
+    """None when allowed, otherwise the 403 to return."""
+    if review_route_allowed(path):
+        return None
+    try:
+        profile = await ensure_profile(str(user["id"]), user.get("email") or "")
+    except Exception:  # noqa: BLE001
+        return None               # cannot read the account: the other gates still apply
+    status = account_status(profile)
+    if status not in REVIEW_STATUSES:
+        return None
+    if resolve_state(user, profile).is_admin:
+        return None               # MAA_ADMIN_EMAILS accounts are never held in review
+    message = ("We are building your workspace. You will receive an email within 24 hours."
+               if status == "pending_review"
+               else "Finish setting up your workspace to continue.")
+    return Decision(False, 403, {"detail": {"error": "account_in_review",
+                                            "account_status": status,
+                                            "message": message}},
+                    user_id=str(user.get("id")), feature="account")
 
 
 async def plan_allows(user_id: str, capability: str) -> bool:

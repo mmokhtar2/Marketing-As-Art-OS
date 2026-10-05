@@ -90,6 +90,13 @@ def env(monkeypatch):
 
     monkeypatch.setattr(fn, "_post", post)
     monkeypatch.setattr(access, "connected_providers", no_providers)
+
+    async def customer_post(url, *, json, headers, timeout=15.0):
+        sent.append(("customer_email", json))     # T03: approval emails the customer
+        return 200, "ok"
+
+    from app.services import customer_emails
+    monkeypatch.setattr(customer_emails, "_post", customer_post)
     for name in ("MAA_NOTIFY_EMAILS", "MAA_ADMIN_EMAILS", "RESEND_API_KEY", "TELEGRAM_BOT_TOKEN",
                  "TELEGRAM_CHAT_ID", "ALERT_WEBHOOK_URL", "MAA_INTERNAL_WEBHOOK_SECRET"):
         monkeypatch.delenv(name, raising=False)

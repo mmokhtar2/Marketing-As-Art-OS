@@ -6,10 +6,12 @@ import EntitlementsProvider from "@/components/entitlements/EntitlementsProvider
 import BrandContextProvider from "@/components/brand/BrandContextProvider";
 import AccessBanner from "@/components/entitlements/AccessBanner";
 import MfaGate from "@/components/MfaGate";
+import ReviewGate from "@/components/ReviewGate";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <MfaGate>
+    <ReviewGate>
     <EntitlementsProvider>
     <BrandContextProvider>
     <div className="relative h-screen w-full bg-maa-bg text-white flex flex-col md:flex-row overflow-hidden">
@@ -44,6 +46,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </div>
     </BrandContextProvider>
     </EntitlementsProvider>
+    </ReviewGate>
     </MfaGate>
   );
 }

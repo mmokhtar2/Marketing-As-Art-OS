@@ -40,6 +40,7 @@ EVENT_CONFIRMED = "email_confirmed"
 EVENT_ONBOARDED = "onboarding_finished"
 EVENT_REMINDER = "pending_reminder"
 EVENT_TEST = "test"
+EVENT_REPLY = "review_reply"       # T03: the customer answered a founder question
 
 SWEEP_WINDOW_HOURS = 48
 REMINDER_AFTER_HOURS = 12
@@ -326,6 +327,9 @@ def build_message(event: str, profile: dict, details: Optional[dict] = None) -> 
                   _line("Website", details.get("website")),
                   _line("Connected", ", ".join(details.get("connected") or [])),
                   "This account is waiting for you to build and approve its workspace."]
+    elif event == EVENT_REPLY:
+        subject = f"MAA OS: {email} answered your question"
+        lines += [_line("Question", details.get("question")), _line("Answer", details.get("answer"))]
     elif event == EVENT_REMINDER:
         subject = f"MAA OS: REMINDER — {email} waiting {details.get('hours', '?')}h for approval"
         lines.append(_line("Waiting since", profile.get("review_requested_at")))
