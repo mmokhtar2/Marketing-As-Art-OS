@@ -59,7 +59,14 @@ export async function signup(formData: FormData) {
     email,
     password,
     options: {
-      emailRedirectTo: `${PRODUCTION_URL}/auth/callback?next=/plan-selection`,
+      // T01: the confirmation email links to /auth/confirm, not here — see
+      // that page's header comment. This value only feeds the email
+      // template's {{ .RedirectTo }} variable, which the template appends as
+      // the confirm page's `next` query param (so /auth/confirm knows where
+      // "today's destination" is without us hard-coding it into one shared
+      // template for both signup() and signupEarlyAccess()). Supabase still
+      // requires this URL to be on the project's Redirect URLs allow list.
+      emailRedirectTo: `${PRODUCTION_URL}/plan-selection`,
     },
   });
 
@@ -101,7 +108,8 @@ export async function signupEarlyAccess(formData: FormData) {
     password,
     options: {
       data: { early_access: true },
-      emailRedirectTo: `${url}/auth/callback?next=/brand-dna`,
+      // T01: see the comment on the same option in signup() above.
+      emailRedirectTo: `${url}/brand-dna`,
     },
   });
 

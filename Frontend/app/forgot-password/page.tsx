@@ -23,8 +23,12 @@ export default function ForgotPasswordPage() {
     if (!email.trim()) return;
     setState('sending');
     try {
+      // T01: reset links go through /auth/confirm (OTP token-hash
+      // verification), not /auth/callback (PKCE) — a reset link opened on a
+      // different device than the one that requested it must still work.
+      // See app/auth/confirm/page.tsx's header comment.
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+        redirectTo: `${window.location.origin}/reset-password`,
       });
       // A rate-limit error is the only one worth showing; anything else is
       // reported as "sent" so the page does not reveal whether the account exists.
