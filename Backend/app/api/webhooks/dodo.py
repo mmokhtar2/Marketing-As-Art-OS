@@ -276,6 +276,28 @@ GRANT_EVENTS = ("payment.succeeded", "subscription.created",
 END_EVENTS = ("subscription.failed", "subscription.expired", "subscription.on_hold")
 
 
+async def _tell_founder(event_type: str, event_id: str, data: dict, user_id) -> None:
+    """T38: payment events reach the founder's Telegram, once per event. Never raises."""
+    titles = {"payment.succeeded": "payment succeeded", "payment.failed": "payment FAILED",
+              "subscription.cancelled": "subscription cancelled",
+              "unattributed": "payment could NOT be attributed to an account"}
+    try:
+        from app.services import telegram_bot
+        email = None
+        if user_id:
+            from app.services.supabase_rest import sb_rest
+            rows = await sb_rest("GET", "user_profiles", params={"user_id": f"eq.{user_id}",
+                                                                 "select": "email", "limit": "1"})
+            email = rows[0].get("email") if rows else None
+        lines = [f"Event: {event_type}", f"Account: {email or user_id or 'not identified'}",
+                 f"Plan: {_resolve_tier(data) or 'not stated'}"]
+        await telegram_bot.notify_event(
+            f"dodo_{event_type}", f"MAA OS: {titles.get(event_type, event_type)}", "\n".join(lines),
+            key=str(event_id), user_id=user_id or "")
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"[dodo_webhook] founder notification skipped: {type(e).__name__}")
+
+
 async def _dispatch(event_type: str, event_id: str, data: dict) -> None:
     if event_type in GRANT_EVENTS:
         user_id = await _resolve_user_id(data)
@@ -285,6 +307,8 @@ async def _dispatch(event_type: str, event_id: str, data: dict) -> None:
             try:
                 await _activate_tier(user_id, tier, data,
                                      status="trialing" if trialing else "active")
+                if event_type == "payment.succeeded":
+                    await _tell_founder(event_type, event_id, data, user_id)
             except _billing.SubscriptionConflict as e:
                 # Not retried: a retry cannot change the answer. Recorded for a
                 # person to look at.
@@ -300,6 +324,7 @@ async def _dispatch(event_type: str, event_id: str, data: dict) -> None:
             # alert a human, and ask for a retry (the profile may not exist yet).
             logger.error(f"[dodo_webhook] {event_type} UNATTRIBUTED (no matching user) tier={tier}")
             await _billing.record_orphan_payment(event_id, event_type, data, "no matching user")
+            await _tell_founder("unattributed", event_id, data, None)
             raise HTTPException(status_code=503,
                                 detail="Payment could not be attributed (no matching user) — will retry")
     elif event_type == "payment.failed":
@@ -308,6 +333,7 @@ async def _dispatch(event_type: str, event_id: str, data: dict) -> None:
         # T04: tell the customer, once per payment event. Never fails the webhook.
         try:
             user_id = await _billing.resolve_user_id(data, new_customer_ok=False)
+            await _tell_founder(event_type, event_id, data, user_id)
             if user_id:
                 from app.services import customer_emails
                 await customer_emails.payment_failed(
@@ -343,6 +369,7 @@ async def _dispatch(event_type: str, event_id: str, data: dict) -> None:
         from_tier = (rows[0].get("plan_tier") if rows else None) or "growth"
         await _billing.schedule_downgrade(user_id, from_tier, effective)
         logger.info(f"[dodo_webhook] CANCELLED user={user_id} effective={effective}")
+        await _tell_founder(event_type, event_id, data, user_id)
         # T04: confirm the cancellation to the customer, once per subscription.
         try:
             from app.services import customer_emails

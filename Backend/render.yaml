@@ -92,6 +92,9 @@ services:
         sync: false
       - key: TELEGRAM_CHAT_ID
         sync: false
+      # T38: secret Telegram sends with every webhook call (scripts/telegram_setup.py registers it).
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
       # Shared secret the Supabase database webhook sends in x-maa-webhook-secret.
       - key: MAA_INTERNAL_WEBHOOK_SECRET
         sync: false

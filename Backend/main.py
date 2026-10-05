@@ -867,6 +867,20 @@ def _start_scheduler():
         misfire_grace_time=3600,
     )
 
+    # ── Telegram daily digest (T38) — 09:00 Asia/Dubai = 05:00 UTC ──────────
+    # Dubai has no daylight saving, so the UTC hour is fixed. Sent once per day
+    # through the founder-notification claim; skipped when the founder turned
+    # it off with /digest off.
+    from app.services import telegram_bot as _telegram_bot
+    _scheduler.add_job(
+        _with_lock("telegram_daily_digest", _telegram_bot.daily_digest, 900),
+        CronTrigger(hour=5, minute=0, timezone="UTC"),
+        id="telegram_daily_digest",
+        name="Telegram daily digest",
+        replace_existing=True,
+        misfire_grace_time=3600,
+    )
+
     # ── Job 6: KPI Snapshot — daily at 00:10 UTC ─────────────────────────────
     # Captures one row per tenant of the metrics that are GENUINELY derivable
     # today. This is the only source of history in the system: without it no
@@ -9167,6 +9181,18 @@ async def _get_oauth_token(provider: str, user_id: str) -> Optional[Dict]:
     token = await _oauth_refresh.ensure_fresh(provider, token, _save)
     if token is not None and not token.get("needs_reconnect"):
         _oauth_tokens[cache_key] = {**_oauth_tokens.get(cache_key, {}), **token}
+    elif token is not None and user_id:
+        # T38: a customer's connected platform lost its authorisation. Tell the
+        # founder once per connection and expiry (the claim makes repeats no-ops).
+        try:
+            from app.services import telegram_bot as _tg
+            asyncio.get_running_loop().create_task(_tg.notify_event(
+                "authorisation_lost", f"MAA OS: {provider} authorisation lost",
+                f"A customer's {provider} connection expired and could not be refreshed. "
+                f"They need to reconnect it.\nAccount: {uid}",
+                key=f"{provider}:{token.get('expires_at') or 'unknown'}", user_id=uid))
+        except Exception:  # noqa: BLE001
+            pass
     return token
 
 
@@ -11852,6 +11878,15 @@ _workspace_build.configure(
              "hubspot": _wb_pull_crm, "salesforce": _wb_pull_crm, "zoho": _wb_pull_crm},
 )
 print("[OK] Workspace build loaded: /api/admin/accounts/{id}/build, /api/account/connections")
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TELEGRAM (T38) — two-way channel between the founder and the platform.
+# ─────────────────────────────────────────────────────────────────────────────
+from app.api.telegram import router as telegram_router
+from app.services import telegram_bot as _telegram_bot_api
+app.include_router(telegram_router, tags=["telegram"])
+_telegram_bot_api.configure(status=lambda: {"version": app.version})
+print("[OK] Telegram loaded: /webhooks/telegram")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

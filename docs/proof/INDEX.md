@@ -13,3 +13,4 @@ One row per task. Status is one of `DONE`, `PARTIAL`, `BLOCKED`. This is the cop
 | T07 | Automation picker and post buttons tell the truth | DONE | `task/T07-truthful-actions` | 2026-10-05 | [T07.md](T07.md) |
 | T10 | Fix lint and make it blocking | DONE | `task/T10-blocking-lint` | 2026-10-05 | [T10.md](T10.md) |
 | T11 | Pin one Python version | PARTIAL | `task/T11-pin-python` | 2026-10-05 | [T11.md](T11.md) |
+| T38 | Telegram as a two-way channel between the founder and the platform | DONE | `task/T38-telegram-channel-r2` | 2026-10-06 | [T38.md](T38.md) |

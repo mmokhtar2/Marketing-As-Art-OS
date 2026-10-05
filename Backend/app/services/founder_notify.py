@@ -250,7 +250,7 @@ async def _finish(key: str, ok: bool, error: str) -> None:
 
 async def _deliver(event: str, user_id: str, channel: str, recipient: str,
                    subject: str, text: str, *, bucket: str = "",
-                   known: Optional[dict] = None) -> dict:
+                   known: Optional[dict] = None, muted: bool = False) -> dict:
     key = dedupe_key(event, user_id, channel, recipient, bucket)
     result = {"channel": channel, "recipient": _mask(recipient), "event": event}
     prior = (known or {}).get(key)
@@ -269,6 +269,15 @@ async def _deliver(event: str, user_id: str, channel: str, recipient: str,
             if key in _local_seen:
                 return {**result, "status": "duplicate"}
             _local_seen.add(key)
+    if muted:
+        # T38: the founder muted this channel. The event is claimed (so it is
+        # not sent later in a burst) and recorded as muted, not sent.
+        try:
+            await _sb("PATCH", TABLE, json={"status": "muted"}, params={"dedupe_key": f"eq.{key}"},
+                      prefer="return=minimal")
+        except Exception:  # noqa: BLE001
+            pass
+        return {**result, "status": "muted"}
     try:
         ok, error = await _SENDERS[channel](recipient, subject, text)
     except Exception as e:  # noqa: BLE001
@@ -281,14 +290,27 @@ async def _deliver(event: str, user_id: str, channel: str, recipient: str,
 
 
 async def notify(event: str, user_id: str, subject: str, text: str, *, bucket: str = "",
-                 known: Optional[dict] = None) -> list[dict]:
-    """Send one event on every configured channel. Never raises."""
+                 known: Optional[dict] = None, channels: Optional[set] = None,
+                 critical: bool = False) -> list[dict]:
+    """Send one event on every configured channel (or only `channels`). Never raises.
+
+    T38: while the founder has muted Telegram (/mute), non-critical events are
+    not sent there. `critical=True` (critical errors) is never muted."""
     results: list[dict] = []
-    for channel, recipients in configured_channels().items():
+    configured = {c: r for c, r in configured_channels().items() if channels is None or c in channels}
+    telegram_muted = False
+    if "telegram" in configured and not critical:
+        try:
+            from app.services import telegram_bot
+            telegram_muted = await telegram_bot.muted_now()
+        except Exception:  # noqa: BLE001
+            telegram_muted = False
+    for channel, recipients in configured.items():
         for recipient in recipients:
             try:
                 results.append(await _deliver(event, user_id, channel, recipient, subject, text,
-                                              bucket=bucket, known=known))
+                                              bucket=bucket, known=known,
+                                              muted=(channel == "telegram" and telegram_muted)))
             except Exception as e:  # noqa: BLE001
                 logger.error("[founder_notify] %s/%s crashed: %s", event, channel, type(e).__name__)
                 results.append({"channel": channel, "recipient": _mask(recipient),
