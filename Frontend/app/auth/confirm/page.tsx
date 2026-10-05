@@ -97,7 +97,15 @@ function ConfirmContent() {
       setResendState('sending');
       setResendError(null);
       const resendType = rawType === 'email_change' ? 'email_change' : 'signup';
-      const { error } = await supabase.auth.resend({ type: resendType, email });
+      // Keep today's destination. Without emailRedirectTo Supabase fills the
+      // template's {{ .RedirectTo }} with the Site URL, and the customer would
+      // land on "/" instead of where the original link was taking them.
+      const destination = sanitizeNextPath(next, window.location.origin);
+      const { error } = await supabase.auth.resend({
+        type: resendType,
+        email,
+        options: { emailRedirectTo: `${window.location.origin}${destination}` },
+      });
       if (error) {
         setResendState('error');
         setResendError(error.message);
@@ -105,7 +113,7 @@ function ConfirmContent() {
       }
       setResendState('sent');
     },
-    [resendEmail, rawType]
+    [resendEmail, rawType, next]
   );
 
   return (

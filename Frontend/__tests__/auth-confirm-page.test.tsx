@@ -134,6 +134,44 @@ describe('/auth/confirm — failure reasons each render their own message and a 
     fireEvent.click(screen.getByRole('button', { name: /send a new link/i }));
 
     await screen.findByText(/a new link is on its way/i);
-    expect(resend).toHaveBeenCalledWith({ type: 'signup', email: 'customer@example.com' });
+    expect(resend).toHaveBeenCalledWith(expect.objectContaining({ type: 'signup', email: 'customer@example.com' }));
+  });
+
+  it('keeps today\'s destination on the new link: resend carries the sanitised next as emailRedirectTo', async () => {
+    // Without emailRedirectTo, Supabase fills {{ .RedirectTo }} with the Site
+    // URL, so a customer who asked for a new link would land on "/" instead
+    // of /plan-selection after confirming.
+    verifyOtp.mockResolvedValue({ data: {}, error: { code: 'otp_expired', message: 'Token has expired or is invalid' } });
+    resend.mockResolvedValue({ data: {}, error: null });
+    render(<ConfirmPage />);
+    fireEvent.click(screen.getByRole('button', { name: /confirm my email/i }));
+    await screen.findByRole('alert');
+
+    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'customer@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /send a new link/i }));
+
+    await screen.findByText(/a new link is on its way/i);
+    expect(resend).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'customer@example.com',
+      options: { emailRedirectTo: `${window.location.origin}/plan-selection` },
+    });
+  });
+
+  it('never puts a foreign next into the resent link', async () => {
+    setParams({ token_hash: 'th_123', type: 'signup', next: 'https://evil.example/steal' });
+    verifyOtp.mockResolvedValue({ data: {}, error: { code: 'otp_expired', message: 'Token has expired or is invalid' } });
+    resend.mockResolvedValue({ data: {}, error: null });
+    render(<ConfirmPage />);
+    fireEvent.click(screen.getByRole('button', { name: /confirm my email/i }));
+    await screen.findByRole('alert');
+
+    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'customer@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /send a new link/i }));
+
+    await screen.findByText(/a new link is on its way/i);
+    expect(resend).toHaveBeenCalledWith(expect.objectContaining({
+      options: { emailRedirectTo: `${window.location.origin}/dashboard` },
+    }));
   });
 });
