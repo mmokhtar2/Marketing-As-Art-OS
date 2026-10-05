@@ -214,4 +214,4 @@ See items 13–22 under AI & INTELLIGENCE above. This module is accessible at `/
 
 ---
 
-**Total: 124 features and services across 15 systems**
+**Totals:** this list is not a count. The verified numbers (screens by state, routes, models) are in `docs/verified-claims.md`, generated from the code.
