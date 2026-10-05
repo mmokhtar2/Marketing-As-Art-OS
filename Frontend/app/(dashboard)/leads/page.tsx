@@ -12,7 +12,7 @@
  *    (`segment === 'unscored'`), preserving the "unknown" affordance instead of
  *    printing a fabricated 0/100.
  *  - The right rail rationale card shows ONLY backend-provided reasoning
- *    (`ai_summary`); when the backend returns none we disclose NOT COMPUTED
+ *    (`ai_summary`); when the backend returns none we disclose NOT AVAILABLE
  *    rather than inventing the design's example rationale copy.
  */
 import { useEffect, useState, useCallback } from 'react';
@@ -65,7 +65,7 @@ const PLATFORM_COLORS: Record<string, string> = {
   organic: 'text-maa-success',
 };
 
-/** Score bar — renders the "not computed" affordance for unscored leads. */
+/** Score bar — renders the "not available" affordance for unscored leads. */
 function ScoreBar({ lead }: { lead: Lead }) {
   const computed = lead.segment !== 'unscored' && typeof lead.score === 'number';
   return (

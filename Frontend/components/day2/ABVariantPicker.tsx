@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { RoadmapLabel } from '@/components/maa';
 
 interface ABVariantEntry {
   variant: string;
@@ -45,6 +46,7 @@ export default function ABVariantPicker({ variants }: ABVariantPickerProps) {
             {v.variant || `Variant ${i + 1}`}
           </button>
         ))}
+        <RoadmapLabel feature="A/B testing results" />
       </div>
 
       <p className="text-sm text-white/85 leading-relaxed flex-1">{active.caption}</p>

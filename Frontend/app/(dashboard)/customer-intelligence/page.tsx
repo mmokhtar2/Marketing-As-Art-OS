@@ -13,7 +13,7 @@ import { useOwnedBrand } from '@/hooks/useOwnedBrand';
  *
  *  LIVE   Deal distribution by stage, from GET /api/zone/pipeline.
  *  LIVE   Won revenue by acquisition channel, from GET /api/zone/revenue/attribution.
- *  NOT COMPUTED  Share of revenue per audience segment. There is no join between
+ *  NOT AVAILABLE  Share of revenue per audience segment. There is no join between
  *         personas and revenue anywhere in the system. /api/audience/personas
  *         returns freshly generated, unpersisted, qualitative personas with no
  *         identifier, and revenue_by_platform is keyed by acquisition channel,

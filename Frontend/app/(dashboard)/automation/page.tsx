@@ -25,7 +25,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Zap, Pause, Play, RefreshCcw, Plus, AlertCircle, CheckCircle, Loader } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
-import { MaaCard, MaaButton, ScreenHeader, FigureNote, NotComputed } from '@/components/maa';
+import { MaaCard, MaaButton, ScreenHeader, FigureNote, NotComputed, RoadmapLabel } from '@/components/maa';
 import { authedFetch } from '@/lib/api/authedFetch';
 
 // Ensure MAA_ACCESS_KEY is accessible in this module
@@ -214,7 +214,7 @@ export default function AutomationEngine() {
   const grouped = tiers.map(t => ({ tier: t, rules: rules.filter(r => tierOf(r) === t) }));
   // "Pending approval" count in the handoff has no backend field. The nearest
   // honest signal we hold is how many approval-tier rules are not currently
-  // active; anything beyond that is not computed.
+  // active; anything beyond that is not available.
   const asksFirstHeld = rules.filter(r => tierOf(r) === 'asks_first' && r.status !== 'active').length;
 
   return (
@@ -373,6 +373,14 @@ export default function AutomationEngine() {
               </p>
               <div>
                 <FigureNote kind="not-computed" prefix="TIER ASSIGNMENT" />
+              </div>
+              <p className="text-[12px] leading-relaxed text-maa-55">
+                Budget optimisation and content distribution rules run today. A/B testing,
+                competitor monitoring, sentiment shield and funnel healing rules can be saved
+                but have no executor yet.
+              </p>
+              <div>
+                <RoadmapLabel feature="A/B testing and other rule types without an executor" />
               </div>
             </MaaCard>
 

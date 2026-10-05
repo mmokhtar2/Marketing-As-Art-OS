@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FigureNote } from '@/components/maa';
+import { FigureNote, RoadmapLabel } from '@/components/maa';
 import {
   ShieldCheck, AlertTriangle, Lightbulb, Zap, BrainCircuit,
   Target, Menu, Map, Eye, BarChart2, RefreshCw, ChevronRight,
@@ -212,6 +212,7 @@ export default function SWOTAnalysis() {
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
+            <RoadmapLabel feature="Whole screen" className="mb-3" />
             <h1 className="text-3xl font-black tracking-tight flex items-center gap-3">
               <BrainCircuit className="text-amber-400 w-8 h-8" />
               Strategic SWOT Intelligence
@@ -310,7 +311,7 @@ export default function SWOTAnalysis() {
 
                 <div className="mt-6 pt-5 border-t border-white/10">
                   <p className="text-[10px] font-mono text-white/30 uppercase leading-relaxed italic">
-                    LOCAL DEMO — illustrative priority, not computed from your data.
+                    LOCAL DEMO — illustrative priority, not taken from your data.
                   </p>
                 </div>
               </div>

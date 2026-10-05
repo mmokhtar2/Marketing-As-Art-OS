@@ -41,7 +41,7 @@ import { MAA_CONSTANTS, supabase } from '@/lib/supabase';
 import ABVariantPicker from '@/components/day2/ABVariantPicker';
 import QualityScoreBadge from '@/components/day2/QualityScoreBadge';
 import {
-  ScreenHeader, MaaCard, MaaButton, MaaField, MetricWall, FigureNote, NotComputed,
+  ScreenHeader, MaaCard, MaaButton, MaaField, MetricWall, NotComputed, RoadmapLabel,
 } from '@/components/maa';
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -1303,7 +1303,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
                       no split, spend-to-date or reallocation is shown here.
                     </p>
                     <div className="mt-3">
-                      <FigureNote kind="not-connected" prefix="ALLOCATION" />
+                      <RoadmapLabel feature="Budget allocation" />
                     </div>
                   </div>
 
@@ -1317,7 +1317,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
                       so that lineage cannot be displayed yet.
                     </p>
                     <div className="mt-3 flex flex-wrap items-center gap-3">
-                      <FigureNote kind="not-connected" prefix="TRACEABILITY" />
+                      <RoadmapLabel feature="Campaign traceability" />
                       <MaaButton href="/market-opportunity" variant="ghost" size="sm">Open opportunities</MaaButton>
                     </div>
                   </div>

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Radar, Hexagon, Layers, Compass, Zap, Target, Menu } from 'lucide-react';
+import { RoadmapLabel } from '@/components/maa';
 
 // Truthfulness fix (2026-08-16): this page previously plotted fabricated
 // competitor positions (COMP_0/1/2 at hardcoded coordinates) and displayed a
@@ -46,6 +47,7 @@ export default function AdvancedCompetitiveSuite() {
           
           {/* HEADER SECTION - Centered Title */}
           <div className="flex flex-col items-center border-b border-white/20 pb-6 gap-4">
+            <RoadmapLabel feature="Whole screen" className="mb-3" />
             <h1 className="text-4xl font-black tracking-widest uppercase italic flex items-center gap-4 text-[#FFFFFF]">
               <Compass className="text-[#C7D2FE]" size={36}/> Competitive Intelligence Suite
             </h1>

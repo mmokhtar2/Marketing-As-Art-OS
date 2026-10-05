@@ -1,19 +1,36 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Activity as ActivityIcon, Clock, Menu } from 'lucide-react';
 import { FigureNote, NotComputed } from '@/components/maa';
+import { MAA_CONSTANTS } from '@/lib/supabase';
+import { authedFetch } from '@/lib/api/authedFetch';
+import { loadActivity, type ActivityEntry } from '@/lib/activity';
+
+const STATUS_COLOR: Record<string, string> = {
+  success: 'text-[#4ADE80]',
+  info: 'text-[#38BDF8]',
+  error: 'text-red-400',
+  failed: 'text-red-400',
+};
 
 export default function ActivityPage() {
-  /* DATA-TRUTHFULNESS FIX (§9): this list was four hardcoded entries —
-     "API key 'Production_Key' rotated", "Campaign 'Summer Sale' auto-paused",
-     "Failed webhook delivery to HubSpot" — rendered as a real activity/audit
-     feed (F112). Fabricating an audit trail is more dangerous than fabricating
-     a KPI: an operator scanning this for a security or delivery incident would
-     be reading invented events, and a real incident would be indistinguishable
-     from the noise. The feed stays empty until F112 is wired to a live source. */
-  type ActivityEntry = { action: string; time: string; status: string; color: string };
-  const logs: ActivityEntry[] = [];
+  /* This list was once four hardcoded entries rendered as a real audit feed
+     (F112). T05 wires it to GET /api/logs, which the backend scopes to the
+     signed-in account. A failed read shows "not available", never an empty
+     list that would read as "nothing happened". */
+  const [state, setState] = useState<'loading' | 'ok' | 'unavailable'>('loading');
+  const [logs, setLogs] = useState<ActivityEntry[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    loadActivity((url) => authedFetch(url, { cache: 'no-store' }), MAA_CONSTANTS.BACKEND_URL).then((r) => {
+      if (!alive) return;
+      setLogs(r.entries);
+      setState(r.state);
+    });
+    return () => { alive = false; };
+  }, []);
 
   return (
     <div
@@ -52,17 +69,24 @@ export default function ActivityPage() {
             </div>
             
             <div className="space-y-4">
-              {logs.length === 0 && (
+              {state === 'loading' && (
+                <p className="p-4 text-xs text-[#E0F2FE]/50">Loading activity…</p>
+              )}
+              {state === 'unavailable' && (
                 <div className="flex flex-col items-start gap-3 p-4 bg-white/5 border border-white/15 rounded-xl">
                   <p className="font-medium text-[#E0F2FE] tracking-wide">
-                    <NotComputed /> No activity recorded
+                    <NotComputed /> Activity not available
                   </p>
                   <p className="text-xs text-[#E0F2FE]/50">
-                    The activity log is not connected to a live source. An empty
-                    list here means &ldquo;not recorded&rdquo;, not &ldquo;nothing happened&rdquo;.
+                    The activity log could not be loaded. This does not mean nothing happened.
                   </p>
                   <FigureNote kind="not-connected" />
                 </div>
+              )}
+              {state === 'ok' && logs.length === 0 && (
+                <p className="p-4 text-xs text-[#E0F2FE]/50">
+                  No activity has been recorded for your account yet.
+                </p>
               )}
               {logs.map((log, index) => (
                 <div 
@@ -73,11 +97,13 @@ export default function ActivityPage() {
                     <Clock className="w-5 h-5 text-[#E0F2FE]/50 mr-4" />
                     <div>
                       <p className="font-medium text-[#E0F2FE] tracking-wide">{log.action}</p>
-                      <p className="text-xs text-[#E0F2FE]/50 mt-1">{log.time}</p>
+                      <p className="text-xs text-[#E0F2FE]/50 mt-1">
+                        {log.type} · {log.at ? new Date(log.at).toLocaleString() : 'time not available'}
+                      </p>
                     </div>
                   </div>
                   <div>
-                    <span className={`px-3 py-1 rounded-full text-xs font-semibold border border-current ${log.color} bg-transparent`}>
+                    <span className={`px-3 py-1 rounded-full text-xs font-semibold border border-current ${STATUS_COLOR[log.status] ?? 'text-[#E0F2FE]/70'} bg-transparent`}>
                       {log.status.toUpperCase()}
                     </span>
                   </div>

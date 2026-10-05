@@ -1,8 +1,9 @@
 # Proof index
 
-One row per task. Status is one of `DONE`, `PARTIAL`, `BLOCKED`. This is the copy on `integration/launch-1`; it lists every task whose proof file is on this branch. Each task branch carried its own snapshot of this file, so every merge into `integration/launch-1` conflicted on this file only; the conflict was resolved by keeping one row per task with the status from that task's own proof file.
+One row per task. Status is one of `DONE`, `PARTIAL`, `BLOCKED`. This is the copy on `integration/launch-1`; it lists every task whose proof file is on this branch. Each task branch carried its own snapshot of this file, so every merge into `integration/launch-1` conflicted on this file only; each conflict was resolved by keeping one row per task, with the status from that task's own proof file.
 
 | Task | Title | Status | Branch | Date | Proof |
 |---|---|---|---|---|---|
 | T01 | Fix the sign-up confirmation and password-reset links | DONE | `task/T01-sign-up-confirmation-r2` | 2026-10-05 | [T01.md](T01.md) |
 | T02 | Instant sign-up notification to the founder | DONE | `task/T02-founder-notify-final` (= `task/T02-founder-notify-b` + name/link fix; supersedes `task/T02-founder-notify` and `-proof`) | 2026-10-06 | [T02.md](T02.md) |
+| T05 | Hide or label everything that has no working backend | DONE | `task/T05-roadmap-labels` | 2026-10-05 | [T05.md](T05.md) |

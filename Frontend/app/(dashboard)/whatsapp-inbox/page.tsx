@@ -21,7 +21,7 @@
  *  - TRUTHFULNESS: there is no commitment/product/geo/value extraction
  *    endpoint in this codebase (the WhatsApp API surface above is the whole
  *    contract), so the Extracted panel and Recommended Next Move render
- *    NotComputed + a NOT COMPUTED disclosure rather than inventing values.
+ *    NotComputed + a NOT AVAILABLE disclosure rather than inventing values.
  *  - Every fetch (URL, method, headers incl. x-maa-access-key, body keys),
  *    the optimistic-send + failure-marking logic, the Supabase realtime
  *    channel, search filtering and all state are carried over verbatim.

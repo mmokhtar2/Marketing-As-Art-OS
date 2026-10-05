@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Target, Zap, Cpu, ArrowRightCircle, ListChecks } from 'lucide-react';
+import { RoadmapLabel } from '@/components/maa';
 
 // Truthfulness fix (2026-08-16): this page previously displayed four
 // fabricated "Neural Logic" strategic recommendations (fake priority levels,
@@ -40,6 +41,7 @@ export default function ActionTable() {
           
           {/* HEADER SECTION */}
           <div className="flex justify-between items-center border-b border-white/20 pb-6">
+            <RoadmapLabel feature="Whole screen" className="mb-3" />
             <h1 className="text-4xl font-black tracking-widest uppercase italic flex items-center gap-4 text-[#FFFFFF]">
               <ListChecks className="text-[#2DD4BF]" size={36}/> Strategic Action Table
             </h1>

@@ -38,7 +38,7 @@ type KanbanStatus = 'Identified' | 'In Review' | 'Prioritized' | 'In Progress';
 // whole route down with "This page couldn't load".
 //
 // Fields the backend genuinely does not send are typed `| null` and render as
-// NOT COMPUTED. They are not defaulted to 0 — a zero here would read as a
+// NOT AVAILABLE. They are not defaulted to 0 — a zero here would read as a
 // measured score of zero, which is the fabrication this project's rules exist
 // to prevent.
 interface CustomerVoice {
@@ -109,7 +109,7 @@ const EMPTY_ANALYSIS: AnalysisResult = {
 // mapping is done here, once, rather than being assumed at each render site.
 //
 // The rule applied throughout: a value the backend does not carry becomes
-// null and renders as NOT COMPUTED. Nothing is derived from a neighbouring
+// null and renders as NOT AVAILABLE. Nothing is derived from a neighbouring
 // field to make a panel look populated — in particular, a positive/neutral/
 // negative split is NOT reconstructed from the single `sentiment_score`,
 // because that split was never measured.
@@ -425,8 +425,8 @@ export default function MarketOpportunityPage() {
       if (!freshness.fresh) {
         setAnalysis(EMPTY_ANALYSIS);
         setStaleNotice(freshness.ageDays === Number.POSITIVE_INFINITY
-          ? 'NOT COMPUTED — this analysis carries no timestamp, so its validity cannot be established.'
-          : `NOT COMPUTED — this analysis is ${freshness.ageDays} days old and market knowledge expires at ${freshness.maxAgeDays} days. Re-run the analysis to get current figures.`);
+          ? 'NOT AVAILABLE — this analysis carries no timestamp, so its validity cannot be established.'
+          : `NOT AVAILABLE — this analysis is ${freshness.ageDays} days old and market knowledge expires at ${freshness.maxAgeDays} days. Re-run the analysis to get current figures.`);
         return;
       }
       setStaleNotice(null);

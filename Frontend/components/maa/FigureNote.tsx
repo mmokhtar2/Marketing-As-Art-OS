@@ -5,7 +5,7 @@ import * as React from 'react';
  *
  * This is NOT decorative. The design source self-flags unbacked values with
  * `maa-figure-note` chips reading NOT CONNECTED / LOCAL DEMO / LOCAL
- * SIMULATION / FORECAST INPUT / NOT COMPUTED, and SCREEN_EXTRACTION.md §08
+ * SIMULATION / FORECAST INPUT / NOT AVAILABLE, and SCREEN_EXTRACTION.md §08
  * and §10 both state explicitly that this disclosure must be carried into
  * production rather than silently dropped — the project's own truthfulness
  * rule prohibits fabricated performance figures reaching production UI
@@ -29,7 +29,7 @@ const LABELS: Record<FigureNoteKind, string> = {
   'local-demo': 'LOCAL DEMO',
   'local-simulation': 'LOCAL SIMULATION',
   'forecast-input': 'FORECAST INPUT',
-  'not-computed': 'NOT COMPUTED',
+  'not-computed': 'NOT AVAILABLE',
   'model-estimate': 'MODEL ESTIMATE',
 };
 
@@ -39,7 +39,7 @@ const DESCRIPTIONS: Record<FigureNoteKind, string> = {
   'local-demo': 'This value is local demonstration data, not real.',
   'local-simulation': 'This value is a local simulation, not a real result.',
   'forecast-input': 'This value is a forecast input, not a measured result.',
-  'not-computed': 'This value has not been computed — no model has run.',
+  'not-computed': 'This value is not available: no data or model has produced it yet.',
   'model-estimate': 'This value is the model\u2019s judgement from the evidence given, not a measurement.',
 };
 
@@ -76,7 +76,7 @@ export function NotComputed({ className = '' }: { className?: string }) {
   return (
     <span className={className}>
       <span aria-hidden="true">—</span>
-      <span className="sr-only">Not computed</span>
+      <span className="sr-only">Not available</span>
     </span>
   );
 }

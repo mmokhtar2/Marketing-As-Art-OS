@@ -14,7 +14,7 @@
  *    and is drawn with a dashed fill. It only appears when that residual is > 0.
  *  - "Close probability" shows the backend's win_probability when the API
  *    supplies one, and <NotComputed/> when it does not. The design shows this
- *    field permanently NOT COMPUTED; substituting that for a real backend value
+ *    field permanently NOT AVAILABLE; substituting that for a real backend value
  *    would hide real data, so the live value wins and the disclosure is used
  *    only for the genuinely-missing case.
  *  - Every fetch (URL, method, headers, body keys), confirm() guard, res.ok
