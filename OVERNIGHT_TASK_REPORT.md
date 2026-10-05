@@ -143,10 +143,10 @@ All pages assessed by code review (build errors disabled via `typescript.ignoreB
 
 | File | Status |
 |---|---|
-| `MAA_OS_Features_EN.md` | ✅ Updated — added 10 new Market Opportunity features (items 13–22), added new section at end, total updated to 124 features |
+| `MAA_OS_Features_EN.md` | ✅ Updated — added 10 new Market Opportunity features (items 13–22), added new section at end, total updated (that total is withdrawn: see `docs/verified-claims.md`) |
 | `MAA_OS_Features_AR.md` | ✅ Updated — Arabic equivalents added for all 10 new features, total updated to 124 |
 | `MAA_OS_Full_Feature_Table_EN.md` | ✅ Created — complete 124-row table with Feature Name, Page/Section, Description columns |
-| `MAA_OS_Full_Feature_Table_AR.md` | ✅ Created — fully Arabic version, RTL-ready, all 124 features with Arabic page names and descriptions |
+| `MAA_OS_Full_Feature_Table_AR.md` | ✅ Created — fully Arabic version, RTL-ready, every listed item with Arabic page names and descriptions |
 
 ---
 
@@ -187,5 +187,5 @@ After pushing to GitHub, trigger a Vercel redeploy if auto-deploy is not configu
 - **4 auth issues reviewed** — 3 were already fixed, 1 (SWOT data) fully rewritten
 - **Market Opportunity Engine** — complete 9-section page built from scratch (704 lines)
 - **SWOT page** — rebuilt from 122 static lines to 441 lines with competitor map, AI insights, and demo loader
-- **Feature tables** — 4 files created/updated covering 124 features in EN and AR
+- **Feature tables** — 4 files created/updated in EN and AR (their total is withdrawn: see `docs/verified-claims.md`)
 - **All 28 pages** confirmed working via code review

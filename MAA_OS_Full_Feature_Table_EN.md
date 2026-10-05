@@ -131,4 +131,4 @@
 
 ---
 
-**Total: 124 features across 15 systems**
+**Totals:** this table is not a count. The verified numbers (screens by state, routes, models) are in `docs/verified-claims.md`, generated from the code.

@@ -6,7 +6,7 @@ The product architecture and visual design are **FROZEN**. No redesigns, no new 
 
 These apply to every surface that can reach a user: UI, homepage, platform, navigation, onboarding, ARIA, search, notifications, audit logs, governance, tooltips, help text, empty and error states, reports, exports, User Guide, demo content, user-surfaceable metadata, and both languages.
 
-1. **Never state a feature count.** Not `114`, not "114 features", not any total, and not a substitute count claim. Communicate capability and intelligence instead.
+1. **Never state a feature count.** Not the old `114` figure, not any total, and not a substitute count claim. Communicate capability and intelligence instead.
 2. **Never use the phrase "Arabic Native"** — not as a capability, badge, feature, or marketing claim. Arabic is presented simply as a supported product language.
 3. **Never name a specific scientific institution** — no universities, research institutions, laboratories, academic bodies, named research organizations or centres — as proof, reference, example, authority, credibility claim, citation, sample content, or AI output. Describe the scientific concept itself without naming an institution.
 
