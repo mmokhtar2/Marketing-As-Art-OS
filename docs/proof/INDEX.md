@@ -9,3 +9,4 @@ One row per task. Status is one of `DONE`, `PARTIAL`, `BLOCKED`. This is the cop
 | T05 | Hide or label everything that has no working backend | DONE | `task/T05-roadmap-labels` | 2026-10-05 | [T05.md](T05.md) |
 | T06 | Remove claims the code cannot back | DONE | `task/T06-remove-unbacked-claims-r2` | 2026-10-05 | [T06.md](T06.md) |
 | T07 | Automation picker and post buttons tell the truth | DONE | `task/T07-truthful-actions` | 2026-10-05 | [T07.md](T07.md) |
+| T10 | Fix lint and make it blocking | DONE | `task/T10-blocking-lint` | 2026-10-05 | [T10.md](T10.md) |

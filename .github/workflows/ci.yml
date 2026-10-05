@@ -68,11 +68,9 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit -p .
 
-      # Lint reports but does not yet fail the build: the tree carried 52
-      # ESLint errors before this branch. Remove continue-on-error once the
-      # count is zero so new errors cannot be introduced.
+      # Lint is blocking: the tree has 0 ESLint errors (T10), so any new
+      # error fails the build. Warnings are reported but do not fail it.
       - name: Lint
-        continue-on-error: true
         run: npm run lint
 
       - name: Unit tests
