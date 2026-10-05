@@ -7,7 +7,13 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['__tests__/**/*.test.ts'],
+    // .test.tsx covers the handful of React-component-level tests (e.g. the
+    // auth/confirm page's click-not-render verifyOtp behaviour) that need to
+    // render real markup; they opt into jsdom per-file with a
+    // `// @vitest-environment jsdom` pragma rather than changing the
+    // suite-wide default, so every plain-logic .test.ts file keeps running
+    // in the fast, DOM-free `node` environment.
+    include: ['__tests__/**/*.test.ts', '__tests__/**/*.test.tsx'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary', 'json'],
