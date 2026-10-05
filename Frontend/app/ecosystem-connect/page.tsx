@@ -215,6 +215,18 @@ function AuthBadge({ type }: { type: string }) {
 
 function EcosystemConnectContent() {
   const router = useRouter();
+
+  // Onboarding ends here. Tell the backend so the founder is notified and the
+  // account moves to review. A no-op for accounts that are already active, and
+  // it must never stand between the customer and the next screen.
+  const finishOnboarding = async () => {
+    try {
+      await authedFetch(`${BACKEND_URL}/api/account/onboarding-complete`, { method: 'POST' });
+    } catch {
+      /* non-blocking: the customer continues even if this call fails */
+    }
+    router.push('/initialize');
+  };
   const searchParams = useSearchParams();
   // Only 'whatsapp' is pre-connected here, and only because it is a real
   // static long-lived bearer token configured server-side (not a per-user
@@ -1171,14 +1183,14 @@ function EcosystemConnectContent() {
 
             <div className="flex flex-col gap-3">
               <MaaButton
-                onClick={() => router.push('/initialize')}
+                onClick={finishOnboarding}
                 disabled={connected.size === 0}
                 className="w-full justify-between"
               >
                 <span>Build my intelligence profile</span>
                 <ArrowRight size={15} aria-hidden="true" />
               </MaaButton>
-              <MaaButton variant="ghost" onClick={() => router.push('/initialize')} className="w-full">
+              <MaaButton variant="ghost" onClick={finishOnboarding} className="w-full">
                 Skip for now
               </MaaButton>
               <MaaButton variant="ghost" href="/swot-workspace" className="w-full">
