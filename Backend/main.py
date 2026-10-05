@@ -717,9 +717,14 @@ async def _init_ml_infrastructure():
 # local development. The Claude connector builds from app.openapi() in-process
 # and does not need the public URL.
 _EXPOSE_DOCS = (os.getenv("MAA_EXPOSE_DOCS", "0") or "0").strip().lower() in {"1", "true", "yes", "on"}
+
+# The release version (T09). One constant: the OpenAPI metadata, GET / and
+# GET /health all report this value. Set by the founder: 8.2.0.
+APP_VERSION = "8.2.0"
+
 app = FastAPI(
     title="MAA Neural OS",
-    version="8.2.0",
+    version=APP_VERSION,
     docs_url="/docs" if _EXPOSE_DOCS else None,
     redoc_url="/redoc" if _EXPOSE_DOCS else None,
     openapi_url="/openapi.json" if _EXPOSE_DOCS else None,
@@ -1753,7 +1758,7 @@ async def call_nvidia_with_timeout(model, messages, temperature=0.3,
     return _RouterResponse(result)
 
 def _iter_balanced_spans(s: str):
-    """
+    r"""
     Yield (start, end) spans of every top-level balanced {...} / [...] block,
     skipping braces that appear inside JSON string literals.
 
@@ -2059,7 +2064,7 @@ def resolve_chat_model(model_preference: str, task_type: str) -> str:
 # ─────────────────────────────────────────────
 @app.api_route("/", methods=["GET", "HEAD"])
 async def root():
-    return {"status": "Online", "engine": "MAA Neural OS", "version": "8.1.0"}
+    return {"status": "Online", "engine": "MAA Neural OS", "version": APP_VERSION}
 
 # ---------------------------------------------------------------------------
 # GET /api/models/probe
@@ -2442,7 +2447,7 @@ async def health():
     }
 
     return {
-        "status": "ok", "version": "8.1.0",
+        "status": "ok", "version": APP_VERSION,
         "nvidia_ready":   bool(NVIDIA_API_KEY),
         "supabase_ready": bool(SUPABASE_URL),
         "ml_infrastructure": ml_status,
@@ -11885,7 +11890,7 @@ print("[OK] Workspace build loaded: /api/admin/accounts/{id}/build, /api/account
 from app.api.telegram import router as telegram_router
 from app.services import telegram_bot as _telegram_bot_api
 app.include_router(telegram_router, tags=["telegram"])
-_telegram_bot_api.configure(status=lambda: {"version": app.version})
+_telegram_bot_api.configure(status=lambda: {"version": APP_VERSION})
 print("[OK] Telegram loaded: /webhooks/telegram")
 
 
