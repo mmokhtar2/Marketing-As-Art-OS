@@ -698,7 +698,7 @@ export default function WarRoom() {
             // at some point. With kpis === null there is nothing cached, so the
             // pill must say so rather than implying stale-but-real figures.
             text: dataError
-              ? (kpis ? 'CACHED DATA · BACKEND UNREACHABLE' : 'NO DATA · BACKEND UNREACHABLE')
+              ? (kpis ? 'CACHED DATA · BACKEND UNREACHABLE' : 'NOT AVAILABLE · BACKEND UNREACHABLE')
               : !kpis
                 ? 'CONNECTING · AWAITING DATA'
                 : `${wsStatus.toUpperCase()}${lastGood ? ` · UPDATED ${lastGood}` : ''}`,
