@@ -6,7 +6,9 @@ import { useEntitlements } from '@/components/entitlements/EntitlementsProvider'
 import {
   Menu, ChevronDown, ChevronRight, MoreVertical, X,
 } from 'lucide-react';
-import { menuSections } from '@/lib/navigation';
+import { menuSections, visibleSections } from '@/lib/navigation';
+import { MAA_CONSTANTS } from '@/lib/supabase';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const MAA_LOGO_URL =
   "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo-mark.jpg";
@@ -45,6 +47,21 @@ export default function Sidebar() {
   // answer arrives the link stays hidden.
   const { entitlements } = useEntitlements();
   const isAdmin = Boolean(entitlements?.is_admin);
+  // T04: screens whose data source is not connected are not offered.
+  const [connected, setConnected] = useState<string[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    authedFetch(`${MAA_CONSTANTS.BACKEND_URL}/api/account/connections`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { connected?: string[] | null } | null) => {
+        if (!cancelled) setConnected(body?.connected ?? null);
+      })
+      .catch(() => { /* unknown: every entry stays visible */ });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const sections = visibleSections(menuSections, connected, isAdmin);
   const [isMasterMenuOpen, setIsMasterMenuOpen] = useState<boolean>(false);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [currentSlogan, setCurrentSlogan] = useState<string>("THE ART OF MARKETING, MASTERED BY INTELLIGENCE.");
@@ -111,7 +128,7 @@ export default function Sidebar() {
 
   const navSections = (
     <nav className="flex-1 overflow-y-auto px-4 pb-10 space-y-2 custom-scrollbar">
-      {menuSections.map((section) => {
+      {sections.map((section) => {
         const isOpen = openGroups.includes(section.name);
         return (
           <div key={section.name} className="mb-2">
@@ -130,7 +147,7 @@ export default function Sidebar() {
 
             {isOpen && (
               <div className="mt-2 ml-1 border-l border-white/10 space-y-1 pl-3">
-                {section.links.filter((link) => link.href !== '/admin' || isAdmin).map((link) => {
+                {section.links.map((link) => {
                   const isActive = pathname === link.href || pathname.startsWith(link.href + '/');
                   return (
                     <div key={link.href}>

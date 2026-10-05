@@ -24,6 +24,7 @@ import {
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { authedFetch } from '@/lib/api/authedFetch';
 import ReviewQueue from '@/components/admin/ReviewQueue';
+import BuildWorkspace from '@/components/admin/BuildWorkspace';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -249,7 +250,7 @@ export default function AdminPanel() {
                   <caption className="sr-only">Accounts with plan and 30-day usage</caption>
                   <thead>
                     <tr className="border-b border-maa">
-                      {['Email', 'Plan', 'Joined', 'ATU · 30 days'].map((h) => (
+                      {['Email', 'Plan', 'Joined', 'ATU · 30 days', 'Workspace'].map((h) => (
                         <th key={h} scope="col" className="px-3 py-2.5 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">{h}</th>
                       ))}
                     </tr>
@@ -261,9 +262,10 @@ export default function AdminPanel() {
                         <td className="px-3 py-2.5 text-[12px] capitalize text-maa-72">{u.plan.replace('_', ' ')}</td>
                         <td className="px-3 py-2.5 font-mono text-[11px] text-maa-55">{day(u.joined_at)}</td>
                         <td className="px-3 py-2.5 font-mono text-[11px] text-maa-55">{u.atu_30d === null ? '—' : u.atu_30d.toLocaleString()}</td>
+                        <td className="px-3 py-2.5 align-top"><BuildWorkspace userId={u.user_id} /></td>
                       </tr>
                     )) : (
-                      <tr><td colSpan={4} className="px-3 py-8 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-maa-45">No accounts returned</td></tr>
+                      <tr><td colSpan={5} className="px-3 py-8 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-maa-45">No accounts returned</td></tr>
                     )}
                   </tbody>
                 </table>

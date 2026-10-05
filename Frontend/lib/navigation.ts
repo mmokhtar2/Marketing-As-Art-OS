@@ -127,3 +127,44 @@ export const menuSections = [
 
 /** Every href the sidebar links to. */
 export const NAV_HREFS: string[] = menuSections.flatMap((s) => s.links.map((l) => l.href));
+
+// ── Screens that need a connected source (T04: no empty pages) ─────────────
+// The ONE place this rule lives. A screen listed here is shown only when the
+// account has connected at least one of its sources. Screens not listed are
+// always shown. Provider ids are the ones the backend stores for a connection
+// (`oauth_tokens.provider`, `integration_keys.provider`).
+
+/** Ad and analytics sources: the KPI, forecast and change screens read their data. */
+export const AD_AND_ANALYTICS_SOURCES = [
+  'meta', 'google', 'google_ads', 'tiktok_ads', 'linkedin_ads', 'snapchat_ads',
+] as const;
+
+export const NAV_SOURCES: Record<string, readonly string[]> = {
+  '/kpi-matrix': AD_AND_ANALYTICS_SOURCES,
+  '/forecast': AD_AND_ANALYTICS_SOURCES,
+  '/what-changed': AD_AND_ANALYTICS_SOURCES,
+};
+
+type Section = (typeof menuSections)[number];
+
+/**
+ * The sections and links to show. `connected` null means the connections
+ * could not be read: then every entry is shown rather than guessing. Admins
+ * always see every entry.
+ */
+export function visibleSections(
+  sections: readonly Section[],
+  connected: readonly string[] | null,
+  isAdmin: boolean,
+): Section[] {
+  const have = new Set(connected ?? []);
+  const shown = (href: string) => {
+    if (href === '/admin') return isAdmin;
+    if (isAdmin || connected === null) return true;
+    const needs = NAV_SOURCES[href];
+    return !needs || needs.some((p) => have.has(p));
+  };
+  return sections
+    .map((s) => ({ ...s, links: s.links.filter((l) => shown(l.href)) }))
+    .filter((s) => s.links.length > 0);
+}

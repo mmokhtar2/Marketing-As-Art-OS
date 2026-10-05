@@ -18,6 +18,7 @@ import { MaaButton, MaaCard, NotComputed } from '@/components/maa';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { authedFetch } from '@/lib/api/authedFetch';
 import type { ReviewQuestion } from '@/lib/review';
+import BuildWorkspace from '@/components/admin/BuildWorkspace';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -140,6 +141,8 @@ function AccountRow({ acct, highlighted, onChanged }: { acct: WaitingAccount; hi
           ))}
         </ul>
       ) : null}
+      {/* T04: build the workspace before approving it. */}
+      <BuildWorkspace userId={acct.user_id} />
       <form onSubmit={ask} className="flex flex-col gap-2">
         <label htmlFor={`ask-${acct.user_id}`} className="text-[11px] text-maa-45">
           Ask for more information

@@ -305,6 +305,15 @@ async def _dispatch(event_type: str, event_id: str, data: dict) -> None:
     elif event_type == "payment.failed":
         reason = _extract(data, "error_message", "failure_reason", default="Unknown")
         logger.warning(f"[dodo_webhook] PAYMENT FAILED | reason={reason}")
+        # T04: tell the customer, once per payment event. Never fails the webhook.
+        try:
+            user_id = await _billing.resolve_user_id(data, new_customer_ok=False)
+            if user_id:
+                from app.services import customer_emails
+                await customer_emails.payment_failed(
+                    user_id, str(_extract(data, "payment_id", default=None) or event_id))
+        except Exception as e:  # noqa: BLE001
+            logger.error(f"[dodo_webhook] payment-failed email not sent: {type(e).__name__}")
     elif event_type in END_EVENTS:
         # Only the subscription we recorded can end an account's access.
         user_id = await _billing.resolve_user_id(data, new_customer_ok=False)
@@ -334,6 +343,13 @@ async def _dispatch(event_type: str, event_id: str, data: dict) -> None:
         from_tier = (rows[0].get("plan_tier") if rows else None) or "growth"
         await _billing.schedule_downgrade(user_id, from_tier, effective)
         logger.info(f"[dodo_webhook] CANCELLED user={user_id} effective={effective}")
+        # T04: confirm the cancellation to the customer, once per subscription.
+        try:
+            from app.services import customer_emails
+            await customer_emails.cancellation_confirmed(
+                user_id, str(_billing._subscription_id(data) or event_id), effective, from_tier)
+        except Exception as e:  # noqa: BLE001
+            logger.error(f"[dodo_webhook] cancellation email not sent: {type(e).__name__}")
     else:
         logger.info(f"[dodo_webhook] Unhandled event type: {event_type}")
 

@@ -62,7 +62,40 @@ TEMPLATES: dict[str, dict[str, Any]] = {
             "We will finish your workspace as soon as we have your answer.",
         ],
     },
+    # T04 lifecycle emails.
+    "trial_ending": {
+        "subject": "Your MAA OS trial ends on {trial_end_date}",
+        "paragraphs": [
+            "Hello {greeting_name},",
+            "Your {plan_label} trial ends on {trial_end_date}. Your plan continues after that "
+            "and is billed by our payment provider, as agreed at checkout.",
+            "To change or cancel your plan before then, open your billing settings: {billing_url}",
+        ],
+    },
+    "payment_failed": {
+        "subject": "Your MAA OS payment did not go through",
+        "paragraphs": [
+            "Hello {greeting_name},",
+            "We could not take the payment for your {plan_label} plan.",
+            "Please update your payment method from your billing settings: {billing_url}",
+            "If the payment keeps failing, your account moves to early access when the paid "
+            "period ends. Reply to this email if you need help.",
+        ],
+    },
+    "cancellation_confirmed": {
+        "subject": "Your MAA OS plan is cancelled",
+        "paragraphs": [
+            "Hello {greeting_name},",
+            "Your {plan_label} plan is cancelled. You keep full access until {access_until}.",
+            "If you change your mind, you can choose a plan again at any time: {pricing_url}",
+        ],
+    },
 }
+
+# Events that may fire more than once (a scheduled check, a provider retry)
+# and must reach the customer at most once.
+ONCE_TABLE = "customer_emails"
+_local_sent: set[str] = set()
 
 
 class MissingValue(KeyError):
@@ -145,3 +178,121 @@ async def send(kind: str, to: str, data: Optional[dict] = None) -> dict:
         logger.error("[customer_emails] %s failed: resend %s", kind, status)
         return {"kind": kind, "status": "failed", "error": f"resend {status}: {body}"}
     return {"kind": kind, "status": "sent"}
+
+
+# ── at most once per event (T04) ─────────────────────────────────────────────
+async def _sb(method: str, path: str, **kw):
+    from app.services.supabase_rest import sb_rest  # late import: test seam
+    return await sb_rest(method, path, **kw)
+
+
+async def send_once(kind: str, to: str, data: Optional[dict], *, dedupe_key: str,
+                    user_id: Optional[str] = None) -> dict:
+    """Send `kind` unless an email with this dedupe key was already claimed.
+
+    The claim is an insert on a UNIQUE key, so two workers racing on the same
+    event cannot both send. When the table cannot be reached the email is
+    still sent, de-duplicated within this process: a payment-failed notice
+    that never arrives is worse than a rare second copy.
+    """
+    try:
+        claimed = await _sb("POST", ONCE_TABLE,
+                            json={"dedupe_key": dedupe_key, "kind": kind, "user_id": user_id,
+                                  "status": "claimed"},
+                            params={"on_conflict": "dedupe_key"},
+                            prefer="resolution=ignore-duplicates,return=representation")
+        store_ok = True
+    except Exception as e:  # noqa: BLE001
+        logger.warning("[customer_emails] dedupe store unavailable (%s)", type(e).__name__)
+        claimed, store_ok = None, False
+    if store_ok and not claimed:
+        return {"kind": kind, "status": "duplicate"}
+    if not store_ok:
+        if dedupe_key in _local_sent:
+            return {"kind": kind, "status": "duplicate"}
+        _local_sent.add(dedupe_key)
+    result = await send(kind, to, data)
+    if store_ok:
+        try:
+            await _sb("PATCH", ONCE_TABLE, params={"dedupe_key": f"eq.{dedupe_key}"},
+                      json={"status": result["status"], "error": (result.get("error") or None)},
+                      prefer="return=minimal")
+        except Exception as e:  # noqa: BLE001
+            logger.warning("[customer_emails] could not record result (%s)", type(e).__name__)
+    return result
+
+
+async def _recipient(user_id: str) -> tuple[str, Optional[str]]:
+    rows = await _sb("GET", "user_profiles", params={
+        "user_id": f"eq.{user_id}", "select": "email,plan_tier", "limit": "1"})
+    row = rows[0] if rows else {}
+    return (row.get("email") or ""), row.get("plan_tier")
+
+
+def _plan_label(plan_or_tier: Optional[str]) -> str:
+    from app.services import plans
+    plan = plans.plan_for_db_tier(plan_or_tier) if plan_or_tier else ""
+    return plans.PLAN_LABELS.get(plan, "") or "paid"
+
+
+def _day(value: Any) -> str:
+    """'6 October 2026' from an ISO timestamp; the raw value if it is not one."""
+    from datetime import datetime
+    try:
+        ts = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return f"{ts.day} {ts.strftime('%B %Y')}"
+    except (TypeError, ValueError):
+        return str(value)
+
+
+async def payment_failed(user_id: str, event_key: str, plan_tier: Optional[str] = None) -> dict:
+    to, tier = await _recipient(user_id)
+    return await send_once("payment_failed", to, {"plan_label": _plan_label(plan_tier or tier)},
+                           dedupe_key=f"payment_failed:{event_key}", user_id=user_id)
+
+
+async def cancellation_confirmed(user_id: str, subscription_key: str, access_until: Any,
+                                 plan_tier: Optional[str] = None) -> dict:
+    to, tier = await _recipient(user_id)
+    return await send_once("cancellation_confirmed", to,
+                           {"plan_label": _plan_label(plan_tier or tier), "access_until": _day(access_until)},
+                           dedupe_key=f"cancellation:{subscription_key}", user_id=user_id)
+
+
+TRIAL_WARNING_DAYS = 2
+
+
+async def trial_ending_sweep(now: Any = None) -> dict:
+    """Email every trialing subscription whose trial ends within two days,
+    once per subscription and trial end date. Run on a schedule."""
+    from datetime import datetime, timedelta, timezone
+    now = now or datetime.now(timezone.utc)
+    try:
+        subs = await _sb("GET", "subscriptions", params={
+            "status": "eq.trialing", "select": "user_id,dodo_sub_id,plan_tier,current_period_end",
+            "current_period_end": f"lte.{(now + timedelta(days=TRIAL_WARNING_DAYS)).isoformat()}",
+            "limit": "500"}) or []
+    except Exception as e:  # noqa: BLE001
+        logger.warning("[customer_emails] trial sweep could not read subscriptions (%s)", type(e).__name__)
+        return {"checked": 0, "sent": 0, "note": "subscriptions unavailable"}
+    sent = 0
+    for sub in subs:
+        end = sub.get("current_period_end")
+        try:
+            end_ts = datetime.fromisoformat(str(end).replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            continue
+        if end_ts.tzinfo is None:
+            end_ts = end_ts.replace(tzinfo=timezone.utc)
+        if not (now < end_ts <= now + timedelta(days=TRIAL_WARNING_DAYS)):
+            continue
+        uid = str(sub.get("user_id") or "")
+        if not uid:
+            continue
+        to, _ = await _recipient(uid)
+        key = f"trial_ending:{sub.get('dodo_sub_id') or uid}:{end_ts.date().isoformat()}"
+        r = await send_once("trial_ending", to,
+                            {"plan_label": _plan_label(sub.get("plan_tier")), "trial_end_date": _day(end)},
+                            dedupe_key=key, user_id=uid)
+        sent += r["status"] == "sent"
+    return {"checked": len(subs), "sent": sent}
