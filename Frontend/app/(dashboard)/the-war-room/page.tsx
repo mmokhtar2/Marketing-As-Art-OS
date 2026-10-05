@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import {
-  ScreenHeader, MetricWall, ReasoningCardSet, MaaCard, MaaButton, FigureNote, NotComputed,
+  ScreenHeader, MetricWall, ReasoningCardSet, MaaCard, MaaButton, FigureNote, NotComputed, RoadmapLabel,
 } from '@/components/maa';
 import { authedFetch, getAuthHeaders } from '@/lib/api/authedFetch';
 
@@ -44,7 +44,7 @@ type KPIKey = 'traffic' | 'engagement_rate' | 'conversions' | 'revenue'
 
 /* CONTRACT UPDATE (§9): the backend no longer fabricates. Any metric it does
    not actually measure now returns value/delta/trend as null with a
-   `disclosure` of "NOT COMPUTED", instead of a plausible number, a hardcoded
+   `disclosure` of "NOT AVAILABLE", instead of a plausible number, a hardcoded
    delta and a six-point invented history. Nullable is the honest shape. */
 type KPIEntry = {
   value: number | null;
@@ -315,7 +315,7 @@ export default function WarRoom() {
    * opportunity — and nothing displayed any of it, so a user who completed
    * onboarding still saw an empty dashboard. This reads the latest build.
    * `null` means no build exists for this account: that renders an explicit
-   * NOT COMPUTED with a route back to /initialize, never a placeholder.
+   * NOT AVAILABLE with a route back to /initialize, never a placeholder.
    */
   const [brain, setBrain] = useState<any | null>(null);
   const [brainReason, setBrainReason] = useState<string | null>(null);
@@ -928,12 +928,8 @@ export default function WarRoom() {
                 )}
               </div>
               <p className="text-[11px] leading-snug text-maa-55">
-                Observed revenue series from the analytics feed. The design&rsquo;s model baseline and
-                confidence band are not rendered — no forecast model output exists on the backend.
+                Observed revenue series from the analytics feed.
               </p>
-              <div>
-                <FigureNote kind="not-computed" prefix="MODEL BASELINE + CONFIDENCE BAND" />
-              </div>
             </MaaCard>
 
             {/* ── Decision 01 ── */}
@@ -977,7 +973,7 @@ export default function WarRoom() {
                 <MaaButton variant="ghost" size="sm" href="/chat">
                   Ask why
                 </MaaButton>
-                <FigureNote kind="not-connected" prefix="APPROVAL WORKFLOW" />
+                <RoadmapLabel feature="Approval workflow" />
               </div>
             </MaaCard>
 
@@ -1033,11 +1029,12 @@ export default function WarRoom() {
                 })}
               </section>
 
-              {/* Anomalies / alert center */}
+              {/* Threshold alerts. These compare each KPI with a fixed
+                  threshold; they are not anomaly detection, which is roadmap. */}
               <MaaCard as="section" className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-accent-label">
-                    <AlertTriangle size={12} aria-hidden /> Anomalies
+                    <AlertTriangle size={12} aria-hidden /> Threshold alerts
                   </h2>
                   <span
                     aria-live="polite"
@@ -1047,6 +1044,10 @@ export default function WarRoom() {
                   >
                     {alerts.length} active
                   </span>
+                </div>
+
+                <div>
+                  <RoadmapLabel feature="Anomaly detection" />
                 </div>
 
                 <ul className="flex flex-col gap-2.5" aria-label="Active alerts">
@@ -1204,7 +1205,7 @@ export default function WarRoom() {
                   <p className="text-[12px] text-maa-38">
                     {brain
                       ? 'Click Generate insight for a written read grounded in your brand brain and any connected metrics.'
-                      : 'Click Generate insight. With no brand brain built and no metric connected, it will report NOT COMPUTED rather than estimate.'}
+                      : 'Click Generate insight. With no brand brain built and no metric connected, it will report NOT AVAILABLE rather than estimate.'}
                   </p>
                 ) : null}
               </div>
@@ -1282,7 +1283,7 @@ export default function WarRoom() {
                   return (
                     <li
                       key={key}
-                      aria-label={`${label}: ${kpi && kpi.value !== null ? fmt(key, kpi.value) : 'not computed'}`}
+                      aria-label={`${label}: ${kpi && kpi.value !== null ? fmt(key, kpi.value) : 'not available'}`}
                       className="flex items-center justify-between rounded-maa-control border border-maa p-3"
                     >
                       <div className="flex items-center gap-2">

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Filter, AlertTriangle, Menu } from 'lucide-react';
+import { RoadmapLabel } from '@/components/maa';
 
 // Truthfulness fix (2026-08-16): this page previously showed fabricated
 // funnel volumes (1.2M -> 110K), a fabricated 82% "Leak Detected" drop-off,
@@ -52,6 +53,7 @@ export default function FunnelIntelligence() {
           
           {/* HEADER - Centered Title */}
           <div className="flex flex-col items-center border-b border-white/20 pb-6">
+            <RoadmapLabel feature="Whole screen" className="mb-3" />
             <h1 className="text-4xl font-black tracking-widest uppercase italic flex items-center gap-4 text-[#F8FAFC]">
               <Filter className="text-[#6366F1]" size={36}/> Funnel Intelligence
             </h1>

@@ -52,7 +52,7 @@ type VerifiedItem = { text: string; confidence: number | null; sources: number |
 // last 0.995 regardless of content, on the live path as well as the failed
 // one. Nothing computes these, so nothing should display them: they are now
 // carried only when the model actually returns them, and null otherwise so
-// the UI renders NOT COMPUTED.
+// the UI renders NOT AVAILABLE.
 const scoreItems = (primary: any[]): VerifiedItem[] =>
   (primary || []).filter(Boolean).map((item) => {
     const text = typeof item === 'string' ? item : (item?.text ?? String(item));
@@ -151,7 +151,7 @@ export default function SWOTWorkspace() {
       recommended_positioning: "The only closed-loop, bilingual, NVIDIA-powered AI Marketing Operating System purpose-built for the Middle East and global growth",
       market_gap: "No platform offers complete autonomous strategy → creative → execution → optimization in one seamless OS with Arabic excellence",
       // Demo content: no accuracy/signal count is asserted — this path never
-      // ran an analysis, so both stay null and render NOT COMPUTED.
+      // ran an analysis, so both stay null and render NOT AVAILABLE.
       accuracy: null,
       signals: null,
     };
@@ -192,7 +192,7 @@ export default function SWOTWorkspace() {
     // Fabricated competitive intelligence must never reach the UI
     // (architecture-facts §9). The object is DELETED rather than left
     // unreferenced so no future edit can reintroduce it by looking for
-    // "the fallback". On failure the screen renders NOT COMPUTED and says
+    // "the fallback". On failure the screen renders NOT AVAILABLE and says
     // what went wrong.
     if (!raw) {
       setSwotData(null);
@@ -215,7 +215,7 @@ export default function SWOTWorkspace() {
       ranked_threats: raw.ranked_threats || [],
       // These defaulted to MAA-OS marketing copy whenever the model omitted
       // the field, injecting our own positioning into another brand's report.
-      // null => the UI renders NOT COMPUTED.
+      // null => the UI renders NOT AVAILABLE.
       recommended_positioning: typeof raw.recommended_positioning === 'string' && raw.recommended_positioning.trim()
         ? raw.recommended_positioning : null,
       market_gap: typeof raw.market_gap === 'string' && raw.market_gap.trim()
@@ -224,7 +224,7 @@ export default function SWOTWorkspace() {
       // were rendered as "Analysis accuracy" and "Signals analysed" even on
       // the live path — a number NVIDIA never returned, presented as measured.
       // They now read whatever the model actually returned, and stay null
-      // when it returned nothing, so the UI renders NOT COMPUTED instead of
+      // when it returned nothing, so the UI renders NOT AVAILABLE instead of
       // inventing a confident-looking score.
       accuracy: typeof raw.accuracy === 'number' ? raw.accuracy : null,
       signals: typeof raw.signals === 'number' ? raw.signals : null,
@@ -266,7 +266,7 @@ export default function SWOTWorkspace() {
   };
 
   const isReal = resultSource === 'live';
-  // null => render NOT COMPUTED. Never fall back to a plausible number.
+  // null => render NOT AVAILABLE. Never fall back to a plausible number.
   const displayedAccuracy: number | null =
     isReal && typeof swotData?.accuracy === 'number' ? swotData.accuracy : null;
 
@@ -690,7 +690,7 @@ export default function SWOTWorkspace() {
                         </h3>
                         {isReal ? (
                           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
-                            {typeof swotData.signals === 'number' ? `${swotData.signals} signals analysed` : 'Signal count not computed'}
+                            {typeof swotData.signals === 'number' ? `${swotData.signals} signals analysed` : 'Signal count not available'}
                           </span>
                         ) : (
                           <FigureNote kind={resultSource === 'demo' ? 'local-demo' : 'not-computed'} />

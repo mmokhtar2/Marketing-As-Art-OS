@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Compass, Target, Brain, Rocket, Activity, Database, Settings, MessageSquare, Menu } from 'lucide-react';
+import { RoadmapLabel } from '@/components/maa';
 
 export default function NavigationHub() {
   const routes = [
@@ -47,6 +48,7 @@ export default function NavigationHub() {
           {/* HEADER - Centered Title */}
           <div className="text-center mb-12">
             <Compass size={48} className="text-[#38BDF8]/40 mx-auto mb-4" />
+            <RoadmapLabel feature="Whole screen" className="mb-3" />
             <h1 className="text-5xl font-black tracking-[0.3em] uppercase italic text-[#FFFFFF]">
               Navigation Hub
             </h1>

@@ -4,10 +4,10 @@
  * /admin — operator view.
  *
  * WIRED 2026-10-02 to GET /api/admin/{metrics,users,errors,orphans}. Until then
- * this screen had no backend and rendered every figure as "not computed".
+ * this screen had no backend and rendered every figure as "not available".
  *
  * Truthfulness rules that still hold:
- *  - a field the backend returns as null is shown as not computed, with the
+ *  - a field the backend returns as null is shown as not available, with the
  *    name of the source that was unavailable; it is never replaced by 0;
  *  - the screen is for operators (MAA_ADMIN_EMAILS). The backend answers 404
  *    to anyone else, and this page says so rather than showing empty tables.

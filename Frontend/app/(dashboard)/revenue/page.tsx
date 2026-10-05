@@ -156,7 +156,7 @@ export default function RevenueAttribution() {
                   </>
                 )}
                 {state === 'no_data' && (
-                  <div className="text-sm font-mono text-[#F5F3FF]/50 uppercase tracking-widest">NOT COMPUTED · No campaign revenue recorded yet</div>
+                  <div className="text-sm font-mono text-[#F5F3FF]/50 uppercase tracking-widest">NOT AVAILABLE · No campaign revenue recorded yet</div>
                 )}
                 {state === 'error' && (
                   <div className="text-sm font-mono text-red-400 uppercase tracking-widest">NOT CONNECTED · {errorMessage}</div>
@@ -178,7 +178,7 @@ export default function RevenueAttribution() {
                   <div className="text-xs font-mono text-red-400/80">Could not load channel attribution: {errorMessage}</div>
                 )}
                 {state === 'ok' && channels.length === 0 && (
-                  <div className="text-xs font-mono text-[#F5F3FF]/40">NOT COMPUTED</div>
+                  <div className="text-xs font-mono text-[#F5F3FF]/40">NOT AVAILABLE</div>
                 )}
                 {state === 'ok' && channels.length > 0 && (
                   <div className="space-y-6">
@@ -203,14 +203,14 @@ export default function RevenueAttribution() {
               {/* Right Side Cards */}
               <div className="col-span-12 lg:col-span-4 flex flex-col gap-6">
                 <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-8 flex-1">
-                  <h3 className="text-[10px] font-black text-[#8B5CF6] uppercase tracking-widest mb-5">ROAS Optimization</h3>
+                  <h3 className="text-[10px] font-black text-[#8B5CF6] uppercase tracking-widest mb-5">Blended ROAS</h3>
                   {state === 'ok' && totalSpend > 0 ? (
                     <>
                       <div className="text-5xl font-black italic text-[#F8FAFC] mb-2">{blendedRoas.toFixed(1)}<span className="text-xl text-[#F5F3FF]/40">x</span></div>
                       <p className="text-xs text-[#F5F3FF]/60 leading-relaxed font-mono italic">Blended return on advertising spend across all reporting channels.</p>
                     </>
                   ) : (
-                    <div className="text-sm font-mono text-[#F5F3FF]/40 uppercase">NOT COMPUTED</div>
+                    <div className="text-sm font-mono text-[#F5F3FF]/40 uppercase">NOT AVAILABLE</div>
                   )}
                 </div>
 

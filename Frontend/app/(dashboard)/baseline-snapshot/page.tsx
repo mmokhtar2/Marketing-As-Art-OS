@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Fingerprint, BarChart3, Target, History, RefreshCw, Menu } from 'lucide-react';
+import { RoadmapLabel } from '@/components/maa';
 
 // Truthfulness fix (2026-08-16): this page previously displayed four
 // fabricated "Day Zero" metrics (Initial Market Authority 14.2/100, Avg.
@@ -45,6 +46,7 @@ export default function BaselineSnapshot() {
           {/* HEADER SECTION - Centered Title */}
           <div className="flex flex-col items-center border-b border-white/20 pb-6">
             <div className="text-center">
+              <RoadmapLabel feature="Whole screen" className="mb-3" />
               <h1 className="text-4xl font-black tracking-widest uppercase italic flex items-center justify-center gap-4 text-[#FFFFFF]">
                 <Fingerprint className="text-[#38BDF8]" size={36} /> Baseline Snapshot
               </h1>

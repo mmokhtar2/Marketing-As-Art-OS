@@ -5,14 +5,8 @@ import { usePathname } from 'next/navigation';
 import { useEntitlements } from '@/components/entitlements/EntitlementsProvider';
 import {
   Menu, ChevronDown, ChevronRight, MoreVertical, X,
-  ShieldAlert, MessageSquare,
-  Brain, Target, Lightbulb, Compass,
-  Rocket, Calendar, Play, Zap,
-  BarChart3, TrendingUp, Filter,
-  Database, ScrollText,
-  Settings, UserCog, ArrowUpRight,
-  Users, FileText, Briefcase, PieChart, Sparkles
 } from 'lucide-react';
+import { menuSections } from '@/lib/navigation';
 
 const MAA_LOGO_URL =
   "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo-mark.jpg";
@@ -42,119 +36,7 @@ const sloganMap: Record<string, string> = {
   "/whatsapp-inbox": "Every Conversation. Captured. Converted.",
 };
 
-// ── Navigation structure — matches FINAL PAGE MISSIONS MAP ──
-const menuSections = [
-  {
-    name: "🛡️ COMMAND HUB",
-    links: [
-      {
-        name: "War Room",
-        href: "/war-room",
-        icon: ShieldAlert,
-        tabs: ["Executive", "Tactical"],
-      },
-      { name: "Chat", href: "/chat", icon: MessageSquare },
-    ],
-  },
-  {
-    name: "🧬 INTELLIGENCE SYSTEM",
-    links: [
-      {
-        name: "Intelligence",
-        href: "/intelligence",
-        icon: Brain,
-        tabs: ["Market", "Sentiment", "Competitor", "Predict"],
-      },
-      { name: "Strategy Engine", href: "/strategy-engine", icon: Target },
-      { name: "Market Opportunity", href: "/market-opportunity", icon: Sparkles },
-      // Added by the UI migration (design handoff §04 intelligence cluster).
-      // These four routes exist but had no inbound link — the navigation audit
-      // flagged them as unreachable. No backend is wired to them yet, so every
-      // value they render is explicitly NotComputed / not-connected.
-      { name: "What Changed", href: "/what-changed", icon: Brain },
-      { name: "Customer Intelligence", href: "/customer-intelligence", icon: Brain },
-      { name: "Voice of Customer", href: "/voice-of-customer", icon: Brain },
-      { name: "Competitor Radar", href: "/competitor-radar", icon: Target },
-    ],
-  },
-  {
-    name: "🎨 CREATIVE",
-    links: [
-      { name: "Vision Lab", href: "/vision-lab", icon: Lightbulb },
-    ],
-  },
-  {
-    name: "🚀 EXECUTION SYSTEM",
-    links: [
-      {
-        name: "Campaigns",
-        href: "/campaigns",
-        icon: Rocket,
-        tabs: ["Create", "Calendar"],
-      },
-      { name: "Content Calendar", href: "/content-calendar", icon: Calendar },
-      { name: "Landing Pages", href: "/landing-pages", icon: FileText },
-      { name: "Automation", href: "/automation", icon: Zap },
-      { name: "Live Stream", href: "/live-stream", icon: Play },
-    ],
-  },
-  {
-    name: "💼 PIPELINE SYSTEM",
-    links: [
-      {
-        name: "Leads",
-        href: "/leads",
-        icon: Users,
-        tabs: ["Hot", "Warm", "Cold"],
-      },
-      {
-        name: "CRM",
-        href: "/crm",
-        icon: Briefcase,
-        tabs: ["Pipeline", "Revenue"],
-      },
-      { name: "WhatsApp Inbox", href: "/whatsapp-inbox", icon: MessageSquare },
-    ],
-  },
-  {
-    name: "📊 ANALYTICS SYSTEM",
-    links: [
-      {
-        name: "KPI Matrix",
-        href: "/kpi-matrix",
-        icon: BarChart3,
-        tabs: ["KPIs", "Funnel", "Actions"],
-      },
-      {
-        name: "Forecast",
-        href: "/forecast",
-        icon: TrendingUp,
-        tabs: ["Forecast", "Revenue"],
-      },
-      { name: "Evolution", href: "/evolution", icon: Filter },
-    ],
-  },
-  {
-    name: "💾 MEMORY SYSTEM",
-    links: [
-      { name: "Archive", href: "/archive", icon: Database },
-      {
-        name: "Logs",
-        href: "/logs",
-        icon: ScrollText,
-        tabs: ["Live", "History"],
-      },
-    ],
-  },
-  {
-    name: "⚙️ CONTROL LAYER",
-    links: [
-      { name: "Settings", href: "/settings", icon: Settings },
-      { name: "Admin", href: "/admin", icon: UserCog },
-      { name: "Upgrade", href: "/upgrade", icon: ArrowUpRight },
-    ],
-  },
-];
+// Navigation structure lives in lib/navigation.ts (one list, testable).
 
 export default function Sidebar() {
   const pathname = usePathname();

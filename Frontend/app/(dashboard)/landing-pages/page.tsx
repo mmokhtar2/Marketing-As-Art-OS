@@ -20,7 +20,7 @@
  *    per-language session endpoint — so those figures are NOT rendered. The
  *    comparison uses each page's real `conversion_rate` / `leads_count` from
  *    GET /api/zone/landing-pages, and the per-language split and session
- *    volume are disclosed as NOT COMPUTED / NOT CONNECTED.
+ *    volume are disclosed as NOT AVAILABLE / NOT CONNECTED.
  *  - Every fetch (URL, method, headers, body keys), confirm()/alert() guards,
  *    busyId gating, modal state and clipboard handler are carried over verbatim.
  *  - ACCESSIBILITY: the builder's field labels are now real <label htmlFor>

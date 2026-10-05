@@ -33,7 +33,7 @@ export default function ArchivePage() {
   const [search, setSearch]         = useState('');
   const [expanded, setExpanded]     = useState<string | null>(null);
 
-  // Day 3.3: semantic archive search + rerank
+  // Day 3.3: archive search (keyword matching) + rerank
   const [semQuery, setSemQuery]         = useState('');
   const [semResults, setSemResults]     = useState<SemanticResult[]>([]);
   const [semError, setSemError]         = useState<string | null>(null);
@@ -118,7 +118,7 @@ export default function ArchivePage() {
       caption: 'Archived campaign records retrieved from Supabase (latest 50).',
     },
     {
-      label: 'Layer 3 · Semantic index',
+      label: 'Layer 3 · Search index',
       value: null,
       caption: 'Retrieval is live, but the index does not expose a size.',
       note: 'not-computed',
@@ -200,7 +200,7 @@ export default function ArchivePage() {
           </button>
         </div>
 
-        {/* ── Day 3.3: Semantic retrieval (live) ── */}
+        {/* ── Day 3.3: archive search (live, keyword matching) ── */}
         <MaaCard className="flex flex-col gap-4">
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
             Retrieval
@@ -211,7 +211,7 @@ export default function ArchivePage() {
                 htmlFor="archive-semantic-query"
                 className="mb-2 block font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55"
               >
-                Semantic search across memory
+                Search across memory
               </label>
               <Zap
                 size={14}
@@ -224,7 +224,7 @@ export default function ArchivePage() {
                 value={semQuery}
                 onChange={e => setSemQuery(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && runSemanticSearch()}
-                placeholder="Semantic search across strategies, campaigns, personas, intelligence..."
+                placeholder="Search strategies, campaigns, personas, intelligence by keyword..."
                 className="maa-field w-full py-3 pl-10 pr-4 text-sm outline-none"
               />
             </div>

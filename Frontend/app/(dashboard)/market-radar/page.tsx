@@ -14,6 +14,7 @@ import {
   Filter,
   Menu
 } from 'lucide-react';
+import { RoadmapLabel } from '@/components/maa';
 
 // Truthfulness fix (2026-08-16): this page previously displayed a pulsing
 // "Live Intelligence" badge over entirely fabricated content — fake market
@@ -67,6 +68,7 @@ export default function MarketRadarPage() {
                     {MARKET_RADAR_CONNECTED ? 'Live Intelligence' : 'Not Connected'}
                   </span>
                 </div>
+                <RoadmapLabel feature="Whole screen" className="mb-3" />
                 <h1 className="text-3xl font-black tracking-[0.3em] text-[#FFFFFF] uppercase">
                   Market Radar
                 </h1>

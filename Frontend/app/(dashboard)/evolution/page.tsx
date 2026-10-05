@@ -398,7 +398,7 @@ export default function BrandEvolution() {
                 </li>
                 {corpus.quality_trend
                   ? <li>Corpus quality trend is currently reported as “{corpus.quality_trend}”.</li>
-                  : <li>Corpus quality trend is not computed yet{corpus.note ? ` — ${corpus.note}` : '.'}</li>}
+                  : <li>Corpus quality trend is not available yet{corpus.note ? ` — ${corpus.note}` : '.'}</li>}
                 {strategies.length > 0 ? (
                   <li>{strategies.length} strategy versions are logged against this workspace.</li>
                 ) : null}

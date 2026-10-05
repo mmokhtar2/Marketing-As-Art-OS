@@ -22,7 +22,7 @@ import { backendGet, backendPost, describeBackendError } from '@/lib/api/backend
  *
  * Truthfulness rule (§9) still governs everything here: a step that fails
  * says so and produces nothing. Counters show what the build reported or
- * NOT COMPUTED — never a design placeholder. Do not reintroduce fixed
+ * NOT AVAILABLE — never a design placeholder. Do not reintroduce fixed
  * figures to make the screen look busy.
  */
 
@@ -293,7 +293,7 @@ export default function InitializePage() {
                 {phase === 'running'
                   ? 'Building — this takes a couple of minutes'
                   : phase === 'done'
-                    ? (partial ? 'Ready — some panels will show NOT COMPUTED' : 'Ready')
+                    ? (partial ? 'Ready — some panels will show NOT AVAILABLE' : 'Ready')
                     : 'You can enter the dashboard, but it will be empty until a build succeeds'}
               </span>
             </div>
