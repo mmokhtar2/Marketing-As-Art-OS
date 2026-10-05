@@ -83,3 +83,40 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
           NEXT_PUBLIC_BACKEND_URL: https://example.invalid
         run: npm run build
+
+  # T12: browser end-to-end tests against a local production build. The build
+  # points Supabase and the backend at e2e/support/mock-services.mjs (started
+  # by playwright.config.ts together with `next start`), so the job needs no
+  # secret and never reaches a real project.
+  e2e:
+    name: Frontend end-to-end (Playwright, mocked services)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Build against the local mock services
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://localhost:4010
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: e2e-placeholder
+          NEXT_PUBLIC_BACKEND_URL: http://localhost:4010
+        run: npm run build
+
+      - name: End-to-end tests
+        run: npm run test:e2e

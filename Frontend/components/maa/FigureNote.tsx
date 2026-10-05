@@ -39,7 +39,7 @@ const DESCRIPTIONS: Record<FigureNoteKind, string> = {
   'local-demo': 'This value is local demonstration data, not real.',
   'local-simulation': 'This value is a local simulation, not a real result.',
   'forecast-input': 'This value is a forecast input, not a measured result.',
-  'not-computed': 'This value is not available: no data or model has produced it yet.',
+  'not-computed': 'This value is not available: nothing has measured or computed it yet.',
   'model-estimate': 'This value is the model\u2019s judgement from the evidence given, not a measurement.',
 };
 
