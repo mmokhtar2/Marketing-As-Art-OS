@@ -96,8 +96,18 @@ RECOMMENDED_VARS = [
     "APIFY_API_TOKEN", "SERPAPI_KEY", "RESEND_API_KEY",
     "REDIS_URL", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN",
     "OPENROUTER_API_KEY", "GEMINI_API_KEY",
-    "BACKEND_URL", "FRONTEND_URL",
+    "FRONTEND_URL",
+    # BACKEND_URL is reported on its own line (T09): see BACKEND_URL_NOTICE.
 ]
+
+DEFAULT_BACKEND_URL = "https://marketing-as-art-backend.onrender.com"
+# T09: one clear start-up line when BACKEND_URL is missing, saying what it affects.
+BACKEND_URL_NOTICE = (
+    "BACKEND_URL is not set: OAuth callback URLs (Google, Meta, LinkedIn, TikTok, X, Pinterest, "
+    "HubSpot, Zoho, Salesforce, Shopline; any without its own <PROVIDER>_REDIRECT_URI) and the "
+    "CRM connect redirect will use "
+    f"{DEFAULT_BACKEND_URL}; set BACKEND_URL if this service runs at another address."
+)
 
 # Either/or groups: at least one member must be present (warn otherwise).
 EITHER_OR_GROUPS = {
@@ -124,7 +134,7 @@ class Settings:
     DODO_PAYMENTS_ENVIRONMENT: str = os.getenv("DODO_PAYMENTS_ENVIRONMENT", "test_mode")
 
     # URLs
-    BACKEND_URL: str = os.getenv("BACKEND_URL", "https://marketing-as-art-backend.onrender.com")
+    BACKEND_URL: str = os.getenv("BACKEND_URL", DEFAULT_BACKEND_URL)
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "https://www.marketingasart.art")
 
     # Legacy compatibility (app/api/endpoints.py, app/api/v1/strategy.py)
@@ -165,6 +175,9 @@ def check_environment(fail_fast: bool | None = None) -> dict:
         )
     for g in missing_groups:
         logger.warning("[settings] missing either/or group: %s", g)
+    backend_url_default = not (os.getenv("BACKEND_URL") or "").strip()
+    if backend_url_default:
+        logger.warning("[settings] %s", BACKEND_URL_NOTICE)
 
     if missing_required:
         msg = (
@@ -187,4 +200,5 @@ def check_environment(fail_fast: bool | None = None) -> dict:
         "missing_required": missing_required,
         "missing_recommended": missing_recommended,
         "missing_groups": missing_groups,
+        "backend_url_default": backend_url_default,
     }
