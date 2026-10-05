@@ -64,6 +64,12 @@ async def record_error(kind: str, message: str, *, severity: str = "error",
     if severity == "critical":
         await send_alert(f"[{kind}] {message} (ref {correlation_id})",
                          dedupe_key=dedupe_key or kind)
+        # T38: critical errors also reach the founder on Telegram, never muted.
+        try:
+            from app.services import telegram_bot
+            await telegram_bot.notify_critical(kind, message or "", correlation_id, dedupe_key or kind)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("[alerts] telegram alert skipped: %s", type(e).__name__)
     return correlation_id
 
 
