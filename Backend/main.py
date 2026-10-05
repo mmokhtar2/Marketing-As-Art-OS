@@ -5279,6 +5279,10 @@ Convert it to this exact JSON shape:
 class AutomationRuleCreate(BaseModel):
     description: str
     model: Optional[str] = MODEL_AUTOMATION
+    # Optional: the type chosen in the picker. When absent the model picks one
+    # from the executable types only. Either way a type with no executor is
+    # refused (T07).
+    rule_type: Optional[str] = None
 
 class AutomationRuleToggle(BaseModel):
     status: str  # 'active' | 'paused'
@@ -5369,6 +5373,21 @@ async def get_automation_rules(current_user: dict = Depends(get_current_user)):
         logger.error("[automation] rules read failed for %s: %s", owner_id, e)
     return {"rules": [r for r in _automation_rules if r.get("user_id") == owner_id]}
 
+@app.get("/api/automation/rule-types")
+async def get_automation_rule_types(current_user: dict = Depends(get_current_user)):
+    """The rule types the picker may offer. A type is executable only when an
+    executor exists in automation_engine.EXECUTORS (T07)."""
+    from app.services import automation_engine
+    return {"rule_types": automation_engine.rule_type_catalogue()}
+
+def _refuse_rule_type(rule_type: Optional[str]) -> None:
+    from app.services import automation_engine
+    reason = automation_engine.refusal_for(rule_type)
+    if reason:
+        raise HTTPException(status_code=422, detail={
+            "error": "rule_type_not_executable", "rule_type": rule_type, "message": reason,
+            "executable": automation_engine.executable_rule_types()})
+
 @app.post("/api/automation/rules")
 async def create_automation_rule(req: AutomationRuleCreate, current_user: dict = Depends(get_current_user)):
     """
@@ -5379,15 +5398,22 @@ async def create_automation_rule(req: AutomationRuleCreate, current_user: dict =
     # JWT rather than left unset (which made every rule ownerless/global).
     global _rule_id_counter
     owner_id = current_user["id"]
+    # T07: a type chosen in the picker must have an executor. Checked before
+    # anything else, so a refused request costs no model call and no quota.
+    if req.rule_type:
+        _refuse_rule_type(req.rule_type)
     # New rules start active, so they count against the plan's limit.
     from app.services import access as _access
     await _access.require_resource(current_user, "active_automations", await _active_rule_count(owner_id))
+    from app.services import automation_engine as _engine
+    # The model may only choose among the types that can run.
+    _types = req.rule_type or "|".join(_engine.executable_rule_types())
     prompt = f"""You are an automation rule designer.
 Convert this description into a structured automation rule. Return ONLY valid JSON.
 Description: {req.description}
 
 Return:
-{{"name": "...", "description": "{req.description}", "rule_type": "budget_optimization|ab_testing|content_distribution|competitor_monitor|sentiment_shield|funnel_healing",
+{{"name": "...", "description": "{req.description}", "rule_type": "{_types}",
 "trigger_condition": "...", "action_logic": "{{\\"fn\\":\\"...\\"  ,\\"params\\":{{}}}}"}}"""
     try:
         result = await call_nvidia_with_timeout(
@@ -5410,6 +5436,10 @@ Return:
             "created_at": datetime.utcnow().isoformat(),
             "user_id": owner_id,
         }
+        if req.rule_type:
+            rule["rule_type"] = req.rule_type
+        # T07: whatever the model returned, a type with no executor is not saved.
+        _refuse_rule_type(rule.get("rule_type"))
         # Persist to Supabase, translated to the live table's columns.
         try:
             supabase.table("automation_rules").insert(_rule_api_to_row(rule)).execute()
@@ -5419,6 +5449,8 @@ Return:
             rule["id"] = f"rule_{_rule_id_counter}"
             _automation_rules.insert(0, rule)
         return {"rule": rule}
+    except HTTPException:
+        raise
     except Exception as e:
         raise safe_error(e, 500)
 

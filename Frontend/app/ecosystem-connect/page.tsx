@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
-import { CheckCircle, ArrowRight, Activity, Lock, Unlock, Info, Send, Calendar as CalendarIcon, BarChart2, X, Loader } from 'lucide-react';
+import { CheckCircle, ArrowRight, Activity, Lock, Unlock, Info, Send, Calendar as CalendarIcon, X, Loader } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import {
@@ -12,6 +12,8 @@ import {
   NotComputed,
 } from '@/components/maa';
 import { authedFetch } from '@/lib/api/authedFetch';
+import { describePostError, loadPublishablePlatforms } from '@/lib/publishing';
+import PlatformActions from '@/components/connect/PlatformActions';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -262,6 +264,19 @@ function EcosystemConnectContent() {
     return () => { cancelled = true; };
   }, []);
 
+  // T07: Post and Schedule are offered only for platforms the backend
+  // publisher supports (GET /api/posts/platforms). If the list cannot be
+  // read, nothing is offered.
+  const [publishable, setPublishable] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    loadPublishablePlatforms((url) => authedFetch(url), BACKEND_URL).then((set) => {
+      if (!cancelled) setPublishable(set);
+    });
+    return () => { cancelled = true; };
+  }, [userId]);
+
   // ── Post / Schedule / Analyze state ──────────────────────────────────────
   const [actionModal, setActionModal] = useState<{type: 'post'|'schedule'|'analyze'; platform: Platform} | null>(null);
   const [postContent, setPostContent] = useState('');
@@ -402,12 +417,10 @@ function EcosystemConnectContent() {
   // an unverified integration), a real backend implementation is NOT added
   // here — that would mean guessing at a post-scheduling/analytics API
   // contract with no existing pattern to follow, the same failure mode as
-  // the historical /api/orchestrate incident. Instead these now short-circuit
-  // with an honest "not available yet" message so the UI doesn't lie about
-  // what happened. Flagged in FINAL-AUDIT-REPORT.md: implement
-  // POST /api/posts/create, POST /api/posts/schedule, and
-  // GET /api/analytics/{platform_id} server-side, or remove these UI
-  // actions if post-scheduling/per-platform-analytics is out of MVP scope.
+  // the historical /api/orchestrate incident. Since then the backend gained
+  // the publisher (Backend/app/api/posts.py). T07: Post and Schedule are now
+  // shown only for the platforms it supports and go through it; per-platform
+  // analytics is still served only for the Google-backed and ad tiles.
   // Load the Meta assets a publish needs to target. Called when the post modal
   // opens on a Meta-backed tile.
   const loadMetaAssets = useCallback(async (platform: Platform) => {
@@ -500,16 +513,61 @@ function EcosystemConnectContent() {
       return;
     }
 
+    if (!publishable.has(platform.id)) {
+      setActionMessage(`✗ Posting to ${platform.name} is not available yet.`);
+      return;
+    }
     setActionLoading(true);
-    setActionMessage(`✗ Posting to ${platform.name} is not available yet — this feature is still being built.`);
+    await postViaPublisher(platform, new Date(), true);
     setActionLoading(false);
+  };
+
+  // T07: LinkedIn, X and Pinterest publish, and every supported platform
+  // schedules, through the backend publisher (Backend/app/api/posts.py):
+  // POST /api/posts/schedule, then POST /api/posts/{id}/publish for "now".
+  // The backend validates each platform's requirements and says what is
+  // missing; that reason is shown as-is.
+  const postViaPublisher = async (platform: Platform, when: Date, publishNow: boolean) => {
+    const metadata: Record<string, string> = {};
+    if (platform.id === 'facebook' && metaTargetId) metadata.page_id = metaTargetId;
+    if (platform.id === 'instagram' && metaTargetId) metadata.ig_user_id = metaTargetId;
+    try {
+      const res = await authedFetch(`${BACKEND_URL}/api/posts/schedule`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: postContent,
+          platforms: [platform.id],
+          scheduled_at: when.toISOString(),
+          metadata,
+          ...(metaImageUrl.trim() ? { media_url: metaImageUrl.trim() } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setActionMessage(`✗ ${describePostError(data.detail)}`); return; }
+      if (!publishNow) { setActionMessage(`✓ Scheduled for ${when.toLocaleString()}.`); return; }
+      const id = data.post?.id;
+      if (!id) { setActionMessage('✗ The post was saved but could not be published now. It is in the content calendar.'); return; }
+      const pub = await authedFetch(`${BACKEND_URL}/api/posts/${id}/publish`, { method: 'POST' });
+      const out = await pub.json().catch(() => ({}));
+      const result = out.results?.[platform.id];
+      setActionMessage(pub.ok && out.status === 'published'
+        ? `✓ Published to ${platform.name}.`
+        : `✗ ${result?.error || describePostError(out.detail)}`);
+    } catch {
+      setActionMessage('✗ Could not reach the backend.');
+    }
   };
 
   const handleSchedule = async (platform: Platform) => {
     if (!postContent.trim() || !scheduleTime) return;
     if (!userId) { setActionMessage('✗ Your session has expired. Please sign in again.'); return; }
+    if (!publishable.has(platform.id)) {
+      setActionMessage(`✗ Scheduling for ${platform.name} is not available yet.`);
+      return;
+    }
     setActionLoading(true);
-    setActionMessage(`✗ Scheduling for ${platform.name} is not available yet — this feature is still being built.`);
+    await postViaPublisher(platform, new Date(scheduleTime), false);
     setActionLoading(false);
   };
 
@@ -1033,34 +1091,18 @@ function EcosystemConnectContent() {
                       )}
                     </div>
 
-                    {/* Action buttons for connected platforms — behaviour unchanged */}
+                    {/* Action buttons for connected platforms. Post and Schedule
+                        only where the backend publisher supports the platform
+                        (T07); Analyze everywhere, as before. */}
                     {isConnected && !isComingSoon && (
-                      <div className="flex gap-1.5">
-                        <MaaButton
-                          variant="ghost"
-                          size="sm"
-                          className="flex-1"
-                          onClick={() => { setActionModal({ type: 'post', platform }); setPostContent(''); setMetaImageUrl(''); setActionMessage(''); setMetaTargetId(''); setMetaAssets({ pages: [], instagram: [] }); loadMetaAssets(platform); }}
-                        >
-                          <Send size={10} aria-hidden="true" /> Post
-                        </MaaButton>
-                        <MaaButton
-                          variant="ghost"
-                          size="sm"
-                          className="flex-1"
-                          onClick={() => { setActionModal({ type: 'schedule', platform }); setPostContent(''); setScheduleTime(''); setActionMessage(''); }}
-                        >
-                          <CalendarIcon size={10} aria-hidden="true" /> Schedule
-                        </MaaButton>
-                        <MaaButton
-                          variant="ghost"
-                          size="sm"
-                          className="flex-1"
-                          onClick={() => { setActionModal({ type: 'analyze', platform }); handleAnalyze(platform); }}
-                        >
-                          <BarChart2 size={10} aria-hidden="true" /> Analyze
-                        </MaaButton>
-                      </div>
+                      <PlatformActions
+                        platformId={platform.id}
+                        platformName={platform.name}
+                        publishable={publishable}
+                        onPost={() => { setActionModal({ type: 'post', platform }); setPostContent(''); setMetaImageUrl(''); setActionMessage(''); setMetaTargetId(''); setMetaAssets({ pages: [], instagram: [] }); loadMetaAssets(platform); }}
+                        onSchedule={() => { setActionModal({ type: 'schedule', platform }); setPostContent(''); setScheduleTime(''); setMetaImageUrl(''); setActionMessage(''); setMetaTargetId(''); setMetaAssets({ pages: [], instagram: [] }); loadMetaAssets(platform); }}
+                        onAnalyze={() => { setActionModal({ type: 'analyze', platform }); handleAnalyze(platform); }}
+                      />
                     )}
 
                     {/* API key input — identical wiring, now a real labelled field */}

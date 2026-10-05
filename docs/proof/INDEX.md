@@ -8,3 +8,4 @@ One row per task. Status is one of `DONE`, `PARTIAL`, `BLOCKED`. This is the cop
 | T02 | Instant sign-up notification to the founder | DONE | `task/T02-founder-notify-final` (= `task/T02-founder-notify-b` + name/link fix; supersedes `task/T02-founder-notify` and `-proof`) | 2026-10-06 | [T02.md](T02.md) |
 | T05 | Hide or label everything that has no working backend | DONE | `task/T05-roadmap-labels` | 2026-10-05 | [T05.md](T05.md) |
 | T06 | Remove claims the code cannot back | DONE | `task/T06-remove-unbacked-claims-r2` | 2026-10-05 | [T06.md](T06.md) |
+| T07 | Automation picker and post buttons tell the truth | DONE | `task/T07-truthful-actions` | 2026-10-05 | [T07.md](T07.md) |

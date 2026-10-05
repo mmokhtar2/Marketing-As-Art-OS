@@ -27,6 +27,7 @@ import { Zap, Pause, Play, RefreshCcw, Plus, AlertCircle, CheckCircle, Loader } 
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { MaaCard, MaaButton, ScreenHeader, FigureNote, NotComputed, RoadmapLabel } from '@/components/maa';
 import { authedFetch } from '@/lib/api/authedFetch';
+import { loadRuleTypes, pickableRuleTypes, type RuleTypeInfo } from '@/lib/automationRuleTypes';
 
 // Ensure MAA_ACCESS_KEY is accessible in this module
 const { MAA_ACCESS_KEY } = MAA_CONSTANTS;
@@ -141,6 +142,16 @@ export default function AutomationEngine() {
 
   useEffect(() => { fetchRules(); fetchLogs(); }, [fetchRules, fetchLogs]);
 
+  // T07: the picker offers only rule types the backend can run
+  // (GET /api/automation/rule-types). '' lets the model choose among them.
+  const [ruleTypes, setRuleTypes] = useState<RuleTypeInfo[]>([]);
+  const [ruleType, setRuleType]   = useState('');
+  useEffect(() => {
+    let alive = true;
+    loadRuleTypes((url) => authedFetch(url), BACKEND).then((t) => { if (alive) setRuleTypes(pickableRuleTypes(t)); });
+    return () => { alive = false; };
+  }, []);
+
   // ── Toggle rule on/off ─────────────────────────────────────────────────────
   const toggleRule = async (rule: AutomationRule) => {
     const prevStatus = rule.status;
@@ -198,9 +209,14 @@ export default function AutomationEngine() {
           // spec, but a spec written against a retired model is just a stale
           // note. MODEL_AUTOMATION on the server picks a live model and falls
           // back across providers; a client-supplied id bypasses both.
+          ...(ruleType ? { rule_type: ruleType } : {}),
         }),
       });
-      if (!res.ok) throw new Error(`Error ${res.status}`);
+      if (!res.ok) {
+        // A refused type comes back as 422 with a sentence for the user.
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.detail?.message || `Error ${res.status}`);
+      }
       const d = await res.json();
       if (d.rule) setRules(prev => [d.rule, ...prev]);
       setNewRulePrompt('');
@@ -255,6 +271,18 @@ export default function AutomationEngine() {
               placeholder="Describe a rule... e.g. 'Pause any ad with CTR below 0.8% after 500 impressions'"
               className="maa-field flex-1 px-3.5 py-3 text-sm outline-none"
             />
+            <label htmlFor="automation-rule-type" className="sr-only">Rule type</label>
+            <select
+              id="automation-rule-type"
+              value={ruleType}
+              onChange={e => setRuleType(e.target.value)}
+              className="maa-field px-3.5 py-3 text-sm outline-none"
+            >
+              <option value="">Any type that runs today</option>
+              {ruleTypes.map(t => (
+                <option key={t.type} value={t.type}>{t.label}</option>
+              ))}
+            </select>
             <MaaButton onClick={generateRule} disabled={generating || !newRulePrompt.trim()}>
               {generating ? <Loader size={14} className="animate-spin" aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
               Generate
