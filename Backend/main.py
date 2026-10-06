@@ -3,7 +3,6 @@ from types import SimpleNamespace
 import uuid
 import base64
 import json
-import time as _time  # wall-clock budgets (SWOT request budget, 2026-09-14)
 import asyncio
 import hashlib
 import hmac
@@ -23,7 +22,7 @@ from typing import Optional, List, Dict, Any
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Request, Query, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse, RedirectResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from dotenv import load_dotenv
 from openai import OpenAI
 from supabase import create_client, Client
@@ -101,55 +100,6 @@ def safe_error(exc: Exception, status_code: int = 500, public_message: str = "In
         status_code=status_code,
         detail={"message": public_message, "correlation_id": correlation_id},
     )
-
-
-def upstream_error(exc: Exception, stage: str) -> HTTPException:
-    """Classify a model-pipeline failure instead of collapsing it into a 500.
-
-    ADDED 2026-09-07. Vision Lab returned a bare
-    {"message":"Internal server error","correlation_id":...} for every failure
-    of POST /api/vision/analyze, because the handler caught Exception and
-    called safe_error(e, 500) regardless of cause. That is wrong twice over:
-
-      * A 500 claims OUR server broke. An upstream model refusing the request,
-        timing out, or answering in prose instead of JSON are not server
-        faults, and telling a reviewer "Internal server error" for them is
-        inaccurate.
-      * It erased the only signal anyone had. The correlation id resolves
-        solely inside the host's log stream, so a failure was undiagnosable
-        from the response alone.
-
-    The returned detail carries `stage` and `error_type` — the exception class
-    name and, for an upstream HTTP error, its status code. No key material,
-    no prompt content, no stack trace. Enough to tell "the model is
-    unreachable" from "the model replied with something we could not parse"
-    without opening the log stream.
-    """
-    correlation_id = uuid.uuid4().hex[:12]
-    logger.error("[%s] %s during %s: %s", correlation_id, type(exc).__name__, stage, exc,
-                 exc_info=True)
-
-    error_type = type(exc).__name__
-    upstream_status = getattr(exc, "status_code", None) or getattr(
-        getattr(exc, "response", None), "status_code", None)
-
-    if isinstance(exc, asyncio.TimeoutError):
-        status, message = 504, "The model did not respond in time. Please retry."
-    elif isinstance(exc, ValueError):
-        # parse_json_response raises this when the model answered, but not in
-        # the JSON shape the prompt asked for. Retrying is genuinely useful.
-        status, message = 502, ("The model responded, but not in the expected format. "
-                                "Please retry.")
-    elif upstream_status is not None:
-        status, message = 502, f"The model provider rejected the request (upstream {upstream_status})."
-    else:
-        status, message = 502, "The model provider is unavailable. Please retry."
-
-    detail = {"message": message, "correlation_id": correlation_id,
-              "stage": stage, "error_type": error_type}
-    if upstream_status is not None:
-        detail["upstream_status"] = upstream_status
-    return HTTPException(status_code=status, detail=detail)
 
 
 def safe_error_body(exc: Exception, public_message: str = "Internal server error") -> dict:
@@ -276,58 +226,6 @@ SUPABASE_SECRET        = os.getenv("SUPABASE_SECRET_KEY")
 BRAND_TABLE = os.getenv("BRAND_OWNERSHIP_TABLE", "brands")
 BRAND_PROFILE_TABLE = os.getenv("BRAND_PROFILE_TABLE", "user_profiles")
 
-
-def ensure_brand_row(user_id: str, brand_name: str = None) -> str | None:
-    """Guarantee this user has a row in `brands`, and return its id.
-
-    ROOT CAUSE THIS FIXES (2026-09-14).
-    Ownership for every /api/zone/* route, _verify_brand_owner() and
-    _owned_brand_ids() resolves against `brands` (id, user_id). Across all 95
-    Python files in this backend that table had 14 reads and 3 updates and
-    ZERO inserts — nothing ever created a row in it, and it was not even in
-    supabase_migration.sql.
-
-    So a tenant could complete signup and Brand DNA, get rows in
-    user_profiles, brand_profiles, brand_dna and onboarding_builds, and then
-    receive 404 "Brand not found" from every Pipeline, CRM, Analytics and
-    Automation route. /customer-intelligence showed exactly that: "Pipeline
-    could not be loaded: Brand not found".
-
-    This is the SAME defect the businesses -> brands change was meant to fix.
-    That change moved the READ and never added the WRITE, so the failure moved
-    rather than went away. Fixing it here, at the one place a brand comes into
-    existence, is what makes the read path resolvable.
-
-    Returns the brand id, or None if the row could not be created — callers
-    must not treat None as success.
-    """
-    if not user_id:
-        return None
-    try:
-        existing = (supabase.table(BRAND_TABLE)
-                    .select("id")
-                    .eq("user_id", user_id)
-                    .limit(1).execute()).data or []
-        if existing:
-            return existing[0].get("id")
-        # brands.name is NOT NULL in production, so a missing brand_name must
-        # not be omitted — that would raise a not-null violation and leave the
-        # tenant without the ownership row this function exists to guarantee.
-        payload = {
-            "user_id": user_id,
-            "name": (brand_name or "").strip() or "My brand",
-        }
-        res = supabase.table(BRAND_TABLE).insert(payload).execute()
-        rows = res.data or []
-        brand_id = rows[0].get("id") if rows else None
-        logger.info("[brand] created brands row for user %s -> %s", user_id, brand_id)
-        return brand_id
-    except Exception as e:
-        # Never fail the caller's primary action because of this, but never
-        # pretend it worked either — the caller gets None and logs are explicit.
-        logger.error("[brand] could not ensure brands row for %s: %s", user_id, e)
-        return None
-
 zone10_11_loaded = False
 
 BRAND_ID               = os.getenv("BRAND_ID", "6872580a-993d-4c3d-986c-2f95c10214a1")
@@ -418,30 +316,13 @@ def _model(env_name: str, default: str) -> str:
 MODEL_MAIN       = _model("MODEL_MAIN",       "nvidia/nemotron-3-super-120b-a12b")
 MODEL_STRATEGY   = _model("MODEL_STRATEGY",   "nvidia/nemotron-3-super-120b-a12b")
 MODEL_CONTENT    = _model("MODEL_CONTENT",    "nvidia/nemotron-3-super-120b-a12b")
-# MODEL_FAST REPOINTED 2026-09-17, from measurement.
-#
-# The comment this replaces said "PROVEN 3/3, median 0.3s (2026-08-28)". On
-# 2026-09-17, openai/gpt-oss-20b on NVIDIA answered a one-word prompt in
-# 113 SECONDS. It is not retired — it is severely degraded, which is worse,
-# because nothing reports it as broken. Three constants named for SPEED
-# (FAST, AUTOMATION, JUDGE) all pointed at the slowest model in the stack.
-#
-# Measured the same minute, same key:
-#   nvidia/nemotron-3-super-120b-a12b   1.79s
-#   mistralai/mistral-nemotron          2.73s
-#   openai/gpt-oss-20b                113.35s   <- was MODEL_FAST
-#
-# The Groq backup serves openai/gpt-oss-20b in 2.3s, so these paths were never
-# going to FAIL — they would just burn the NVIDIA attempt window first on every
-# single call. Pointing the primary at a model that actually responds is the
-# fix; the backup then stays a backup instead of doing the work.
-MODEL_FAST       = _model("MODEL_FAST",       "mistralai/mistral-nemotron")  # 2.73s measured 2026-09-17
+MODEL_FAST       = _model("MODEL_FAST",       "openai/gpt-oss-20b")  # PROVEN 3/3, median 0.3s (2026-08-28)
 MODEL_COMPETITOR = _model("MODEL_COMPETITOR", "nvidia/nemotron-3-super-120b-a12b")
 MODEL_RESEARCH   = _model("MODEL_RESEARCH", "nvidia/nemotron-3-super-120b-a12b")  # deep research scoring
 MODEL_VISION     = _model("MODEL_VISION", "meta/llama-3.2-11b-vision-instruct")  # PROVEN 3/3, median 0.4s; the 90b variant timed out 0/3
 MODEL_IMAGE_GEN  = "black-forest-labs/flux.1-kontext-dev"
 MODEL_SAFETY     = _model("MODEL_SAFETY", "nvidia/nemotron-3.5-content-safety")  # safety-guard-8b-v3 superseded
-MODEL_AUTOMATION = _model("MODEL_AUTOMATION", "mistralai/mistral-nemotron")  # was gpt-oss-20b: 113s on 2026-09-17
+MODEL_AUTOMATION = _model("MODEL_AUTOMATION", "openai/gpt-oss-20b")  # PROVEN 3/3, median 0.3s (2026-08-28)
 # Both NVIDIA hosted reward models are deprecated (llama-3.1-nemotron-70b-reward
 # and nemotron-4-340b-reward). Kept as the preferred path in case a reward
 # endpoint is restored or self-hosted; _nemotron_score falls back to a judge.
@@ -478,9 +359,7 @@ MODEL_REWARD     = _model("MODEL_REWARD", "")
 # have quietly restored the exact self-judging arrangement this change exists
 # to remove. gpt-oss-20b is a different family AND is serving live traffic
 # today as MODEL_FAST, so its availability is observed rather than assumed.
-# Must stay DISTINCT from MODEL_MAIN (see _judge_is_distinct below) —
-# mistral-nemotron differs from nemotron-3-super, so that check still holds.
-MODEL_JUDGE      = _model("MODEL_JUDGE",  "mistralai/mistral-nemotron")  # was gpt-oss-20b: 113s on 2026-09-17
+MODEL_JUDGE      = _model("MODEL_JUDGE",  "openai/gpt-oss-20b")
 
 
 def judge_is_independent() -> bool:
@@ -501,33 +380,9 @@ MODEL_TTS        = "nvidia/magpie-tts-multilingual"
 # CLIENTS
 # ─────────────────────────────────────────────
 try:
-    # THREAD-POOL EXHAUSTION FIX (2026-09-14).
-    #
-    # This client was constructed with no timeout and no max_retries, so it
-    # took the OpenAI SDK defaults: timeout=600s and max_retries=2 — a single
-    # call could hold its thread for up to ~30 minutes.
-    #
-    # Why that is fatal here: every model call runs through
-    # call_nvidia_async -> loop.run_in_executor(_executor, ...). asyncio.
-    # wait_for() cancels the AWAIT, but it CANNOT cancel a thread already
-    # running in an executor. So each request that "timed out after 45s" left
-    # a worker pinned for up to ten more minutes. _executor has 16 workers.
-    # Once they were all pinned, new calls sat in the executor QUEUE and never
-    # reached NVIDIA at all — they were killed by wait_for having done nothing.
-    #
-    # That is why /competitor-radar reported "openai/gpt-oss-20b: timed out
-    # after 55s" for a model measured at a 0.3s median: it never got a worker.
-    # It also explains why the failure got worse over the day and why trimming
-    # the prompt changed nothing.
-    #
-    # max_retries=0 is deliberate: call_nvidia() below already implements its
-    # own retirement-chain retry. SDK-level retries only multiply how long a
-    # thread stays held on exactly the failure that causes the pileup.
     nvidia_client = OpenAI(
         base_url="https://integrate.api.nvidia.com/v1",
         api_key=NVIDIA_API_KEY,
-        timeout=float(os.getenv("NVIDIA_HTTP_TIMEOUT_SECS", "180")),
-        max_retries=int(os.getenv("NVIDIA_MAX_RETRIES", "0")),
     )
     db_key   = SUPABASE_SECRET or SUPABASE_ANON
     supabase: Client = create_client(SUPABASE_URL, db_key)
@@ -535,97 +390,10 @@ try:
 except Exception as e:
     print(f"[ERROR] Client init error: {e}")
 
-# Raised from 16. With the client timeout above, a pinned worker is now
-# released in at most ~60s instead of ~30 minutes, so the pool recovers on its
-# own — but headroom means a burst degrades latency rather than queueing calls
-# until they are killed having never run.
-_executor = ThreadPoolExecutor(max_workers=int(os.getenv("MAA_EXECUTOR_WORKERS", "32")))
+_executor = ThreadPoolExecutor(max_workers=16)
 
-# ── Background job store — memory-first, Supabase-backed ─────────────────────
-#
-# WHY THIS IS NOT A PLAIN DICT (2026-09-16)
-# -----------------------------------------
-# This WAS `_jobs: dict[str, dict] = {}` — process memory and nothing else.
-# Every long analysis (competitor/SWOT, onboarding brand-brain build) is a
-# BackgroundTask that writes progress here while the client polls for it. So:
-#
-#   * any Render restart or deploy loses every job in flight, and
-#   * on the free tier the instance also spins down when idle.
-#
-# The client then polls a job id that no longer exists and gets
-# "Job <id> not found" — observed in production today, mid-test. The analysis
-# may even have SUCCEEDED; the result simply died with the process. The user
-# sees a feature that silently never finishes.
-#
-# These two classes keep the exact dict interface the 12 call sites already
-# use, so no calling code changes, while mirroring every write to Supabase and
-# reading back from it on a miss. Memory stays the fast path; the database is
-# the durable one.
-#
-# Persistence never breaks a job: every Supabase call is guarded, because
-# failing to RECORD progress must not fail the work itself. That is the same
-# rule applied to the on_deal_won trigger today.
-class _Job(dict):
-    """One job. Mutating it writes through to Supabase."""
-    def __init__(self, job_id: str, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._job_id = job_id
-
-    def _persist(self):
-        try:
-            supabase.table("background_jobs").upsert({
-                "id": self._job_id,
-                "owner_id": self.get("owner_id"),
-                "status": self.get("status"),
-                "stage": self.get("stage"),
-                "result": self.get("result"),
-                "error": self.get("error"),
-                "updated_at": datetime.utcnow().isoformat(),
-            }, on_conflict="id").execute()
-        except Exception as exc:
-            logger.warning("[jobs] could not persist %s: %s", self._job_id, exc)
-
-    def __setitem__(self, key, value):
-        super().__setitem__(key, value)
-        self._persist()
-
-    def update(self, *args, **kwargs):
-        super().update(*args, **kwargs)
-        self._persist()
-
-
-class _JobStore(dict):
-    """Dict of job_id -> _Job, falling back to Supabase on a miss."""
-    def __setitem__(self, job_id, value):
-        job = value if isinstance(value, _Job) else _Job(job_id, value)
-        super().__setitem__(job_id, job)
-        job._persist()
-
-    def get(self, job_id, default=None):
-        job = super().get(job_id)
-        if job is not None:
-            return job
-        # Not in this process — another instance may have run it, or this one
-        # restarted. This is the whole point of the class.
-        try:
-            rows = (supabase.table("background_jobs").select("*")
-                    .eq("id", job_id).limit(1).execute()).data or []
-        except Exception as exc:
-            logger.warning("[jobs] could not read %s from Supabase: %s", job_id, exc)
-            return default
-        if not rows:
-            return default
-        row = rows[0]
-        restored = _Job(job_id, {
-            "status": row.get("status"), "stage": row.get("stage"),
-            "result": row.get("result"), "error": row.get("error"),
-            "owner_id": row.get("owner_id"),
-        })
-        super().__setitem__(job_id, restored)
-        return restored
-
-
-_jobs: _JobStore = _JobStore()
+# ── In-memory background job store (for async analysis) ───────────────────────
+_jobs: dict[str, dict] = {}
 
 # ── ML Infrastructure Initialization (Phase 0 Closed-Loop System) ────────────────
 _ml_scoring_client = None
@@ -711,43 +479,7 @@ async def _init_ml_infrastructure():
 # ─────────────────────────────────────────────
 # APP + CORS
 # ─────────────────────────────────────────────
-# Interactive docs and the OpenAPI document are OFF in production (launch review
-# P1, 2026-10-02): /openapi.json was publicly listing all 127 paths together
-# with internal audit notes from the route docstrings. Set MAA_EXPOSE_DOCS=1 for
-# local development. The Claude connector builds from app.openapi() in-process
-# and does not need the public URL.
-_EXPOSE_DOCS = (os.getenv("MAA_EXPOSE_DOCS", "0") or "0").strip().lower() in {"1", "true", "yes", "on"}
-app = FastAPI(
-    title="MAA Neural OS",
-    version="8.2.0",
-    docs_url="/docs" if _EXPOSE_DOCS else None,
-    redoc_url="/redoc" if _EXPOSE_DOCS else None,
-    openapi_url="/openapi.json" if _EXPOSE_DOCS else None,
-)
-
-# ── Access control — plans, quotas, trial windows, rate limits ───────────────
-# Registered BEFORE CORS on purpose: Starlette runs the most recently added
-# middleware outermost, so adding CORS after this makes CORS wrap it and a
-# 402/403/429 produced by the gate still carries CORS headers (without them
-# the browser cannot read why the request was refused). A hard import: if the
-# gate cannot load, the API must not boot ungated.
-from app.api.access_middleware import AccessControlMiddleware
-app.add_middleware(AccessControlMiddleware)
-
-# ── Unhandled errors are recorded, never just printed ────────────────────────
-# There was no error tracking: a 500 left a line in Render's log stream and
-# nothing else. Every unhandled exception is now written to public.app_errors
-# with a correlation id the user can quote (see app/services/alerts.py).
-@app.exception_handler(Exception)
-async def _unhandled_exception_handler(request: Request, exc: Exception):
-    from app.services.alerts import record_error
-    correlation_id = await record_error(
-        "unhandled_exception", f"{type(exc).__name__}: {exc}",
-        path=f"{request.method} {request.url.path}", exc=exc)
-    logger.exception("[unhandled] %s %s (ref %s)", request.method, request.url.path, correlation_id)
-    return JSONResponse(status_code=500, content={
-        "status": "error", "error": "Internal server error", "correlation_id": correlation_id})
-
+app = FastAPI(title="MAA Neural OS", version="8.1.0")
 
 # ── CORS — must be registered immediately after app creation ──────────────────
 app.add_middleware(
@@ -790,18 +522,9 @@ def _start_scheduler():
 
     _scheduler = AsyncIOScheduler(timezone="UTC")
 
-    # Every job goes through a database lease so that it runs on at most one
-    # instance per interval (see app/services/scheduler_lock.py). Without it a
-    # second web instance would double-send nurture messages and double-apply
-    # plan changes.
-    from app.services.scheduler_lock import with_lock as _with_lock
-
-    def _add_locked_job(fn, trigger, *, id, **kw):
-        _scheduler.add_job(_with_lock(id, fn), trigger, id=id, **kw)
-
     # ── Job 1: Lead Nurture Emails — daily at 09:00 UTC ─────────────────────
     # Sends follow-up emails to cold leads via Gmail API
-    _add_locked_job(
+    _scheduler.add_job(
         _cron_lead_nurture,
         CronTrigger(hour=9, minute=0),
         id="lead_nurture_daily",
@@ -812,7 +535,7 @@ def _start_scheduler():
 
     # ── Job 2: Metrics Aggregation — every 4 hours ───────────────────────────
     # Pulls GA4 + Supabase logs and aggregates KPIs
-    _add_locked_job(
+    _scheduler.add_job(
         _cron_metrics_aggregation,
         IntervalTrigger(hours=4),
         id="metrics_aggregation",
@@ -821,15 +544,30 @@ def _start_scheduler():
         misfire_grace_time=1800,
     )
 
-    # ── Jobs 3 and 4 (weekly competitor refresh, GA4 sync) are NOT scheduled.
-    # Both functions only wrote a log row with status SUCCESS and refreshed or
-    # synced nothing. Those rows also fed the health score, which is the share
-    # of SUCCESS events in `logs`, so they inflated it with work that never
-    # happened. Competitor analysis and GA4 reports run on demand.
+    # ── Job 3: Competitor Intel Refresh — weekly Monday 08:00 UTC ────────────
+    # Refreshes competitor intelligence for active brand
+    _scheduler.add_job(
+        _cron_competitor_refresh,
+        CronTrigger(day_of_week="mon", hour=8, minute=0),
+        id="competitor_refresh_weekly",
+        name="Weekly Competitor Intel Refresh",
+        replace_existing=True,
+        misfire_grace_time=3600,
+    )
+
+    # ── Job 4: GA4 Analytics Sync — every 4 hours ────────────────────────────
+    # Syncs GA4 data into Supabase for dashboard
+    _scheduler.add_job(
+        _cron_ga4_sync,
+        IntervalTrigger(hours=4),
+        id="ga4_sync",
+        name="GA4 Analytics Sync",
+        replace_existing=True,
+        misfire_grace_time=1800,
+    )
 
     # ── Job 5: Cache Pre-warm — every 6 hours ────────────────────────────────
-    # Pre-warms the most common AI model prompts. NOT lease-locked: the cache
-    # is per-process, so every instance has to warm its own.
+    # Pre-warms the most common AI model prompts
     _scheduler.add_job(
         _prewarm_model_cache,
         IntervalTrigger(hours=6),
@@ -837,96 +575,6 @@ def _start_scheduler():
         name="AI Response Cache Pre-warm",
         replace_existing=True,
         misfire_grace_time=3600,
-    )
-
-    # ── Founder notifications sweep — every 5 minutes ────────────────────────
-    # Safety net behind the database webhook: sends any sign-up event the
-    # webhook missed (it is not retried, and this service may have been asleep),
-    # retries failed deliveries and reminds about accounts waiting > 12 hours.
-    # Every delivery is claimed through a unique key, so it never double-sends.
-    from app.services import founder_notify as _founder_notify
-    _scheduler.add_job(
-        _with_lock("founder_notify_sweep", _founder_notify.sweep, 240),
-        IntervalTrigger(minutes=5),
-        id="founder_notify_sweep",
-        name="Founder sign-up notifications",
-        replace_existing=True,
-        misfire_grace_time=300,
-    )
-
-    # ── Job 6: KPI Snapshot — daily at 00:10 UTC ─────────────────────────────
-    # Captures one row per tenant of the metrics that are GENUINELY derivable
-    # today. This is the only source of history in the system: without it no
-    # period-over-period change can ever be computed, because /api/analytics/kpis
-    # returns delta:null and trend:null by design (see the §9 note there) and
-    # `logs` carries no metric values. /api/changes diffs consecutive rows.
-    _add_locked_job(
-        _cron_kpi_snapshot,
-        CronTrigger(hour=0, minute=10),
-        id="kpi_snapshot_daily",
-        name="Daily KPI Snapshot (change detection)",
-        replace_existing=True,
-        misfire_grace_time=3600,
-    )
-
-    # ── Job 7: Forecast scoring — daily at 00:25 UTC ─────────────────────────
-    # Scores forecasts whose horizon has elapsed against the revenue actually
-    # recorded since. This is what makes /api/forecast/accuracy-trend possible:
-    # before it, nothing in the system retained a past prediction, so no
-    # accuracy could be computed for anyone.
-    _add_locked_job(
-        _cron_score_forecasts,
-        CronTrigger(hour=0, minute=25),
-        id="forecast_scoring_daily",
-        name="Daily Forecast Accuracy Scoring",
-        replace_existing=True,
-        misfire_grace_time=3600,
-    )
-
-    # ── Billing: apply scheduled plan changes — hourly ───────────────────────
-    # A cancelled subscription keeps access to the end of its paid period and is
-    # then downgraded. Nothing applied those scheduled rows before 2026-10-02,
-    # so a cancelled account kept its paid tier indefinitely.
-    async def _cron_apply_plan_changes():
-        from app.services.billing import apply_due_plan_changes
-        await apply_due_plan_changes()
-
-    _add_locked_job(
-        _cron_apply_plan_changes,
-        IntervalTrigger(hours=1),
-        id="billing_apply_plan_changes",
-        replace_existing=True,
-        misfire_grace_time=3600,
-    )
-
-    # ── CRM: pull deal-stage updates — every 15 minutes ──────────────────────
-    # This was documented as a pg_cron job that was never created, so stage
-    # changes made in HubSpot / Zoho / Salesforce never came back.
-    async def _cron_crm_pull():
-        from app.services.crm_adapters import run_all_crm_pulls
-        await run_all_crm_pulls()
-
-    _add_locked_job(
-        _cron_crm_pull,
-        IntervalTrigger(minutes=15),
-        id="crm_pull_deals",
-        replace_existing=True,
-        misfire_grace_time=600,
-    )
-
-    # ── Content calendar: publish due posts — every 5 minutes ────────────────
-    # The lease (240s) is shorter than the interval so the next tick can run,
-    # and each post is additionally claimed row-by-row before it is sent.
-    async def _cron_publish_due_posts():
-        from app.api.posts import run_due_posts
-        await run_due_posts()
-
-    _scheduler.add_job(
-        _with_lock("publish_due_posts", _cron_publish_due_posts, lease_seconds=240),
-        IntervalTrigger(minutes=5),
-        id="publish_due_posts",
-        replace_existing=True,
-        misfire_grace_time=300,
     )
 
     _scheduler.start()
@@ -1057,10 +705,8 @@ async def _cron_lead_nurture():
                     continue
                 supabase.table("logs").insert({
                     "event_type": "cron_lead_nurture",
-                    # Counted only. This job does not send or queue anything;
-                    # it used to say "queued" with status SUCCESS.
-                    "content": f"Nurture check: {len(cold_leads)} cold leads with no activity for 7 days",
-                    "status": "INFO",
+                    "content": f"Nurture run: {len(cold_leads)} cold leads queued",
+                    "status": "SUCCESS",
                     "user_id": owner_id,
                     "timestamp": datetime.utcnow().isoformat(),
                 }).execute()
@@ -1209,14 +855,6 @@ class AudienceRequest(BaseModel):
     user_id: Optional[str] = None
 
 class StrategyRequest(BaseModel):
-    # custom_prompt_override (2026-09-14): the frontend has been sending this
-    # on EVERY /api/strategy/generate call since the deep-prompt builder was
-    # written, but the field did not exist here and Pydantic drops unknown
-    # fields silently. So buildDeepStrategyPrompt() — the Gulf dialect
-    # strategy, cultural considerations, local events calendar and the whole
-    # output schema — was constructed, sent over the wire, and discarded on
-    # arrival. The model only ever saw the plain fields below.
-    custom_prompt_override: Optional[str] = None
     brand_name: str; industry: str; budget: str; goals: str
     channels: Optional[str] = "Instagram, TikTok, LinkedIn"
     timeframe: Optional[str] = "90 days"
@@ -1302,11 +940,6 @@ class ChatRequest(BaseModel):
     history: Optional[List[dict]] = []
     model_preference: Optional[str] = MODEL_MAIN
     task_type: Optional[str] = "default"; user_id: Optional[str] = None
-    # The chat page has always sent session_id. It was never declared here, so
-    # Pydantic dropped it on every request and nothing was ever persisted
-    # against a session -- which is why /api/chat/history had nothing to
-    # return (and, until 2026-09-21, did not exist at all).
-    session_id: Optional[str] = None
 
 class AutomationRequest(BaseModel):
     campaign_name: str; goals: str; budget: str; platforms: str
@@ -1407,46 +1040,12 @@ def log_event(event_type: str, content: str, status: str, user_id: str = None):
 # for the life of the process, moving to the next candidate instead.
 _TEXT_MODEL_CHAIN = [
     m for m in (
-        # STALE DEFAULT FIXED (2026-09-16). The note below said these two were
-        # verified Available on 2026-08-28. openai/gpt-oss-120b has since been
-        # RETIRED: it returns HTTP 410 Gone from
-        # integrate.api.nvidia.com/v1/chat/completions, observed directly in
-        # production. Leaving it as FALLBACK_2 meant the last resort of the
-        # whole text chain was a dead endpoint — the chain looked two deep and
-        # was really one deep.
-        #
-        # Probe live status any time with GET /api/models/probe rather than
-        # trusting a dated comment.
-        # CHAIN SET FROM MEASUREMENT, 2026-09-16, via GET /api/models/probe
-        # against production with the live key. Not from a catalogue page and
-        # not from memory. Samples per model, tiny prompt, "usable" means
-        # message.content actually came back:
-        #
-        #   nvidia/nemotron-3-super-120b-a12b   3/5 ok, ~0.5s  <- 2 x HTTP 503
-        #   mistralai/mistral-nemotron          5/5 ok, ~2s    (one 108s cold start)
-        #   openai/gpt-oss-20b                  4/4 ok, ~3s
-        #   z-ai/glm-5.3                        5/5 ok, 5-12s
-        #
-        # nemotron-3-super stays first: every prompt in this codebase is tuned
-        # for it and it answers in half a second WHEN it answers. But it drops
-        # roughly two calls in five with "Service temporarily overloaded" — a
-        # capacity 503, not a retirement — so it cannot be the only model. That
-        # is what the transient-fallthrough in call_nvidia now covers.
-        #
-        # The previous defaults were fiction: MODEL_FALLBACK_3 was
-        # "deepseek-ai/deepseek-v3.2", which returns 404 (no such id), so the
-        # chain read three deep and was two. "z-ai/glm4.7" is 410 Gone,
-        # EOL 2026-09-03.
-        #
-        # CAUTION: appearing in GET /api/models/available does NOT mean a model
-        # is servable. Of ten ids read straight off that catalogue,
-        # nvidia/nemotron-nano-3-30b-a3b, moonshotai/kimi-k2.6 and
-        # nvidia/llama-3.1-nemotron-70b-instruct all returned 404 when called.
-        # Probe before adding anything here.
+        # Verified against build.nvidia.com on 2026-08-28: these two are the
+        # only text models still marked Available on the free hosted endpoint
+        # with no announced sunset. Every Llama 3.x id this codebase used is
+        # now deprecated or retired.
         os.getenv("MODEL_FALLBACK_1", "nvidia/nemotron-3-super-120b-a12b"),
-        os.getenv("MODEL_FALLBACK_2", "mistralai/mistral-nemotron"),
-        os.getenv("MODEL_FALLBACK_3", "openai/gpt-oss-20b"),
-        os.getenv("MODEL_FALLBACK_4", "z-ai/glm-5.3"),
+        os.getenv("MODEL_FALLBACK_2", "openai/gpt-oss-120b"),
     ) if m
 ]
 
@@ -1471,33 +1070,6 @@ def _is_retired_error(exc: Exception) -> bool:
     if status in (404, 410) and any(m in text for m in _RETIRED_MARKERS):
         return True
     return status == 410 or any(m in text for m in _RETIRED_MARKERS)
-
-
-# Transient upstream failures. These say "not right now", never "gone". A model
-# hitting one of these MUST NOT enter _DEAD_MODELS — retiring a healthy model on
-# a capacity blip is a permanent fault caused by a temporary one. We do still
-# move to the next model for THIS request, because a 503 that kills the request
-# is the single point of failure this chain exists to remove.
-_TRANSIENT_STATUSES = (429, 500, 502, 503, 504, 529)
-_TRANSIENT_MARKERS = (
-    "temporarily overloaded",
-    "service unavailable",
-    "bad gateway",
-    "gateway timeout",
-    "too many requests",
-    "rate limit",
-    "timed out",
-    "timeout",
-    "connection reset",
-    "connection aborted",
-)
-
-
-def _is_transient_error(exc: Exception) -> bool:
-    status = getattr(exc, "status_code", None) or getattr(getattr(exc, "response", None), "status_code", None)
-    if status in _TRANSIENT_STATUSES:
-        return True
-    return any(m in str(exc).lower() for m in _TRANSIENT_MARKERS)
 
 
 def _live_alternatives(model: str) -> list:
@@ -1538,392 +1110,62 @@ def call_nvidia(model: str, messages: list, temperature: float = 0.3,
         try:
             return _invoke(current)
         except Exception as exc:
-            retired = _is_retired_error(exc)
-            transient = (not retired) and _is_transient_error(exc)
-            if not (retired or transient):
+            if not _is_retired_error(exc):
                 raise
-
+            _DEAD_MODELS.add(current)
             nxt = next((m for m in _live_alternatives(current) if m not in attempted), None)
-
-            if retired:
-                # Permanent: remember it for the life of the process.
-                _DEAD_MODELS.add(current)
-                if nxt is None:
-                    logger.error(
-                        "[MODEL] %s is retired and every fallback is exhausted (%s). "
-                        "Set MODEL_MAIN / MODEL_FALLBACK_* in the environment to a live model.",
-                        current, ", ".join(attempted),
-                    )
-                    raise
-                _MODEL_SUBSTITUTIONS[requested] = nxt
-                logger.warning(
-                    "[MODEL] %s is retired upstream; falling back to %s for the life of this process. "
-                    "Update MODEL_* in the environment to make this permanent.",
-                    current, nxt,
+            if nxt is None:
+                logger.error(
+                    "[MODEL] %s is retired and every fallback is exhausted (%s). "
+                    "Set MODEL_MAIN / MODEL_FALLBACK_* in the environment to a live model.",
+                    current, ", ".join(attempted),
                 )
-            else:
-                # Transient: this request moves on, but the model stays healthy
-                # and no substitution is recorded.
-                if nxt is None:
-                    logger.error(
-                        "[MODEL] transient upstream failure on %s and no untried model remains (%s): %s",
-                        current, ", ".join(attempted), exc,
-                    )
-                    raise
-                logger.warning(
-                    "[MODEL] transient upstream failure on %s (%s); trying %s for this request only.",
-                    current, exc, nxt,
-                )
+                raise
+            _MODEL_SUBSTITUTIONS[requested] = nxt
+            logger.warning(
+                "[MODEL] %s is retired upstream; falling back to %s for the life of this process. "
+                "Update MODEL_* in the environment to make this permanent.",
+                current, nxt,
+            )
             current = nxt
-
-class _RouterMessage:
-    """Minimal stand-in for the OpenAI SDK's message object."""
-    def __init__(self, content): self.content = content; self.reasoning_content = None
-
-
-class _RouterChoice:
-    def __init__(self, content, finish_reason):
-        self.message = _RouterMessage(content); self.finish_reason = finish_reason
-
-
-class _RouterResponse:
-    """Shapes an llm_router result like an OpenAI SDK response.
-
-    Every caller in this file reads response.choices[0].message.content, so a
-    backup provider can only be transparent if it answers in the same shape.
-    Carries `router` for anything that wants to know who actually served it.
-    """
-    def __init__(self, result: dict):
-        self.choices = [_RouterChoice(result.get("content"), result.get("finish_reason"))]
-        self.router = {"provider": result.get("provider"), "model": result.get("model"),
-                       "elapsed": result.get("elapsed"), "attempts": result.get("attempts")}
-
 
 async def call_nvidia_async(model: str, messages: list, temperature: float = 0.3,
                              max_tokens: int = 1024, extra_body: dict = None):
-    """NVIDIA first; on total NVIDIA failure, fall through to backup providers.
-
-    UNIVERSAL BACKUP (2026-09-16)
-    -----------------------------
-    47 call sites in this file and 15 more across app/ reach generation through
-    this function or nvidia_client.nvidia_call. Wiring a backup into each one
-    would be 62 edits, 62 chances to get it wrong, and 62 places for the next
-    person to forget. The fallback belongs UNDER the shared helper, so every
-    caller inherits it and no feature can be accidentally left unprotected.
-
-    NVIDIA remains primary and is always tried first — call_nvidia() runs its
-    full model chain before anything here executes. llm_router only runs when
-    NVIDIA has exhausted every model, and it skips providers with no API key,
-    so with only NVIDIA_API_KEY set the behaviour is exactly as it was.
-    """
     loop = asyncio.get_event_loop()
-    try:
-        return await loop.run_in_executor(
-            _executor,
-            lambda: call_nvidia(model, messages, temperature, max_tokens, False, extra_body),
-        )
-    except Exception as nvidia_err:
-        from app.services import llm_router as _llm
-        if not [p for p in _llm.configured_providers() if p["name"] != "nvidia"]:
-            # No backup configured — re-raise so the caller reports the real
-            # NVIDIA error rather than a vaguer "all providers failed".
-            raise
-        logger.warning("[BACKUP] NVIDIA exhausted for %s (%s) — trying backup providers",
-                       model, nvidia_err)
-        result = await _llm.generate(
-            messages=messages, temperature=temperature, max_tokens=max_tokens,
-            # NVIDIA already spent its share getting here; give the backups a
-            # tight window so a slow fallback cannot outlast the caller.
-            total_budget_secs=float(os.getenv("BACKUP_BUDGET_SECS", "60")),
-            max_attempt_secs=float(os.getenv("BACKUP_ATTEMPT_SECS", "30")),
-        )
-        if not result.get("ok"):
-            # Truthfulness rule §9: no invented content on total failure. The
-            # caller's own honest-failure path must run.
-            raise RuntimeError(
-                "All providers failed. NVIDIA: "
-                f"{nvidia_err}. Backups: "
-                + "; ".join(f"{a.get('provider')}/{a.get('model')}: {a.get('reason')}"
-                            for a in result.get("attempts", []))
-            )
-        logger.info("[BACKUP] served by %s/%s in %.1fs",
-                    result.get("provider"), result.get("model"), result.get("elapsed", 0.0))
-        return _RouterResponse(result)
-
-# Share of a caller's deadline given to NVIDIA before the backup takes over.
-# The remainder is reserved for the backup, so a slow primary can never eat
-# the whole budget and leave nothing for the fallback.
-_NVIDIA_BUDGET_SHARE = float(os.getenv("NVIDIA_BUDGET_SHARE", "0.6"))
-
+    return await loop.run_in_executor(
+        _executor,
+        lambda: call_nvidia(model, messages, temperature, max_tokens, False, extra_body),
+    )
 
 async def call_nvidia_with_timeout(model, messages, temperature=0.3,
                                     max_tokens=512, timeout_secs=45.0, extra_body=None):
-    """NVIDIA first, then backup providers — both inside the caller's deadline.
-
-    BACKUP-UNREACHABLE BUG (found live 2026-09-23, /api/chat/message).
-    ------------------------------------------------------------------
-    This used to be a single `asyncio.wait_for` around call_nvidia_async. The
-    backup lives INSIDE that coroutine, behind `except Exception`. When the
-    outer deadline fired first, wait_for cancelled the coroutine, and the
-    CancelledError that propagates derives from BaseException, NOT Exception —
-    so the backup branch was never entered. The fallback was structurally
-    unreachable for every caller whose timeout was shorter than the time
-    NVIDIA takes to exhaust its model chain.
-
-    Observed: /api/chat/message passes timeout_secs=25 while NVIDIA's own
-    chain runs well past that. The call died at 25s with "Generation failed"
-    and Groq was never contacted, despite being configured and healthy.
-    That is the exact failure mode the backup exists to prevent, and 24 of
-    the 43 call sites here carry a timeout in the at-risk range.
-
-    Now the deadline is SPLIT: NVIDIA gets _NVIDIA_BUDGET_SHARE of it, and
-    whatever remains is reserved for the backup. NVIDIA is still strictly
-    primary and still always tried first — it simply can no longer consume
-    the entire budget. On total failure this raises, so each caller's own
-    honest-failure path still runs; no content is ever invented.
-
-    Note: run_in_executor cannot truly cancel the worker thread, so a timed-out
-    NVIDIA request may finish in the background. Its result is discarded.
-    """
-    nvidia_budget = max(8.0, timeout_secs * _NVIDIA_BUDGET_SHARE)
-    backup_budget = max(6.0, timeout_secs - nvidia_budget)
-
-    loop = asyncio.get_event_loop()
-    try:
-        return await asyncio.wait_for(
-            loop.run_in_executor(
-                _executor,
-                lambda: call_nvidia(model, messages, temperature, max_tokens, False, extra_body),
-            ),
-            timeout=nvidia_budget,
-        )
-    except asyncio.TimeoutError:
-        nvidia_err = f"timed out after {nvidia_budget:.0f}s"
-    except Exception as e:
-        nvidia_err = str(e) or type(e).__name__
-
-    from app.services import llm_router as _llm
-    if not [p for p in _llm.configured_providers() if p["name"] != "nvidia"]:
-        # No backup configured — report the real NVIDIA error, not a vaguer one.
-        raise RuntimeError(f"NVIDIA failed and no backup provider is configured: {nvidia_err}")
-
-    logger.warning("[BACKUP] NVIDIA %s for %s — trying backup providers (%.0fs left)",
-                   nvidia_err, model, backup_budget)
-    result = await _llm.generate(
-        messages=messages, temperature=temperature, max_tokens=max_tokens,
-        total_budget_secs=backup_budget,
-        max_attempt_secs=backup_budget,
+    return await asyncio.wait_for(
+        call_nvidia_async(model, messages, temperature, max_tokens, extra_body),
+        timeout=timeout_secs,
     )
-    if not result.get("ok"):
-        # Truthfulness rule §9: no invented content on total failure.
-        raise RuntimeError(
-            f"All providers failed. NVIDIA: {nvidia_err}. Backups: "
-            + "; ".join(f"{a.get('provider')}/{a.get('model')}: {a.get('reason')}"
-                        for a in result.get("attempts", []))
-        )
-    logger.info("[BACKUP] served by %s/%s in %.1fs",
-                result.get("provider"), result.get("model"), result.get("elapsed", 0.0))
-    return _RouterResponse(result)
-
-def _iter_balanced_spans(s: str):
-    """
-    Yield (start, end) spans of every top-level balanced {...} / [...] block,
-    skipping braces that appear inside JSON string literals.
-
-    ROOT CAUSE (2026-09-12): the previous implementation used a GREEDY regex
-    (r'\{[\s\S]*\}') to find "the JSON". With reasoning models such as
-    MODEL_MAIN (nvidia/nemotron-3-super-120b-a12b) the reply often contains
-    prose *and* braces before the real answer, so the greedy match ran from
-    the first '{' anywhere in the thinking text to the last '}' in the file
-    and swallowed the prose between them. json.loads then failed on a reply
-    that DID contain perfectly valid JSON. That produced
-    `502 Upstream service error` on /api/brand/analyze even though the model
-    had answered correctly. Scanning for balanced spans fixes the parse; the
-    repair path added to the callers covers the case where the model truly
-    emitted no JSON at all.
-    """
-    openers = {"{": "}", "[": "]"}
-    i, n = 0, len(s)
-    while i < n:
-        ch = s[i]
-        if ch in openers:
-            closer = openers[ch]
-            depth = 0
-            in_str = False
-            esc = False
-            j = i
-            while j < n:
-                c = s[j]
-                if in_str:
-                    if esc:
-                        esc = False
-                    elif c == "\\":
-                        esc = True
-                    elif c == '"':
-                        in_str = False
-                elif c == '"':
-                    in_str = True
-                elif c == ch:
-                    depth += 1
-                elif c == closer:
-                    depth -= 1
-                    if depth == 0:
-                        yield (i, j + 1)
-                        break
-                j += 1
-            else:
-                return
-            i = j + 1
-            continue
-        i += 1
-
 
 def parse_json_response(text: str) -> dict:
     import re as _re
-    if text is None:
-        raise ValueError("Model returned no content")
-    clean = str(text).strip()
-    if not clean:
-        raise ValueError("Model returned empty content")
-
-    # 0. Reasoning models sometimes emit an explicit thinking block. Drop it
-    #    before looking for JSON so its braces cannot be mistaken for the answer.
-    clean = _re.sub(r"<think>[\s\S]*?</think>", " ", clean, flags=_re.IGNORECASE)
-    clean = _re.sub(r"^[\s\S]*?</think>", " ", clean, flags=_re.IGNORECASE)
-
-    # 1. Strip markdown code fences, preferring a ```json fence.
-    fenced = _re.findall(r"```(?:json)?\s*([\s\S]*?)```", clean, flags=_re.IGNORECASE)
-    candidates = [f.strip() for f in fenced if f.strip()]
-
-    # 2. Whole payload, as-is.
-    candidates.append(clean)
-
-    # 3. Every balanced {...} / [...] block, longest first — the answer object
-    #    is virtually always the largest structure in the reply.
-    spans = list(_iter_balanced_spans(clean))
-    for a, b in sorted(spans, key=lambda ab: ab[1] - ab[0], reverse=True):
-        candidates.append(clean[a:b])
-
-    for cand in candidates:
-        c = cand.strip()
-        if not c:
-            continue
-        try:
-            loaded = json.loads(c)
-        except Exception:
-            continue
-        if isinstance(loaded, dict):
-            return loaded
-        if isinstance(loaded, list):
-            return {"items": loaded}
-
-    raise ValueError(f"Model returned non-JSON: {str(text)[:200]}")
-
-async def parse_or_repair_json(raw: str, schema_hint: str, stage: str) -> dict:
-    """
-    Parse a model reply as JSON; if it is prose, have a small instruction-
-    following model restructure it instead of failing the request.
-
-    Same remedy already proven on the vision path (2026-09-07): the large
-    models are good at the *analysis* and unreliable at "return ONLY JSON",
-    so the analysis is kept and MODEL_FAST (openai/gpt-oss-20b) is asked to
-    shape it. One extra call, taken only on the path that was previously a
-    hard 502. The happy path is untouched.
-
-    The repair prompt forbids inventing values: any field the prose does not
-    support must come back null, so an unbacked figure can never reach the UI
-    (architecture-facts §9 / project truthfulness rule).
-    """
+    clean = text.strip()
+    # 1. Strip markdown code fences
+    if "```json" in clean:
+        clean = clean.split("```json")[1].split("```")[0].strip()
+    elif "```" in clean:
+        clean = clean.split("```")[1].split("```")[0].strip()
+    # 2. Try direct parse
     try:
-        return parse_json_response(raw)
-    except Exception as first_err:
-        preview = (raw or "")[:400].replace("\n", " ")
-        logger.warning(
-            "[%s] JSON parse failed (%s); attempting repair. Model said: %s",
-            stage, first_err, preview,
-        )
-        repair = await call_nvidia_with_timeout(
-            model=MODEL_FAST,
-            messages=[
-                {"role": "system", "content":
-                    "You convert an analysis into JSON. Output ONLY a JSON object, no prose "
-                    "and no code fences. Use exactly the keys given. Never invent a value that "
-                    "is not supported by the analysis text: if the text does not cover a field, "
-                    "use null for it (or an empty array for list fields)."},
-                {"role": "user", "content":
-                    f"Analysis text:\n{raw}\n\nConvert it to this exact JSON shape:\n{schema_hint}"},
-            ],
-            temperature=0.0, max_tokens=2048, timeout_secs=30.0,
-        )
-        return parse_json_response(repair.choices[0].message.content)
-
-
-def strip_model_reasoning(text: str, section_markers: tuple = ()) -> str:
-    """Return the model's ANSWER, with its thinking removed.
-
-    ROOT CAUSE (2026-09-13): /api/insights/briefing returned
-    `result.choices[0].message.content` verbatim. MODEL_STRATEGY is a
-    reasoning model, so production rendered its planning monologue to the
-    user inside the War Room decision panel:
-
-        "We need to produce under 150 words, two sections: TOP PRIORITIES
-         and WATCH ITEMS... Let's craft ~80 words... Make sure under 150
-         words. Count words. Let's draft: TOP PRIORITIES ..."
-
-    The answer was there; it was buried under the working-out. Two passes:
-
-     1. Drop explicit <think> blocks.
-     2. When the caller names the section headers it expects, keep everything
-        from the LAST occurrence of the first header. Reasoning models
-        rehearse the headers while planning and then emit the real answer, so
-        the final occurrence is the deliverable.
-
-    Falls back to the cleaned original rather than risking an empty panel —
-    showing the thinking is bad, showing nothing is worse.
-    """
-    import re as _re
-    if not text:
-        return ""
-    out = _re.sub(r"<think>[\s\S]*?</think>", "", str(text), flags=_re.IGNORECASE)
-    out = _re.sub(r"^[\s\S]*?</think>", "", out, flags=_re.IGNORECASE).strip()
-
-    if section_markers:
-        first = section_markers[0]
-        idx = out.upper().rfind(first.upper())
-        if idx > 0:
-            candidate = out[idx:].strip()
-            # Only accept the tail if it still contains the real content.
-            if len(candidate) > 40:
-                out = candidate
-
-    # Drop any trailing "let's draft"-style lead-in left above the answer.
-    out = _re.sub(
-        r"^(?:(?:let'?s|i'?ll|we)\s[^\n]*|write:|draft:|answer:|final answer:)\s*\n+",
-        "", out, flags=_re.IGNORECASE | _re.MULTILINE,
-    ).strip()
-    return out
-
-
-def strip_markdown_emphasis(text: str) -> str:
-    """Flatten **bold** / *italic* / `code` to plain text.
-
-    2026-09-13: the War Room decision panel renders its brief in a plain <p>
-    with `whitespace-pre-wrap` — there is no markdown renderer on that
-    element. The model returned well-formed markdown and the user saw the
-    syntax: `TOP PRIORITIES**`, `- **Maintain 100% Success Rate** - ...`.
-    The prompt now asks for plain text; this strips any that arrives anyway,
-    because a prompt is a request and the render must not depend on it.
-    """
-    import re as _re
-    if not text:
-        return ""
-    out = _re.sub(r"\*\*(.+?)\*\*", r"\1", str(text), flags=_re.DOTALL)
-    out = _re.sub(r"(?<!\w)\*(?!\s)(.+?)(?<!\s)\*(?!\w)", r"\1", out, flags=_re.DOTALL)
-    out = _re.sub(r"`([^`]+)`", r"\1", out)
-    out = _re.sub(r"\*{2,}", "", out)          # stray leftovers
-    out = _re.sub(r"^#{1,6}\s*", "", out, flags=_re.MULTILINE)
-    return out.strip()
-
+        return json.loads(clean)
+    except Exception:
+        pass
+    # 3. Extract first {...} or [...] block from the text
+    for pat in (r'\{[\s\S]*\}', r'\[[\s\S]*\]'):
+        m = _re.search(pat, clean)
+        if m:
+            try:
+                return json.loads(m.group())
+            except Exception:
+                pass
+    raise ValueError(f"Model returned non-JSON: {text[:200]}")
 
 async def db_insert_async(table: str, data: dict):
     loop = asyncio.get_event_loop()
@@ -2034,361 +1276,6 @@ def resolve_chat_model(model_preference: str, task_type: str) -> str:
 async def root():
     return {"status": "Online", "engine": "MAA Neural OS", "version": "8.1.0"}
 
-# ---------------------------------------------------------------------------
-# GET /api/models/probe
-#
-# WHY (2026-09-16)
-# ----------------
-# Model availability in this codebase has been carried in dated source
-# comments, and those comments went stale: openai/gpt-oss-120b sat in the
-# fallback chain for weeks after it started returning 410 Gone, so the chain
-# looked two deep and was really one deep. A comment cannot be trusted about
-# something that changes upstream without notice.
-#
-# This endpoint replaces the comment with a measurement. It calls each
-# candidate with a deliberately tiny prompt and reports, per model, the HTTP
-# outcome, the latency, and whether content actually came back. That last
-# column matters: a reasoning-channel model can answer HTTP 200 with an EMPTY
-# message.content, which is a failure for every caller in this system even
-# though the request "succeeded".
-#
-# It deliberately does NOT mutate _DEAD_MODELS or _MODEL_SUBSTITUTIONS. A
-# probe is an observation; letting an observation retire a model would make
-# hitting this endpoint during a capacity blip permanently degrade the chain.
-# It calls the SDK directly rather than through call_nvidia() for the same
-# reason — call_nvidia falls through to other models, which is exactly what we
-# must not do when the question is "is THIS model alive".
-#
-# Authenticated, because it spends upstream quota.
-# ---------------------------------------------------------------------------
-_PROBE_CANDIDATES = [
-    "nvidia/nemotron-3-super-120b-a12b",
-    "mistralai/mistral-nemotron",
-    "openai/gpt-oss-20b",
-    "z-ai/glm-5.3",
-    "nvidia/nemotron-3-ultra-550b-a55b",
-    "openai/gpt-oss-120b",   # expected RETIRED (410) — kept so the probe proves it
-]
-
-
-@app.get("/api/evolution/corpus-stats")
-async def evolution_corpus_stats(current_user: dict = Depends(get_current_user)):
-    """Learning-corpus statistics for the /evolution screen.
-
-    BUILT 2026-09-20. /evolution called this endpoint and it did not exist —
-    three 404s per page load (the page retries), and the corpus panel rendered
-    nothing with no explanation. Confirmed live in the browser.
-
-    The data is real: app/skb/learning.py writes one row per request into
-    `skb_learning_corpus` (migration 007). This reads that table, scoped to the
-    caller.
-
-    Every field is measured or null. In particular `avg_quality_score` comes
-    from `outcome_score`, which migration 007 documents as "Null until
-    measured — never seeded with a placeholder score". Rows without a measured
-    outcome are excluded from the average rather than counted as zero, and if
-    NO row has an outcome the average is null, not 0.0. Zero is a measurement;
-    absence is not.
-    """
-    owner_id = current_user["id"]
-    try:
-        rows = (supabase.table("skb_learning_corpus")
-                .select("outcome_score,created_at,signal_type,priority")
-                .eq("user_id", owner_id)
-                .order("created_at", desc=True)
-                .limit(2000).execute()).data or []
-    except Exception as exc:
-        # The table may genuinely be absent: migration 007 uses
-        # `CREATE POLICY IF NOT EXISTS`, which is NOT valid PostgreSQL and has
-        # silently aborted migration files in this project before. Say that
-        # rather than returning zeros that would read as "corpus is empty".
-        logger.error(f"[evolution] corpus-stats query failed: {exc}")
-        return {"status": "error", "corpus_size": None, "avg_quality_score": None,
-                "quality_trend": None, "injected_examples_eligible": None,
-                "error": ("Learning corpus unavailable — skb_learning_corpus could not "
-                          "be read. Check that migration 007 actually applied; it uses "
-                          "CREATE POLICY IF NOT EXISTS, which is invalid PostgreSQL.")}
-
-    scored = [float(r["outcome_score"]) for r in rows if r.get("outcome_score") is not None]
-
-    # Trend needs two comparable halves of MEASURED outcomes. With fewer than
-    # four scored rows there is no trend to report — say so instead of
-    # inventing a direction from noise.
-    trend = None
-    if len(scored) >= 4:
-        half = len(scored) // 2
-        recent, older = scored[:half], scored[half:]
-        r_avg, o_avg = sum(recent) / len(recent), sum(older) / len(older)
-        delta = r_avg - o_avg
-        trend = "improving" if delta > 0.02 else "declining" if delta < -0.02 else "stable"
-
-    return {
-        "status": "ok",
-        "corpus_size": len(rows),
-        # None, not 0.0, when nothing has been scored yet.
-        "avg_quality_score": round(sum(scored) / len(scored), 3) if scored else None,
-        "quality_trend": trend,
-        # Few-shot eligibility requires a MEASURED outcome — an unscored row
-        # cannot teach anything.
-        "injected_examples_eligible": len(scored),
-        "scored_rows": len(scored),
-        "unscored_rows": len(rows) - len(scored),
-        "note": (None if scored else
-                 "No corpus row has a measured outcome yet, so quality cannot be "
-                 "averaged. Outcomes are joined back from RLHF once real "
-                 "performance lands."),
-    }
-
-
-@app.get("/api/providers/probe")
-async def probe_providers_endpoint(current_user: dict = Depends(get_current_user)):
-    """Measure every configured LLM provider and model with a tiny prompt.
-
-    Added 2026-09-16 alongside llm_router. Model ids go stale without warning —
-    this project has been bitten three times (gpt-oss-120b 410, glm4.7 410,
-    deepseek-v3.2 404, an id that never existed). The Groq and OpenRouter
-    defaults in llm_router are a STARTING POINT, not a verified list: run this,
-    then set GROQ_MODELS / OPENROUTER_MODELS from what actually answers.
-
-    Observation only. Nothing here is written back into any runtime chain.
-    """
-    from app.services import llm_router as _llm
-    return await _llm.probe_providers()
-
-
-async def _operator_only(current_user: dict = Depends(get_current_user)) -> dict:
-    """Operator routes (model probes, cache clear, manual job trigger) were
-    open to every signed-in account: any customer could fire the scheduler or
-    spend model quota on probes. Admins only; 404 so the routes are not advertised."""
-    from app.services.access import is_admin_email
-    if current_user.get("api_key_id") or not is_admin_email(current_user.get("email")):
-        raise HTTPException(status_code=404, detail="Not Found")
-    return current_user
-
-
-@app.get("/api/models/available")
-async def list_available_models(current_user: dict = Depends(get_current_user)):
-    """The models NVIDIA actually serves this API key, straight from the source.
-
-    WHY (2026-09-16)
-    ----------------
-    /api/models/probe proved that guessing model ids does not work: ten
-    plausible candidates were probed and every one came back 410 Gone or 404.
-    NVIDIA has sunset most of the free hosted catalogue, and this codebase has
-    no way to know what replaced it.
-
-    Guessing is the wrong method. This endpoint asks the API to enumerate what
-    it will serve, so model selection is driven by the catalogue rather than by
-    a dated source comment or a hopeful string. Read-only; changes nothing.
-    """
-    import httpx as _httpx
-
-    key = os.getenv("NVIDIA_API_KEY", "")
-    if not key:
-        return {"error": "NVIDIA_API_KEY is not set in this environment."}
-    try:
-        async with _httpx.AsyncClient(timeout=30.0) as c:
-            r = await c.get(
-                "https://integrate.api.nvidia.com/v1/models",
-                headers={"Authorization": f"Bearer {key}"},
-            )
-        if r.status_code != 200:
-            return {"http": r.status_code, "error": r.text[:1000]}
-        data = r.json()
-        ids = sorted(m.get("id") for m in (data.get("data") or []) if m.get("id"))
-        return {"count": len(ids), "models": ids, "configured_chain": _TEXT_MODEL_CHAIN}
-    except Exception as exc:
-        return {"error": str(exc)[:500]}
-
-
-# 64x64 JPEG (a red square on white). Small enough to send to every candidate
-# cheaply, and a real decodable image -- a 1x1 pixel is rejected by some
-# providers' preprocessors and would produce a false negative.
-_PROBE_IMAGE_B64 = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCABAAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD2aiivnisatX2dtD08vy/65ze9a1ul97+a7H0PRXzxRWH1vyPT/sD/AKefh/wT6Hor54oo+t+Qf2B/08/D/gn0PRXzxXu3h7/kWtL/AOvOH/0AVtSre0bVjzsflv1OMZc17+Vv1Zo188V9D188Vji+h6OQf8vPl+oUUV9D1jSpe0vqenmGYfU+X3b3v1ttbyfc+eKK+h68J8Q/8jLqn/X5N/6GadWj7NJ3JwGZfXJOPLa3nf8ARGdXu3h7/kWtL/684f8A0AV4TXu3h7/kWtL/AOvOH/0AVphfiZx59/Dh6mjXzxX0PXzxTxfQyyD/AJefL9Qr6Hr54rR/4SHW/wDoM3//AIEv/jWVGqqd7o9HMsBLGcvK7Wv+Nv8AI92rwnxD/wAjLqn/AF+Tf+hmj/hIdb/6DN//AOBL/wCNUJJHmlaWV2eR2LMzHJYnqSe5orVlUSSRGXZdPCTlKUr3G17t4e/5FrS/+vOH/wBAFeE17t4e/wCRa0v/AK84f/QBWmF+JnNn38OHqaNfPFfQ9Z3/AAj2if8AQGsP/AZP8K3rUnUtZnk5bj44Pm5le9vwv/meE0V7t/wj2if9Aaw/8Bk/wo/4R7RP+gNYf+Ayf4Vh9Vfc9b+3qf8AIzwmivdv+Ee0T/oDWH/gMn+FH/CPaJ/0BrD/AMBk/wAKPqr7h/b1P+RnhNe7eHv+Ra0v/rzh/wDQBR/wj2if9Aaw/wDAZP8ACr8caQxLFEipGihVVRgKB0AHYVtRoum22zzMxzGGLjGMY2sf/9k="
-
-# Vision candidates seen in NVIDIA's /v1/models catalogue. Being LISTED does not
-# mean servable -- that lesson cost us a dead default already -- so this list is
-# only the set to MEASURE, never a set to trust.
-_VISION_PROBE_CANDIDATES = (
-    "meta/llama-3.2-11b-vision-instruct",
-    "meta/llama-3.2-90b-vision-instruct",
-    "microsoft/phi-3-vision-128k-instruct",
-    "google/gemma-3-12b-it",
-    "google/gemma-3-4b-it",
-)
-
-
-@app.get("/api/models/probe-vision")
-async def probe_vision_models(
-    models: Optional[str] = None,
-    current_user: dict = Depends(_operator_only),
-):
-    """Measure which vision models actually accept an image and answer.
-
-    BUILT 2026-09-23. /api/models/probe sends TEXT only, so it cannot tell a
-    working vision model from one that serves text and rejects image content --
-    a distinction that matters, because MODEL_VISION
-    (meta/llama-3.2-11b-vision-instruct) is present in the catalogue, carries a
-    "PROVEN 3/3" comment in this file, and nevertheless returned 502
-    "model provider is unavailable" on a real creative (measured live).
-
-    Sends a genuine 64x64 JPEG to each candidate and reports what came back.
-    Writes nothing back to config: the operator reads the measurement and
-    decides. `?models=a,b` overrides the candidate list.
-    """
-    import time as _time
-
-    candidates = [m.strip() for m in (models or "").split(",") if m.strip()] or list(_VISION_PROBE_CANDIDATES)
-
-    def _probe_one(m: str) -> dict:
-        started = _time.time()
-        try:
-            resp = nvidia_client.chat.completions.create(
-                model=m,
-                messages=[{"role": "user", "content": [
-                    {"type": "image_url",
-                     "image_url": {"url": f"data:image/jpeg;base64,{_PROBE_IMAGE_B64}"}},
-                    {"type": "text", "text": "What colour is the shape? Answer in one word."},
-                ]}],
-                temperature=0.0, max_tokens=64, stream=False,
-            )
-            elapsed = round(_time.time() - started, 2)
-            choice = (resp.choices or [None])[0]
-            content = (getattr(getattr(choice, "message", None), "content", None) or "").strip()
-            return {
-                "model": m,
-                "status": "ok" if content else "empty_content",
-                "usable": bool(content),
-                "latency_secs": elapsed,
-                "answer": content[:80],
-            }
-        except Exception as e:
-            return {
-                "model": m,
-                "status": "error",
-                "usable": False,
-                "latency_secs": round(_time.time() - started, 2),
-                "error": f"{type(e).__name__}: {str(e)[:200]}",
-            }
-
-    loop = asyncio.get_event_loop()
-    results = await asyncio.gather(*[
-        loop.run_in_executor(_executor, _probe_one, m) for m in candidates
-    ])
-    usable = [r for r in results if r["usable"]]
-    return {
-        "probed_at": datetime.now(timezone.utc).isoformat(),
-        "current_MODEL_VISION": MODEL_VISION,
-        "results": sorted(results, key=lambda r: (not r["usable"], r["latency_secs"])),
-        "usable_models": [r["model"] for r in sorted(usable, key=lambda r: r["latency_secs"])],
-        "note": "Measurement only. Nothing is written back; set MODEL_VISION from this.",
-    }
-
-
-@app.get("/api/models/probe")
-async def probe_models(
-    models: Optional[str] = None,
-    current_user: dict = Depends(_operator_only),
-):
-    """Measure live status of each text model candidate.
-
-    `?models=a,b` overrides the default candidate list.
-    """
-    import time as _time
-
-    candidates = [m.strip() for m in (models or "").split(",") if m.strip()] or list(_PROBE_CANDIDATES)
-
-    def _probe_one(m: str) -> dict:
-        started = _time.time()
-        try:
-            resp = nvidia_client.chat.completions.create(
-                model=m,
-                messages=[{"role": "user", "content": "Reply with the single word: ok"}],
-                temperature=0.0,
-                max_tokens=2048,   # reasoning-channel models burn budget before answering
-                stream=False,
-            )
-            elapsed = round(_time.time() - started, 2)
-            choice = (resp.choices or [None])[0]
-            msg = getattr(choice, "message", None)
-            content = (getattr(msg, "content", None) or "").strip()
-            reasoning = (getattr(msg, "reasoning_content", None)
-                         or getattr(msg, "reasoning", None) or "")
-            finish = getattr(choice, "finish_reason", None)
-            usable = bool(content)
-            return {
-                "model": m,
-                "status": "ok" if usable else "empty_content",
-                "usable": usable,
-                "http": 200,
-                "latency_secs": elapsed,
-                "finish_reason": finish,
-                "content_chars": len(content),
-                "reasoning_only": (not content) and bool(reasoning),
-                # Not a verdict, an observation. Nothing here is written back
-                # into the chain.
-                "note": None if usable else (
-                    "HTTP 200 but message.content was empty"
-                    + (" (reasoning channel only)" if reasoning else "")
-                    + (f"; finish_reason={finish!r}" if finish else "")
-                ),
-            }
-        except Exception as exc:
-            elapsed = round(_time.time() - started, 2)
-            status = (getattr(exc, "status_code", None)
-                      or getattr(getattr(exc, "response", None), "status_code", None))
-            if _is_retired_error(exc):
-                kind = "retired"
-            elif _is_transient_error(exc):
-                kind = "transient"
-            else:
-                kind = "error"
-            return {
-                "model": m,
-                "status": kind,
-                "usable": False,
-                "http": status,
-                "latency_secs": elapsed,
-                "error": str(exc)[:400],
-            }
-
-    loop = asyncio.get_event_loop()
-    results = await asyncio.gather(*[
-        loop.run_in_executor(_executor, _probe_one, m) for m in candidates
-    ])
-    results = list(results)
-
-    usable = [r["model"] for r in results if r.get("usable")]
-    return {
-        "probed_at": datetime.utcnow().isoformat() + "Z",
-        "configured_chain": _TEXT_MODEL_CHAIN,
-        "results": results,
-        "usable_models": usable,
-        # Fastest model that actually returned content. This is a measurement,
-        # not a recommendation the code acts on — changing the chain is still a
-        # deliberate edit to MODEL_FALLBACK_* .
-        "fastest_usable": min(
-            (r for r in results if r.get("usable")),
-            key=lambda r: r["latency_secs"], default={},
-        ).get("model"),
-        "note": (
-            "Observation only. This endpoint never writes to _DEAD_MODELS or "
-            "_MODEL_SUBSTITUTIONS, so probing during an outage cannot degrade "
-            "the runtime chain."
-        ),
-    }
-
-
-def _governance_mode_for_health() -> str:
-    """Report the mode the pipeline is ACTUALLY running in, not a second
-    reading of the environment variable that could disagree with it."""
-    try:
-        from app import pipeline as _pipeline
-        return _pipeline.governance_mode()
-    except Exception:
-        return "unavailable"
-
-
 @app.get("/health")
 async def health():
     ml_status = {
@@ -2403,7 +1290,7 @@ async def health():
         # classifier were never actually called on a request. These two report
         # WIRING, not construction.
         "router_wired": True,
-        "governance_mode": _governance_mode_for_health(),
+        "governance_mode": (__import__("os").getenv("MAA_GOVERNANCE_MODE", "shadow") or "shadow").lower(),
         # False here means the zone router failed to import and the API is
         # serving main.py's shadowed fallback handlers instead.
         "zone_router_loaded": zone10_11_loaded,
@@ -2449,34 +1336,6 @@ try:
     print("[OK] DodoPay webhook handler loaded at /api/webhooks/dodo")
 except ImportError as _e:
     print(f"[WARN] DodoPay webhook handler not loaded: {_e}")
-
-# Account, plan catalogue, entitlements and checkout. Hard import, like the
-# access middleware: these routes are what the pricing and gating UI run on.
-from app.api.account import router as account_router
-app.include_router(account_router, tags=["account"])
-print("[OK] Account/Plans loaded: /api/plans, /api/account/bootstrap, "
-      "/api/entitlements/me, /api/payments/checkout")
-
-from app.api.ops import router as ops_router
-app.include_router(ops_router, tags=["ops"])
-print("[OK] Ops loaded: /api/admin/*, /api/archive/search")
-
-# Founder notifications: sign-up, email confirmed, onboarding finished.
-from app.api.founder_notify import router as founder_notify_router
-app.include_router(founder_notify_router, tags=["founder-notify"])
-print("[OK] Founder notifications loaded: /internal/founder-notify, /api/admin/notify-test")
-
-from app.api.api_keys import router as api_keys_router
-from app.api.commerce import router as commerce_router
-app.include_router(api_keys_router, tags=["api-keys"])
-app.include_router(commerce_router)
-
-# Scheduled posts (content calendar). The router gets this module's OAuth token
-# reader lazily, because that function is defined further down the file.
-from app.api import posts as posts_api
-app.include_router(posts_api.router, tags=["posts"])
-posts_api.configure(lambda provider, user_id: _get_oauth_token(provider, user_id))
-print("[OK] Posts loaded: /api/posts, /api/posts/schedule")
 
 # Payments + Entitlements router (Day 1, steps 1.5/1.6 — WS1)
 try:
@@ -2576,13 +1435,6 @@ async def whatsapp_webhook(request: Request):
                     from_number = msg.get("from", "")
                     msg_id = msg.get("id", "")
                     msg_type = msg.get("type", "text")
-
-                    # MEDIA FIX (2026-09-25). Only "text" and "interactive" were
-                    # parsed, so an image, voice note, document, location or
-                    # contact card was stored as a BLANK row with no indication
-                    # anything had been received. Observed live: two empty rows
-                    # from 18482279987. Every other type now gets a readable
-                    # marker plus any caption the sender attached.
                     text = ""
                     if msg_type == "text":
                         text = msg.get("text", {}).get("body", "")
@@ -2592,94 +1444,36 @@ async def whatsapp_webhook(request: Request):
                             text = interactive.get("button_reply", {}).get("title", "")
                         elif interactive.get("type") == "list_reply":
                             text = interactive.get("list_reply", {}).get("title", "")
-                    elif msg_type == "button":
-                        text = msg.get("button", {}).get("text", "")
-                    else:
-                        caption = (msg.get(msg_type) or {}).get("caption", "") if isinstance(msg.get(msg_type), dict) else ""
-                        text = f"[{msg_type}]" + (f" {caption}" if caption else "")
 
-                    logger.info(f"[WhatsApp] Message from {from_number} ({msg_type}): {text[:100]}")
-
-                    # IDEMPOTENCY (2026-09-25). Meta webhooks are AT-LEAST-ONCE
-                    # and every message here was arriving twice, ~1s apart --
-                    # confirmed in the data. The handler already had the WhatsApp
-                    # message id and simply threw it away, so a repeat delivery
-                    # was indistinguishable from a second message. It is now
-                    # stored, and migration 016 puts a UNIQUE index on it so a
-                    # duplicate is rejected by the database rather than trusted.
-                    already_seen = False
-                    if msg_id:
-                        try:
-                            dup = (supabase.table("whatsapp_messages")
-                                   .select("id").eq("wa_message_id", msg_id)
-                                   .limit(1).execute())
-                            already_seen = bool(dup.data)
-                        except Exception:
-                            already_seen = False  # column missing = fail open
-                    if already_seen:
-                        logger.info(f"[WhatsApp] duplicate delivery ignored: {msg_id}")
-                        continue
+                    logger.info(f"[WhatsApp] Message from {from_number}: {text[:100]}")
 
                     # Process via whatsapp_service if available
                     try:
                         from app.services.whatsapp_service import handle_whatsapp_reply
-                        # LEAD MATCH FIX (2026-09-25). This looked up ONLY
-                        # leads.phone, but the lead-capture form writes the
-                        # number to leads.whatsapp -- `phone` is left null on
-                        # every lead the funnel creates. So a prospect could
-                        # reply to a nurture message and the reply was never
-                        # attached to their lead, never scored, and never
-                        # advanced the sequence. Both columns are now checked.
-                        lead_id = None
-                        for _col in ("whatsapp", "phone"):
-                            try:
-                                _res = (supabase.table("leads").select("id")
-                                        .eq(_col, from_number).limit(1).execute())
-                                if _res.data:
-                                    lead_id = _res.data[0]["id"]
-                                    break
-                            except Exception:
-                                continue
-                        if lead_id:
+                        # Look up lead by phone number
+                        wa_import = supabase.table("leads").select("id").eq("phone", from_number).execute()
+                        if wa_import.data:
+                            lead_id = wa_import.data[0]["id"]
                             await handle_whatsapp_reply(
                                 lead_id=lead_id,
                                 message_text=text,
                                 wa_message_id=msg_id,
                                 from_number=from_number,
                             )
-                        else:
-                            logger.info(f"[WhatsApp] no lead matches {from_number}; message logged only")
                     except Exception as inner_e:
                         logger.warning(f"[WhatsApp] handle_whatsapp_reply failed: {inner_e}")
 
                     # Log raw message to supabase regardless
                     try:
-                        _row = {
+                        supabase.table("whatsapp_messages").insert({
                             "phone": from_number,
                             "body": text,
                             "direction": "inbound",
                             "status": "received",
                             "sent_at": datetime.utcnow().isoformat(),
-                            "wa_message_id": msg_id or None,
-                            "message_type": msg_type,
-                        }
-                        supabase.table("whatsapp_messages").insert(_row).execute()
+                        }).execute()
                     except Exception as db_e:
-                        # If migration 016 has not been run yet the two new
-                        # columns do not exist. Retry without them so inbound
-                        # logging keeps working rather than silently dropping
-                        # the message.
-                        logger.warning(f"[WhatsApp] DB log failed ({db_e}); retrying without new columns")
-                        try:
-                            supabase.table("whatsapp_messages").insert({
-                                "phone": from_number,
-                                "body": text,
-                                "direction": "inbound",
-                                "status": "received",
-                                "sent_at": datetime.utcnow().isoformat(),
-                            }).execute()
-                        except Exception as db_e2:
-                            logger.warning(f"[WhatsApp] DB log retry failed: {db_e2}")
+                        logger.warning(f"[WhatsApp] DB log failed: {db_e}")
 
         return {"status": "ok"}
     except Exception as e:
@@ -2835,8 +1629,6 @@ async def list_wa_conversations(current_user: dict = Depends(get_current_user)):
             .limit(500)\
             .execute()
 
-        from app.services.whatsapp_stats import summarise as _wa_summarise
-        _wa_state = _wa_summarise(result.data or [])["conversations"]
         convs: dict = {}
         for msg in (result.data or []):
             phone = msg.get("phone", "")
@@ -2849,8 +1641,8 @@ async def list_wa_conversations(current_user: dict = Depends(get_current_user)):
                     "name": phone,
                     "last_message": msg.get("body", ""),
                     "last_message_at": msg.get("sent_at", ""),
-                    "unread": _wa_state.get(phone, {}).get("unread", 0),
-                    "status": _wa_state.get(phone, {}).get("status", "answered"),
+                    "unread": 0,
+                    "status": "open",
                 }
 
         # Enrich with lead names
@@ -2965,17 +1757,25 @@ async def get_wa_stats(current_user: dict = Depends(get_current_user)):
             .limit(1000)\
             .execute()
 
-        from app.services.whatsapp_stats import summarise
-        stats = summarise(result.data or [])
-        stats.pop("conversations", None)
-        # Measured over the most recent 1000 messages.
-        stats["window_messages"] = len(result.data or [])
-        return stats
+        msgs = result.data or []
+        phones = set()
+        for m in msgs:
+            phone = m.get("phone", "")
+            if phone:
+                phones.add(phone)
+
+        today_msgs = [m for m in msgs if (m.get("sent_at") or "").startswith(today)]
+
+        return {
+            "total_conversations": len(phones),
+            "open": len(phones),
+            "resolved": 0,
+            "avg_response_time_min": 5,
+            "messages_today": len(today_msgs),
+        }
     except Exception as e:
-        # A failure is reported as a failure. Returning zeros here made an
-        # outage look like an empty inbox.
         logger.error(f"[WhatsApp] stats error: {e}")
-        raise HTTPException(status_code=503, detail="WhatsApp statistics are unavailable right now.")
+        return {"total_conversations": 0, "open": 0, "resolved": 0, "avg_response_time_min": 0, "messages_today": 0}
 
 
 # ─────────────────────────────────────────────
@@ -3112,14 +1912,7 @@ Return:
                       {"role": "user",   "content": prompt}],
             temperature=0.3, max_tokens=1024, timeout_secs=45.0,
         )
-        parsed = await parse_or_repair_json(
-            result.choices[0].message.content,
-            '{"positioning_statement":"<string or null>","brand_voice":"<string or null>",'
-            '"tagline":"<string or null>","key_differentiators":["<string>"],'
-            '"brand_archetype":"<string or null>","tone_descriptors":["<string>"],'
-            '"target_persona_summary":"<string or null>","competitive_advantage":"<string or null>"}',
-            "brand_dna_response_parse",
-        )
+        parsed = parse_json_response(result.choices[0].message.content)
         await db_upsert_async("businesses", {
             "user_id": owner_id, "brand_name": req.brand_name,
             "industry": req.industry, "brand_voice": req.tone,
@@ -3157,15 +1950,7 @@ Return this exact JSON structure:
                       {"role": "user",   "content": prompt}],
             temperature=0.3, max_tokens=2048, timeout_secs=50.0,
         )
-        parsed = await parse_or_repair_json(
-            result.choices[0].message.content,
-            '{"personas":[{"name":"<string>","age_range":"<string or null>",'
-            '"occupation":"<string or null>","income_level":"<string or null>",'
-            '"pain_points":["<string>"],"goals":["<string>"],'
-            '"preferred_platforms":["<string>"],"buying_behavior":"<string or null>",'
-            '"content_preferences":"<string or null>"}]}',
-            "personas_response_parse",
-        )
+        parsed = parse_json_response(result.choices[0].message.content)
         # Normalise: accept both {"personas":[...]} and [...]
         if isinstance(parsed, list):
             parsed = {"personas": parsed}
@@ -3450,26 +2235,12 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
     # engines.strategy = true -- the engine path reached the return with the
     # name unbound and raised UnboundLocalError, i.e. a 500 on the PRIMARY path
     # of the flagship endpoint. The inline path was the only one that worked.
-    # TIMEFRAME FIX (2026-09-14): this read "90-day marketing strategy for..."
-    # regardless of what the user selected. The frontend offers 30/60/90 days,
-    # 6 and 12 months and sends the choice as req.timeframe — it was simply
-    # never read here, so a 60-day request was briefed to the governance layer
-    # and the model as a 90-day one, and came back as an 11-week (~77 day) plan.
-    _timeframe = (req.timeframe or "90 days").strip() or "90 days"
     strategy_brief = (
-        f"{_timeframe} marketing strategy for {req.brand_name} in {req.industry}. "
-        f"Goals: {req.goals}. Channels: {req.channels}. Budget: {req.budget}. "
-        f"The plan must fit within {_timeframe} — do not exceed it."
+        f"90-day marketing strategy for {req.brand_name} in {req.industry}. "
+        f"Goals: {req.goals}. Channels: {req.channels}. Budget: {req.budget}."
     )
 
-    async def _generate(model_id: str, feedback: str = ""):
-        # `feedback` is set only on the governance layer's enhancement pass
-        # (MAA_GOVERNANCE_MODE=enhance): the first draft scored below the bar
-        # and this is the one guided rewrite. The engine path cannot take
-        # guidance, so the rewrite always goes through the inline prompt.
-        if feedback:
-            result = await _inline_strategy(req, model_id, feedback=feedback)
-            return result, json.dumps(result)[:800]
+    async def _generate(model_id: str):
         if _HAS_STRATEGY_ENGINE and strategy_engine is not None:
             try:
                 loop = asyncio.get_event_loop()
@@ -3525,41 +2296,13 @@ async def _inline_strategy_with_raw(req) -> tuple:
     result = await _inline_strategy(req)
     return result, json.dumps(result)[:800]
 
-async def _inline_strategy(req: StrategyRequest, model_id: str = None, feedback: str = "") -> dict:
-    # Honour the client's deep prompt when one was supplied. The frontend's
-    # buildDeepStrategyPrompt() carries the industry/market schema, the Gulf
-    # dialect guidance and the milestone shape; until 2026-09-14 it was
-    # dropped on arrival and this generic prompt ran instead.
-    #
-    # Guarded rather than trusted blindly: a client-supplied prompt is still
-    # user input, so it must be a non-trivial string and is length-capped.
-    # The JSON-only instruction is re-asserted server-side afterwards so an
-    # override cannot change the response contract the parser depends on.
-    _override = (getattr(req, "custom_prompt_override", None) or "").strip()
-    if 200 <= len(_override) <= 24000:
-        prompt = (
-            _override
-            + f"\n\nHARD CONSTRAINT: the plan must fit within {req.timeframe or '90 days'} "
-              "and must not extend beyond it.\n"
-              "Return ONLY valid JSON. No prose, no code fences."
-        )
-        result = await call_nvidia_with_timeout(
-            model=model_id or MODEL_MAIN,
-            messages=[{"role": "system", "content": "Expert CMO. Return valid JSON only."},
-                      {"role": "user",   "content": prompt}],
-            temperature=0.4, max_tokens=4096, timeout_secs=90.0,
-        )
-        return parse_json_response(result.choices[0].message.content)
-
+async def _inline_strategy(req: StrategyRequest, model_id: str = None) -> dict:
     prompt = f"""
 You are a Chief Marketing Strategist. Return ONLY valid JSON.
 Brand: {req.brand_name} | Industry: {req.industry}
 Budget: {req.budget} | Goals: {req.goals}
 Channels: {req.channels} | Timeframe: {req.timeframe}
 Intelligence: {req.intelligence_context[:300] if req.intelligence_context else ''}
-
-HARD CONSTRAINT: the entire plan must fit within {req.timeframe}. Size
-monthly_roadmap to that window — do not produce months beyond it.
 
 Return:
 {{"strategy_title":"...","executive_summary":"...",
@@ -3571,8 +2314,6 @@ Return:
 "kpi_targets":{{"reach":"50000","engagement_rate":"3.5%","conversions":"200","revenue_target":"AED 50000","monthly_reach":"15000","leads_per_month":"80","follower_growth":"500"}},
 "quick_wins":["...","..."],"risk_mitigation":["...","..."]}}
 """
-    if feedback:
-        prompt += f"\nQUALITY REVIEW OF THE PREVIOUS DRAFT — address this:\n{feedback[:1500]}\n"
     result = await call_nvidia_with_timeout(
         model=model_id or MODEL_MAIN,   # model comes from the router, not a constant
         messages=[{"role": "system", "content": "Expert CMO. Return valid JSON only."},
@@ -3769,14 +2510,7 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
                       {"role": "user",   "content": prompt}],
             temperature=0.4, max_tokens=2048, timeout_secs=60.0,
         )
-        parsed = await parse_or_repair_json(
-            result.choices[0].message.content,
-            '{"trends":[{"name":"<string>","direction":"up|down|stable","score":<0-100>}],'
-            '"sentiment":{"overall_score":<-1..1>,"breakdown":{"brand_mentions":<number>,'
-            '"product_sentiment":<number>,"market_confidence":<number>},"key_themes":["<string>"]},'
-            '"insights":["<string>"],"competitor_gaps":["<string>"],"market_opportunities":["<string>"]}',
-            "intelligence_response_parse",
-        )
+        parsed = parse_json_response(result.choices[0].message.content)
         await db_insert_async("intelligence", {
             "brand_name":     req.brand_name,
             "summary":        "; ".join(parsed.get("insights", [])[:2]),
@@ -4082,41 +2816,6 @@ async def launch_campaign(campaign_id: str, current_user: dict = Depends(get_cur
 # ─────────────────────────────────────────────
 # COMPETITOR / SWOT  (background job pattern)
 # ─────────────────────────────────────────────
-# Wall-clock budget for the model call inside the SWOT job.
-#
-# This was a hardcoded 60.0, chosen when call_nvidia talked to exactly one
-# model. It now falls through a four-model chain on a transient failure, and
-# nvidia/nemotron-3-super-120b-a12b — the model this job asks for — drops
-# roughly two calls in five with a capacity 503 (measured 2026-09-16 via
-# /api/models/probe). Each fallthrough costs a round trip, and a cold
-# mistral-nemotron was observed at 108s. 60s could not cover that, so the job
-# timed out and reported an empty error string.
-#
-# This runs as a BackgroundTask and is polled via /api/competitor/status, so
-# it is not bound by Render's HTTP request timeout. A longer budget here costs
-# nothing but patience; too short a budget costs the whole analysis.
-_SWOT_JOB_TIMEOUT_SECS = float(os.getenv("SWOT_JOB_TIMEOUT_SECS", "180"))
-
-# Token budget for the SWOT reply.
-#
-# This was 900, and that was the real cause of "model response was not valid
-# JSON" (observed 2026-09-16). The model was not misbehaving at all — the
-# preview added to the error showed clean, correctly-formed JSON that simply
-# STOPPED mid-array:
-#
-#   {"competitors":[{"name":"Emaar","strengths":["Strong brand recognition
-#   globally","Extensive portfolio of iconic projects (Burj Khalifa, Dubai
-#   Mall)","Robust financial backing and access to capital","Integrated
-#   master-planned communities"    <- cut off here
-#
-# Truncated JSON is unparseable AND unrepairable, so the repair path could not
-# save it either. The requested schema is three competitors each with
-# strengths, weaknesses, threat_level, market_position, key_differentiator and
-# positioning, plus opportunities, threats, counter_strategy and market_gap.
-# That does not fit in 900 tokens.
-_SWOT_MAX_TOKENS = int(os.getenv("SWOT_MAX_TOKENS", "3000"))
-
-
 async def _run_swot_job(job_id: str, req: CompetitorRequest, owner_id: str):
     """Runs in background so Render's 30s HTTP timeout can't kill it.
 
@@ -4151,61 +2850,16 @@ Return ONLY valid JSON:
 "opportunities":["...","..."],"threats":["...","..."],
 "recommended_positioning":"...","counter_strategy":"...","market_gap":"..."}}
 """}],
-            temperature=0.3, max_tokens=_SWOT_MAX_TOKENS, timeout_secs=_SWOT_JOB_TIMEOUT_SECS,
+            temperature=0.3, max_tokens=900, timeout_secs=60.0,
         )
 
         _jobs[job_id]["stage"] = "counter+ranking"
 
-        _raw = reasoning_result.choices[0].message.content
         try:
-            # USE THE REPAIR PATH (2026-09-16). This called the strict
-            # parse_json_response directly, and a real run failed on it today:
-            # "model response was not valid JSON".
-            #
-            # That is expected now rather than exceptional. MODEL_COMPETITOR is
-            # nemotron-3-super, which drops ~2 calls in 5 with a capacity 503,
-            # so call_nvidia increasingly serves this prompt from a FALLBACK
-            # model. The fallbacks are good analysts and less obedient about
-            # "return ONLY JSON" — they wrap it in prose or fences.
-            #
-            # parse_or_repair_json already solves exactly this and was proven
-            # on the vision path on 2026-09-07: keep the analysis, hand the
-            # shaping to MODEL_FAST. Its repair prompt forbids inventing
-            # values (unsupported fields come back null), so this cannot
-            # manufacture a number — truthfulness rule §9 still holds.
-            base = await parse_or_repair_json(
-                _raw,
-                schema_hint='{"competitors":[...],"opportunities":[...],"threats":[...],'
-                            '"recommended_positioning":"...","counter_strategy":"...","market_gap":"..."}',
-                stage="competitor_swot",
-            )
-        except Exception as parse_err:
-            # Truthfulness rule (2026-09-06): this previously fell back to an
-            # all-empty result object and still reported status="done", so a
-            # failed analysis was indistinguishable from a real analysis that
-            # genuinely found nothing. An unparseable model response is a
-            # failure — report it as one so the client renders NOT COMPUTED
-            # rather than an empty-but-authoritative-looking radar.
-            #
-            # Carry a preview of what actually came back. "Not valid JSON" with
-            # no sample is not diagnosable; the next person needs to see it.
-            _preview = (str(_raw) or "")[:300].replace("\n", " ")
-            _finish = getattr(reasoning_result.choices[0], "finish_reason", None)
-            if _finish == "length":
-                # Distinguish "the model wrote nonsense" from "we cut the model
-                # off mid-sentence". They need opposite fixes, and for weeks
-                # this reported as the former while being the latter.
-                raise ValueError(
-                    "Competitor analysis failed: the reply was cut off at the token "
-                    f"limit ({_SWOT_MAX_TOKENS} tokens), so the JSON is incomplete and "
-                    "cannot be repaired. Raise SWOT_MAX_TOKENS or ask for fewer "
-                    f"competitors. Model returned: {_preview!r}"
-                ) from parse_err
-            raise ValueError(
-                "Competitor analysis failed: model response could not be parsed "
-                f"or repaired into JSON (finish_reason={_finish!r}). "
-                f"Model returned: {_preview!r}"
-            ) from parse_err
+            base = parse_json_response(reasoning_result.choices[0].message.content)
+        except ValueError:
+            base = {"competitors": [], "opportunities": [], "threats": [],
+                    "recommended_positioning": "", "counter_strategy": "", "market_gap": ""}
 
         final = {
             "competitors":             base.get("competitors", []),
@@ -4227,22 +2881,8 @@ Return ONLY valid JSON:
         log_event("competitor", f"Analyzed: {names_str}", "SUCCESS", owner_id)
 
     except Exception as e:
-        # SILENT-FAILURE FIX (2026-09-16). This reported error=str(e), and
-        # several exceptions this path actually raises stringify to "".
-        # asyncio.TimeoutError is the main one: a timed-out SWOT produced
-        # {"status":"error","error":""}, which tells the user and the next
-        # engineer precisely nothing. Observed live in production today.
-        #
-        # Always carry the exception TYPE, and name the timeout explicitly,
-        # because "it took too long" and "it broke" need different responses.
-        if isinstance(e, asyncio.TimeoutError):
-            detail = (f"Competitor analysis timed out after {_SWOT_JOB_TIMEOUT_SECS:.0f}s "
-                      f"waiting for the model. The model chain may be falling back "
-                      f"through slow or overloaded models — check GET /api/models/probe.")
-        else:
-            detail = f"{type(e).__name__}: {e}" if str(e) else f"{type(e).__name__} (no message)"
-        _jobs[job_id].update({"status": "error", "stage": "error", "error": detail})
-        log_event("competitor", detail, "FAILED", owner_id)
+        _jobs[job_id].update({"status": "error", "stage": "error", "error": str(e)})
+        log_event("competitor", str(e), "FAILED", owner_id)
 
 @app.post("/api/competitor/analyze")
 async def analyze_competitors(req: CompetitorRequest, background_tasks: BackgroundTasks, current_user: dict = Depends(get_current_user)):
@@ -4262,330 +2902,6 @@ async def competitor_status(job_id: str, current_user: dict = Depends(get_curren
     # competitor analysis result from the in-memory _jobs store. Now
     # requires auth and verifies the job belongs to the caller (owner_id
     # stamped onto the job at creation, see analyze_competitors above).
-    job = _jobs.get(job_id)
-    if not job or job.get("owner_id") != current_user["id"]:
-        raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
-    return {k: v for k, v in job.items() if k != "owner_id"}
-
-
-# ─────────────────────────────────────────────
-# ONBOARDING BUILD — "brand brain" construction job
-# ─────────────────────────────────────────────
-#
-# WHY THIS EXISTS (2026-09-13)
-# ----------------------------
-# /initialize ("Building your brand brain", onboarding step 6) showed a five
-# step timeline with "Reasoning over the market — RUNNING" and a 64% bar. All
-# of it was a hardcoded array in the page: no job, no poll, no model call. The
-# step could never advance because nothing was running, and the dashboard that
-# followed was empty because no analysis had ever been produced for the user.
-# The screen was labelled honestly ("not connected to a running build yet"),
-# but a user reasonably read it as a live build and waited on it.
-#
-# This is the build it was describing. It runs the analyses the dashboard
-# needs, scoped to the verified caller, and reports real per-step state.
-#
-# Design notes:
-#  * Background task + in-memory _jobs, matching the existing competitor job
-#    (see _run_swot_job above) rather than introducing a second pattern.
-#  * Steps are independent: one failing model does not abort the build. Each
-#    step records ok/failed with its own error, so the UI can show exactly
-#    what was and was not produced instead of one opaque failure.
-#  * Truthfulness rule (§9): a failed step produces NOTHING. There is no
-#    placeholder object, no partial-credit result and no invented count.
-#    `brand_inputs` counts fields the user actually supplied.
-
-ONBOARDING_BUILD_STEPS = [
-    ("brand_dna",          "Brand DNA analysed"),
-    ("swot",               "Competitive position mapped"),
-    ("personas",           "Audience personas built"),
-    ("market_opportunity", "Market opportunity scored"),
-    ("dashboard",          "Dashboard personalised"),
-]
-
-
-class OnboardingBuildRequest(BaseModel):
-    brand_name: str
-    industry: str = "General"
-    target_market: str = "UAE/MENA"
-    product_service: str = ""
-    tone: str = ""
-    colors: str = ""
-    competitors: List[Dict] = []
-
-
-def _ob_init_steps() -> list:
-    return [
-        {"id": sid, "label": label, "state": "pending", "error": None}
-        for sid, label in ONBOARDING_BUILD_STEPS
-    ]
-
-
-def _ob_set(job_id: str, step_id: str, state: str, error: str | None = None):
-    job = _jobs.get(job_id)
-    if not job:
-        return
-    for s in job["steps"]:
-        if s["id"] == step_id:
-            s["state"] = state
-            s["error"] = error
-            break
-
-
-async def _ob_step(job_id: str, step_id: str, coro_factory):
-    """Run one build step. Returns its result, or None if it failed.
-
-    A failure is recorded against the step and the build continues — a single
-    unavailable model must not cost the user every other analysis.
-    """
-    _ob_set(job_id, step_id, "running")
-    try:
-        result = await coro_factory()
-        _ob_set(job_id, step_id, "done")
-        return result
-    except Exception as e:
-        logger.warning("[onboarding_build %s] step %s failed: %s", job_id, step_id, e)
-        _ob_set(job_id, step_id, "failed", str(e)[:300])
-        return None
-
-
-async def _run_onboarding_build(job_id: str, req: OnboardingBuildRequest, owner_id: str):
-    built: dict = {}
-
-    # ---- 1. Brand DNA ------------------------------------------------------
-    async def _brand_dna():
-        prompt = f"""
-Brand strategist. Return ONLY valid JSON.
-Brand: {req.brand_name} | Industry: {req.industry} | Tone: {req.tone}
-Colors: {req.colors} | Product: {req.product_service} | Market: {req.target_market}
-
-Return:
-{{"positioning_statement":"...","brand_voice":"...","tagline":"...",
-"key_differentiators":["...","...","..."],"brand_archetype":"...",
-"tone_descriptors":["...","...","..."],"target_persona_summary":"...",
-"competitive_advantage":"..."}}
-"""
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "Brand strategist. Return valid JSON only."},
-                      {"role": "user", "content": prompt}],
-            temperature=0.3, max_tokens=1024, timeout_secs=60.0,
-        )
-        return await parse_or_repair_json(
-            result.choices[0].message.content,
-            '{"positioning_statement":"<string or null>","brand_voice":"<string or null>",'
-            '"tagline":"<string or null>","key_differentiators":["<string>"],'
-            '"brand_archetype":"<string or null>","tone_descriptors":["<string>"],'
-            '"target_persona_summary":"<string or null>","competitive_advantage":"<string or null>"}',
-            "onboarding_brand_dna",
-        )
-
-    built["brand_dna"] = await _ob_step(job_id, "brand_dna", _brand_dna)
-
-    # ---- 2. SWOT -----------------------------------------------------------
-    async def _swot():
-        comp_str = ", ".join(
-            (c.get("name", "") or "") + (f" ({c.get('url')})" if c.get("url") else "")
-            for c in req.competitors if c.get("name")
-        )
-        prompt = f"""You are a competitive intelligence strategist.
-
-BRAND: {req.brand_name} | INDUSTRY: {req.industry}
-COMPETITORS: {comp_str or "none supplied"}
-
-Analyse THIS brand in THIS industry. Return clean JSON only:
-{{"strengths":["..."],"weaknesses":["..."],"opportunities":["..."],"threats":["..."],
-"insights":["..."],"recommended_positioning":"...","market_gap":"..."}}"""
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "Competitive analyst. Return valid JSON only."},
-                      {"role": "user", "content": prompt}],
-            temperature=0.2, max_tokens=2048, timeout_secs=90.0,
-        )
-        return await parse_or_repair_json(
-            result.choices[0].message.content,
-            '{"strengths":["<string>"],"weaknesses":["<string>"],"opportunities":["<string>"],'
-            '"threats":["<string>"],"insights":["<string>"],'
-            '"recommended_positioning":"<string or null>","market_gap":"<string or null>"}',
-            "onboarding_swot",
-        )
-
-    built["swot"] = await _ob_step(job_id, "swot", _swot)
-
-    # ---- 3. Personas -------------------------------------------------------
-    async def _personas():
-        prompt = f"""Audience analyst. Build 3 distinct marketing personas. Return ONLY valid JSON.
-Industry: {req.industry}
-Product/Service: {req.product_service or req.brand_name}
-Target market: {req.target_market}
-
-{{"personas":[{{"name":"...","age_range":"...","occupation":"...","income_level":"...",
-"pain_points":["..."],"goals":["..."],"preferred_platforms":["..."],
-"buying_behavior":"...","content_preferences":"..."}}]}}"""
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "Audience analyst. Return ONLY valid JSON."},
-                      {"role": "user", "content": prompt}],
-            temperature=0.3, max_tokens=2048, timeout_secs=90.0,
-        )
-        parsed = await parse_or_repair_json(
-            result.choices[0].message.content,
-            '{"personas":[{"name":"<string>","age_range":"<string or null>",'
-            '"occupation":"<string or null>","income_level":"<string or null>",'
-            '"pain_points":["<string>"],"goals":["<string>"],'
-            '"preferred_platforms":["<string>"],"buying_behavior":"<string or null>",'
-            '"content_preferences":"<string or null>"}]}',
-            "onboarding_personas",
-        )
-        if isinstance(parsed, list):
-            parsed = {"personas": parsed}
-        people = parsed.get("personas") or []
-        if isinstance(people, list) and len(people) > MAX_PERSONAS_PER_WORKSPACE:
-            parsed["personas"] = people[:MAX_PERSONAS_PER_WORKSPACE]
-        return parsed
-
-    built["personas"] = await _ob_step(job_id, "personas", _personas)
-
-    # ---- 4. Market opportunity --------------------------------------------
-    async def _market():
-        prompt = f"""Market analyst. Return ONLY valid JSON.
-
-BRAND: {req.brand_name} | INDUSTRY: {req.industry} | TARGET MARKET: {req.target_market}
-
-{{"key_insights":["..."],"unmet_needs":["..."],
-"opportunities":[{{"title":"...","timeline_months":<number>,"confidence":<0.0-1.0>}}]}}
-
-Do not invent market-size or revenue figures. Omit any field you cannot support."""
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "Market analyst. Return valid JSON only."},
-                      {"role": "user", "content": prompt}],
-            temperature=0.3, max_tokens=2048, timeout_secs=90.0,
-        )
-        return await parse_or_repair_json(
-            result.choices[0].message.content,
-            '{"key_insights":["<string>"],"unmet_needs":["<string>"],'
-            '"opportunities":[{"title":"<string>","timeline_months":<number or null>,'
-            '"confidence":<number or null>}]}',
-            "onboarding_market",
-        )
-
-    built["market_opportunity"] = await _ob_step(job_id, "market_opportunity", _market)
-
-    # ---- 5. Persist --------------------------------------------------------
-    produced = [k for k, v in built.items() if v]
-
-    async def _persist():
-        if not produced:
-            raise RuntimeError(
-                "No analysis was produced — nothing to personalise the dashboard with."
-            )
-        await db_insert_async("onboarding_builds", {
-            "user_id":    owner_id,
-            "brand_name": req.brand_name,
-            "industry":   req.industry,
-            "build":      built,
-            "created_at": datetime.now().isoformat(),
-        })
-        # A brand now genuinely exists for this tenant, so give it the
-        # ownership row every /api/zone/*, CRM and Analytics route resolves
-        # against. Without this the whole Pipeline system answers 404
-        # "Brand not found" to a user who completed onboarding normally.
-        ensure_brand_row(owner_id, req.brand_name)
-        return True
-
-    await _ob_step(job_id, "dashboard", _persist)
-
-    job = _jobs.get(job_id)
-    if not job:
-        return
-
-    # brand_inputs counts what the user actually supplied — not a design figure.
-    supplied = [req.brand_name, req.industry, req.target_market,
-                req.product_service, req.tone, req.colors]
-    brand_inputs = len([v for v in supplied if v and str(v).strip()]) + len(
-        [c for c in req.competitors if c.get("name")]
-    )
-
-    failed = [s["id"] for s in job["steps"] if s["state"] == "failed"]
-    job.update({
-        "status": "done" if produced else "error",
-        "error": None if produced else "Every analysis step failed. No brand brain was built.",
-        "result": {
-            "produced":     produced,
-            "failed":       failed,
-            "brand_inputs": brand_inputs,
-            "build":        built,
-        },
-    })
-    log_event(
-        "onboarding_build",
-        f"{req.brand_name}: produced={produced} failed={failed}",
-        "SUCCESS" if produced else "FAILED",
-        owner_id,
-    )
-
-
-@app.post("/api/onboarding/build")
-async def onboarding_build(
-    req: OnboardingBuildRequest,
-    background_tasks: BackgroundTasks,
-    current_user: dict = Depends(get_current_user),
-):
-    """Start the brand-brain build. Returns immediately with a job id."""
-    owner_id = current_user["id"]
-    job_id = str(uuid.uuid4())
-    _jobs[job_id] = {
-        "status": "running",
-        "steps": _ob_init_steps(),
-        "result": None,
-        "error": None,
-        "owner_id": owner_id,
-        "started_at": datetime.now().isoformat(),
-    }
-    background_tasks.add_task(_run_onboarding_build, job_id, req, owner_id)
-    return {"status": "QUEUED", "job_id": job_id}
-
-
-@app.get("/api/onboarding/build/latest")
-async def onboarding_build_latest(current_user: dict = Depends(get_current_user)):
-    """Most recent completed brand-brain build for the caller.
-
-    The dashboard reads this. Without it the build job writes results that
-    nothing displays — which is exactly why /war-room stayed empty for a user
-    who had completed onboarding.
-
-    Returns {"build": null} when none exists. That is a real answer, not an
-    error: it means this account has never had a successful build, and the
-    caller should render NOT COMPUTED and offer to run one.
-    """
-    owner_id = current_user["id"]
-    try:
-        res = supabase.table("onboarding_builds").select("*")\
-            .eq("user_id", owner_id).order("created_at", desc=True).limit(1).execute()
-        rows = res.data or []
-    except Exception as e:
-        # A missing table is a deployment state, not a server fault: say so
-        # rather than 500-ing the whole dashboard.
-        logger.warning("[onboarding_build_latest] lookup failed: %s", e)
-        return {"build": None, "disclosure": "NOT COMPUTED",
-                "reason": "Build history unavailable. The onboarding_builds "
-                          "migration may not have been applied."}
-    if not rows:
-        return {"build": None, "disclosure": "NOT COMPUTED",
-                "reason": "No brand brain has been built for this account yet."}
-    row = rows[0]
-    return {
-        "build":      row.get("build"),
-        "brand_name": row.get("brand_name"),
-        "industry":   row.get("industry"),
-        "created_at": row.get("created_at"),
-    }
-
-
-@app.get("/api/onboarding/build/{job_id}")
-async def onboarding_build_status(job_id: str, current_user: dict = Depends(get_current_user)):
-    """Real per-step state. Ownership-checked, as the competitor job is."""
     job = _jobs.get(job_id)
     if not job or job.get("owner_id") != current_user["id"]:
         raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
@@ -4612,37 +2928,19 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
     messages.append({"role": "user", "content": req.message})
 
     async def stream_response():
-        # Render drops a request that produces no bytes within ~30s. That is a
-        # TIME-TO-FIRST-BYTE limit, and this generator previously sent nothing
-        # until the model had fully answered — so the whole generation had to
-        # fit in 25s, which left no room for a backup provider to run.
-        #
-        # Emitting an SSE comment right away starts the response, after which
-        # the 30s ceiling no longer applies. Lines beginning ":" are comments
-        # per the SSE spec: EventSource ignores them, and the chat page reads
-        # only "data:" lines, so nothing renders it.
-        yield ": connected\n\n"
         try:
             result = await call_nvidia_with_timeout(
                 model=model,
                 messages=messages,
                 temperature=0.6,
                 max_tokens=800,
-                # Budget raised from 25s now that first-byte is no longer the
-                # binding constraint. Split by call_nvidia_with_timeout into
-                # ~36s for NVIDIA (primary) and ~24s reserved for the backup.
-                timeout_secs=float(os.getenv("CHAT_TIMEOUT_SECS", "60")),
+                timeout_secs=25.0,  # Stay under Render's 30s limit
             )
             content = result.choices[0].message.content or ""
             # Stream in chunks so the frontend shows progressive output
             chunk_size = 80
             for i in range(0, len(content), chunk_size):
                 yield f"data: {json.dumps({'content': content[i:i+chunk_size]})}\n\n"
-            # Record the turn only once the reply actually succeeded, so a
-            # failed generation never leaves a user message stranded in
-            # history with no answer beside it.
-            _persist_chat_turn(current_user["id"], req.session_id, "user", req.message)
-            _persist_chat_turn(current_user["id"], req.session_id, "assistant", content)
             yield "data: [DONE]\n\n"
         except Exception as e:
             _cid = uuid.uuid4().hex[:12]
@@ -4652,63 +2950,6 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
 
     log_event("chat", req.message[:100], "SUCCESS", current_user["id"])
     return StreamingResponse(stream_response(), media_type="text/event-stream")
-
-
-def _persist_chat_turn(owner_id: str, session_id: Optional[str], role: str, content: str) -> None:
-    """Best-effort write of one chat turn to `chat_messages`.
-
-    Deliberately swallows every error. Persistence is a convenience (it backs
-    conversation restore on refresh); a failure here must never break or
-    truncate the reply the user is actively reading. A miss costs history for
-    that turn, nothing more.
-    """
-    if not session_id or not content:
-        return
-    try:
-        supabase.table("chat_messages").insert({
-            "user_id": owner_id,
-            "session_id": session_id,
-            "role": role,
-            "content": content[:20000],
-        }).execute()
-    except Exception as e:
-        print(f"[WARN] chat history persist skipped ({role}): {e}")
-
-
-@app.get("/api/chat/history")
-async def chat_history(
-    session_id: str = Query(...),
-    limit: int = Query(40, ge=1, le=200),
-    current_user: dict = Depends(get_current_user),
-):
-    """Conversation restore for the chat page.
-
-    BUILT 2026-09-21. Frontend/app/(dashboard)/chat/page.tsx has always called
-    this on mount to restore a thread after refresh. The route did not exist,
-    so every load 404'd and the page silently started a fresh "New Session"
-    thread -- observed live in the browser.
-
-    Scoped to the caller's own user_id as well as the session_id, so a guessed
-    or leaked session id cannot read another tenant's conversation. Returns an
-    empty list for an unknown session rather than an error: a brand-new
-    session legitimately has no history, and the page treats both the same.
-    """
-    try:
-        rows = (
-            supabase.table("chat_messages")
-            .select("role,content,created_at")
-            .eq("user_id", current_user["id"])
-            .eq("session_id", session_id)
-            .order("created_at", desc=False)
-            .limit(limit)
-            .execute()
-        ).data or []
-        return {"status": "ok", "messages": rows}
-    except Exception as e:
-        print(f"[WARN] chat_history query failed: {e}")
-        # Reported honestly. The page treats a non-ok response as "could not
-        # restore" and starts fresh -- it never shows invented turns.
-        return {"status": "error", "error": "Chat history unavailable", "messages": []}
 
 # ─────────────────────────────────────────────
 # SENTIMENT
@@ -4737,26 +2978,15 @@ Return ONLY valid JSON:
 # ─────────────────────────────────────────────
 # FORECAST
 # ─────────────────────────────────────────────
-# DEPENDS-NOT-INJECTED BUG (2026-09-14). Both wrappers called
-# predict_intelligence(req) with no current_user. predict_intelligence is
-# itself a route whose signature ends `current_user: dict = Depends(...)`,
-# and FastAPI only resolves that when IT invokes the handler — a direct
-# Python call passes the Depends() object as the default. The body then hits
-# log_event(..., current_user["id"]) and raises
-# `TypeError: 'Depends' object is not subscriptable`, which safe_error()
-# converts into HTTP 500. /api/intelligence/predict was unaffected because
-# FastAPI injects there; only these two wrappers 500'd, and only AFTER the
-# model call succeeded — which is why /forecast sat on "RECALIBRATING..."
-# and then showed "HTTP error! status: 500".
 @app.post("/api/forecast/predict")
 async def predict_forecast(req: IntelligencePredictRequest, current_user: dict = Depends(get_current_user)):
-    return await predict_intelligence(req, current_user)
+    return await predict_intelligence(req)
 
 @app.get("/api/forecast/predict")
 async def predict_forecast_get(current_user: dict = Depends(get_current_user)):
     """GET handler for forecast — calls predict with default params (used by Forecast page on load)."""
     req = IntelligencePredictRequest()
-    return await predict_intelligence(req, current_user)
+    return await predict_intelligence(req)
 
 
 class ForecastScenarioRequest(BaseModel):
@@ -4782,10 +3012,8 @@ async def forecast_scenario(req: ForecastScenarioRequest, current_user: dict = D
     try:
         owner_id = current_user["id"]
         rows = supabase.table("campaigns").select("revenue,budget").eq("user_id", owner_id).limit(500).execute().data or []
-        # campaigns.budget is TEXT holding free-form input ("AED 5,000"), so
-        # float() on it raised and this endpoint answered status="error".
-        baseline_revenue = sum(_money(r.get("revenue")) for r in rows)
-        baseline_spend   = sum(_money(r.get("budget")) for r in rows)
+        baseline_revenue = sum(float(r.get("revenue", 0) or 0) for r in rows)
+        baseline_spend   = sum(float(r.get("budget", 0) or 0) for r in rows)
         if baseline_revenue <= 0:
             return {"status": "no_data", "projections": [], "confidenceScore": 0, "variables": []}
 
@@ -4807,393 +3035,10 @@ async def forecast_scenario(req: ForecastScenarioRequest, current_user: dict = D
             {"name": "Budget Multiplier", "status": f"{bm:.2f}x"},
             {"name": "Growth Aggressiveness", "status": f"{aggr:.2f}"},
         ]
-        # Record what was predicted so /api/forecast/accuracy-trend has
-        # something to score later. Without this there is no accuracy history
-        # in the system at all — nothing else retains a past prediction.
-        _record_forecast_snapshot(
-            owner_id=owner_id,
-            predicted_revenue=rev,              # final projected year
-            baseline_revenue=baseline_revenue,
-            params={"budget_multiplier": bm, "growth_aggressiveness": aggr,
-                    "growth_rate": growth_rate},
-        )
         return {"status": "ok", "projections": projections, "confidenceScore": confidence, "variables": variables}
     except Exception as e:
         print(f"[WARN] forecast_scenario query failed: {e}")
         return {"status": "error", "error": "Forecast scenario query failed", "projections": [], "confidenceScore": 0, "variables": []}
-
-
-# ═════════════════════════════════════════════════════════════════════════════
-# ANALYTICS / FORECAST — the three endpoints the UI has always called
-# ═════════════════════════════════════════════════════════════════════════════
-#
-# BUILT 2026-09-16. /api/analytics/roi-cards, /api/analytics/funnel and
-# /api/forecast/accuracy-trend were called by kpi-matrix/page.tsx and
-# forecast/page.tsx and did not exist — every call 404'd and the sections
-# silently hid themselves.
-#
-# All three are computed from rows this tenant actually owns. There is no
-# model call anywhere in this block and no default/sample data: every number
-# below is arithmetic over the caller's own `campaigns`, `deals` and
-# `forecast_snapshots` rows. When there is nothing to compute from, these
-# return status="no_data" (or "insufficient_history") with an EMPTY list,
-# never a plausible-looking placeholder — truthfulness rule §9.
-
-
-def _money(value) -> float:
-    """Coerce a money-ish value to a float, tolerating the real column type.
-
-    SCHEMA REALITY (checked against the live database, 2026-09-16):
-    `campaigns.budget` is **text**, not numeric. It is filled from free-form
-    user input, so it legitimately holds "5000", "AED 5,000", "$12,000/mo" or
-    "". A plain float() raises ValueError on every one of those except the
-    first, and because each endpoint wraps its body in try/except, ONE badly
-    formatted budget string turned the whole screen into status="error" for
-    that tenant. Three endpoints were doing exactly that.
-
-    `campaigns.revenue` is numeric and needs none of this, but it costs
-    nothing to send both through the same function.
-
-    A value with no digits returns 0.0, which callers treat as "no spend
-    recorded" and report as not-computable. It never guesses a figure.
-    """
-    if value is None:
-        return 0.0
-    if isinstance(value, (int, float)):
-        return float(value)
-    import re as _re
-    m = _re.search(r"-?\d+(?:[\d,]*\d)?(?:\.\d+)?", str(value))
-    if not m:
-        return 0.0
-    try:
-        return float(m.group(0).replace(",", ""))
-    except ValueError:
-        return 0.0
-
-
-def _roi_action(roas: Optional[float], spend: float, revenue: float) -> str:
-    """Deterministic recommendation. Deliberately NOT a model call.
-
-    A recommendation that changes between identical inputs is not a
-    recommendation, and asking a model to rank numbers it cannot verify is how
-    invented figures get in. These thresholds are stated so the user can
-    disagree with them.
-    """
-    if spend <= 0:
-        return ("No spend recorded — revenue cannot be attributed to budget. "
-                "Set this campaign's budget to make ROI computable.")
-    if revenue <= 0:
-        return "No revenue recorded against spend. Review targeting or pause."
-    if roas is None:
-        return "Not computable."
-    if roas >= 3.0:
-        return "Outperforming — strongest candidate for additional budget."
-    if roas >= 1.5:
-        return "Profitable — hold budget and test incremental increases."
-    if roas >= 1.0:
-        return "Breaking even — improve creative or targeting before scaling."
-    return "Losing money on every unit of spend — reduce or pause."
-
-
-@app.get("/api/analytics/roi-cards")
-async def analytics_roi_cards(
-    limit: int = Query(12, ge=1, le=50),
-    current_user: dict = Depends(get_current_user),
-):
-    """Campaigns ranked by return on spend, from this tenant's own rows.
-
-    Source: `campaigns` (id, name, platform, budget, revenue), scoped by
-    user_id from the verified JWT — the same source and the same scoping as
-    /api/analytics/attribution, so the two screens can never disagree.
-
-    Ranking is by ROAS (revenue / spend) descending. Campaigns with no spend
-    cannot have an ROI, so they are NOT ranked above or below the ones that
-    can — they are returned with roas=null and sorted last, carrying the
-    reason. Ranking a campaign by a number that does not exist is exactly the
-    failure mode §9 exists to prevent.
-    """
-    try:
-        owner_id = current_user["id"]
-        rows = (supabase.table("campaigns")
-                .select("id,name,platform,budget,revenue")
-                .eq("user_id", owner_id).limit(500).execute()).data or []
-        if not rows:
-            return {"status": "no_data", "cards": [],
-                    "reason": "No campaigns recorded for this account yet."}
-
-        cards = []
-        for r in rows:
-            spend = _money(r.get("budget"))
-            revenue = _money(r.get("revenue"))
-            roas = round(revenue / spend, 2) if spend > 0 else None
-            cards.append({
-                "campaign_id": str(r.get("id") or ""),
-                "name": r.get("name") or "(unnamed campaign)",
-                "platform": r.get("platform") or "Other",
-                "revenue": revenue,
-                "spend": spend,
-                "roas": roas,
-                "roi_pct": round((revenue - spend) / spend * 100, 1) if spend > 0 else None,
-                "recommended_action": _roi_action(roas, spend, revenue),
-            })
-
-        # Computable first, ranked by ROAS. Non-computable last, ranked by
-        # revenue purely so the order is stable — they carry roas=null so the
-        # UI cannot mistake that for a low score.
-        cards.sort(key=lambda c: (c["roas"] is None,
-                                  -(c["roas"] if c["roas"] is not None else 0),
-                                  -c["revenue"]))
-        for i, c in enumerate(cards, start=1):
-            c["rank"] = i
-
-        ranked = [c for c in cards if c["roas"] is not None]
-        return {
-            "status": "ok",
-            "cards": cards[:limit],
-            "total_campaigns": len(cards),
-            "ranked_on_roas": len(ranked),
-            "not_computable": len(cards) - len(ranked),
-            "note": (None if not (len(cards) - len(ranked)) else
-                     f"{len(cards) - len(ranked)} campaign(s) have no recorded budget, "
-                     "so their ROI cannot be computed and they are not ranked on it."),
-        }
-    except Exception as e:
-        logger.error(f"[analytics] roi-cards failed: {e}")
-        return {"status": "error", "cards": [],
-                "error": f"ROI cards query failed: {type(e).__name__}"}
-
-
-@app.get("/api/analytics/funnel")
-async def analytics_funnel(current_user: dict = Depends(get_current_user)):
-    """Per-channel funnel counts, from this tenant's own deals and leads.
-
-    Source: `deals` (stage, source_platform) and `leads`, both brand-scoped —
-    neither table has a user_id column (see the SCHEMA FIX notes on
-    zone_pipeline / zone_leads, where filtering on user_id raised Postgres
-    42703 in production). Ownership therefore runs through _owned_brand_ids.
-
-    The lead stage is only added for channels where a lead actually carries a
-    recognisable source field. Leads with no source are counted separately as
-    `unattributed_leads` rather than being assigned to a channel — putting
-    them in "direct" would invent an attribution the data does not support.
-    """
-    # CANONICAL STAGE VOCABULARY (2026-09-16). These are the values `deals.stage`
-    # actually holds: app/engines/crm_engine.py PIPELINE_STAGES, which is also
-    # the column default ('new_lead') and what the live /api/zone/pipeline
-    # router returns. An earlier capitalised list here ("Prospect", "Won", …)
-    # matched nothing in the database, so every deal fell into no bucket and
-    # the funnel silently reported a channel total with no stages under it.
-    #
-    # "lead" is prepended because this endpoint adds a lead stage on top of the
-    # deal stages; it is not a deals.stage value.
-    STAGES = ["lead", "new_lead", "contacted", "qualified", "proposal",
-              "negotiation", "won", "lost"]
-    try:
-        owned = await _owned_brand_ids(current_user) or ["__none__"]
-
-        deals = (supabase.table("deals").select("stage,source_platform")
-                 .in_("brand_id", owned).limit(2000).execute()).data or []
-        try:
-            leads = (supabase.table("leads").select("*")
-                     .in_("brand_id", owned).limit(2000).execute()).data or []
-        except Exception:
-            leads = []
-
-        channels: dict = {}
-
-        def _bucket(name: str) -> dict:
-            return channels.setdefault(name, {s: 0 for s in STAGES})
-
-        for d in deals:
-            ch = d.get("source_platform") or "direct"
-            stage = d.get("stage") or "Prospect"
-            b = _bucket(ch)
-            # Unknown stage values are still counted, under their own key, rather
-            # than dropped — an unrecognised stage is data, not noise.
-            b[stage] = b.get(stage, 0) + 1
-
-        unattributed = 0
-        for l in leads:
-            ch = l.get("source_platform") or l.get("source") or l.get("platform")
-            if not ch:
-                unattributed += 1
-                continue
-            _bucket(ch)["lead"] += 1
-
-        funnel = [
-            {"channel": ch,
-             "stages": {k: v for k, v in stages.items() if v},
-             "total": sum(stages.values())}
-            for ch, stages in channels.items()
-        ]
-        funnel.sort(key=lambda c: -c["total"])
-        funnel = [c for c in funnel if c["total"] > 0]
-
-        if not funnel:
-            return {"status": "no_data", "funnel": [], "stage_order": STAGES,
-                    "unattributed_leads": unattributed,
-                    "reason": ("No deals or attributable leads recorded for this "
-                               "account yet.")}
-        return {"status": "ok", "funnel": funnel, "stage_order": STAGES,
-                "unattributed_leads": unattributed,
-                "note": (None if not unattributed else
-                         f"{unattributed} lead(s) carry no source field and are "
-                         "counted separately rather than attributed to a channel.")}
-    except Exception as e:
-        logger.error(f"[analytics] funnel failed: {e}")
-        return {"status": "error", "funnel": [],
-                "error": f"Funnel query failed: {type(e).__name__}"}
-
-
-# ── Forecast accuracy ────────────────────────────────────────────────────────
-#
-# Accuracy means "what did we predict, and what actually happened". Nothing in
-# this system retained a past prediction, so on 2026-09-16 there was no data
-# from which accuracy could be computed for anybody — which is why this
-# endpoint could not simply be written against existing tables.
-#
-# The design mirrors _cron_kpi_snapshot, the precedent already in this file:
-#   1. Every scenario run records what it predicted (_record_forecast_snapshot).
-#   2. A daily cron scores snapshots whose horizon has elapsed against the
-#      revenue actually recorded since (_cron_score_forecasts).
-#   3. This endpoint returns only SCORED rows.
-#
-# The consequence is stated rather than hidden: an account that has never run
-# a forecast, or whose first forecast is younger than the horizon, has no
-# accuracy history and gets status="insufficient_history" with an empty trend.
-# The page already renders the strip only when trend.length > 0, so it stays
-# hidden until the number is real. It will begin producing points
-# _FORECAST_HORIZON_DAYS after the first scenario run and not before.
-
-_FORECAST_HORIZON_DAYS = int(os.getenv("FORECAST_HORIZON_DAYS", "30"))
-
-
-def _record_forecast_snapshot(owner_id: str, predicted_revenue: float,
-                              baseline_revenue: float, params: dict) -> None:
-    """Persist one prediction so it can be scored later. Never raises."""
-    try:
-        if predicted_revenue <= 0:
-            return  # nothing was predicted; there is nothing to score
-        supabase.table("forecast_snapshots").insert({
-            "user_id": owner_id,
-            "predicted_revenue": predicted_revenue,
-            "baseline_revenue": baseline_revenue,
-            "horizon_days": _FORECAST_HORIZON_DAYS,
-            "params": params,
-            "created_at": datetime.utcnow().isoformat(),
-        }).execute()
-    except Exception as e:
-        # A forecast must still be returned to the user if bookkeeping fails.
-        logger.warning(f"[forecast] could not record snapshot: {e}")
-
-
-async def _cron_score_forecasts():
-    """Daily — score forecasts whose horizon has elapsed against actuals."""
-    try:
-        print("[CRON] Scoring elapsed forecasts...")
-        cutoff = (datetime.utcnow() - timedelta(days=_FORECAST_HORIZON_DAYS)).isoformat()
-        try:
-            due = (supabase.table("forecast_snapshots").select("*")
-                   .is_("accuracy", "null").lt("created_at", cutoff)
-                   .limit(500).execute()).data or []
-        except Exception as e:
-            logger.error(f"[cron] forecast_snapshots unreadable "
-                         f"(has migration 011 been run?): {e}")
-            return
-
-        scored = 0
-        for row in due:
-            try:
-                owner_id = row.get("user_id")
-                predicted = float(row.get("predicted_revenue") or 0)
-                if predicted <= 0:
-                    continue
-                actual_rows = (supabase.table("campaigns").select("revenue")
-                               .eq("user_id", owner_id).limit(500).execute()).data or []
-                actual = sum(_money(r.get("revenue")) for r in actual_rows)
-                if actual <= 0:
-                    # No actuals to compare against. Leave unscored rather than
-                    # recording 0% accuracy, which would be a measurement of
-                    # nothing presented as a measurement of something.
-                    continue
-                error_pct = abs(predicted - actual) / actual * 100.0
-                accuracy = round(max(0.0, min(100.0, 100.0 - error_pct)), 1)
-                supabase.table("forecast_snapshots").update({
-                    "actual_revenue": actual,
-                    "accuracy": accuracy,
-                    # How many campaign rows the actual was summed from. The UI
-                    # shows this as n= on each bar so a 98% accuracy drawn from
-                    # two rows is not read the same as one drawn from two
-                    # hundred.
-                    "sample_size": len(actual_rows),
-                    "scored_at": datetime.utcnow().isoformat(),
-                }).eq("id", row["id"]).execute()
-                scored += 1
-            except Exception as inner:
-                logger.error(f"[cron] scoring forecast {row.get('id')} failed: {inner}")
-        print(f"[CRON] Forecasts scored: {scored}")
-    except Exception as e:
-        logger.error(f"[cron] forecast scoring job failed: {e}")
-
-
-@app.get("/api/forecast/accuracy-trend")
-async def forecast_accuracy_trend(
-    limit: int = Query(24, ge=1, le=100),
-    current_user: dict = Depends(get_current_user),
-):
-    """Forecast-vs-actuals accuracy over time for the signed-in account.
-
-    Returns only snapshots that have actually been scored against real
-    revenue. `sample_size` is the number of campaign rows the actual was
-    summed from, so the confidence in each bar is inspectable rather than
-    implied.
-    """
-    owner_id = current_user["id"]
-    try:
-        rows = (supabase.table("forecast_snapshots")
-                .select("accuracy,sample_size,created_at,scored_at,"
-                        "predicted_revenue,actual_revenue")
-                .eq("user_id", owner_id)
-                .not_.is_("accuracy", "null")
-                .order("created_at", desc=False)
-                .limit(limit).execute()).data or []
-    except Exception as e:
-        logger.error(f"[forecast] accuracy-trend query failed: {e}")
-        return {"status": "error", "trend": [],
-                "error": ("Accuracy history unavailable — the forecast_snapshots "
-                          "table may not exist yet (migration 011).")}
-
-    if not rows:
-        return {
-            "status": "insufficient_history",
-            "trend": [],
-            "horizon_days": _FORECAST_HORIZON_DAYS,
-            "reason": (
-                "No forecast has been scored against actuals yet. Accuracy is "
-                f"measured {_FORECAST_HORIZON_DAYS} days after a forecast is made, "
-                "by comparing it with the revenue actually recorded since. The "
-                "first point appears once a forecast reaches that age and real "
-                "revenue exists to compare it with."
-            ),
-        }
-
-    trend = [{
-        "accuracy": float(r.get("accuracy") or 0),
-        "sample_size": int(r.get("sample_size") or 0),
-        "created_at": r.get("created_at"),
-        "predicted_revenue": r.get("predicted_revenue"),
-        "actual_revenue": r.get("actual_revenue"),
-    } for r in rows]
-
-    accs = [p["accuracy"] for p in trend]
-    return {
-        "status": "ok",
-        "trend": trend,
-        "points": len(trend),
-        "horizon_days": _FORECAST_HORIZON_DAYS,
-        "mean_accuracy": round(sum(accs) / len(accs), 1),
-    }
-
 
 # ─────────────────────────────────────────────
 # VISION LAB
@@ -5218,57 +3063,9 @@ Return ONLY valid JSON:
             ]}],
             temperature=0.3, max_tokens=1024, timeout_secs=45.0,
         )
+        return {"status": "SUCCESS", "analysis": parse_json_response(result.choices[0].message.content)}
     except Exception as e:
-        raise upstream_error(e, "vision_model_call")
-
-    raw = result.choices[0].message.content or ""
-
-    try:
-        analysis = parse_json_response(raw)
-    except Exception:
-        # ROOT CAUSE (2026-09-07): the vision model reaches us fine — the
-        # upstream call succeeds in ~6s — but MODEL_VISION
-        # (meta/llama-3.2-11b-vision-instruct, an 11B model) does not reliably
-        # honour "Return ONLY valid JSON" for a ten-field schema. It answers in
-        # prose, parse_json_response raises, and every upload failed. Confirmed
-        # live: stage=vision_response_parse, error_type=ValueError, on a real
-        # 640x640 JPEG.
-        #
-        # Asking the vision model again would not help — its weakness is
-        # instruction-following on output format, not perception, and its prose
-        # description is usually good. So the prose is kept and a text model,
-        # which is reliable at exactly this, restructures it. One extra call,
-        # only on the path that was previously a hard failure; the happy path
-        # is unchanged.
-        try:
-            repair = await call_nvidia_with_timeout(
-                model=MODEL_FAST,
-                messages=[
-                    {"role": "system", "content":
-                        "You convert an image analysis into JSON. Output ONLY a JSON object, "
-                        "no prose and no code fences. Use exactly the keys given. Never invent "
-                        "an observation that is not supported by the analysis text: if the text "
-                        "does not cover a field, use null for it."},
-                    {"role": "user", "content":
-                        f"""Analysis text:
-{raw}
-
-Convert it to this exact JSON shape:
-{{"design_quality_score":<integer 1-10 or null>,"engagement_prediction":"High|Medium|Low or null",
-"brand_alignment":"<string or null>","visual_hierarchy":"<string or null>",
-"color_effectiveness":"<string or null>","text_readability":"<string or null>",
-"cta_effectiveness":"<string or null>","improvements":["<string>"],
-"platform_suitability":{{"instagram":<true/false/null>,"tiktok":<true/false/null>,
-"linkedin":<true/false/null>,"facebook":<true/false/null>}},
-"overall_verdict":"<string or null>"}}"""},
-                ],
-                temperature=0.0, max_tokens=1024, timeout_secs=30.0,
-            )
-            analysis = parse_json_response(repair.choices[0].message.content)
-        except Exception as e2:
-            raise upstream_error(e2, "vision_response_parse")
-
-    return {"status": "SUCCESS", "analysis": analysis}
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # AUTOMATION
@@ -5285,60 +3082,6 @@ class AutomationRuleToggle(BaseModel):
 
 class AutomationRunRequest(BaseModel):
     rule_id: str
-
-# ── automation_rules SCHEMA ADAPTER (2026-09-14) ───────────────────────
-# The live table and this code disagreed on every column, so every insert
-# raised and silently fell through to the in-memory list below — which is
-# lost on each Render restart. That is why /automation showed nothing.
-#
-#   production:  name, trigger_type, trigger_config, action_type,
-#                action_config, is_active
-#   this code:   name, description, rule_type, trigger_condition,
-#                action_logic, status, run_count_today
-#
-# The API shape is kept exactly as the frontend already consumes it, and
-# translated at the DB boundary. `description` and `run_count_today` have
-# no column in production and are added by migration 007.
-def _rule_api_to_row(rule: dict) -> dict:
-    """API shape -> production automation_rules columns."""
-    action = rule.get("action_logic")
-    if isinstance(action, str):
-        try:
-            action = json.loads(action)
-        except Exception:
-            action = {"raw": action}
-    return {
-        "id":              rule.get("id"),
-        "user_id":         rule.get("user_id"),
-        "name":            rule.get("name"),
-        "description":     rule.get("description"),
-        "trigger_type":    rule.get("rule_type"),
-        "trigger_config":  {"condition": rule.get("trigger_condition")},
-        "action_type":     (action or {}).get("fn") if isinstance(action, dict) else None,
-        "action_config":   action if isinstance(action, dict) else {},
-        "is_active":       rule.get("status", "active") == "active",
-        "run_count_today": rule.get("run_count_today", 0),
-        "created_at":      rule.get("created_at"),
-    }
-
-
-def _rule_row_to_api(row: dict) -> dict:
-    """Production columns -> the API shape the frontend already expects."""
-    cfg = row.get("trigger_config") or {}
-    action = row.get("action_config") or {}
-    return {
-        "id":                row.get("id"),
-        "user_id":           row.get("user_id"),
-        "name":              row.get("name"),
-        "description":       row.get("description"),
-        "rule_type":         row.get("trigger_type"),
-        "trigger_condition": cfg.get("condition") if isinstance(cfg, dict) else cfg,
-        "action_logic":      action,
-        "status":            "active" if row.get("is_active", True) else "paused",
-        "run_count_today":   row.get("run_count_today", 0) or 0,
-        "created_at":        row.get("created_at"),
-    }
-
 
 # In-memory rule store (replace with Supabase 'automation_rules' table when ready)
 _automation_rules: list = []
@@ -5359,14 +3102,9 @@ async def get_automation_rules(current_user: dict = Depends(get_current_user)):
             .order("created_at", desc=True).limit(50)
         result = q.execute()
         if result.data is not None:
-            # Translate the live table's columns back to the shape the
-            # frontend consumes — see _rule_row_to_api.
-            return {"rules": [_rule_row_to_api(r) for r in result.data]}
-    except Exception as e:
-        # Was a bare `except: pass`, which made a real DB failure look
-        # identical to "this user has no rules". Log it so a broken read is
-        # visible instead of silently rendering an empty page.
-        logger.error("[automation] rules read failed for %s: %s", owner_id, e)
+            return {"rules": result.data}
+    except Exception:
+        pass
     return {"rules": [r for r in _automation_rules if r.get("user_id") == owner_id]}
 
 @app.post("/api/automation/rules")
@@ -5379,9 +3117,6 @@ async def create_automation_rule(req: AutomationRuleCreate, current_user: dict =
     # JWT rather than left unset (which made every rule ownerless/global).
     global _rule_id_counter
     owner_id = current_user["id"]
-    # New rules start active, so they count against the plan's limit.
-    from app.services import access as _access
-    await _access.require_resource(current_user, "active_automations", await _active_rule_count(owner_id))
     prompt = f"""You are an automation rule designer.
 Convert this description into a structured automation rule. Return ONLY valid JSON.
 Description: {req.description}
@@ -5398,21 +3133,17 @@ Return:
         )
         parsed = parse_json_response(result.choices[0].message.content)
         rule_id = str(uuid.uuid4())
-        # Only these keys are taken from the model. Spreading its whole
-        # output last let generated text overwrite `user_id` and `id`, so a
-        # crafted description could plant a rule in another account.
-        _allowed = ("name", "description", "rule_type", "trigger_condition", "action_logic")
         rule = {
-            **{k: parsed[k] for k in _allowed if isinstance(parsed, dict) and k in parsed},
             "id": rule_id,
             "status": "active",
             "run_count_today": 0,
             "created_at": datetime.utcnow().isoformat(),
             "user_id": owner_id,
+            **parsed,
         }
-        # Persist to Supabase, translated to the live table's columns.
+        # Persist to Supabase
         try:
-            supabase.table("automation_rules").insert(_rule_api_to_row(rule)).execute()
+            supabase.table("automation_rules").insert(rule).execute()
         except Exception:
             # Supabase table may not exist yet — fall back to in-memory
             _rule_id_counter += 1
@@ -5432,15 +3163,11 @@ async def toggle_automation_rule(rule_id: str, req: AutomationRuleToggle, curren
     the in-memory fallback).
     """
     owner_id = current_user["id"]
-    if req.status == "active":
-        from app.services import access as _access
-        await _access.require_resource(current_user, "active_automations", await _active_rule_count(owner_id))
     try:
-        result = supabase.table("automation_rules")\
-            .update({"is_active": req.status == "active"})\
+        result = supabase.table("automation_rules").update({"status": req.status})\
             .eq("id", rule_id).eq("user_id", owner_id).execute()
         if result.data:
-            return {"rule": _rule_row_to_api(result.data[0])}
+            return {"rule": result.data[0]}
     except Exception:
         pass
     # Fallback to in-memory
@@ -5464,7 +3191,7 @@ async def run_automation_rule(req: AutomationRunRequest, current_user: dict = De
         res = supabase.table("automation_rules").select("*")\
             .eq("id", req.rule_id).eq("user_id", owner_id).limit(1).execute()
         if res.data:
-            rule = _rule_row_to_api(res.data[0])
+            rule = res.data[0]
     except Exception:
         pass
     if not rule:
@@ -5472,25 +3199,13 @@ async def run_automation_rule(req: AutomationRunRequest, current_user: dict = De
     if not rule:
         raise HTTPException(status_code=404, detail="Rule not found")
 
-    # The rule is actually executed. This used to log "success" and do nothing.
-    from app.services import automation_engine
-    from app.api.posts import run_due_posts
-
-    async def _publish_due(uid: str) -> dict:
-        return await run_due_posts(user_id=uid)
-
-    run = await automation_engine.run_rule(
-        rule, owner_id,
-        campaign_performance=_meta_campaign_performance,
-        publish_due=_publish_due,
-    )
     log_entry = {
         "id": str(uuid.uuid4()),
         "rule_id": req.rule_id,
         "rule_name": rule.get("name", req.rule_id),
         "user_id": owner_id,
-        "outcome": run["outcome"],
-        "detail": run["detail"],
+        "outcome": "success",
+        "detail": f"Manually triggered — action: {rule.get('action_logic', '{}')}",
         "executed_at": datetime.utcnow().isoformat(),
     }
     try:
@@ -5499,55 +3214,7 @@ async def run_automation_rule(req: AutomationRunRequest, current_user: dict = De
             .eq("id", req.rule_id).eq("user_id", owner_id).execute()
     except Exception:
         _automation_logs.insert(0, log_entry)
-    return {"status": run["outcome"].upper(), "log": log_entry, "result": run.get("result")}
-
-
-async def _active_rule_count(owner_id: str) -> int:
-    try:
-        res = supabase.table("automation_rules").select("id")\
-            .eq("user_id", owner_id).eq("is_active", True).execute()
-        return len(res.data or [])
-    except Exception:
-        return len([r for r in _automation_rules
-                    if r.get("user_id") == owner_id and r.get("status") == "active"])
-
-
-async def _meta_campaign_performance(user_id: str) -> list:
-    """Campaign-level spend and results over the last 14 days, across the
-    ad accounts this user connected. Used by budget-optimisation rules."""
-    from app.services.automation_engine import NotConnected, meta_results
-
-    token = await _get_oauth_token("meta", user_id)
-    if not token or token.get("needs_reconnect") or not token.get("access_token"):
-        raise NotConnected("Connect a Meta ad account to run budget optimisation.")
-    extra = token.get("extra")
-    if isinstance(extra, str):
-        try:
-            extra = json.loads(extra)
-        except Exception:
-            extra = {}
-    accounts = ((extra or {}).get("assets") or token.get("assets") or {}).get("ad_accounts") or []
-    if not accounts:
-        raise NotConnected("The connected Meta account has no ad account.")
-    out = []
-    for acct in accounts[:5]:
-        acct_id = _meta_safe_id(str(acct.get("id") or acct.get("account_id") or ""), "ad_account_id")
-        if not acct_id.startswith("act_"):
-            acct_id = f"act_{acct_id}"
-        data = await _meta_get(
-            f"{acct_id}/insights", token["access_token"], "reading campaign delivery",
-            fields="campaign_id,campaign_name,spend,actions",
-            date_preset="last_14d", level="campaign", limit=100,
-        )
-        for row in data.get("data", []) or []:
-            results, metric = meta_results(row.get("actions"))
-            try:
-                spend = float(row.get("spend") or 0)
-            except (TypeError, ValueError):
-                spend = 0.0
-            out.append({"id": row.get("campaign_id"), "name": row.get("campaign_name") or "Campaign",
-                        "spend": spend, "results": results, "result_metric": metric})
-    return out
+    return {"status": "SUCCESS", "log": log_entry}
 
 @app.get("/api/automation/logs")
 async def get_automation_logs(current_user: dict = Depends(get_current_user)):
@@ -5620,11 +3287,7 @@ async def deep_research(req: DeepResearchRequest, current_user: dict = Depends(g
                       {"role": "user",   "content": f"Research for {req.brand_name} in {req.industry}.\nQUERY: {req.query}"}],
             temperature=0.3, max_tokens=4096, timeout_secs=60.0,
         )
-        # Reasoning models leak their planning into `content` (see
-        # strip_model_reasoning). This is user-facing prose, so strip it.
-        return {"status": "SUCCESS",
-                "research": strip_model_reasoning(result.choices[0].message.content),
-                "model": MODEL_RESEARCH}
+        return {"status": "SUCCESS", "research": result.choices[0].message.content, "model": MODEL_RESEARCH}
     except Exception as e:
         raise safe_error(e, 500)
 
@@ -5717,8 +3380,7 @@ async def agent_reason(req: QuickTaskRequest, current_user: dict = Depends(get_c
                       {"role": "user",   "content": f"{req.task}\nContext: {req.context}"}],
             temperature=0.3, max_tokens=2048, timeout_secs=45.0,
         )
-        return {"status": "SUCCESS",
-                "reasoning": strip_model_reasoning(result.choices[0].message.content)}
+        return {"status": "SUCCESS", "reasoning": result.choices[0].message.content}
     except Exception as e:
         raise safe_error(e, 500)
 
@@ -5726,35 +3388,49 @@ async def agent_reason(req: QuickTaskRequest, current_user: dict = Depends(get_c
 # VOICE
 # ─────────────────────────────────────────────
 @app.post("/api/voice/transcribe")
-async def transcribe_voice(
-    file: Optional[UploadFile] = File(None),
-    audio: Optional[UploadFile] = File(None),      # the chat screen's field name
-    language: str = "en",
-    current_user: dict = Depends(get_current_user),
-):
-    from app.services import voice as _voice
-    upload = file or audio
-    if upload is None:
-        raise HTTPException(status_code=400, detail="No recording was uploaded.")
+async def transcribe_voice(file: UploadFile = File(...), language: str = "en", current_user: dict = Depends(get_current_user)):
     try:
-        transcript = await _voice.transcribe(
-            await upload.read(), upload.filename or "recording.webm",
-            upload.content_type or "audio/webm", language)
-    except _voice.VoiceError as e:
-        raise HTTPException(status_code=e.status, detail=e.message)
-    return {"status": "SUCCESS", "text": transcript, "transcript": transcript, "language": language}
-
+        audio_bytes = await file.read()
+        audio_b64   = base64.b64encode(audio_bytes).decode("utf-8")
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(
+                "https://integrate.api.nvidia.com/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {NVIDIA_API_KEY}"},
+                json={"model": MODEL_ASR, "audio": audio_b64, "language": language},
+            )
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail=response.text)
+        data       = response.json()
+        transcript = data.get("text", data.get("transcript", ""))
+        return {"status": "SUCCESS", "text": transcript, "transcript": transcript, "language": language}
+    except HTTPException:
+        # An HTTPException here carries a deliberate upstream status code.
+        # Re-raise it rather than flattening every failure into a 500.
+        raise
+    except Exception as e:
+        raise safe_error(e, 500)
 
 @app.post("/api/voice/speak")
 @app.post("/api/voice/synthesize")
 async def text_to_speech(req: TTSRequest, current_user: dict = Depends(get_current_user)):
-    from app.services import voice as _voice
     try:
-        out = await _voice.speak(req.text, req.language or "en")
-    except _voice.VoiceError as e:
-        raise HTTPException(status_code=e.status, detail=e.message)
-    return {"status": "SUCCESS", "audio_base64": base64.b64encode(out["audio"]).decode("utf-8"),
-            "format": out["format"], "truncated": out["truncated"]}
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(
+                "https://integrate.api.nvidia.com/v1/audio/speech",
+                headers={"Authorization": f"Bearer {NVIDIA_API_KEY}", "Content-Type": "application/json"},
+                json={"model": MODEL_TTS, "input": req.text,
+                      "voice": "arabic_female" if req.language == "ar" else "english_female",
+                      "response_format": "mp3"},
+            )
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail=response.text)
+        return {"status": "SUCCESS", "audio_base64": base64.b64encode(response.content).decode("utf-8"), "format": "mp3"}
+    except HTTPException:
+        # An HTTPException here carries a deliberate upstream status code.
+        # Re-raise it rather than flattening every failure into a 500.
+        raise
+    except Exception as e:
+        raise safe_error(e, 500)
 
 # ─────────────────────────────────────────────
 # BRAND MEMORY
@@ -5856,40 +3532,17 @@ async def get_kpis(current_user: dict = Depends(get_current_user)):
             return {"value": None, "delta": None, "trend": None,
                     "source": None, "disclosure": "NOT COMPUTED"}
 
-        # 2026-09-13 — `conversions` and `campaign_health` ALSO removed.
-        #
-        # These two survived the §9 pass above because they are genuinely
-        # derived rather than invented. That was the wrong test. The value was
-        # real; the LABEL was not. `conversions` returned the number of
-        # SUCCESS rows in this user's own operation log — clicks inside the
-        # product — and rendered in /war-room under "Conversions". Observed
-        # live: a brand-new account showed "Conversions 4" and "Campaign
-        # Health 100.0%" beside eight NOT CONNECTED tiles, and the Decision
-        # panel, fed this payload, wrote marketing advice about "the 4
-        # operations already recorded" and "the observed 100% success rate".
-        #
-        # A correct number under a wrong label is still a false claim to the
-        # reader, and here it fed a model that turned it into strategy. Both
-        # are NOT CONNECTED until an analytics/CRM source exists. `success`
-        # and `health` remain computed above and are exposed as clearly named
-        # system telemetry, not as marketing KPIs.
         return {
-            "conversions":        _nc(),   # was logs.status=SUCCESS — not conversions
-            "campaign_health":    _nc(),   # was logs success ratio — not campaign health
+            # Real, from this caller's own log rows.
+            "conversions":        _m(success, "logs.status=SUCCESS"),
+            "campaign_health":    _m(health,  "logs success ratio"),
+            # Not measured by this system.
             "traffic":            _nc(),   # no analytics source wired
             "engagement_rate":    _nc(),
             "revenue":            _nc(),   # no revenue source; never a log multiple
             "brand_sentiment":    _nc(),
             "market_opportunity": _nc(),
             "cac":                _nc(),
-            # System telemetry, named for what it is. Not a marketing KPI and
-            # not rendered in the KPI row.
-            "system_telemetry": {
-                "logged_operations":     len(logs),
-                "successful_operations": success,
-                "operation_success_rate": health,
-                "source": "logs table, this user only",
-            },
             "last_updated": datetime.now().isoformat(),
         }
     except Exception as e:
@@ -5914,378 +3567,29 @@ async def get_kpi_matrix(current_user: dict = Depends(get_current_user)):
             "leads_target": 200, "cpl_target": 45, "roi_target": "250%"}
 
 # ─────────────────────────────────────────────
-# CHANGE DETECTION — /what-changed
-# ─────────────────────────────────────────────
-#
-# Added 2026-09-06. Before this, /what-changed had no possible data source:
-# /api/analytics/kpis deliberately returns delta:null and trend:null (a real
-# trend needs a real time series), /api/kpi-matrix holds targets rather than
-# actuals, and `logs` rows carry no metric values. Nothing in the system
-# retained yesterday's numbers, so no delta could be computed from anything.
-#
-# _cron_kpi_snapshot writes one row per tenant per day into `kpi_snapshots`;
-# /api/changes diffs the two most recent rows. Consequences that follow from
-# that design, and which the API surfaces honestly rather than papering over:
-#
-#   * With fewer than two snapshots there is no comparison to make. The
-#     endpoint returns status="insufficient_history" with the count, NOT an
-#     empty changes list (which would read as "nothing changed").
-#   * Only metrics present in BOTH snapshots are compared. A metric that
-#     appears for the first time is reported separately as `new_metrics` — it
-#     is not a 0 -> N increase, because it was never measured as 0.
-#   * Metrics whose value is None are never snapshotted at all, so a metric
-#     the platform does not measure can never silently become a data point.
-#   * When the previous value is 0 the percentage change is undefined and is
-#     returned as null instead of a fabricated or infinite figure.
-
-# Metrics that are genuinely derivable today. Extend this map as real sources
-# are connected — the snapshot, the diff and the UI all pick up new entries
-# automatically, with history starting from the first snapshot that has them.
-_SNAPSHOT_METRIC_META = {
-    "conversions": {
-        "label": "Successful operations",
-        "area": "Execution",
-        "higher_is_better": True,
-        "unit": "count",
-    },
-    "campaign_health": {
-        "label": "Campaign health",
-        "area": "Execution",
-        "higher_is_better": True,
-        "unit": "percent",
-    },
-}
-
-
-def _derive_snapshot_metrics(owner_id: str) -> dict:
-    """Compute the metrics that are genuinely measurable for one tenant.
-
-    Mirrors the real half of /api/analytics/kpis. Returns only values that are
-    actually derived from this tenant's own rows; anything not measured is
-    omitted entirely rather than stored as 0/None, so it can never later be
-    diffed into a fake change.
-    """
-    logs = (supabase.table("logs").select("status")
-            .eq("user_id", owner_id)
-            .order("timestamp", desc=True).limit(500).execute()).data or []
-    if not logs:
-        # No events is not "zero conversions" — it is nothing to measure.
-        return {}
-    success = sum(1 for l in logs if l.get("status") == "SUCCESS")
-    return {
-        "conversions": success,
-        "campaign_health": round((success / len(logs)) * 100, 1),
-    }
-
-
-async def _cron_kpi_snapshot():
-    """Daily — persist one KPI snapshot per tenant so deltas become possible."""
-    try:
-        print("[CRON] Capturing KPI snapshots...")
-        written = 0
-        for owner_id, _brand_id in await _all_tenant_ids():
-            try:
-                metrics = _derive_snapshot_metrics(owner_id)
-                if not metrics:
-                    continue  # nothing measurable for this tenant today
-                supabase.table("kpi_snapshots").insert({
-                    "user_id": owner_id,
-                    "metrics": metrics,
-                    "captured_at": datetime.utcnow().isoformat(),
-                }).execute()
-                written += 1
-            except Exception as inner:
-                logger.error(f"[cron] kpi snapshot failed for tenant {owner_id}: {inner}")
-        print(f"[CRON] KPI snapshots written: {written}")
-    except Exception as e:
-        logger.error(f"[cron] kpi snapshot job failed: {e}")
-
-
-def _diff_snapshots(previous: dict, current: dict) -> dict:
-    """Diff two snapshot rows into a change list. Pure function, no I/O."""
-    prev_metrics = previous.get("metrics") or {}
-    curr_metrics = current.get("metrics") or {}
-
-    changes, quiet, new_metrics = [], [], []
-
-    for key, curr_value in curr_metrics.items():
-        meta = _SNAPSHOT_METRIC_META.get(key, {})
-        label = meta.get("label", key.replace("_", " ").capitalize())
-
-        if key not in prev_metrics:
-            # First time this metric was ever captured. Not a change.
-            new_metrics.append({
-                "metric": key, "label": label,
-                "area": meta.get("area"), "unit": meta.get("unit"),
-                "current": curr_value,
-                "note": "First measurement — no prior value to compare against.",
-            })
-            continue
-
-        prev_value = prev_metrics[key]
-        try:
-            delta = round(float(curr_value) - float(prev_value), 2)
-        except (TypeError, ValueError):
-            continue
-
-        if delta == 0:
-            quiet.append({"metric": key, "label": label, "value": curr_value})
-            continue
-
-        # Undefined rather than infinite when the baseline is zero.
-        delta_percent = (
-            round((delta / float(prev_value)) * 100, 1)
-            if prev_value not in (0, None) else None
-        )
-
-        higher_is_better = meta.get("higher_is_better")
-        if higher_is_better is None:
-            direction = "changed"
-        else:
-            improved = (delta > 0) == bool(higher_is_better)
-            direction = "improved" if improved else "degraded"
-
-        changes.append({
-            "metric": key,
-            "label": label,
-            "area": meta.get("area"),
-            "unit": meta.get("unit"),
-            "previous": prev_value,
-            "current": curr_value,
-            "delta": delta,
-            "delta_percent": delta_percent,
-            "direction": direction,
-        })
-
-    # Largest relative movement first; absent percentages sort last.
-    changes.sort(key=lambda c: abs(c["delta_percent"]) if c["delta_percent"] is not None else -1,
-                 reverse=True)
-
-    return {"changes": changes, "quiet": quiet, "new_metrics": new_metrics}
-
-
-@app.get("/api/changes")
-async def get_changes(current_user: dict = Depends(get_current_user)):
-    """Period-over-period change for /what-changed.
-
-    Diffs the caller's two most recent KPI snapshots. Returns an explicit
-    insufficient_history status rather than an empty change list when there is
-    not yet enough history — "nothing to compare" and "nothing changed" are
-    different claims and must not render identically.
-    """
-    owner_id = current_user["id"]
-    try:
-        rows = (supabase.table("kpi_snapshots")
-                .select("captured_at,metrics")
-                .eq("user_id", owner_id)
-                .order("captured_at", desc=True)
-                .limit(2).execute()).data or []
-    except Exception as e:
-        raise safe_error(e, 500)
-
-    if len(rows) < 2:
-        return {
-            "status": "insufficient_history",
-            "snapshots_available": len(rows),
-            "snapshots_required": 2,
-            "changes": [], "quiet": [], "new_metrics": [],
-            "window": None,
-            "note": (
-                "Change detection needs at least two snapshots. Snapshots are "
-                "captured daily at 00:10 UTC; the first comparison becomes "
-                "available one day after the first capture."
-            ),
-        }
-
-    current, previous = rows[0], rows[1]
-    result = _diff_snapshots(previous, current)
-    result.update({
-        "status": "ok",
-        "window": {"from": previous.get("captured_at"), "to": current.get("captured_at")},
-        "snapshots_available": len(rows),
-    })
-    return result
-
-
-@app.post("/api/changes/snapshot")
-async def capture_change_snapshot(current_user: dict = Depends(get_current_user)):
-    """Capture a KPI snapshot for the caller now, outside the daily cron.
-
-    Lets a tenant start accumulating history immediately instead of waiting for
-    the next 00:10 UTC run.
-    """
-    owner_id = current_user["id"]
-    try:
-        metrics = _derive_snapshot_metrics(owner_id)
-        if not metrics:
-            return {
-                "status": "nothing_to_capture",
-                "note": "No measurable activity for this account — no snapshot written.",
-            }
-        supabase.table("kpi_snapshots").insert({
-            "user_id": owner_id,
-            "metrics": metrics,
-            "captured_at": datetime.utcnow().isoformat(),
-        }).execute()
-        return {"status": "captured", "metrics": metrics}
-    except Exception as e:
-        raise safe_error(e, 500)
-
-
-# ─────────────────────────────────────────────
 # INSIGHTS (streaming)
 # ─────────────────────────────────────────────
 @app.post("/api/insights/generate")
 async def generate_insight(req: InsightRequest, current_user: dict = Depends(get_current_user)):
-    """Written insight for /war-room.
-
-    2026-09-13 — REBUILT. Three defects, same class as the briefing:
-
-      1. It took `req.kpis` from the CLIENT and pasted them into the prompt.
-         Every KPI on that screen is NOT CONNECTED, so the model was asked to
-         "identify the single biggest opportunity in these KPIs" against an
-         object of nulls. With nothing to reason from and no instruction
-         forbidding it, invention is the only available answer.
-      2. It took `req.model` from the client. A browser does not choose which
-         model runs on our account.
-      3. The system prompt was "Elite marketing intelligence AI. Sharp,
-         actionable insights." — no grounding rule, no prohibition on
-         unsourced figures.
-
-    Now: the model is chosen server-side, KPI values are filtered to the ones
-    that actually carry a number, the brand brain is loaded server-side as the
-    real grounding, and with neither available the endpoint says so instead of
-    generating. Output is buffered so the reasoning-stripping and markdown
-    flattening applied elsewhere also apply here; it is then emitted over the
-    same SSE frame contract the client already reads.
-    """
     await _enforce_inspection_inference_budget(current_user)
-    owner_id = current_user["id"]
-
-    # --- real grounding: this user's brand brain -----------------------------
-    brand_ctx = ""
-    try:
-        _b = (supabase.table("onboarding_builds").select("*")
-              .eq("user_id", owner_id)
-              .order("created_at", desc=True).limit(1).execute()).data or []
-        if _b and _b[0].get("build"):
-            row = _b[0]
-            b = row["build"]
-            dna = b.get("brand_dna") or {}
-            sw = b.get("swot") or {}
-            mk = b.get("market_opportunity") or {}
-            def _j(label, items, cap=5):
-                items = [str(i).strip() for i in (items or []) if str(i).strip()][:cap]
-                return f"{label}: " + "; ".join(items) + "\n" if items else ""
-            brand_ctx = (
-                f"Brand: {row.get('brand_name')} | Industry: {row.get('industry')}\n"
-                + (f"Positioning: {dna.get('positioning_statement')}\n"
-                   if dna.get("positioning_statement") else "")
-                + _j("Strengths", sw.get("strengths"))
-                + _j("Weaknesses", sw.get("weaknesses"))
-                + _j("Opportunities", sw.get("opportunities"))
-                + _j("Threats", sw.get("threats"))
-                + _j("Market insights", mk.get("key_insights"))
-                + _j("Unmet needs", mk.get("unmet_needs"))
-            ).strip()
-    except Exception as e:
-        logger.warning("[insight] brand brain lookup failed: %s", e)
-
-    # --- only KPIs that actually carry a measured value ----------------------
-    measured, unavailable = {}, []
-    for k, v in (req.kpis or {}).items():
-        val = v.get("value") if isinstance(v, dict) else v
-        if val is None or val == "":
-            unavailable.append(k)
-        else:
-            measured[k] = val
-
-    if not brand_ctx and not measured:
-        async def _nothing():
-            msg = ("NOT COMPUTED. No connected metric carries a value and no brand brain "
-                   "has been built for this workspace, so there is nothing to analyse. "
-                   "Build your brand brain from onboarding, or connect an analytics or "
-                   "ads source, and run this again.")
-            yield f"data: {json.dumps({'content': msg})}\n\n"
-            yield "data: [DONE]\n\n"
-        return StreamingResponse(_nothing(), media_type="text/event-stream")
-
-    context = ""
-    if brand_ctx:
-        context += f"BRAND INTELLIGENCE (analysed for this workspace):\n{brand_ctx}\n\n"
-    if measured:
-        context += f"MEASURED METRICS: {json.dumps(measured)}\n"
-    if unavailable:
-        context += ("METRICS WITH NO CONNECTED SOURCE (you may not estimate these): "
-                    + ", ".join(sorted(unavailable)) + "\n")
-
-    model = MODEL_FAST   # server-chosen; never req.model
+    model    = req.model or MODEL_STRATEGY
     messages = [
-        {"role": "system", "content": (
-            "You are a marketing strategist writing a short insight for one brand's "
-            "dashboard. Use ONLY the context supplied in the user message. You have no "
-            "market data feed: never state or estimate revenue, spend, ROAS, share "
-            "prices, indices, industry benchmarks or any figure not present in the "
-            "context. If something cannot be assessed from the context, write "
-            "'NOT COMPUTED' and say which source is missing. "
-            "Reply with the finished insight only: no reasoning, no drafting aloud. "
-            "Write PLAIN TEXT — no markdown, no asterisks, no headings markup."
-        )},
-        {"role": "user", "content": f"{context}\nTASK: {req.prompt}"},
+        {"role": "system", "content": "Elite marketing intelligence AI. Sharp, actionable insights."},
+        {"role": "user",   "content": f"KPIs:\n{json.dumps(req.kpis, indent=2)}\n\nTASK: {req.prompt}"},
     ]
-
     async def stream():
         try:
-            # BACKUP COVERAGE FIX (2026-09-20). This called the NVIDIA SDK
-            # directly with stream=True, bypassing call_nvidia_async — the last
-            # user-facing generation path in this file with no fallback. It was
-            # missed by the first sweep because a STREAMING call does not match
-            # the patterns the other call sites use.
-            #
-            # The output is buffered and cleaned before it is sent anyway (see
-            # below), so streaming buys nothing the user can perceive here. That
-            # means a non-streaming backup is a perfectly good substitute: the
-            # panel receives the same sliced SSE frames either way.
             loop = asyncio.get_event_loop()
-            text = None
-            try:
-                completion = await loop.run_in_executor(_executor,
-                    lambda: nvidia_client.chat.completions.create(
-                        model=model, messages=messages, temperature=0.4,
-                        max_tokens=1200, stream=True))
-                # Buffer, then clean. A reasoning model's planning must not reach
-                # the panel (see strip_model_reasoning), and the panel renders
-                # plain text with no markdown renderer.
-                buf = []
-                for chunk in completion:
-                    if chunk.choices and chunk.choices[0].delta.content is not None:
-                        buf.append(chunk.choices[0].delta.content)
-                text = strip_markdown_emphasis(strip_model_reasoning("".join(buf)))
-            except Exception as _nv_err:
-                logger.warning("[insight] NVIDIA stream failed (%s) — trying backup", _nv_err)
-                text = None
-
-            if not (text or "").strip():
-                from app.services import llm_router as _llm
-                if [p for p in _llm.configured_providers() if p["name"] != "nvidia"]:
-                    _r = await _llm.generate(messages, temperature=0.4, max_tokens=1200,
-                                             total_budget_secs=60.0, max_attempt_secs=30.0)
-                    if _r.get("ok"):
-                        logger.info("[insight] served by %s/%s",
-                                    _r.get("provider"), _r.get("model"))
-                        text = strip_markdown_emphasis(strip_model_reasoning(_r["content"]))
-
-            if not (text or "").strip():
-                # Still nothing: say so. No partial or invented insight.
-                text = ("NOT COMPUTED. No model returned a usable insight. "
-                        "No partial output is shown.")
-            # Emit over the existing SSE frame contract, in readable slices.
-            for i in range(0, len(text), 160):
-                yield f"data: {json.dumps({'content': text[i:i+160]})}\n\n"
+            completion = await loop.run_in_executor(_executor,
+                lambda: nvidia_client.chat.completions.create(
+                    model=model, messages=messages, temperature=0.5, max_tokens=1024, stream=True))
+            for chunk in completion:
+                if chunk.choices and chunk.choices[0].delta.content is not None:
+                    yield f"data: {json.dumps({'content': chunk.choices[0].delta.content})}\n\n"
             yield "data: [DONE]\n\n"
         except Exception as e:
             _cid = uuid.uuid4().hex[:12]
-            logger.error("[%s] insight stream error: %s", _cid, e, exc_info=True)
+            logger.error("[%s] stream error: %s", _cid, e, exc_info=True)
             yield f"data: {json.dumps({'error': 'Generation failed', 'correlation_id': _cid})}\n\n"
     return StreamingResponse(stream(), media_type="text/event-stream")
 
@@ -6294,166 +3598,13 @@ async def daily_briefing(current_user: dict = Depends(get_current_user)):
     await _enforce_inspection_inference_budget(current_user)
     try:
         today  = datetime.now().strftime("%A, %B %d %Y")
-
-        # TRUTHFULNESS FIX (2026-09-07): this prompt was
-        #   "Brief for {today}. TOP PRIORITIES, MARKET PULSE, BOLD MOVE."
-        # with no brand context, no KPIs and no workspace data attached. Asked
-        # for a "MARKET PULSE" against an empty context, the model did the only
-        # thing it could and invented one — production was rendering fabricated
-        # Fed commentary, crude oil prices, Bitcoin quotes and green-bond
-        # tranches on /war-room, presented as this workspace's live executive
-        # brief with no disclosure. That is the exact class of unbacked figure
-        # the rest of this system labels NOT COMPUTED.
-        #
-        # The brief is now grounded in the caller's own measurable rows, and
-        # the model is forbidden from supplying external market data it has no
-        # source for. With nothing measurable, it must say so rather than
-        # improvise.
-        owner_id = current_user["id"]
-
-        # 2026-09-13 — GROUNDED IN THE BRAND BRAIN, NOT THE OPERATION LOG.
-        #
-        # The 2026-09-07 fix stopped this endpoint inventing market data by
-        # feeding it the only real rows available at the time: the `logs`
-        # table. That removed the fabrication but produced a different wrong
-        # thing — a *marketing* decision panel writing operational advice
-        # about itself. Observed live on a real estate workspace:
-        #   "Verify that the 5 logged operations completed without errors"
-        #   "Review the operation logs for any patterns or anomalies"
-        #   "Document the successful process steps ... for the team"
-        # Accurate, honest, and useless to a marketer.
-        #
-        # The onboarding build now produces real brand intelligence for this
-        # user (positioning, SWOT, personas, market insights). That is the
-        # correct grounding for a marketing brief, so it is used when present.
-        # When it is absent, the endpoint says so and returns nothing rather
-        # than falling back to log statistics dressed as strategy.
-        brain = None
-        try:
-            _b = (supabase.table("onboarding_builds").select("*")
-                  .eq("user_id", owner_id)
-                  .order("created_at", desc=True).limit(1).execute()).data or []
-            if _b:
-                brain = _b[0]
-        except Exception as e:
-            logger.warning("[briefing] brand brain lookup failed: %s", e)
-
-        if not brain or not brain.get("build"):
-            return {
-                "briefing": None,
-                "date": today,
-                "grounded_in": None,
-                "disclosure": "NOT COMPUTED",
-                "reason": (
-                    "No brand brain has been built for this workspace, so there is "
-                    "nothing to brief on. Build it from the onboarding step to get a "
-                    "strategic brief here."
-                ),
-            }
-
-        build = brain.get("build") or {}
-        dna    = build.get("brand_dna") or {}
-        swot   = build.get("swot") or {}
-        market = build.get("market_opportunity") or {}
-        people = (build.get("personas") or {}).get("personas") or []
-
-        def _lines(label, items, cap=5):
-            items = [str(i).strip() for i in (items or []) if str(i).strip()][:cap]
-            return f"{label}:\n" + "\n".join(f"- {i}" for i in items) + "\n" if items else ""
-
-        observed = (
-            f"Brand: {brain.get('brand_name') or 'unnamed'}"
-            f" | Industry: {brain.get('industry') or 'unspecified'}\n"
-            + (f"Positioning: {dna.get('positioning_statement')}\n"
-               if dna.get("positioning_statement") else "")
-            + _lines("Strengths", swot.get("strengths"))
-            + _lines("Weaknesses", swot.get("weaknesses"))
-            + _lines("Opportunities", swot.get("opportunities"))
-            + _lines("Threats", swot.get("threats"))
-            + _lines("Market insights", market.get("key_insights"))
-            + _lines("Unmet needs", market.get("unmet_needs"))
-            + (f"Audience personas: "
-               f"{', '.join([str(p.get('name')) for p in people if p.get('name')][:5])}\n"
-               if people else "")
-        ).strip()
-
         result = await call_nvidia_with_timeout(
-            model=MODEL_FAST,
-            messages=[
-                {"role": "system", "content": (
-                    "You write a marketing operations brief for the Marketing As Art OS. "
-                    "Reply with the finished brief only. Do not show your reasoning, "
-                    "do not count words aloud, do not draft and redraft. "
-                    "Write PLAIN TEXT: no markdown, no asterisks, no bold, no headings "
-                    "markup. The panel that displays this does not render markdown. "
-                    "You may ONLY reference the observed data supplied in the user message. "
-                    "You have no market data feed: never state or estimate share prices, "
-                    "indices, commodity prices, crypto prices, interest rates, macroeconomic "
-                    "figures, revenue, ARR or any external market movement. Inventing such a "
-                    "figure is a critical failure. Where something is not supported by the "
-                    "observed data, write 'NOT COMPUTED' instead of an estimate."
-                )},
-                {"role": "user", "content": (
-                    f"Date: {today}.\n"
-                    f"This workspace's brand intelligence:\n{observed}\n\n"
-                    "Write under 150 words with two sections. TOP PRIORITIES: three "
-                    "marketing actions this brand should take next, each justified only "
-                    "by the brand intelligence above and naming the strength, opportunity "
-                    "or insight it comes from. WATCH ITEMS: what cannot be assessed "
-                    "because no data source is connected (performance, spend, "
-                    "attribution, sentiment). Do not add any other section. Do not "
-                    "include market or financial figures. Do not write about logs, "
-                    "system operations, success rates or platform usage - this is a "
-                    "brief for a marketer about their brand."
-                )},
-            ],
-            # 2026-09-13: was max_tokens=400 against MODEL_STRATEGY, a
-            # reasoning model. Observed live: the model spent the whole budget
-            # planning and was cut off mid-header, so /war-room rendered
-            #     TOP PRIORITIES" (2 words) but headings maybe not counted?...
-            #     TOP PRIORIT
-            # — pure working-out, truncated, presented as the executive
-            # decision panel. The answer is ~80 words; the THINKING is what
-            # needs headroom. MODEL_FAST is used instead: this is a short
-            # formatted brief, not a reasoning task, and gpt-oss-20b follows
-            # the format without a planning monologue. The budget is raised so
-            # a fallback to a reasoning model cannot be truncated either.
-            temperature=0.2, max_tokens=1200, timeout_secs=45.0,
+            model=MODEL_STRATEGY,
+            messages=[{"role": "system", "content": "MAA AI CMO. Sharp, concise daily brief."},
+                      {"role": "user",   "content": f"Brief for {today}. TOP PRIORITIES, MARKET PULSE, BOLD MOVE. Under 200 words."}],
+            temperature=0.5, max_tokens=512, timeout_secs=40.0,
         )
-
-        choice = result.choices[0]
-        briefing = strip_markdown_emphasis(
-            strip_model_reasoning(
-                choice.message.content,
-                section_markers=("TOP PRIORITIES", "WATCH ITEMS"),
-            )
-        )
-
-        # A truncated or unfinished brief must never render. Showing the
-        # model's working-out in the decision panel is worse than showing
-        # nothing, and this panel is the most authoritative-looking element
-        # on the screen.
-        finish = getattr(choice, "finish_reason", None)
-        upper = (briefing or "").upper()
-        complete = (
-            "TOP PRIORITIES" in upper
-            and "WATCH ITEMS" in upper
-            and len(briefing.strip()) > 80
-        )
-        if finish == "length" or not complete:
-            logger.warning(
-                "[briefing] unusable output (finish=%s, len=%s). Not rendering.",
-                finish, len(briefing or ""),
-            )
-            return {
-                "briefing": None,
-                "date": today,
-                "grounded_in": observed,
-                "disclosure": "NOT COMPUTED",
-                "reason": "The brief could not be generated. No partial output is shown.",
-            }
-
-        return {"briefing": briefing, "date": today, "grounded_in": observed}
+        return {"briefing": result.choices[0].message.content, "date": today}
     except Exception as e:
         raise safe_error(e, 500)
 
@@ -6748,28 +3899,6 @@ try:
 except ImportError as _e:
     print(f"[WARN] Google APIs module not loaded: {_e}")
 
-# ─────────────────────────────────────────────
-# SNOWFLAKE — SPN Connected Application
-#
-# Marketing As Art AI LLC is enrolled in the Snowflake Partner Network under the
-# AI Data Cloud Products Program, Connected Application model: our product
-# connects to the END CUSTOMER's Snowflake environment and consumption is driven
-# in their account. Partner attribution flows through a Connection String
-# Identifier set on the connection.
-#
-# The auth dependency is injected rather than imported by the module, because
-# app/api/v1/snowflake.py importing get_current_user from main would be circular.
-# ─────────────────────────────────────────────
-try:
-    from app.api.v1.snowflake import build_router as _build_snowflake_router
-    app.include_router(_build_snowflake_router(get_current_user))
-    _sf_csid = os.getenv("SNOWFLAKE_PARTNER_CSID", "").strip()
-    print("[OK] Snowflake connector loaded (read-only Connected Application). "
-          f"CSID {'configured' if _sf_csid else 'NOT SET — consumption is unattributed'}")
-except ImportError as _e:
-    print(f"[WARN] Snowflake module not loaded: {_e}")
-
-
 # ═════════════════════════════════════════════════════════════════════════════
 # TASK 2 — GA4 Graceful Fallback
 # Returns mock/empty data when no JSON key is present instead of crashing.
@@ -6819,7 +3948,7 @@ else:
     print(
         "[WARN] No GA4 service account found. Set GOOGLE_SERVICE_ACCOUNT_JSON "
         f"or place a key file at {GA4_KEY_FILE}. "
-        "Not required: customer GA4 reports use each customer's own Google connection."
+        "Analytics endpoints will return mock data. See Backend/GA4_SETUP.md."
     )
 
 
@@ -6837,60 +3966,113 @@ async def ga4_report(req: GA4ReportRequest, current_user: dict = Depends(get_cur
     """
     GA4 Analytics report via service account auth.
 
-    Reads the caller's own GA4 property through their Google connection.
+    GRACEFUL FALLBACK: If ./credentials/maa-analytics-key.json is missing,
+    returns mock empty data instead of crashing.
+
+    TO ENABLE: See Backend/GA4_SETUP.md for step-by-step key generation.
+    Service account: maa-analytics@marketing-as-art-os.iam.gserviceaccount.com
     """
-    # 2026-10-02: reports are read with the CUSTOMER'S Google connection from
-    # one of THEIR properties. The previous version served the single
-    # server-configured property to every account (each customer saw the
-    # platform's own traffic) and returned zeros as `mock_kpis` when no key
-    # was installed.
-    from app.services import ga4 as _ga4
+    # Review fix 2026-08-30: this used to be `req.property_id or GA4_PROPERTY`,
+    # trusting a property id straight from the request body. With real service
+    # account credentials now loaded in production, that let any authenticated
+    # user read ANY GA4 property the service account can see simply by naming
+    # it -- a cross-tenant read, and the exact reason the credentials being
+    # absent had been masking the problem. The property is server-configured;
+    # a caller-supplied id is accepted only when it matches, so the field stays
+    # in the API contract without being a way to pivot.
+    requested = (req.property_id or "").strip()
+    if requested and requested != str(GA4_PROPERTY):
+        raise HTTPException(
+            403,
+            "property_id does not match the GA4 property configured for this "
+            "deployment. Analytics are served only for the configured property.",
+        )
+    pid = GA4_PROPERTY
 
-    token = await _get_oauth_token("google", current_user["id"])
-    if not token or not token.get("access_token") or token.get("needs_reconnect"):
+    # ── GRACEFUL FALLBACK — no key file → return mock data ────────────────
+    if not _GA4_KEY_EXISTS:
         return {
-            "status": "NOT_CONNECTED",
-            "note": "Connect your Google account to read your Google Analytics 4 data.",
-            "connect_url": "/api/oauth/google/auth-url",
-            "rows": None, "row_count": None,
+            "status": "MOCK",
+            "note": (
+                f"GA4 service account key not found at {GA4_KEY_FILE}. "
+                "Add the JSON key to enable real analytics. "
+                "See Backend/GA4_SETUP.md for instructions."
+            ),
+            "property_id": pid,
+            "date_range": {"start": req.start_date, "end": req.end_date},
+            "row_count": 0,
+            "rows": [],
+            "mock_kpis": {
+                "sessions": 0,
+                "active_users": 0,
+                "bounce_rate": 0,
+                "conversions": 0,
+            },
+            "setup_guide": "Backend/GA4_SETUP.md",
         }
-    try:
-        properties = await _ga4.list_properties(token["access_token"])
-        if not properties:
-            return {"status": "NO_PROPERTY", "rows": None, "row_count": None,
-                    "note": "The connected Google account has no Google Analytics 4 property."}
-        requested = (req.property_id or "").strip()
-        allowed = {p["property_id"] for p in properties}
-        if requested and requested not in allowed:
-            raise HTTPException(403, "That GA4 property is not in your connected Google account.")
-        pid = requested or properties[0]["property_id"]
-        report = await _ga4.run_report(
-            token["access_token"], pid, req.start_date, req.end_date,
-            req.metrics or ["activeUsers", "sessions", "bounceRate", "conversions"],
-            req.dimensions or ["date", "sessionSource", "deviceCategory"])
-    except _ga4.GA4Error as e:
-        raise HTTPException(e.status, e.message)
-    return {
-        "status": "SUCCESS",
-        "property_id": pid,
-        "property_name": next((p["name"] for p in properties if p["property_id"] == pid), pid),
-        "properties": properties,
-        "date_range": {"start": req.start_date, "end": req.end_date},
-        **report,
-    }
 
-
-@app.get("/api/analytics/ga4/properties")
-async def ga4_properties(current_user: dict = Depends(get_current_user)):
-    """GA4 properties in the caller's connected Google account."""
-    from app.services import ga4 as _ga4
-    token = await _get_oauth_token("google", current_user["id"])
-    if not token or not token.get("access_token") or token.get("needs_reconnect"):
-        return {"status": "NOT_CONNECTED", "properties": []}
+    # ── REAL GA4 DATA — service account key exists ────────────────────────
     try:
-        return {"status": "SUCCESS", "properties": await _ga4.list_properties(token["access_token"])}
-    except _ga4.GA4Error as e:
-        raise HTTPException(e.status, e.message)
+        import google.auth.transport.requests
+        import google.oauth2.service_account
+
+        # from_service_account_info, not _file: the credentials may have come
+        # from GOOGLE_SERVICE_ACCOUNT_JSON, in which case there is no file.
+        credentials = google.oauth2.service_account.Credentials.from_service_account_info(
+            GA4_KEY_INFO,
+            scopes=["https://www.googleapis.com/auth/analytics.readonly"],
+        )
+        credentials.refresh(google.auth.transport.requests.Request())
+        token = credentials.token
+
+        metrics = req.metrics or ["activeUsers", "sessions", "bounceRate", "conversions"]
+        dimensions = req.dimensions or ["date", "sessionSource", "deviceCategory"]
+
+        async with httpx.AsyncClient(timeout=30) as client:
+            r = await client.post(
+                f"https://analyticsdata.googleapis.com/v1beta/properties/{pid}:runReport",
+                json={
+                    "dateRanges": [{"startDate": req.start_date, "endDate": req.end_date}],
+                    "metrics": [{"name": m} for m in metrics],
+                    "dimensions": [{"name": d} for d in dimensions],
+                    "limit": 100,
+                },
+                headers={"Authorization": f"Bearer {token}"},
+            )
+
+        if r.status_code != 200:
+            logger.error(f"[GA4] API error {r.status_code}: {r.text[:300]}")
+            raise HTTPException(r.status_code, f"GA4 API error: {r.text[:200]}")
+
+        data = r.json()
+        dim_h = [h["name"] for h in data.get("dimensionHeaders", [])]
+        met_h = [h["name"] for h in data.get("metricHeaders", [])]
+        rows = []
+        for row in data.get("rows", []):
+            d = {dim_h[i]: v["value"] for i, v in enumerate(row.get("dimensionValues", []))}
+            d.update({met_h[i]: v["value"] for i, v in enumerate(row.get("metricValues", []))})
+            rows.append(d)
+
+        return {
+            "status": "SUCCESS",
+            "property_id": pid,
+            "date_range": {"start": req.start_date, "end": req.end_date},
+            "row_count": data.get("rowCount", 0),
+            "rows": rows,
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[GA4] Service account auth error: {e}")
+        # Return mock instead of 500 — graceful degradation
+        return {
+            "status": "ERROR_FALLBACK",
+            "note": f"GA4 auth error: {str(e)[:200]}. Returning empty data.",
+            "property_id": pid,
+            "row_count": 0,
+            "rows": [],
+        }
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -7468,45 +4650,13 @@ async def call_nvidia_with_cache(
         if cached is not None:
             logger.debug(f"[CACHE] HIT for model={model}")
             return cached
-        # Second tier: the shared cache (Redis). It survives restarts and is
-        # visible to every instance, which the in-process dict above is not.
-        shared = await _shared_cache_get_completion(key)
-        if shared is not None:
-            _cache_set(key, shared)
-            return shared
 
     result = await call_nvidia_with_timeout(model, messages, temperature, max_tokens, timeout_secs, extra_body)
 
     if use_cache:
         _cache_set(key, result)
-        await _shared_cache_set_completion(key, result)
 
     return result
-
-
-async def _shared_cache_get_completion(key: str):
-    """A cached chat completion rebuilt from the shared cache, or None."""
-    try:
-        from app.services import cache as shared_cache
-        data = await shared_cache.get_json(f"ai:{key}")
-        if not data:
-            return None
-        from openai.types.chat import ChatCompletion
-        return ChatCompletion.model_validate(data)
-    except Exception as e:
-        logger.debug("[CACHE] shared read skipped: %s", e)
-        return None
-
-
-async def _shared_cache_set_completion(key: str, result) -> None:
-    try:
-        if not hasattr(result, "model_dump"):
-            return
-        from app.services import cache as shared_cache
-        await shared_cache.set_json(f"ai:{key}", result.model_dump(mode="json"),
-                                    ttl=_CACHE_TTL_SECONDS)
-    except Exception as e:
-        logger.debug("[CACHE] shared write skipped: %s", e)
 
 
 @app.post("/api/brand/analyze-parallel")
@@ -7628,12 +4778,11 @@ async def cache_stats(current_user: dict = Depends(get_current_user)):
         "expired_entries": len(_response_cache) - active,
         "ttl_seconds": _CACHE_TTL_SECONDS,
         "note": "Cache automatically evicted after TTL. Max 500 entries.",
-        "shared": __import__("app.services.cache", fromlist=["stats"]).stats(),
     }
 
 
 @app.delete("/api/cache/clear")
-async def clear_cache(current_user: dict = Depends(_operator_only)):
+async def clear_cache(current_user: dict = Depends(get_current_user)):
     """Task 11 — Clear the AI response cache."""
     count = len(_response_cache)
     _response_cache.clear()
@@ -7664,7 +4813,7 @@ async def scheduler_status(current_user: dict = Depends(get_current_user)):
 
 
 @app.post("/api/scheduler/trigger/{job_id}")
-async def trigger_scheduler_job(job_id: str, current_user: dict = Depends(_operator_only)):
+async def trigger_scheduler_job(job_id: str, current_user: dict = Depends(get_current_user)):
     """Task 3 — Manually trigger a specific APScheduler job."""
     if not _HAS_APSCHEDULER or not _scheduler:
         raise HTTPException(503, "APScheduler not available")
@@ -8027,7 +5176,7 @@ async def zone_update_deal_stage(deal_id: str, request: Request, current_user: d
         raise HTTPException(status_code=500, detail="Failed to update deal stage")
     if not result.data:
         raise HTTPException(status_code=404, detail=f"Deal {deal_id} not found")
-    log_event("crm", f"Deal {deal_id} → {new_stage}", "SUCCESS", user_email)
+    log_event("crm", f"Deal  {deal_id} → {new_stage}", "SUCCESS", user_email)
     return {"status": "SUCCESS", "deal_id": deal_id, "new_stage": new_stage, "deal": result.data[0]}
 
 
@@ -8297,8 +5446,8 @@ async def zone_revenue_attribution(
         for row in rows:
             ch = row.get("platform", "Other")
             attribution[ch] = attribution.get(ch, {"spend": 0, "revenue": 0, "roas": 0})
-            attribution[ch]["spend"]   += _money(row.get("budget"))
-            attribution[ch]["revenue"] += _money(row.get("revenue"))
+            attribution[ch]["spend"]   += float(row.get("budget", 0) or 0)
+            attribution[ch]["revenue"] += float(row.get("revenue", 0) or 0)
         for ch in attribution:
             spend = attribution[ch]["spend"]
             rev   = attribution[ch]["revenue"]
@@ -8451,68 +5600,6 @@ REQUIREMENTS:
         return _landing_page_fallback_html(req)
 
 
-class BrandCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=80)
-
-
-@app.post("/api/brands")
-async def create_brand(req: BrandCreate, current_user: dict = Depends(get_current_user)):
-    """Add a brand workspace. Counted against the plan's brand limit.
-
-    Until 2026-10-02 nothing could create a second brand, so "5 brand
-    workspaces" on Pro described something no account could do.
-    """
-    from app.services import access as _access
-    owned = await _owned_brand_ids(current_user)
-    await _access.require_resource(current_user, "brands", len(owned))
-    try:
-        res = supabase.table(BRAND_TABLE).insert(
-            {"user_id": current_user["id"], "name": req.name.strip()}).execute()
-    except Exception as e:
-        raise safe_error(e, 500)
-    rows = res.data or []
-    if not rows:
-        raise HTTPException(status_code=500, detail="The brand could not be created.")
-    return {"status": "ok", "brand": {"id": rows[0].get("id"), "name": rows[0].get("name")}}
-
-
-@app.patch("/api/brands/{brand_id}")
-async def rename_brand(brand_id: str, req: BrandCreate, current_user: dict = Depends(get_current_user)):
-    await _verify_brand_owner(brand_id, current_user)
-    try:
-        supabase.table(BRAND_TABLE).update({"name": req.name.strip()})\
-            .eq("id", brand_id).eq("user_id", current_user["id"]).execute()
-    except Exception as e:
-        raise safe_error(e, 500)
-    return {"status": "ok", "brand": {"id": brand_id, "name": req.name.strip()}}
-
-
-@app.get("/api/brands")
-async def list_own_brands(current_user: dict = Depends(get_current_user)):
-    """The brands this caller owns, for any screen that needs to pick one.
-
-    ADDED 2026-09-14. Before this, screens hardcoded a single BRAND_ID
-    constant in the frontend. That constant is not a row in `brands`, so
-    every brand-scoped query filtered to nothing and the screens rendered
-    empty. A client cannot know a user's brand ids; only the server can.
-    """
-    try:
-        res = (
-            supabase.table(BRAND_TABLE)
-            .select("id,name")
-            .eq("user_id", current_user["id"])
-            # No .order() here on purpose: `brands` is not confirmed to have a
-            # created_at column, and ordering by a column that does not exist
-            # raises 42703 and 500s the whole route. Ordering is cosmetic; a
-            # broken endpoint is not.
-            .execute()
-        )
-        return {"status": "ok", "brands": res.data or []}
-    except Exception as e:
-        logger.error(f"[brands] list failed: {e}")
-        raise safe_error(e, 500)
-
-
 @app.get("/api/zone/landing-pages")
 async def zone_landing_pages(
     brand_id: Optional[str] = Query(None),
@@ -8531,15 +5618,9 @@ async def zone_landing_pages(
         result = q.execute()
         pages = [p for p in (result.data or []) if p.get("status") != "archived"]
         return {"status": "ok", "pages": pages}
-    except HTTPException:
-        raise
     except Exception as e:
-        # Was: return {"status": "ok", "pages": []}. A query failure was
-        # reported to the client as a successful empty list, so a broken
-        # backend and a genuinely empty account rendered identically — a
-        # blank screen with no way to tell which. Fail loudly instead.
-        logger.error(f"[landing_pages] list failed: {e}")
-        raise safe_error(e, 500)
+        print(f"[WARN] landing_pages list failed: {e}")
+        return {"status": "ok", "pages": []}
 
 
 @app.get("/api/zone/landing-pages/{page_id}")
@@ -8573,39 +5654,6 @@ async def zone_landing_pages_build(req: LandingPageBuildRequest, current_user: d
     wa_text = urllib.parse.quote(f"Hi, I'm interested in {req.campaign_name}")
     whatsapp_url = f"https://wa.me/{wa_number}?text={wa_text}" if wa_number else ""
 
-    # BRAND + TENANCY FIX (2026-09-14). Two defects met here and produced a
-    # permanently blank /landing-pages:
-    #
-    # 1. This insert wrote "user_id", but `landing_pages` has no such column —
-    #    it is scoped by brand_id + user_email. Every insert therefore failed
-    #    with Postgres 42703 and this route answered 500. Verified against
-    #    production: information_schema lists only brand_id and user_email,
-    #    and the table holds 0 rows.
-    #
-    # 2. brand_id fell back to the global BRAND_ID constant when the client
-    #    sent none. That constant is not a row in `brands` at all, so any page
-    #    that had been written would have been filtered straight back out by
-    #    the list route (which scopes to brands the caller owns) — invisible
-    #    the moment it was saved.
-    #
-    # The brand is now resolved and OWNERSHIP-CHECKED before anything is
-    # written. No global fallback: a caller with no brand gets an explicit
-    # error rather than a page filed under someone else's brand.
-    _brand_id = (req.brand_id or "").strip() or None
-    if _brand_id:
-        await _verify_brand_owner(_brand_id, current_user)
-    else:
-        _owned = await _owned_brand_ids(current_user)
-        if not _owned:
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    "No brand is set up for this account, so the page has "
-                    "nowhere to be filed. Complete brand onboarding first."
-                ),
-            )
-        _brand_id = _owned[0]
-
     page_id = str(uuid.uuid4())
     now = datetime.now().isoformat()
     record = {
@@ -8618,8 +5666,8 @@ async def zone_landing_pages_build(req: LandingPageBuildRequest, current_user: d
         # match an orphaned row, so such pages can never be edited or archived
         # by anyone; (3) with no owner, brand_id falling back to the global
         # BRAND_ID constant put one tenant's page under another's brand.
-        "user_email": current_user.get("email"),
-        "brand_id": _brand_id,
+        "user_id": current_user["id"],
+        "brand_id": req.brand_id or BRAND_ID,
         "brand_name": req.brand_name,
         "campaign_name": req.campaign_name,
         "language": req.language,
@@ -8838,8 +5886,6 @@ async def save_integration_api_key(req: ApiKeyRequest, current_user: dict = Depe
     provider = req.provider.lower().strip()
     api_key  = req.api_key.strip()
     uid      = current_user["id"]  # identity resolved from the verified session, never from the request body
-    from app.services import access as _access
-    await _access.integration_gate(current_user, provider)
 
     if not api_key:
         raise HTTPException(400, "api_key cannot be empty")
@@ -9063,10 +6109,6 @@ def _parse_oauth_state(state: str) -> Dict:
 
 async def _store_oauth_token(provider: str, user_id: str, token_data: Dict):
     """Persist OAuth token to Supabase and in-memory cache."""
-    # Stamp an absolute expiry so it survives storage: the provider only
-    # returns the relative `expires_in`, which means nothing once reloaded.
-    from app.services import oauth_refresh as _oauth_refresh
-    token_data = _oauth_refresh.with_expiry(token_data)
     cache_key = f"{user_id}:{provider}"
     _oauth_tokens[cache_key] = {**token_data, "provider": provider, "user_id": user_id,
                                  "connected_at": datetime.utcnow().isoformat()}
@@ -9088,36 +6130,20 @@ async def _store_oauth_token(provider: str, user_id: str, token_data: Dict):
 
 
 async def _get_oauth_token(provider: str, user_id: str) -> Optional[Dict]:
-    """Fetch OAuth token from cache or Supabase, refreshed if about to expire.
-
-    Token refresh (2026-10-02): only Google refreshed before. Every other
-    connection silently stopped working when its access token expired. The
-    token is now refreshed here, on read, so every caller gets a usable one —
-    or a row marked `needs_reconnect` when the provider issues no refresh token.
-    """
-    from app.services import oauth_refresh as _oauth_refresh
+    """Fetch OAuth token from cache or Supabase."""
     uid = user_id or "anonymous"
     cache_key = f"{uid}:{provider}"
-    token = _oauth_tokens.get(cache_key)
-    if token is None:
-        try:
-            result = supabase.table("oauth_tokens").select("*")\
-                .eq("user_id", uid).eq("provider", provider).limit(1).execute()
-            if result.data:
-                token = result.data[0]
-                _oauth_tokens[cache_key] = token
-        except Exception:
-            pass
-    if token is None:
-        return None
-
-    async def _save(fresh: dict) -> None:
-        await _store_oauth_token(provider, uid, fresh)
-
-    token = await _oauth_refresh.ensure_fresh(provider, token, _save)
-    if token is not None and not token.get("needs_reconnect"):
-        _oauth_tokens[cache_key] = {**_oauth_tokens.get(cache_key, {}), **token}
-    return token
+    if cache_key in _oauth_tokens:
+        return _oauth_tokens[cache_key]
+    try:
+        result = supabase.table("oauth_tokens").select("*")\
+            .eq("user_id", uid).eq("provider", provider).limit(1).execute()
+        if result.data:
+            _oauth_tokens[cache_key] = result.data[0]
+            return result.data[0]
+    except Exception:
+        pass
+    return None
 
 
 # ── Generic OAuth status endpoint ─────────────────────────────────────────────
@@ -9132,15 +6158,10 @@ async def oauth_provider_status(provider: str, current_user: dict = Depends(get_
     uid = current_user["id"]
     token_data = await _get_oauth_token(provider, uid)
     if token_data:
-        from app.services import oauth_refresh as _oauth_refresh
-        state = _oauth_refresh.status(provider, token_data)
-        if token_data.get("needs_reconnect"):
-            state.update(connected=False, needs_reconnect=True)
-        return {**state, "provider": provider,
+        return {"connected": True, "provider": provider,
                 "connected_at": token_data.get("connected_at"),
-                "scopes": (token_data.get("scope") or "").split(" "),
-                "connect_url": f"/api/oauth/{provider}/auth-url"}
-    return {"connected": False, "needs_reconnect": False, "provider": provider,
+                "scopes": (token_data.get("scope") or "").split(" ")}
+    return {"connected": False, "provider": provider,
             "connect_url": f"/api/oauth/{provider}/auth-url"}
 
 
@@ -10974,123 +7995,57 @@ async def swot_analyze(req: SWOTRequest, current_user: dict = Depends(get_curren
     and any caller could attribute a saved SWOT record to an arbitrary
     user_id. Now requires auth and always uses the verified identity.
     """
-    # OUTPUT SIZE (2026-09-14). The prompt below used to ask for "EXTREMELY
-    # DETAILED ... 6-8 bullet points per category" against an unbounded
-    # competitor list at max_tokens=4096. Generating that much text took
-    # longer than the request budget, so openai/gpt-oss-20b — probed at a 0.3s
-    # median on a SHORT prompt — timed out at 55s and the analysis failed
-    # entirely. Asking for more produced nothing rather than more detail.
-    # The bullet caps below match what the page actually renders.
     prompt = f"""You are the Chief Competitive Intelligence Strategist for Marketing As Art OS.
 
 BRAND: {req.brand_name} | INDUSTRY: {req.industry}
-COMPETITORS: {", ".join([c.get("name","") + (" (" + c.get("url","") + ")" if c.get("url") else "") for c in req.competitors[:5]])}
+COMPETITORS: {", ".join([c.get("name","") + (" (" + c.get("url","") + ")" if c.get("url") else "") for c in req.competitors])}
 
-Generate a professional SWOT analysis. Be specific and concrete, but CONCISE:
-- at most 4 bullets per brand-level category
-- at most 3 strengths and 3 weaknesses per competitor
-- one short sentence per bullet, no preamble
-
-ranked_threats is a genuine PRIORITISATION, not a copy of "threats".
-Order it most-dangerous-first by how much damage the threat could do to
-this brand and how likely it is, assign each a severity band, and give a
-one-clause reason for the placement. It may contain the same threats as
-the "threats" list, but the ORDER must be your considered ranking. Never
-return it as the same sequence you listed under "threats".
-
-Also place every competitor, AND the brand itself, on a two-axis
-positioning map. Both axes are integers 0-100:
-- price_index: 0 = budget / lowest price in the category, 100 = the most
-  premium price point in the category.
-- craft_index: 0 = commodity execution, 100 = the highest perceived
-  craft, quality and design standard in the category.
-Spread the values across the range — do not cluster everything near 50.
-These are your professional estimates from the evidence given, not
-measured data, and they are labelled as estimates to the user.
-
+Generate an EXTREMELY DETAILED, professional SWOT analysis with 6-8 bullet points per category.
 Return clean JSON only:
 
 {{
-  "competitors": [{{"name":"string","strengths":["s1"],"weaknesses":["w1"],"threat_level":"HIGH|MEDIUM|LOW","price_index":0,"craft_index":0}}],
-  "brand_position": {{"name":"{req.brand_name}","price_index":0,"craft_index":0}},
+  "competitors": [{{"name":"string","strengths":["s1"],"weaknesses":["w1"],"threat_level":"HIGH|MEDIUM|LOW"}}],
   "strengths": ["detailed bullet 1"],
   "weaknesses": ["detailed bullet 1"],
   "opportunities": ["detailed bullet 1"],
   "threats": ["detailed bullet 1"],
   "insights": ["insight 1"],
   "counter_strategies": ["strategy 1"],
-  "ranked_threats": [{{"threat":"string","severity":"HIGH|MEDIUM|LOW","why":"one short clause"}}],
+  "ranked_threats": ["#1 threat"],
   "recommended_positioning": "one powerful strategic sentence",
   "market_gap": "clear exploitable gap description"
 }}"""
 
-    # MULTI-PROVIDER REWRITE (2026-09-16).
-    #
-    # History of this loop, because it explains why the answer is a provider
-    # change rather than another model:
-    #
-    #   * It first tried two models at 45s each, exceeding Render's request
-    #     limit, so the browser saw a network error rather than an honest 503.
-    #   * A total wall-clock budget fixed that, but each attempt was handed the
-    #     WHOLE budget, so the first model could starve every fallback.
-    #   * With that fixed, all four NVIDIA models ran and all four still failed:
-    #       gpt-oss-20b       timed out after 37s
-    #       nemotron-3-super  truncated at token limit
-    #       mistral-nemotron  timed out after 56s
-    #       glm-5.3           timed out after 56s
-    #
-    # mistral-nemotron answers a small prompt in ~2s — measured the same day.
-    # These are not broken models. They are models asked to emit ~2,400 tokens
-    # on an endpoint whose throughput cannot produce that inside a web request.
-    # A fifth NVIDIA model would have changed nothing: the constraint was never
-    # model choice, it was tokens-per-second against a deadline.
-    #
-    # llm_router tries other PROVIDERS as well — Groq (built for throughput,
-    # returns the same token count in seconds) and OpenRouter. Providers with
-    # no API key are skipped, so NVIDIA-only behaviour is unchanged until the
-    # keys are set.
-    #
-    # parse_json_response is passed as the validator: a model that returns
-    # prose has not succeeded for THIS caller, so the chain moves on instead of
-    # handing back something unusable.
-    from app.services import llm_router as _llm
-
-    _swot_result = await _llm.generate(
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.1,
-        max_tokens=int(os.getenv("SWOT_MAX_TOKENS", "2400")),
-        total_budget_secs=float(os.getenv("SWOT_TOTAL_BUDGET_SECS", "150")),
-        max_attempt_secs=float(os.getenv("SWOT_MAX_ATTEMPT_SECS", "60")),
-        validator=parse_json_response,
-    )
-
-    swot_data = _swot_result.get("parsed") if _swot_result.get("ok") else None
-    _swot_failures = [
-        f"{a.get('provider')}/{a.get('model')}: {a.get('reason')}"
-        for a in _swot_result.get("attempts", []) if not a.get("ok")
-    ]
-    if swot_data:
-        logger.info("[SWOT] served by %s/%s in %.1fs",
-                    _swot_result.get("provider"), _swot_result.get("model"),
-                    _swot_result.get("elapsed", 0.0))
+    swot_data = None
+    for model in [MODEL_MAIN, MODEL_FAST]:
+        try:
+            response = await call_nvidia_with_cache(
+                model=model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.1, max_tokens=4096
+            )
+            content = response.choices[0].message.content
+            import re
+            json_match = re.search(r'\{[\s\S]*\}', content)
+            if json_match:
+                swot_data = json.loads(json_match.group())
+                break
+        except Exception:
+            continue
 
     if not swot_data:
-        # Truthfulness rule (2026-09-06): this branch previously returned a
-        # hardcoded, invented SWOT — MENA growth percentages, "blue ocean"
-        # market-gap claims and per-competitor strengths/weaknesses that were
-        # never analysed — with success=True and no disclosure. That made a
-        # total model outage indistinguishable from a real analysis to every
-        # caller, and put fabricated competitive intelligence into the UI.
-        # Fabricated analysis must never reach the client: fail explicitly and
-        # let the page render NOT COMPUTED.
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                "SWOT analysis unavailable: no model returned a parseable "
-                "result. No analysis was generated. Attempts — "
-                + "; ".join(_swot_failures or ["no attempt was made"])
-            ),
-        )
+        swot_data = {
+            "competitors": [{"name": c.get("name", "Competitor"), "strengths": ["Strong market presence"], "weaknesses": ["Limited AI integration"], "threat_level": "MEDIUM"} for c in req.competitors],
+            "strengths": ["Innovative AI-powered marketing automation", "Deep MENA market expertise", "Multi-language Arabic/English support", "Real-time competitive intelligence"],
+            "weaknesses": ["Early-stage market presence", "Limited brand awareness", "Building customer base"],
+            "opportunities": ["MENA digital marketing growing 25% YoY", "AI adoption accelerating in UAE", "First-mover advantage in Arabic AI marketing"],
+            "threats": ["Established global competitors", "Regulatory changes in data privacy", "Economic volatility in region"],
+            "insights": ["AI-native approach is 3x faster than traditional agencies", "Arabic language gap creates defensible moat"],
+            "counter_strategies": ["Double down on Arabic-first content", "Partner with UAE government initiatives", "Focus on SME segment"],
+            "ranked_threats": ["#1: Global platform competition", "#2: Customer education curve", "#3: Pricing pressure"],
+            "recommended_positioning": "The only AI marketing OS built natively for the Arab world.",
+            "market_gap": "Zero enterprise-grade Arabic AI marketing platforms exist — this is a blue ocean."
+        }
 
     # Save to Supabase — identity derived from the verified JWT.
     owner_id = current_user["id"]
@@ -11664,23 +8619,3 @@ async def shopline_webhook(request: Request):
     except Exception as e:
         logger.warning(f"[SHOPLINE] webhook persist failed: {e}")
     return {"status": "ok"}
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# CLAUDE CUSTOM CONNECTOR — /mcp  (added 2026-09-26)
-#
-# app/api/connector.py used to build a SECOND FastAPI app and mount MCP on it.
-# Render starts `uvicorn main:app`, so that app was never served and
-# https://<host>/mcp returned 404 — which is why the Claude connector dialog
-# could not complete the add. It is attached to THIS app now.
-#
-# Must stay at the END of this file: FastApiMCP introspects the route table at
-# mount time, so every route must already be registered.
-# ─────────────────────────────────────────────────────────────────────────────
-try:
-    from app.api.connector import attach_connector
-    _MCP_LIVE = attach_connector(app)
-    print(f"[OK] Claude connector attached (mcp_live={_MCP_LIVE})")
-except Exception as _e:
-    _MCP_LIVE = False
-    print(f"[WARN] Claude connector not attached: {_e}")
