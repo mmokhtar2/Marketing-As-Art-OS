@@ -22,6 +22,9 @@ export type { ScreenHeaderProps, LiveStatus } from './ScreenHeader';
 export { FigureNote, NotComputed } from './FigureNote';
 export type { FigureNoteKind, FigureNoteProps } from './FigureNote';
 
+export { RoadmapLabel } from './RoadmapLabel';
+export type { RoadmapLabelProps } from './RoadmapLabel';
+
 export { MetricWall, MetricCell } from './MetricWall';
 export type { MetricWallProps, MetricCellData } from './MetricWall';
 

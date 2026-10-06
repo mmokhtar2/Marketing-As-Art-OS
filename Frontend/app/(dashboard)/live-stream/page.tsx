@@ -24,6 +24,7 @@ import {
   MaaCard,
   FigureNote,
   NotComputed,
+  RoadmapLabel,
   type MetricCellData,
 } from '@/components/maa';
 
@@ -230,7 +231,7 @@ export default function LiveStream() {
       label: 'Events last hour',
       // `lastHour` is null until the clock effect has run (first paint / SSR).
       // Rendering null there is the §9-correct answer: the count has not been
-      // computed yet, so the cell shows NOT COMPUTED rather than a 0 that
+      // computed yet, so the cell shows NOT AVAILABLE rather than a 0 that
       // would read as "no events in the last hour".
       value: logs.length > 0 && lastHour !== null ? lastHour.toLocaleString() : null,
       caption: logs.length === 0
@@ -272,10 +273,6 @@ export default function LiveStream() {
             <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
               Event volume · actual
             </h2>
-            <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-55">
-              Band status <NotComputed />
-              <FigureNote kind="not-computed" prefix="FORECAST BAND" />
-            </span>
           </div>
 
           {areaPath ? (
@@ -304,9 +301,7 @@ export default function LiveStream() {
           )}
 
           <p className="text-[12px] leading-relaxed text-maa-55">
-            Plotted from the timestamps of the log rows actually returned by Supabase. The
-            handoff&apos;s forecast band and its inside/outside verdict are omitted: no forecast
-            series exists for this stream, and inventing one would misrepresent the reading.
+            Plotted from the timestamps of the log rows actually returned by Supabase.
           </p>
         </MaaCard>
 
@@ -371,7 +366,7 @@ export default function LiveStream() {
                 These are watch conditions, not measured alerts — no alerting backend is wired.
               </p>
               <div>
-                <FigureNote kind="not-connected" prefix="ALERTS" />
+                <RoadmapLabel feature="Stream alerts" />
               </div>
             </MaaCard>
           </aside>

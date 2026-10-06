@@ -3,10 +3,10 @@
 /**
  * /reset-password — set a new password.
  *
- * Reached from the emailed link via /auth/callback, which exchanges the
- * one-time code for a session. The page therefore requires a session; opened
- * directly without one, it explains that the link is needed rather than
- * showing a form that cannot work.
+ * Reached from the emailed link via /auth/confirm (T01), which verifies the
+ * OTP token hash and creates a session. The page therefore requires a
+ * session; opened directly without one, it explains that the link is needed
+ * rather than showing a form that cannot work.
  */
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';

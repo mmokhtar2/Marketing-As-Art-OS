@@ -1,0 +1,87 @@
+> /help
+MAA OS bot — commands
+Read:
+/status — service health, version, scheduled jobs, errors (24h)
+/signups — sign-ups in the last 24h and 7d, the last five
+/pending — accounts waiting for approval
+/account <email> — plan, status, 30-day usage, connections
+/payments — last five payment events, unattributed payments
+/errors — last five application errors
+/usage — generations in the last 24h by feature
+/test — test every notification channel
+Actions (each asks you to confirm):
+/approve <email> — open a waiting account
+/ask <email> <question> — ask a waiting customer
+/mute <hours> · /unmute — pause or resume non-critical alerts
+/digest on|off — the 09:00 daily summary
+
+> /status
+Service: up (this reply came from it)
+Version: 8.2.0
+Scheduled jobs (last run · result): 
+  founder_notify_sweep: 0.3h ago · ok
+Errors in the last 24h: 1 (0 critical)
+
+> /signups
+Sign-ups: 1 in 24h · 2 in 7d
+Last five: 
+  waiting@example.com · 20.0h ago · pending_review
+  active@example.com · 3.0d ago · active
+
+> /pending
+Waiting for approval: 1
+  waiting@example.com · waiting 13.0h ago
+
+> /account active@example.com
+Account: active@example.com
+Plan: growth
+Status: active
+Usage, 30 days: 3 generations · 9.0 ATU
+Connected: meta
+
+> /payments
+Last five payment events: 
+  payment.succeeded · 5.0h ago
+Unattributed payments: 1
+
+> /errors
+Last five errors: 
+  1.0h ago · error · publish_failed · ref ref123abc456 · LinkedIn answered 500
+
+> /usage
+Generations in the last 24h: 2
+  content: 1
+  strategy: 1
+
+> /test
+Test sent:
+  telegram → ***242: sent
+
+> /approve waiting@example.com
+Approve waiting@example.com? This opens their workspace and emails them.
+Confirm within 5 minutes.
+[Confirm | Cancel]
+
+> /ask waiting@example.com Which markets?
+Send this question to waiting@example.com?
+“Which markets?”
+Confirm within 5 minutes.
+[Confirm | Cancel]
+
+> /mute 2
+Mute non-critical notifications for 2h?
+Confirm within 5 minutes.
+[Confirm | Cancel]
+
+> /unmute
+Resume all notifications?
+Confirm within 5 minutes.
+[Confirm | Cancel]
+
+> /digest off
+Turn the daily digest off?
+Confirm within 5 minutes.
+[Confirm | Cancel]
+
+> /refund evt_1
+That is not available through Telegram. Deleting accounts, changing plans or prices, refunds, reading or changing secrets, and messaging customers (other than approval and questions) are done in the admin screen or the provider dashboards.

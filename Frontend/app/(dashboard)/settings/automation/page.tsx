@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Rocket, ShieldCheck, Zap, Loader2, Menu } from 'lucide-react';
-import { FigureNote, NotComputed } from '@/components/maa';
+import { FigureNote, NotComputed, RoadmapLabel } from '@/components/maa';
 
 export default function AutomationPage() {
   const [status, setStatus] = useState("READY");
@@ -42,7 +42,8 @@ export default function AutomationPage() {
       {/* Content Layer - Centered */}
       <div className="absolute inset-0 z-10 flex flex-col items-center justify-center">
         <div className="flex flex-col items-center justify-center space-y-20 w-full">
-          
+          <RoadmapLabel feature="Whole screen" />
+
           {/* CENTER LAUNCH BUTTON */}
           <div className="relative group">
             <div className={`absolute -inset-10 bg-[#00D1FF] rounded-full blur-3xl opacity-20 transition-all duration-1000 ${status === 'LAUNCHING' ? 'animate-pulse opacity-60' : 'group-hover:opacity-40'}`} />
@@ -72,7 +73,7 @@ export default function AutomationPage() {
                 a verified, zero-latency system that had never been measured.
                 A false all-clear on a system-health surface is worse than a wrong
                 KPI: it tells the operator not to investigate. Each slot now reads
-                NOT COMPUTED behind the standard disclosure chip until a real
+                NOT AVAILABLE behind the standard disclosure chip until a real
                 probe populates it. */}
             {[
               { label: "Neural Validation" },

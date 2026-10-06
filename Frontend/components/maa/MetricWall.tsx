@@ -16,7 +16,7 @@ import { FigureNote, NotComputed, type FigureNoteKind } from './FigureNote';
  */
 export interface MetricCellData {
   label: string;
-  /** null renders as "—" (not computed). Never substitute a plausible value. */
+  /** null renders as "—" (not available). Never substitute a plausible value. */
   value: string | null;
   valueTone?: 'default' | 'success' | 'warning' | 'accent' | 'violet';
   caption?: string;

@@ -18,10 +18,16 @@ const supabaseAnonKey =
 // chain. /auth/login and the top-level /auth/signup stub are kept public
 // only so they can render a client-side redirect to /login for stale
 // bookmarks/links; the actual auth logic lives at /login. /auth/verify-email,
-// /auth/callback, and /pending-review are real supporting states in that
-// same flow and must stay reachable pre-authentication. (Note:
+// /auth/callback, /auth/confirm, and /pending-review are real supporting
+// states in that same flow and must stay reachable pre-authentication. (Note:
 // /pending-review is the post-onboarding welcome step, not an
 // approval-gate — this product does not have an admin-approval feature.)
+//
+// /auth/confirm (T01) is where every "Confirm signup" and "Reset password"
+// email link points. It must be public: the visitor has no session yet —
+// that is the entire point of the page — and it must stay public even when
+// the token_hash in the URL is missing, expired, or already used, so the
+// page can explain why instead of bouncing to /login first.
 //
 // RECONCILED 2026-08-17 against the authoritative MAA OS architecture map:
 // /plan-selection, /payment-confirm, /brand-dna, /audience,
@@ -39,6 +45,7 @@ const PUBLIC_PATHS = [
   '/auth/login',
   '/auth/verify-email',
   '/auth/callback',
+  '/auth/confirm',
   '/pending-review',
 ];
 
@@ -71,8 +78,9 @@ const EXACT_PUBLIC_PATHS = [
   '/terms',
   // Password reset. /forgot-password is for someone who cannot sign in, so it
   // must be reachable without a session. /reset-password is reached through
-  // /auth/callback (which creates the session) but stays public so an expired
-  // link shows its own explanation instead of a bare redirect to /login.
+  // /auth/confirm (T01 — which creates the session via verifyOtp) but stays
+  // public so an expired link shows its own explanation instead of a bare
+  // redirect to /login.
   '/forgot-password',
   '/reset-password',
   '/legal/privacy',

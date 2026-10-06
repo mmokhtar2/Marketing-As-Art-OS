@@ -3,7 +3,7 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { Eye, Image as ImageIcon, Sparkles, SlidersHorizontal, CheckCircle2, Star, TrendingUp, AlertTriangle, ChevronRight } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
-import { ScreenHeader, MaaButton, FigureNote, NotComputed } from '@/components/maa';
+import { ScreenHeader, MaaButton, FigureNote, NotComputed, RoadmapLabel } from '@/components/maa';
 import { getAuthHeaders } from '@/lib/api/authedFetch';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
@@ -448,7 +448,7 @@ export default function VisionLab() {
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                 {sentToCampaigns ? 'Marked for campaigns' : 'Send to campaigns'}
               </MaaButton>
-              <FigureNote kind="not-connected" prefix="SEND TO CAMPAIGNS" />
+              <RoadmapLabel feature="Send to campaigns" />
               <p className="basis-full text-[11px] leading-relaxed text-maa-38">
                 &ldquo;Send to campaigns&rdquo; is a local marker only — this app exposes no
                 vision-lab&nbsp;→&nbsp;campaign handoff endpoint, so nothing is transmitted.

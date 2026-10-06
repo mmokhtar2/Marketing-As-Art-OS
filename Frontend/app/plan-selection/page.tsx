@@ -319,7 +319,7 @@ export default function PlanSelectionPage() {
               aria-valuenow={GROWTH_FIT_PERCENT}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="Illustrative Growth plan fit — demo value, not computed"
+              aria-label="Illustrative Growth plan fit — demo value, not measured"
               className="h-2 w-full overflow-hidden rounded-maa-chip border border-maa bg-[rgba(255,255,255,0.03)]"
             >
               <div

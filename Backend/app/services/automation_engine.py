@@ -77,6 +77,68 @@ def _public(c: dict) -> dict:
     return {k: c.get(k) for k in ("id", "name", "spend", "results", "cost_per_result")}
 
 
+async def _run_budget(user_id: str, campaign_performance, publish_due) -> dict:
+    campaigns = await campaign_performance(user_id)
+    rec = recommend_budget(campaigns)
+    if rec["status"] == "recommendation":
+        s = rec["shifts"][0]
+        return {"outcome": "success", "result": rec,
+                "detail": (f"Suggested moving ${s['amount']:.2f} from {s['from']['name']} "
+                           f"to {s['to']['name']}. {s['basis']} Not applied automatically.")}
+    return {"outcome": "no_action", "result": rec, "detail": rec["reason"]}
+
+
+async def _run_content(user_id: str, campaign_performance, publish_due) -> dict:
+    counts = await publish_due(user_id)
+    if not counts.get("due"):
+        return {"outcome": "no_action", "result": counts,
+                "detail": "No scheduled posts were due."}
+    ok = counts.get("published", 0) + counts.get("partial", 0)
+    return {"outcome": "success" if ok else "failed", "result": counts,
+            "detail": (f"{counts.get('published', 0)} published, {counts.get('partial', 0)} partly "
+                       f"published, {counts.get('failed', 0)} failed of {counts['due']} due.")}
+
+
+# The one list of rule types that actually run. The automation picker and the
+# create route both read it (T07), so adding an executor here is all it takes
+# for a type to appear in the picker.
+EXECUTORS: dict[str, Callable[..., Awaitable[dict]]] = {
+    "budget_optimization": _run_budget,
+    "content_distribution": _run_content,
+}
+
+# Every rule type the product knows about, with a plain name. Types not in
+# EXECUTORS can be listed (so existing saved rules still display) but cannot
+# be created.
+RULE_TYPE_LABELS: dict[str, str] = {
+    "budget_optimization": "Budget optimisation (recommends, never moves money)",
+    "content_distribution": "Content distribution (publishes your scheduled posts)",
+    "ab_testing": "A/B testing",
+    "competitor_monitor": "Competitor monitoring",
+    "sentiment_shield": "Sentiment shield",
+    "funnel_healing": "Funnel healing",
+}
+
+
+def executable_rule_types() -> list[str]:
+    return list(EXECUTORS)
+
+
+def rule_type_catalogue() -> list[dict]:
+    return [{"type": t, "label": label, "executable": t in EXECUTORS}
+            for t, label in RULE_TYPE_LABELS.items()]
+
+
+def refusal_for(rule_type: Optional[str]) -> Optional[str]:
+    """None when a rule of this type can be created; otherwise the reason."""
+    t = (rule_type or "").strip()
+    if t in EXECUTORS:
+        return None
+    runnable = ", ".join(executable_rule_types())
+    return (f"Rules of type '{t or 'unknown'}' cannot be created yet: nothing can run them. "
+            f"Rule types that run today: {runnable}.")
+
+
 async def run_rule(
     rule: dict,
     user_id: str,
@@ -89,35 +151,18 @@ async def run_rule(
     outcome: success | no_action | not_executed | failed
     """
     rule_type = (rule.get("rule_type") or "").strip()
+    executor = EXECUTORS.get(rule_type)
+    if executor is None:
+        return {"outcome": "not_executed", "result": None,
+                "detail": (f"Rules of type '{rule_type or 'unknown'}' are saved but cannot be executed yet. "
+                           "Budget optimisation and content distribution rules run today.")}
     try:
-        if rule_type == "budget_optimization":
-            campaigns = await campaign_performance(user_id)
-            rec = recommend_budget(campaigns)
-            if rec["status"] == "recommendation":
-                s = rec["shifts"][0]
-                return {"outcome": "success", "result": rec,
-                        "detail": (f"Suggested moving ${s['amount']:.2f} from {s['from']['name']} "
-                                   f"to {s['to']['name']}. {s['basis']} Not applied automatically.")}
-            return {"outcome": "no_action", "result": rec, "detail": rec["reason"]}
-
-        if rule_type == "content_distribution":
-            counts = await publish_due(user_id)
-            if not counts.get("due"):
-                return {"outcome": "no_action", "result": counts,
-                        "detail": "No scheduled posts were due."}
-            ok = counts.get("published", 0) + counts.get("partial", 0)
-            return {"outcome": "success" if ok else "failed", "result": counts,
-                    "detail": (f"{counts.get('published', 0)} published, {counts.get('partial', 0)} partly "
-                               f"published, {counts.get('failed', 0)} failed of {counts['due']} due.")}
+        return await executor(user_id, campaign_performance, publish_due)
     except NotConnected as e:
         return {"outcome": "not_executed", "result": None, "detail": str(e)}
     except Exception as e:  # noqa: BLE001
         return {"outcome": "failed", "result": None,
                 "detail": f"The rule could not be run: {str(e)[:200]}"}
-
-    return {"outcome": "not_executed", "result": None,
-            "detail": (f"Rules of type '{rule_type or 'unknown'}' are saved but cannot be executed yet. "
-                       "Budget optimisation and content distribution rules run today.")}
 
 
 class NotConnected(Exception):

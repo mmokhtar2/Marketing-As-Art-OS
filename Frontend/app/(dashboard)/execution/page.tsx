@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Rocket, Zap, TrendingUp, Activity, Target, Menu } from 'lucide-react';
+import { RoadmapLabel } from '@/components/maa';
 
 // Simple component replacements to avoid external imports
 const Sidebar = () => (
@@ -160,6 +161,7 @@ export default function ExecutionPage() {
           {/* Header */}
           <div className="h-20 border-b border-white/20 px-8 flex items-center justify-between bg-white/10 backdrop-blur-[2px]">
             <div>
+              <RoadmapLabel feature="Whole screen" className="mb-3" />
               <h1 className="text-4xl font-black tracking-tighter text-[#F8FAFC] flex items-center gap-4">
                 EXECUTION HUB <span className="text-[#8B5CF6] text-5xl">🚀</span>
               </h1>

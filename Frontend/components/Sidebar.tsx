@@ -5,14 +5,10 @@ import { usePathname } from 'next/navigation';
 import { useEntitlements } from '@/components/entitlements/EntitlementsProvider';
 import {
   Menu, ChevronDown, ChevronRight, MoreVertical, X,
-  ShieldAlert, MessageSquare,
-  Brain, Target, Lightbulb, Compass,
-  Rocket, Calendar, Play, Zap,
-  BarChart3, TrendingUp, Filter,
-  Database, ScrollText,
-  Settings, UserCog, ArrowUpRight,
-  Users, FileText, Briefcase, PieChart, Sparkles
 } from 'lucide-react';
+import { menuSections, visibleSections } from '@/lib/navigation';
+import { MAA_CONSTANTS } from '@/lib/supabase';
+import { authedFetch } from '@/lib/api/authedFetch';
 
 const MAA_LOGO_URL =
   "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo-mark.jpg";
@@ -42,119 +38,7 @@ const sloganMap: Record<string, string> = {
   "/whatsapp-inbox": "Every Conversation. Captured. Converted.",
 };
 
-// ── Navigation structure — matches FINAL PAGE MISSIONS MAP ──
-const menuSections = [
-  {
-    name: "🛡️ COMMAND HUB",
-    links: [
-      {
-        name: "War Room",
-        href: "/war-room",
-        icon: ShieldAlert,
-        tabs: ["Executive", "Tactical"],
-      },
-      { name: "Chat", href: "/chat", icon: MessageSquare },
-    ],
-  },
-  {
-    name: "🧬 INTELLIGENCE SYSTEM",
-    links: [
-      {
-        name: "Intelligence",
-        href: "/intelligence",
-        icon: Brain,
-        tabs: ["Market", "Sentiment", "Competitor", "Predict"],
-      },
-      { name: "Strategy Engine", href: "/strategy-engine", icon: Target },
-      { name: "Market Opportunity", href: "/market-opportunity", icon: Sparkles },
-      // Added by the UI migration (design handoff §04 intelligence cluster).
-      // These four routes exist but had no inbound link — the navigation audit
-      // flagged them as unreachable. No backend is wired to them yet, so every
-      // value they render is explicitly NotComputed / not-connected.
-      { name: "What Changed", href: "/what-changed", icon: Brain },
-      { name: "Customer Intelligence", href: "/customer-intelligence", icon: Brain },
-      { name: "Voice of Customer", href: "/voice-of-customer", icon: Brain },
-      { name: "Competitor Radar", href: "/competitor-radar", icon: Target },
-    ],
-  },
-  {
-    name: "🎨 CREATIVE",
-    links: [
-      { name: "Vision Lab", href: "/vision-lab", icon: Lightbulb },
-    ],
-  },
-  {
-    name: "🚀 EXECUTION SYSTEM",
-    links: [
-      {
-        name: "Campaigns",
-        href: "/campaigns",
-        icon: Rocket,
-        tabs: ["Create", "Calendar"],
-      },
-      { name: "Content Calendar", href: "/content-calendar", icon: Calendar },
-      { name: "Landing Pages", href: "/landing-pages", icon: FileText },
-      { name: "Automation", href: "/automation", icon: Zap },
-      { name: "Live Stream", href: "/live-stream", icon: Play },
-    ],
-  },
-  {
-    name: "💼 PIPELINE SYSTEM",
-    links: [
-      {
-        name: "Leads",
-        href: "/leads",
-        icon: Users,
-        tabs: ["Hot", "Warm", "Cold"],
-      },
-      {
-        name: "CRM",
-        href: "/crm",
-        icon: Briefcase,
-        tabs: ["Pipeline", "Revenue"],
-      },
-      { name: "WhatsApp Inbox", href: "/whatsapp-inbox", icon: MessageSquare },
-    ],
-  },
-  {
-    name: "📊 ANALYTICS SYSTEM",
-    links: [
-      {
-        name: "KPI Matrix",
-        href: "/kpi-matrix",
-        icon: BarChart3,
-        tabs: ["KPIs", "Funnel", "Actions"],
-      },
-      {
-        name: "Forecast",
-        href: "/forecast",
-        icon: TrendingUp,
-        tabs: ["Forecast", "Revenue"],
-      },
-      { name: "Evolution", href: "/evolution", icon: Filter },
-    ],
-  },
-  {
-    name: "💾 MEMORY SYSTEM",
-    links: [
-      { name: "Archive", href: "/archive", icon: Database },
-      {
-        name: "Logs",
-        href: "/logs",
-        icon: ScrollText,
-        tabs: ["Live", "History"],
-      },
-    ],
-  },
-  {
-    name: "⚙️ CONTROL LAYER",
-    links: [
-      { name: "Settings", href: "/settings", icon: Settings },
-      { name: "Admin", href: "/admin", icon: UserCog },
-      { name: "Upgrade", href: "/upgrade", icon: ArrowUpRight },
-    ],
-  },
-];
+// Navigation structure lives in lib/navigation.ts (one list, testable).
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -163,6 +47,21 @@ export default function Sidebar() {
   // answer arrives the link stays hidden.
   const { entitlements } = useEntitlements();
   const isAdmin = Boolean(entitlements?.is_admin);
+  // T04: screens whose data source is not connected are not offered.
+  const [connected, setConnected] = useState<string[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    authedFetch(`${MAA_CONSTANTS.BACKEND_URL}/api/account/connections`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { connected?: string[] | null } | null) => {
+        if (!cancelled) setConnected(body?.connected ?? null);
+      })
+      .catch(() => { /* unknown: every entry stays visible */ });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const sections = visibleSections(menuSections, connected, isAdmin);
   const [isMasterMenuOpen, setIsMasterMenuOpen] = useState<boolean>(false);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [currentSlogan, setCurrentSlogan] = useState<string>("THE ART OF MARKETING, MASTERED BY INTELLIGENCE.");
@@ -229,7 +128,7 @@ export default function Sidebar() {
 
   const navSections = (
     <nav className="flex-1 overflow-y-auto px-4 pb-10 space-y-2 custom-scrollbar">
-      {menuSections.map((section) => {
+      {sections.map((section) => {
         const isOpen = openGroups.includes(section.name);
         return (
           <div key={section.name} className="mb-2">
@@ -248,7 +147,7 @@ export default function Sidebar() {
 
             {isOpen && (
               <div className="mt-2 ml-1 border-l border-white/10 space-y-1 pl-3">
-                {section.links.filter((link) => link.href !== '/admin' || isAdmin).map((link) => {
+                {section.links.map((link) => {
                   const isActive = pathname === link.href || pathname.startsWith(link.href + '/');
                   return (
                     <div key={link.href}>

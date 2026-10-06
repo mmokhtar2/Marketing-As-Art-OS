@@ -717,9 +717,14 @@ async def _init_ml_infrastructure():
 # local development. The Claude connector builds from app.openapi() in-process
 # and does not need the public URL.
 _EXPOSE_DOCS = (os.getenv("MAA_EXPOSE_DOCS", "0") or "0").strip().lower() in {"1", "true", "yes", "on"}
+
+# The release version (T09). One constant: the OpenAPI metadata, GET / and
+# GET /health all report this value. Set by the founder: 8.2.0.
+APP_VERSION = "8.2.0"
+
 app = FastAPI(
     title="MAA Neural OS",
-    version="8.2.0",
+    version=APP_VERSION,
     docs_url="/docs" if _EXPOSE_DOCS else None,
     redoc_url="/redoc" if _EXPOSE_DOCS else None,
     openapi_url="/openapi.json" if _EXPOSE_DOCS else None,
@@ -835,6 +840,48 @@ def _start_scheduler():
         IntervalTrigger(hours=6),
         id="cache_prewarm",
         name="AI Response Cache Pre-warm",
+        replace_existing=True,
+        misfire_grace_time=3600,
+    )
+
+    # ── Founder notifications sweep — every 30 minutes ───────────────────────
+    # Safety net behind the database webhook: sends any sign-up event the
+    # webhook missed (it is not retried, and this service may have been asleep),
+    # retries failed deliveries and reminds about accounts waiting > 12 hours.
+    # Every delivery is claimed through a unique key, so it never double-sends.
+    from app.services import founder_notify as _founder_notify
+    _scheduler.add_job(
+        _with_lock("founder_notify_sweep", _founder_notify.sweep, 900),
+        IntervalTrigger(minutes=30),
+        id="founder_notify_sweep",
+        name="Founder sign-up notifications",
+        replace_existing=True,
+        misfire_grace_time=900,
+    )
+
+    # ── Trial-ending emails (T04) — every 6 hours ────────────────────────────
+    # Emails each trialing customer whose trial ends within 2 days. Each email
+    # is claimed through a unique key first, so overlapping runs send it once.
+    from app.services import customer_emails as _customer_emails
+    _scheduler.add_job(
+        _with_lock("trial_ending_emails", _customer_emails.trial_ending_sweep, 900),
+        IntervalTrigger(hours=6),
+        id="trial_ending_emails",
+        name="Trial-ending customer emails",
+        replace_existing=True,
+        misfire_grace_time=3600,
+    )
+
+    # ── Telegram daily digest (T38) — 09:00 Asia/Dubai = 05:00 UTC ──────────
+    # Dubai has no daylight saving, so the UTC hour is fixed. Sent once per day
+    # through the founder-notification claim; skipped when the founder turned
+    # it off with /digest off.
+    from app.services import telegram_bot as _telegram_bot
+    _scheduler.add_job(
+        _with_lock("telegram_daily_digest", _telegram_bot.daily_digest, 900),
+        CronTrigger(hour=5, minute=0, timezone="UTC"),
+        id="telegram_daily_digest",
+        name="Telegram daily digest",
         replace_existing=True,
         misfire_grace_time=3600,
     )
@@ -1711,7 +1758,7 @@ async def call_nvidia_with_timeout(model, messages, temperature=0.3,
     return _RouterResponse(result)
 
 def _iter_balanced_spans(s: str):
-    """
+    r"""
     Yield (start, end) spans of every top-level balanced {...} / [...] block,
     skipping braces that appear inside JSON string literals.
 
@@ -2017,7 +2064,7 @@ def resolve_chat_model(model_preference: str, task_type: str) -> str:
 # ─────────────────────────────────────────────
 @app.api_route("/", methods=["GET", "HEAD"])
 async def root():
-    return {"status": "Online", "engine": "MAA Neural OS", "version": "8.1.0"}
+    return {"status": "Online", "engine": "MAA Neural OS", "version": APP_VERSION}
 
 # ---------------------------------------------------------------------------
 # GET /api/models/probe
@@ -2400,7 +2447,7 @@ async def health():
     }
 
     return {
-        "status": "ok", "version": "8.1.0",
+        "status": "ok", "version": APP_VERSION,
         "nvidia_ready":   bool(NVIDIA_API_KEY),
         "supabase_ready": bool(SUPABASE_URL),
         "ml_infrastructure": ml_status,
@@ -2445,6 +2492,16 @@ print("[OK] Account/Plans loaded: /api/plans, /api/account/bootstrap, "
 from app.api.ops import router as ops_router
 app.include_router(ops_router, tags=["ops"])
 print("[OK] Ops loaded: /api/admin/*, /api/archive/search")
+
+# Founder notifications: sign-up, email confirmed, onboarding finished.
+from app.api.founder_notify import router as founder_notify_router
+app.include_router(founder_notify_router, tags=["founder-notify"])
+print("[OK] Founder notifications loaded: /internal/founder-notify, /api/admin/notify-test")
+
+# Review-mode onboarding (T03): waiting list, questions, the customer's review state.
+from app.api.review import router as review_router
+app.include_router(review_router, tags=["review"])
+print("[OK] Review mode loaded: /api/account/review, /api/admin/review-queue")
 
 from app.api.api_keys import router as api_keys_router
 from app.api.commerce import router as commerce_router
@@ -5259,6 +5316,10 @@ Convert it to this exact JSON shape:
 class AutomationRuleCreate(BaseModel):
     description: str
     model: Optional[str] = MODEL_AUTOMATION
+    # Optional: the type chosen in the picker. When absent the model picks one
+    # from the executable types only. Either way a type with no executor is
+    # refused (T07).
+    rule_type: Optional[str] = None
 
 class AutomationRuleToggle(BaseModel):
     status: str  # 'active' | 'paused'
@@ -5349,6 +5410,21 @@ async def get_automation_rules(current_user: dict = Depends(get_current_user)):
         logger.error("[automation] rules read failed for %s: %s", owner_id, e)
     return {"rules": [r for r in _automation_rules if r.get("user_id") == owner_id]}
 
+@app.get("/api/automation/rule-types")
+async def get_automation_rule_types(current_user: dict = Depends(get_current_user)):
+    """The rule types the picker may offer. A type is executable only when an
+    executor exists in automation_engine.EXECUTORS (T07)."""
+    from app.services import automation_engine
+    return {"rule_types": automation_engine.rule_type_catalogue()}
+
+def _refuse_rule_type(rule_type: Optional[str]) -> None:
+    from app.services import automation_engine
+    reason = automation_engine.refusal_for(rule_type)
+    if reason:
+        raise HTTPException(status_code=422, detail={
+            "error": "rule_type_not_executable", "rule_type": rule_type, "message": reason,
+            "executable": automation_engine.executable_rule_types()})
+
 @app.post("/api/automation/rules")
 async def create_automation_rule(req: AutomationRuleCreate, current_user: dict = Depends(get_current_user)):
     """
@@ -5359,15 +5435,22 @@ async def create_automation_rule(req: AutomationRuleCreate, current_user: dict =
     # JWT rather than left unset (which made every rule ownerless/global).
     global _rule_id_counter
     owner_id = current_user["id"]
+    # T07: a type chosen in the picker must have an executor. Checked before
+    # anything else, so a refused request costs no model call and no quota.
+    if req.rule_type:
+        _refuse_rule_type(req.rule_type)
     # New rules start active, so they count against the plan's limit.
     from app.services import access as _access
     await _access.require_resource(current_user, "active_automations", await _active_rule_count(owner_id))
+    from app.services import automation_engine as _engine
+    # The model may only choose among the types that can run.
+    _types = req.rule_type or "|".join(_engine.executable_rule_types())
     prompt = f"""You are an automation rule designer.
 Convert this description into a structured automation rule. Return ONLY valid JSON.
 Description: {req.description}
 
 Return:
-{{"name": "...", "description": "{req.description}", "rule_type": "budget_optimization|ab_testing|content_distribution|competitor_monitor|sentiment_shield|funnel_healing",
+{{"name": "...", "description": "{req.description}", "rule_type": "{_types}",
 "trigger_condition": "...", "action_logic": "{{\\"fn\\":\\"...\\"  ,\\"params\\":{{}}}}"}}"""
     try:
         result = await call_nvidia_with_timeout(
@@ -5390,6 +5473,10 @@ Return:
             "created_at": datetime.utcnow().isoformat(),
             "user_id": owner_id,
         }
+        if req.rule_type:
+            rule["rule_type"] = req.rule_type
+        # T07: whatever the model returned, a type with no executor is not saved.
+        _refuse_rule_type(rule.get("rule_type"))
         # Persist to Supabase, translated to the live table's columns.
         try:
             supabase.table("automation_rules").insert(_rule_api_to_row(rule)).execute()
@@ -5399,6 +5486,8 @@ Return:
             rule["id"] = f"rule_{_rule_id_counter}"
             _automation_rules.insert(0, rule)
         return {"rule": rule}
+    except HTTPException:
+        raise
     except Exception as e:
         raise safe_error(e, 500)
 
@@ -9097,6 +9186,18 @@ async def _get_oauth_token(provider: str, user_id: str) -> Optional[Dict]:
     token = await _oauth_refresh.ensure_fresh(provider, token, _save)
     if token is not None and not token.get("needs_reconnect"):
         _oauth_tokens[cache_key] = {**_oauth_tokens.get(cache_key, {}), **token}
+    elif token is not None and user_id:
+        # T38: a customer's connected platform lost its authorisation. Tell the
+        # founder once per connection and expiry (the claim makes repeats no-ops).
+        try:
+            from app.services import telegram_bot as _tg
+            asyncio.get_running_loop().create_task(_tg.notify_event(
+                "authorisation_lost", f"MAA OS: {provider} authorisation lost",
+                f"A customer's {provider} connection expired and could not be refreshed. "
+                f"They need to reconnect it.\nAccount: {uid}",
+                key=f"{provider}:{token.get('expires_at') or 'unknown'}", user_id=uid))
+        except Exception:  # noqa: BLE001
+            pass
     return token
 
 
@@ -11644,6 +11745,153 @@ async def shopline_webhook(request: Request):
     except Exception as e:
         logger.warning(f"[SHOPLINE] webhook persist failed: {e}")
     return {"status": "ok"}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# WORKSPACE BUILD (T04) — the founder builds an approved account's workspace.
+# The five steps reuse the same handlers the customer's own screens call, with
+# the account's verified id; the build itself is in app/services/workspace_build.py.
+# A step whose input was never saved during onboarding reports `failed` with
+# that reason; it never invents an input.
+# ─────────────────────────────────────────────────────────────────────────────
+from app.api.workspace import router as workspace_router
+from app.services import workspace_build as _workspace_build
+app.include_router(workspace_router, tags=["workspace"])
+
+
+def _wb_user(ctx: dict) -> dict:
+    return {"id": ctx["user_id"], "email": (ctx.get("profile") or {}).get("email"), "created_at": None}
+
+
+def _wb_profile(ctx: dict) -> dict:
+    if ctx.get("profile") is None:
+        raise RuntimeError("the account's profile could not be read")
+    return ctx["profile"]
+
+
+def _wb_http_reason(e: HTTPException) -> dict:
+    detail = e.detail if isinstance(e.detail, str) else (e.detail or {}).get("message") or str(e.detail)
+    return {"status": "failed", "detail": f"HTTP {e.status_code}: {detail}"[:200]}
+
+
+async def _wb_brand_dna(ctx: dict) -> dict:
+    p = _wb_profile(ctx)
+    if not p.get("brand_name"):
+        return {"status": "failed", "detail": "no brand name was saved during onboarding"}
+    req = BrandDNARequest(brand_name=p["brand_name"], industry=p.get("industry") or "General",
+                          tone=p.get("tone") or "Professional", product_service=p.get("product_service") or "",
+                          target_market=p.get("target_market") or "")
+    try:
+        out = await analyze_brand(req, current_user=_wb_user(ctx))
+    except HTTPException as e:
+        return _wb_http_reason(e)
+    return {"status": "done", "detail": "Brand DNA generated and saved"} if out.get("status") == "SUCCESS" \
+        else {"status": "failed", "detail": "the brand analysis returned no result"}
+
+
+def _wb_competitors(ctx: dict) -> list:
+    rows = supabase_request("GET", f"swot_history?user_id=eq.{ctx['user_id']}&order=created_at.desc&limit=1") or []
+    data = (rows[0].get("swot_data") if rows else None) or {}
+    if isinstance(data, str):
+        try:
+            data = json.loads(data)
+        except ValueError:
+            data = {}
+    names = [c.get("name") for c in (data.get("competitors") or []) if isinstance(c, dict) and c.get("name")]
+    return names[:5]
+
+
+async def _wb_competitor_scan(ctx: dict) -> dict:
+    p = _wb_profile(ctx)
+    names = _wb_competitors(ctx)
+    ctx["competitors"] = names
+    if not names:
+        return {"status": "failed", "detail": "no competitors were saved during onboarding (SWOT step)"}
+    job_id = str(uuid.uuid4())
+    _jobs[job_id] = {"status": "running", "stage": "starting", "result": None, "error": None,
+                     "owner_id": ctx["user_id"]}
+    req = CompetitorRequest(competitors=[CompetitorEntry(name=n) for n in names],
+                            brand_name=p.get("brand_name") or "My Brand", industry=p.get("industry") or "General")
+    await _run_swot_job(job_id, req, ctx["user_id"])
+    job = _jobs.pop(job_id, {})
+    if job.get("status") == "error":
+        return {"status": "failed", "detail": str(job.get("error") or "competitor analysis failed")[:200]}
+    return {"status": "done", "detail": f"{len(names)} competitors analysed: {', '.join(names)}"}
+
+
+async def _wb_swot(ctx: dict) -> dict:
+    p = _wb_profile(ctx)
+    if not p.get("brand_name"):
+        return {"status": "failed", "detail": "no brand name was saved during onboarding"}
+    req = SWOTRequest(brand_name=p["brand_name"], industry=p.get("industry") or "General",
+                      competitors=[{"name": n} for n in (ctx.get("competitors") or [])])
+    try:
+        out = await swot_analyze(req, current_user=_wb_user(ctx))
+    except HTTPException as e:
+        return _wb_http_reason(e)
+    return {"status": "done", "detail": "SWOT generated and saved"} if out.get("success") \
+        else {"status": "failed", "detail": "the SWOT analysis returned no result"}
+
+
+async def _wb_strategy(ctx: dict) -> dict:
+    p = _wb_profile(ctx)
+    if not p.get("brand_name"):
+        return {"status": "failed", "detail": "no brand name was saved during onboarding"}
+    req = StrategyRequest(brand_name=p["brand_name"], industry=p.get("industry") or "General",
+                          budget=str(p.get("monthly_budget") or "not stated"),
+                          goals="First strategy draft for a new workspace",
+                          target_market=p.get("target_market") or "")
+    try:
+        out = await generate_strategy(req, current_user=_wb_user(ctx))
+    except HTTPException as e:
+        return _wb_http_reason(e)
+    ok = isinstance(out, dict) and str(out.get("status", "")).upper() not in ("ERROR", "FAILED")
+    return {"status": "done", "detail": "First strategy draft generated"} if ok \
+        else {"status": "failed", "detail": "the strategy engine returned no draft"}
+
+
+async def _wb_pull_meta(ctx: dict) -> dict:
+    try:
+        out = await meta_ad_accounts(current_user=_wb_user(ctx))
+    except HTTPException as e:
+        return _wb_http_reason(e)
+    return {"status": "done", "detail": f"{len(out.get('ad_accounts') or [])} Meta ad accounts read"}
+
+
+async def _wb_pull_google(ctx: dict) -> dict:
+    from app.services import ga4 as _ga4
+    token = await _get_oauth_token("google", ctx["user_id"])
+    if not token or not token.get("access_token"):
+        return {"status": "failed", "detail": "the Google authorisation could not be read"}
+    props = await _ga4.list_properties(token["access_token"])
+    return {"status": "done", "detail": f"{len(props)} Google Analytics properties read"}
+
+
+async def _wb_pull_crm(ctx: dict) -> dict:
+    from app.services.crm_adapters import pull_crm_deal_updates
+    brands = supabase_request("GET", f"brands?user_id=eq.{ctx['user_id']}&limit=1") or []
+    if not brands:
+        return {"status": "failed", "detail": "the account has no brand to pull CRM deals for"}
+    out = await pull_crm_deal_updates(str(brands[0].get("id")))
+    return {"status": "done", "detail": f"CRM deals pulled: {out}"[:200]}
+
+
+_workspace_build.configure(
+    steps={"brand_dna": _wb_brand_dna, "competitor_scan": _wb_competitor_scan,
+           "swot": _wb_swot, "strategy": _wb_strategy},
+    pullers={"meta": _wb_pull_meta, "google": _wb_pull_google,
+             "hubspot": _wb_pull_crm, "salesforce": _wb_pull_crm, "zoho": _wb_pull_crm},
+)
+print("[OK] Workspace build loaded: /api/admin/accounts/{id}/build, /api/account/connections")
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TELEGRAM (T38) — two-way channel between the founder and the platform.
+# ─────────────────────────────────────────────────────────────────────────────
+from app.api.telegram import router as telegram_router
+from app.services import telegram_bot as _telegram_bot_api
+app.include_router(telegram_router, tags=["telegram"])
+_telegram_bot_api.configure(status=lambda: {"version": APP_VERSION})
+print("[OK] Telegram loaded: /webhooks/telegram")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

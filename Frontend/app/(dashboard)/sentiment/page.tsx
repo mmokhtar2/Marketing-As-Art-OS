@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Heart, Globe, Zap, TrendingUp, ShieldAlert, Target, Menu, Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
 import { getAuthHeaders } from '@/lib/api/authedFetch';
-import { FigureNote, NotComputed } from '@/components/maa';
+import { NotComputed, RoadmapLabel } from '@/components/maa';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -107,7 +107,7 @@ export default function SentimentPage() {
                     <div className="flex-1 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-8 flex flex-col">
                       <div className="flex justify-between items-start mb-8">
                         <h3 className="text-xs font-black uppercase tracking-widest text-[#00D1FF]">Emerging Global Trends</h3>
-                        <FigureNote kind="not-connected" prefix="TREND VELOCITY" />
+                        <RoadmapLabel feature="Trend velocity" />
                       </div>
                       <div className="grid grid-cols-2 gap-8 flex-1">
                         <div className="space-y-6">
@@ -115,7 +115,7 @@ export default function SentimentPage() {
                               invented velocities (+88% / +42% / +31% / +12%) with a filled
                               progress bar sized from the same invented number, on the default
                               tab. No trend-velocity source is connected, so the tracks render
-                              empty and each value reads NOT COMPUTED. The rows are kept
+                              empty and each value reads NOT AVAILABLE. The rows are kept
                               because the trend names are the intended watch-list; only the
                               fabricated measurements are removed. */}
                           {TRACKED_TRENDS.map((t, i) => (
@@ -127,7 +127,7 @@ export default function SentimentPage() {
                                 </span>
                               </div>
                               <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden"
-                                   role="img" aria-label={`${t.tag}: velocity not computed`}>
+                                   role="img" aria-label={`${t.tag}: velocity not available`}>
                                 <div className="h-full bg-[#00D1FF] rounded-full" style={{ width: t.velocity ?? '0%' }} />
                               </div>
                             </div>
@@ -252,7 +252,7 @@ export default function SentimentPage() {
                           sources. None are connected, so none can be produced.
                         </p>
                       </div>
-                      <FigureNote kind="not-connected" prefix="RECOMMENDATION ENGINE" />
+                      <RoadmapLabel feature="Recommendation engine" />
                     </div>
                     <button
                       type="button"
@@ -265,7 +265,7 @@ export default function SentimentPage() {
                   <div className="flex-1 bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-6 flex flex-col">
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-[10px] text-[#E0F7FA]/70">Intelligence Stream</h3>
-                      <FigureNote kind="not-connected" prefix="NO FEED" />
+                      <RoadmapLabel feature="Intelligence stream" />
                     </div>
                     {/* DATA-TRUTHFULNESS FIX: this previously rendered five invented
                         events — including "Brand sentiment +12%" — against fabricated
