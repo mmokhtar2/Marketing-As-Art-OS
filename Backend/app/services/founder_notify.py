@@ -96,7 +96,7 @@ def configured_channels() -> dict[str, list[str]]:
 
 
 def _from_address() -> str:
-    return (os.getenv("MAA_NOTIFY_FROM") or "MAA OS <onboarding@marketingasart.art>").strip()  # sender stays on marketingasart.art until biaaai.com is verified in Resend
+    return (os.getenv("MAA_NOTIFY_FROM") or "MAA OS <onboarding@biaaai.com>").strip()
 
 
 def _admin_url(user_id: str = "") -> str:

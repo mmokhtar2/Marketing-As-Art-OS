@@ -760,10 +760,6 @@ app.add_middleware(
     allow_origins=[
         "https://www.biaaai.com",
         "https://biaaai.com",
-        # Former domain. Still serves this app until it is redirected to
-        # biaaai.com at the host; remove these two lines once that is done.
-        "https://www.marketingasart.art",
-        "https://marketingasart.art",
         "https://marketing-as-art-os.vercel.app",
     ],
     allow_credentials=True,
@@ -7837,10 +7833,6 @@ async def list_storage_files(current_user: dict = Depends(get_current_user)):
 
 ALLOWED_FROM_ADDRESSES = {
     "mmokhtar@biaaai.com",
-    # Still allowed: the only domain verified in Resend today.
-    "mmokhtar@marketingasart.art",
-    "onboarding@marketingasart.art",
-    "contact@marketingasart.art",
     "onboarding@biaaai.com",
     "contact@biaaai.com",
 }
@@ -7851,7 +7843,7 @@ class EmailSendRequest(BaseModel):
     html: str                                        # HTML body
     text: Optional[str] = None                       # plain-text fallback
     from_name: Optional[str] = "Marketing As Art"
-    from_address: Optional[str] = "contact@marketingasart.art"  # sender stays on marketingasart.art until biaaai.com is verified in Resend
+    from_address: Optional[str] = "contact@biaaai.com"
     reply_to: Optional[str] = "contact@biaaai.com"
 
 
