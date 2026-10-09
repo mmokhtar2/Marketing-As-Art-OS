@@ -5,7 +5,7 @@ import {
   CheckCircle, AlertCircle, Palette, RefreshCw, Globe, Zap
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { createBrowserClient } from '@supabase/ssr';
+import { supabase } from '@/lib/supabase';
 import { MaaButton, MaaCard, MaaField, ScreenHeader, FigureNote } from '@/components/maa';
 
 /**
@@ -124,13 +124,6 @@ function MaaSelect({
     </div>
   );
 }
-// Browser client reads session from cookies (not localStorage)
-// safe at module-level since this is a 'use client' component
-const supabase = createBrowserClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
-
 export default function BrandDNAPage() {
   const router = useRouter();
 

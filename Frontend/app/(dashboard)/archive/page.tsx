@@ -1,8 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { Archive, Search, ChevronDown, ChevronUp, RefreshCw, Zap } from 'lucide-react';
-import { createClient } from '@supabase/supabase-js';
-import { MAA_CONSTANTS } from '@/lib/supabase';
+import { MAA_CONSTANTS, supabase } from '@/lib/supabase';
 import {
   ScreenHeader,
   MaaCard,
@@ -12,11 +11,6 @@ import {
   type MetricCellData,
 } from '@/components/maa';
 import { authedFetch } from '@/lib/api/authedFetch';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 type Strategy  = { id: string; brand_name: string; strategy_data: Record<string, unknown>; created_at: string; };
 type Campaign  = { id: string; name: string; platform: string; content: string; status: string; brand_id: string; timestamp: string; };

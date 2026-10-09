@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { ShieldCheck, Fingerprint, Zap, UploadCloud, ChevronRight, Sparkles, ArrowLeft, Menu, CheckCircle, AlertCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { createBrowserClient } from '@supabase/ssr';
+import { supabase } from '@/lib/supabase';
 import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
@@ -20,11 +20,6 @@ const INDUSTRY_OPTIONS = [
   'Real Estate', 'Finance & Investment', 'Education & Coaching',
   'Marketing & Creative Agency', 'Travel & Hospitality', 'Other',
 ];
-
-const supabase = createBrowserClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 function BrandDNAResult({ data }: { data: Record<string, unknown> }) {
   return (
