@@ -234,7 +234,7 @@ export default function LoginPage() {
                   type="email"
                   required
                   autoComplete="email"
-                  placeholder="commander@marketingasart.com"
+                  placeholder="commander@biaaai.com"
                 />
                 <MaaField
                   label="Password"
@@ -305,7 +305,7 @@ export default function LoginPage() {
         {/* Privacy Policy */}
         <nav aria-label="Legal" className="mt-12 flex items-center gap-4 font-mono text-[9px] uppercase tracking-[0.3em] text-maa-38">
           <a
-            href="https://www.marketingasart.art/privacy"
+            href="https://www.biaaai.com/privacy"
             target="_blank"
             rel="noopener noreferrer"
             className="transition-colors hover:text-maa-accent"

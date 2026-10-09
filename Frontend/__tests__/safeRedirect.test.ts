@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { sanitizeNextPath, DEFAULT_REDIRECT } from '@/lib/auth/safeRedirect';
 
-const ORIGIN = 'https://www.marketingasart.art';
+const ORIGIN = 'https://www.biaaai.com';
 
 describe('sanitizeNextPath', () => {
   it('keeps a plain relative path', () => {

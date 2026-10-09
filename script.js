@@ -1,7 +1,7 @@
 import http from 'k6/http';
 import { sleep, check } from 'k6';
 
-const FRONTEND_URL = 'https://www.marketingasart.art';
+const FRONTEND_URL = 'https://www.biaaai.com';
 const BACKEND_URL = 'https://marketing-as-art-backend.onrender.com';
 const SUPABASE_URL = 'https://ftqbsvzwcwnvonyobgmn.supabase.co';
 

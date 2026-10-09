@@ -758,6 +758,10 @@ async def _unhandled_exception_handler(request: Request, exc: Exception):
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        "https://www.biaaai.com",
+        "https://biaaai.com",
+        # Former domain. Still serves this app until it is redirected to
+        # biaaai.com at the host; remove these two lines once that is done.
         "https://www.marketingasart.art",
         "https://marketingasart.art",
         "https://marketing-as-art-os.vercel.app",
@@ -1226,7 +1230,7 @@ async def _prewarm_model_cache():
                 print(f"[CACHE] Pre-warm failed for {label}: {e}")
     print("[CACHE] Pre-warm complete")
 
-_FRONTEND_URL = os.getenv("FRONTEND_URL", "https://www.marketingasart.art")
+_FRONTEND_URL = os.getenv("FRONTEND_URL", "https://www.biaaai.com")
 
 # ─────────────────────────────────────────────
 # REQUEST MODELS
@@ -7828,13 +7832,13 @@ async def list_storage_files(current_user: dict = Depends(get_current_user)):
 
 # ═════════════════════════════════════════════════════════════════════════════
 # EMAIL API — Send from custom domain via Resend
-# Addresses: mmokhtar@marketingasart.art, onboarding@marketingasart.art, contact@marketingasart.art
+# Addresses: mmokhtar@biaaai.com, onboarding@biaaai.com, contact@biaaai.com
 # ═════════════════════════════════════════════════════════════════════════════
 
 ALLOWED_FROM_ADDRESSES = {
-    "mmokhtar@marketingasart.art",
-    "onboarding@marketingasart.art",
-    "contact@marketingasart.art",
+    "mmokhtar@biaaai.com",
+    "onboarding@biaaai.com",
+    "contact@biaaai.com",
 }
 
 class EmailSendRequest(BaseModel):
@@ -7843,19 +7847,19 @@ class EmailSendRequest(BaseModel):
     html: str                                        # HTML body
     text: Optional[str] = None                       # plain-text fallback
     from_name: Optional[str] = "Marketing As Art"
-    from_address: Optional[str] = "contact@marketingasart.art"
-    reply_to: Optional[str] = "contact@marketingasart.art"
+    from_address: Optional[str] = "contact@biaaai.com"
+    reply_to: Optional[str] = "contact@biaaai.com"
 
 
 @app.post("/api/email/send")
 async def send_email(req: EmailSendRequest, current_user: dict = Depends(get_current_user)):
     """
-    Send an email from a custom @marketingasart.art address via Resend.
+    Send an email from a custom @biaaai.com address via Resend.
     Requires domain to be verified in Resend dashboard (see /api/email/domain/records).
 
     Audit fix (2026-08-17): previously had NO auth dependency at all —
     any unauthenticated caller could send arbitrary email from
-    contact@marketingasart.art / onboarding@ / mmokhtar@ using this
+    contact@biaaai.com / onboarding@ / mmokhtar@ using this
     server's Resend API key, with no rate limiting. Now requires a valid
     session. (No per-user quota/rate-limit added — out of scope for this
     fix; flagged separately as a HIGH abuse-potential item.)
@@ -7890,7 +7894,7 @@ async def send_email(req: EmailSendRequest, current_user: dict = Depends(get_cur
 
 
 @app.post("/api/email/domain/add")
-async def add_email_domain(domain: str = "marketingasart.art", current_user: dict = Depends(get_current_user)):
+async def add_email_domain(domain: str = "biaaai.com", current_user: dict = Depends(get_current_user)):
     """Register a custom sending domain in Resend.
 
     Audit closure fix (2026-08-17): this is a shared-account administrative
@@ -7900,7 +7904,7 @@ async def add_email_domain(domain: str = "marketingasart.art", current_user: dic
     launch, and no admin-role mechanism exists in this codebase to scope
     it to. Rather than build a full admin-role system just to gate one
     endpoint, this route is disabled for all callers until an admin role
-    exists. The one domain this product needs (marketingasart.art) is
+    exists. The one domain this product needs (biaaai.com) is
     registered directly in the Resend dashboard, not through this API —
     that's a one-time setup action, not a runtime feature. Auth is still
     required (Depends(get_current_user)) so the 403 below is reached only
@@ -7915,7 +7919,7 @@ async def add_email_domain(domain: str = "marketingasart.art", current_user: dic
 
 
 @app.get("/api/email/domain/records")
-async def get_domain_records(domain: str = "marketingasart.art", current_user: dict = Depends(get_current_user)):
+async def get_domain_records(domain: str = "biaaai.com", current_user: dict = Depends(get_current_user)):
     """Retrieve DNS records needed to verify a sending domain in Resend.
 
     Audit fix (2026-08-17): previously had NO auth dependency — any
@@ -8880,7 +8884,7 @@ SALESFORCE_CLIENT_ID     = os.getenv("SALESFORCE_CLIENT_ID", "")
 SALESFORCE_CLIENT_SECRET = os.getenv("SALESFORCE_CLIENT_SECRET", "")
 
 _BACKEND_BASE = os.getenv("BACKEND_URL", "https://marketing-as-art-backend.onrender.com")
-_FRONTEND_BASE = os.getenv("FRONTEND_URL", "https://www.marketingasart.art")
+_FRONTEND_BASE = os.getenv("FRONTEND_URL", "https://www.biaaai.com")
 
 # In-memory store for OAuth state/PKCE (complements _oauth_tokens)
 _oauth_pending: Dict[str, Dict] = {}  # keyed by state param

@@ -206,7 +206,7 @@ async def _call_one(
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
     if provider["name"] == "openrouter":
         # OpenRouter asks callers to identify themselves; harmless elsewhere.
-        headers["HTTP-Referer"] = os.getenv("PUBLIC_APP_URL", "https://www.marketingasart.art")
+        headers["HTTP-Referer"] = os.getenv("PUBLIC_APP_URL", "https://www.biaaai.com")
         headers["X-Title"] = "Marketing As Art"
 
     payload = {

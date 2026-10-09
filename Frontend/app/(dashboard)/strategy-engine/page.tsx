@@ -365,7 +365,7 @@ body{font-family:${fontFamily};direction:${dir};color:#1a1a1a;background:#fff;fo
     <img class="footer-logo" src="${MAA_LOGO}" alt="MAA" crossorigin="anonymous"/>
     <span>Marketing As Art OS — Intelligence Report</span>
   </div>
-  <span>contact@marketingasart.online · marketingasart.art</span>
+  <span>contact@biaaai.com · biaaai.com</span>
   <span>${date} · Confidential</span>
 </div>
 </body>

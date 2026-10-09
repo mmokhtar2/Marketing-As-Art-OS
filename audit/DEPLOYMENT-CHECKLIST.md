@@ -22,11 +22,11 @@ No admin-approval, payment-write, or entitlement-fail-open code was touched — 
 
 | Flow | Redirect target | Verified |
 |---|---|---|
-| Login/signup redirect | `window.location.origin` (dynamic — resolves to `https://www.marketingasart.art` in production, `localhost` only in local dev) | ✅ |
+| Login/signup redirect | `window.location.origin` (dynamic — resolves to `https://www.biaaai.com` in production, `localhost` only in local dev) | ✅ |
 | OAuth callback | `Frontend/app/auth/callback/route.ts` → `next`/`/dashboard`, origin-relative | ✅ |
 | Email confirmation | Handled by Supabase using its configured Site URL + Redirect URLs (dashboard-side config — see section 6) | ⚠️ needs Supabase dashboard check |
-| Payment redirect | Dodo-controlled `redirect_url` back to `/payment-confirm` (see section 5 — must be `https://www.marketingasart.art/payment-confirm`, not a Vercel preview URL) | ⚠️ needs Dodo dashboard check |
-| Backend CORS | `Backend/main.py` — hardcoded to `https://www.marketingasart.art`, `https://marketingasart.art`, `https://marketing-as-art-os.vercel.app` only. No wildcard, no localhost. | ✅ |
+| Payment redirect | Dodo-controlled `redirect_url` back to `/payment-confirm` (see section 5 — must be `https://www.biaaai.com/payment-confirm`, not a Vercel preview URL) | ⚠️ needs Dodo dashboard check |
+| Backend CORS | `Backend/main.py` — hardcoded to `https://www.biaaai.com`, `https://biaaai.com`, `https://marketing-as-art-os.vercel.app` only. No wildcard, no localhost. | ✅ |
 | Backend URL used by frontend | `NEXT_PUBLIC_BACKEND_URL` env var, falls back to `https://marketing-as-art-backend.onrender.com` | ✅ |
 
 No hardcoded `localhost` URL is used outside of explicit `NODE_ENV === 'development'` branches (confirmed via repo-wide grep). No code path defaults to a Vercel preview URL as canonical.
@@ -39,9 +39,9 @@ No hardcoded `localhost` URL is used outside of explicit `NODE_ENV === 'developm
 - **Environment variables required in Vercel dashboard** (Project Settings → Environment Variables, Production scope):
   - `NEXT_PUBLIC_SUPABASE_URL`
   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-  - `NEXT_PUBLIC_APP_URL` = `https://www.marketingasart.art`
+  - `NEXT_PUBLIC_APP_URL` = `https://www.biaaai.com`
   - `NEXT_PUBLIC_BACKEND_URL` = `https://marketing-as-art-backend.onrender.com`
-  - `NEXT_PUBLIC_SITE_URL` = `https://www.marketingasart.art`
+  - `NEXT_PUBLIC_SITE_URL` = `https://www.biaaai.com`
   - `NEXT_PUBLIC_FACEBOOK_APP_ID`, `NEXT_PUBLIC_LINKEDIN_CLIENT_ID` (only if those integrations matter for launch — both are COSMETIC/DEAD per the ecosystem classification, safe to leave unset)
   - `NEXT_PUBLIC_WHATSAPP_PHONE_ID` (display-only)
 - **No backend-only secret belongs in Vercel.** Confirmed via repo-wide grep: no `NEXT_PUBLIC_*SECRET*`, `*SERVICE_ROLE*`, `*PRIVATE*` variable name exists anywhere in `Frontend/`.
@@ -71,8 +71,8 @@ No hardcoded `localhost` URL is used outside of explicit `NODE_ENV === 'developm
 
 | # | Exact setting | Exact value/form | Where | Required before deploy? | Safe after deploy? |
 |---|---|---|---|---|---|
-| 1 | Authentication → URL Configuration → Site URL | `https://www.marketingasart.art` | Supabase Dashboard → your project → Authentication → URL Configuration | **YES** | No — email confirmation/reset links break until set |
-| 2 | Authentication → URL Configuration → Redirect URLs | Add `https://www.marketingasart.art/auth/callback` and `https://www.marketingasart.art/**` (wildcard for the onboarding chain's various redirect targets) | Same page | **YES** | No — OAuth callback will be rejected as an unlisted redirect URL |
+| 1 | Authentication → URL Configuration → Site URL | `https://www.biaaai.com` | Supabase Dashboard → your project → Authentication → URL Configuration | **YES** | No — email confirmation/reset links break until set |
+| 2 | Authentication → URL Configuration → Redirect URLs | Add `https://www.biaaai.com/auth/callback` and `https://www.biaaai.com/**` (wildcard for the onboarding chain's various redirect targets) | Same page | **YES** | No — OAuth callback will be rejected as an unlisted redirect URL |
 | 3 | Authentication → Providers → Google/LinkedIn (OIDC)/Slack/Azure | Enable each provider actually used, with the Client ID/Secret from that provider's own dashboard (see section 5) | Authentication → Providers | **YES** for whichever providers you want live at launch | Yes, can add providers incrementally post-launch |
 | 4 | Database → Run migration `004_add_webhook_events_table.sql` | Full SQL in `migrations/004_add_webhook_events_table.sql` — paste into SQL Editor and run | Supabase Dashboard → SQL Editor | **YES, before accepting real payments** (not strictly before every deploy, but before Dodo is switched to live) | No — without it, duplicate webhook deliveries aren't deduplicated |
 | 5 | Confirm `webhook_events`, `subscriptions`, `user_profiles`, `oauth_tokens` tables' actual live state | Table Editor — visually confirm each table exists with the columns the code expects (see `audit/ECOSYSTEM-MAP.md` for the full expected-vs-shipped table list) | Table Editor | **YES** for `webhook_events`/`subscriptions`/`user_profiles` (payment-critical); `oauth_tokens` recommended, not launch-blocking | Yes for `oauth_tokens` |
@@ -92,7 +92,7 @@ This audit could not directly inspect your live Supabase dashboard state — ite
 | 3 | `DODO_PAYMENTS_WEBHOOK_SECRET` | Set the `whsec_...` secret from Dodo's dashboard for whichever mode is active — `process_dodo_event()` enforces signature verification when this is set, and **refuses to boot into `live_mode` without it** (`503`) | YES |
 | 4 | Webhook endpoint URL registered in Dodo dashboard | `https://marketing-as-art-backend.onrender.com/api/webhooks/dodo` (or the alias `https://marketing-as-art-backend.onrender.com/api/payments/webhook` — both route to the same handler) | YES |
 | 5 | Webhook events subscribed | At minimum: `payment.succeeded`, `payment.failed`, `subscription.created`, `subscription.active`, `subscription.renewed`, `subscription.cancelled` — these are the event types `process_dodo_event()` actually branches on; anything else is logged as "unhandled" and safely ignored | YES |
-| 6 | Checkout success/return URL | Must point to `https://www.marketingasart.art/payment-confirm` — **not** a Vercel preview URL, not `localhost` | YES |
+| 6 | Checkout success/return URL | Must point to `https://www.biaaai.com/payment-confirm` — **not** a Vercel preview URL, not `localhost` | YES |
 | 7 | Product IDs / price IDs → tier mapping | Either pass `metadata.plan_tier` on checkout creation (preferred, most reliable), or set `DODO_PRODUCT_TIER_MAP` env var as JSON (`{"prod_x":"creator",...}`) if relying on product-ID inference, or accept the amount-heuristic fallback in `_resolve_tier()` (least reliable — verify your actual price points map correctly to `TIER_PRICES_USD` in `Backend/app/api/webhooks/dodo.py`: creator $399, growth $799, pro $1899, enterprise $5000+) | YES — pick one mapping strategy and verify it in Dodo test mode before going live |
 | 8 | Customer identity resolution | Either pass `metadata.user_id` on checkout creation (preferred), or ensure the Dodo customer's email matches a real `user_profiles.email` row (fallback path) | YES |
 | 9 | Cancellation handling | Already implemented (`subscription.cancelled` → marks `subscriptions.status='cancelled'`, schedules a downgrade-to-`free_trial` at period end) — no action needed, verify it fires correctly in test mode | Verify, not fix |
@@ -119,7 +119,7 @@ Token storage: Supabase `oauth_tokens` table (existence in live prod needs confi
 
 - `RESEND_API_KEY` — set in Render env.
 - Confirmation/reset links — governed by Supabase's own email templates and Site URL/Redirect URL config (section 4, items 1-2), not by Resend directly, unless you've configured Supabase to use a custom SMTP provider (not detected in this repo — Supabase's default email sending appears to be in use for auth emails; Resend is used for the app's own transactional email via `POST /api/email/send`).
-- Sender domain: `marketingasart.art` — must be verified in the Resend dashboard directly (the API endpoint that used to let any authenticated user register/re-register this domain, `/api/email/domain/add`, is now disabled — confirmed still returning 403 in this pass's boot test path).
+- Sender domain: `biaaai.com` — must be verified in the Resend dashboard directly (the API endpoint that used to let any authenticated user register/re-register this domain, `/api/email/domain/add`, is now disabled — confirmed still returning 403 in this pass's boot test path).
 - `/api/email/domain/add` remains safely restricted (403 for all callers) — re-verified this pass, no regression.
 
 ## 8. Final release invariants (security final gate — re-verified once, this pass)
@@ -204,7 +204,7 @@ This matches the expected list exactly — no discrepancy found in the repositor
 3. **Set Render environment variables** (section 3) — all REQUIRED_VARS at minimum, plus whichever RECOMMENDED_VARS your launch scope needs. Keep `DODO_PAYMENTS_ENVIRONMENT=test_mode` for now.
 4. **Deploy the backend to Render** using `Backend/render.yaml` (or paste its build/start commands into the dashboard manually) — confirm `/health` returns 200 post-deploy.
 5. **Set Vercel environment variables** (section 2) — all 5 `NEXT_PUBLIC_*` production URLs plus the Supabase public keys.
-6. **Deploy the frontend to Vercel** — confirm the production domain `https://www.marketingasart.art` resolves and the build matches this pass's clean 61/61-route result.
+6. **Deploy the frontend to Vercel** — confirm the production domain `https://www.biaaai.com` resolves and the build matches this pass's clean 61/61-route result.
 7. **Configure Dodo test-mode webhook + checkout return URL** (section 5, items 1-6) pointing at your now-live Render backend and Vercel frontend.
 8. **Run the manual smoke test** (section 11, items 1-18: everything except payment-specific items) against the live deployment.
 9. **Run a Dodo sandbox/test-mode checkout** (section 11, item 19) — confirm redirect to `/payment-confirm` shows the new "Checkout Received" (not "Payment Confirmed") copy.

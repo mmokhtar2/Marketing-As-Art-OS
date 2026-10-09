@@ -84,7 +84,7 @@ def build_checkout_url(*, plan: str, trial: bool, user_id: str, email: str) -> s
     pid = product_ids().get(key)
     if not pid:
         raise ValueError(f"no Dodo product configured for {key}")
-    frontend = (os.getenv("FRONTEND_URL") or "https://www.marketingasart.art").rstrip("/")
+    frontend = (os.getenv("FRONTEND_URL") or "https://www.biaaai.com").rstrip("/")
     query = {
         "quantity": 1,
         "redirect_url": os.getenv("DODO_PAYMENTS_RETURN_URL") or f"{frontend}/payment-confirm",

@@ -29,5 +29,5 @@ Write-Host "[4/4] Opening Ngrok Tunnel..." -ForegroundColor Yellow
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "ngrok http 8000 --authtoken 3Apitc2FHA0XNNU1sDFHMLO1sr2_ozqyaczk9xc59gMjRxD2"
 
 Write-Host "--- SYSTEM DEPLOYED ---" -ForegroundColor Green
-Write-Host "War Room: http://marketingasart.art"
+Write-Host "War Room: http://biaaai.com"
 Write-Host "Neural Link: http://localhost:8000/api/v1/health"

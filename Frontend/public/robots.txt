@@ -42,4 +42,4 @@ Disallow: /memory-archive
 Disallow: /logs
 Disallow: /mission-logs
 
-Sitemap: https://www.marketingasart.art/sitemap.xml
+Sitemap: https://www.biaaai.com/sitemap.xml

@@ -27,16 +27,16 @@ SIGN_OFF = "The Marketing As Art team"
 
 
 def app_url() -> str:
-    return (os.getenv("FRONTEND_URL") or "https://www.marketingasart.art").rstrip("/")
+    return (os.getenv("FRONTEND_URL") or "https://www.biaaai.com").rstrip("/")
 
 
 def _from_address() -> str:
     return (os.getenv("MAA_CUSTOMER_EMAIL_FROM")
-            or "Marketing As Art <onboarding@marketingasart.art>").strip()
+            or "Marketing As Art <onboarding@biaaai.com>").strip()
 
 
 def _reply_to() -> str:
-    return (os.getenv("MAA_CUSTOMER_EMAIL_REPLY_TO") or "contact@marketingasart.art").strip()
+    return (os.getenv("MAA_CUSTOMER_EMAIL_REPLY_TO") or "contact@biaaai.com").strip()
 
 
 # ── templates ───────────────────────────────────────────────────────────────
