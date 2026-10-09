@@ -32,7 +32,7 @@ def app_url() -> str:
 
 def _from_address() -> str:
     return (os.getenv("MAA_CUSTOMER_EMAIL_FROM")
-            or "Marketing As Art <onboarding@marketingasart.art>").strip()  # sender stays on marketingasart.art until biaaai.com is verified in Resend
+            or "Marketing As Art <onboarding@biaaai.com>").strip()
 
 
 def _reply_to() -> str:
