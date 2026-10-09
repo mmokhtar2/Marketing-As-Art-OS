@@ -5,8 +5,8 @@ import { headers } from 'next/headers';
 import { createClient } from '../../lib/api/supabase/server';
 
 // Production URL — used as the authoritative base for all email redirects.
-// Supabase must have https://www.marketingasart.art on its allowed redirect list.
-const PRODUCTION_URL = 'https://www.marketingasart.art';
+// Supabase must have https://www.biaaai.com on its allowed redirect list.
+const PRODUCTION_URL = 'https://www.biaaai.com';
 
 async function getSiteUrl(): Promise<string> {
   try {
@@ -16,11 +16,11 @@ async function getSiteUrl(): Promise<string> {
     if (host) {
       const derived = `${proto}://${host}`.replace(/\/$/, '');
       // If we're on the production domain, use it directly
-      if (host.includes('marketingasart.art')) return derived;
+      if (host.includes('biaaai.com')) return derived;
     }
   } catch {}
 
-  // Explicit env var (set NEXT_PUBLIC_SITE_URL=https://www.marketingasart.art in Vercel dashboard)
+  // Explicit env var (set NEXT_PUBLIC_SITE_URL=https://www.biaaai.com in Vercel dashboard)
   const explicit = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL;
   if (explicit && !explicit.includes('localhost') && !explicit.includes('vercel.app')) {
     return explicit.includes('http') ? explicit.replace(/\/$/, '') : `https://${explicit}`;
@@ -28,7 +28,7 @@ async function getSiteUrl(): Promise<string> {
 
   // Development fallback
   if (process.env.NODE_ENV === 'development') {
-    return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://marketingasart.art';
+    return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://biaaai.com';
   }
 
   // Production fallback — always safe to use

@@ -108,7 +108,7 @@ export default function LandingPage() {
         <div className="mt-4 flex items-center gap-4 text-white/20 text-[9px] uppercase tracking-[0.3em]">
           <Link href="/about" className="hover:text-white/50 transition-colors">About</Link>
           <span>&middot;</span>
-          <Link href="https://www.marketingasart.art/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-[#C9A84C] transition-colors">Privacy Policy</Link>
+          <Link href="https://www.biaaai.com/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-[#C9A84C] transition-colors">Privacy Policy</Link>
           <span>&middot;</span>
           <Link href="/terms" className="hover:text-white/50 transition-colors">Terms</Link>
         </div>

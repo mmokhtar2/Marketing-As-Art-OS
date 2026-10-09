@@ -12,7 +12,7 @@ from app.api.access_middleware import AccessControlMiddleware
 from app.core import auth
 from app.services import access
 
-ORIGIN = "https://www.marketingasart.art"
+ORIGIN = "https://www.biaaai.com"
 
 
 @pytest.fixture

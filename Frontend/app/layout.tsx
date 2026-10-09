@@ -9,7 +9,7 @@ import CookieConsent from '@/components/CookieConsent';
 
 // Brand mark. `metadataBase` makes the icon and og:image URLs absolute, which
 // crawlers require -- a relative og:image is ignored by most of them.
-const SITE_URL = 'https://www.marketingasart.art';
+const SITE_URL = 'https://www.biaaai.com';
 const LOGO_URL =
   'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo-mark.jpg';
 
@@ -59,7 +59,7 @@ const ORGANIZATION_JSONLD = {
   legalName: 'Marketing As Art AI LLC',
   url: `${SITE_URL}/`,
   logo: LOGO_URL,
-  email: 'contact@marketingasart.art',
+  email: 'contact@biaaai.com',
 };
 
 // ── Google Analytics 4 ────────────────────────────────────────────────────────

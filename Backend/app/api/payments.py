@@ -137,7 +137,7 @@ async def change_plan(
         # the tier changes only when the signed payment webhook confirms it.
         if req.target_tier == "enterprise":
             return {"status": "contact_sales", "to_tier": "enterprise",
-                    "email": "enterprise@marketingasart.art"}
+                    "email": "enterprise@biaaai.com"}
         from app.core.auth import _extract_bearer_token, _verify_token
         from app.services import billing
         if live_sub_id:

@@ -30,7 +30,7 @@ import { MaaButton, MaaCard } from '@/components/maa';
  */
 
 const COMPANY = 'Marketing As Art AI LLC';
-const CONTACT = 'contact@marketingasart.art';
+const CONTACT = 'contact@biaaai.com';
 const EFFECTIVE = '31 August 2026';
 
 type Section = {
@@ -46,7 +46,7 @@ const PRIVACY: Section[] = [
   {
     heading: 'Who we are',
     paragraphs: [
-      `${COMPANY} ("Marketing As Art", "we", "us") operates the Marketing As Art marketing intelligence platform at marketingasart.art. We are the data controller for the personal data described in this policy. You can reach us at ${CONTACT}.`,
+      `${COMPANY} ("Marketing As Art", "we", "us") operates the Marketing As Art marketing intelligence platform at biaaai.com. We are the data controller for the personal data described in this policy. You can reach us at ${CONTACT}.`,
       `This policy explains what we collect, why, who we share it with, and how to get it deleted. It applies to the web application, our API, and the integrations you choose to connect.`,
     ],
   },
@@ -180,7 +180,7 @@ const TERMS: Section[] = [
   {
     heading: 'Agreement',
     paragraphs: [
-      `These Terms of Service are an agreement between you and ${COMPANY} ("Marketing As Art", "we", "us"). They govern your use of the Marketing As Art platform at marketingasart.art, our API, and related services.`,
+      `These Terms of Service are an agreement between you and ${COMPANY} ("Marketing As Art", "we", "us"). They govern your use of the Marketing As Art platform at biaaai.com, our API, and related services.`,
       'By creating an account or using the service you accept these terms. If you are accepting on behalf of a company, you confirm you have authority to bind it.',
     ],
   },

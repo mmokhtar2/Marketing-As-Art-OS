@@ -1,7 +1,7 @@
 Marketing As Art OS
 COMPLETE PAGE ARCHITECTURE & FEATURE INTELLIGENCE
 114 Features · 14 Systems · 24 Pages · 17 AI Models · Full OS Mapping
-www.marketingasart.art  ·  contact@marketingasart.art  ·  Confidential 2026
+www.biaaai.com  ·  contact@biaaai.com  ·  Confidential 2026
 ────────────────────────────────────────────────────────────────────────────────
 🗺️  FULL OS MAP — FRONTEND ARCHITECTURE
 Every page. Every system. Every data flow. The complete operating layer of Marketing As Art OS.
@@ -798,33 +798,33 @@ Every feature. Its system. Its page. Its differentiation from any existing platf
 
 Direct Links 
 
-https://www.marketingasart.art/login
-https://www.marketingasart.art/auth/signup/plan-selection
-https://www.marketingasart.art/auth/signup/brand-dna
-https://www.marketingasart.art/auth/signup/audience
-https://www.marketingasart.art/auth/signup/swot-workspace
-https://www.marketingasart.art/auth/signup/ecosystem-connect
-https://www.marketingasart.art/war-room
-https://www.marketingasart.art/chat
-https://www.marketingasart.art/intelligence
-https://www.marketingasart.art/strategy-engine
-https://www.marketingasart.art/market-opportunity
-https://www.marketingasart.art/vision-lab
-https://www.marketingasart.art/campaigns
-https://www.marketingasart.art/landing-pages
-https://www.marketingasart.art/automation
-https://www.marketingasart.art/live-stream
-https://www.marketingasart.art/leads
-https://www.marketingasart.art/crm
-https://www.marketingasart.art/whatsapp-inbox
-https://www.marketingasart.art/kpi-matrix
-https://www.marketingasart.art/forecast
-https://www.marketingasart.art/evolution
-https://www.marketingasart.art/archive
-https://www.marketingasart.art/logs
-https://www.marketingasart.art/settings
-https://www.marketingasart.art/admin
-https://www.marketingasart.art/upgrade
+https://www.biaaai.com/login
+https://www.biaaai.com/auth/signup/plan-selection
+https://www.biaaai.com/auth/signup/brand-dna
+https://www.biaaai.com/auth/signup/audience
+https://www.biaaai.com/auth/signup/swot-workspace
+https://www.biaaai.com/auth/signup/ecosystem-connect
+https://www.biaaai.com/war-room
+https://www.biaaai.com/chat
+https://www.biaaai.com/intelligence
+https://www.biaaai.com/strategy-engine
+https://www.biaaai.com/market-opportunity
+https://www.biaaai.com/vision-lab
+https://www.biaaai.com/campaigns
+https://www.biaaai.com/landing-pages
+https://www.biaaai.com/automation
+https://www.biaaai.com/live-stream
+https://www.biaaai.com/leads
+https://www.biaaai.com/crm
+https://www.biaaai.com/whatsapp-inbox
+https://www.biaaai.com/kpi-matrix
+https://www.biaaai.com/forecast
+https://www.biaaai.com/evolution
+https://www.biaaai.com/archive
+https://www.biaaai.com/logs
+https://www.biaaai.com/settings
+https://www.biaaai.com/admin
+https://www.biaaai.com/upgrade
 
 
 **1. 🧬 SKB TREE** → *What the system knows*

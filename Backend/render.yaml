@@ -52,7 +52,7 @@ services:
       - key: BACKEND_URL
         value: https://marketing-as-art-backend.onrender.com
       - key: FRONTEND_URL
-        value: https://www.marketingasart.art
+        value: https://www.biaaai.com
       - key: DODO_PAYMENTS_ENVIRONMENT
         value: test_mode  # flip to live_mode only after the Dodo test-mode checklist passes
       - key: MAA_ENV_STRICT

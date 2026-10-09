@@ -362,9 +362,9 @@ en_html = f"""<!DOCTYPE html>
     </div>
   </div>
   <div class="header-right">
-    <p>contact@marketingasart.online</p>
+    <p>contact@biaaai.com</p>
     <p>+971 58 585 5297</p>
-    <p><a href="https://www.marketingasart.art">www.marketingasart.art</a></p>
+    <p><a href="https://www.biaaai.com">www.biaaai.com</a></p>
     <p>Dubai, United Arab Emirates</p>
   </div>
 </div>
@@ -675,16 +675,16 @@ en_html = f"""<!DOCTYPE html>
   <div class="cta-section">
     <h3>Ready to Transform Your Business?</h3>
     <p>Join the businesses already running their marketing on the most advanced AI OS in the MENA region. Early access is limited.</p>
-    <a href="https://www.marketingasart.art" class="cta-btn">Get Early Access → www.marketingasart.art</a>
+    <a href="https://www.biaaai.com" class="cta-btn">Get Early Access → www.biaaai.com</a>
   </div>
 
 </div>
 
 <!-- FOOTER -->
 <div class="footer">
-  <p>© 2026 Marketing As Art OS · Dubai, UAE · <a href="mailto:contact@marketingasart.online">contact@marketingasart.online</a></p>
+  <p>© 2026 Marketing As Art OS · Dubai, UAE · <a href="mailto:contact@biaaai.com">contact@biaaai.com</a></p>
   <div class="confidential">Confidential</div>
-  <p><a href="https://www.marketingasart.art">www.marketingasart.art</a> · +971 58 585 5297</p>
+  <p><a href="https://www.biaaai.com">www.biaaai.com</a> · +971 58 585 5297</p>
 </div>
 
 </body>
@@ -1039,9 +1039,9 @@ ar_html = f"""<!DOCTYPE html>
     </div>
   </div>
   <div class="header-right">
-    <p>contact@marketingasart.online</p>
+    <p>contact@biaaai.com</p>
     <p>+971 58 585 5297</p>
-    <p><a href="https://www.marketingasart.art">www.marketingasart.art</a></p>
+    <p><a href="https://www.biaaai.com">www.biaaai.com</a></p>
     <p>دبي، الإمارات العربية المتحدة</p>
   </div>
 </div>
@@ -1345,15 +1345,15 @@ ar_html = f"""<!DOCTYPE html>
   <div class="cta-section">
     <h3>هل أنت مستعد لتحويل شركتك؟</h3>
     <p>انضم إلى الشركات التي تُدير تسويقها بالفعل على أكثر أنظمة الذكاء الاصطناعي تقدماً في منطقة الشرق الأوسط. الوصول المبكر محدود.</p>
-    <a href="https://www.marketingasart.art" class="cta-btn">احصل على وصول مبكر ← www.marketingasart.art</a>
+    <a href="https://www.biaaai.com" class="cta-btn">احصل على وصول مبكر ← www.biaaai.com</a>
   </div>
 
 </div>
 
 <div class="footer">
-  <p>© 2026 Marketing As Art OS · دبي، الإمارات · <a href="mailto:contact@marketingasart.online">contact@marketingasart.online</a></p>
+  <p>© 2026 Marketing As Art OS · دبي، الإمارات · <a href="mailto:contact@biaaai.com">contact@biaaai.com</a></p>
   <div class="confidential">سري</div>
-  <p><a href="https://www.marketingasart.art">www.marketingasart.art</a> · 5297 585 58 971+</p>
+  <p><a href="https://www.biaaai.com">www.biaaai.com</a> · 5297 585 58 971+</p>
 </div>
 
 </body>

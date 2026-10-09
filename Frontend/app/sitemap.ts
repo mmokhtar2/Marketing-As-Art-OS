@@ -14,7 +14,7 @@ import type { MetadataRoute } from 'next';
  * be actively harmful — Google treats a sitemap entry as a claim that the URL
  * is worth indexing.
  */
-const BASE = 'https://www.marketingasart.art';
+const BASE = 'https://www.biaaai.com';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();

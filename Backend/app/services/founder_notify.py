@@ -96,12 +96,12 @@ def configured_channels() -> dict[str, list[str]]:
 
 
 def _from_address() -> str:
-    return (os.getenv("MAA_NOTIFY_FROM") or "MAA OS <onboarding@marketingasart.art>").strip()
+    return (os.getenv("MAA_NOTIFY_FROM") or "MAA OS <onboarding@biaaai.com>").strip()
 
 
 def _admin_url(user_id: str = "") -> str:
     """The admin page, opened on one account when a user id is given."""
-    base = (os.getenv("FRONTEND_URL") or "https://www.marketingasart.art").rstrip("/")
+    base = (os.getenv("FRONTEND_URL") or "https://www.biaaai.com").rstrip("/")
     return f"{base}/admin?account={user_id}" if user_id else f"{base}/admin"
 
 
