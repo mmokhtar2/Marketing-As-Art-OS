@@ -4,7 +4,7 @@ Hello Test Customer,
 
 We have reviewed your account and built your workspace. It is open now.
 
-Sign in to start: https://www.marketingasart.art/login
+Sign in to start: https://www.biaaai.com/login
 
 If anything looks wrong, reply to this email and we will help.
 

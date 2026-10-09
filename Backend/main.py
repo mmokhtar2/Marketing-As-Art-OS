@@ -760,6 +760,10 @@ app.add_middleware(
     allow_origins=[
         "https://www.biaaai.com",
         "https://biaaai.com",
+        # Former domain. Still serves this app until it is redirected to
+        # biaaai.com at the host; remove these two lines once that is done.
+        "https://www.marketingasart.art",
+        "https://marketingasart.art",
         "https://marketing-as-art-os.vercel.app",
     ],
     allow_credentials=True,

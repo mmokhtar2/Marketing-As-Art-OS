@@ -4,7 +4,7 @@ Hello Test Customer,
 
 We could not take the payment for your Growth plan.
 
-Please update your payment method from your billing settings: https://www.marketingasart.art/settings
+Please update your payment method from your billing settings: https://www.biaaai.com/settings
 
 If the payment keeps failing, your account moves to early access when the paid period ends. Reply to this email if you need help.
 
