@@ -1,13 +1,8 @@
 'use client';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Terminal, Activity, AlertTriangle, CheckCircle, Info, Zap, RefreshCw, Filter } from 'lucide-react';
-import { createClient } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabase';
 import { ScreenHeader, MaaCard, MaaButton, FigureNote } from '@/components/maa';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 type LogEntry = {
   id: string;

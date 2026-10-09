@@ -1,12 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { Terminal, CheckCircle, AlertTriangle, Zap, Filter, RefreshCw, Menu, ChevronDown, ChevronUp } from 'lucide-react';
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+import { supabase } from '@/lib/supabase';
 
 type MissionLog = { id: string; event_type: string; content: string; status: string; timestamp: string; };
 
