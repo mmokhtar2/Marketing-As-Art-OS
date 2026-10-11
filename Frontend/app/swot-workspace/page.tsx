@@ -117,9 +117,9 @@ export default function SWOTWorkspace() {
         { name: "Jasper", strengths: ["Excellent UX", "Large content library"], weaknesses: ["High price", "No MENA optimization"], threat_level: "MEDIUM" },
       ],
       strengthItems: [
-        { text: "Fully autonomous closed-loop AI marketing operating system — no competitor offers end-to-end execution", confidence: 0.97, sources: 3 },
+        { text: "One governed system covering analysis, recommendation and campaign execution", confidence: 0.97, sources: 3 },
         { text: "Native bilingual (Arabic + English) content + strategy generation with cultural intelligence", confidence: 0.96, sources: 3 },
-        { text: "Direct NVIDIA LLaMA-3.3-70b + Picasso + Riva stack for unmatched creative + voice capability", confidence: 0.95, sources: 2 },
+        { text: "NVIDIA-hosted Nemotron models as the primary path, with image and voice generation built in", confidence: 0.95, sources: 2 },
         { text: "Built-in workflow automation engine covering the full campaign lifecycle", confidence: 0.94, sources: 2 },
       ],
       weaknessItems: [
@@ -129,7 +129,7 @@ export default function SWOTWorkspace() {
       opportunityItems: [
         { text: "Massive untapped demand in GCC/MENA for Arabic-first AI marketing platforms", confidence: 0.97, sources: 3 },
         { text: "Competitors lack full automation + real-time KPI loop", confidence: 0.96, sources: 3 },
-        { text: "Opportunity to dominate visual + voice-first marketing with NVIDIA Picasso & Magpie TTS", confidence: 0.95, sources: 3 },
+        { text: "Opportunity to lead in visual and voice-first marketing as multimodal models mature", confidence: 0.95, sources: 3 },
         { text: "Partnership potential with agencies looking for white-label AI OS", confidence: 0.93, sources: 2 },
       ],
       threatItems: [
