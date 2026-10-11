@@ -4,8 +4,8 @@
  * Backend endpoints called:
  *  - POST /api/chat/message      — streaming chat
  *  - GET  /api/brand/memory      — loads brand context at mount
- *  - POST /api/voice/transcribe  — Riva ASR
- *  - POST /api/voice/synthesize  — Magpie TTS
+ *  - POST /api/voice/transcribe  — speech to text (Whisper on Groq)
+ *  - POST /api/voice/synthesize  — text to speech (Groq)
  *  - POST /api/safety/check      — safety guard
  *  - POST /api/telemetry/log     — non-blocking logging
  */
