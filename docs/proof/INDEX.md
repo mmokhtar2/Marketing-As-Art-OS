@@ -17,4 +17,5 @@ One row per task. Status is one of `DONE`, `PARTIAL`, `BLOCKED`. This is the cop
 | T11 | Pin one Python version | PARTIAL | `task/T11-pin-python` | 2026-10-05 | [T11.md](T11.md) |
 | T12 | Browser end-to-end tests in CI | DONE | `task/T12-e2e-ci-r2` | 2026-10-06 | [T12.md](T12.md) |
 | T38 | Telegram as a two-way channel between the founder and the platform | DONE | `task/T38-telegram-channel-r2` | 2026-10-06 | [T38.md](T38.md) |
+| T40 | Remove the dead browser-test workflow | DONE | `task/T40-remove-dead-playwright-workflow` | 2026-10-11 | [T40.md](T40.md) |
 | T42 | Make the Telegram setup script hard to run wrongly | DONE | `task/T42-telegram-setup-hard-to-misuse` | 2026-10-11 | [T42.md](T42.md) |
