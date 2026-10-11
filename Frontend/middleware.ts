@@ -85,6 +85,13 @@ const EXACT_PUBLIC_PATHS = [
   '/reset-password',
   '/legal/privacy',
   '/legal/terms',
+  // Crawler files (defect D-robots-sitemap-login-page, 2026-10-11). Both are
+  // public by nature: public/robots.txt and app/sitemap.ts. They were not
+  // listed and '.txt' / '.xml' are not in the static-extension pattern
+  // below, so a signed-out crawler was redirected to /login and received
+  // the sign-in page instead of the file.
+  '/robots.txt',
+  '/sitemap.xml',
   '/auth/signup',
   '/auth/signup/plan-selection',
   '/auth/signup/payment-confirm',
