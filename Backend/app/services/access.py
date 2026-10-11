@@ -166,6 +166,8 @@ def is_admin_email(email: Optional[str]) -> bool:
 # ── Profile (service-role) ──────────────────────────────────────────────────
 _profile_cache: dict[str, tuple[float, dict]] = {}
 PROFILE_TTL = 30.0
+# Marker on a profile dict that could be neither read nor created (T39).
+PROFILE_UNSAVED = "_unsaved"
 
 
 def invalidate_profile(user_id: str) -> None:
@@ -213,7 +215,10 @@ async def ensure_profile(user_id: str, email: str = "") -> dict:
         except Exception as e:  # noqa: BLE001
             # Do not cache a row we failed to write: the next call retries.
             logger.error("[access] profile bootstrap failed for %s: %s", user_id, e)
-            return row
+            # T39: this row was never read from or written to the database, so
+            # its account_status is unknown. The review gate must not treat it
+            # as an approved account.
+            return {**row, PROFILE_UNSAVED: True}
     _profile_cache[user_id] = (now, row)
     return row
 
@@ -696,14 +701,34 @@ def review_route_allowed(path: str) -> bool:
     return any(rx.match(p) for rx in REVIEW_ALLOWED_ROUTES)
 
 
+REVIEW_RETRY_AFTER = 10
+
+
+def _review_unavailable(user: dict) -> Decision:
+    """503 for a product route when the account's review state is unknown."""
+    return Decision(False, 503, {"detail": {
+        "error": "account_status_unavailable",
+        "retry_after": REVIEW_RETRY_AFTER,
+        "message": "We could not check your account just now. Please try again in a moment."}},
+        user_id=str(user.get("id")), feature="account")
+
+
 async def review_refusal(user: dict, path: str) -> Optional[Decision]:
-    """None when allowed, otherwise the 403 to return."""
+    """None when allowed; otherwise the 403 (held) or 503 (cannot check) to return."""
     if review_route_allowed(path):
         return None
+    if is_admin_email(user.get("email")):
+        return None               # MAA_ADMIN_EMAILS accounts are never held in review
     try:
         profile = await ensure_profile(str(user["id"]), user.get("email") or "")
-    except Exception:  # noqa: BLE001
-        return None               # cannot read the account: the other gates still apply
+    except Exception as e:  # noqa: BLE001
+        # T39: the account's status could not be read. Refuse rather than let
+        # an account that may be waiting for approval reach the product.
+        logger.error("[access] review gate: profile read failed for %s: %s",
+                     user.get("id"), type(e).__name__)
+        return _review_unavailable(user)
+    if profile.get(PROFILE_UNSAVED):
+        return _review_unavailable(user)
     status = account_status(profile)
     if status not in REVIEW_STATUSES:
         return None
