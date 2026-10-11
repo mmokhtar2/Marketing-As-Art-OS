@@ -25,9 +25,19 @@ describe('/brand-dna — module evaluation does not require Supabase env vars', 
   const ORIGINAL_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const ORIGINAL_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+  // CI runs Node 20, which has no global WebSocket. The shared client in
+  // lib/supabase.ts sets up realtime when it is created and throws "Node.js
+  // detected but native WebSocket not found" there. That is unrelated to this
+  // defect (the test passed locally only because Node 22+ has WebSocket), so
+  // give the import a stand-in for the duration of the test.
+  const g = globalThis as unknown as { WebSocket?: unknown };
+  const HAD_WEBSOCKET = 'WebSocket' in g;
+  const ORIGINAL_WEBSOCKET = g.WebSocket;
+
   beforeEach(() => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!g.WebSocket) g.WebSocket = class {};
   });
 
   afterEach(() => {
@@ -35,6 +45,8 @@ describe('/brand-dna — module evaluation does not require Supabase env vars', 
     else delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     if (ORIGINAL_KEY !== undefined) process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = ORIGINAL_KEY;
     else delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (HAD_WEBSOCKET) g.WebSocket = ORIGINAL_WEBSOCKET;
+    else delete g.WebSocket;
   });
 
   it('imports without throwing when NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY are unset', async () => {
