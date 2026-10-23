@@ -117,6 +117,17 @@ function firstSegment(pathname: string): string {
 }
 
 function isPublicPath(pathname: string): boolean {
+  // Explicitly allow these paths and any sub-paths/trailing slashes (e.g., /evidence-dossier/)
+  const explicitPublicPrefixes = [
+    '/evidence-dossier',
+    '/pitch-deck',
+    '/our-intelligence-impact',
+  ];
+
+  if (explicitPublicPrefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return true;
+  }
+
   if (EXACT_PUBLIC_PATHS.includes(pathname)) {
     return true;
   }
