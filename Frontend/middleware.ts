@@ -58,6 +58,10 @@ const PUBLIC_PATHS = [
 // before the redirect stub ever runs, defeating its purpose.
 const EXACT_PUBLIC_PATHS = [
   '/',
+  // Public investor & strategic presentation pages
+  '/evidence-dossier',
+  '/pitch-deck',
+  '/our-intelligence-impact',
   // The company/team page (2026-09-24). It exists FOR unauthenticated
   // visitors -- the Google for Startups reviewer who asked for it is not
   // going to sign in. Without this entry the middleware bounces them to
