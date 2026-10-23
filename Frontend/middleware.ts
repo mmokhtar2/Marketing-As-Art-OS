@@ -58,16 +58,17 @@ const PUBLIC_PATHS = [
 // before the redirect stub ever runs, defeating its purpose.
 const EXACT_PUBLIC_PATHS = [
   '/',
-  // Public investor & strategic presentation pages
-  '/evidence-dossier',
-  '/pitch-deck',
-  '/our-intelligence-impact',
   // The company/team page (2026-09-24). It exists FOR unauthenticated
   // visitors -- the Google for Startups reviewer who asked for it is not
   // going to sign in. Without this entry the middleware bounces them to
   // /login and the page they asked for is invisible to the only people it
   // was built for.
   '/about',
+  // Shareable public pages. Anyone with the URL can view these without
+  // logging in or signing up.
+  '/evidence-dossier',
+  '/pitch-deck',
+  '/our-intelligence-impact',
   // Legal documents are linked from the SIGNUP FORM — a visitor checks these
   // before creating an account, so they must be reachable pre-authentication.
   // (They previously had no route at all and 404'd; see MIGRATION_LOG.md D-010.)
