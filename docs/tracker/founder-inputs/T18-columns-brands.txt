@@ -1,0 +1,6 @@
+# Run by Cowork in the Supabase SQL editor (project ftqbsvzwcwnvonyobgmn) on 2026-10-11, read-only. Query from REQUEST.sql.
+table_name,column_name,data_type,is_nullable
+brands,id,uuid,NO
+brands,user_id,uuid,NO
+brands,name,text,NO
+brands,created_at,timestamp with time zone,YES

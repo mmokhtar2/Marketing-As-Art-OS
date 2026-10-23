@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BIAA AI OS — Strategic Overview: Department Impact &amp; System Mapping</title>
+<meta name="description" content="BIAA AI OS — modeled department-impact estimates and full system mapping tree. Modeled estimates, not measured customer outcomes or performance guarantees.">
+<style>
+:root{--gold:#e9b44c;--gold2:#f6dc9a;--blue:#3aa7ff;--blue2:#a9dcff;--bg:#02040a;--ink:#f5f7ff;--dim:#8fa3c4;--line:rgba(169,220,255,.14);}
+*{box-sizing:border-box;}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Trebuchet MS',Georgia,sans-serif;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+body{background:
+  radial-gradient(ellipse at 50% 0%,#0b1428 0%,#060b18 32%,#03060e 60%,#02040a 100%),
+  radial-gradient(circle at 50% 6%,rgba(58,167,255,.10),transparent 42%),
+  repeating-linear-gradient(0deg,rgba(120,160,255,.02) 0 1px,transparent 1px 42px),
+  repeating-linear-gradient(90deg,rgba(120,160,255,.02) 0 1px,transparent 1px 42px);
+  background-blend-mode:screen,screen,normal,normal;
+  min-height:100%;}
+.wrap{max-width:1240px;margin:0 auto;padding:36px 20px 80px;}
+
+/* ---------- HERO ---------- */
+header{text-align:center;margin-bottom:10px;position:relative;}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;position:relative;z-index:2;font-size:10.5px;letter-spacing:3px;color:var(--gold2);
+  text-transform:uppercase;background:rgba(233,180,76,.08);border:1px solid rgba(233,180,76,.35);
+  border-radius:20px;padding:6px 16px;margin-bottom:18px;font-family:'Trebuchet MS',sans-serif;font-weight:700;}
+.eyebrow::before,.eyebrow::after{content:'◆';font-size:6px;color:var(--gold);}
+.root{position:relative;display:flex;flex-direction:column;align-items:center;margin:6px 0 10px;padding:56px 0;}
+.root::before{content:'';position:absolute;left:50%;top:50%;width:300px;height:300px;
+  transform:translate(-50%,-52%);border-radius:50%;z-index:-1;
+  background:radial-gradient(circle,rgba(255,138,31,.24) 0%,rgba(47,140,255,.14) 45%,transparent 72%);
+  animation:corona 5s ease-in-out infinite;}
+@keyframes corona{0%,100%{transform:translate(-50%,-52%) scale(1);opacity:.85;}50%{transform:translate(-50%,-52%) scale(1.16);opacity:1;}}
+.root img{width:170px;height:170px;border-radius:50%;object-fit:cover;
+  box-shadow:0 0 0 4px rgba(246,220,154,.5),0 0 55px 16px rgba(233,180,76,.5),0 0 110px 36px rgba(47,140,255,.4);
+  border:3px solid rgba(255,222,170,.7);animation:pulse 2.6s ease-in-out infinite,spin 26s linear infinite;}
+@keyframes pulse{0%,100%{filter:brightness(1) saturate(1);}50%{filter:brightness(1.28) saturate(1.2);}}
+@keyframes spin{from{filter:brightness(1) hue-rotate(0deg);}50%{filter:brightness(1.25) hue-rotate(10deg);}to{filter:brightness(1) hue-rotate(0deg);}}
+#procRing{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  animation:ringspin2 34s linear infinite;pointer-events:none;}
+@keyframes ringspin2{to{transform:translate(-50%,-50%) rotate(360deg);}}
+#procRing text{font-family:'Trebuchet MS',sans-serif;font-size:11px;font-weight:700;letter-spacing:1.5px;
+  fill:var(--gold2);text-shadow:0 0 8px rgba(255,176,32,.6);}
+.brand{font-size:clamp(24px,4.2vw,40px);letter-spacing:7px;font-weight:700;margin-top:6px;
+  background:linear-gradient(90deg,var(--gold2),var(--blue2));-webkit-background-clip:text;background-clip:text;color:transparent;
+  background-size:200% auto;animation:shine 3.5s ease-in-out infinite;}
+@keyframes shine{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
+.sub{font-style:italic;color:var(--dim);font-size:13.5px;letter-spacing:1px;margin-top:8px;max-width:560px;margin-left:auto;margin-right:auto;}
+
+/* ---------- KPI STRIP ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin:38px 0 34px;}
+.kpi{background:linear-gradient(150deg,rgba(233,180,76,.09),rgba(6,12,26,.8));border:1px solid var(--line);
+  border-radius:16px;padding:20px 20px 18px;position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s;}
+.kpi:hover{transform:translateY(-4px);box-shadow:0 14px 34px -10px rgba(233,180,76,.35);}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2.5px;
+  background:linear-gradient(90deg,var(--gold),var(--blue));}
+.kpi .icon{width:26px;height:26px;margin-bottom:10px;opacity:.85;}
+.kpi .val{font-size:30px;font-weight:700;color:var(--gold2);letter-spacing:.5px;font-variant-numeric:tabular-nums;}
+.kpi .lbl{font-size:10.5px;letter-spacing:1.4px;color:var(--dim);text-transform:uppercase;margin-top:5px;}
+
+/* ---------- SPOTLIGHT ---------- */
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin:6px 0 16px;flex-wrap:wrap;gap:8px;}
+.section-head h2{font-size:13.5px;letter-spacing:2.5px;color:var(--gold2);text-transform:uppercase;font-weight:700;margin:0;}
+.section-head .note{font-size:11.5px;color:var(--dim);}
+.spotlight{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-bottom:38px;}
+.spot{border-radius:16px;padding:20px 22px;position:relative;background:linear-gradient(155deg,rgba(58,167,255,.08),rgba(6,12,26,.85));
+  border:1px solid var(--line);overflow:hidden;}
+.spot.rank1{border-color:rgba(233,180,76,.55);box-shadow:0 0 40px -14px rgba(233,180,76,.45);}
+.spot.rank2{border-color:rgba(169,220,255,.4);}
+.spot .medal{position:absolute;top:16px;right:18px;font-size:22px;}
+.spot .rk{font-size:10.5px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;}
+.spot .nm{font-size:16.5px;font-weight:700;margin:6px 0 12px;line-height:1.3;max-width:88%;}
+.spot .pctrow{display:flex;align-items:baseline;gap:8px;}
+.spot .pct{font-size:32px;font-weight:700;color:var(--gold2);}
+.spot .pctlbl{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;}
+.spot .engs{font-size:11px;color:var(--blue2);margin-top:10px;}
+
+/* ---------- CHART PANELS ---------- */
+.grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin-bottom:20px;}
+@media(max-width:860px){.grid2{grid-template-columns:1fr;}}
+.panel{background:linear-gradient(150deg,rgba(58,167,255,.06),rgba(6,12,26,.78));border:1px solid var(--line);
+  border-radius:16px;padding:22px 24px;}
+.panel h3{margin:0 0 18px;font-size:12.5px;letter-spacing:2.2px;color:var(--gold2);text-transform:uppercase;font-weight:700;}
+
+.barlist{display:flex;flex-direction:column;gap:12px;}
+.barrow{display:grid;grid-template-columns:150px 1fr 42px;align-items:center;gap:10px;}
+.barrow .lbl{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bartrack{height:10px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden;}
+.barfill{height:100%;border-radius:6px;width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1);}
+.barrow .v{font-size:11.5px;color:var(--gold2);font-weight:700;text-align:right;}
+
+.donutwrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:center;}
+.donut{width:180px;height:180px;border-radius:50%;position:relative;flex-shrink:0;
+  transition:background 1s ease;}
+.donut::after{content:'';position:absolute;inset:22px;border-radius:50%;background:var(--bg);
+  box-shadow:inset 0 0 20px rgba(0,0,0,.4);}
+.donut .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2;}
+.donut .center b{font-size:24px;color:var(--gold2);}
+.donut .center span{font-size:9.5px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;}
+.legend{display:flex;flex-direction:column;gap:8px;font-size:11.5px;}
+.legend .li{display:flex;align-items:center;gap:8px;}
+.legend .sw{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+.legend .nm{color:var(--ink);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;}
+.legend .pc{color:var(--dim);}
+
+/* ---------- TABLE ---------- */
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 14px;align-items:center;}
+#search{flex:1;min-width:200px;background:rgba(6,12,26,.8);border:1px solid var(--line);border-radius:10px;
+  padding:11px 16px;color:var(--ink);font-family:inherit;font-size:13.5px;}
+#search::placeholder{color:var(--dim);}
+select{background:rgba(6,12,26,.8);border:1px solid var(--line);border-radius:10px;color:var(--ink);
+  padding:11px 14px;font-family:inherit;font-size:13px;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;padding:11px 12px;color:var(--gold2);font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;
+  border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap;}
+td{padding:12px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle;}
+tr.row{cursor:pointer;transition:background .15s;}
+tr.row:hover{background:rgba(58,167,255,.07);}
+.impcell{display:flex;align-items:center;gap:10px;}
+.mini{width:70px;height:6px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden;flex-shrink:0;}
+.mini i{display:block;height:100%;border-radius:4px;}
+.detail{display:none;background:rgba(6,12,26,.6);}
+.detail.open{display:table-row;}
+.detail td{padding:14px 16px 18px 36px;}
+.eng-tag{display:inline-block;background:rgba(58,167,255,.12);border:1px solid rgba(169,220,255,.25);
+  border-radius:7px;padding:4px 9px;font-size:11.5px;margin:3px 6px 0 0;color:var(--blue2);}
+.usecases,.kpitxt{color:var(--dim);font-size:12.5px;margin-top:8px;line-height:1.5;}
+.usecases b,.kpitxt b{color:var(--ink);}
+.rank{color:var(--dim);font-size:11px;width:26px;}
+
+/* ---------- ADDED: INVESTOR PARAMETERS + HOVER DETAIL ---------- */
+.invparams{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:38px;}
+@media(max-width:1000px){.invparams{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));}}
+.invparams .ip{padding:20px 20px 18px;}
+.invparams .ip .rk{font-size:10px;letter-spacing:1.2px;line-height:1.4;}
+.invparams .ip .nm{font-size:13.5px;margin:8px 0 2px;}
+.invparams .ip .evm{flex-direction:column;gap:2px;margin-top:10px;}
+.invparams .ip .evv{font-size:19px;}
+.invparams .ip .evl{font-size:10.5px;}
+.ip{border-radius:16px;padding:20px 22px;background:linear-gradient(155deg,rgba(233,180,76,.07),rgba(6,12,26,.85));border:1px solid var(--line);position:relative;overflow:hidden;}
+.ip.best{border-color:rgba(233,180,76,.55);box-shadow:0 0 40px -14px rgba(233,180,76,.45);}
+.ip .rk{font-size:10.5px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;}
+.ip .nm{font-size:16.5px;font-weight:700;margin:6px 0 4px;line-height:1.3;}
+.ip .lens{font-size:11.5px;color:var(--blue2);margin-bottom:12px;line-height:1.45;}
+.ip .pctrow{display:flex;align-items:baseline;gap:8px;}
+.ip .pct{font-size:32px;font-weight:700;color:var(--gold2);}
+.ip .pctlbl{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;}
+.ip .ipbar{height:6px;border-radius:4px;background:rgba(255,255,255,.07);margin:12px 0 10px;overflow:hidden;}
+.ip .ipbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--gold),var(--blue));}
+.ip .meta{font-size:11px;color:var(--dim);line-height:1.5;}
+.ip .meta b{color:var(--ink);}
+.ip .evm{display:flex;align-items:baseline;gap:10px;margin-top:12px;}
+.ip .evv{font-size:22px;font-weight:700;color:var(--gold2);white-space:nowrap;}
+.ip .evl{font-size:11.5px;color:var(--dim);line-height:1.4;}
+.rightcol{display:flex;flex-direction:column;gap:18px;}
+.barrow{cursor:pointer;border-radius:8px;transition:background .15s;}
+.barrow:hover,.barrow.active{background:rgba(58,167,255,.09);}
+.barrow.active .lbl{color:var(--gold2);}
+.hv .hvname{font-size:15px;font-weight:700;line-height:1.3;}
+.hv .hvgain{display:flex;align-items:baseline;gap:8px;margin:6px 0 14px;}
+.hv .hvgain b{font-size:26px;color:var(--gold2);}
+.hv .hvgain span{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;}
+.hv .prow{margin-bottom:12px;}
+.hv .plbl{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--dim);margin-bottom:5px;}
+.hv .plbl b{color:var(--gold2);white-space:nowrap;}
+.hv .ptrack{position:relative;height:10px;border-radius:6px;background:rgba(255,255,255,.06);}
+.hv .prange{position:absolute;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,var(--gold),var(--blue));transition:left .5s,width .5s;}
+.hv .pmid{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;border-radius:1px;}
+.hv .hvnote{font-size:11px;color:var(--dim);margin:4px 0 10px;}
+.hv .hvtxt{color:var(--dim);font-size:12.5px;margin-top:10px;line-height:1.5;}
+.hv .hvtxt b{color:var(--ink);}
+.hv .hint{color:var(--dim);font-size:12.5px;line-height:1.6;text-align:center;padding:18px 6px;}
+footer{text-align:center;color:var(--dim);font-size:11px;margin-top:44px;letter-spacing:1px;}
+
+/* ---------- SYSTEM MAP ADDITIONS ---------- */
+.hv .rt{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px;flex-wrap:wrap;}
+.hv .rt .rn{color:var(--blue2);font-weight:700;}
+.hv .rt .nt{color:var(--dim);font-size:11px;flex-basis:100%;}
+.ty{font-size:9.5px;letter-spacing:1px;padding:2px 7px;border-radius:6px;font-weight:700;margin-left:auto;}
+.ty.ENGINE{background:rgba(233,180,76,.14);color:var(--gold2);border:1px solid rgba(233,180,76,.4);}
+.ty.SYSTEM{background:rgba(58,167,255,.14);color:var(--blue2);border:1px solid rgba(58,167,255,.4);}
+.ty.PAGE{background:rgba(255,255,255,.05);color:var(--dim);border:1px solid var(--line);}
+.viewtag{display:inline-block;border:1px solid rgba(169,220,255,.25);border-radius:6px;padding:1px 7px;font-size:10.5px;margin:3px 4px 0 0;color:var(--blue2);}
+.ip .rk{text-transform:uppercase;}
+
+/* ---------- COMBINED: TABS + OVERVIEW ---------- */
+.tabs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:26px 0 8px;position:sticky;top:0;z-index:20;padding:10px 0;background:linear-gradient(180deg,var(--bg) 70%,transparent);}
+.tabbtn{font-family:inherit;cursor:pointer;background:rgba(6,12,26,.8);color:var(--dim);border:1px solid var(--line);border-radius:24px;
+  padding:11px 24px;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;transition:all .2s;text-decoration:none;display:inline-block;}
+.tabbtn:hover{color:var(--ink);border-color:rgba(233,180,76,.5);}
+.tabbtn.active{color:#1a1204;background:linear-gradient(90deg,var(--gold),var(--gold2));border-color:transparent;box-shadow:0 0 26px -6px rgba(233,180,76,.6);}
+.tab{display:none;}
+.tab.active{display:block;animation:fadein .35s ease;}
+@keyframes fadein{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+.gobtn{font-family:inherit;cursor:pointer;background:none;border:1px solid rgba(169,220,255,.3);color:var(--blue2);border-radius:20px;padding:7px 16px;font-size:11.5px;letter-spacing:1px;}
+.gobtn:hover{border-color:var(--gold);color:var(--gold2);}
+.ovcols{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-bottom:6px;}
+@media(max-width:900px){.ovcols{grid-template-columns:1fr;}}
+.ovcols .spotlight{grid-template-columns:1fr;margin-bottom:24px;}
+
+/* ---------- DISCLOSURE + PRINT ---------- */
+.disc{font-size:11.5px;line-height:1.55;color:var(--dim);border:1px solid rgba(233,180,76,.35);background:rgba(233,180,76,.06);
+  border-radius:12px;padding:10px 16px;margin:0 0 22px;}
+.disc b{color:var(--gold2);letter-spacing:1px;text-transform:uppercase;font-size:10.5px;margin-right:6px;}
+@media print{
+  html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .tabs,.gobtn,.controls{display:none!important;}
+  .tab{display:block!important;break-before:page;}
+  #tab-over{break-before:auto;}
+  .detail{display:table-row!important;}
+  .tab::before{content:attr(data-title);display:block;color:var(--gold2);letter-spacing:3px;text-transform:uppercase;font-size:12px;margin:10px 0 14px;}
+  .root img,#procRing,.root::before{animation:none!important;}
+  .kpi,.spot,.ip,.panel{break-inside:avoid;}
+}
+
+/* ---------- METHODOLOGY POPUP ---------- */
+[data-tip]{cursor:help;border-bottom:1px dotted rgba(246,220,154,.55);}
+#tip{position:fixed;z-index:100;max-width:400px;pointer-events:none;opacity:0;transition:opacity .12s;
+  background:linear-gradient(150deg,rgba(14,24,46,.98),rgba(6,12,26,.98));border:1px solid rgba(233,180,76,.55);
+  border-radius:12px;padding:14px 16px;box-shadow:0 18px 44px -10px rgba(0,0,0,.8),0 0 30px -10px rgba(233,180,76,.4);font-size:12px;line-height:1.5;color:var(--ink);}
+#tip.on{opacity:1;}
+#tip .th{font-size:10px;letter-spacing:2px;color:var(--gold2);text-transform:uppercase;font-weight:700;margin-bottom:2px;}
+#tip .tt{font-size:13.5px;font-weight:700;line-height:1.35;}
+#tip .ts{font-size:11px;color:var(--dim);margin-bottom:8px;}
+#tip .tr{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid rgba(255,255,255,.07);}
+#tip .tr span{color:var(--dim);flex-shrink:0;}
+#tip .tr b{text-align:right;font-weight:600;color:var(--ink);}
+#tip .tr i{color:#e9a96a;font-weight:400;}
+#tip .tf{margin-top:8px;padding-top:8px;border-top:1px solid rgba(233,180,76,.3);font-size:10.5px;color:var(--dim);}
+
+.methpanel{margin-bottom:26px;}
+.methrow{display:grid;grid-template-columns:190px 1fr;gap:16px;padding:11px 0;border-top:1px solid rgba(255,255,255,.07);font-size:12.5px;line-height:1.55;}
+.methrow:first-child{border-top:none;}
+.methrow b{color:var(--gold2);font-weight:600;}
+.methrow span{color:var(--ink);}
+@media(max-width:700px){.methrow{grid-template-columns:1fr;gap:4px;}}
+
+/* ---- updates: logo, CTA, fit-to-screen, mobile ---- */
+.root img{object-fit:cover;background:#0d0f12}
+.cta{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 20px);padding:8px 20px 8px 8px;border-radius:40px;text-decoration:none;color:#1a1204;background:linear-gradient(90deg,var(--gold),var(--gold2));animation:ctaP 2.6s ease-in-out infinite;transition:transform .2s}
+.cta:hover{transform:translateX(-50%) translateY(-3px) scale(1.03)}
+.cta .ci{position:relative;width:40px;height:40px;border-radius:50%;background:#0b1428;display:grid;place-items:center;flex:none}
+.cta .ci::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:1px solid #0b1428;animation:ctaR 2s ease-out infinite}
+.cta .ci svg{width:22px;height:22px;stroke:var(--gold2);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:ctaU 1.8s ease-in-out infinite}
+.cta .ct{display:flex;flex-direction:column;line-height:1.25;min-width:0}.cta .ct b{font-size:13.5px}.cta .ct span{font-size:11.5px;opacity:.85}
+.cta .cg{font-size:20px;font-weight:700;transition:transform .2s}.cta:hover .cg{transform:translateX(4px)}
+@keyframes ctaP{0%,100%{box-shadow:0 10px 30px -6px rgba(233,180,76,.55)}50%{box-shadow:0 10px 48px 2px rgba(233,180,76,.95)}}
+@keyframes ctaR{from{transform:scale(.9);opacity:.8}to{transform:scale(1.4);opacity:0}}
+@keyframes ctaU{0%,100%{transform:translate(0,1px)}50%{transform:translate(2px,-3px)}}
+.tab{padding-bottom:84px}
+@media (min-width:901px) and (min-height:560px){
+ html,body{height:100%;overflow:hidden}
+ .wrap{height:100vh;padding:8px 20px 0;display:flex;flex-direction:column}
+ header{margin-bottom:0;flex:none}.eyebrow{margin-bottom:4px;padding:2px 12px;font-size:9.5px}
+ .root{margin:2px 0 4px;padding:30px 0}.root img{width:74px;height:74px;border-width:2px}.root::before{width:150px;height:150px}
+ #procRing{width:132px;height:132px}
+ .brand{font-size:22px;margin-top:0;letter-spacing:5px}.sub{margin-top:2px;font-size:11px}
+ .tabs{position:static;margin:6px 0 4px;padding:2px 0;flex:none}.tabbtn{padding:6px 18px;font-size:11px}
+ .tab.active{display:block;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 6px 84px 0}
+ #tab-over .disc{margin:0 0 8px;padding:6px 12px;font-size:10.5px}
+ #tab-over .section-head{margin:4px 0 6px}.section-head .note{display:none}
+ #tab-over .kpis{margin:0 0 8px;gap:10px}#tab-over .kpi{padding:9px 14px}#tab-over .kpi .icon{display:none}#tab-over .kpi .val{font-size:22px}#tab-over .kpi .lbl{font-size:9.5px;margin-top:2px}
+ #tab-over .ovcols{gap:14px;margin:0}#tab-over .ovcols .spotlight{grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+ #tab-over .spot{padding:10px 12px}#tab-over .spot .nm{font-size:12px;margin:2px 0 4px}#tab-over .spot .pct{font-size:20px}#tab-over .spot .medal{font-size:15px;top:8px;right:10px}#tab-over .spot .engs{font-size:9.5px;margin-top:4px}#tab-over .spot .rk{font-size:9px}
+ #tab-over .invparams{gap:8px;margin-bottom:6px}#tab-over .ip{padding:10px 12px}#tab-over .ip .nm{font-size:11.5px;margin:3px 0 0}#tab-over .ip .evm{margin-top:3px}#tab-over .ip .evv{font-size:15px}#tab-over .ip .evl{font-size:9.5px}#tab-over .ip .meta{margin-top:4px!important;font-size:9.5px;line-height:1.35}#tab-over .ip .rk{font-size:9px}
+ #tab-over{padding-bottom:70px}
+}
+@media (max-width:900px){
+ .wrap{padding:16px 12px 100px}
+ .root{padding:42px 0}.root img{width:120px;height:120px}#procRing{width:200px;height:200px}.root::before{width:220px;height:220px}
+ .tabs{gap:6px}.tabbtn{padding:8px 12px;font-size:10px;letter-spacing:1px}
+ .kpis{grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0}.kpi .val{font-size:24px}
+ .invparams{grid-template-columns:repeat(2,1fr)!important;gap:10px}
+ .ovcols .spotlight{grid-template-columns:1fr}
+ .barrow{grid-template-columns:104px 1fr 30px}
+ .panel{overflow-x:auto;padding:16px 14px}
+ th{white-space:normal;font-size:9.5px;padding:8px 6px}td{padding:8px 6px;font-size:12px}
+ .cta{padding:6px 14px 6px 6px;gap:9px;width:calc(100vw - 20px);justify-content:center}.cta .ct b{font-size:11.5px}.cta .ct span{font-size:10px}.cta .ci{width:34px;height:34px}
+ .donut{width:150px;height:150px}
+}
+@media (max-width:480px){.invparams{grid-template-columns:1fr!important}.legend .nm{max-width:110px}}
+</style></head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Strategic Department Impact</div>
+    <div class="root"><img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Brand%20Logo.jpg" alt="BIAA AI OS">
+      <svg id="procRing" width="270" height="270" viewBox="0 0 270 270">
+        <defs><path id="ringPath" d="M 135,135 m -104,0 a 104,104 0 1,1 208,0 a 104,104 0 1,1 -208,0"/></defs>
+        <text><textPath href="#ringPath" startOffset="0%" textLength="654" lengthAdjust="spacing">UNDERSTAND  ──►  DISCOVER  ──►  DECIDE  ──►  CREATE  ──►  LEARN  ──►  SUCCEED  ──►  </textPath></text>
+      </svg>
+    </div>
+    <div class="brand">BIAA AI OS</div>
+    <div class="sub">Department Impact Model (18 functions) and Full System Mapping Tree (11 systems) in one view</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tabbtn active" data-go="over">Overview</button>
+    <button class="tabbtn" data-go="dept">Department Impact</button>
+    <button class="tabbtn" data-go="sys">System Mapping</button>
+  </nav>
+
+  <section class="tab active" id="tab-over" data-title="Overview">
+<div class="disc" id="o_disc"><b>Modeled estimates</b>Improvement figures are modeled estimates for planning and evaluation purposes. They are not measured customer outcomes or performance guarantees.</div>
+<div class="section-head"><h2>At a Glance</h2><div class="note">Headline numbers · department figures are modeled estimates</div></div>
+<div class="kpis"><div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#ogg1)" stroke-width="1.8"><defs><linearGradient id="ogg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><div class="val" id="o_dept">0</div><div class="lbl">Departments Covered</div></div><div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#ogg2)" stroke-width="1.8"><defs><linearGradient id="ogg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg><div class="val" id="o_gain">0</div><div class="lbl">KPIs Calculated</div></div><div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#ogg3)" stroke-width="1.8"><defs><linearGradient id="ogg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><div class="val" id="o_sys">0</div><div class="lbl">Systems Mapped</div></div><div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#ogg4)" stroke-width="1.8"><defs><linearGradient id="ogg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><path d="M5 19a2 2 0 100-4 2 2 0 000 4zM19 9a2 2 0 100-4 2 2 0 000 4z"/><path d="M7 17h6a4 4 0 004-4V9"/></svg><div class="val" id="o_routes">0</div><div class="lbl">Total Routes</div></div><div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#ogg5)" stroke-width="1.8"><defs><linearGradient id="ogg5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><div class="val" id="o_eng">0</div><div class="lbl">System Engines</div></div></div>
+<div class="ovcols">
+  <div>
+    <div class="section-head"><h2>Top 3 Departments by Engines Mapped</h2><button class="gobtn" data-go="dept">Full department detail →</button></div>
+    <div class="spotlight" id="o_topdept"></div>
+  </div>
+  <div>
+    <div class="section-head"><h2>Top 3 Systems</h2><button class="gobtn" data-go="sys">Full system mapping →</button></div>
+    <div class="spotlight" id="o_topsys"></div>
+  </div>
+</div>
+<div class="section-head"><h2>Enterprise Value Impact</h2><div class="note">Calculated results per KPI</div></div>
+<div class="invparams" id="o_ev"></div>
+<div class="section-head"><h2>Platform Layers</h2><div class="note">Systems grouped by role</div></div>
+<div class="invparams" id="o_layers"></div>
+</section>
+  <section class="tab" id="tab-dept" data-title="Department Impact"><div class="disc"><b>Modeled estimates</b>Improvement figures are modeled estimates for planning and evaluation purposes. They are not measured customer outcomes or performance guarantees. Calculated results are the midpoint of each KPI's original planning range; market benchmarks come from a broad task-level meta-analysis. Both are market-benchmarked modeled estimates under a full-implementation scenario (moderate-to-low confidence), not measured, proven, guaranteed or independently validated BIAA AI OS results.</div><div class="kpis">
+    <div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#gg1)" stroke-width="1.8"><defs><linearGradient id="gg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <div class="val" id="kDepts">0</div><div class="lbl">Departments Covered</div></div>
+    <div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#gg2)" stroke-width="1.8"><defs><linearGradient id="gg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+      <div class="val" id="kEngines">0</div><div class="lbl">Engines Mapped</div></div>
+    <div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#gg3)" stroke-width="1.8"><defs><linearGradient id="gg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><path d="M4 19V9M11 19V4M18 19v-6"/></svg>
+      <div class="val" id="kAvgEng">0</div><div class="lbl">Avg Engines / Dept</div></div>
+    <div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#gg4)" stroke-width="1.8"><defs><linearGradient id="gg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg>
+      <div class="val" id="kAvg">0%</div><div class="lbl">Benchmark Time Reduction</div></div>
+    <div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#gg5)" stroke-width="1.8"><defs><linearGradient id="gg5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z"/></svg>
+      <div class="val" id="kMax">0%</div><div class="lbl">Benchmark Task Throughput</div></div>
+  </div>
+
+  <div class="section-head"><h2>Top Departments by Engines Mapped</h2><div class="note">Ties broken by department order · KPI results shown per card</div></div>
+  <div class="spotlight" id="spotlight"></div>
+
+  <div class="section-head"><h2>Enterprise Value Impact</h2><div class="note">Calculated results per KPI · range midpoints under full implementation</div></div>
+  <div class="invparams" id="invparams"></div>
+
+  <div class="section-head"><h2>Enterprise Impact</h2><div class="note">Enterprise-level benchmarks and what still needs organization data</div></div>
+  <div class="panel methpanel" id="entpanel"></div>
+
+  <div class="section-head"><h2>Calculation Methodology</h2><div class="note">From the Neutral Organization KPI Reference · planning reference, not a guarantee</div></div>
+  <div class="panel methpanel" id="methpanel"></div>
+
+  <div class="grid2">
+    <div class="panel"><h3>Engines Mapped by Department</h3><div class="barlist" id="barlist"></div></div>
+    <div class="rightcol">
+    <div class="panel"><h3>Engine Mapping Mix</h3><div class="donutwrap">
+      <div class="donut" id="donut"><div class="center"><b id="donutTotal">0</b><span>Engines</span></div></div>
+      <div class="legend" id="legend"></div>
+    </div></div>
+    <div class="panel hv"><h3>Improved Parameters by Department</h3><div id="hvbody"><div class="hint">Point your mouse at any department in <b>Engines Mapped by Department</b> to see its calculated KPI results and explanation here.</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-head" style="margin:0 0 4px"><h2 style="color:var(--ink);font-size:13px">Full Department Detail</h2><div class="note" id="rowcount"></div></div>
+    <div class="controls">
+      <input id="search" type="text" placeholder="Search department, engine, or KPI…">
+      <select id="sortSel">
+        <option value="enginesDesc">Sort: Engine count (high→low)</option>
+        <option value="numAsc">Sort: Department # order</option>
+        <option value="nameAsc">Sort: Department (A→Z)</option>
+      </select>
+    </div>
+    <table>
+      <thead><tr><th></th><th>#</th><th>Department</th><th>Engines</th><th>Calculated Results (per KPI)</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div></section>
+  <section class="tab" id="tab-sys" data-title="System Mapping"><div class="disc"><b>Status note</b>This tree shows the mapped BIAA AI OS architecture. It does not record per-route live status. The documented product-status breakdown is 26 screens fully live, 27 partly live and 10 on the roadmap; mapped routes and engines should not be read as fully live until individually verified.</div><div class="kpis">
+    <div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#sgg1)" stroke-width="1.8"><defs><linearGradient id="sgg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <div class="val" id="s_kSys">0</div><div class="lbl">Systems Mapped</div></div>
+    <div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#sgg2)" stroke-width="1.8"><defs><linearGradient id="sgg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><path d="M5 19a2 2 0 100-4 2 2 0 000 4zM19 9a2 2 0 100-4 2 2 0 000 4z"/><path d="M7 17h6a4 4 0 004-4V9"/></svg>
+      <div class="val" id="s_kRoutes">0</div><div class="lbl">Total Routes</div></div>
+    <div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#sgg3)" stroke-width="1.8"><defs><linearGradient id="sgg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+      <div class="val" id="s_kEngines">0</div><div class="lbl">Engines Mapped</div></div>
+    <div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#sgg4)" stroke-width="1.8"><defs><linearGradient id="sgg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><path d="M4 19V9M11 19V4M18 19v-6"/></svg>
+      <div class="val" id="s_kAvgEng">0</div><div class="lbl">Avg Engines / System</div></div>
+    <div class="kpi"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="url(#sgg5)" stroke-width="1.8"><defs><linearGradient id="sgg5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b44c"/><stop offset="1" stop-color="#3aa7ff"/></linearGradient></defs><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z"/></svg>
+      <div class="val" id="s_kViews">0</div><div class="lbl">Sub-Views</div></div>
+  </div>
+
+  <div class="section-head"><h2>Top Systems by Engines Mapped</h2><div class="note">Ranked by engines (ties: routes, then sub-views)</div></div>
+  <div class="spotlight" id="s_spotlight"></div>
+
+  <div class="section-head"><h2>Platform Layers</h2><div class="note">Systems grouped by role · counts from the mapping tree</div></div>
+  <div class="invparams" id="s_invparams"></div>
+
+  <div class="grid2">
+    <div class="panel"><h3>Engines by System</h3><div class="barlist" id="s_barlist"></div></div>
+    <div class="rightcol">
+    <div class="panel"><h3>Route Type Mix</h3><div class="donutwrap">
+      <div class="donut" id="s_donut"><div class="center"><b id="s_donutTotal">0</b><span>Routes</span></div></div>
+      <div class="legend" id="s_legend"></div>
+    </div></div>
+    <div class="panel hv"><h3>Routes by System</h3><div id="s_hvbody"><div class="hint">Point your mouse at any system in <b>Engines by System</b> to see its routes, sub-views and scope here.</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-head" style="margin:0 0 4px"><h2 style="color:var(--ink);font-size:13px">Full System Detail</h2><div class="note" id="s_rowcount"></div></div>
+    <div class="controls">
+      <input id="s_search" type="text" placeholder="Search system, route, engine, or sub-view…">
+      <select id="s_sortSel">
+        <option value="tree">Sort: Tree order</option>
+        <option value="engDesc">Sort: Engines (high→low)</option>
+        <option value="routesDesc">Sort: Routes (high→low)</option>
+        <option value="nameAsc">Sort: System (A→Z)</option>
+      </select>
+    </div>
+    <table>
+      <thead><tr><th></th><th>#</th><th>System</th><th>Routes</th><th>Engines</th></tr></thead>
+      <tbody id="s_tbody"></tbody>
+    </table>
+  </div></section>
+
+  <a class="cta" href="/pitch-deck" aria-label="Pitch deck: our pre-seed funding stage is open"><span class="ci"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg></span><span class="ct"><b>Let's change the future of business together</b><span>Our pre-seed funding stage is open &middot; Pitch deck</span></span><span class="cg">&rarr;</span></a>
+<footer>BIAA AI OS · Department Impact Model &amp; Full System Mapping<br>Improvement figures are modeled estimates for planning and evaluation purposes. They are not measured customer outcomes or performance guarantees.</footer>
+</div>
+<script>
+(function(){
+const DATA = [{"num": 1, "dept": "Executive Leadership / C-Suite", "engines": ["War Room / Command Center", "AI CMO Advisor", "AI Insights", "Decision Briefing", "Forecasting & Scenario Simulation", "AI Action Center"], "engineCount": 6, "useCases": "Daily command view; KPI review; opportunity/risk alerts; strategic decisions; scenario analysis; prioritized actions", "kpi": "Decision-cycle time: ↓ 30–50%; Management analysis effort: ↓ 25–40%", "kp": [{"row": 2, "dept": "Executive Leadership / C-Suite", "label": "Decision-cycle time", "type": "Time reduction", "lo": 30, "hi": 50, "res": 40, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 3, "dept": "Executive Leadership / C-Suite", "label": "Management analysis effort", "type": "Time reduction", "lo": 25, "hi": 40, "res": 32.5, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 2, "dept": "Strategic Marketing & Brand", "engines": ["Brand DNA", "Persona Engine", "Market Intelligence", "Competitive Intelligence", "SWOT", "Strategy Engine", "Channel Planning", "Counter-Strategy"], "engineCount": 8, "useCases": "Brand analysis; audience/personas; market analysis; competitor analysis; positioning; GTM; strategy generation", "kpi": "Strategy/research workflow time: ↓ 40–60%; Strategy throughput: ↑ 40–70%", "kp": [{"row": 4, "dept": "Strategic Marketing & Brand", "label": "Strategy/research workflow time", "type": "Time reduction", "lo": 40, "hi": 60, "res": 50, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 5, "dept": "Strategic Marketing & Brand", "label": "Strategy throughput", "type": "Throughput uplift", "lo": 40, "hi": 70, "res": 55, "bench": "17% average task productivity uplift from an early meta-analysis", "neutral": 17, "cons": 5.4, "opt": 30, "method": "Neutral task productivity uplift = 17.00% benchmark. Conservative comparator = 5.4% reported time savings among AI users (different metric; scenario comparator only). Optimistic 30% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to task-level quality-adjusted throughput/productivity. Must not be read as guaranteed departmental output growth; demand, bottlenecks, review and adoption affect realized output.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 3, "dept": "Performance Marketing / Paid Media", "engines": ["Campaign Creation", "Multi-Platform Content", "Campaign Scoring", "Campaign Performance", "Budget Optimization", "Campaign Auto-Adjustment", "Forecasting", "ROI/ROAS"], "engineCount": 8, "useCases": "Campaign creation; optimization; budget allocation; performance monitoring; campaign adjustment", "kpi": "Campaign optimization cycle: ↓ 40–60%; Optimization productivity / throughput: ↑ 50–80%", "kp": [{"row": 6, "dept": "Performance Marketing / Paid Media", "label": "Campaign optimization cycle", "type": "Time reduction", "lo": 40, "hi": 60, "res": 50, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 7, "dept": "Performance Marketing / Paid Media", "label": "Optimization productivity / throughput", "type": "Throughput uplift", "lo": 50, "hi": 80, "res": 65, "bench": "17% average task productivity uplift from an early meta-analysis", "neutral": 17, "cons": 5.4, "opt": 30, "method": "Neutral task productivity uplift = 17.00% benchmark. Conservative comparator = 5.4% reported time savings among AI users (different metric; scenario comparator only). Optimistic 30% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to task-level quality-adjusted throughput/productivity. Must not be read as guaranteed departmental output growth; demand, bottlenecks, review and adoption affect realized output.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 4, "dept": "Sales & Commercial", "engines": ["Lead Capture", "AI Lead Scoring", "Arabic Intent", "B2B Fit", "Lead Nurture", "WhatsApp Alerts", "Deal Pipeline", "Win Probability", "Next-Best-Action", "Stall Detection", "CRM Sync", "Revenue Attribution"], "engineCount": 12, "useCases": "Lead qualification; intent analysis; prioritization; nurture; pipeline management; deal prioritization; next action", "kpi": "Lead-processing effort: ↓ 50–70%; Response / qualification cycle: ↓ 40–60%", "kp": [{"row": 8, "dept": "Sales & Commercial", "label": "Lead-processing effort", "type": "Time reduction", "lo": 50, "hi": 70, "res": 60, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 9, "dept": "Sales & Commercial", "label": "Response / qualification cycle", "type": "Time reduction", "lo": 40, "hi": 60, "res": 50, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 5, "dept": "Revenue Operations / BI", "engines": ["KPI Dashboard", "Funnel Analysis", "Revenue Attribution", "Forecasting", "Scenario Simulation", "AI Insights", "Prediction/Reality Loop", "RL Calibration"], "engineCount": 8, "useCases": "Daily KPI monitoring; funnel diagnosis; attribution; forecasting; scenario analysis; performance briefings", "kpi": "Reporting time: ↓ 50–70%; Reporting throughput: ↑ 60–100%", "kp": [{"row": 10, "dept": "Revenue Operations / BI", "label": "Reporting time", "type": "Time reduction", "lo": 50, "hi": 70, "res": 60, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 11, "dept": "Revenue Operations / BI", "label": "Reporting throughput", "type": "Throughput uplift", "lo": 60, "hi": 100, "res": 80, "bench": "17% average task productivity uplift from an early meta-analysis", "neutral": 17, "cons": 5.4, "opt": 30, "method": "Neutral task productivity uplift = 17.00% benchmark. Conservative comparator = 5.4% reported time savings among AI users (different metric; scenario comparator only). Optimistic 30% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to task-level quality-adjusted throughput/productivity. Must not be read as guaranteed departmental output growth; demand, bottlenecks, review and adoption affect realized output.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 6, "dept": "Market Research / Competitive Intelligence", "engines": ["Market Intelligence", "Competitor Intelligence", "SWOT", "Competitor Map", "Opportunity Scanning", "Trend Signals", "Deep Research", "Voice Intelligence"], "engineCount": 8, "useCases": "Competitor monitoring; market research; trend detection; opportunity discovery; SWOT; intelligence briefs", "kpi": "Research hours: ↓ 50–70%; Research throughput: ↑ 100–200%", "kp": [{"row": 12, "dept": "Market Research / Competitive Intelligence", "label": "Research hours", "type": "Time reduction", "lo": 50, "hi": 70, "res": 60, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 13, "dept": "Market Research / Competitive Intelligence", "label": "Research throughput", "type": "Throughput uplift", "lo": 100, "hi": 200, "res": 150, "bench": "17% average task productivity uplift from an early meta-analysis", "neutral": 17, "cons": 5.4, "opt": 30, "method": "Neutral task productivity uplift = 17.00% benchmark. Conservative comparator = 5.4% reported time savings among AI users (different metric; scenario comparator only). Optimistic 30% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to task-level quality-adjusted throughput/productivity. Must not be read as guaranteed departmental output growth; demand, bottlenecks, review and adoption affect realized output.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 7, "dept": "Product Management / Innovation / R&D", "engines": ["Market Opportunity", "Customer Voice", "Product Gap Detection", "Innovation Ideation", "Innovation Lab", "Opportunity Prioritization", "Revenue Impact Simulator"], "engineCount": 7, "useCases": "Customer insight; product-gap discovery; opportunity identification; feature prioritization; innovation evaluation", "kpi": "Opportunity / discovery cycle: ↓ 35–55%; Innovation throughput: ↑ 40–70%", "kp": [{"row": 14, "dept": "Product Management / Innovation / R&D", "label": "Opportunity / discovery cycle", "type": "Time reduction", "lo": 35, "hi": 55, "res": 45, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 15, "dept": "Product Management / Innovation / R&D", "label": "Innovation throughput", "type": "Throughput uplift", "lo": 40, "hi": 70, "res": 55, "bench": "17% average task productivity uplift from an early meta-analysis", "neutral": 17, "cons": 5.4, "opt": 30, "method": "Neutral task productivity uplift = 17.00% benchmark. Conservative comparator = 5.4% reported time savings among AI users (different metric; scenario comparator only). Optimistic 30% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to task-level quality-adjusted throughput/productivity. Must not be read as guaranteed departmental output growth; demand, bottlenecks, review and adoption affect realized output.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 8, "dept": "Creative / Content Production", "engines": ["Creative AI Lab", "Image Generation", "Image Analysis", "Creative Scoring", "Visual Brand Alignment", "Bilingual Generation", "Landing Page Generation", "DBA/brand controls"], "engineCount": 8, "useCases": "Briefs; concepts; copy; images; localization; creative variants; brand checks; landing assets", "kpi": "Production time: ↓ 50–75%; Creative throughput: ↑ 100–250%", "kp": [{"row": 16, "dept": "Creative / Content Production", "label": "Production time", "type": "Time reduction", "lo": 50, "hi": 75, "res": 62.5, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 17, "dept": "Creative / Content Production", "label": "Creative throughput", "type": "Throughput uplift", "lo": 100, "hi": 250, "res": 175, "bench": "17% average task productivity uplift from an early meta-analysis", "neutral": 17, "cons": 5.4, "opt": 30, "method": "Neutral task productivity uplift = 17.00% benchmark. Conservative comparator = 5.4% reported time savings among AI users (different metric; scenario comparator only). Optimistic 30% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to task-level quality-adjusted throughput/productivity. Must not be read as guaranteed departmental output growth; demand, bottlenecks, review and adoption affect realized output.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 9, "dept": "Customer Experience / Customer Success", "engines": ["Customer Voice Intelligence", "Sentiment Analysis", "Conversational AI", "WhatsApp Inbox", "Arabic Intent", "Commitment/Objection Extraction", "Conversation Intelligence"], "engineCount": 7, "useCases": "Customer feedback; conversation analysis; sentiment; intent; issue detection; response support", "kpi": "Conversation / support effort: ↓ 40–60%; Customer insight analysis speed: ↑ 50–80%", "kp": [{"row": 18, "dept": "Customer Experience / Customer Success", "label": "Conversation / support effort", "type": "Time reduction", "lo": 40, "hi": 60, "res": 50, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 19, "dept": "Customer Experience / Customer Success", "label": "Customer insight analysis speed", "type": "Throughput uplift", "lo": 50, "hi": 80, "res": 65, "bench": "17% average task productivity uplift from an early meta-analysis", "neutral": 17, "cons": 5.4, "opt": 30, "method": "Neutral task productivity uplift = 17.00% benchmark. Conservative comparator = 5.4% reported time savings among AI users (different metric; scenario comparator only). Optimistic 30% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to task-level quality-adjusted throughput/productivity. Must not be read as guaranteed departmental output growth; demand, bottlenecks, review and adoption affect realized output.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 10, "dept": "Digital / E-Commerce / Conversion", "engines": ["Landing Page Engine", "CRO", "A/B Variant Builder", "Tracking Pixel", "Campaign Performance", "Revenue Attribution", "GA4 / platform integrations"], "engineCount": 7, "useCases": "Landing pages; conversion variants; tracking; conversion analysis; product targeting; attribution", "kpi": "Optimization cycle: ↓ 35–55%; Testing throughput: ↑ 50–100%", "kp": [{"row": 20, "dept": "Digital / E-Commerce / Conversion", "label": "Optimization cycle", "type": "Time reduction", "lo": 35, "hi": 55, "res": 45, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 21, "dept": "Digital / E-Commerce / Conversion", "label": "Testing throughput", "type": "Throughput uplift", "lo": 50, "hi": 100, "res": 75, "bench": "17% average task productivity uplift from an early meta-analysis", "neutral": 17, "cons": 5.4, "opt": 30, "method": "Neutral task productivity uplift = 17.00% benchmark. Conservative comparator = 5.4% reported time savings among AI users (different metric; scenario comparator only). Optimistic 30% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to task-level quality-adjusted throughput/productivity. Must not be read as guaranteed departmental output growth; demand, bottlenecks, review and adoption affect realized output.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 11, "dept": "Finance / Marketing ROI", "engines": ["Revenue & ROAS Reporting", "AED Revenue Attribution", "Budget Allocation", "Budget Optimization", "Revenue Impact Simulator", "Forecasting", "Scenario Simulation"], "engineCount": 7, "useCases": "ROI review; budget allocation; diminishing-return analysis; revenue attribution; financial scenarios", "kpi": "ROI analysis effort: ↓ 40–60%; Budget analysis cycle: ↓ 35–55%", "kp": [{"row": 22, "dept": "Finance / Marketing ROI", "label": "ROI analysis effort", "type": "Time reduction", "lo": 40, "hi": 60, "res": 50, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 23, "dept": "Finance / Marketing ROI", "label": "Budget analysis cycle", "type": "Time reduction", "lo": 35, "hi": 55, "res": 45, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 12, "dept": "Growth / Business Strategy", "engines": ["Market Opportunity", "Opportunity Prioritization", "Revenue Impact Simulator", "Strategy Engine", "Budget Optimization", "Forecasting", "Scenario Simulation", "Action Center"], "engineCount": 8, "useCases": "Growth opportunities; market expansion; scenarios; resource allocation; strategic priorities", "kpi": "Strategy cycle: ↓ 35–55%; Opportunity throughput: ↑ 50–100%", "kp": [{"row": 24, "dept": "Growth / Business Strategy", "label": "Strategy cycle", "type": "Time reduction", "lo": 35, "hi": 55, "res": 45, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 25, "dept": "Growth / Business Strategy", "label": "Opportunity throughput", "type": "Throughput uplift", "lo": 50, "hi": 100, "res": 75, "bench": "17% average task productivity uplift from an early meta-analysis", "neutral": 17, "cons": 5.4, "opt": 30, "method": "Neutral task productivity uplift = 17.00% benchmark. Conservative comparator = 5.4% reported time savings among AI users (different metric; scenario comparator only). Optimistic 30% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to task-level quality-adjusted throughput/productivity. Must not be read as guaranteed departmental output growth; demand, bottlenecks, review and adoption affect realized output.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 13, "dept": "Business Development / Partnerships", "engines": ["B2B Fit", "Lead Scoring", "Lead Summaries", "Win Probability", "Next-Best-Action", "Deal Pipeline", "CRM Sync", "Market Intelligence"], "engineCount": 8, "useCases": "Account research; partner qualification; pipeline prioritization; nurture; deal management", "kpi": "Partner / lead qualification time: ↓ 40–60%; Pipeline administration effort: ↓ 30–50%", "kp": [{"row": 26, "dept": "Business Development / Partnerships", "label": "Partner / lead qualification time", "type": "Time reduction", "lo": 40, "hi": 60, "res": 50, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 27, "dept": "Business Development / Partnerships", "label": "Pipeline administration effort", "type": "Time reduction", "lo": 30, "hi": 50, "res": 40, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 14, "dept": "PR / Corporate Communications", "engines": ["Sentiment", "Customer Voice", "Competitor Voice", "Market Intelligence", "Trend Signals", "AI Insights", "Bilingual Generation"], "engineCount": 7, "useCases": "Reputation monitoring; sentiment review; emerging signals; messaging; communications preparation", "kpi": "Monitoring effort: ↓ 40–60%; Response preparation time: ↓ 40–60%", "kp": [{"row": 28, "dept": "PR / Corporate Communications", "label": "Monitoring effort", "type": "Time reduction", "lo": 40, "hi": 60, "res": 50, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 29, "dept": "PR / Corporate Communications", "label": "Response preparation time", "type": "Time reduction", "lo": 40, "hi": 60, "res": 50, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 15, "dept": "Operations / Marketing Operations", "engines": ["Automation Rules", "Lead Nurture", "Cron Jobs", "Content Calendar", "Scheduling", "Campaign Auto-Adjustment", "Webhooks", "Programmatic Execution"], "engineCount": 8, "useCases": "Scheduling; recurring workflows; lead nurture; automated jobs; campaign operations; execution", "kpi": "Manual operations hours: ↓ 50–75%; Operations throughput: ↑ 75–150%", "kp": [{"row": 30, "dept": "Operations / Marketing Operations", "label": "Manual operations hours", "type": "Time reduction", "lo": 50, "hi": 75, "res": 62.5, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 31, "dept": "Operations / Marketing Operations", "label": "Operations throughput", "type": "Throughput uplift", "lo": 75, "hi": 150, "res": 112.5, "bench": "17% average task productivity uplift from an early meta-analysis", "neutral": 17, "cons": 5.4, "opt": 30, "method": "Neutral task productivity uplift = 17.00% benchmark. Conservative comparator = 5.4% reported time savings among AI users (different metric; scenario comparator only). Optimistic 30% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to task-level quality-adjusted throughput/productivity. Must not be read as guaranteed departmental output growth; demand, bottlenecks, review and adoption affect realized output.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 16, "dept": "IT / AI Infrastructure / Digital Transformation", "engines": ["Model Router", "Neural OS API", "MCP Connector", "Platform Integrations", "OAuth", "Observability", "API Health", "Webhooks", "Memory"], "engineCount": 9, "useCases": "Model routing; integrations; API operations; monitoring; connector management; infrastructure observability", "kpi": "Operational effort: ↓ 25–45%; Integration workflow time: ↓ 30–50%", "kp": [{"row": 32, "dept": "IT / AI Infrastructure / Digital Transformation", "label": "Operational effort", "type": "Time reduction", "lo": 25, "hi": 45, "res": 35, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 33, "dept": "IT / AI Infrastructure / Digital Transformation", "label": "Integration workflow time", "type": "Time reduction", "lo": 30, "hi": 50, "res": 40, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 17, "dept": "Data / Analytics / Data Science", "engines": ["Analytics Core", "Funnel Analysis", "Attribution", "Prediction", "Scenario Simulation", "AI Insights", "Prediction-vs-Reality", "RL Calibration"], "engineCount": 8, "useCases": "KPI analysis; forecasting; attribution; anomaly/insight analysis; prediction evaluation; learning loops", "kpi": "Data preparation time: ↓ 40–60%; Analysis throughput: ↑ 60–100%", "kp": [{"row": 34, "dept": "Data / Analytics / Data Science", "label": "Data preparation time", "type": "Time reduction", "lo": 40, "hi": 60, "res": 50, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 35, "dept": "Data / Analytics / Data Science", "label": "Analysis throughput", "type": "Throughput uplift", "lo": 60, "hi": 100, "res": 80, "bench": "17% average task productivity uplift from an early meta-analysis", "neutral": 17, "cons": 5.4, "opt": 30, "method": "Neutral task productivity uplift = 17.00% benchmark. Conservative comparator = 5.4% reported time savings among AI users (different metric; scenario comparator only). Optimistic 30% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to task-level quality-adjusted throughput/productivity. Must not be read as guaranteed departmental output growth; demand, bottlenecks, review and adoption affect realized output.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}, {"num": 18, "dept": "AI Governance / Compliance / Risk", "engines": ["Knowledge Coverage Gate", "Authority Validation", "Conflict Resolution", "Scientific Reasoning", "Decision Validation", "Independent Judge", "Safety Guard", "Audit Logging", "Data Rights"], "engineCount": 9, "useCases": "Pre-inference checks; validation; safety review; audit; traceability; governance", "kpi": "Review effort: ↓ 30–50%; Validation workflow time: ↓ 30–50%", "kp": [{"row": 36, "dept": "AI Governance / Compliance / Risk", "label": "Review effort", "type": "Time reduction", "lo": 30, "hi": 50, "res": 40, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}, {"row": 37, "dept": "AI Governance / Compliance / Risk", "label": "Validation workflow time", "type": "Time reduction", "lo": 30, "hi": 50, "res": 40, "bench": "17% task productivity uplift converted to fixed-output time saving", "neutral": 14.53, "cons": 5.4, "opt": 25, "method": "Fixed-output time reduction = 1 − 1/(1 + 0.17) = 0.145299 = 14.53%. Conservative comparator: 5.4% reported time saved among AI users (not directly equivalent; use only as downside context). Optimistic 25% is an explicit scenario assumption, not a published universal benchmark.", "why": "Applicable to time-based workflow KPIs. 17% productivity uplift converts to 14.53% less time for the same output; this avoids incorrectly treating productivity % as time reduction.", "assump": "Full system implemented and available; organization is a neutral reference case with typical digital workflows, ordinary data quality, human review retained, and use on eligible tasks. Full implementation does not mean 100% of all employee hours are automatable.", "conf": "Moderate-to-low: broad task-level benchmark applied uniformly because validated department-specific BIAA AI OS effect sizes are unavailable. Original range retained for comparison only, not endorsed as measured outcome.", "valid": "Measure baseline and post-implementation task time; accepted outputs per period; quality/defect/rework rate; adoption; eligible workflow share; review and exception time; data/integration reliability. Use matched workflows or controlled pilot where feasible."}]}];
+const SHEET={"file": "MAA OS Neutral Organization KPI Reference (FINAL)", "METH": [["Purpose", "A market-benchmarked reference model for expected impact of the fully implemented BIAA AI OS across 18 departments. It is a planning reference, not a guarantee or a measured result."], ["Neutral organization definition", "A hypothetical typical organization with established departments, recurring digital workflows, ordinary enterprise data quality, standard approval and compliance controls, existing business software, moderate process maturity, and no extraordinary best-in-class or severely underperforming conditions. It has access to the full BIAA AI OS, but only eligible workflows can benefit."], ["Full implementation assumption", "Relevant connectors, data flows, permissions, governance, workflows, and user enablement are configured; system is available for intended workflows. This does not imply every feature is production-ready in every deployment or every employee task is automatable."], ["Market benchmark source", "Coupé & Wu (2025), early meta-analysis of 45 studies and >1,000 estimates, preferred average productivity increase of approximately 17% across studied tasks. Source: https://dataisdifficult.github.io/GenAI_and_Productivity_html_07052025.html"], ["Secondary context", "St. Louis Federal Reserve (2025) reports AI users' self-reported time savings averaging 5.4% of work hours; this is a workforce time-saving measure and is not directly equivalent to task productivity. Source: https://www.stlouisfed.org/on-the-economy/2025/nov/state-generative-ai-adoption-2025"], ["Why time reduction is 14.53%", "A 17% productivity increase means 1.17 units of output per prior unit of time. For the same fixed output, time becomes 1/1.17 = 85.47% of baseline; time reduction = 1 − 1/1.17 = 14.53%."], ["Why not use original KPI range midpoint as final estimate", "The original ranges are manually assigned planning assumptions and are not derived from market benchmark calculations. They remain visible for comparison but are not treated as validated final estimates."], ["Conservative and optimistic columns", "5.4% is included as a conservative context comparator for time-saving outcomes, with a warning that its metric differs from task-level productivity. 25% time reduction and 30% productivity uplift are explicitly scenario assumptions for sensitivity analysis, not published universal averages."], ["Time reduction formula", "(Baseline time − post-implementation time) ÷ baseline time × 100. Post time includes AI-assisted work, human review, exception handling, and rework."], ["Throughput formula", "(Quality-approved outputs per period after ÷ quality-approved outputs per period before − 1) × 100. Compare same output type, quality threshold, and period."], ["Quality-adjusted productivity", "Accepted outputs ÷ total labor hours. Track acceptance rate, correction rate, rework, accuracy and compliance independently; speed gains should not count if quality materially degrades."], ["Workload-weighted enterprise estimate", "Σ(hours saved across workflows) ÷ Σ(baseline hours for the same in-scope workflows) × 100. Do not average department percentages equally to represent enterprise labor impact."], ["Business outcomes", "Revenue, conversion, ROAS, win rate, customer satisfaction and marketing efficiency need separate baselines and causal/attribution methods. Do not infer them from time savings."], ["Validation step 1 — freeze definitions", "For every KPI, define numerator, denominator, period, included workflow, exclusions, quality threshold, and owner."], ["Validation step 2 — establish baseline", "Collect a representative pre-implementation period, normally 4–8 weeks where workflow volume permits. Capture time, volume, quality, exceptions, costs, and seasonality."], ["Validation step 3 — map capability coverage", "For each KPI, document which BIAA AI OS features are live, partially available, dependent on external integrations, or human-operated. Do not assume unavailable capabilities contribute."], ["Validation step 4 — pilot", "Run a representative workflow pilot; compare matched tasks or use a control group where feasible. Avoid comparing dissimilar periods or case mixes."], ["Validation step 5 — calculate net effect", "Subtract AI-assisted time, review, exception, and rework from baseline workload savings; calculate throughput only from accepted outputs."], ["Validation step 6 — account for adoption", "Record eligible task share and actual adoption. Separate task-level effect from department-wide and enterprise-wide impact."], ["Validation step 7 — test robustness", "Segment by workflow complexity, department, data quality, user experience, and approval requirements. Report sample size and uncertainty."], ["Validation step 8 — recalibrate", "Replace market assumptions with observed BIAA AI OS effect sizes after sufficient representative evidence. Update low/central/high scenarios and version the workbook."], ["Confidence label", "Current values: moderate-to-low planning confidence because a broad market benchmark is applied across varied departments and no direct BIAA AI OS impact validation is supplied."], ["Use in external materials", "Describe figures as 'market-benchmarked modeled estimates under a full-implementation scenario.' Do not call them measured, proven, guaranteed, or independently validated BIAA AI OS results."], ["Per-KPI calculated planning estimate", "For each of the 36 KPIs, calculated result = (original low estimate + original high estimate) / 2. This is the midpoint of the supplied planning range, not a measured BIAA AI OS result and not an independently validated market benchmark. Use the separate market benchmark column for external context."], ["Important interpretation", "The per-KPI result column is the individualized arithmetic midpoint of each KPI's own original range. Do not present these as guaranteed outcomes or as measured results. Validate with baseline and post-implementation data."], ["Why some enterprise estimates are not percentages", "The Enterprise Impact sheet intentionally labels enterprise labor-hours saved, operating cost reduction, and revenue productivity/marketing efficiency as 'Requires organization-specific data'. These cannot be calculated credibly from task-level AI benchmarks alone. Required inputs and calculation methods are listed in the same rows; entering a fabricated universal percentage would be misleading."]], "ENT": [["Enterprise time-per-fixed-output reduction", "Time reduction", 14.53, "1 − 1/(1 + 0.17) = 14.53%. Converts 17% task productivity uplift to time reduction for fixed output.", "Task-level benchmark is not enterprise-wide labor-hour savings. Enterprise result depends on eligible workload share and adoption.", "Workload-weighted hours saved across mapped workflows divided by total baseline hours in scope."], ["Task-level productivity / throughput uplift", "Throughput uplift", 17, "Use the 17% task productivity benchmark as the central task-level planning anchor.", "Does not imply every department's actual throughput rises 17%; use quality-adjusted output and account for bottlenecks.", "Accepted outputs per comparable period divided by baseline accepted outputs, minus one."], ["Enterprise labor-hours saved", "Workforce impact", "Requires organization-specific data", "Σ(workflow baseline hours × eligible share × adoption × time-reduction estimate) across workflows. Report as a percentage of total baseline hours in scope.", "Cannot be numerically calculated without organization workload shares. Do not substitute 14.53% across all employee hours.", "Department/workflow baseline hours, eligible share, adoption, review and exception hours."], ["Operating cost reduction", "Financial outcome", "Requires organization-specific data", "(Baseline total cost − post-implementation total cost) ÷ baseline total cost × 100. Include licensing, implementation, integration, review and maintenance costs.", "No universal market percentage is defensible from task productivity alone.", "Cost baseline and total cost of ownership."], ["Revenue productivity / marketing efficiency", "Business outcome", "Requires organization-specific data", "(Post-implementation defined productivity metric − baseline metric) ÷ baseline metric × 100; define numerator and denominator (e.g., contribution per marketing dollar).", "Not derivable from time-saving benchmark; requires attribution or experimental evidence.", "Reliable conversion/revenue data, costs, attribution model and ideally controlled tests."]]};
+const nf=n=>String(Math.round(n*100)/100);
+const pct=n=>Math.round(n*100)+'%';
+const totalEngines=DATA.reduce((a,d)=>a+d.engineCount,0);
+const totalKpis=36;
+DATA.forEach(d=>{d.params=d.kp.map(k=>({label:k.label,up:k.type==='Throughput uplift',lo:k.lo,hi:k.hi,mid:k.res,res:k.res,dir:k.type,row:k.row,k}));});
+
+function countUp(el,target,suffix,duration){
+  const start=performance.now();
+  function step(t){
+    const p=Math.min(1,(t-start)/duration);
+    const eased=1-Math.pow(1-p,3);
+    const val=target*eased;
+    el.textContent=(Number.isInteger(target)?Math.round(val):val.toFixed(1))+suffix;
+    if(p<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+countUp(document.getElementById('kDepts'),DATA.length,'',900);
+countUp(document.getElementById('kEngines'),totalEngines,'',1200);
+countUp(document.getElementById('kAvgEng'),Math.round((totalEngines/DATA.length)*10)/10,'',1200);
+document.getElementById('kAvg').textContent='14.53%';
+document.getElementById('kMax').textContent='17%';
+
+const sorted=[...DATA].sort((a,b)=>b.engineCount-a.engineCount||a.num-b.num);
+const goldBlue=i=>i%2===0?'#e9b44c':'#3aa7ff';
+
+/* Spotlight top 3 */
+const medals=['🥇','🥈','🥉'];
+document.getElementById('spotlight').innerHTML = sorted.slice(0,3).map((d,i)=>`
+  <div class="spot rank${i+1}">
+    <div class="medal">${medals[i]}</div>
+    <div class="rk">Rank ${i+1}</div>
+    <div class="nm">${d.dept}</div>
+    <div class="pctrow"><div class="pct">${d.engineCount}</div><div class="pctlbl">engines mapped</div></div>
+    <div class="engs">${d.params.map((p,pi)=>`<span data-tip="k:${d.num}:${pi}">${p.up?'↑':'↓'}${nf(p.res)}%</span>`).join(' · ')}</div>
+  </div>`).join('');
+
+/* Bar chart (CSS) */
+const maxPct = Math.max(...DATA.map(d=>d.engineCount));
+document.getElementById('barlist').innerHTML = sorted.map((d,i)=>`
+  <div class="barrow" data-num="${d.num}">
+    <div class="lbl" title="${d.dept}">${d.dept}</div>
+    <div class="bartrack"><div class="barfill" data-w="${(d.engineCount/maxPct*100).toFixed(1)}" style="background:linear-gradient(90deg,${goldBlue(i)},${goldBlue(i+1)})"></div></div>
+    <div class="v">${d.engineCount}</div>
+  </div>`).join('');
+requestAnimationFrame(()=>setTimeout(()=>{
+  document.getElementById('tab-dept').querySelectorAll('.barfill').forEach(el=>{ el.style.width = el.dataset.w + '%'; });
+},80));
+
+/* Donut chart (CSS conic-gradient) built from engine share */
+const byEngines=[...DATA].sort((a,b)=>b.engineCount-a.engineCount);
+const top7=byEngines.slice(0,7);
+const other=byEngines.slice(7).reduce((a,d)=>a+d.engineCount,0);
+const donutSegs=[...top7.map(d=>({label:d.dept,val:d.engineCount})),{label:'Other 11 departments',val:other}];
+const donutColors=['#e9b44c','#3aa7ff','#f6dc9a','#6cc4ff','#d99a3a','#9ad8ff','#c8964a','#1c2740'];
+let acc=0;
+const stops=donutSegs.map((s,i)=>{
+  const from=acc/totalEngines*360; acc+=s.val; const to=acc/totalEngines*360;
+  return `${donutColors[i]} ${from.toFixed(2)}deg ${to.toFixed(2)}deg`;
+}).join(',');
+document.getElementById('donut').style.background = `conic-gradient(${stops})`;
+document.getElementById('donutTotal').textContent = totalEngines;
+document.getElementById('legend').innerHTML = donutSegs.map((s,i)=>`
+  <div class="li"><span class="sw" style="background:${donutColors[i]}"></span>
+    <span class="nm">${s.label.length>26?s.label.slice(0,24)+'…':s.label}</span>
+    <span class="pc">${Math.round(s.val/totalEngines*100)}%</span></div>`).join('');
+
+
+/* ADDED: parse KPI parameters into 5 investor-lens parameters */
+function parseKpi(d){
+  return d.kpi.split(';').map(x=>x.trim()).map(x=>{
+    const m=x.match(/^(.*?):\s*([↓↑])\s*(\d+)[–-](\d+)%/);
+    if(!m)return null;
+    const label=m[1].trim(), up=m[2]==='↑', lo=+m[3], hi=+m[4];
+    let cat;
+    if(up)cat=/production|execution|testing|productivity/i.test(label)?'prod':'insight';
+    else if(/cycle|response|qualification/i.test(label))cat='cycle';
+    else if(/research|analysis|reporting|monitoring|preparation/i.test(label))cat='analyst';
+    else cat='ops';
+    return {label,up,lo,hi,mid:(lo+hi)/2,cat};
+  }).filter(Boolean);
+}
+
+const EVMAP=[
+ {n:1,param:'Decision Velocity & Management Productivity',k:[0,1]},
+ {n:2,param:'Strategy & Innovation Throughput',k:[1,0]},
+ {n:3,param:'Campaign Optimization Speed & Productivity',k:[1,0]},
+ {n:15,param:'Workflow Effort & Execution Throughput',k:[0,1]},
+ {n:5,param:'Reporting & Analysis Efficiency',k:[0,1]}
+];
+const EV=EVMAP.map(e=>{const d=DATA.find(x=>x.num===e.n);return {n:e.n,k:e.k,dept:d.dept,param:e.param,m:e.k.map(i=>{const p=d.params[i];return [p.up?'↑':'↓',nf(p.res)+'%',p.label,p.lo+'–'+p.hi+'%'];})};});
+document.getElementById('invparams').innerHTML=EV.map((e,i)=>`
+  <div class="ip">
+    <div class="rk">${e.dept}</div>
+    <div class="nm">${e.param}</div>
+    ${e.m.map((x,j)=>`<div class="evm"><span class="evv" data-tip="e:${i}:${j}">${x[0]} ${x[1]}</span><span class="evl">${x[2]} · range ${x[3]}</span></div>`).join('')}
+  </div>`).join('');
+
+
+/* methodology + enterprise panels */
+(function(){
+  const link=t=>String(t).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:var(--blue2)">$1</a>');
+  const M=SHEET.METH;
+  const main=M.filter(r=>!/^Validation step/.test(r[0])), steps=M.filter(r=>/^Validation step/.test(r[0]));
+  document.getElementById('methpanel').innerHTML=main.map(r=>`<div class="methrow"><b>${r[0]}</b><span>${link(r[1])}</span></div>`).join('')
+   +`<details class="methrow" style="display:block"><summary style="cursor:pointer;color:var(--gold2);font-weight:600">Validation steps (8)</summary>${steps.map(r=>`<div class="methrow"><b>${r[0].replace('Validation step ','Step ')}</b><span>${r[1]}</span></div>`).join('')}</details>`;
+  document.getElementById('entpanel').innerHTML=SHEET.ENT.map(r=>{
+    const num=typeof r[2]==='number';
+    return `<div class="methrow"><b>${r[0]}<br><span style="color:var(--dim);font-weight:400;font-size:11px">${r[1]}</span></b><span><b style="font-size:${num?'18px':'12.5px'};color:${num?'var(--gold2)':'#e9a96a'}">${num?nf(r[2])+'%':r[2]}</b><br><i>Method:</i> ${r[3]}<br><i>Limitation:</i> ${r[4]}<br><i>Validation:</i> ${r[5]}</span></div>`;}).join('');
+})();
+
+/* ADDED: hover detail panel */
+const hv=document.getElementById('hvbody');
+function showDept(num){
+  const d=DATA.find(x=>x.num==num); if(!d)return;
+  document.getElementById('tab-dept').querySelectorAll('.barrow').forEach(r=>r.classList.toggle('active',r.dataset.num==num));
+  const scale=Math.max(...d.params.map(p=>p.hi),1);
+  hv.innerHTML=`
+    <div class="hvname">${d.dept}</div>
+    <div class="hvgain">${d.params.map((p,pi)=>`<b data-tip="k:${d.num}:${pi}" style="font-size:22px">${p.up?'↑':'↓'}${nf(p.res)}%</b>`).join('<span style="color:var(--dim)">·</span>')}<span>calculated results · ${d.engineCount} engines</span></div>
+    ${d.params.map((p,pi)=>`
+      <div class="prow">
+        <div class="plbl"><span>${p.label}</span><b data-tip="k:${d.num}:${pi}">${p.up?'↑':'↓'} ${p.lo}–${p.hi}%</b></div>
+        <div class="ptrack"><div class="prange" style="left:${(p.lo/scale*100).toFixed(1)}%;width:${((p.hi-p.lo)/scale*100).toFixed(1)}%"></div><div class="pmid" style="left:${(p.mid/scale*100).toFixed(1)}%"></div></div>
+      </div>`).join('')}
+    <div class="hvnote">Bar = original planning range; white marker = calculated result (range midpoint).</div>
+    <div>${d.engines.map(e=>`<span class="eng-tag">${e}</span>`).join('')}</div>
+    <div class="hvtxt"><b>Explanation:</b> ${d.useCases}.</div>`;
+}
+document.getElementById('tab-dept').querySelectorAll('.barrow').forEach(r=>{
+  r.addEventListener('mouseenter',()=>showDept(r.dataset.num));
+  r.addEventListener('click',()=>showDept(r.dataset.num));
+});
+
+/* Table */
+const tbody=document.getElementById('tbody');
+function render(list){
+  document.getElementById('rowcount').textContent = list.length+' of '+DATA.length+' departments';
+  tbody.innerHTML=list.map((d,i)=>`
+    <tr class="row" onclick="toggleRow(${d.num})">
+      <td class="rank">▸</td><td class="rank">${String(d.num).padStart(2,'0')}</td>
+      <td>${d.dept}</td><td>${d.engineCount}</td>
+      <td>${d.params.map((p,pi)=>`<span data-tip="k:${d.num}:${pi}" style="color:var(--gold2);font-weight:700;margin-right:10px">${p.up?'↑':'↓'}${nf(p.res)}%</span>`).join('')}<span data-tip="g:${d.num}" style="color:var(--dim);font-size:10px">ⓘ</span></td>
+    </tr>
+    <tr class="detail" id="det${d.num}"><td colspan="5">
+      <div>${d.engines.map(e=>`<span class="eng-tag">${e}</span>`).join('')}</div>
+      <div class="usecases"><b>Use cases:</b> ${d.useCases}</div>
+      <div class="kpitxt"><b>KPI:</b> ${d.params.map((p,ti)=>`<span data-tip="k:${d.num}:${ti}">${p.label}: ${p.up?'↑':'↓'} ${p.lo}–${p.hi}% → <b style="color:var(--gold2)">${nf(p.res)}%</b></span>`).join('; ')}</div>
+    </td></tr>`).join('');
+}
+render(sorted);
+window.toggleRow=num=>{document.getElementById('det'+num).classList.toggle('open');};
+
+function apply(){
+  const q=document.getElementById('search').value.toLowerCase();
+  let list=DATA.filter(d=>d.dept.toLowerCase().includes(q)||
+    d.engines.join(' ').toLowerCase().includes(q)||d.kpi.toLowerCase().includes(q));
+  const s=document.getElementById('sortSel').value;
+  if(s==='numAsc')list.sort((a,b)=>a.num-b.num);
+  if(s==='nameAsc')list.sort((a,b)=>a.dept.localeCompare(b.dept));
+  if(s==='enginesDesc')list.sort((a,b)=>b.engineCount-a.engineCount||a.num-b.num);
+  render(list);
+}
+document.getElementById('search').addEventListener('input',apply);
+document.getElementById('sortSel').addEventListener('change',apply);
+
+window.__dept={DATA,sorted,totalEngines,EV,pct,SHEET};
+})();
+(function(){
+
+const SYS=[
+{n:1,ic:'🌌',name:'Gateway',kind:'',routes:[{r:'/login',t:'PAGE'}]},
+{n:2,ic:'💳',name:'Acquisition',kind:'SYSTEM',routes:[{r:'/plan-selection',t:'PAGE'},{r:'/payment-confirm',t:'PAGE',note:'Modal'}]},
+{n:3,ic:'🧠',name:'Onboarding',kind:'SYSTEM',routes:[{r:'/brand-dna',t:'ENGINE'},{r:'/audience',t:'ENGINE'},{r:'/swot-workspace',t:'ENGINE'},{r:'/ecosystem-connect',t:'SYSTEM'}]},
+{n:4,ic:'🛡️',name:'Command Hub',kind:'SYSTEM',routes:[{r:'/war-room',t:'ENGINE',views:['Executive','Tactical']},{r:'/chat',t:'ENGINE',note:'AI CMO Advisor'}]},
+{n:5,ic:'🧬',name:'Intelligence',kind:'SYSTEM',routes:[{r:'/intelligence',t:'ENGINE',views:['Market','Sentiment','Competitor','Predict']},{r:'/strategy-engine',t:'PAGE'},{r:'/market-opportunity',t:'ENGINE'}]},
+{n:6,ic:'🎨',name:'Creative',kind:'SYSTEM',routes:[{r:'/vision-lab',t:'ENGINE'}]},
+{n:7,ic:'🚀',name:'Execution',kind:'SYSTEM',routes:[{r:'/campaigns',t:'ENGINE',views:['Create','Calendar']},{r:'/landing-pages',t:'ENGINE',note:'AI Page Builder & Forms'},{r:'/automation',t:'ENGINE'},{r:'/live-stream',t:'ENGINE'}]},
+{n:8,ic:'💼',name:'Pipeline',kind:'SYSTEM',routes:[{r:'/leads',t:'ENGINE',note:'AI Scoring & Nurture Sequences'},{r:'/crm',t:'ENGINE',note:'Deals, Win Probability & External Sync'},{r:'/whatsapp-inbox',t:'ENGINE'}]},
+{n:9,ic:'📊',name:'Analytics',kind:'SYSTEM',routes:[{r:'/kpi-matrix',t:'ENGINE',views:['KPIs','Funnel','Actions']},{r:'/forecast',t:'ENGINE',views:['Forecast','Revenue Attribution']},{r:'/evolution',t:'ENGINE'}]},
+{n:10,ic:'💾',name:'Memory',kind:'SYSTEM',routes:[{r:'/archive',t:'ENGINE'},{r:'/logs',t:'ENGINE',views:['Live','History']}]},
+{n:11,ic:'⚙️',name:'Control Layer',kind:'SYSTEM',routes:[{r:'/settings',t:'ENGINE',note:'Integrations & Preferences'},{r:'/admin',t:'ENGINE'},{r:'/upgrade',t:'ENGINE'}]}
+];
+SYS.forEach(x=>{x.routeCount=x.routes.length;x.engineCount=x.routes.filter(r=>r.t==='ENGINE').length;x.viewCount=x.routes.reduce((a,r)=>a+(r.views?r.views.length:0),0);});
+const LAYERS=[
+ {name:'Entry & Setup',ids:[1,2,3]},
+ {name:'Command & Intelligence',ids:[4,5]},
+ {name:'Creative & Execution',ids:[6,7]},
+ {name:'Pipeline & Analytics',ids:[8,9]},
+ {name:'Memory & Control',ids:[10,11]}
+];
+
+
+const totalRoutes=SYS.reduce((a,d)=>a+d.routeCount,0);
+const totalEngines=SYS.reduce((a,d)=>a+d.engineCount,0);
+const totalViews=SYS.reduce((a,d)=>a+d.viewCount,0);
+const maxEng=Math.max(...SYS.map(d=>d.engineCount));
+const cmp=(a,b)=>b.engineCount-a.engineCount||b.routeCount-a.routeCount||b.viewCount-a.viewCount||a.n-b.n;
+const sorted=[...SYS].sort(cmp);
+const goldBlue=i=>i%2===0?'#e9b44c':'#3aa7ff';
+
+function countUp(el,target,suffix,duration){
+  const start=performance.now();
+  function step(t){
+    const p=Math.min(1,(t-start)/duration);
+    const val=target*(1-Math.pow(1-p,3));
+    el.textContent=(Number.isInteger(target)?Math.round(val):val.toFixed(1))+suffix;
+    if(p<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+countUp(document.getElementById('s_kSys'),SYS.length,'',900);
+countUp(document.getElementById('s_kRoutes'),totalRoutes,'',1100);
+countUp(document.getElementById('s_kEngines'),totalEngines,'',1200);
+countUp(document.getElementById('s_kAvgEng'),Math.round(totalEngines/SYS.length*10)/10,'',1200);
+countUp(document.getElementById('s_kViews'),totalViews,'',1200);
+
+const medals=['🥇','🥈','🥉'];
+document.getElementById('s_spotlight').innerHTML=sorted.slice(0,3).map((d,i)=>`
+  <div class="spot rank${i+1}">
+    <div class="medal">${medals[i]}</div>
+    <div class="rk">Rank ${i+1}</div>
+    <div class="nm">${d.ic} ${d.name}</div>
+    <div class="pctrow"><div class="pct">${d.engineCount}</div><div class="pctlbl">engines</div></div>
+    <div class="engs">${d.routeCount} routes${d.viewCount?' · '+d.viewCount+' sub-views':''}</div>
+  </div>`).join('');
+
+document.getElementById('s_invparams').innerHTML=LAYERS.map((L,i)=>{
+  const ss=L.ids.map(id=>SYS.find(x=>x.n===id));
+  const r=ss.reduce((a,x)=>a+x.routeCount,0), e=ss.reduce((a,x)=>a+x.engineCount,0);
+  return `<div class="ip">
+    <div class="rk">Layer ${i+1}</div>
+    <div class="nm">${L.name}</div>
+    <div class="evm"><span class="evv">${r}</span><span class="evl">routes</span></div>
+    <div class="evm"><span class="evv">${e}</span><span class="evl">engines</span></div>
+    <div class="meta" style="margin-top:12px">${ss.map(x=>x.ic+' '+x.name).join('<br>')}</div>
+  </div>`;}).join('');
+
+document.getElementById('s_barlist').innerHTML=sorted.map((d,i)=>`
+  <div class="barrow" data-num="${d.n}">
+    <div class="lbl" title="${d.name}">${d.ic} ${d.name}</div>
+    <div class="bartrack"><div class="barfill" data-w="${(d.engineCount/maxEng*100).toFixed(1)}" style="background:linear-gradient(90deg,${goldBlue(i)},${goldBlue(i+1)})"></div></div>
+    <div class="v">${d.engineCount}</div>
+  </div>`).join('');
+requestAnimationFrame(()=>setTimeout(()=>{document.getElementById('tab-sys').querySelectorAll('.barfill').forEach(el=>{el.style.width=el.dataset.w+'%';});},80));
+
+const typeCount=t=>SYS.reduce((a,d)=>a+d.routes.filter(r=>r.t===t).length,0);
+const donutSegs=[{label:'Engine routes',val:typeCount('ENGINE')},{label:'System routes',val:typeCount('SYSTEM')},{label:'Untagged pages',val:typeCount('PAGE')}];
+const donutColors=['#e9b44c','#3aa7ff','#1c2740'];
+let acc=0;
+document.getElementById('s_donut').style.background='conic-gradient('+donutSegs.map((s,i)=>{const f=acc/totalRoutes*360;acc+=s.val;return `${donutColors[i]} ${f.toFixed(2)}deg ${(acc/totalRoutes*360).toFixed(2)}deg`;}).join(',')+')';
+document.getElementById('s_donutTotal').textContent=totalRoutes;
+document.getElementById('s_legend').innerHTML=donutSegs.map((s,i)=>`
+  <div class="li"><span class="sw" style="background:${donutColors[i]}"></span><span class="nm">${s.label}</span><span class="pc">${s.val} · ${Math.round(s.val/totalRoutes*100)}%</span></div>`).join('');
+
+const hv=document.getElementById('s_hvbody');
+function routeHtml(r){return `<div class="rt"><span class="rn">${r.r}</span><span class="ty ${r.t}">${r.t}</span>${r.note?`<span class="nt">${r.note}</span>`:''}${r.views?`<span class="nt">${r.views.map(v=>`<span class="viewtag">${v}</span>`).join('')}</span>`:''}</div>`;}
+function showSys(n){
+  const d=SYS.find(x=>x.n==n); if(!d)return;
+  document.getElementById('tab-sys').querySelectorAll('.barrow').forEach(r=>r.classList.toggle('active',r.dataset.num==n));
+  hv.innerHTML=`
+    <div class="hvname">${d.ic} ${d.name}${d.kind?' <span class="ty SYSTEM" style="margin-left:6px">SYSTEM</span>':''}</div>
+    <div class="hvgain"><b>${d.engineCount}</b><span>engines · ${d.routeCount} routes${d.viewCount?' · '+d.viewCount+' sub-views':''}</span></div>
+    ${d.routes.map(routeHtml).join('')}
+    <div class="hvtxt"><b>Scope:</b> ${d.routes.map(r=>r.r).join(', ')}.</div>`;
+}
+document.getElementById('tab-sys').querySelectorAll('.barrow').forEach(r=>{r.addEventListener('mouseenter',()=>showSys(r.dataset.num));r.addEventListener('click',()=>showSys(r.dataset.num));});
+
+const tbody=document.getElementById('s_tbody');
+function render(list){
+  document.getElementById('s_rowcount').textContent=list.length+' of '+SYS.length+' systems';
+  tbody.innerHTML=list.map((d,i)=>`
+    <tr class="row" onclick="toggleSys(${d.n})">
+      <td class="rank">▸</td><td class="rank">${String(d.n).padStart(2,'0')}</td>
+      <td>${d.ic} ${d.name}</td><td>${d.routeCount}</td>
+      <td><div class="impcell"><div class="mini"><i style="width:${Math.round(d.engineCount/maxEng*100)}%;background:${goldBlue(i)}"></i></div><b style="color:var(--gold2)">${d.engineCount}</b></div></td>
+    </tr>
+    <tr class="detail" id="sdet${d.n}"><td colspan="5">
+      <div>${d.routes.map(r=>`<span class="eng-tag">${r.r} · ${r.t}</span>`).join('')}</div>
+      ${d.routes.filter(r=>r.views||r.note).map(r=>`<div class="usecases"><b>${r.r}:</b> ${r.views?r.views.join(' | '):r.note}</div>`).join('')}
+    </td></tr>`).join('');
+}
+render(SYS);
+window.toggleSys=n=>{document.getElementById('sdet'+n).classList.toggle('open');};
+function apply(){
+  const q=document.getElementById('s_search').value.toLowerCase();
+  let list=SYS.filter(d=>(d.name+' '+d.routes.map(r=>r.r+' '+r.t+' '+(r.note||'')+' '+(r.views||[]).join(' ')).join(' ')).toLowerCase().includes(q));
+  const v=document.getElementById('s_sortSel').value;
+  if(v==='tree')list.sort((a,b)=>a.n-b.n);
+  if(v==='engDesc')list.sort(cmp);
+  if(v==='routesDesc')list.sort((a,b)=>b.routeCount-a.routeCount||a.n-b.n);
+  if(v==='nameAsc')list.sort((a,b)=>a.name.localeCompare(b.name));
+  render(list);
+}
+document.getElementById('s_search').addEventListener('input',apply);
+document.getElementById('s_sortSel').addEventListener('change',apply);
+
+
+window.__sys={SYS,sorted,totalRoutes,totalEngines,totalViews,LAYERS};
+})();
+
+(function(){
+const d=window.__dept,s=window.__sys;
+function cu(id,target,suf){const el=document.getElementById(id);const st=performance.now();(function step(t){const p=Math.min(1,(t-st)/1100);const v=target*(1-Math.pow(1-p,3));el.textContent=Math.round(v)+suf;if(p<1)requestAnimationFrame(step);})(st);}
+cu('o_dept',d.DATA.length,'');cu('o_gain',36,'');cu('o_sys',s.SYS.length,'');cu('o_routes',s.totalRoutes,'');cu('o_eng',s.totalEngines,'');
+const medals=['🥇','🥈','🥉'];
+document.getElementById('o_topdept').innerHTML=d.sorted.slice(0,3).map((x,i)=>`<div class="spot rank${i+1}"><div class="medal">${medals[i]}</div><div class="rk">Rank ${i+1}</div><div class="nm">${x.dept}</div><div class="pctrow"><div class="pct">${x.engineCount}</div><div class="pctlbl">engines mapped</div></div><div class="engs">${x.params.map((p,pi)=>`<span data-tip="k:${x.num}:${pi}">${p.up?'↑':'↓'}${Math.round(p.res*100)/100}%</span>`).join(' · ')}</div></div>`).join('');
+document.getElementById('o_topsys').innerHTML=s.sorted.slice(0,3).map((x,i)=>`<div class="spot rank${i+1}"><div class="medal">${medals[i]}</div><div class="rk">Rank ${i+1}</div><div class="nm">${x.ic} ${x.name}</div><div class="pctrow"><div class="pct">${x.engineCount}</div><div class="pctlbl">engines</div></div><div class="engs">${x.routeCount} routes${x.viewCount?' · '+x.viewCount+' sub-views':''}</div></div>`).join('');
+document.getElementById('o_ev').innerHTML=d.EV.map((e,i)=>`<div class="ip"><div class="rk">${e.dept}</div><div class="nm">${e.param}</div>${e.m.map((x,j)=>`<div class="evm"><span class="evv" data-tip="e:${i}:${j}">${x[0]} ${x[1]}</span><span class="evl">${x[2]} · range ${x[3]}</span></div>`).join('')}</div>`).join('');
+document.getElementById('o_layers').innerHTML=s.LAYERS.map((L,i)=>{const ss=L.ids.map(id=>s.SYS.find(x=>x.n===id));const r=ss.reduce((a,x)=>a+x.routeCount,0),e=ss.reduce((a,x)=>a+x.engineCount,0);return `<div class="ip"><div class="rk">Layer ${i+1}</div><div class="nm">${L.name}</div><div class="evm"><span class="evv">${r}</span><span class="evl">routes</span></div><div class="evm"><span class="evv">${e}</span><span class="evl">engines</span></div><div class="meta" style="margin-top:12px">${ss.map(x=>x.ic+' '+x.name).join('<br>')}</div></div>`;}).join('');
+/* tabs */
+function go(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+name));
+  document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('active',b.dataset.go===name));
+  try{history.replaceState(null,'','#'+name);}catch(e){}
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+const h=(location.hash||'').slice(1);if(['over','dept','sys'].includes(h))go(h);
+})();
+
+/* ---------- METHODOLOGY POPUP ENGINE (source: Neutral Organization KPI Reference) ---------- */
+(function(){
+const D=window.__dept; if(!D)return;
+const SH=D.SHEET;
+const tip=document.createElement('div');tip.id='tip';document.body.appendChild(tip);
+const r=(k,v)=>`<div class="tr"><span>${k}</span><b>${v}</b></div>`;
+const f=n=>String(Math.round(n*100)/100);
+const FOOT='<div class="tf">Market-benchmarked modeled estimate under a full-implementation scenario — not measured, proven, guaranteed or independently validated.</div>';
+function kpiTip(d,p,lead){
+  const k=p.k, a=p.up?'↑':'↓';
+  return `<div class="th">${lead||'KPI methodology'}</div><div class="tt">${p.label}</div><div class="ts">${d.dept} · ${k.type} · sheet row ${k.row}</div>`
+   +r('Original planning range',`${a} ${k.lo}–${k.hi}%`)
+   +r('Calculated result',`(${k.lo} + ${k.hi}) ÷ 2 = ${f(k.res)}%`)
+   +r('Market benchmark',k.bench)
+   +r('Neutral expected',f(k.neutral)+'%')
+   +r('Conservative / Optimistic',`${f(k.cons)}% / ${f(k.opt)}%`)
+   +`<div class="tf"><b style="color:var(--ink)">Method:</b> ${k.method}</div>`
+   +`<div class="tf"><b style="color:var(--ink)">Confidence:</b> ${k.conf}</div>`+FOOT;
+}
+function gainTip(d){
+  return `<div class="th">Department view</div><div class="tt">${d.dept}</div><div class="ts">${d.params.length} KPIs · ${d.engineCount} engines mapped</div>`
+   +d.params.map(p=>r(p.label,`${p.up?'↑':'↓'} ${f(p.res)}% (range ${p.lo}–${p.hi}%)`)).join('')
+   +r('Department-level %','<i>Not shown — KPI results are not averaged</i>')
+   +r('Enterprise method','Σ(hours saved across workflows) ÷ Σ(baseline hours, same workflows) × 100')
+   +r('Enterprise benchmark','14.53% time per fixed output · 17% task-level throughput')
+   +`<div class="tf">${(SH.METH.find(x=>x[0]==='Workload-weighted enterprise estimate')||[,''])[1]}</div>`+FOOT;
+}
+function evTip(i,j){
+  const e=D.EV[i]; const d=D.DATA.find(z=>z.num===e.n); const p=d.params[e.k[j]];
+  return kpiTip(d,p,'Value impact methodology');
+}
+function build(key){
+  const p=key.split(':');
+  if(p[0]==='g'){const d=D.DATA.find(z=>z.num==p[1]);return d&&gainTip(d);}
+  if(p[0]==='k'){const d=D.DATA.find(z=>z.num==p[1]);return d&&d.params[+p[2]]&&kpiTip(d,d.params[+p[2]]);}
+  if(p[0]==='e')return evTip(+p[1],+p[2]);
+}
+window.__tipBuild=build;
+function place(ev){
+  const w=tip.offsetWidth,h=tip.offsetHeight,pad=14;
+  let x=ev.clientX+pad,y=ev.clientY+pad;
+  if(x+w>innerWidth-8)x=ev.clientX-w-pad;
+  if(y+h>innerHeight-8)y=ev.clientY-h-pad;
+  tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px';
+}
+document.addEventListener('mouseover',ev=>{
+  const t=ev.target.closest&&ev.target.closest('[data-tip]');
+  if(!t){tip.classList.remove('on');return;}
+  const html=build(t.dataset.tip); if(!html)return;
+  tip.innerHTML=html;tip.classList.add('on');place(ev);
+});
+document.addEventListener('mousemove',ev=>{if(tip.classList.contains('on'))place(ev);});
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest&&ev.target.closest('[data-tip]');
+  if(t&&matchMedia('(hover:none)').matches){const html=build(t.dataset.tip);if(html){tip.innerHTML=html;tip.classList.add('on');place(ev);return;}}
+  tip.classList.remove('on');
+});
+})();
+
+</script>
+</body></html>

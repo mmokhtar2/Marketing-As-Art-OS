@@ -21,6 +21,66 @@ Run one task per session, in the order given. Do not start a task whose "Depends
 | 6. Large structural work | T32 to T36 | After launch, design approval first |
 | 7. Live-test fixes | T37 | Whenever a live test finds a defect |
 
+## Status on 9 October 2026
+
+The product moved from `marketingasart.art` to `biaaai.com`. No task from T13 onward was started; the coding state below is unchanged since 6 October.
+
+| Task | State |
+|---|---|
+| T01 to T10, T12, T38 | DONE, merged and deployed. |
+| T11 | Closed by CI on Python 3.11.9. Proof file still says PARTIAL: update it to DONE and paste the CI run. |
+| T39 to T42 | Not started. Do T39 first. |
+| T13 to T36 | Not started. |
+
+Domain move, done on 9 October (pull requests #3, #4, #5, all merged to `main` and deployed):
+
+- Code: every live reference now uses `biaaai.com`; app emails send from `@biaaai.com`; backend CORS allows only the `biaaai.com` origins and the Vercel app address.
+- Vercel: `marketingasart.art` and `www.marketingasart.art` redirect to `www.biaaai.com`.
+- Supabase: Site URL and redirect allow-list include `https://www.biaaai.com`; SMTP sender is `Onboarding@biaaai.com`.
+- Resend: `biaaai.com` is verified in the account whose key is now in Render, Vercel, Supabase SMTP and `Backend/.env`.
+- Render: `FRONTEND_URL`, `DODO_PAYMENTS_RETURN_URL`, `HUBSPOT_REDIRECT_URI`, `SALESFORCE_REDIRECT_URI` use `www.biaaai.com`. `ZOHO_REDIRECT_URI` stays on the Render backend address. The Dodo webhook endpoint stays on the Render backend address.
+- Provider callbacks for TikTok, Google, Twitter and Pinterest stay on `marketing-as-art-backend.onrender.com`; they were never on the old domain.
+
+Not checked live after the move: a real sign-up from start to approval (G2), an app-triggered email through the new Resend account, and a CRM connect for HubSpot, Salesforce or Zoho.
+
+Founder actions added or changed on 9 October:
+
+| Item | What is needed |
+|---|---|
+| G3 | Also replace the Salesforce consumer secret, which was pasted in chat on 9 October. |
+| G8 | Rotate the GitHub token embedded in the local git remote URL of this folder, and switch the remote to a credential helper. |
+| G9 | Confirm the HubSpot app's registered redirect is `https://www.biaaai.com/api/zone/crm/connect/callback`, matching Render. |
+| G10 | Confirm the Zoho API console lists `https://marketing-as-art-backend.onrender.com/api/oauth/zoho/callback`, matching Render. |
+| G11 | Push the SHOPLINE commit `3469e26` (privacy URL and spec documents), which is local only. |
+| A6 | A DMARC record exists on `biaaai.com` (`p=none`). Confirm it is the policy wanted, then close. |
+| A7 | `enterprise@biaaai.com` was added and tested by the founder on 9 October. Check the other aliases the same way, then close. |
+
+### Step 0 — founder actions before any new coding (order matters)
+
+1. G3: replace the bot token, both webhook secrets and the Salesforce secret. Update Render, then re-run `scripts/telegram_setup.py`.
+2. G8, then G11. Push the SHOPLINE commit before T19, which rewrites history.
+3. G4, then G1. Create the Supabase webhook with the new secret, so G3 comes first.
+4. G9, G10: confirm the HubSpot and Zoho redirects match Render.
+5. G2: one real sign-up on a phone through to approval, on current `main`. Then T39. After T39 deploys, re-run only the approval half.
+6. One CRM connect each for HubSpot, Salesforce and Zoho, after the secrets are replaced.
+
+Corrections made to this file on 9 October: the next migration number is 022 (rule 7), T18 seeds `schema_migrations` with 001 to 021, and the test baselines are marked stale. Note that the local folder is on `task/T02-founder-notify`, whose `migrations/` stops at 018; `main` has 019 to 021.
+
+## Status on 6 October 2026
+
+Launch 1 is merged to `main` and deployed (pull request #2, backend version 8.2.0). Migrations 018 to 021 are applied in production.
+
+| Task | State |
+|---|---|
+| T01 to T10, T12, T38 | DONE, merged and deployed. Proof files are in `docs/proof/`. |
+| T11 | Closed by CI: the pull request ran green on Python 3.11.9. Update its proof file from PARTIAL to DONE and paste the CI run. |
+| T13 to T36 | Not started. |
+| T39 to T42 | New on 6 October (after T37 below). Do T39 first. |
+
+Checked live on 6 October: the confirm page and both email templates, the Telegram channel (`/status`, `/test`, `/payments`, `/pending`, `/signups`, `/errors` all answered), and the test notification by email and Telegram. Not checked live: a real sign-up from start to approval.
+
+Start new work from `main`, not from `integration/launch-1`.
+
 ## Status on 5 October 2026
 
 | Task | State |
@@ -43,7 +103,7 @@ Before anything else in every session:
 4. Read before you change. State in the proof file which files you read and what you found before the first edit.
 5. Every behaviour change gets a test that fails before the change and passes after.
 6. The plan catalogue is `Backend/app/services/plans.py`. Do not hard-code a price or limit anywhere else.
-7. Database changes go in a new numbered file in `migrations/` (next is `018_`). Each must be idempotent and written against the live schema. Do not assume a column exists: ask the founder for the column list of any table you alter. Never apply a migration to production yourself. The founder runs it in the Supabase SQL editor.
+7. Database changes go in a new numbered file in `migrations/` (next is `022_`: 018 to 021 are on `main` and applied in production; check `migrations/` on `main` before numbering). Each must be idempotent and written against the live schema. Do not assume a column exists: ask the founder for the column list of any table you alter. Never apply a migration to production yourself. The founder runs it in the Supabase SQL editor.
 8. Never display a number that was not measured. Missing data is shown as "not available", never as zero.
 9. Never print, log, commit or paste a secret, token, password, phone number or personal email address. Recipients and credentials live in environment variables only.
 10. Do not send a real message to a real customer or lead from a test. Mock the provider.
@@ -54,11 +114,11 @@ Before anything else in every session:
 The commands in `.github/workflows/ci.yml` are the source of truth. Today they are:
 
 ```bash
-# Backend (baseline on main: 338 passed)
+# Backend (baseline of 4 October: 338 passed. Stale: record a fresh count on `main` before the first task)
 cd Backend && MAA_ENV_STRICT=0 PYTHONPATH=. python -m pytest tests app/skb/tests app/api/webhooks/tests ml_infrastructure/tests -q --import-mode=importlib
 cd Backend && MAA_ENV_STRICT=0 PYTHONPATH=. python -c "import main; print(len(main.app.openapi()['paths']))"
 
-# Frontend (baseline on main: 60 unit tests passed)
+# Frontend (baseline of 4 October: 60 unit tests passed. Stale: record a fresh count on `main` before the first task)
 cd Frontend && npx tsc --noEmit -p .
 cd Frontend && npm run lint
 cd Frontend && npm run test:unit
@@ -467,7 +527,7 @@ Covers: E7. Size: small. Depends on: none.
 Covers: E12, E14. Size: small. Depends on: none.
 
 **Do.**
-1. Migration: a `schema_migrations` table (name, applied at). Insert rows for 001 to 017 as already applied, guarded so it can be run twice. Add to every new migration a final statement that records itself. Document this in `RUNBOOK.md`.
+1. Migration: a `schema_migrations` table (name, applied at). Insert rows for 001 to 021 as already applied, guarded so it can be run twice. Add to every new migration a final statement that records itself. Document this in `RUNBOOK.md`.
 2. Brand limit: enforce the per-plan brand count inside one database statement (a function that inserts only when the count is below the limit, under a lock on the owner) and call it from the brand-creation route in `Backend/main.py`.
 
 **Validate.**
@@ -654,6 +714,73 @@ Use this once per finding from section D of the checklist. The founder pastes: w
 
 **Validate.** The test fails on `main` and passes on the branch (paste both). No other test changed to make it pass. Standard checks pass.
 
+## T39 — The review gate must refuse when it cannot check
+
+Covers: review finding on pull request #2 (medium, security). Size: small. Depends on: none.
+
+**Why.** An account in `onboarding` or `pending_review` is meant to be held until the founder approves it. Today the hold is skipped in two cases: when the profile read fails, and when general access control is switched off. In both cases a held account reaches product routes.
+
+**Do.**
+1. Read `Backend/app/api/access_middleware.py` and the review check it calls. List every path where the check returns "allow" without having read `account_status`.
+2. Make the review check independent of the general access-control switch.
+3. When `account_status` cannot be read, answer 503 with a retry message for product routes. Keep the onboarding allow-list working. Do not answer "allow".
+4. Admin accounts keep their current behaviour.
+
+**Validate.**
+1. A test where the profile read raises: a product route answers 503, an allow-listed onboarding route still answers as before. Paste both.
+2. A test with general access control off and `account_status = pending_review`: a product route answers 403 `account_in_review`.
+3. A test with `account_status = active`: unchanged. Paste the test names and results.
+4. Standard checks pass.
+
+## T40 — Remove the dead browser-test workflow
+
+Covers: CI hygiene. Size: small. Depends on: none.
+
+**Why.** `.github/workflows/playwright.yml` runs at the repository root, finds no tests and fails on every push to `main` and every pull request. The `ci.yml` workflow already runs the browser tests in `Frontend`.
+
+**Do.** Delete `.github/workflows/playwright.yml`. Change nothing in `ci.yml`.
+
+**Validate.**
+1. `ls .github/workflows` no longer lists `playwright.yml`.
+2. `grep -n "playwright" .github/workflows/ci.yml` still shows the end-to-end job.
+3. On the pull request, every check is green. Paste the check list.
+
+## T41 — Founder alerts must not depend on a busy server
+
+Covers: A1 (immediate notification). Size: medium. Depends on: none.
+
+**Why.** The sweep that catches missed sign-up alerts runs every 5 minutes inside the web process. On an instance that sleeps, it does not run while asleep, so an alert can wait until the next visitor. The `/status` reply in Telegram also does not list the sweep, so the founder cannot see whether it ran.
+
+**Do.**
+1. Run one sweep at start-up, after the scheduler starts, under the same lease lock.
+2. Record each sweep run the same way the other scheduled jobs are recorded, so `/status` lists `founder_notify_sweep` and the daily digest with their last run and result.
+3. Add `GET /internal/founder-sweep`, protected by the same `x-maa-webhook-secret` header as `/internal/founder-notify`, that runs one sweep and returns counts only. This lets an external uptime monitor trigger it.
+4. Do not change what is sent or to whom.
+
+**Validate.**
+1. A test that start-up schedules exactly one immediate sweep.
+2. A test that `/status` text contains `founder_notify_sweep` after a sweep ran.
+3. The new route answers 401 without the header, 503 when the secret is unset, 200 with counts when correct. Paste all three.
+4. Standard checks pass.
+
+## T42 — Make the Telegram setup script hard to run wrongly
+
+Covers: T38 follow-up. Size: small. Depends on: none.
+
+**Why.** On 6 October the script was run four times before it worked: from the wrong folder, with a placeholder token, with an empty token, and with the token of a different bot than the one the server uses.
+
+**Do.** In `scripts/telegram_setup.py`:
+1. When `TELEGRAM_BOT_TOKEN` is not set, ask for it with `getpass` instead of stopping. Never echo it.
+2. Reject a token that does not match `digits:letters` before calling Telegram.
+3. After `setWebhook`, call `getMe` and print the bot's username and numeric id, so the founder sees which bot was configured.
+4. Add `--check`: print `getMe` and `getWebhookInfo` only, change nothing.
+5. Print one line saying the same token must be the value of `TELEGRAM_BOT_TOKEN` on the server.
+
+**Validate.**
+1. Tests with a mocked Telegram API: empty token prompts; malformed token exits 2 without a network call; success prints the username and id; `--check` makes no `setWebhook` call.
+2. `grep -n "print" scripts/telegram_setup.py` shows no line that prints the token or the secret.
+3. Standard checks pass.
+
 ---
 
 # Not coding tasks (owner: founder)
@@ -673,11 +800,18 @@ These are in the checklist and cannot be done by Claude Code.
 | C4 | Decide whether model fine-tuning is a product feature or a contract deliverable |
 | E3 | Set `MAA_CONNECTOR_SECRET` |
 | D1 to D12 | Live tests of each integration; defects come back as T37 |
+| G1 | Create the Supabase database webhook on `public.user_profiles` (Insert, Update) to `/internal/founder-notify` with the `x-maa-webhook-secret` header |
+| G2 | Walk one real sign-up from a new address to approval, on a phone |
+| G3 | Replace the bot token and both webhook secrets that were shared in chat on 6 October, then re-run `scripts/telegram_setup.py` |
+| G4 | Decide who is a platform admin: `MAA_ADMIN_EMAILS` must contain the address the founder signs in with |
+| G5 | Dodo is in test mode in production: switch to live keys and product ids before taking money |
+| G6 | Fund the third inference provider or remove it from the router chain |
+| G7 | Decide when the paid trial starts: at checkout (today) or at approval |
 | F | Legal pages, platform app approvals, Dodo live account, tax, support channel, uptime monitoring, backups, decks |
 
 # Final completion report
 
-When every task from T01 to T36 and T38 has a proof file, write `docs/proof/FINAL.md`:
+When every task from T01 to T36 and T38 to T42 has a proof file, write `docs/proof/FINAL.md`:
 
 1. The index table with the status of every task.
 2. Totals: backend test count, frontend unit test count, end-to-end test count, API route count, each compared with the baseline at the top of this file.
