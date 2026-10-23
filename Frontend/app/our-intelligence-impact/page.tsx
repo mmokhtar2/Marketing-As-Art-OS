@@ -1,4 +1,3 @@
-// Frontend/app/our-intelligence-impact/page.tsx
 import fs from 'fs';
 import path from 'path';
 
