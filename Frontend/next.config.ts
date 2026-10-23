@@ -10,6 +10,7 @@ import type { NextConfig } from 'next';
 //   ],
 // },
 const nextConfig: NextConfig = {
+  trailingSlash: true,
   // Serve the marketing landing page at "/" (2026-08-19).
   //
   // The landing page is a self-contained static page (public/landing.html)
@@ -43,22 +44,22 @@ const nextConfig: NextConfig = {
   },
 
   /**
-   * Security response headers (2026-09-13).
-   *
-   * MEASURED, not assumed: a live fetch of https://www.marketingasart.art/
-   * returned only `strict-transport-security` and `server`. These five were
-   * absent, and they are the ones an automated domain-security scan looks
-   * for. Adding them does not tell us why TikTok rejected the developer
-   * profile "due to the security of the domain" — their message names no
-   * specific finding — but these are real, checkable gaps and closing them
-   * is correct regardless of that review.
-   *
-   * Content-Security-Policy is deliberately NOT set here. public/landing.html
-   * is a React UMD bundle with inline bootstrapping, and the dashboard loads
-   * Supabase and the Render backend; a CSP written without measuring every
-   * origin this app actually calls would break production. That belongs in
-   * its own change, staged with Content-Security-Policy-Report-Only first.
-   */
+  * Security response headers (2026-09-13).
+  *
+  * MEASURED, not assumed: a live fetch of https://www.marketingasart.art/
+  * returned only `strict-transport-security` and `server`. These five were
+  * absent, and they are the ones an automated domain-security scan looks
+  * for. Adding them does not tell us why TikTok rejected the developer
+  * profile "due to the security of the domain" — their message names no
+  * specific finding — but these are real, checkable gaps and closing them
+  * is correct regardless of that review.
+  *
+  * Content-Security-Policy is deliberately NOT set here. public/landing.html
+  * is a React UMD bundle with inline bootstrapping, and the dashboard loads
+  * Supabase and the Render backend; a CSP written without measuring every
+  * origin this app actually calls would break production. That belongs in
+  * its own change, staged with Content-Security-Policy-Report-Only first.
+  */
   async headers() {
     return [
       {
