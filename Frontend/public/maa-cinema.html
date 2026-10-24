@@ -240,31 +240,44 @@ html,body{margin:0;height:100%;color:var(--ink);font-family:Inter,system-ui,-app
   }
   next=reduce?0:R(2,4);requestAnimationFrame(frame);
 
-  addEventListener('pointermove',e=>{tx=e.clientX/W-.5;ty=e.clientY/H-.5;px=e.clientX;py=e.clientY;lastMove=(performance.now()-t0)/1000;
-    if(CFG.trail&&!reduce&&Math.random()<.35)spark(px,py,R(-12,12),R(-12,12),R(.6,1.1),R(.8,1.8),G)});
-  if(CFG.clickPulse)addEventListener('pointerdown',e=>trigger('ripple',e.clientX,e.clientY,true));
+  function handleMouseMove(clientX, clientY) {
+    tx = clientX / W - .5;
+    ty = clientY / H - .5;
+    px = clientX;
+    py = clientY;
+    lastMove = (performance.now() - t0) / 1000;
+    if (CFG.trail && !reduce && Math.random() < .35) {
+      spark(px, py, R(-12, 12), R(-12, 12), R(.6, 1.1), R(.8, 1.8), G);
+    }
+  }
 
-  window.MAAcinema={trigger,config:CFG,setMode(m){if(CFG.delays[m]){CFG.mode=m;next=Math.min(next,1)}},pause(){paused=true},resume(){paused=false}};
+  addEventListener('pointermove', e => handleMouseMove(e.clientX, e.clientY));
+  if (CFG.clickPulse) addEventListener('pointerdown', e => trigger('ripple', e.clientX, e.clientY, true));
+
+  window.MAAcinema = {
+    trigger,
+    config: CFG,
+    setMode(m) { if (CFG.delays[m]) { CFG.mode = m; next = Math.min(next, 1); } },
+    pause() { paused = true; },
+    resume() { paused = false; },
+    handleMouseMove,
+    handleClick(x, y) { trigger('ripple', x, y, true); }
+  };
 })();
 </script>
 <!-- ===== MAA CINEMA ENGINE END ===== -->
 
 <script>
-  // Relay click pulses and mouse movements from the main React window
+  // Relay click pulses and mouse movements from the parent window
   window.addEventListener('message', (event) => {
-    if (!event.data) return;
-    
+    if (!event.data || !window.MAAcinema) return;
+
     if (event.data.type === 'CANVAS_POINTER_MOVE') {
-      window.dispatchEvent(new PointerEvent('pointermove', {
-        clientX: event.data.x,
-        clientY: event.data.y
-      }));
+      window.MAAcinema.handleMouseMove(event.data.x, event.data.y);
     }
-    
+
     if (event.data.type === 'CANVAS_POINTER_DOWN') {
-      if (window.MAAcinema && typeof window.MAAcinema.trigger === 'function') {
-        window.MAAcinema.trigger('ripple', event.data.x, event.data.y, true);
-      }
+      window.MAAcinema.handleClick(event.data.x, event.data.y);
     }
   });
 </script>
