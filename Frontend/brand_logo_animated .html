@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Animated Brand Logo</title>
+  <style>
+    :root {
+      --gold: #e9b44c;
+      --gold2: #f6dc9a;
+      --blue: #3aa7ff;
+    }
+
+    body {
+      background-color: #0b0d10;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    /* Container for Logo and Animations */
+    .root {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 6px 0 10px;
+      padding: 56px 0;
+    }
+
+    /* Background animated gradient glow */
+    .root::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 300px;
+      height: 300px;
+      transform: translate(-50%, -52%);
+      border-radius: 50%;
+      z-index: -1;
+      background: radial-gradient(circle, rgba(255, 138, 31, .24) 0%, rgba(47, 140, 255, .14) 45%, transparent 72%);
+      animation: corona 5s ease-in-out infinite;
+    }
+
+    @keyframes corona {
+      0%, 100% {
+        transform: translate(-50%, -52%) scale(1);
+        opacity: .85;
+      }
+      50% {
+        transform: translate(-50%, -52%) scale(1.16);
+        opacity: 1;
+      }
+    }
+
+    /* Brand Logo Styling & Animations */
+    .root img {
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #0d0f12;
+      box-shadow: 0 0 0 4px rgba(246, 220, 154, .5), 0 0 55px 16px rgba(233, 180, 76, .5), 0 0 110px 36px rgba(47, 140, 255, .4);
+      border: 3px solid rgba(255, 222, 170, .7);
+      animation: pulse 2.6s ease-in-out infinite, spin 26s linear infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        filter: brightness(1) saturate(1);
+      }
+      50% {
+        filter: brightness(1.28) saturate(1.2);
+      }
+    }
+
+    @keyframes spin {
+      from {
+        filter: brightness(1) hue-rotate(0deg);
+      }
+      50% {
+        filter: brightness(1.25) hue-rotate(10deg);
+      }
+      to {
+        filter: brightness(1) hue-rotate(0deg);
+      }
+    }
+
+    /* Animated Circular Text Ring */
+    #procRing {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      animation: ringspin2 34s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes ringspin2 {
+      to {
+        transform: translate(-50%, -50%) rotate(360deg);
+      }
+    }
+
+    #procRing text {
+      font-family: 'Trebuchet MS', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      fill: var(--gold2);
+      text-shadow: 0 0 8px rgba(255, 176, 32, .6);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Brand Logo & Animated Concept Loop -->
+  <div class="root">
+    <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Brand%20Logo.jpg" alt="BIAA AI OS">
+    <svg id="procRing" width="270" height="270" viewBox="0 0 270 270">
+      <defs>
+        <path id="ringPath" d="M 135,135 m -104,0 a 104,104 0 1,1 208,0 a 104,104 0 1,1 -208,0"/>
+      </defs>
+      <text>
+        <textPath href="#ringPath" startOffset="0%" textLength="654" lengthAdjust="spacing">UNDERSTAND  ──►  DISCOVER  ──►  DECIDE  ──►  CREATE  ──►  LEARN  ──►  SUCCEED  ──►  </textPath>
+      </text>
+    </svg>
+  </div>
+
+</body>
+</html>
