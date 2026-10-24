@@ -176,8 +176,9 @@ export default function Sidebar() {
         src="/name and slogan beside.html"
         title="BIAA AI OS Brand"
         scrolling="no"
+        allowTransparency={true}
         className="w-full h-full border-0 absolute inset-0 bg-transparent overflow-hidden"
-        style={{ background: 'transparent' }}
+        style={{ background: 'transparent', backgroundColor: 'transparent' }}
       />
     </div>
   );

@@ -57,26 +57,6 @@ header {
   overflow: visible;
 }
 
-/* Background Glowing Corona Animation - Centered perfectly behind logo */
-.root::before {
-  content: '';
-  position: absolute;
-  left: 42px;
-  top: 50%;
-  width: 120px;
-  height: 120px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  z-index: -1;
-  background: radial-gradient(circle, rgba(255, 138, 31, .3) 0%, rgba(47, 140, 255, .2) 45%, transparent 72%);
-  animation: corona 5s ease-in-out infinite;
-}
-
-@keyframes corona {
-  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: .85; }
-  50% { transform: translate(-50%, -50%) scale(1.18); opacity: 1; }
-}
-
 /* Logo Container & Animations */
 .logo-container {
   position: relative;
@@ -94,7 +74,7 @@ header {
   height: 54px;
   border-radius: 50%;
   object-fit: cover;
-  box-shadow: 0 0 0 2px rgba(246, 220, 154, .5), 0 0 20px 5px rgba(233, 180, 76, .5), 0 0 40px 12px rgba(47, 140, 255, .4);
+  box-shadow: 0 0 0 2px rgba(246, 220, 154, .5), 0 0 15px 4px rgba(233, 180, 76, .4);
   border: 2px solid rgba(255, 222, 170, .7);
   animation: pulse 2.6s ease-in-out infinite, spin 26s linear infinite;
   z-index: 2;
