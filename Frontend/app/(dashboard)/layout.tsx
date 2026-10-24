@@ -12,13 +12,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <MfaGate>
     <EntitlementsProvider>
     <BrandContextProvider>
-    <div className="relative h-screen w-full bg-maa-bg text-white flex flex-col md:flex-row overflow-hidden">
+    <div className="relative h-screen w-full bg-transparent text-white flex flex-col md:flex-row overflow-hidden">
 
       {/* Sidebar — on mobile this wrapper only ever holds the collapsed
           top bar (the desktop <aside> is display:none below md), so its
           height on mobile is just the top bar's height; on desktop it's
           the full-height w-72 column, exactly as before. */}
-      <div className="relative z-30 shrink-0">
+      <div className="relative z-30 shrink-0 bg-transparent">
         <Sidebar />
       </div>
 
@@ -26,7 +26,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           top bar (flex-1 + min-h-0 on a flex-col parent); on desktop the
           flex-row parent gives it the full h-screen. No scroll here —
           each page owns its own scroll via overflow-y-auto internally. */}
-      <div className="flex-1 min-w-0 min-h-0 relative z-20 flex flex-col overflow-hidden">
+      <div className="flex-1 min-w-0 min-h-0 relative z-20 flex flex-col overflow-hidden bg-transparent">
         {/*
           KEY CHANGE:
           Old → overflow-y-auto  ← this div scrolled, fighting the chat page's own scroll
@@ -36,7 +36,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         */}
         {/* Plan state + plan refusals from the server (see AccessBanner). */}
         <AccessBanner />
-        <main className="flex-1 min-h-0 overflow-hidden flex flex-col p-0">
+        <main className="flex-1 min-h-0 overflow-hidden flex flex-col p-0 bg-transparent">
           {children}
         </main>
       </div>
