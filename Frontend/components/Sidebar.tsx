@@ -144,7 +144,8 @@ export default function Sidebar() {
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  useEffect(() => {
+  // Helper function to pick a random slogan and post it to the HTML iframe
+  const sendRandomSlogan = () => {
     const randomIndex = Math.floor(Math.random() * slogansList.length);
     const selectedSlogan = slogansList[randomIndex];
 
@@ -154,6 +155,11 @@ export default function Sidebar() {
         slogan: selectedSlogan
       }, '*');
     }
+  };
+
+  // Trigger on route changes
+  useEffect(() => {
+    sendRandomSlogan();
   }, [pathname]);
 
   useEffect(() => {
@@ -177,6 +183,7 @@ export default function Sidebar() {
         title="BIAA AI OS Brand"
         scrolling="no"
         allowTransparency={true}
+        onLoad={sendRandomSlogan}
         className="w-full h-full border-0 absolute inset-0 bg-transparent overflow-hidden"
         style={{ background: 'transparent', backgroundColor: 'transparent' }}
       />
