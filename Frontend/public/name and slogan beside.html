@@ -184,27 +184,46 @@ header {
 </header>
 
 <script>
-  function updateSlogan(newText) {
+  const slogansList = [
+    "Science Informs. Intelligence Decides. Technology Delivers.",
+    "Built on Science. Driven by Intelligence. Engineered for Outcomes.",
+    "The Intelligence Layer Where Science Becomes Business Success.",
+    "Science Leads. Intelligence Decides. Technology Executes.",
+    "Where Intelligence Is Engineered, Success Is Decided.",
+    "Rooted in Science. Driven by Intelligence. Engineered for Impact.",
+    "Master the Science. Command the Future. Engineer the Outcome.",
+    "Engineering Intelligence. Determining What Happens Next.",
+    "Where Science Becomes Intelligence. Where Intelligence Becomes Action."
+  ];
+
+  function pickRandomSlogan() {
+    const randomIndex = Math.floor(Math.random() * slogansList.length);
     const el = document.getElementById('slogan');
     if (el) {
       el.style.opacity = '0';
       setTimeout(() => {
-        el.innerText = newText;
+        el.innerText = slogansList[randomIndex];
         el.style.opacity = '1';
       }, 150);
     }
   }
 
+  // Pick on initial load
+  pickRandomSlogan();
+
+  // Also listen for postMessage updates just in case
   window.addEventListener('message', (event) => {
     if (event.data && event.data.type === 'UPDATE_SLOGAN') {
-      updateSlogan(event.data.slogan);
+      const el = document.getElementById('slogan');
+      if (el) {
+        el.style.opacity = '0';
+        setTimeout(() => {
+          el.innerText = event.data.slogan;
+          el.style.opacity = '1';
+        }, 150);
+      }
     }
   });
-
-  // Notify parent window that the iframe script is mounted and ready
-  try {
-    window.parent.postMessage({ type: 'IFRAME_READY' }, '*');
-  } catch (e) {}
 </script>
 
 </body>

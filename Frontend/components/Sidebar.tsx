@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEntitlements } from '@/components/entitlements/EntitlementsProvider';
@@ -13,18 +13,6 @@ import {
   Settings, UserCog, ArrowUpRight,
   Users, FileText, Briefcase, PieChart, Sparkles
 } from 'lucide-react';
-
-const slogansList = [
-  "Science Informs. Intelligence Decides. Technology Delivers.",
-  "Built on Science. Driven by Intelligence. Engineered for Outcomes.",
-  "The Intelligence Layer Where Science Becomes Business Success.",
-  "Science Leads. Intelligence Decides. Technology Executes.",
-  "Where Intelligence Is Engineered, Success Is Decided.",
-  "Rooted in Science. Driven by Intelligence. Engineered for Impact.",
-  "Master the Science. Command the Future. Engineer the Outcome.",
-  "Engineering Intelligence. Determining What Happens Next.",
-  "Where Science Becomes Intelligence. Where Intelligence Becomes Action.",
-];
 
 // ── Navigation structure — matches FINAL PAGE MISSIONS MAP ──
 const menuSections = [
@@ -51,6 +39,10 @@ const menuSections = [
       },
       { name: "Strategy Engine", href: "/strategy-engine", icon: Target },
       { name: "Market Opportunity", href: "/market-opportunity", icon: Sparkles },
+      // Added by the UI migration (design handoff §04 intelligence cluster).
+      // These four routes exist but had no inbound link — the navigation audit
+      // flagged them as unreachable. No backend is wired to them yet, so every
+      // value they render is explicitly NotComputed / not-connected.
       { name: "What Changed", href: "/what-changed", icon: Brain },
       { name: "Customer Intelligence", href: "/customer-intelligence", icon: Brain },
       { name: "Voice of Customer", href: "/voice-of-customer", icon: Brain },
@@ -142,41 +134,6 @@ export default function Sidebar() {
   const isAdmin = Boolean(entitlements?.is_admin);
   const [isMasterMenuOpen, setIsMasterMenuOpen] = useState<boolean>(false);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-  const isIframeReady = useRef<boolean>(false);
-
-  const dispatchRandomSlogan = useCallback(() => {
-    const randomIndex = Math.floor(Math.random() * slogansList.length);
-    const selectedSlogan = slogansList[randomIndex];
-
-    if (iframeRef.current && iframeRef.current.contentWindow) {
-      iframeRef.current.contentWindow.postMessage({
-        type: 'UPDATE_SLOGAN',
-        slogan: selectedSlogan
-      }, '*');
-    }
-  }, []);
-
-  // Listen for IFRAME_READY message from the embedded HTML document
-  useEffect(() => {
-    const handleMessage = (e: MessageEvent) => {
-      if (e.data && e.data.type === 'IFRAME_READY') {
-        isIframeReady.current = true;
-        dispatchRandomSlogan();
-      }
-    };
-
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
-  }, [dispatchRandomSlogan]);
-
-  // Dispatch slogan immediately on client-side route changes
-  useEffect(() => {
-    dispatchRandomSlogan();
-    // Safety delay to ensure state transitions complete across fast Client Navigation
-    const timer = setTimeout(dispatchRandomSlogan, 100);
-    return () => clearTimeout(timer);
-  }, [pathname, dispatchRandomSlogan]);
 
   useEffect(() => {
     setIsMasterMenuOpen(false);
@@ -191,15 +148,15 @@ export default function Sidebar() {
   const closeMenu = () => setIsMasterMenuOpen(false);
   const toggleMenu = () => setIsMasterMenuOpen(v => !v);
 
+  // Appending pathname as a query param forces the iframe to reload with a fresh random slogan on every page transition
   const brandBlock = (
     <div className="w-full h-20 overflow-hidden relative flex items-center bg-transparent pointer-events-none">
       <iframe
-        ref={iframeRef}
-        src="/name and slogan beside.html"
+        key={pathname}
+        src={`/name and slogan beside.html?path=${encodeURIComponent(pathname)}`}
         title="BIAA AI OS Brand"
         scrolling="no"
         allowTransparency={true}
-        onLoad={dispatchRandomSlogan}
         className="w-full h-full border-0 absolute inset-0 bg-transparent overflow-hidden"
         style={{ background: 'transparent', backgroundColor: 'transparent' }}
       />
