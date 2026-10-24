@@ -184,18 +184,27 @@ header {
 </header>
 
 <script>
+  function updateSlogan(newText) {
+    const el = document.getElementById('slogan');
+    if (el) {
+      el.style.opacity = '0';
+      setTimeout(() => {
+        el.innerText = newText;
+        el.style.opacity = '1';
+      }, 150);
+    }
+  }
+
   window.addEventListener('message', (event) => {
     if (event.data && event.data.type === 'UPDATE_SLOGAN') {
-      const el = document.getElementById('slogan');
-      if (el) {
-        el.style.opacity = '0';
-        setTimeout(() => {
-          el.innerText = event.data.slogan;
-          el.style.opacity = '1';
-        }, 150);
-      }
+      updateSlogan(event.data.slogan);
     }
   });
+
+  // Notify parent window that the iframe script is mounted and ready
+  try {
+    window.parent.postMessage({ type: 'IFRAME_READY' }, '*');
+  } catch (e) {}
 </script>
 
 </body>

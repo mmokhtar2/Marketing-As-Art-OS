@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEntitlements } from '@/components/entitlements/EntitlementsProvider';
@@ -143,9 +143,9 @@ export default function Sidebar() {
   const [isMasterMenuOpen, setIsMasterMenuOpen] = useState<boolean>(false);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const isIframeReady = useRef<boolean>(false);
 
-  // Helper function to pick a random slogan and post it to the HTML iframe
-  const sendRandomSlogan = () => {
+  const dispatchRandomSlogan = useCallback(() => {
     const randomIndex = Math.floor(Math.random() * slogansList.length);
     const selectedSlogan = slogansList[randomIndex];
 
@@ -155,12 +155,28 @@ export default function Sidebar() {
         slogan: selectedSlogan
       }, '*');
     }
-  };
+  }, []);
 
-  // Trigger on route changes
+  // Listen for IFRAME_READY message from the embedded HTML document
   useEffect(() => {
-    sendRandomSlogan();
-  }, [pathname]);
+    const handleMessage = (e: MessageEvent) => {
+      if (e.data && e.data.type === 'IFRAME_READY') {
+        isIframeReady.current = true;
+        dispatchRandomSlogan();
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [dispatchRandomSlogan]);
+
+  // Dispatch slogan immediately on client-side route changes
+  useEffect(() => {
+    dispatchRandomSlogan();
+    // Safety delay to ensure state transitions complete across fast Client Navigation
+    const timer = setTimeout(dispatchRandomSlogan, 100);
+    return () => clearTimeout(timer);
+  }, [pathname, dispatchRandomSlogan]);
 
   useEffect(() => {
     setIsMasterMenuOpen(false);
@@ -183,7 +199,7 @@ export default function Sidebar() {
         title="BIAA AI OS Brand"
         scrolling="no"
         allowTransparency={true}
-        onLoad={sendRandomSlogan}
+        onLoad={dispatchRandomSlogan}
         className="w-full h-full border-0 absolute inset-0 bg-transparent overflow-hidden"
         style={{ background: 'transparent', backgroundColor: 'transparent' }}
       />
