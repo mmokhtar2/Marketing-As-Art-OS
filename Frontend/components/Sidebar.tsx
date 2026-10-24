@@ -51,10 +51,6 @@ const menuSections = [
       },
       { name: "Strategy Engine", href: "/strategy-engine", icon: Target },
       { name: "Market Opportunity", href: "/market-opportunity", icon: Sparkles },
-      // Added by the UI migration (design handoff §04 intelligence cluster).
-      // These four routes exist but had no inbound link — the navigation audit
-      // flagged them as unreachable. No backend is wired to them yet, so every
-      // value they render is explicitly NotComputed / not-connected.
       { name: "What Changed", href: "/what-changed", icon: Brain },
       { name: "Customer Intelligence", href: "/customer-intelligence", icon: Brain },
       { name: "Voice of Customer", href: "/voice-of-customer", icon: Brain },
@@ -142,9 +138,6 @@ const menuSections = [
 
 export default function Sidebar() {
   const pathname = usePathname();
-  // The Admin screen is for operators only. The server decides who that is
-  // (MAA_ADMIN_EMAILS) and reports it in /api/entitlements/me; until that
-  // answer arrives the link stays hidden.
   const { entitlements } = useEntitlements();
   const isAdmin = Boolean(entitlements?.is_admin);
   const [isMasterMenuOpen, setIsMasterMenuOpen] = useState<boolean>(false);
@@ -152,7 +145,6 @@ export default function Sidebar() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
-    // Pick a random slogan on page navigation and update the HTML iframe content
     const randomIndex = Math.floor(Math.random() * slogansList.length);
     const selectedSlogan = slogansList[randomIndex];
 
@@ -164,9 +156,6 @@ export default function Sidebar() {
     }
   }, [pathname]);
 
-  // Route changes close the mobile drawer automatically (tapping a link
-  // should return the user to the full-width page, not leave the drawer
-  // hanging open behind the new route).
   useEffect(() => {
     setIsMasterMenuOpen(false);
   }, [pathname]);
@@ -181,12 +170,13 @@ export default function Sidebar() {
   const toggleMenu = () => setIsMasterMenuOpen(v => !v);
 
   const brandBlock = (
-    <div className="w-full h-20 overflow-hidden relative flex items-center pointer-events-none">
+    <div className="w-full h-24 overflow-visible relative flex items-center pointer-events-none">
       <iframe
         ref={iframeRef}
         src="/name and slogan beside.html"
         title="BIAA AI OS Brand"
-        className="w-[280px] h-[90px] border-0 absolute -top-1 -left-2 scale-90 origin-top-left"
+        className="w-full h-full border-0 absolute inset-0 bg-transparent"
+        style={{ background: 'transparent' }}
       />
     </div>
   );
@@ -245,7 +235,6 @@ export default function Sidebar() {
                         <link.icon size={14} className={isActive ? 'text-[#FFB800]' : 'group-hover/link:text-[#FFB800]/70'} />
                         <span className="tracking-tight uppercase flex-1 break-words">{link.name}</span>
                       </Link>
-                      {/* Tab hints */}
                       {'tabs' in link && link.tabs && (
                         <div className="flex flex-wrap gap-1 pl-10 pb-1">
                           {link.tabs.map((tab: string) => (
@@ -280,7 +269,6 @@ export default function Sidebar() {
 
   return (
     <>
-      {/* ── MOBILE (below md): collapsed-by-default top bar ── */}
       <div className="md:hidden w-full bg-maa-bg/95 backdrop-blur-xl border-b border-white/10 z-40 relative">
         <div className="px-4 py-3 flex items-center justify-between gap-3">
           {brandBlock}
@@ -298,7 +286,6 @@ export default function Sidebar() {
         </div>
       </div>
 
-      {/* ── MOBILE: overlay drawer, only rendered while open ── */}
       {isMasterMenuOpen && (
         <div className="md:hidden fixed inset-0 z-50 flex" role="dialog" aria-modal="true">
           <div
@@ -329,7 +316,6 @@ export default function Sidebar() {
         </div>
       )}
 
-      {/* ── DESKTOP (md and up) ── */}
       <aside
         onMouseLeave={closeMenu}
         className={`hidden md:flex w-72 h-screen flex-col z-50 sticky top-0 transition-all duration-300 ${
