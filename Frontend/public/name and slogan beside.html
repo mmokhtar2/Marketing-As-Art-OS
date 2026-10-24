@@ -3,67 +3,75 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BIAA AI OS — Strategic Overview: Department Impact &amp; System Mapping</title>
+<title>BIAA AI OS Header</title>
 <style>
-:root{--gold:#e9b44c;--gold2:#f6dc9a;--blue:#3aa7ff;--blue2:#a9dcff;--bg:#02040a;--ink:#f5f7ff;--dim:#8fa3c4;--line:rgba(169,220,255,.14);}
+:root{--gold:#e9b44c;--gold2:#f6dc9a;--blue:#3aa7ff;--blue2:#a9dcff;--bg:transparent;--ink:#f5f7ff;--dim:#8fa3c4;}
 *{box-sizing:border-box;}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Trebuchet MS',Georgia,sans-serif;
-  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
-body{background:
-  radial-gradient(ellipse at 50% 0%,#0b1428 0%,#060b18 32%,#03060e 60%,#02040a 100%),
-  radial-gradient(circle at 50% 6%,rgba(58,167,255,.10),transparent 42%),
-  repeating-linear-gradient(0deg,rgba(120,160,255,.02) 0 1px,transparent 1px 42px),
-  repeating-linear-gradient(90deg,rgba(120,160,255,.02) 0 1px,transparent 1px 42px);
-  background-blend-mode:screen,screen,normal,normal;
-  min-height:100%;}
-.wrap{max-width:1240px;margin:0 auto;padding:36px 20px 80px;}
+html,body{margin:0;padding:0;background:transparent;color:var(--ink);font-family:'Trebuchet MS',Georgia,sans-serif;overflow:hidden;}
 
-/* ---------- HERO ---------- */
-header{text-align:center;margin-bottom:10px;position:relative;}
-.root{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:56px;margin:6px 0 10px;padding:56px 0;}
-.root::before{content:'';position:absolute;left:50%;top:50%;width:300px;height:300px;
-  transform:translate(-50%,-52%);border-radius:50%;z-index:-1;
+/* ---------- BRAND HEADER COMPONENT ---------- */
+header{text-align:center;position:relative;width:100%;}
+.root{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;margin:0;padding:4px 8px;}
+.root::before{content:'';position:absolute;left:38px;top:50%;width:120px;height:120px;
+  transform:translate(-50%,-50%);border-radius:50%;z-index:-1;
   background:radial-gradient(circle,rgba(255,138,31,.24) 0%,rgba(47,140,255,.14) 45%,transparent 72%);
   animation:corona 5s ease-in-out infinite;}
-@keyframes corona{0%,100%{transform:translate(-50%,-52%) scale(1);opacity:.85;}50%{transform:translate(-50%,-52%) scale(1.16);opacity:1;}}
-.root img{width:170px;height:170px;border-radius:50%;object-fit:cover;
-  box-shadow:0 0 0 4px rgba(246,220,154,.5),0 0 55px 16px rgba(233,180,76,.5),0 0 110px 36px rgba(47,140,255,.4);
-  border:3px solid rgba(255,222,170,.7);animation:pulse 2.6s ease-in-out infinite,spin 26s linear infinite;}
+@keyframes corona{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.85;}50%{transform:translate(-50%,-50%) scale(1.16);opacity:1;}}
+
+.root img{width:68px;height:68px;border-radius:50%;object-fit:cover;
+  box-shadow:0 0 0 2px rgba(246,220,154,.5),0 0 25px 6px rgba(233,180,76,.5),0 0 50px 14px rgba(47,140,255,.4);
+  border:2px solid rgba(255,222,170,.7);animation:pulse 2.6s ease-in-out infinite,spin 26s linear infinite;}
 @keyframes pulse{0%,100%{filter:brightness(1) saturate(1);}50%{filter:brightness(1.28) saturate(1.2);}}
 @keyframes spin{from{filter:brightness(1) hue-rotate(0deg);}50%{filter:brightness(1.25) hue-rotate(10deg);}to{filter:brightness(1) hue-rotate(0deg);}}
-#procRing{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  animation:ringspin2 34s linear infinite;pointer-events:none;}
+
+#procRing{position:absolute;left:38px;top:50%;transform:translate(-50%,-50%);
+  animation:ringspin2 34s linear infinite;pointer-events:none;width:110px;height:110px;}
 @keyframes ringspin2{to{transform:translate(-50%,-50%) rotate(360deg);}}
-#procRing text{font-family:'Trebuchet MS',sans-serif;font-size:11px;font-weight:700;letter-spacing:1.5px;
-  fill:var(--gold2);text-shadow:0 0 8px rgba(255,176,32,.6);}
-.brand-group{display:flex;flex-direction:column;align-items:flex-start;text-align:left;}
-.brand{font-size:clamp(24px,4.2vw,40px);letter-spacing:7px;font-weight:700;margin-top:0;
+#procRing text{font-family:'Trebuchet MS',sans-serif;font-size:9.5px;font-weight:700;letter-spacing:1px;
+  fill:var(--gold2);text-shadow:0 0 6px rgba(255,176,32,.6);}
+
+.brand-group{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0;flex:1;}
+.brand{font-size:16px;letter-spacing:3.5px;font-weight:700;margin:0;line-height:1.1;
   background:linear-gradient(90deg,var(--gold2),var(--blue2));-webkit-background-clip:text;background-clip:text;color:transparent;
-  background-size:200% auto;animation:shine 3.5s ease-in-out infinite;}
+  background-size:200% auto;animation:shine 3.5s ease-in-out infinite;text-transform:uppercase;}
 @keyframes shine{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
-.sub-slogan{font-style:italic;font-size:13.5px;letter-spacing:1px;margin-top:8px;
+
+.sub-slogan{font-style:normal;font-size:8px;font-weight:700;letter-spacing:0.3px;margin-top:4px;line-height:1.25;
   background:linear-gradient(90deg,var(--gold2),var(--blue2));-webkit-background-clip:text;background-clip:text;color:transparent;
-  background-size:200% auto;animation:shine 3.5s ease-in-out infinite;}
-.logo-container { position: relative; display: flex; align-items: center; justify-content: center; }
+  background-size:200% auto;animation:shine 3.5s ease-in-out infinite;text-transform:uppercase;transition:opacity 0.3s ease;}
+.logo-container { position: relative; display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; flex-shrink: 0;}
 </style>
 </head>
 <body>
-<div class="wrap">
   <header>
     <div class="root">
       <div class="logo-container">
         <img src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Brand%20Logo.jpg" alt="BIAA AI OS">
-        <svg id="procRing" width="270" height="270" viewBox="0 0 270 270">
+        <svg id="procRing" viewBox="0 0 270 270">
           <defs><path id="ringPath" d="M 135,135 m -104,0 a 104,104 0 1,1 208,0 a 104,104 0 1,1 -208,0"/></defs>
           <text><textPath href="#ringPath" startOffset="0%" textLength="654" lengthAdjust="spacing">UNDERSTAND  ──►  DISCOVER  ──►  DECIDE  ──►  CREATE  ──►  LEARN  ──►  SUCCEED  ──►  </textPath></text>
         </svg>
       </div>
       <div class="brand-group">
         <div class="brand">BIAA AI OS</div>
-        <div class="sub-slogan">Science Leads. Intelligence Decides. Technology Executes.</div>
+        <div class="sub-slogan" id="slogan">Science Leads. Intelligence Decides. Technology Executes.</div>
       </div>
     </div>
   </header>
-</div>
+
+<script>
+  window.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'UPDATE_SLOGAN') {
+      const el = document.getElementById('slogan');
+      if (el) {
+        el.style.opacity = '0';
+        setTimeout(() => {
+          el.innerText = event.data.slogan;
+          el.style.opacity = '1';
+        }, 150);
+      }
+    }
+  });
+</script>
 </body>
 </html>

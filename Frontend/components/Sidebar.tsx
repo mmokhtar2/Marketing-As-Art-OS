@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEntitlements } from '@/components/entitlements/EntitlementsProvider';
@@ -13,9 +13,6 @@ import {
   Settings, UserCog, ArrowUpRight,
   Users, FileText, Briefcase, PieChart, Sparkles
 } from 'lucide-react';
-
-const BIAA_LOGO_URL =
-  "https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Brand%20Logo.jpg";
 
 const slogansList = [
   "Science Informs. Intelligence Decides. Technology Delivers.",
@@ -54,6 +51,10 @@ const menuSections = [
       },
       { name: "Strategy Engine", href: "/strategy-engine", icon: Target },
       { name: "Market Opportunity", href: "/market-opportunity", icon: Sparkles },
+      // Added by the UI migration (design handoff §04 intelligence cluster).
+      // These four routes exist but had no inbound link — the navigation audit
+      // flagged them as unreachable. No backend is wired to them yet, so every
+      // value they render is explicitly NotComputed / not-connected.
       { name: "What Changed", href: "/what-changed", icon: Brain },
       { name: "Customer Intelligence", href: "/customer-intelligence", icon: Brain },
       { name: "Voice of Customer", href: "/voice-of-customer", icon: Brain },
@@ -141,18 +142,31 @@ const menuSections = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  // The Admin screen is for operators only. The server decides who that is
+  // (MAA_ADMIN_EMAILS) and reports it in /api/entitlements/me; until that
+  // answer arrives the link stays hidden.
   const { entitlements } = useEntitlements();
   const isAdmin = Boolean(entitlements?.is_admin);
   const [isMasterMenuOpen, setIsMasterMenuOpen] = useState<boolean>(false);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
-  const [currentSlogan, setCurrentSlogan] = useState<string>(slogansList[0]);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
-    // Pick a random slogan on each page navigation
+    // Pick a random slogan on page navigation and update the HTML iframe content
     const randomIndex = Math.floor(Math.random() * slogansList.length);
-    setCurrentSlogan(slogansList[randomIndex]);
+    const selectedSlogan = slogansList[randomIndex];
+
+    if (iframeRef.current && iframeRef.current.contentWindow) {
+      iframeRef.current.contentWindow.postMessage({
+        type: 'UPDATE_SLOGAN',
+        slogan: selectedSlogan
+      }, '*');
+    }
   }, [pathname]);
 
+  // Route changes close the mobile drawer automatically (tapping a link
+  // should return the user to the full-width page, not leave the drawer
+  // hanging open behind the new route).
   useEffect(() => {
     setIsMasterMenuOpen(false);
   }, [pathname]);
@@ -166,44 +180,14 @@ export default function Sidebar() {
   const closeMenu = () => setIsMasterMenuOpen(false);
   const toggleMenu = () => setIsMasterMenuOpen(v => !v);
 
-  // Clean native component matching the design elements of your HTML file
   const brandBlock = (
-    <div className="flex items-center gap-3 w-full py-1 overflow-hidden select-none">
-      <div className="relative flex items-center justify-center shrink-0 w-14 h-14">
-        <div className="absolute inset-0 rounded-full bg-radial from-[rgba(255,138,31,0.25)] via-[rgba(47,140,255,0.15)] to-transparent blur-sm animate-[pulse_5s_ease-in-out_infinite]" />
-        
-        <img
-          src={BIAA_LOGO_URL}
-          alt="BIAA AI OS"
-          className="w-10 h-10 rounded-full object-cover z-10 border border-[rgba(255,222,170,0.7)] shadow-[0_0_15px_rgba(233,180,76,0.4)] animate-[spin_26s_linear_infinite]"
-        />
-
-        <svg
-          className="absolute inset-0 w-full h-full pointer-events-none z-20 animate-[spin_34s_linear_infinite]"
-          viewBox="0 0 270 270"
-        >
-          <defs>
-            <path
-              id="sidebarRingPath"
-              d="M 135,135 m -104,0 a 104,104 0 1,1 208,0 a 104,104 0 1,1 -208,0"
-            />
-          </defs>
-          <text className="text-[11px] font-bold tracking-[1.5px] fill-[#f6dc9a]">
-            <textPath href="#sidebarRingPath" startOffset="0%" textLength="654">
-              UNDERSTAND  ──►  DISCOVER  ──►  DECIDE  ──►  CREATE  ──►  LEARN  ──►  SUCCEED  ──►  
-            </textPath>
-          </text>
-        </svg>
-      </div>
-
-      <div className="flex flex-col min-w-0 flex-1">
-        <h2 className="text-[13px] font-extrabold tracking-[3px] bg-gradient-to-r from-[#f6dc9a] via-[#3aa7ff] to-[#f6dc9a] bg-clip-text text-transparent uppercase truncate">
-          BIAA AI OS
-        </h2>
-        <p className="text-[7.5px] font-bold text-[#8fa3c4] tracking-tight uppercase leading-snug mt-0.5 line-clamp-2">
-          {currentSlogan}
-        </p>
-      </div>
+    <div className="w-full h-20 overflow-hidden relative flex items-center pointer-events-none">
+      <iframe
+        ref={iframeRef}
+        src="/name and slogan beside.html"
+        title="BIAA AI OS Brand"
+        className="w-[280px] h-[90px] border-0 absolute -top-1 -left-2 scale-90 origin-top-left"
+      />
     </div>
   );
 
@@ -261,6 +245,7 @@ export default function Sidebar() {
                         <link.icon size={14} className={isActive ? 'text-[#FFB800]' : 'group-hover/link:text-[#FFB800]/70'} />
                         <span className="tracking-tight uppercase flex-1 break-words">{link.name}</span>
                       </Link>
+                      {/* Tab hints */}
                       {'tabs' in link && link.tabs && (
                         <div className="flex flex-wrap gap-1 pl-10 pb-1">
                           {link.tabs.map((tab: string) => (
@@ -295,6 +280,7 @@ export default function Sidebar() {
 
   return (
     <>
+      {/* ── MOBILE (below md): collapsed-by-default top bar ── */}
       <div className="md:hidden w-full bg-maa-bg/95 backdrop-blur-xl border-b border-white/10 z-40 relative">
         <div className="px-4 py-3 flex items-center justify-between gap-3">
           {brandBlock}
@@ -312,6 +298,7 @@ export default function Sidebar() {
         </div>
       </div>
 
+      {/* ── MOBILE: overlay drawer, only rendered while open ── */}
       {isMasterMenuOpen && (
         <div className="md:hidden fixed inset-0 z-50 flex" role="dialog" aria-modal="true">
           <div
@@ -342,6 +329,7 @@ export default function Sidebar() {
         </div>
       )}
 
+      {/* ── DESKTOP (md and up) ── */}
       <aside
         onMouseLeave={closeMenu}
         className={`hidden md:flex w-72 h-screen flex-col z-50 sticky top-0 transition-all duration-300 ${
