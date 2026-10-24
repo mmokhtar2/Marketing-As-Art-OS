@@ -47,7 +47,7 @@ p.sub{color:var(--mute);max-width:560px;line-height:1.6;margin:0 0 32px}
   <i></i><button data-mode="calm">Calm</button><button data-mode="cinematic">Cinematic</button><button data-mode="showcase">Showcase</button>
 </div>
 
-<!-- ================= MAA CINEMA ENGINE (copy this whole script into your app layout, once) ================= -->
+<!-- ================= MAA CINEMA ENGINE ================= -->
 <script>
 (() => {
   const CFG = {
@@ -266,16 +266,35 @@ p.sub{color:var(--mute);max-width:560px;line-height:1.6;margin:0 0 32px}
     setMode(m) { if (CFG.delays[m]) { CFG.mode = m; next = Math.min(next, 1); } },
     pause() { paused = true; }, resume() { paused = false; }
   };
+
+  // Cross-frame messaging listener for parent window interactions
+  window.addEventListener('message', (e) => {
+    if (!e.data) return;
+    if (e.data.type === 'CANVAS_MOVE') {
+      tx = e.data.x / innerWidth - .5;
+      ty = e.data.y / innerHeight - .5;
+    } else if (e.data.type === 'CANVAS_PULSE') {
+      if (reduce) return;
+      trigger('ripple', e.data.x, e.data.y, true);
+      for (let i = 0; i < 10; i++) {
+        const a = R(0, 6.283), s = R(30, 110);
+        spark(e.data.x, e.data.y, Math.cos(a) * s, Math.sin(a) * s, R(.5, 1), R(1, 2), G);
+      }
+    }
+  });
 })();
 </script>
 <!-- ================= END ENGINE ================= -->
 
 <script>
-document.getElementById('demoBar').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.fx) MAAcinema.trigger(b.dataset.fx);
-  if (b.dataset.mode) MAAcinema.setMode(b.dataset.mode);
-});
+const demoBar = document.getElementById('demoBar');
+if (demoBar) {
+  demoBar.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.fx) MAAcinema.trigger(b.dataset.fx);
+    if (b.dataset.mode) MAAcinema.setMode(b.dataset.mode);
+  });
+}
 </script>
 </body>
 </html>

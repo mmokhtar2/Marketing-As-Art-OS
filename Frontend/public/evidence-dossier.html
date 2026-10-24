@@ -214,7 +214,15 @@ const nodes=r=>{const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT),a=[];l
 const put=n=>{if(!orig.has(n)||(setv.has(n)&&n.nodeValue!==setv.get(n)))orig.set(n,n.nodeValue);const o=orig.get(n),t=tr(o);if(t){const v=o.match(/^\s*/)[0]+t+o.match(/\s*$/)[0];setv.set(n,v);n.nodeValue=v}};
 const mo=new MutationObserver(ms=>{if(lang!=='ar')return;mo.disconnect();ms.forEach(m=>{if(m.type==='characterData'){if(!skip(m.target))put(m.target)}else m.addedNodes.forEach(x=>{if(x.nodeType===3){if(!skip(x))put(x)}else if(x.nodeType===1)nodes(x).forEach(put)})});obs()});
 const obs=()=>mo.observe(document.body,{childList:true,subtree:true,characterData:true});
-function set(l){lang=window.__lang=l;mo.disconnect();
+
+var RING_AR='الفهم  ←  الإكتشاف  ←  القرار  ←  الإبداع  ←  التعلم  ←  النجاح  ←  ';
+function ringFit(l){document.querySelectorAll('.ml .procRing textPath,#procRing textPath').forEach(function(tp){
+ var tx=tp.parentNode;if(!tp.hasAttribute('data-en')){tp.setAttribute('data-en',tp.textContent);tp.setAttribute('data-tl',tp.getAttribute('textLength')||'654')}
+ if(l==='ar'){tp.textContent=RING_AR;tp.removeAttribute('textLength');tx.style.fontFamily="'IBM Plex Sans Arabic',Tahoma,sans-serif";tx.style.fontSize='11px';tx.style.letterSpacing='0';tx.style.wordSpacing='0';tx.style.direction='ltr';tx.setAttribute('direction','ltr');
+  var len=0;try{len=tx.getComputedTextLength()}catch(e){}var fs=len>40?Math.max(11,Math.min(21,11*650/len)):16;tx.style.fontSize=fs.toFixed(2)+'px'}
+ else{tp.textContent=tp.getAttribute('data-en');tp.setAttribute('textLength',tp.getAttribute('data-tl'));tx.style.fontFamily='';tx.style.fontSize='';tx.style.letterSpacing='';tx.style.wordSpacing='';tx.style.direction='';tx.removeAttribute('direction')}})}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(document.documentElement.lang==='ar')ringFit('ar')});
+function set(l){lang=window.__lang=l;mo.disconnect();ringFit(l);
  if(l==='ar')nodes(document.body).forEach(put);else nodes(document.body).forEach(n=>{if(orig.has(n)){n.nodeValue=orig.get(n);setv.delete(n)}});
  document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';
  document.title=l==='ar'?'BIAA AI OS — ملف أدلة المستثمرين والشراكات الاستراتيجية':'BIAA AI OS — Investor & Strategic Partnership Evidence Dossier';

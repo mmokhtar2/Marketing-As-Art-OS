@@ -4,38 +4,17 @@
 
 /* ==========================================================================
    MAA DESIGN SYSTEM — tokens extracted from the platform design prototype
-   (design_handoff_platform/SCREEN_EXTRACTION.md §01, README §04).
-   Values are copied from the source, not invented.
-
-   These are CSS custom properties rather than Tailwind theme literals so the
-   palette has exactly one definition. tailwind.config.js maps utility names
-   onto these same variables (see MIGRATION_LOG.md, decision D-001).
    ========================================================================== */
 :root {
   /* --- surfaces ---
-     APPROVED MAA CANVAS (production correction, 2026-08-19).
-
-     The values previously here (#06070a / #07080b / #08090d) were sampled from
-     the design prototype's raster export and are effectively neutral near-black:
-     their R/G/B channels are within 4 points of each other, so they carry no
-     hue at all. The approved MAA canvas is a deep BLUE-SPACE technical surface,
-     not a black one. The four values below are the approved palette and are the
-     ONLY place any app surface colour is defined.
-
-     Hierarchy (each step must stay visually distinguishable from the one above):
-       canvas  #060b13            — the app background, deepest layer
-       panel   #0a1120            — midnight dark blue; drawers, elevated panels
-       cell    #0f172a            — navy tech; KPI/metric grid cells, inner panels
-       glass   rgba(30,41,59,.5)  — translucent card/overlay above any of the above
+     Global Glass Surface Scheme — transparent layers allow the MAA Cinema ambient
+     engine canvas to shine through while maintaining visual contrast.
   */
-  --maa-bg: #060b13;                       /* primary canvas */
-  --maa-bg-panel: #0a1120;                 /* midnight dark blue panel */
-  --maa-bg-cell: #0f172a;                  /* navy tech / grid cell */
-  --maa-bg-glass: rgba(30, 41, 59, 0.5);   /* glass card / overlay */
-  /* Two extra depths so screens that previously stacked bg-black/20 next to
-     bg-black/40 keep their relative hierarchy instead of collapsing to one
-     value. Same slate hue family as --maa-bg-glass. */
-  --maa-bg-glass-soft: rgba(30, 41, 59, 0.3);
+  --maa-bg: transparent;                     /* transparent canvas for background engine */
+  --maa-bg-panel: rgba(10, 17, 32, 0.62);    /* translucent dark blue panel */
+  --maa-bg-cell: rgba(15, 23, 42, 0.68);     /* translucent navy grid cell */
+  --maa-bg-glass: rgba(30, 41, 59, 0.45);   /* glass card overlay */
+  --maa-bg-glass-soft: rgba(30, 41, 59, 0.28);
   --maa-bg-glass-deep: rgba(15, 23, 42, 0.72);
 
   /* --- accent ramp --- */
@@ -52,9 +31,6 @@
 
   /* --- text --- */
   --maa-text: #ffffff;
-  /* Muted text opacity varies by hierarchy depth in the source (.38–.72).
-     Exposed as a ramp rather than one value so screens pick a level
-     deliberately instead of hand-typing rgba() per element. */
   --maa-text-38: rgba(255, 255, 255, 0.38);
   --maa-text-45: rgba(255, 255, 255, 0.45);
   --maa-text-55: rgba(255, 255, 255, 0.55);
@@ -68,7 +44,7 @@
   --maa-border-accent: rgba(232, 176, 75, 0.3);
   --maa-border-accent-strong: rgba(232, 176, 75, 0.45);
 
-  /* --- radius (source: chips 6–9, fields/buttons 9–14, cards 13–20) --- */
+  /* --- radius --- */
   --maa-radius-chip: 8px;
   --maa-radius-control: 11px;
   --maa-radius-card: 15px;
@@ -79,14 +55,9 @@
   --maa-dur: 0.3s;
   --maa-dur-screen: 0.5s;
 
-  /* --- elevation (the one confirmed shadow in the source) --- */
+  /* --- elevation --- */
   --maa-glow-cta: 0 14px 40px rgba(232, 176, 75, 0.28);
 
-  /* --- type families ---
-     Faces are self-hosted via @fontsource; the @font-face rules are pulled in
-     by app/fonts.ts (imported from app/layout.tsx). These variables are what
-     tailwind.config.js `fontFamily` resolves to. See MIGRATION_LOG.md D-007
-     for why this is not next/font/google. */
   --font-sora: 'Sora';
   --font-plex-mono: 'IBM Plex Mono';
   --font-plex-arabic: 'IBM Plex Sans Arabic';
@@ -96,7 +67,7 @@ html,
 body {
   padding: 0;
   margin: 0;
-  background-color: var(--maa-bg);
+  background-color: transparent !important;
   color: var(--maa-text);
 }
 
@@ -106,14 +77,9 @@ body {
 
 /* ==========================================================================
    SHARED COMPONENT CLASSES
-   The prototype applied these as inline styles on <div>s. Here they are real
-   classes, applied by real semantic elements (<button>, <a>, <input>) from
-   components/maa/*. See SCREEN_EXTRACTION.md §11 — the prototype had no
-   focus states or semantics at all, so the :focus-visible rules below are
-   new, required baseline, not optional polish.
    ========================================================================== */
 @layer components {
-  /* Universal card hover lift. Source: translateY(-3px) + accent border. */
+  /* Universal card hover lift. */
   .maa-lift {
     transition: transform var(--maa-dur) var(--maa-ease),
       border-color var(--maa-dur) var(--maa-ease);
@@ -173,7 +139,7 @@ body {
     color: var(--maa-text-38);
   }
 
-  /* Sidebar nav item. Active accent bar mirrors under RTL (§09). */
+  /* Sidebar nav item. */
   .maa-nav {
     transition: background-color var(--maa-dur-fast) var(--maa-ease),
       color var(--maa-dur-fast) var(--maa-ease);
@@ -190,7 +156,7 @@ body {
     box-shadow: inset -2px 0 0 var(--maa-accent);
   }
 
-  /* Focus ring — NOT in the prototype. Added per §11 as the a11y baseline. */
+  /* Focus ring */
   .maa-cta:focus-visible,
   .maa-ghost:focus-visible,
   .maa-field:focus-visible,
@@ -231,8 +197,6 @@ body {
   transform-origin: right center;
 }
 
-/* Source disables ALL animation/transition globally under this query.
-   SCREEN_EXTRACTION.md §01 and §11 both flag preserving this as mandatory. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -247,12 +211,10 @@ body {
   }
 }
 
-/* Hover lift is disabled on touch (source mobile media query). */
 @media (max-width: 900px) {
   .maa-lift:hover {
     transform: none;
   }
-  /* Hard 44px floor on primary/secondary controls (§11 — preserve). */
   .maa-cta,
   .maa-ghost {
     min-height: 44px;
