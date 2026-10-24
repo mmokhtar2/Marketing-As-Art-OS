@@ -170,12 +170,13 @@ export default function Sidebar() {
   const toggleMenu = () => setIsMasterMenuOpen(v => !v);
 
   const brandBlock = (
-    <div className="w-full h-24 overflow-visible relative flex items-center pointer-events-none">
+    <div className="w-full h-20 overflow-hidden relative flex items-center bg-transparent pointer-events-none">
       <iframe
         ref={iframeRef}
         src="/name and slogan beside.html"
         title="BIAA AI OS Brand"
-        className="w-full h-full border-0 absolute inset-0 bg-transparent"
+        scrolling="no"
+        className="w-full h-full border-0 absolute inset-0 bg-transparent overflow-hidden"
         style={{ background: 'transparent' }}
       />
     </div>

@@ -19,18 +19,25 @@
 }
 
 html, body {
-  margin: 0;
-  padding: 0;
+  margin: 0 !important;
+  padding: 0 !important;
   background: transparent !important;
-  overflow: visible;
+  background-color: transparent !important;
+  overflow: hidden !important;
   color: var(--ink);
   font-family: 'Trebuchet MS', Georgia, sans-serif;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 header {
   text-align: center;
   position: relative;
-  background: transparent;
+  background: transparent !important;
+  background-color: transparent !important;
   width: 100%;
   overflow: visible;
 }
@@ -41,24 +48,27 @@ header {
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
-  gap: 16px;
-  margin: 0;
-  padding: 8px 12px;
+  gap: 14px;
+  margin: 0 auto;
+  padding: 4px 8px;
+  max-width: 280px;
+  background: transparent !important;
+  background-color: transparent !important;
   overflow: visible;
 }
 
-/* Background Glowing Corona Animation */
+/* Background Glowing Corona Animation - Centered perfectly behind logo */
 .root::before {
   content: '';
   position: absolute;
-  left: 65px;
+  left: 42px;
   top: 50%;
-  width: 140px;
-  height: 140px;
+  width: 120px;
+  height: 120px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   z-index: -1;
-  background: radial-gradient(circle, rgba(255, 138, 31, .28) 0%, rgba(47, 140, 255, .18) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(255, 138, 31, .3) 0%, rgba(47, 140, 255, .2) 45%, transparent 72%);
   animation: corona 5s ease-in-out infinite;
 }
 
@@ -73,17 +83,18 @@ header {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 75px;
-  height: 75px;
+  width: 70px;
+  height: 70px;
   flex-shrink: 0;
+  background: transparent !important;
 }
 
 .root img {
-  width: 62px;
-  height: 62px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   object-fit: cover;
-  box-shadow: 0 0 0 2px rgba(246, 220, 154, .5), 0 0 25px 6px rgba(233, 180, 76, .5), 0 0 50px 14px rgba(47, 140, 255, .4);
+  box-shadow: 0 0 0 2px rgba(246, 220, 154, .5), 0 0 20px 5px rgba(233, 180, 76, .5), 0 0 40px 12px rgba(47, 140, 255, .4);
   border: 2px solid rgba(255, 222, 170, .7);
   animation: pulse 2.6s ease-in-out infinite, spin 26s linear infinite;
   z-index: 2;
@@ -108,8 +119,8 @@ header {
   transform: translate(-50%, -50%);
   animation: ringspin2 34s linear infinite;
   pointer-events: none;
-  width: 110px;
-  height: 110px;
+  width: 96px;
+  height: 96px;
   z-index: 1;
 }
 
@@ -134,12 +145,13 @@ header {
   text-align: left;
   min-width: 0;
   flex: 1;
+  background: transparent !important;
 }
 
 .brand {
   font-family: 'Trebuchet MS', Georgia, sans-serif;
-  font-size: 14px;
-  letter-spacing: 4px;
+  font-size: 13.5px;
+  letter-spacing: 3px;
   font-weight: 700;
   margin: 0;
   background: linear-gradient(90deg, var(--gold2), var(--blue2));
@@ -148,15 +160,16 @@ header {
   color: transparent;
   background-size: 200% auto;
   animation: shine 3.5s ease-in-out infinite;
+  white-space: nowrap;
 }
 
 .sub-slogan {
   font-family: 'Trebuchet MS', Georgia, sans-serif;
   font-style: italic;
-  font-size: 7.5px;
-  letter-spacing: 0.5px;
-  margin-top: 4px;
-  line-height: 1.25;
+  font-size: 7px;
+  letter-spacing: 0.3px;
+  margin-top: 3px;
+  line-height: 1.2;
   background: linear-gradient(90deg, var(--gold2), var(--blue2));
   -webkit-background-clip: text;
   background-clip: text;
