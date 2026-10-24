@@ -101,7 +101,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" dir="ltr">
+    <html lang="en" dir="ltr" className="dark bg-[#060a13]" style={{ background: '#060a13' }}>
       <head>
         <script
           type="application/ld+json"
@@ -110,8 +110,23 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_JSONLD) }}
         />
       </head>
-      <body>
-        <BrandContextProvider>{children}</BrandContextProvider>
+      <body className="relative bg-[#060a13] text-[#e9ecf3] min-h-screen overflow-x-hidden" style={{ background: '#060a13' }}>
+        
+        {/* ── Global Cinematic Ambient Background Engine ── */}
+        <iframe
+          src="/Cinema%20%E2%80%93%20Ambient%20Layer%20.html"
+          title="MAA Cinema Ambient Layer"
+          className="fixed inset-0 w-full h-full border-0 pointer-events-auto -z-10"
+          style={{ background: 'transparent', backgroundColor: 'transparent' }}
+          scrolling="no"
+        />
+
+        <BrandContextProvider>
+          <div className="relative z-10 flex min-h-screen">
+            {children}
+          </div>
+        </BrandContextProvider>
+
         {GA_MEASUREMENT_ID ? <CookieConsent /> : null}
         {GA_MEASUREMENT_ID ? (
           <>
