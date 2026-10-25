@@ -8,7 +8,7 @@
 :root{color-scheme:dark;--navy:#060a13;--gold:#e8b04b;--ink:#e9ecf3;--mute:#7d879c;--line:rgba(232,176,75,.18)}
 html{background:var(--navy)}
 body{background:transparent}
-html,body{margin:0;height:100%;color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 </style>
 </head>
 <body>
@@ -254,12 +254,12 @@ html,body{margin:0;height:100%;color:var(--ink);font-family:Inter,system-ui,-app
   addEventListener('pointermove', e => handleMouseMove(e.clientX, e.clientY));
   if (CFG.clickPulse) addEventListener('pointerdown', e => trigger('ripple', e.clientX, e.clientY, true));
 
-  window.MAAcinema = {
+  window.MAAcinema={
     trigger,
-    config: CFG,
-    setMode(m) { if (CFG.delays[m]) { CFG.mode = m; next = Math.min(next, 1); } },
-    pause() { paused = true; },
-    resume() { paused = false; },
+    config:CFG,
+    setMode(m){if(CFG.delays[m]){CFG.mode=m;next=Math.min(next,1)}},
+    pause(){paused=true},
+    resume(){paused=false},
     handleMouseMove,
     handleClick(x, y) { trigger('ripple', x, y, true); }
   };
@@ -268,14 +268,14 @@ html,body{margin:0;height:100%;color:var(--ink);font-family:Inter,system-ui,-app
 <!-- ===== MAA CINEMA ENGINE END ===== -->
 
 <script>
-  // Relay click pulses and mouse movements from the parent window
+  // Receiver for postMessages sent from your parent Next.js layout window
   window.addEventListener('message', (event) => {
     if (!event.data || !window.MAAcinema) return;
-
+    
     if (event.data.type === 'CANVAS_POINTER_MOVE') {
       window.MAAcinema.handleMouseMove(event.data.x, event.data.y);
     }
-
+    
     if (event.data.type === 'CANVAS_POINTER_DOWN') {
       window.MAAcinema.handleClick(event.data.x, event.data.y);
     }

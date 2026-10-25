@@ -33,12 +33,12 @@ export default function RootLayout({
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  // Relay mouse movement and click pulses from main window to background canvas
+  // Relay mouse movement and click pulses from main window to background canvas iframe
   useEffect(() => {
     const handlePointerMove = (e: PointerEvent) => {
       if (iframeRef.current?.contentWindow) {
         iframeRef.current.contentWindow.postMessage(
-          { type: 'CANVAS_MOVE', x: e.clientX, y: e.clientY },
+          { type: 'CANVAS_POINTER_MOVE', x: e.clientX, y: e.clientY },
           '*'
         );
       }
@@ -47,7 +47,7 @@ export default function RootLayout({
     const handlePointerDown = (e: PointerEvent) => {
       if (iframeRef.current?.contentWindow) {
         iframeRef.current.contentWindow.postMessage(
-          { type: 'CANVAS_PULSE', x: e.clientX, y: e.clientY },
+          { type: 'CANVAS_POINTER_DOWN', x: e.clientX, y: e.clientY },
           '*'
         );
       }
