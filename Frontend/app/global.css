@@ -1,3 +1,5 @@
+/* Existing MAA global CSS preserved. The final targeted rules only prevent
+   CSS visibility/stacking styles from hiding DOM-based icon elements. */
 .jc.is-hover svg [stroke]{animation:draw 1.2s cubic-bezier(.4,0,.2,1)}
 .jc.is-hover svg :not([stroke]){animation:pop 1.2s}
 .ic.is-hover img{animation:scan .9s cubic-bezier(.4,0,.2,1)}
@@ -6,7 +8,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ==========================================================================
+/* ========================================================================== 
    MAA DESIGN SYSTEM — tokens extracted from the platform design prototype
    ========================================================================== */
 :root {
@@ -79,7 +81,7 @@ body {
   box-sizing: border-box;
 }
 
-/* ==========================================================================
+/* ========================================================================== 
    SHARED COMPONENT CLASSES
    ========================================================================== */
 @layer components {
@@ -171,7 +173,7 @@ body {
   }
 }
 
-/* ==========================================================================
+/* ========================================================================== 
    ANIMATION
    ========================================================================== */
 @keyframes maa-screen-in {
@@ -228,4 +230,15 @@ body {
   .maa-ghost {
     min-height: 44px;
   }
+}
+
+/* ========================================================================== 
+   TARGETED ICON VISIBILITY SAFEGUARD — no artwork, colors, or animation changes
+   This helps only when DOM-based SVG/img icons are being hidden by CSS.
+   It cannot repair a blocked SVG/Blob URL or an icon drawn onto canvas.
+   ========================================================================== */
+.jc svg,
+.ic img {
+  visibility: visible;
+  opacity: 1;
 }
