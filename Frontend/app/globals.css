@@ -1,6 +1,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
 /* ==========================================================================
    MAA DESIGN SYSTEM — tokens extracted from the platform design prototype
    ========================================================================== */
@@ -9,22 +10,25 @@
      Global Glass Surface Scheme — transparent layers allow the MAA Cinema ambient
      engine canvas to shine through while maintaining visual contrast.
   */
-  --maa-bg: transparent;                     /* transparent canvas for background engine */
+  --maa-bg: transparent;                    /* transparent canvas for background engine */
   --maa-bg-panel: rgba(10, 17, 32, 0.62);    /* translucent dark blue panel */
   --maa-bg-cell: rgba(15, 23, 42, 0.68);     /* translucent navy grid cell */
   --maa-bg-glass: rgba(30, 41, 59, 0.45);   /* glass card overlay */
   --maa-bg-glass-soft: rgba(30, 41, 59, 0.28);
   --maa-bg-glass-deep: rgba(15, 23, 42, 0.72);
+
   /* --- accent ramp --- */
   --maa-accent: #e8b04b;        /* primary, active states, gradient end */
   --maa-accent-light: #f6cd7d;  /* link hover, active nav text, gradient start */
   --maa-accent-label: #f0c574;  /* badges, highlighted labels */
+
   /* --- semantic --- */
   --maa-success: #7ce0a0;  /* connected, positive, live pulse */
   --maa-warning: #e8a05b;  /* degraded / threat */
   --maa-violet: #8d7ce8;   /* secondary + AI-reasoning accent */
   --maa-violet-text: #c3b8f5;
   --maa-cyan: #4fd6e8;     /* tertiary chart series */
+
   /* --- text --- */
   --maa-text: #ffffff;
   --maa-text-38: rgba(255, 255, 255, 0.38);
@@ -32,27 +36,33 @@
   --maa-text-55: rgba(255, 255, 255, 0.55);
   --maa-text-62: rgba(255, 255, 255, 0.62);
   --maa-text-72: rgba(255, 255, 255, 0.72);
+
   /* --- borders --- */
   --maa-border: rgba(255, 255, 255, 0.12);
   --maa-border-soft: rgba(255, 255, 255, 0.07);
   --maa-border-strong: rgba(255, 255, 255, 0.16);
   --maa-border-accent: rgba(232, 176, 75, 0.3);
   --maa-border-accent-strong: rgba(232, 176, 75, 0.45);
+
   /* --- radius --- */
   --maa-radius-chip: 8px;
   --maa-radius-control: 11px;
   --maa-radius-card: 15px;
+
   /* --- motion --- */
   --maa-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
   --maa-dur-fast: 0.2s;
   --maa-dur: 0.3s;
   --maa-dur-screen: 0.5s;
+
   /* --- elevation --- */
   --maa-glow-cta: 0 14px 40px rgba(232, 176, 75, 0.28);
+
   --font-sora: 'Sora';
   --font-plex-mono: 'IBM Plex Mono';
   --font-plex-arabic: 'IBM Plex Sans Arabic';
 }
+
 html,
 body {
   padding: 0;
@@ -60,9 +70,11 @@ body {
   background-color: transparent !important;
   color: var(--maa-text);
 }
+
 * {
   box-sizing: border-box;
 }
+
 /* ==========================================================================
    SHARED COMPONENT CLASSES
    ========================================================================== */
@@ -76,6 +88,7 @@ body {
     transform: translateY(-3px);
     border-color: rgba(232, 176, 75, 0.42);
   }
+
   /* Primary CTA — gradient, dark text. */
   .maa-cta {
     background: linear-gradient(120deg, var(--maa-accent-light), var(--maa-accent));
@@ -92,6 +105,7 @@ body {
     opacity: 0.5;
     cursor: not-allowed;
   }
+
   /* Secondary / outline. */
   .maa-ghost {
     background: transparent;
@@ -109,6 +123,7 @@ body {
     opacity: 0.5;
     cursor: not-allowed;
   }
+
   /* Form control. */
   .maa-field {
     background: rgba(255, 255, 255, 0.02);
@@ -123,6 +138,7 @@ body {
   .maa-field::placeholder {
     color: var(--maa-text-38);
   }
+
   /* Sidebar nav item. */
   .maa-nav {
     transition: background-color var(--maa-dur-fast) var(--maa-ease),
@@ -139,6 +155,7 @@ body {
   [dir='rtl'] .maa-nav[data-active='true'] {
     box-shadow: inset -2px 0 0 var(--maa-accent);
   }
+
   /* Focus ring */
   .maa-cta:focus-visible,
   .maa-ghost:focus-visible,
@@ -149,6 +166,7 @@ body {
     outline-offset: 2px;
   }
 }
+
 /* ==========================================================================
    ANIMATION
    ========================================================================== */
@@ -164,6 +182,7 @@ body {
   from { transform: scaleX(0); }
   to   { transform: scaleX(1); }
 }
+
 .maa-on {
   animation: maa-screen-in var(--maa-dur-screen) var(--maa-ease);
 }
@@ -177,10 +196,16 @@ body {
 [dir='rtl'] .maa-fill {
   transform-origin: right center;
 }
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  /* NOTE: scoped to skip [data-maa-anim-essential] so functional/looping
+     SVG icon animations (loaders, status indicators, etc.) keep playing
+     even when the OS "reduce motion" setting is on. Everything else
+     (hover lifts, screen-in transitions, decorative motion) is still
+     reduced to near-zero duration as before. */
+  *:not([data-maa-anim-essential]),
+  *:not([data-maa-anim-essential])::before,
+  *:not([data-maa-anim-essential])::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -190,6 +215,7 @@ body {
     transform: none;
   }
 }
+
 @media (max-width: 900px) {
   .maa-lift:hover {
     transform: none;
