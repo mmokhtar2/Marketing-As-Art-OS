@@ -1,7 +1,6 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
 /* ==========================================================================
    MAA DESIGN SYSTEM — tokens extracted from the platform design prototype
    ========================================================================== */
@@ -16,19 +15,16 @@
   --maa-bg-glass: rgba(30, 41, 59, 0.45);   /* glass card overlay */
   --maa-bg-glass-soft: rgba(30, 41, 59, 0.28);
   --maa-bg-glass-deep: rgba(15, 23, 42, 0.72);
-
   /* --- accent ramp --- */
   --maa-accent: #e8b04b;        /* primary, active states, gradient end */
   --maa-accent-light: #f6cd7d;  /* link hover, active nav text, gradient start */
   --maa-accent-label: #f0c574;  /* badges, highlighted labels */
-
   /* --- semantic --- */
   --maa-success: #7ce0a0;  /* connected, positive, live pulse */
   --maa-warning: #e8a05b;  /* degraded / threat */
   --maa-violet: #8d7ce8;   /* secondary + AI-reasoning accent */
   --maa-violet-text: #c3b8f5;
   --maa-cyan: #4fd6e8;     /* tertiary chart series */
-
   /* --- text --- */
   --maa-text: #ffffff;
   --maa-text-38: rgba(255, 255, 255, 0.38);
@@ -36,33 +32,27 @@
   --maa-text-55: rgba(255, 255, 255, 0.55);
   --maa-text-62: rgba(255, 255, 255, 0.62);
   --maa-text-72: rgba(255, 255, 255, 0.72);
-
   /* --- borders --- */
   --maa-border: rgba(255, 255, 255, 0.12);
   --maa-border-soft: rgba(255, 255, 255, 0.07);
   --maa-border-strong: rgba(255, 255, 255, 0.16);
   --maa-border-accent: rgba(232, 176, 75, 0.3);
   --maa-border-accent-strong: rgba(232, 176, 75, 0.45);
-
   /* --- radius --- */
   --maa-radius-chip: 8px;
   --maa-radius-control: 11px;
   --maa-radius-card: 15px;
-
   /* --- motion --- */
   --maa-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
   --maa-dur-fast: 0.2s;
   --maa-dur: 0.3s;
   --maa-dur-screen: 0.5s;
-
   /* --- elevation --- */
   --maa-glow-cta: 0 14px 40px rgba(232, 176, 75, 0.28);
-
   --font-sora: 'Sora';
   --font-plex-mono: 'IBM Plex Mono';
   --font-plex-arabic: 'IBM Plex Sans Arabic';
 }
-
 html,
 body {
   padding: 0;
@@ -70,11 +60,9 @@ body {
   background-color: transparent !important;
   color: var(--maa-text);
 }
-
 * {
   box-sizing: border-box;
 }
-
 /* ==========================================================================
    SHARED COMPONENT CLASSES
    ========================================================================== */
@@ -88,7 +76,6 @@ body {
     transform: translateY(-3px);
     border-color: rgba(232, 176, 75, 0.42);
   }
-
   /* Primary CTA — gradient, dark text. */
   .maa-cta {
     background: linear-gradient(120deg, var(--maa-accent-light), var(--maa-accent));
@@ -105,7 +92,6 @@ body {
     opacity: 0.5;
     cursor: not-allowed;
   }
-
   /* Secondary / outline. */
   .maa-ghost {
     background: transparent;
@@ -123,7 +109,6 @@ body {
     opacity: 0.5;
     cursor: not-allowed;
   }
-
   /* Form control. */
   .maa-field {
     background: rgba(255, 255, 255, 0.02);
@@ -138,7 +123,6 @@ body {
   .maa-field::placeholder {
     color: var(--maa-text-38);
   }
-
   /* Sidebar nav item. */
   .maa-nav {
     transition: background-color var(--maa-dur-fast) var(--maa-ease),
@@ -155,7 +139,6 @@ body {
   [dir='rtl'] .maa-nav[data-active='true'] {
     box-shadow: inset -2px 0 0 var(--maa-accent);
   }
-
   /* Focus ring */
   .maa-cta:focus-visible,
   .maa-ghost:focus-visible,
@@ -165,102 +148,9 @@ body {
     outline: 2px solid var(--maa-accent-light);
     outline-offset: 2px;
   }
-
-  /* ==========================================================================
-     ICON & CAROUSEL ANIMATION ENGINE (Vector SVG & Image Library Layers)
-     ========================================================================== */
-  .jc {
-    cursor: pointer;
-    text-align: center;
-    padding: 22px 14px;
-    transition: transform var(--maa-dur) var(--maa-ease);
-  }
-  .jc svg {
-    width: 64px;
-    height: 64px;
-    display: block;
-    margin: 0 auto 14px;
-    overflow: visible;
-  }
-  .jc svg circle[fill="#e5e7eb"] {
-    fill: rgba(58, 167, 255, 0.08);
-  }
-  .jc small {
-    display: block;
-    color: var(--maa-text-55);
-    font-size: 12px;
-    margin-top: 6px;
-  }
-  .jc:hover,
-  .jc:focus-visible {
-    outline: none;
-    transform: translateY(-3px);
-  }
-  .jc:hover svg,
-  .jc:focus-visible svg {
-    filter: drop-shadow(0 0 10px rgba(246, 205, 125, 0.65));
-  }
-  .jc svg path,
-  .jc svg circle,
-  .jc svg rect,
-  .jc svg polygon,
-  .jc svg line {
-    transform-box: fill-box;
-    transform-origin: center;
-    transition: opacity var(--maa-dur-fast) var(--maa-ease),
-      transform var(--maa-dur-fast) var(--maa-ease);
-  }
-  .jc:hover svg path,
-  .jc:hover svg circle,
-  .jc:hover svg rect,
-  .jc:hover svg polygon,
-  .jc:hover svg line {
-    animation: maa-icon-pulse 0.8s var(--maa-ease) forwards;
-  }
-
-  /* Image-based Icon Library Grid (.ic) */
-  .lib {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-    gap: 10px;
-  }
-  .ic {
-    padding: 14px 6px 10px;
-    text-align: center;
-    cursor: pointer;
-    transition: transform var(--maa-dur) var(--maa-ease);
-  }
-  .ic img {
-    width: 68px;
-    height: 68px;
-    display: block;
-    margin: 0 auto 8px;
-    object-fit: contain;
-    opacity: 1;
-    visibility: visible;
-    transition: filter var(--maa-dur) var(--maa-ease),
-      transform var(--maa-dur) var(--maa-ease);
-  }
-  .ic small {
-    font: 500 9px var(--font-plex-mono), monospace;
-    letter-spacing: 0.14em;
-    color: var(--maa-text-55);
-    text-transform: uppercase;
-  }
-  .ic:hover,
-  .ic:focus-visible {
-    outline: none;
-    transform: translateY(-3px);
-  }
-  .ic:hover img,
-  .ic:focus-visible img {
-    filter: drop-shadow(0 0 12px rgba(246, 205, 125, 0.7)) brightness(1.15);
-    animation: maa-img-scan 0.8s var(--maa-ease) forwards;
-  }
 }
-
 /* ==========================================================================
-   ANIMATION KEYFRAMES
+   ANIMATION
    ========================================================================== */
 @keyframes maa-screen-in {
   from { opacity: 0; transform: translateY(10px); }
@@ -274,17 +164,6 @@ body {
   from { transform: scaleX(0); }
   to   { transform: scaleX(1); }
 }
-@keyframes maa-icon-pulse {
-  0% { transform: scale(0.92); opacity: 0.8; }
-  50% { transform: scale(1.08); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
-}
-@keyframes maa-img-scan {
-  0% { transform: scale(0.95); }
-  50% { transform: scale(1.05); }
-  100% { transform: scale(1); }
-}
-
 .maa-on {
   animation: maa-screen-in var(--maa-dur-screen) var(--maa-ease);
 }
@@ -298,7 +177,6 @@ body {
 [dir='rtl'] .maa-fill {
   transform-origin: right center;
 }
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -308,17 +186,10 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .maa-lift:hover,
-  .jc:hover,
-  .ic:hover {
+  .maa-lift:hover {
     transform: none;
   }
-  .jc:hover svg path,
-  .ic:hover img {
-    animation: none !important;
-  }
 }
-
 @media (max-width: 900px) {
   .maa-lift:hover {
     transform: none;
