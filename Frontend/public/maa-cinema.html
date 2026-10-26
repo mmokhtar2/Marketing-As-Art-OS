@@ -10,7 +10,7 @@ html{background:var(--navy)}
 body{background:transparent}
 html,body{margin:0;height:100%;color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 /* ===== DEMO UI (remove in production) ===== */
-.app{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:calc(48px + env(safe-area-inset-top,0px)) 24px 120px}
+.app{position:relative;z-index:2;max-width:980px;margin:0 auto;padding:calc(48px + env(safe-area-inset-top,0px)) 24px 120px}
 .eyebrow{font:500 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.28em;color:var(--gold);text-transform:uppercase}
 h1{font-weight:300;font-size:clamp(28px,5vw,46px);margin:14px 0 6px}
 p.sub{color:var(--mute);max-width:560px;line-height:1.6;margin:0 0 32px}
@@ -26,7 +26,7 @@ p.sub{color:var(--mute);max-width:560px;line-height:1.6;margin:0 0 32px}
 .jc svg circle[fill="#e5e7eb"]{fill:rgba(58,167,255,.08)}
 .jc small{display:block;color:var(--mute);font-size:12px;margin-top:6px}
 .jc:hover,.jc:focus-visible{outline:none;transform:translateY(-3px)}
-.jc{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.jc{position:relative;z-index:2;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .jc svg [stroke]{stroke-dasharray:300}
 .jc:hover svg,.jc:focus-visible svg{filter:drop-shadow(0 0 8px rgba(246,220,154,.55))}
 .jc:hover svg [stroke],.jc:focus-visible svg [stroke]{animation:draw 1.2s cubic-bezier(.4,0,.2,1)}
@@ -35,7 +35,7 @@ p.sub{color:var(--mute);max-width:560px;line-height:1.6;margin:0 0 32px}
 @keyframes pop{0%,55%{opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.jc svg *{animation:none!important}}
 .lib{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))!important;gap:10px!important}
-.ic{padding:14px 6px 10px;text-align:center;cursor:pointer;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.ic{position:relative;z-index:2;padding:14px 6px 10px;text-align:center;cursor:pointer;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .ic img{width:68px;height:68px;display:block;margin:0 auto 8px;transition:filter .3s}
 .ic small{font:500 9px ui-monospace,monospace;letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
 .ic:hover,.ic:focus-visible{outline:none;transform:translateY(-3px)}
@@ -51,7 +51,7 @@ window.MAA_ICON_SRC={"pyramid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA
 <!-- ===== MAA CINEMA ENGINE START ===== -->
 <script>
 (() => {
-  const CFG = { mode:'showcase', zIndex:-1, fgZ:3, clickPulse:true, trail:true,
+  const CFG = { mode:'showcase', zIndex:-1, fgZ:0, clickPulse:true, trail:true,
     delays:{ calm:[40,90], cinematic:[16,42], showcase:[4,9] } };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cv = document.createElement('canvas');
