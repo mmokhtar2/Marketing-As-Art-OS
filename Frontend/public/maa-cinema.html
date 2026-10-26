@@ -303,7 +303,50 @@ window.MAA_ICON_SRC={"pyramid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA
     c.restore();
   }
   const SRC=window.MAA_ICON_SRC||{},IM={},IMN=Object.keys(SRC),ALL=BR.concat(IMN);
-  IMN.forEach(n=>{const i=new Image();i.src=SRC[n];IM[n]=i});
+  // Load SVG data URIs through same-origin Blob URLs. This avoids browser
+  // restrictions some embedded/hosted canvas contexts apply to data-URI SVGs.
+  function loadIconImage(name, source) {
+    const img = new Image();
+    IM[name] = img;
+    img.decoding = 'async';
+    img.onload = () => {
+      // Keep the image available to drawImage; the temporary URL can be released.
+      if (img.__maaObjectURL) {
+        URL.revokeObjectURL(img.__maaObjectURL);
+        img.__maaObjectURL = null;
+      }
+    };
+    img.onerror = () => {
+      // Fallback to the original URI if a browser rejects the Blob representation.
+      if (img.__maaObjectURL) {
+        URL.revokeObjectURL(img.__maaObjectURL);
+        img.__maaObjectURL = null;
+      }
+      if (img.src !== source) {
+        img.onload = null;
+        img.onerror = null;
+        img.src = source;
+      }
+    };
+    if (/^data:image\/svg\+xml/i.test(source)) {
+      try {
+        const comma = source.indexOf(',');
+        const header = source.slice(0, comma);
+        const payload = source.slice(comma + 1);
+        const svgText = /;base64/i.test(header)
+          ? atob(payload)
+          : decodeURIComponent(payload);
+        const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+        img.__maaObjectURL = URL.createObjectURL(blob);
+        img.src = img.__maaObjectURL;
+      } catch (_) {
+        img.src = source;
+      }
+    } else {
+      img.src = source;
+    }
+  }
+  IMN.forEach(name => loadIconImage(name, SRC[name]));
   function drawImgIcon(c,n,cx,cy,size,d,al,glow){
     const im=IM[n];if(!im||!im.complete||!im.naturalWidth||d<=0)return;
     const x=cx-size/2,y=cy-size/2,k=ease(clamp(d));
@@ -399,31 +442,56 @@ window.MAA_ICON_SRC={"pyramid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA
 <!-- ===== MAA CINEMA ENGINE END ===== -->
 
 <script>
-  // Relay click pulses and mouse movements from the main React window
+  // Host-to-layer bridge. Pointer events are relayed to the engine's own
+  // pointer tracker; SVG assets are loaded as canvas-safe image resources.
   window.addEventListener('message', (event) => {
-    if (!event.data) return;
-    
-    if (event.data.type === 'CANVAS_POINTER_MOVE') {
-      window.dispatchEvent(new PointerEvent('pointermove', {
-        clientX: event.data.x,
-        clientY: event.data.y
-      }));
-    }
-    
-    if (event.data.type === 'CANVAS_POINTER_DOWN') {
-      if (window.MAAcinema && typeof window.MAAcinema.trigger === 'function') {
-        window.MAAcinema.trigger('ripple', event.data.x, event.data.y, true);
+    const data = event && event.data;
+    if (!data || typeof data.type !== 'string') return;
+    const cinema = window.MAAcinema;
+    if (!cinema) return;
+
+    if (data.type === 'CANVAS_POINTER_MOVE') {
+      const x = Number(data.x), y = Number(data.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      // A synthetic event is used only for the engine's canvas pointer tracker,
+      // never as a substitute for CSS hover on HTML elements.
+      try {
+        window.dispatchEvent(new PointerEvent('pointermove', {
+          clientX: x, clientY: y, bubbles: false
+        }));
+      } catch (_) {
+        const fallback = new MouseEvent('mousemove', { clientX: x, clientY: y });
+        window.dispatchEvent(fallback);
       }
+      return;
     }
 
-    if (event.data.type === 'CANVAS_HOVER') {
-      window.MAAcinema.hover(event.data.key, { x: event.data.x, y: event.data.y, w: event.data.w, h: event.data.h }, event.data.icon);
+    if (data.type === 'CANVAS_POINTER_DOWN') {
+      if (typeof cinema.trigger === 'function') {
+        cinema.trigger('ripple', Number(data.x) || 0, Number(data.y) || 0, true);
+      }
+      return;
     }
-    if (event.data.type === 'CANVAS_HOVER_END') {
-      window.MAAcinema.unhover(event.data.key);
+
+    if (data.type === 'CANVAS_HOVER') {
+      if (typeof cinema.hover === 'function') {
+        cinema.hover(data.key, {
+          x: Number(data.x) || 0,
+          y: Number(data.y) || 0,
+          w: Math.max(0, Number(data.w) || 0),
+          h: Math.max(0, Number(data.h) || 0)
+        }, data.icon);
+      }
+      return;
     }
-    if (event.data.type === 'CANVAS_EVENT') {
-      window.MAAcinema.event(event.data.name, event.data.x, event.data.y);
+
+    if (data.type === 'CANVAS_HOVER_END') {
+      if (typeof cinema.unhover === 'function') cinema.unhover(data.key);
+      return;
+    }
+
+    if (data.type === 'CANVAS_EVENT' && typeof cinema.event === 'function') {
+      cinema.event(data.name, Number(data.x) || undefined, Number(data.y) || undefined);
     }
   });
 </script>

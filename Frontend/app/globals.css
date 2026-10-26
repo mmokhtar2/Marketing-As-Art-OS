@@ -1,3 +1,7 @@
+.jc.is-hover svg [stroke]{animation:draw 1.2s cubic-bezier(.4,0,.2,1)}
+.jc.is-hover svg :not([stroke]){animation:pop 1.2s}
+.ic.is-hover img{animation:scan .9s cubic-bezier(.4,0,.2,1)}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -84,7 +88,7 @@ body {
     transition: transform var(--maa-dur) var(--maa-ease),
       border-color var(--maa-dur) var(--maa-ease);
   }
-  .maa-lift:hover {
+  .maa-lift.is-hover {
     transform: translateY(-3px);
     border-color: rgba(232, 176, 75, 0.42);
   }
@@ -97,7 +101,7 @@ body {
     transition: transform var(--maa-dur-fast) var(--maa-ease),
       box-shadow var(--maa-dur-fast) var(--maa-ease);
   }
-  .maa-cta:hover:not(:disabled) {
+  .maa-cta.is-hover:not(:disabled) {
     transform: translateY(-2px);
     box-shadow: var(--maa-glow-cta);
   }
@@ -115,7 +119,7 @@ body {
     transition: border-color var(--maa-dur-fast) var(--maa-ease),
       color var(--maa-dur-fast) var(--maa-ease);
   }
-  .maa-ghost:hover:not(:disabled) {
+  .maa-ghost.is-hover:not(:disabled) {
     border-color: rgba(232, 176, 75, 0.5);
     color: var(--maa-accent-light);
   }
@@ -132,7 +136,7 @@ body {
     color: var(--maa-text);
     transition: border-color var(--maa-dur-fast) var(--maa-ease);
   }
-  .maa-field:hover {
+  .maa-field.is-hover {
     border-color: rgba(232, 176, 75, 0.35);
   }
   .maa-field::placeholder {
@@ -144,7 +148,7 @@ body {
     transition: background-color var(--maa-dur-fast) var(--maa-ease),
       color var(--maa-dur-fast) var(--maa-ease);
   }
-  .maa-nav:hover {
+  .maa-nav.is-hover {
     background: rgba(255, 255, 255, 0.05);
   }
   .maa-nav[data-active='true'] {
@@ -211,13 +215,13 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .maa-lift:hover {
+  .maa-lift.is-hover {
     transform: none;
   }
 }
 
 @media (max-width: 900px) {
-  .maa-lift:hover {
+  .maa-lift.is-hover {
     transform: none;
   }
   .maa-cta,
