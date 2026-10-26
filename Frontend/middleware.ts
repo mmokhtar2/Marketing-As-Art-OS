@@ -39,6 +39,7 @@ const PUBLIC_PATHS = [
   '/auth/login',
   '/auth/verify-email',
   '/auth/callback',
+  '/auth/confirm',
   '/pending-review',
 ];
 
