@@ -40,6 +40,8 @@ const PUBLIC_PATHS = [
   '/auth/verify-email',
   '/auth/callback',
   '/auth/confirm',
+  '/brand-dna',
+  '/plan-selection',
   '/pending-review',
 ];
 

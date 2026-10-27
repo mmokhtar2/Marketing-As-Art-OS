@@ -1,12 +1,9 @@
-// app/login/actions.ts
-
 'use server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { createClient } from '../../lib/api/supabase/server';
 
-// Production URL — used as fallback base for all email redirects.
 const PRODUCTION_URL = 'https://www.marketingasart.art';
 
 async function getSiteUrl(): Promise<string> {
@@ -16,23 +13,19 @@ async function getSiteUrl(): Promise<string> {
     const proto = hdrs.get('x-forwarded-proto') ?? 'https';
     if (host) {
       const derived = `${proto}://${host}`.replace(/\/$/, '');
-      // If we're on the production or custom domain, use it directly
       if (host.includes('marketingasart.art') || host.includes('biaaai.com')) return derived;
     }
   } catch {}
 
-  // Explicit env var
   const explicit = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL;
   if (explicit && !explicit.includes('localhost') && !explicit.includes('vercel.app')) {
     return explicit.includes('http') ? explicit.replace(/\/$/, '') : `https://${explicit}`;
   }
 
-  // Development fallback
   if (process.env.NODE_ENV === 'development') {
     return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
   }
 
-  // Production fallback — always safe to use
   return PRODUCTION_URL;
 }
 
@@ -67,7 +60,6 @@ export async function signup(formData: FormData) {
   });
 
   if (error) {
-    // Supabase returns "User already registered" when email confirmation is OFF
     if (
       error.message.toLowerCase().includes('already') ||
       error.message.toLowerCase().includes('registered')
@@ -77,14 +69,11 @@ export async function signup(formData: FormData) {
     redirect(`/login?error=${encodeURIComponent(error.message)}`);
   }
 
-  // When email confirmation is ON, Supabase returns a fake success for
-  // already-registered emails (empty identities array) to prevent enumeration.
   if (data.user && (data.user.identities?.length ?? 0) === 0) {
     redirect(`/login?error=${encodeURIComponent('This email is already registered. Please log in instead.')}`);
   }
 
   if (!data.session) {
-    // Email confirmation is ON — user needs to verify before continuing
     redirect(`/auth/verify-email?next=/plan-selection&email=${encodeURIComponent(email)}`);
   }
 
@@ -108,7 +97,6 @@ export async function signupEarlyAccess(formData: FormData) {
     },
   });
 
-  // User already exists → sign them in and go to DASHBOARD (they're a returning user)
   if (error && (error.message.toLowerCase().includes('already') || error.message.toLowerCase().includes('registered'))) {
     const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) {
@@ -124,12 +112,10 @@ export async function signupEarlyAccess(formData: FormData) {
     redirect(`/login?earlyAccess=1&error=${encodeURIComponent(error.message)}`);
   }
 
-  // Session exists — email confirmation OFF → go straight to Brand DNA (new user)
   if (data.session) {
     revalidatePath('/', 'layout');
     redirect('/brand-dna');
   }
 
-  // No session — email confirmation ON → send the user to verify-email page
   redirect(`/auth/verify-email?next=/brand-dna&email=${encodeURIComponent(email)}`);
 }
