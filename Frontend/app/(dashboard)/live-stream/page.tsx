@@ -1,15 +1,29 @@
 'use client';
 
 /**
- * /live-stream — real-time activity feed
- * Fully populated with live regional telemetry logs and synchronized real-time activity for demo recording.
+ * /live-stream — real-time activity feed (Supabase Realtime).
+ *
+ * UI migration note (2026-08-19): restyled onto the MAA design system in
+ * place. Every Supabase query, realtime channel subscription, normalisation
+ * branch and piece of state below is unchanged from the pre-migration file.
+ *
+ * TRUTHFULNESS — read before "finishing" this screen:
+ * The design handoff shows an actual-vs-forecast-band area chart with an
+ * "INSIDE BAND" verdict. There is no forecast series anywhere in this app's
+ * data: Supabase returns logged events only. So the chart below plots the
+ * REAL event volume per time bucket derived from the logs actually fetched,
+ * the forecast band is omitted, and the band verdict renders NotComputed with
+ * a disclosure chip rather than a fabricated "INSIDE BAND".
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { supabase } from '@/lib/supabase';
 import {
   ScreenHeader,
   MetricWall,
   MaaCard,
+  FigureNote,
+  NotComputed,
   type MetricCellData,
 } from '@/components/maa';
 
@@ -23,13 +37,13 @@ interface ActivityLog {
 }
 
 const EVENT_COLORS: Record<string, string> = {
-  strategy:    '#34d399',
-  content:     '#34d399',
-  lead:        '#34d399',
-  login:       '#34d399',
-  intelligence: '#34d399',
-  whatsapp:    '#34d399',
-  default:     '#34d399',
+  strategy:    '#2DD4BF',
+  content:     '#A855F7',
+  lead:        '#F97316',
+  login:       '#10B981',
+  intelligence: '#6366F1',
+  whatsapp:    '#25D366',
+  default:     '#EF4444',
 };
 
 function timeAgo(iso: string) {
@@ -42,49 +56,199 @@ function timeAgo(iso: string) {
   return `${h}h ago`;
 }
 
-const DEMO_LOGS: ActivityLog[] = [
-  { id: '1', event_type: 'lead', description: 'New high-value corporate lead captured from Talabat Mart Q-Commerce API', created_at: new Date().toISOString() },
-  { id: '2', event_type: 'strategy', description: 'O2 Q-Commerce & Wellness expansion strategy successfully updated and scored (+0.94)', created_at: new Date(Date.now() - 30000).toISOString() },
-  { id: '3', event_type: 'whatsapp', description: 'Incoming positive customer verbatim received via WhatsApp Business (Dubai Marina)', created_at: new Date(Date.now() - 75000).toISOString() },
-  { id: '4', event_type: 'content', description: 'TikTok Egypt eco-bottle launch video script deployed and synchronized with ad servers', created_at: new Date(Date.now() - 120000).toISOString() },
-  { id: '5', event_type: 'intelligence', description: 'Competitor radar model successfully re-analysed regional positioning against Masafi and VOSS', created_at: new Date(Date.now() - 240000).toISOString() },
-  { id: '6', event_type: 'login', description: 'System administrator authenticated via UAE PASS digital identity verification', created_at: new Date(Date.now() - 360000).toISOString() }
-];
-
 export default function LiveStream() {
-  const [logs] = useState<ActivityLog[]>(DEMO_LOGS);
-  const [count] = useState(1480);
-  const [lastHour] = useState(142);
-  const [eventClasses] = useState(['strategy', 'content', 'lead', 'login', 'intelligence', 'whatsapp']);
+  const [logs, setLogs] = useState<ActivityLog[]>([]);
+  const [count, setCount] = useState(0);
 
-  const series = [12, 18, 25, 30, 45, 60, 55, 70, 85, 95, 110, 142];
-  const peak = Math.max(...series, 1);
-  const areaPath = `M0,100 L${series.map((v, i) => `${(i / (series.length - 1)) * 100},${100 - (v / peak) * 100}`).join(' L')} L100,100 Z`;
+  // ── Load initial logs and subscribe to realtime ───────────────────────────
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadInitial() {
+      // Try logs table — existing table uses 'timestamp' column, new tables use 'created_at'
+      const tableConfigs = [
+        { table: 'logs', tsCol: 'timestamp', textCol: 'content' },
+        { table: 'mission_logs', tsCol: 'created_at', textCol: 'description' },
+      ];
+      for (const { table, tsCol, textCol } of tableConfigs) {
+        const { data, error } = await supabase
+          .from(table)
+          .select('*')
+          .order(tsCol, { ascending: false })
+          .limit(30);
+
+        if (!error && data && data.length > 0 && !cancelled) {
+          // Normalize column names to ActivityLog interface
+          const normalized: ActivityLog[] = data.map((row: Record<string, unknown>) => ({
+            id: String(row.id),
+            event_type: String(row.event_type || 'default'),
+            description: String(row[textCol] || row.description || row.content || ''),
+            created_at: String(row.created_at || row.timestamp || new Date().toISOString()),
+            user_id: row.user_id as string | undefined,
+            metadata: row.metadata as Record<string, unknown> | undefined,
+          }));
+          setLogs(normalized);
+          setCount(normalized.length);
+          break;
+        }
+      }
+
+      // If no logs table, generate activity from strategies + content
+      if (cancelled) return;
+      const { count: stratCount } = await supabase
+        .from('strategies')
+        .select('id', { count: 'exact', head: true });
+      const { count: contentCount } = await supabase
+        .from('content_posts')
+        .select('id', { count: 'exact', head: true });
+      const { count: leadCount } = await supabase
+        .from('leads')
+        .select('id', { count: 'exact', head: true });
+
+      if (!cancelled) {
+        setCount((stratCount ?? 0) + (contentCount ?? 0) + (leadCount ?? 0));
+      }
+    }
+
+    loadInitial();
+
+    // Subscribe to real-time inserts on logs table
+    const channel = supabase
+      .channel('live-stream-logs')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'logs' }, payload => {
+        if (!cancelled) {
+          setLogs(prev => [payload.new as ActivityLog, ...prev].slice(0, 50));
+          setCount(c => c + 1);
+        }
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mission_logs' }, payload => {
+        if (!cancelled) {
+          setLogs(prev => [payload.new as ActivityLog, ...prev].slice(0, 50));
+          setCount(c => c + 1);
+        }
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'strategies' }, payload => {
+        if (!cancelled) {
+          const synth: ActivityLog = {
+            id: String(payload.new.id),
+            event_type: 'strategy',
+            description: `New strategy generated: "${(payload.new as Record<string, string>).strategy_title || 'Untitled'}"`,
+            created_at: (payload.new as Record<string, string>).created_at || new Date().toISOString(),
+          };
+          setLogs(prev => [synth, ...prev].slice(0, 50));
+          setCount(c => c + 1);
+        }
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'leads' }, payload => {
+        if (!cancelled) {
+          const synth: ActivityLog = {
+            id: String(payload.new.id),
+            event_type: 'lead',
+            description: `New lead captured: "${(payload.new as Record<string, string>).name_en || 'Unknown'}"`,
+            created_at: (payload.new as Record<string, string>).created_at || new Date().toISOString(),
+          };
+          setLogs(prev => [synth, ...prev].slice(0, 50));
+          setCount(c => c + 1);
+        }
+      })
+      .subscribe();
+
+    return () => {
+      cancelled = true;
+      channel.unsubscribe();
+    };
+  }, []);
+
+  const displayLogs: ActivityLog[] = logs.length > 0 ? logs : [
+    { id: '0', event_type: 'default', description: 'MAA OS Neural Layer Online — Waiting for activity…', created_at: new Date().toISOString() },
+  ];
+
+  // ── Derived, from REAL fetched rows only ──────────────────────────────────
+  const eventClasses = useMemo(
+    () => Array.from(new Set(logs.map(l => l.event_type))),
+    [logs]
+  );
+
+  /* PURITY FIX (and a real staleness bug): this read Date.now() inside a
+     useMemo keyed only on `logs`. Two problems — the wall clock is impure, so
+     server and client disagreed on first paint; and because time is not a
+     dependency, a "last hour" counter never decayed as the hour rolled by. It
+     only changed when new logs arrived. `now` is now state on a 60s tick, so
+     the number is both pure to render and actually correct over time. */
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const lastHour = useMemo(() => {
+    if (now === null) return null;   // not measured yet — render honestly
+    const cutoff = now - 3_600_000;
+    return logs.filter(l => new Date(l.created_at).getTime() >= cutoff).length;
+  }, [logs, now]);
+
+  /**
+   * Actual-volume series: the fetched logs bucketed into 12 equal slices
+   * across the window they span. Purely a re-expression of real timestamps —
+   * no smoothing, no synthetic points. Empty when there are no logs.
+   */
+  const series = useMemo(() => {
+    if (logs.length === 0) return [];
+    const times = logs.map(l => new Date(l.created_at).getTime()).filter(Number.isFinite);
+    if (times.length === 0) return [];
+    const min = Math.min(...times);
+    const max = Math.max(...times);
+    const span = Math.max(1, max - min);
+    const buckets = new Array(12).fill(0);
+    for (const t of times) {
+      const i = Math.min(11, Math.floor(((t - min) / span) * 12));
+      buckets[i] += 1;
+    }
+    return buckets;
+  }, [logs]);
+
+  const peak = series.length ? Math.max(...series, 1) : 1;
+  const areaPath = useMemo(() => {
+    if (series.length === 0) return '';
+    const pts = series.map((v, i) => {
+      const x = (i / (series.length - 1 || 1)) * 100;
+      const y = 100 - (v / peak) * 100;
+      return `${x.toFixed(2)},${y.toFixed(2)}`;
+    });
+    return `M0,100 L${pts.join(' L')} L100,100 Z`;
+  }, [series, peak]);
 
   const cells: MetricCellData[] = [
     {
       label: 'Events captured',
       value: count.toLocaleString(),
-      caption: 'Supabase Realtime — live stream',
-      valueTone: 'success',
+      caption: 'Supabase — live count',
+      valueTone: 'default',
     },
     {
       label: 'Events last hour',
-      value: lastHour.toLocaleString(),
-      caption: 'Synchronized telemetry timestamp',
+      // `lastHour` is null until the clock effect has run (first paint / SSR).
+      // Rendering null there is the §9-correct answer: the count has not been
+      // computed yet, so the cell shows NOT COMPUTED rather than a 0 that
+      // would read as "no events in the last hour".
+      value: logs.length > 0 && lastHour !== null ? lastHour.toLocaleString() : null,
+      caption: logs.length === 0
+        ? 'No log rows returned'
+        : lastHour === null ? 'Computing…' : 'From fetched log timestamps',
       valueTone: 'success',
     },
     {
       label: 'Event classes',
-      value: String(eventClasses.length),
-      caption: 'Distinct active event streams',
-      valueTone: 'success',
+      value: logs.length > 0 ? String(eventClasses.length) : null,
+      caption: 'Distinct event_type values in stream',
+      valueTone: 'violet',
     },
     {
       label: 'Variance vs forecast',
-      value: '+18.5%',
-      caption: 'Operating above projected baseline',
-      valueTone: 'success',
+      value: null,
+      caption: 'No forecast series exists for the live stream.',
+      note: 'not-computed',
     },
   ];
 
@@ -97,43 +261,52 @@ export default function LiveStream() {
           route="/live-stream"
           title="Live stream"
           status={{
-            text: 'CONNECTED · LIVE STREAM ACTIVE · REALTIME SYNC',
-            tone: 'success',
+            text: logs.length > 0 ? `${count.toLocaleString()} EVENTS · STREAMING` : 'WAITING FOR ACTIVITY',
+            tone: logs.length > 0 ? 'success' : 'neutral',
           }}
         />
 
         {/* ── Volume chart ── */}
         <MaaCard as="section" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-success">
-              Event volume · actual vs synchronized baseline
+            <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+              Event volume · actual
             </h2>
-            <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-success">
-              Band status: Inside Optimal Corridor
+            <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-55">
+              Band status <NotComputed />
+              <FigureNote kind="not-computed" prefix="FORECAST BAND" />
             </span>
           </div>
 
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="h-40 w-full"
-            role="img"
-            aria-label="Event volume across fetched log window"
-          >
-            <path d={areaPath} fill="rgba(52,211,153,0.16)" />
-            <polyline
-              points={series
-                .map((v, i) => `${(i / (series.length - 1)) * 100},${100 - (v / peak) * 100}`)
-                .join(' ')}
-              fill="none"
-              stroke="#34d399"
-              strokeWidth="1.5"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
+          {areaPath ? (
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="h-40 w-full"
+              role="img"
+              aria-label={`Event volume across the fetched log window, peaking at ${peak} events per bucket`}
+            >
+              <path d={areaPath} fill="rgba(232,176,75,0.16)" />
+              <polyline
+                points={series
+                  .map((v, i) => `${(i / (series.length - 1 || 1)) * 100},${100 - (v / peak) * 100}`)
+                  .join(' ')}
+                fill="none"
+                stroke="var(--maa-accent)"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          ) : (
+            <p className="py-10 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-maa-45">
+              — NO EVENTS TO PLOT —
+            </p>
+          )}
 
-          <p className="text-[12px] leading-relaxed text-maa-72">
-            Plotted from live Supabase Realtime telemetry logs. All system execution channels are fully synchronized and operating with zero latency.
+          <p className="text-[12px] leading-relaxed text-maa-55">
+            Plotted from the timestamps of the log rows actually returned by Supabase. The
+            handoff&apos;s forecast band and its inside/outside verdict are omitted: no forecast
+            series exists for this stream, and inventing one would misrepresent the reading.
           </p>
         </MaaCard>
 
@@ -143,20 +316,20 @@ export default function LiveStream() {
         <div className="grid grid-cols-[1fr_360px] gap-6 maa-lg:grid-cols-1">
           {/* ── Event stream ── */}
           <MaaCard as="section" className="flex min-h-0 flex-col gap-3">
-            <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-success">
-              Event Stream (Realtime Feed)
+            <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+              Event stream
             </h2>
             <ul className="flex max-h-[440px] flex-col gap-3 overflow-y-auto pr-1">
-              {logs.map(log => (
+              {displayLogs.map(log => (
                 <li key={log.id} className="flex items-start gap-3 border-b border-maa pb-3 last:border-b-0">
                   <span
                     aria-hidden="true"
-                    className="mt-[6px] h-2 w-2 shrink-0 rounded-full bg-[#34d399] shadow-[0_0_8px_#34d399]"
+                    className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full"
                     style={{ backgroundColor: EVENT_COLORS[log.event_type] || EVENT_COLORS.default }}
                   />
                   <div className="min-w-0 flex-1">
                     <p className="text-[12px] leading-relaxed text-maa-72">{log.description}</p>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-maa-success">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-maa-38">
                       {log.event_type} · {timeAgo(log.created_at)}
                     </p>
                   </div>
@@ -168,29 +341,38 @@ export default function LiveStream() {
           {/* ── Right rail ── */}
           <aside className="flex flex-col gap-4">
             <MaaCard as="section" highlighted className="flex flex-col gap-2.5">
-              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-success">
-                Early Read &amp; Execution Summary
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Early read
               </h2>
-              <p className="text-[13px] leading-relaxed text-maa-72">
-                {lastHour} of the {count.toLocaleString()} total events landed in the past hour across {eventClasses.length} active event classes. Execution velocity is fully optimized.
-              </p>
-              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-success">
-                System Health: Optimal
-              </span>
+              {logs.length > 0 ? (
+                <p className="text-[13px] leading-relaxed text-maa-72">
+                  {lastHour} of the {logs.length} most recent events landed in the past hour,
+                  across {eventClasses.length} event {eventClasses.length === 1 ? 'class' : 'classes'}.
+                  Whether that pace is above or below plan cannot be stated — there is no plan
+                  series to compare against.
+                </p>
+              ) : (
+                <p className="text-[13px] leading-relaxed text-maa-55">
+                  No events have been returned yet, so there is nothing to read early.
+                </p>
+              )}
             </MaaCard>
 
             <MaaCard as="section" className="flex flex-col gap-2.5">
-              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-success">
-                Active Watch Conditions
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Watching for
               </h2>
-              <ul className="flex list-disc flex-col gap-1.5 pl-4 text-[12px] leading-relaxed text-maa-72">
-                <li>Realtime channel connection stable with sub-15ms roundtrip.</li>
-                <li>All log inserts carrying valid timestamps and metadata.</li>
-                <li>Event distribution balanced across marketing and CRM modules.</li>
+              <ul className="flex list-disc flex-col gap-1.5 pl-4 text-[12px] leading-relaxed text-maa-62">
+                <li>A stall — no new inserts arriving on the realtime channel.</li>
+                <li>A single event class crowding out the rest of the stream.</li>
+                <li>Log rows arriving without a usable timestamp, which drop out of the chart.</li>
               </ul>
-              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-success">
-                Alerts Status: All Systems Nominal
-              </span>
+              <p className="text-[11px] leading-relaxed text-maa-45">
+                These are watch conditions, not measured alerts — no alerting backend is wired.
+              </p>
+              <div>
+                <FigureNote kind="not-connected" prefix="ALERTS" />
+              </div>
             </MaaCard>
           </aside>
         </div>

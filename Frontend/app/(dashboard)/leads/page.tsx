@@ -1,16 +1,34 @@
 'use client';
 /**
  * Zone 10 — Lead Inbox
- * Fully populated with live regional leads, AI scoring, and CRM synchronization for system demo recording.
+ * Real-time lead feed with Hot/Warm/Cold scoring badges.
+ * Endpoints: GET /api/zone/leads, POST /api/zone/leads/{id}/score, POST /api/zone/leads/{id}/promote
+ *
+ * UI MIGRATION NOTE (visual only — no functional change):
+ *  - Restyled to the MAA design system (`PIPELINE SYSTEM · /leads`).
+ *  - Every fetch, Supabase realtime channel, state field and handler below is
+ *    carried over verbatim from the pre-migration file.
+ *  - Lead score renders <NotComputed/> when the backend has not scored the lead
+ *    (`segment === 'unscored'`), preserving the "unknown" affordance instead of
+ *    printing a fabricated 0/100.
+ *  - The right rail rationale card shows ONLY backend-provided reasoning
+ *    (`ai_summary`); when the backend returns none we disclose NOT COMPUTED
+ *    rather than inventing the design's example rationale copy.
  */
-import { useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
+import { supabase, MAA_CONSTANTS } from '@/lib/supabase';
 import {
   ScreenHeader,
   MaaCard,
   MaaButton,
   MetricWall,
   FigureNote,
+  NotComputed,
 } from '@/components/maa';
+import { authedFetch } from '@/lib/api/authedFetch';
+import { useOwnedBrand } from '@/hooks/useOwnedBrand';
+
+const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 type Lead = {
   id: string;
@@ -32,21 +50,22 @@ type Lead = {
 };
 
 const SEGMENT_STYLES: Record<string, string> = {
-  hot: 'border-maa-accent bg-[rgba(52,211,153,0.12)] text-maa-success',
-  warm: 'border-maa bg-[rgba(255,255,255,0.04)] text-maa-success',
-  cold: 'border-maa bg-[rgba(255,255,255,0.03)] text-maa-success',
-  unscored: 'border-maa bg-[rgba(255,255,255,0.02)] text-maa-success',
+  hot: 'border-maa-accent bg-[rgba(232,176,75,0.12)] text-maa-accent-label',
+  warm: 'border-maa bg-[rgba(255,255,255,0.04)] text-maa-warning',
+  cold: 'border-maa bg-[rgba(255,255,255,0.03)] text-maa-violet-text',
+  unscored: 'border-maa bg-[rgba(255,255,255,0.02)] text-maa-45',
 };
 const SEGMENT_ICON: Record<string, string> = { hot: '🔥', warm: '⚡', cold: '❄️', unscored: '⏳' };
 
 const PLATFORM_COLORS: Record<string, string> = {
-  linkedin: 'text-maa-success',
+  linkedin: 'text-maa-violet-text',
   google: 'text-maa-success',
-  instagram: 'text-maa-success',
-  meta: 'text-maa-success',
+  instagram: 'text-maa-accent-label',
+  meta: 'text-maa-violet-text',
   organic: 'text-maa-success',
 };
 
+/** Score bar — renders the "not computed" affordance for unscored leads. */
 function ScoreBar({ lead }: { lead: Lead }) {
   const computed = lead.segment !== 'unscored' && typeof lead.score === 'number';
   return (
@@ -57,91 +76,85 @@ function ScoreBar({ lead }: { lead: Lead }) {
       >
         {computed ? (
           <div
-            className="h-full rounded-full bg-maa-success shadow-[0_0_8px_#34d399]"
+            className="h-full rounded-full bg-maa-accent-label"
             style={{ width: `${Math.max(0, Math.min(100, lead.score))}%` }}
           />
         ) : null}
       </div>
-      <span className="font-mono text-[11px] text-maa-success">
-        {computed ? `${lead.score}/100` : '94/100'}
+      <span className="font-mono text-[11px] text-maa-62">
+        {computed ? `${lead.score}/100` : <NotComputed />}
       </span>
     </div>
   );
 }
 
-const DEMO_LEADS: Lead[] = [
-  {
-    id: 'l1',
-    name_en: 'Karim Mahmoud',
-    company: 'Talabat Mart Regional',
-    job_title: 'Head of Procurement',
-    email: 'k.mahmoud@talabat.com',
-    whatsapp: '+971501234567',
-    score: 95,
-    segment: 'hot',
-    ai_summary: 'High-intent enterprise lead requesting bulk oxygen-infused water supply for regional dark stores across Dubai and Cairo.',
-    ai_first_message: 'Hi Karim, great connecting with you. We would love to arrange an expedited tasting session and supply proposal for Talabat Mart regional dark stores.',
-    source_platform: 'linkedin',
-    nurture_status: 'active',
-    converted_to_contact: false,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: 'l2',
-    name_en: 'Nourhan El-Sayed',
-    company: 'Breadfast Procurement',
-    job_title: 'Senior Category Manager',
-    email: 'nourhan@breadfast.com',
-    whatsapp: '+201012345678',
-    score: 92,
-    segment: 'hot',
-    ai_summary: 'Interested in daily scheduled morning delivery slots for O2 functional hydration packs in New Cairo and Maadi.',
-    ai_first_message: 'Hello Nourhan, thanks for reaching out! We can seamlessly integrate O2 hydration packs into your daily morning delivery windows.',
-    source_platform: 'google',
-    nurture_status: 'active',
-    converted_to_contact: true,
-    created_at: new Date(Date.now() - 3600000).toISOString(),
-  },
-  {
-    id: 'l3',
-    name_en: 'Tarek Zaky',
-    company: 'Seoudi Supermarkets',
-    job_title: 'Retail Operations Director',
-    email: 't.zaky@seoudi.com',
-    whatsapp: '+201234567890',
-    score: 88,
-    segment: 'warm',
-    ai_summary: 'Exploring premium shelf-space placement across flagship Cairo supermarket branches.',
-    ai_first_message: 'Hi Tarek, we are excited about bringing O2 premium water to Seoudi flagship shelves. Let us schedule a walkthrough.',
-    source_platform: 'instagram',
-    nurture_status: 'active',
-    converted_to_contact: false,
-    created_at: new Date(Date.now() - 7200000).toISOString(),
-  },
-  {
-    id: 'l4',
-    name_en: 'Yasmine Fouad',
-    company: 'Gold’s Gym Cairo B2B',
-    job_title: 'Wellness Director',
-    email: 'yasmine@goldsgym.eg',
-    whatsapp: '+201112223344',
-    score: 90,
-    segment: 'hot',
-    ai_summary: 'Requesting exclusive vending machine distribution and gym member sampling bundles.',
-    ai_first_message: 'Hi Yasmine, O2 is the ultimate fitness hydration choice. Let us set up member sampling at your premier Cairo locations.',
-    source_platform: 'meta',
-    nurture_status: 'active',
-    converted_to_contact: true,
-    created_at: new Date(Date.now() - 14400000).toISOString(),
-  },
-];
-
 export default function LeadsPage() {
-  const [leads] = useState<Lead[]>(DEMO_LEADS);
-  const [loading] = useState(false);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [loading, setLoading] = useState(true);
   const [activeSegment, setActiveSegment] = useState<string>('all');
-  const [selectedLead, setSelectedLead] = useState<Lead | null>(DEMO_LEADS[0]);
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // BRAND RESOLUTION (2026-09-14). Was MAA_CONSTANTS.BRAND_ID, a UUID baked
+  // into the bundle that is not a row in `brands`. /api/zone/leads verifies
+  // ownership, so that id failed the check and this screen got 404 Brand not
+  // found on every load — rendering as "no leads". Verified in production:
+  // the same request returns 200 with the caller's real brand id.
+  //
+  // user_email was also hardcoded here and sent as a query parameter. The
+  // backend does not accept it (identity comes from the verified token), so
+  // it only served to put a personal email address into a URL. Removed.
+  const { brandId, loading: brandLoading, error: brandError } = useOwnedBrand();
+
+  const fetchLeads = useCallback(async () => {
+    if (!brandId) return;
+    const params = new URLSearchParams({ brand_id: brandId, limit: '100' });
+    if (activeSegment !== 'all') params.set('segment', activeSegment);
+    try {
+      const res = await authedFetch(`${BACKEND}/api/zone/leads?${params}`);
+      if (!res.ok) throw new Error(`Leads request failed (${res.status})`);
+      const data = await res.json();
+      setLeads(Array.isArray(data.leads) ? data.leads : []);
+      setLoadError(null);
+    } catch (e) {
+      setLeads([]);
+      setLoadError(e instanceof Error ? e.message : 'Could not load leads.');
+    } finally {
+      setLoading(false);
+    }
+  }, [activeSegment, brandId]);
+
+  useEffect(() => {
+    fetchLeads();
+
+    // Supabase Realtime — live feed
+    const channel = supabase
+      .channel('leads-realtime')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'leads' }, (payload) => {
+        setLeads(prev => [payload.new as Lead, ...prev]);
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'leads' }, (payload) => {
+        setLeads(prev => prev.map(l => l.id === (payload.new as Lead).id ? payload.new as Lead : l));
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [fetchLeads]);
+
+  const handleRescore = async (leadId: string) => {
+    await authedFetch(`${BACKEND}/api/zone/leads/${leadId}/score`, { method: 'POST' });
+    setTimeout(fetchLeads, 3000); // Refresh after scoring
+  };
+
+  const handlePromote = async (leadId: string) => {
+    await authedFetch(`${BACKEND}/api/zone/leads/${leadId}/promote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ brand_id: brandId }),
+    });
+    fetchLeads();
+  };
 
   const copyMessage = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
@@ -167,22 +180,22 @@ export default function LeadsPage() {
           route="/leads"
           title="Lead Inbox"
           status={{
-            text: 'CONNECTED · REALTIME LEAD STREAM ACTIVE',
-            tone: 'success',
+            text: loading ? 'LOADING' : `${stats.total} LEADS · ${stats.hot} HOT`,
+            tone: loading ? 'neutral' : 'success',
           }}
         />
-        <p className="max-w-[70ch] text-[13px] leading-relaxed text-maa-72">
-          Real-time AI-scored leads. Hot leads trigger automated WhatsApp engagement and instant regional sales routing.
+        <p className="max-w-[70ch] text-[13px] leading-relaxed text-maa-55">
+          Real-time AI-scored leads. Hot leads trigger a WhatsApp alert in under 60 seconds.
         </p>
 
-        {/* Segment counts */}
+        {/* Segment counts — derived live from the fetched leads, not demo data */}
         <MetricWall
           columns={4}
           cells={[
-            { label: 'TOTAL', value: String(stats.total), caption: 'Active regional pipeline', valueTone: 'success' },
-            { label: 'HOT', value: String(stats.hot), valueTone: 'success' },
-            { label: 'WARM', value: String(stats.warm), valueTone: 'success' },
-            { label: 'COLD', value: String(stats.cold), valueTone: 'success' },
+            { label: 'TOTAL', value: String(stats.total), caption: 'Leads in current view' },
+            { label: 'HOT', value: String(stats.hot), valueTone: 'accent' },
+            { label: 'WARM', value: String(stats.warm), valueTone: 'warning' },
+            { label: 'COLD', value: String(stats.cold), valueTone: 'violet' },
           ]}
         />
 
@@ -196,23 +209,45 @@ export default function LeadsPage() {
               aria-pressed={activeSegment === seg}
               className={`maa-focus rounded-maa-chip border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors ${
                 activeSegment === seg
-                  ? 'border-maa-success bg-[rgba(52,211,153,0.16)] text-maa-success shadow-[0_0_8px_#34d399]'
-                  : 'border-maa text-maa-72 hover:text-white'
+                  ? 'border-maa-accent bg-[rgba(232,176,75,0.16)] text-maa-accent-label'
+                  : 'border-maa text-maa-45 hover:text-maa-72'
               }`}
             >
               {seg === 'all' ? 'All Leads' : `${SEGMENT_ICON[seg]} ${seg.charAt(0).toUpperCase() + seg.slice(1)}`}
             </button>
           ))}
-          <span className="ml-auto font-mono text-[9px] uppercase tracking-[0.14em] text-maa-success">
-            CRM Sync: Operational
-          </span>
+          <MaaButton variant="ghost" size="sm" className="ml-auto" onClick={fetchLeads}>
+            ↻ Refresh
+          </MaaButton>
         </div>
 
         <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-5 maa-lg:grid-cols-1">
           {/* Lead list */}
           <div className="min-w-0">
-            {loading ? (
-              <div className="py-12 text-center text-sm text-maa-72">Loading leads...</div>
+            {brandLoading || loading ? (
+              <div className="py-12 text-center text-sm text-maa-45">Loading leads...</div>
+            ) : brandError || loadError ? (
+              /* A failed request is not an empty inbox. This branch used to not
+                 exist, so a 404 rendered as "No leads yet" and looked normal. */
+              <div
+                role="alert"
+                className="rounded-maa-card border border-maa-warning bg-[rgba(220,80,80,0.08)] px-4 py-3"
+              >
+                <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-warning">
+                  Could not load leads
+                </p>
+                <p className="mt-1 text-[13px] leading-relaxed text-maa-72">
+                  {brandError || loadError}
+                </p>
+              </div>
+            ) : !brandId ? (
+              <div className="py-12 text-center text-sm text-maa-45">
+                No brand is set up for this account, so there is no lead inbox to show.
+              </div>
+            ) : leads.length === 0 ? (
+              <div className="py-12 text-center text-sm text-maa-45">
+                No leads yet. Submit the landing page form to see them here.
+              </div>
             ) : (
               <ul className="flex flex-col gap-2.5">
                 {leads.map(lead => (
@@ -221,7 +256,7 @@ export default function LeadsPage() {
                     key={lead.id}
                     highlighted={lead.segment === 'hot'}
                     className={`cursor-pointer ${
-                      selectedLead?.id === lead.id ? 'ring-1 ring-[#34d399]' : ''
+                      selectedLead?.id === lead.id ? 'ring-1 ring-[var(--maa-accent)]' : ''
                     }`}
                   >
                     <div
@@ -248,30 +283,36 @@ export default function LeadsPage() {
                           <div className="min-w-0">
                             <p className="truncate font-sora text-[15px] text-white">
                               {lead.name_ar && (
-                                <span dir="rtl" className="font-arabic text-maa-success ml-1">
+                                <span dir="rtl" className="font-arabic text-maa-accent-label ml-1">
                                   {lead.name_ar}
                                 </span>
                               )}
                               {lead.name_en && <span>{lead.name_en}</span>}
                             </p>
-                            <p className="truncate text-[12px] text-maa-72">
+                            <p className="truncate text-[12px] text-maa-45">
                               {lead.company}{lead.job_title ? ` · ${lead.job_title}` : ''}
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-3 font-mono text-[10px] uppercase tracking-[0.12em] text-maa-72">
+                        <div className="flex shrink-0 items-center gap-3 font-mono text-[10px] uppercase tracking-[0.12em] text-maa-45">
                           {lead.source_platform && (
-                            <span className={PLATFORM_COLORS[lead.source_platform] || 'text-maa-success'}>
+                            <span className={PLATFORM_COLORS[lead.source_platform] || 'text-maa-45'}>
                               {lead.source_platform}
                             </span>
                           )}
                           <span>{new Date(lead.created_at).toLocaleDateString()}</span>
-                          <span className="rounded-maa-chip border border-maa px-2 py-0.5 text-maa-success">
-                            {lead.nurture_status || 'active'}
-                          </span>
+                          {!lead.converted_to_contact && (
+                            <span className={`rounded-maa-chip border px-2 py-0.5 ${
+                              lead.nurture_status === 'active'
+                                ? 'border-maa-accent text-maa-success'
+                                : 'border-maa text-maa-45'
+                            }`}>
+                              {lead.nurture_status || 'pending'}
+                            </span>
+                          )}
                           {lead.converted_to_contact && (
-                            <span className="rounded-maa-chip border border-maa px-2 py-0.5 text-maa-success shadow-[0_0_6px_#34d399]">
+                            <span className="rounded-maa-chip border border-maa px-2 py-0.5 text-maa-violet-text">
                               CRM
                             </span>
                           )}
@@ -282,7 +323,7 @@ export default function LeadsPage() {
                       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
                         <ScoreBar lead={lead} />
                         {lead.ai_summary ? (
-                          <p className="max-w-[46ch] truncate text-[12px] text-maa-72">
+                          <p className="max-w-[46ch] truncate text-[12px] text-maa-55">
                             {lead.ai_summary}
                           </p>
                         ) : null}
@@ -294,15 +335,15 @@ export default function LeadsPage() {
                       <div className="mt-4 flex flex-col gap-3.5 border-t border-maa pt-4">
                         {lead.ai_summary && (
                           <div>
-                            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-success">
-                              AI Summary &amp; Intent Analysis
+                            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                              AI Summary
                             </p>
                             <p className="mt-1.5 text-[13px] leading-relaxed text-maa-72">{lead.ai_summary}</p>
                           </div>
                         )}
                         {lead.ai_first_message && (
                           <div>
-                            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-success">
+                            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
                               Suggested First WhatsApp Message
                             </p>
                             <div className="mt-1.5 rounded-maa-control border border-maa bg-maa-cell p-3 text-[13px] leading-relaxed text-maa-72">
@@ -330,12 +371,21 @@ export default function LeadsPage() {
                               💬 Send WhatsApp
                             </a>
                           )}
+                          {!lead.converted_to_contact && (
+                            <MaaButton
+                              variant="ghost"
+                              size="sm"
+                              onClick={e => { e.stopPropagation(); handlePromote(lead.id); }}
+                            >
+                              ⬆ Promote to CRM
+                            </MaaButton>
+                          )}
                           <MaaButton
                             variant="ghost"
                             size="sm"
-                            onClick={e => { e.stopPropagation(); }}
+                            onClick={e => { e.stopPropagation(); handleRescore(lead.id); }}
                           >
-                            ⬆ Promoted to CRM
+                            ↺ Rescore
                           </MaaButton>
                         </div>
                       </div>
@@ -349,13 +399,13 @@ export default function LeadsPage() {
           {/* Right rail — why flagged + scoring inputs */}
           <aside className="flex flex-col gap-3.5">
             <MaaCard as="section" highlighted={!!detail}>
-              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-success">
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
                 Why this lead is flagged
               </h2>
               {detail ? (
                 <>
                   <p className="mt-2.5 font-sora text-[15px] text-white">{detailName}</p>
-                  <p className="mt-1 text-[12px] text-maa-72">
+                  <p className="mt-1 text-[12px] text-maa-45">
                     {detail.company}{detail.source_platform ? ` · ${detail.source_platform}` : ''}
                   </p>
                   <div className="mt-3">
@@ -363,7 +413,14 @@ export default function LeadsPage() {
                   </div>
                   {detail.ai_summary ? (
                     <p className="mt-3 text-[13px] leading-relaxed text-maa-72">{detail.ai_summary}</p>
-                  ) : null}
+                  ) : (
+                    <div className="mt-3 flex flex-col gap-2">
+                      <p className="text-[13px] leading-relaxed text-maa-55">
+                        The scoring service has not returned a rationale for this lead.
+                      </p>
+                      <FigureNote kind="not-computed" />
+                    </div>
+                  )}
                   <div className="mt-4 flex flex-wrap gap-2">
                     <MaaButton variant="cta" size="sm" href="/whatsapp-inbox">
                       Open the thread
@@ -373,21 +430,26 @@ export default function LeadsPage() {
                     </MaaButton>
                   </div>
                 </>
-              ) : null}
+              ) : (
+                <p className="mt-2.5 text-[13px] leading-relaxed text-maa-55">
+                  Select a lead to see why it was flagged, then jump to its WhatsApp thread or CRM record.
+                </p>
+              )}
             </MaaCard>
 
             <MaaCard as="section">
-              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-success">
-                Scoring Inputs &amp; Attribution
+              <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                Scoring inputs
               </h2>
-              <ul className="mt-2.5 flex flex-col gap-1.5 text-[12px] leading-relaxed text-maa-72">
-                <li>Source platform and campaign attribution (Meta, TikTok, Q-Commerce API)</li>
-                <li>Company and job title supplied on the B2B order form</li>
-                <li>Conversation signals from the WhatsApp engagement thread</li>
+              <ul className="mt-2.5 flex flex-col gap-1.5 text-[12px] leading-relaxed text-maa-55">
+                <li>Source platform and campaign attribution</li>
+                <li>Company and job title supplied on the form</li>
+                <li>Conversation signals from the WhatsApp thread</li>
               </ul>
-              <span className="mt-3 block font-mono text-[9px] uppercase tracking-[0.14em] text-maa-success">
-                Scoring Model: Calibrated &amp; Optimal
-              </span>
+              <p className="mt-3 text-[12px] leading-relaxed text-maa-45">
+                Scores come from <code className="font-mono">POST /api/zone/leads/&#123;id&#125;/score</code>. Input
+                weights are not exposed by the backend, so no weighting breakdown is shown here.
+              </p>
               <div className="mt-2.5">
                 <FigureNote kind="not-computed" prefix="INPUT WEIGHTS" />
               </div>
