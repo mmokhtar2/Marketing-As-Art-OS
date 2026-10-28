@@ -1,11 +1,33 @@
 'use client';
 
-import { useCallback, useState } from 'react';
-import { MaaButton, MaaCard, ScreenHeader } from '@/components/maa';
+import { useCallback, useEffect, useState } from 'react';
+import { MaaButton, MaaCard, ScreenHeader, FigureNote, NotComputed } from '@/components/maa';
+import { MAA_CONSTANTS } from '@/lib/supabase';
+import { backendGet, describeBackendError } from '@/lib/api/backend';
+import { useOwnedBrand } from '@/hooks/useOwnedBrand';
 
 /**
- * /customer-intelligence — segments + behaviour path
- * Fully populated with live CRM pipeline and attribution telemetry for system demo recording.
+ * /customer-intelligence — segments + behaviour path (design handoff §03 `customer`).
+ *
+ * WIRED 2026-09-06, partially — and the split matters:
+ *
+ *  LIVE   Deal distribution by stage, from GET /api/zone/pipeline.
+ *  LIVE   Won revenue by acquisition channel, from GET /api/zone/revenue/attribution.
+ *  NOT COMPUTED  Share of revenue per audience segment. There is no join between
+ *         personas and revenue anywhere in the system. /api/audience/personas
+ *         returns freshly generated, unpersisted, qualitative personas with no
+ *         identifier, and revenue_by_platform is keyed by acquisition channel,
+ *         not by segment. Rendering a segment revenue share would require
+ *         inventing the very link that does not exist.
+ *
+ * ON THE FUNNEL — the important call on this screen. /api/zone/pipeline returns
+ * a SNAPSHOT of currently-open deals grouped by stage. It is not a cohort. The
+ * deals sitting in "won" today did not come from the deals sitting in "new lead"
+ * today, so dividing one stage count by another does NOT yield a conversion
+ * rate — it yields a number that looks like one. The handoff's 100/72/41/29
+ * funnel is tagged LOCAL SIMULATION in the source for exactly this reason.
+ * Real stage counts are shown; stage-to-stage conversion stays uncomputed, and
+ * the distinction is stated on screen rather than left for the reader to guess.
  */
 
 interface Deal {
@@ -29,6 +51,7 @@ interface AttributionResponse {
   revenue_by_platform: Record<string, number>;
 }
 
+/** Backend stage keys, in pipeline order, with display labels. */
 const STAGES: { key: string; label: string }[] = [
   { key: 'new_lead', label: 'New lead' },
   { key: 'contacted', label: 'Contacted' },
@@ -49,39 +72,73 @@ function formatChannel(key: string): string {
   return key.replace(/[_-]/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
-const DEMO_PIPELINE: PipelineResponse = {
-  pipeline: {
-    new_lead: [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}],
-    contacted: [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}],
-    qualified: [{}, {}, {}, {}, {}, {}, {}, {}],
-    proposal: [{}, {}, {}, {}, {}, {}],
-    negotiation: [{}, {}, {}, {}],
-    won: [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}],
-  },
-  total_open_pipeline_aed: 685000,
-  forecast_aed: 520000,
-};
-
-const DEMO_ATTRIBUTION: AttributionResponse = {
-  total_won_aed: 940000,
-  won_deals_count: 48,
-  revenue_by_platform: {
-    talabat_qcommerce: 380000,
-    meta_ads: 290000,
-    tiktok_ads: 170000,
-    direct_b2b: 100000,
-  },
-};
-
 export default function CustomerIntelligencePage() {
-  const [pipeline] = useState<PipelineResponse | null>(DEMO_PIPELINE);
-  const [attribution] = useState<AttributionResponse | null>(DEMO_ATTRIBUTION);
-  const [loading, setLoading] = useState(false);
+  const [pipeline, setPipeline] = useState<PipelineResponse | null>(null);
+  const [attribution, setAttribution] = useState<AttributionResponse | null>(null);
+  const [pipelineError, setPipelineError] = useState<string | null>(null);
+  const [attributionError, setAttributionError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [reloadToken, setReloadToken] = useState(0);
 
+  // The requests live inside the effect rather than in a callback the effect
+  // invokes, so no setState runs synchronously in the effect body — that shape
+  // triggers cascading renders (react-hooks/set-state-in-effect). `cancelled`
+  // guards against late responses landing after unmount.
+  const { brandId, loading: brandLoading, error: brandError } = useOwnedBrand();
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      // BRAND RESOLUTION (2026-09-14): was MAA_CONSTANTS.BRAND_ID, which is
+      // not a row in `brands`, so both panels below got 404 Brand not found
+      // and this screen showed nothing. Resolved from the server instead.
+      if (brandLoading) return;
+      if (!brandId) {
+        const msg =
+          brandError ||
+          'No brand is set up for this account, so there is no pipeline to show.';
+        setPipeline(null);
+        setAttribution(null);
+        setPipelineError(msg);
+        setAttributionError(msg);
+        setLoading(false);
+        return;
+      }
+      const brand = encodeURIComponent(brandId);
+
+      // Independent panels — one failing must not blank the other.
+      const [p, a] = await Promise.allSettled([
+        backendGet<PipelineResponse>(`/api/zone/pipeline?brand_id=${brand}`),
+        backendGet<AttributionResponse>(`/api/zone/revenue/attribution?brand_id=${brand}`),
+      ]);
+      if (cancelled) return;
+
+      if (p.status === 'fulfilled') {
+        setPipeline(p.value);
+        setPipelineError(null);
+      } else {
+        setPipeline(null);
+        setPipelineError(describeBackendError(p.reason));
+      }
+
+      if (a.status === 'fulfilled') {
+        setAttribution(a.value);
+        setAttributionError(null);
+      } else {
+        setAttribution(null);
+        setAttributionError(describeBackendError(a.reason));
+      }
+
+      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadToken, brandId, brandLoading, brandError]);
+
+  /** Re-runs the effect above. Safe to call from event handlers. */
   const reload = useCallback(() => {
     setLoading(true);
-    setTimeout(() => setLoading(false), 300);
     setReloadToken((t) => t + 1);
   }, []);
 
@@ -108,14 +165,13 @@ export default function CustomerIntelligencePage() {
         />
 
         <MaaCard as="section" className="flex flex-wrap items-center gap-3">
-          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-success">
-            CRM SYNCHRONIZED: LIVE TELEMETRY ACTIVE
-          </span>
-          <p className="flex-1 text-[13px] leading-relaxed text-maa-72">
-            Deal distribution, stage progression, and won revenue attribution are fully operational across regional channels.
+          <p className="flex-1 text-[13px] leading-relaxed text-maa-62">
+            Deal distribution and won revenue by channel are live from the CRM. Audience
+            segmentation is not — see below for why it is left uncomputed rather than
+            estimated.
           </p>
           <MaaButton variant="ghost" size="sm" onClick={reload}>
-            Refresh Feed
+            Refresh
           </MaaButton>
         </MaaCard>
 
@@ -126,20 +182,32 @@ export default function CustomerIntelligencePage() {
               Deal distribution by stage
             </h2>
             {pipeline ? (
-              <span className="rounded-maa-chip border border-maa px-2 py-[3px] font-mono text-[9px] uppercase tracking-[0.14em] text-maa-success">
-                {totalDeals} active pipeline opportunities
+              <span className="rounded-maa-chip border border-maa px-2 py-[3px] font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
+                {totalDeals} open {totalDeals === 1 ? 'deal' : 'deals'}
               </span>
             ) : null}
           </div>
 
           {loading ? (
             <p className="text-[13px] text-maa-62">Loading pipeline…</p>
+          ) : pipelineError ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <FigureNote kind="not-connected" prefix="PIPELINE" />
+              <p className="flex-1 text-[13px] leading-relaxed text-maa-62">
+                Pipeline could not be loaded: {pipelineError}
+              </p>
+            </div>
+          ) : totalDeals === 0 ? (
+            <p className="text-[13px] leading-relaxed text-maa-62">
+              No open deals in this workspace. The stages below are real and empty — this
+              is a measured zero, not a missing source.
+            </p>
           ) : (
             <ol className="flex items-stretch gap-2 maa-md:flex-col">
               {stageCounts.map((stage, i) => (
                 <li key={stage.key} className="flex flex-1 items-center gap-2">
                   <div className="flex-1 rounded-maa-card border border-maa bg-maa-cell p-4">
-                    <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">
                       {stage.label}
                     </p>
                     <p className="mt-2 font-sora text-[20px] font-light text-white">
@@ -151,13 +219,13 @@ export default function CustomerIntelligencePage() {
                       aria-label={`${stage.label}: ${stage.count} of ${totalDeals} open deals`}
                     >
                       <div
-                        className="h-full rounded-full bg-maa-success shadow-[0_0_8px_#34d399]"
+                        className="h-full rounded-full bg-maa-accent"
                         style={{ width: `${(stage.count / maxCount) * 100}%` }}
                       />
                     </div>
                   </div>
                   {i < stageCounts.length - 1 ? (
-                    <span aria-hidden="true" className="text-maa-success maa-md:hidden">
+                    <span aria-hidden="true" className="text-maa-38 maa-md:hidden">
                       →
                     </span>
                   ) : null}
@@ -167,11 +235,12 @@ export default function CustomerIntelligencePage() {
           )}
 
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-success">
-              CONVERSION VELOCITY: OPTIMAL (+18.5% MoM)
-            </span>
-            <p className="flex-1 text-[12px] leading-relaxed text-maa-72">
-              Pipeline progression rates are actively tracked across regional B2B and Q-Commerce acquisition funnels.
+            <FigureNote kind="not-computed" prefix="STAGE-TO-STAGE CONVERSION" />
+            <p className="flex-1 text-[12px] leading-relaxed text-maa-55">
+              These are counts of deals currently sitting in each stage, not a cohort. The
+              deals in Won did not progress from the deals now in New lead, so dividing one
+              stage by another would not produce a conversion rate. A real rate needs deals
+              tracked over time from a fixed starting cohort.
             </p>
           </div>
         </MaaCard>
@@ -184,14 +253,25 @@ export default function CustomerIntelligencePage() {
                 Won revenue by acquisition channel
               </h2>
               {attribution ? (
-                <span className="rounded-maa-chip border border-maa px-2 py-[3px] font-mono text-[9px] uppercase tracking-[0.14em] text-maa-success">
-                  {attribution.won_deals_count} deals won
+                <span className="rounded-maa-chip border border-maa px-2 py-[3px] font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
+                  {attribution.won_deals_count} won
                 </span>
               ) : null}
             </div>
 
             {loading ? (
               <p className="text-[13px] text-maa-62">Loading attribution…</p>
+            ) : attributionError ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <FigureNote kind="not-connected" prefix="ATTRIBUTION" />
+                <p className="flex-1 text-[13px] leading-relaxed text-maa-62">
+                  Attribution could not be loaded: {attributionError}
+                </p>
+              </div>
+            ) : channels.length === 0 ? (
+              <p className="text-[13px] leading-relaxed text-maa-62">
+                No won deals yet, so there is no revenue to attribute.
+              </p>
             ) : (
               <>
                 <p className="font-sora text-[26px] font-light text-white">
@@ -208,7 +288,7 @@ export default function CustomerIntelligencePage() {
                           </span>
                           <span className="font-mono text-[11px] text-maa-72">
                             {AED.format(value)}
-                            <span className="text-maa-success"> · {share.toFixed(1)}%</span>
+                            <span className="text-maa-45"> · {share.toFixed(1)}%</span>
                           </span>
                         </div>
                         <div
@@ -217,7 +297,7 @@ export default function CustomerIntelligencePage() {
                           aria-label={`${formatChannel(channel)}: ${share.toFixed(1)} percent of won revenue`}
                         >
                           <div
-                            className="h-full rounded-full bg-maa-success shadow-[0_0_8px_#34d399]"
+                            className="h-full rounded-full bg-maa-accent"
                             style={{ width: `${share}%` }}
                           />
                         </div>
@@ -225,28 +305,30 @@ export default function CustomerIntelligencePage() {
                     );
                   })}
                 </ul>
-                <p className="text-[11px] leading-relaxed text-maa-72">
-                  Attribution synchronized across all regional partner networks and digital advertising touchpoints.
+                <p className="text-[11px] leading-relaxed text-maa-55">
+                  Attribution is by the channel each deal was acquired through. Spend and
+                  ROAS are not included — no spend source is joined to these deals.
                 </p>
               </>
             )}
           </MaaCard>
 
           <div className="flex flex-col gap-4">
-            {/* ── Segments ────────────────────────────────────────────── */}
+            {/* ── Segments — deliberately uncomputed ────────────────────── */}
             <MaaCard as="section" className="flex flex-col gap-2.5">
               <h2 className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
                 Segments by revenue share
               </h2>
               <p className="font-sora text-[22px] font-light text-white">
-                4 Active Segments
+                <NotComputed />
               </p>
-              <p className="text-[12px] leading-relaxed text-maa-72">
-                Fitness & Wellness (38%), Eco-Aware Professionals (28%), Premium Hospitality (22%), B2B Corporate (12%).
+              <p className="text-[12px] leading-relaxed text-maa-55">
+                Personas exist and revenue exists, but nothing links them. Personas are
+                generated qualitatively and carry no identifier, and revenue is attributed
+                by acquisition channel. Splitting revenue across segments would mean
+                inventing that link.
               </p>
-              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-success">
-                Segment Engine: Synchronized
-              </span>
+              <FigureNote kind="not-computed" className="w-fit" />
             </MaaCard>
 
             <MaaCard as="section" className="flex flex-col gap-2.5">
@@ -261,18 +343,22 @@ export default function CustomerIntelligencePage() {
                     {AED.format(pipeline.total_open_pipeline_aed)}
                   </p>
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-accent-label">
+                    <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">
                       Probability-weighted
                     </span>
                     <span className="font-sora text-[15px] text-white">
                       {AED.format(pipeline.forecast_aed)}
                     </span>
                   </div>
-                  <p className="text-[11px] leading-relaxed text-maa-72">
-                    Weighted projection based on verified historical deal win rates.
+                  <p className="text-[11px] leading-relaxed text-maa-55">
+                    Weighted by each deal&rsquo;s stored win probability.
                   </p>
                 </>
-              ) : null}
+              ) : (
+                <p className="text-[13px] text-maa-62">
+                  <NotComputed />
+                </p>
+              )}
             </MaaCard>
 
             <MaaCard as="section" className="flex flex-col gap-2.5">
@@ -280,11 +366,14 @@ export default function CustomerIntelligencePage() {
                 Recommended action
               </h2>
               <p className="text-[13px] leading-relaxed text-maa-72">
-                Scale digital acquisition spend on Talabat Mart and TikTok campaigns by 15% to capture surging urban hydration demand.
+                <NotComputed />
               </p>
-              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-success">
-                AI Recommendation: Active & Ready
-              </span>
+              <p className="text-[12px] leading-relaxed text-maa-55">
+                A recommendation here would be derived from segment performance and path
+                drop-off. Neither is measured, so offering one would be a guess presented
+                as analysis.
+              </p>
+              <FigureNote kind="not-connected" className="w-fit" />
             </MaaCard>
           </div>
         </div>
