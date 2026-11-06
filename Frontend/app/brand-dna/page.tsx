@@ -170,6 +170,7 @@ export default function BrandDNAPage() {
 
   // ── Logo upload ──
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
 
   // ── AI state ──
   const [loading, setLoading]   = useState(false);
@@ -184,6 +185,14 @@ export default function BrandDNAPage() {
     setFileName(file.name);
     setVisionError(null);
     setVisionAnalysis(null);
+    setLogoError(null);
+
+    // Reject files the browser cannot decode or that are too large, with a clear message.
+    if (file.size > 10 * 1024 * 1024) {
+      setVisionError('That file is larger than 10 MB. Please upload a smaller image (PNG, JPG or WebP).');
+      e.target.value = '';
+      return;
+    }
 
     // Only process images (skip PDF for vision)
     if (!file.type.startsWith('image/')) {
@@ -203,17 +212,23 @@ export default function BrandDNAPage() {
             img.onload = () => {
               const canvas = document.createElement('canvas');
               const maxW = 800;
-              const ratio = Math.min(1, maxW / img.width);
-              canvas.width  = img.width  * ratio;
-              canvas.height = img.height * ratio;
-              canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+              const w0 = img.naturalWidth || img.width || 800;
+              const h0 = img.naturalHeight || img.height || 800;
+              const ratio = Math.min(1, maxW / w0);
+              canvas.width  = Math.max(1, Math.round(w0 * ratio));
+              canvas.height = Math.max(1, Math.round(h0 * ratio));
+              const ctx = canvas.getContext('2d')!;
+              // JPEG has no alpha: paint white first so transparent logos do not turn black.
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
               const base64 = canvas.toDataURL('image/jpeg', 0.7).split(',')[1];
               resolve(base64);
             };
-            img.onerror = reject;
+            img.onerror = () => reject(new Error('This image format could not be read. Please upload a PNG, JPG or WebP file.'));
             img.src = ev.target!.result as string;
           };
-          reader.onerror = reject;
+          reader.onerror = () => reject(new Error('The file could not be read. Please try again.'));
           reader.readAsDataURL(f);
         });
 
@@ -245,9 +260,17 @@ export default function BrandDNAPage() {
           if (uploadRes.ok) {
             const { logo_url } = await uploadRes.json();
             setLogoUrl(logo_url);
+          } else {
+            const t = await uploadRes.text().catch(() => '');
+            setLogoError(`Logo could not be saved (${uploadRes.status}). ${t.slice(0, 160)}`);
           }
+        } else {
+          setLogoError('Your session has expired. Please sign in again to save the logo.');
         }
-      } catch { /* non-fatal — vision proceeds even if logo save fails */ }
+      } catch (upErr) {
+        // Non-fatal for the vision scan, but the user must see that the logo was not saved.
+        setLogoError(upErr instanceof Error ? `Logo could not be saved: ${upErr.message}` : 'Logo could not be saved.');
+      }
 
       // ── Call backend /api/brand/vision — retry up to 3 times on transient failures ──
       // Identity audit fix (2026-08-17): /api/brand/vision now requires a
@@ -529,8 +552,9 @@ export default function BrandDNAPage() {
                 ) : visionError ? (
                   <div className="flex flex-col items-center gap-1 py-1">
                     <AlertCircle size={20} className="text-maa-accent-label" aria-hidden="true" />
-                    <p className="text-xs text-maa-accent-label">File loaded (vision unavailable)</p>
-                    <p className="text-[10px] text-maa-38">DNA will generate without visual analysis</p>
+                    <p className="text-xs text-maa-accent-label">Visual scan unavailable</p>
+                    <p role="alert" className="max-w-full break-words text-[10px] text-maa-55">{visionError}</p>
+                    <p className="text-[10px] text-maa-38">DNA will still generate without visual analysis</p>
                   </div>
                 ) : (
                   <div className="py-1">
@@ -542,11 +566,18 @@ export default function BrandDNAPage() {
               </div>
             </label>
 
+            {logoError && (
+              <p role="alert" className="mt-3 text-[11px] text-maa-warning">{logoError}</p>
+            )}
+            {logoUrl && !logoError && (
+              <p className="mt-3 text-[11px] text-maa-success">Logo saved to your profile.</p>
+            )}
+
             {/* Re-upload option */}
             {(visionAnalysis || visionError) && (
               <button
                 type="button"
-                onClick={() => { setVisionAnalysis(null); setVisionError(null); setFileName(null); }}
+                onClick={() => { setVisionAnalysis(null); setVisionError(null); setLogoError(null); setFileName(null); }}
                 className="maa-focus mt-3 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-45 transition-colors hover:text-maa-accent-label"
               >
                 <RefreshCw size={11} aria-hidden="true" /> Upload different file

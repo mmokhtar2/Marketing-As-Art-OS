@@ -74,6 +74,30 @@ const GEO_OPTIONS = [
   'Online / Digital-First (No Geographic Limit)',
   'In-Store + Hybrid (Physical Retail + App)',
   'Premium Fashion Capitals (Paris, Milan, New York, Dubai)',
+  // ── Regions ──
+  'North America (USA & Canada)',
+  'Latin America & Caribbean',
+  'Europe (EU & EEA)',
+  'Nordics (Sweden, Norway, Denmark, Finland)',
+  'Eastern Europe & CIS',
+  'Sub-Saharan Africa',
+  'South Asia (India, Pakistan, Bangladesh)',
+  'Southeast Asia (ASEAN)',
+  'East Asia (China, Japan, South Korea)',
+  'Oceania (Australia & New Zealand)',
+  // ── Gulf & Middle East ──
+  'United Arab Emirates', 'Saudi Arabia', 'Qatar', 'Kuwait', 'Bahrain', 'Oman',
+  'Egypt', 'Jordan', 'Lebanon', 'Iraq', 'Turkey', 'Israel',
+  // ── Africa ──
+  'Morocco', 'Algeria', 'Tunisia', 'Nigeria', 'Kenya', 'South Africa', 'Ghana', 'Ethiopia',
+  // ── Europe ──
+  'United Kingdom', 'Germany', 'France', 'Italy', 'Spain', 'Netherlands', 'Switzerland',
+  'Poland', 'Portugal', 'Ireland', 'Russia', 'Ukraine',
+  // ── Americas ──
+  'United States', 'Canada', 'Mexico', 'Brazil', 'Argentina', 'Colombia', 'Chile',
+  // ── Asia-Pacific ──
+  'India', 'Pakistan', 'Bangladesh', 'Indonesia', 'Malaysia', 'Singapore', 'Thailand',
+  'Vietnam', 'Philippines', 'China', 'Japan', 'South Korea', 'Hong Kong', 'Australia', 'New Zealand',
 ];
 
 const DRIVER_OPTIONS = [
@@ -154,10 +178,10 @@ type Persona = {
 
 /** Chip multi-select group — same toggle semantics and max-limit behaviour as before. */
 function ChipGroup({
-  legend, hint, options, selected, onToggle, max,
+  legend, hint, options, selected, onToggle, max, tall,
 }: {
   legend: string; hint: string; options: string[];
-  selected: string[]; onToggle: (v: string) => void; max: number;
+  selected: string[]; onToggle: (v: string) => void; max: number; tall?: boolean;
 }) {
   return (
     <fieldset className="mb-6 border-0 p-0">
@@ -168,7 +192,7 @@ function ChipGroup({
           {selected.length}/{max}
         </span>
       </legend>
-      <div className="mt-2 flex max-h-[150px] flex-wrap gap-2 overflow-y-auto pr-1">
+      <div className={`mt-2 flex ${tall ? 'max-h-[260px]' : 'max-h-[150px]'} flex-wrap gap-2 overflow-y-auto pr-1`}>
         {options.map(opt => {
           const on = selected.includes(opt);
           const atLimit = !on && selected.length >= max;
@@ -303,7 +327,7 @@ export default function AudiencePage() {
   };
   const toggleGeo = (val: string) => {
     setSelectedGeos(prev =>
-      prev.includes(val) ? prev.filter(v => v !== val) : prev.length < 3 ? [...prev, val] : prev
+      prev.includes(val) ? prev.filter(v => v !== val) : prev.length < 6 ? [...prev, val] : prev
     );
   };
   const toggleDriver = (val: string) => {
@@ -383,11 +407,12 @@ export default function AudiencePage() {
             />
             <ChipGroup
               legend="4. Where are your customers?"
-              hint="Choose up to 3."
+              hint="Choose up to 6."
               options={GEO_OPTIONS}
               selected={selectedGeos}
               onToggle={toggleGeo}
-              max={3}
+              max={6}
+              tall
             />
             <ChipGroup
               legend="5. What drives your customer?"
