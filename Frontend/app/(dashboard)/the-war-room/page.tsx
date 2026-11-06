@@ -32,6 +32,7 @@ import {
   ScreenHeader, MetricWall, ReasoningCardSet, MaaCard, MaaButton, FigureNote, NotComputed,
 } from '@/components/maa';
 import { authedFetch, getAuthHeaders } from '@/lib/api/authedFetch';
+import ProfileCompletenessBanner from '@/components/ProfileCompletenessBanner';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 const POLL_INTERVAL_MS   = 30_000;  // KPI polling interval — configurable
@@ -688,6 +689,8 @@ export default function WarRoom() {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-maa-bg px-8 py-8 maa-md:px-4 maa-md:py-6">
       <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-7">
+
+        <ProfileCompletenessBanner />
 
         <ScreenHeader
           system="COMMAND"

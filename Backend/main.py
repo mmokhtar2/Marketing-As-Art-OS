@@ -1346,6 +1346,14 @@ try:
 except ImportError as _e:
     print(f"[WARN] Payments/Entitlements router not loaded: {_e}")
 
+# Guided profile interview (collects KPI targets, budget, goals, baselines after sign-up)
+try:
+    from app.api.interview import router as interview_router
+    app.include_router(interview_router, tags=["onboarding"])
+    print("[OK] Profile interview loaded: /api/onboarding/interview")
+except ImportError as _e:
+    print(f"[WARN] Profile interview router not loaded: {_e}")
+
 WHATSAPP_VERIFY_TOKEN = os.getenv("WHATSAPP_VERIFY_TOKEN", "maa_whatsapp_verify_2026")
 
 @app.get("/webhooks/meta")
@@ -3561,10 +3569,26 @@ async def get_kpi_matrix(current_user: dict = Depends(get_current_user)):
         _kpi_brands = await _owned_brand_ids({"id": owner_id}) or ["__none__"]
         q = supabase.table("kpi_matrix").select("*").in_("brand_id", _kpi_brands).order("created_at", desc=True).limit(1)
         result = q.execute()
-        if result.data: return result.data[0]
-    except Exception: pass
-    return {"reach_target": 50000, "engagement_rate_target": 3.5,
-            "leads_target": 200, "cpl_target": 45, "roi_target": "250%"}
+        row = dict(result.data[0]) if result.data else {}
+    except Exception:
+        row = {}
+    # Targets the user stated in the profile interview fill any target the row
+    # does not have. Nothing is invented: with neither, the screen is told the
+    # targets are not configured instead of being shown made-up defaults.
+    try:
+        from app.api.interview import stated_kpi_targets
+        stated = await stated_kpi_targets(owner_id) or {}
+    except Exception:
+        stated = {}
+    for _k, _v in stated.items():
+        if row.get(_k) is None:
+            row[_k] = _v
+    if any(row.get(k) is not None for k in
+           ("reach_target", "engagement_rate_target", "leads_target", "cpl_target",
+            "roi_target", "revenue_target")):
+        return row
+    row["configured"] = False
+    return row
 
 # ─────────────────────────────────────────────
 # INSIGHTS (streaming)

@@ -285,9 +285,9 @@ export default function InitializePage() {
                 variant="cta"
                 size="md"
                 disabled={phase === 'running'}
-                onClick={() => router.push('/war-room')}
+                onClick={() => router.push('/interview')}
               >
-                Enter my intelligence dashboard
+                Finish my profile
               </MaaButton>
               <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-38">
                 {phase === 'running'
