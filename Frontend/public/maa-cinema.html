@@ -33,7 +33,6 @@ p.sub{color:var(--mute);max-width:560px;line-height:1.6;margin:0 0 32px}
 .jc:hover svg :not([stroke]),.jc:focus-visible svg :not([stroke]){animation:pop 1.2s}
 @keyframes draw{from{stroke-dashoffset:300}to{stroke-dashoffset:0}}
 @keyframes pop{0%,55%{opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.jc svg *{animation:none!important}}
 .lib{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))!important;gap:10px!important}
 .ic{position:relative;z-index:2;padding:14px 6px 10px;text-align:center;cursor:pointer;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .ic img{width:68px;height:68px;display:block;margin:0 auto 8px;transition:filter .3s}
@@ -41,7 +40,6 @@ p.sub{color:var(--mute);max-width:560px;line-height:1.6;margin:0 0 32px}
 .ic:hover,.ic:focus-visible{outline:none;transform:translateY(-3px)}
 .ic:hover img,.ic:focus-visible img{filter:drop-shadow(0 0 9px rgba(246,220,154,.5)) brightness(1.12);animation:scan .9s cubic-bezier(.4,0,.2,1)}
 @keyframes scan{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
-@media (prefers-reduced-motion:reduce){.ic img{animation:none!important}}
 .bar i{width:1px;background:var(--line);margin:0 4px}
 </style>
 </head>
@@ -53,7 +51,11 @@ window.MAA_ICON_SRC={"pyramid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA
 (() => {
   const CFG = { mode:'showcase', zIndex:-1, fgZ:0, clickPulse:true, trail:true,
     delays:{ calm:[40,90], cinematic:[16,42], showcase:[4,9] } };
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* v2: motion is controlled by the page (default FULL), not by the OS
+     'Animation effects' switch, which browsers expose as prefers-reduced-motion. */
+  const MKEY='maa.motion';let MOTION=(window.MAA_CINEMA_MOTION||'full');
+  try{const s=localStorage.getItem(MKEY);if(s==='full'||s==='calm'||s==='off')MOTION=s}catch(_){}
+  let reduce=MOTION==='off';if(MOTION==='calm')CFG.mode='calm';
   const cv = document.createElement('canvas');
   Object.assign(cv.style,{position:'fixed',inset:0,width:'100%',height:'100%',pointerEvents:'none',zIndex:CFG.zIndex});
   cv.setAttribute('aria-hidden','true'); document.body.prepend(cv);
@@ -120,10 +122,12 @@ window.MAA_ICON_SRC={"pyramid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA
     blob(W*(.25+.08*Math.sin(t/14)),H*(.3+.06*Math.cos(t/11)),Math.max(W,H)*.5,cA,.07);
     blob(W*(.78+.07*Math.cos(t/17)),H*(.78+.05*Math.sin(t/13)),Math.max(W,H)*.45,cB,.05);
     for(const s of stars){
-      const x=((s.x*W-mx*45*s.z)%W+W)%W,y=((s.y*H-my*45*s.z)%H+H)%H,a=(.3+.7*(.5+.5*Math.sin(t*s.s+s.p)))*s.z,sz=s.z*(s.big?2.4:1.6);
+      const x=((s.x*W-mx*45*s.z)%W+W)%W,y=((s.y*H-my*45*s.z-SC.y*s.z)%H+H)%H,a=(.3+.7*(.5+.5*Math.sin(t*s.s+s.p)))*s.z,sz=s.z*(s.big?2.4:1.6);
       ctx.fillStyle=rgba(s.c,a);ctx.fillRect(x,y,sz,sz);
+      if(Math.abs(SC.v)>3){const L=Math.max(-70,Math.min(70,SC.v*s.z*2.4));ctx.strokeStyle=rgba(s.c,a*.5);ctx.lineWidth=sz*.7;ctx.beginPath();ctx.moveTo(x+sz/2,y);ctx.lineTo(x+sz/2,y+L);ctx.stroke()}
       if(s.big){ctx.strokeStyle=rgba(s.c,a*.35);ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(x-9,y+sz/2);ctx.lineTo(x+9+sz,y+sz/2);ctx.moveTo(x+sz/2,y-9);ctx.lineTo(x+sz/2,y+9+sz);ctx.stroke()}
     }
+    mesh(t,dt);
     for(const c of clouds){c.x+=c.v*dt;const w=720*c.sc;if(c.v>0&&c.x>W+50)c.x=-w;if(c.v<0&&c.x<-w-50)c.x=W;
       ctx.globalAlpha=c.a;ctx.drawImage(c.s,c.x,c.y,w,240*c.sc)}ctx.globalAlpha=1;
   }
@@ -269,7 +273,9 @@ window.MAA_ICON_SRC={"pyramid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA
     requestAnimationFrame(frame);
     if(paused||document.hidden){last=now;return}
     const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000;
-    background(t,dt);
+    qualityTick(dt);scrollTick();
+    if(reduce){if(!staticDrawn){background(0,0);staticDrawn=true}return}
+    background(t,dt);thinkTick();
     if(!reduce){
       next-=dt;if(next<=0&&active.length<3){trigger(pick());next=delay();if(Math.random()<.12){const n2=pick();setTimeout(()=>trigger(n2),R(1,3)*1000)}}
       drawParts(dt);
@@ -436,7 +442,116 @@ window.MAA_ICON_SRC={"pyramid": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA
   const EV={'campaign.launched':['succeed','rocket'],'forecast.ready':['discover','aurora'],'insight.found':['understand','constellation'],'goal.reached':['succeed','comet'],'content.created':['create','glyph'],'lead.won':['decide','shower'],'kpi.record':['kpimax','comet'],'idea.captured':['ideas','shower'],'milestone.hit':['stairs','rocket']};
   function event(n,x=W/2,y=H*.42){const e=EV[n];if(!e)return;trigger('bloom',e[0],x,y,130);setTimeout(()=>trigger(e[1]),300)}
 
-  window.MAAcinema={icons:IMN,hover,unhover,brand,event,trigger,config:CFG,setMode(m){if(CFG.delays[m]){CFG.mode=m;next=Math.min(next,1)}},pause(){paused=true},resume(){paused=false}};
+
+  /* =====================================================================
+     MAA CINEMA v2 — INTELLIGENCE LAYER
+     - neural mesh that reacts to attention (pointer), with inference
+       signals hopping node-to-node
+     - "thinking" moment when the cursor dwells on something
+     - scroll-velocity star warp + section-aware cinematic moments
+     - automatic edge-light on cards / buttons (no wiring needed)
+     - adaptive quality (FPS-governed) so it stays smooth on weak GPUs
+     - motion policy owned by the page, NOT by the OS flag
+     ===================================================================== */
+  var staticDrawn=false;
+  const lerpC=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+  const coarse=matchMedia('(pointer:coarse)').matches;
+
+  /* adaptive quality: drops mesh density / effects if FPS falls */
+  const Q={lvl:coarse?.6:1,acc:0,n:0};
+  function qualityTick(dt){Q.acc+=dt;Q.n++;if(Q.acc>=2){const fps=Q.n/Q.acc;
+    if(fps<42&&Q.lvl>.4){Q.lvl=Math.max(.4,Q.lvl-.2);NN.length=0}
+    else if(fps>57&&Q.lvl<1){Q.lvl=Math.min(1,Q.lvl+.1)}Q.acc=0;Q.n=0}}
+
+  /* scroll: parallax offset + velocity for warp streaks */
+  const SC={y:0,v:0,last:scrollY||0};
+  function scrollTick(){const s=scrollY||0,d=s-SC.last;SC.last=s;SC.v+=(d-SC.v)*.25;SC.y+=d*.12}
+
+  /* neural mesh */
+  const NN=[],SIG=[];
+  function meshInit(){NN.length=0;const n=Math.round(Math.min(110,Math.max(36,W*H/16000))*Q.lvl);
+    for(let i=0;i<n;i++)NN.push({x:R(0,W),y:R(0,H),vx:R(-7,7),vy:R(-7,7),h:0,r:R(.8,1.8)});NN.__w=W;NN.__h=H}
+  function nearest(n,ex){let best=null,bd=170*170;for(const m of NN){if(m===n||m===ex)continue;const d=(m.x-n.x)**2+(m.y-n.y)**2;if(d<bd){bd=d;best=m}}return best}
+  function mesh(t,dt){
+    if(!NN.length||NN.__w!==W||NN.__h!==H)meshInit();
+    const LD=Math.min(170,Math.max(110,W/9)),LD2=LD*LD,PR=190,calm=MOTION==='calm'?.4:1,act=(t-lastMove)<3;
+    for(const n of NN){
+      n.x+=n.vx*dt*calm;n.y+=n.vy*dt*calm;
+      if(n.x<-20)n.x=W+20;else if(n.x>W+20)n.x=-20;if(n.y<-20)n.y=H+20;else if(n.y>H+20)n.y=-20;
+      let tg=0;if(act){const dx=px-n.x,dy=py-n.y,d=Math.hypot(dx,dy);if(d<PR){tg=1-d/PR;n.x+=dx*dt*.35*tg;n.y+=dy*dt*.35*tg}}
+      n.h+=(tg-n.h)*Math.min(1,dt*4);
+    }
+    ctx.lineWidth=.6;
+    for(let i=0;i<NN.length;i++){const a=NN[i];for(let j=i+1;j<NN.length;j++){const b=NN[j],dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy;if(d2>LD2)continue;
+      const k=1-Math.sqrt(d2)/LD,hh=Math.max(a.h,b.h);
+      ctx.strokeStyle=hh>.05?rgba(lerpC(cA,G,hh),k*(.10+.5*hh)):rgba(cA,k*.11);
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      if(SIG.length<14*Q.lvl&&Math.random()<.0009*calm*(1+hh*6))SIG.push({a,b,p:0,v:R(.5,1.1),c:Math.random()<.6?G:ICE,hop:R(1,4)|0})}}
+    for(const n of NN){const al=.35+.65*n.h;ctx.fillStyle=rgba(n.h>.1?G:[200,215,255],al*.8);ctx.beginPath();ctx.arc(n.x,n.y,n.r*(1+n.h*1.4),0,TAU);ctx.fill();
+      if(n.h>.25){const g=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,14);g.addColorStop(0,rgba(G,.28*n.h));g.addColorStop(1,rgba(G,0));ctx.fillStyle=g;ctx.fillRect(n.x-14,n.y-14,28,28)}}
+    ctx.globalCompositeOperation='lighter';
+    for(let i=SIG.length-1;i>=0;i--){const s=SIG[i];s.p+=dt*s.v*calm;
+      if(s.p>=1){if(s.hop>0){const nb=nearest(s.b,s.a);if(nb){s.a=s.b;s.b=nb;s.p=0;s.hop--;continue}}s.b.h=Math.max(s.b.h,.7);SIG.splice(i,1);continue}
+      if(s.p<0)continue;
+      const x=lerp(s.a.x,s.b.x,s.p),y=lerp(s.a.y,s.b.y,s.p),g=ctx.createRadialGradient(x,y,0,x,y,7);
+      g.addColorStop(0,'rgba(255,250,235,.95)');g.addColorStop(.35,rgba(s.c,.6));g.addColorStop(1,rgba(s.c,0));ctx.fillStyle=g;ctx.fillRect(x-7,y-7,14,14)}
+    ctx.globalCompositeOperation='source-over';
+  }
+
+  /* "thinking": cursor dwell -> nearest nodes fire signals into it + scan ring */
+  const TH={x:0,y:0,t:0,fired:true};
+  addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-TH.x,e.clientY-TH.y)>24){TH.x=e.clientX;TH.y=e.clientY;TH.t=performance.now();TH.fired=false}},{passive:true});
+  function think(x,y){
+    const tmp={x,y,h:1},near=NN.slice().sort((a,b)=>((a.x-x)**2+(a.y-y)**2)-((b.x-x)**2+(b.y-y)**2)).slice(0,5);
+    near.forEach((n,i)=>SIG.push({a:n,b:tmp,p:-i*.15,v:1.7,c:i%2?ICE:G,hop:0}));
+    fgA.push({t:0,dur:1.8,draw(p){const e=env(p);fx.lineWidth=1;fx.strokeStyle=rgba(Gd,.55*e);fx.setLineDash([3,5]);fx.lineDashOffset=-p*40;
+      fx.beginPath();fx.arc(x,y,18+p*10,0,TAU);fx.stroke();fx.setLineDash([]);fx.strokeStyle=rgba(B,.45*e);
+      fx.beginPath();fx.arc(x,y,30+p*22,-Math.PI/2,-Math.PI/2+TAU*ease(Math.min(1,p*1.4)));fx.stroke();
+      if(p>.55&&p<.58)burstF(x,y,8,Gd,B)}});
+  }
+  function thinkTick(){if(reduce||coarse||TH.fired||!TH.t)return;const dt=performance.now()-TH.t;if(dt>1100){TH.fired=true;if(dt<6000)think(TH.x,TH.y)}}
+
+  /* auto edge-light on interactive surfaces */
+  const HSEL='.cd,.btn,.card,.jc,.ic,.tb,.pc,[data-cinema-hover]';
+  if(!coarse){
+    addEventListener('pointerover',e=>{const el=e.target.closest&&e.target.closest(HSEL);if(el&&!reduce)hover(el,el.getBoundingClientRect())},{passive:true});
+    addEventListener('pointerout',e=>{const el=e.target.closest&&e.target.closest(HSEL);if(el&&!el.contains(e.relatedTarget))unhover(el)},{passive:true});
+  }
+  addEventListener('pointerdown',e=>{if(reduce)return;const el=e.target.closest&&e.target.closest('.btn,a.cd,[data-cinema-burst]');if(el)burstF(e.clientX,e.clientY,26,Gd,B)},{passive:true});
+
+  /* section-aware cinematic moments (each section once per page view) */
+  const SECT={hero:'journey',platform:'cluster',systems:'constellation',architecture:'orbit',loop:'orbit',learning:'satellites',steps:'journey',
+    impact:'comet',benefits:'aurora',stack:'constellation',ecosystem:'constellation',global:'horizon',partnership:'comet',pricing:'shower',founding:'rocket',why:'bloom',faq:'meteor'};
+  Object.assign(SECT,window.MAA_CINEMA_SECTIONS||{});
+  const seenS=new Set();
+  if('IntersectionObserver' in window){
+    const sio=new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;const id=x.target.id;if(seenS.has(id))return;seenS.add(id);
+      setTimeout(()=>{trigger(SECT[id]);next=Math.max(next,3)},450)}),{threshold:.3});
+    const hook=()=>Object.keys(SECT).forEach(id=>{const el=document.getElementById(id);if(el)sio.observe(el)});
+    document.readyState==='loading'?addEventListener('DOMContentLoaded',hook):hook();
+  }
+  addEventListener('resize',()=>{staticDrawn=false});
+
+  /* motion policy + small on-page control (Full / Calm / Off) */
+  function setMotion(m){if(!['full','calm','off'].includes(m))return;MOTION=m;reduce=m==='off';CFG.mode=m==='calm'?'calm':'showcase';staticDrawn=false;
+    if(reduce){active.length=0;fgA.length=0;parts.length=0;smoke.length=0;fp.length=0;SIG.length=0;hov.clear();fx.setTransform(1,0,0,1,0,0);fx.clearRect(0,0,fgc.width,fgc.height)}
+    else next=Math.min(next,1.5);
+    try{localStorage.setItem(MKEY,m)}catch(_){}paintUI()}
+  let ui=null;
+  function paintUI(){if(!ui)return;ui.textContent='✦ Motion: '+MOTION[0].toUpperCase()+MOTION.slice(1);ui.setAttribute('aria-label','Animation level: '+MOTION+'. Click to change.')}
+  function mountUI(){
+    if(window.MAA_CINEMA_UI===false||window.top!==window.self)return;
+    ui=document.createElement('button');ui.type='button';
+    Object.assign(ui.style,{position:'fixed',left:'14px',bottom:'calc(14px + env(safe-area-inset-bottom,0px))',zIndex:9998,font:'500 10px ui-monospace,Menlo,monospace',
+      letterSpacing:'.14em',textTransform:'uppercase',color:'#f6dc9a',background:'rgba(8,12,22,.72)',border:'1px solid rgba(232,176,75,.28)',borderRadius:'999px',
+      padding:'7px 12px',cursor:'pointer',backdropFilter:'blur(6px)',opacity:'.55',transition:'opacity .25s'});
+    ui.onmouseenter=ui.onfocus=()=>ui.style.opacity='1';ui.onmouseleave=ui.onblur=()=>ui.style.opacity='.55';
+    ui.onclick=()=>setMotion({full:'calm',calm:'off',off:'full'}[MOTION]);
+    document.body.appendChild(ui);paintUI();
+  }
+  document.readyState==='loading'?addEventListener('DOMContentLoaded',mountUI):mountUI();
+
+  window.MAAcinema={version:'2.0',setMotion,getMotion:()=>MOTION,icons:IMN,hover,unhover,brand,event,trigger,config:CFG,setMode(m){if(CFG.delays[m]){CFG.mode=m;next=Math.min(next,1)}},pause(){paused=true},resume(){paused=false}};
 })();
 </script>
 <!-- ===== MAA CINEMA ENGINE END ===== -->
