@@ -61,9 +61,73 @@ export default function UpdateBrandDNAPage() {
   const [error, setError]       = useState<string | null>(null);
   const [success, setSuccess]   = useState(false);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) setFileName(file.name);
+  const [logoUrl, setLogoUrl]       = useState<string | null>(null);
+  const [uploading, setUploading]   = useState(false);
+  const [uploadMsg, setUploadMsg]   = useState<string | null>(null);
+  const [uploadErr, setUploadErr]   = useState<string | null>(null);
+
+  // Reads an image, flattens transparency onto white, downsizes to 800px, returns base64 JPEG.
+  const toBase64 = (f: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('The file could not be read.'));
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('This image format could not be read. Use PNG, JPG or WebP.'));
+        img.onload = () => {
+          const ratio = Math.min(1, 800 / (img.naturalWidth || 800));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round((img.naturalWidth || 800) * ratio));
+          c.height = Math.max(1, Math.round((img.naturalHeight || 800) * ratio));
+          const ctx = c.getContext('2d')!;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+        };
+        img.src = ev.target!.result as string;
+      };
+      reader.readAsDataURL(f);
+    });
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    setFileName(file.name);
+    setUploadErr(null);
+    setUploadMsg(null);
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadErr('That file is larger than 10 MB. Please choose a smaller image.');
+      input.value = '';
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      setUploadErr('Only image files (PNG, JPG, WebP) can be saved as your logo. PDF and AI files are not uploaded.');
+      input.value = '';
+      return;
+    }
+    setUploading(true);
+    try {
+      const base64 = await toBase64(file);
+      const res = await authedFetch(`${BACKEND}/api/brand/upload-logo`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ base64, media_type: 'image/jpeg' }),
+      });
+      if (!res.ok) {
+        const t = await res.text().catch(() => '');
+        throw new Error(`Upload failed (${res.status}). ${t.slice(0, 160)}`);
+      }
+      const d = (await res.json()) as { logo_url?: string };
+      if (d.logo_url) setLogoUrl(d.logo_url);
+      setUploadMsg('Logo saved to your profile.');
+    } catch (err) {
+      setUploadErr(err instanceof Error ? err.message : 'Upload failed.');
+    } finally {
+      setUploading(false);
+      input.value = '';
+    }
   };
 
   const handleUpdate = async () => {
@@ -251,12 +315,18 @@ export default function UpdateBrandDNAPage() {
               onClick={() => document.getElementById('dna-file')?.click()}
               className="group border-2 border-dashed border-white/20 hover:border-[#F97316]/50 rounded-[30px] p-8 text-center cursor-pointer transition-all bg-white/5"
             >
-              <input id="dna-file" type="file" className="hidden" onChange={handleFileUpload} />
+              <input id="dna-file" type="file" accept="image/*" className="hidden" onChange={handleFileUpload} />
               <Zap size={32} className="mx-auto mb-3 text-white/20 group-hover:text-[#F97316] transition-colors" />
               <p className="text-[#FFEDD5]/70 text-[11px] font-bold uppercase tracking-widest leading-relaxed">
-                {fileName ? fileName : 'Upload Brand Guidelines / Media Kit'}
+                {uploading ? 'Uploading…' : fileName ? fileName : 'Upload your logo / brand image'}
               </p>
-              <p className="text-white/20 text-[9px] mt-2 font-mono italic">Optional: PDF, AI, JPG, PNG</p>
+              <p className="text-white/20 text-[9px] mt-2 font-mono italic">PNG, JPG or WebP, up to 10 MB</p>
+              {logoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoUrl} alt="Your logo" className="mx-auto mt-3 h-16 w-16 rounded-lg bg-white object-contain" />
+              )}
+              {uploadMsg && <p role="status" className="mt-2 text-[11px] text-green-400">{uploadMsg}</p>}
+              {uploadErr && <p role="alert" className="mt-2 text-[11px] text-red-400">{uploadErr}</p>}
             </div>
           )}
 
