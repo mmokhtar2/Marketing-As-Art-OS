@@ -110,10 +110,11 @@ export default function UpdateBrandDNAPage() {
     setUploading(true);
     try {
       const base64 = await toBase64(file);
+      const { data: { user: authUser } } = await supabase.auth.getUser();
       const res = await authedFetch(`${BACKEND}/api/brand/upload-logo`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ base64, media_type: 'image/jpeg' }),
+        body: JSON.stringify({ base64, user_id: authUser?.id ?? '', media_type: 'image/jpeg' }),
       });
       if (!res.ok) {
         const t = await res.text().catch(() => '');
