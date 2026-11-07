@@ -72,6 +72,7 @@ const EXACT_PUBLIC_PATHS = [
   '/evidence-dossier',
   '/pitch-deck',
   '/our-intelligence-impact',
+  '/user-guide',
   // Legal documents are linked from the SIGNUP FORM — a visitor checks these
   // before creating an account, so they must be reachable pre-authentication.
   // (They previously had no route at all and 404'd; see MIGRATION_LOG.md D-010.)
@@ -125,6 +126,7 @@ function isPublicPath(pathname: string): boolean {
     '/evidence-dossier',
     '/pitch-deck',
     '/our-intelligence-impact',
+    '/user-guide',
   ];
 
   if (explicitPublicPrefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
