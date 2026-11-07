@@ -2,12 +2,13 @@
 
 ## Repository Map
 
-227 modules, 2231 symbols, grouped by area. Every module is in `facts.jsonl`, or query_facts(kind="module").
+1168 modules, 11847 symbols, grouped by area. Every module is in `facts.jsonl`, or query_facts(kind="module").
 
 | Area | Modules | Symbols | Languages |
 |------|---------|---------|-----------|
-| `Frontend` | 206 | 1254 | typescript |
-| `Backend` | 15 | 923 | python |
+| `.claude` | 934 | 9364 | python, typescript |
+| `Frontend` | 213 | 1305 | typescript |
+| `Backend` | 15 | 1124 | python |
 | `.` | 1 | 18 | python |
 | `src` | 1 | 16 | typescript |
 | `test stack` | 1 | 14 | typescript |
@@ -16,228 +17,254 @@
 | `scripts` | 1 | 1 | python |
 
 Largest modules:
-- `Backend` — 389 symbols (python)
+- `.claude/worktrees/maa-os-implementation-1c63fe/Backend` — 413 symbols (python)
+- `.claude/worktrees/agent-a26bfb72b92b58c97/Backend` — 400 symbols (python)
+- `.claude/worktrees/agent-a76e7ac7f820c3471/Backend` — 400 symbols (python)
+- `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend` — 400 symbols (python)
+- `Backend` — 338 symbols (python)
+- `.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services` — 335 symbols (python)
+- `Backend/app/services` — 251 symbols (python)
+- `.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/services` — 213 symbols (python)
+- `.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services` — 213 symbols (python)
+- `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/services` — 213 symbols (python)
+- `.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1` — 165 symbols (python)
+- `.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1` — 165 symbols (python)
+- `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1` — 165 symbols (python)
+- `.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1` — 165 symbols (python)
 - `Backend/app/api/v1` — 165 symbols (python)
+- `.claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/dev/server/chunks/ssr` — 114 symbols (typescript)
 - `Frontend/.next/dev/server/chunks` — 114 symbols (typescript)
 - `Frontend/.next/dev/server/chunks/ssr` — 114 symbols (typescript)
-- `Backend/ml_infrastructure` — 76 symbols (python)
-- `Backend/app/services` — 74 symbols (python)
-- `Frontend/.next/server/chunks` — 69 symbols (typescript)
-- `Frontend/.next/server/chunks/ssr` — 69 symbols (typescript)
-- `Backend/app/engines` — 68 symbols (python)
-- `Backend/app/skb` — 63 symbols (python)
-- `Frontend/components/maa` — 43 symbols (typescript)
-- `Frontend/components` — 36 symbols (typescript)
-- `Frontend/app/(dashboard)/market-opportunity` — 34 symbols (typescript)
-- `Frontend/lib` — 27 symbols (typescript)
-- `Frontend/lib/skb` — 23 symbols (typescript)
-- `Backend/app` — 22 symbols (python)
-- `Frontend/app/(dashboard)/competitor-radar` — 20 symbols (typescript)
-- `Backend/app/api` — 19 symbols (python)
-- `Backend/ml_infrastructure/webhook_handlers` — 19 symbols (python)
-- `Frontend/app/(dashboard)/campaigns` — 19 symbols (typescript)
+- `.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api` — 89 symbols (python)
+- `Backend/app/api` — 88 symbols (python)
 
 ## Extraction Quality
 
-- Files parsed: **517** / 2759 seen (22 file(s) + 25 directory tree(s) skipped by ignore globs)
+- Files parsed: **2492** / 14714 seen (213 file(s) + 42 directory tree(s) skipped by ignore globs)
 - Parse errors: 0
 
 ## Architecture Pattern
 
-**Architecture pattern: nextjs** (confidence: 91%)
+**Architecture pattern: nextjs** (confidence: 93%)
 
-Recognised nextjs from directory names: 191 of 210 typescript modules classified — 93% of this repository's 227 modules. Of 352 imports between ordered layers, 186 run inward and 166 against it (53% obey the order); the 166 are reported separately below.
+Recognised nextjs from directory names: 1003 of 1083 typescript modules classified — 93% of this repository's 1168 modules. Of 389 imports between ordered layers, 223 run inward and 166 against it (57% obey the order); the 166 are reported separately below.
 
 Layer mapping:
-- module "Frontend/.next/dev/server/app/auth/callback" maps to layer "pages"
-- module "Frontend/.next/dev/server/app/brand-dna" maps to layer "pages"
-- module "Frontend/.next/dev/server/app/login" maps to layer "pages"
-- module "Frontend/.next/dev/server/app/plan-selection" maps to layer "pages"
-- module "Frontend/.next/dev/types" maps to layer "types"
-- module "Frontend/.next/server/app/(dashboard)" maps to layer "pages"
-- module "Frontend/.next/server/app/(dashboard)/action-table" maps to layer "pages"
-- module "Frontend/.next/server/app/(dashboard)/admin" maps to layer "pages"
-- module "Frontend/.next/server/app/(dashboard)/advanced-competitive-suite" maps to layer "pages"
-- module "Frontend/.next/server/app/(dashboard)/archive" maps to layer "pages"
-- module "Frontend/.next/server/app/(dashboard)/automation" maps to layer "pages"
-- module "Frontend/.next/server/app/(dashboard)/baseline-snapshot" maps to layer "pages"
-- … and 179 more (query_insights(explainer="layers") for all)
+- module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/dev/server/app/auth/confirm" maps to layer "pages"
+- module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/dev/types" maps to layer "types"
+- module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/app/(dashboard)" maps to layer "pages"
+- module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/app/(dashboard)/Nvidia/campaigns" maps to layer "pages"
+- module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/app/(dashboard)/Nvidia/intelligence" maps to layer "pages"
+- module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/app/(dashboard)/Nvidia/market-opportunity" maps to layer "pages"
+- module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/app/(dashboard)/Nvidia/strategy-engine" maps to layer "pages"
+- module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/app/(dashboard)/Nvidia/the-war-room" maps to layer "pages"
+- module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/app/(dashboard)/Nvidia/vision-lab" maps to layer "pages"
+- module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/app/(dashboard)/[inspectionToken]" maps to layer "pages"
+- module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/app/(dashboard)/action-table" maps to layer "pages"
+- module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/app/(dashboard)/admin" maps to layer "pages"
+- … and 991 more (query_insights(explainer="layers") for all)
 
 ## How to Add a Feature
 
 This code is laid out as **nextjs**. A dependency runs from an outer layer to an inner one, so a feature is built inward:
 
-1. **pages** — e.g. `Frontend/.next/dev/server/app/auth/callback`
-2. **components** — e.g. `Frontend/components`
-3. **hooks** — e.g. `Frontend/hooks`
-4. **lib, types** — e.g. `Frontend/lib`
+1. **pages** — e.g. `.claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/dev/server/app/auth/confirm`
+2. **components** — e.g. `.claude/worktrees/agent-a26bfb72b92b58c97/Frontend/components`
+3. **hooks** — e.g. `.claude/worktrees/agent-a26bfb72b92b58c97/Frontend/hooks`
+4. **lib, types** — e.g. `.claude/worktrees/agent-a26bfb72b92b58c97/Frontend/lib`
 
 ## Entry Points
 
-- **handler**: `Backend/app/api/v1/zone10_11.handle_whatsapp_reply_endpoint` (Backend/app/api/v1/zone10_11.py)
-- **handler**: `Backend/app/engines/crm_engine.handle_deal_won` (Backend/app/engines/crm_engine.py)
-- **handler**: `Backend/app/services/whatsapp_service.handle_whatsapp_reply` (Backend/app/services/whatsapp_service.py)
+22 handlers, 15 shown:
+- **handler**: `.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11.handle_whatsapp_reply_endpoint` (.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11.py)
+- **handler**: `.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/engines/crm_engine.handle_deal_won` (.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/engines/crm_engine.py)
+- **handler**: `.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/services/access.reserve_usage` (.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/services/access.py)
+- **handler**: `.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/services/whatsapp_service.handle_whatsapp_reply` (.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/services/whatsapp_service.py)
+- **handler**: `.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11.handle_whatsapp_reply_endpoint` (.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11.py)
+- **handler**: `.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/engines/crm_engine.handle_deal_won` (.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/engines/crm_engine.py)
+- **handler**: `.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/access.reserve_usage` (.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/access.py)
+- **handler**: `.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/whatsapp_service.handle_whatsapp_reply` (.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/whatsapp_service.py)
+- **handler**: `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11.handle_whatsapp_reply_endpoint` (.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11.py)
+- **handler**: `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/engines/crm_engine.handle_deal_won` (.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/engines/crm_engine.py)
+- **handler**: `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/services/access.reserve_usage` (.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/services/access.py)
+- **handler**: `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/services/whatsapp_service.handle_whatsapp_reply` (.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/services/whatsapp_service.py)
+- **handler**: `.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11.handle_whatsapp_reply_endpoint` (.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11.py)
+- **handler**: `.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/engines/crm_engine.handle_deal_won` (.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/engines/crm_engine.py)
+- **handler**: `.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/access.reserve_usage` (.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/access.py)
+- … and 7 more (query_facts(kind="route") for all)
+- **main**: `.claude/worktrees/agent-a26bfb72b92b58c97/refresh_whatsapp_token.main` (.claude/worktrees/agent-a26bfb72b92b58c97/refresh_whatsapp_token.py)
+- **main**: `.claude/worktrees/agent-a76e7ac7f820c3471/refresh_whatsapp_token.main` (.claude/worktrees/agent-a76e7ac7f820c3471/refresh_whatsapp_token.py)
+- **main**: `.claude/worktrees/agent-a8ad34ac9ffe6891d/refresh_whatsapp_token.main` (.claude/worktrees/agent-a8ad34ac9ffe6891d/refresh_whatsapp_token.py)
+- **main**: `.claude/worktrees/maa-os-implementation-1c63fe/refresh_whatsapp_token.main` (.claude/worktrees/maa-os-implementation-1c63fe/refresh_whatsapp_token.py)
+- **main**: `.claude/worktrees/maa-os-implementation-1c63fe/scripts/telegram_setup.main` (.claude/worktrees/maa-os-implementation-1c63fe/scripts/telegram_setup.py)
+- **main**: `.claude/worktrees/maa-os-implementation-1c63fe/scripts/verified_claims.main` (.claude/worktrees/maa-os-implementation-1c63fe/scripts/verified_claims.py)
 - **main**: `refresh_whatsapp_token.main` (refresh_whatsapp_token.py)
-409 routes, 15 shown:
+2119 routes, 15 shown:
+- **route** ALL `/api/webhooks/meta` (.claude/worktrees/agent-a26bfb72b92b58c97/src/app/api/webhooks/meta/route.ts)
+- **route** ALL `/api/webhooks/meta` (.claude/worktrees/agent-a76e7ac7f820c3471/src/app/api/webhooks/meta/route.ts)
+- **route** ALL `/api/webhooks/meta` (.claude/worktrees/agent-a8ad34ac9ffe6891d/src/app/api/webhooks/meta/route.ts)
+- **route** ALL `/api/webhooks/meta` (.claude/worktrees/maa-os-implementation-1c63fe/src/app/api/webhooks/meta/route.ts)
 - **route** ALL `/api/webhooks/meta` (src/app/api/webhooks/meta/route.ts)
+- **route** ALL `/api/zone/crm/connect/callback` (.claude/worktrees/agent-a26bfb72b92b58c97/Frontend/app/api/zone/crm/connect/callback/route.ts)
+- **route** ALL `/api/zone/crm/connect/callback` (.claude/worktrees/agent-a76e7ac7f820c3471/Frontend/app/api/zone/crm/connect/callback/route.ts)
+- **route** ALL `/api/zone/crm/connect/callback` (.claude/worktrees/agent-a8ad34ac9ffe6891d/Frontend/app/api/zone/crm/connect/callback/route.ts)
+- **route** ALL `/api/zone/crm/connect/callback` (.claude/worktrees/maa-os-implementation-1c63fe/Frontend/app/api/zone/crm/connect/callback/route.ts)
 - **route** ALL `/api/zone/crm/connect/callback` (Frontend/app/api/zone/crm/connect/callback/route.ts)
+- **route** ALL `/auth/callback` (.claude/worktrees/agent-a26bfb72b92b58c97/Frontend/app/auth/callback/route.ts)
+- **route** ALL `/auth/callback` (.claude/worktrees/agent-a76e7ac7f820c3471/Frontend/app/auth/callback/route.ts)
+- **route** ALL `/auth/callback` (.claude/worktrees/agent-a8ad34ac9ffe6891d/Frontend/app/auth/callback/route.ts)
+- **route** ALL `/auth/callback` (.claude/worktrees/maa-os-implementation-1c63fe/Frontend/app/auth/callback/route.ts)
 - **route** ALL `/auth/callback` (Frontend/app/auth/callback/route.ts)
-- **route** DELETE `/api/cache/clear` (Backend/main.py)
-- **route** DELETE `/api/oauth/google/disconnect` (Backend/main.py)
-- **route** DELETE `/api/oauth/{provider}/disconnect` (Backend/main.py)
-- **route** DELETE `/api/user/delete-account` (Backend/main.py)
-- **route** DELETE `/api/zone/landing-pages/{page_id}` (Backend/main.py)
-- **route** GET `/Nvidia/campaigns` (Frontend/app/(dashboard)/Nvidia/campaigns/page.tsx)
-- **route** GET `/Nvidia/intelligence` (Frontend/app/(dashboard)/Nvidia/intelligence/page.tsx)
-- **route** GET `/Nvidia/market-opportunity` (Frontend/app/(dashboard)/Nvidia/market-opportunity/page.tsx)
-- **route** GET `/Nvidia/strategy-engine` (Frontend/app/(dashboard)/Nvidia/strategy-engine/page.tsx)
-- **route** GET `/Nvidia/the-war-room` (Frontend/app/(dashboard)/Nvidia/the-war-room/page.tsx)
-- **route** GET `/Nvidia/vision-lab` (Frontend/app/(dashboard)/Nvidia/vision-lab/page.tsx)
-- **route** GET `/[inspectionToken]` (Frontend/app/(dashboard)/[inspectionToken]/page.tsx)
-- … and 394 more (query_facts(kind="route") for all)
+- … and 2104 more (query_facts(kind="route") for all)
 
 ## Routes
 
-409 routes, grouped by path prefix. query_facts(kind="route") for all of them.
+2119 routes, grouped by path prefix. query_facts(kind="route") for all of them.
 
 | Prefix | Routes | Methods | Example |
 |--------|--------|---------|----------|
-| `/api` | 287 | ALL, DELETE, GET, PATCH, POST | `/api/agent/reason` |
-| `/auth` | 11 | ALL, GET | `/auth` |
-| `/settings` | 11 | GET | `/settings` |
-| `/Nvidia` | 6 | GET | `/Nvidia/campaigns` |
-| `/webhooks` | 6 | GET, POST | `/webhooks/google/sync` |
-| `/` | 4 | GET, POST | `/` |
-| `/content` | 4 | POST | `/content` |
-| `/health` | 4 | GET | `/health` |
-| `/intelligence` | 3 | GET, POST | `/intelligence` |
-| `/receiver` | 2 | GET, POST | `/receiver` |
-| `/simulator` | 2 | GET | `/simulator` |
-| `/strategy` | 2 | POST | `/strategy` |
-| `/vision` | 2 | POST | `/vision` |
-| `/[inspectionToken]` | 1 | GET | `/[inspectionToken]` |
-| `/about` | 1 | GET | `/about` |
-| `/action-table` | 1 | GET | `/action-table` |
-| `/admin` | 1 | GET | `/admin` |
-| `/advanced-competitive-suite` | 1 | GET | `/advanced-competitive-suite` |
-| `/archive` | 1 | GET | `/archive` |
-| `/audience` | 1 | GET | `/audience` |
-| `/automation` | 1 | GET | `/automation` |
-| `/baseline-snapshot` | 1 | GET | `/baseline-snapshot` |
-| `/brand-dna` | 1 | GET | `/brand-dna` |
-| `/campaigns` | 1 | GET | `/campaigns` |
-| `/chat` | 1 | GET | `/chat` |
-| `/coming-soon` | 1 | GET | `/coming-soon` |
-| `/competitor-radar` | 1 | GET | `/competitor-radar` |
-| `/content-calendar` | 1 | GET | `/content-calendar` |
-| `/crm` | 1 | GET | `/crm` |
-| `/customer-intelligence` | 1 | GET | `/customer-intelligence` |
-| `/dashboard` | 1 | GET | `/dashboard` |
-| `/design-system` | 1 | GET | `/design-system` |
-| `/dominance` | 1 | GET | `/dominance` |
-| `/ecosystem-connect` | 1 | GET | `/ecosystem-connect` |
-| `/evolution` | 1 | GET | `/evolution` |
-| `/execute` | 1 | POST | `/execute` |
-| `/execution` | 1 | GET | `/execution` |
-| `/forecast` | 1 | GET | `/forecast` |
-| `/funnel` | 1 | GET | `/funnel` |
-| `/generate-personas` | 1 | POST | `/generate-personas` |
-| `/initialize` | 1 | GET | `/initialize` |
-| `/kpi-matrix` | 1 | GET | `/kpi-matrix` |
-| `/landing-pages` | 1 | GET | `/landing-pages` |
-| `/leads` | 1 | GET | `/leads` |
-| `/legal` | 1 | GET | `/legal/[doc]` |
-| `/live-stream` | 1 | GET | `/live-stream` |
-| `/login` | 1 | GET | `/login` |
-| `/logs` | 1 | GET | `/logs` |
-| `/market-opportunity` | 1 | GET | `/market-opportunity` |
-| `/market-radar` | 1 | GET | `/market-radar` |
-| `/marketing` | 1 | GET | `/marketing` |
-| `/memory-archive` | 1 | GET | `/memory-archive/archive` |
-| `/mission-logs` | 1 | GET | `/mission-logs` |
-| `/navigation-hub` | 1 | GET | `/navigation-hub` |
-| `/payment-confirm` | 1 | GET | `/payment-confirm` |
-| `/pending-review` | 1 | GET | `/pending-review` |
-| `/persona` | 1 | GET | `/persona/{brand_id}` |
-| `/plan-selection` | 1 | GET | `/plan-selection` |
-| `/predict` | 1 | POST | `/predict` |
-| `/prediction-sim` | 1 | GET | `/prediction-sim` |
+| `/api` | 1370 | ALL, DELETE, GET, PATCH, POST, PUT | `/api/account/bootstrap` |
+| `/auth` | 57 | ALL, GET | `/auth` |
+| `/settings` | 55 | GET | `/settings` |
+| `/leads` | 41 | GET, POST | `/leads` |
+| `/webhooks` | 31 | GET, POST | `/webhooks/google/sync` |
+| `/Nvidia` | 30 | GET | `/Nvidia/campaigns` |
+| `/crm` | 29 | GET, POST | `/crm` |
+| `/health` | 24 | GET | `/health` |
+| `/landing-pages` | 21 | GET, PATCH, POST | `/landing-pages` |
+| `/` | 20 | GET, POST | `/` |
+| `/content` | 20 | POST | `/content` |
+| `/rlhf` | 16 | GET, POST | `/rlhf/calibrate` |
+| `/intelligence` | 15 | GET, POST | `/intelligence` |
+| `/receiver` | 10 | GET, POST | `/receiver` |
+| `/simulator` | 10 | GET | `/simulator` |
+| `/strategy` | 10 | POST | `/strategy` |
+| `/vision` | 10 | POST | `/vision` |
+| `/revenue` | 9 | GET | `/revenue` |
+| `/deals` | 8 | PATCH, POST | `/deals` |
+| `/[inspectionToken]` | 5 | GET | `/[inspectionToken]` |
+| `/about` | 5 | GET | `/about` |
+| `/action-table` | 5 | GET | `/action-table` |
+| `/admin` | 5 | GET | `/admin` |
+| `/advanced-competitive-suite` | 5 | GET | `/advanced-competitive-suite` |
+| `/archive` | 5 | GET | `/archive` |
+| `/audience` | 5 | GET | `/audience` |
+| `/automation` | 5 | GET | `/automation` |
+| `/baseline-snapshot` | 5 | GET | `/baseline-snapshot` |
+| `/brand-dna` | 5 | GET | `/brand-dna` |
+| `/campaigns` | 5 | GET | `/campaigns` |
+| `/chat` | 5 | GET | `/chat` |
+| `/coming-soon` | 5 | GET | `/coming-soon` |
+| `/competitor-radar` | 5 | GET | `/competitor-radar` |
+| `/content-calendar` | 5 | GET | `/content-calendar` |
+| `/customer-intelligence` | 5 | GET | `/customer-intelligence` |
+| `/dashboard` | 5 | GET | `/dashboard` |
+| `/design-system` | 5 | GET | `/design-system` |
+| `/dominance` | 5 | GET | `/dominance` |
+| `/ecosystem-connect` | 5 | GET | `/ecosystem-connect` |
+| `/evolution` | 5 | GET | `/evolution` |
+| `/execute` | 5 | POST | `/execute` |
+| `/execution` | 5 | GET | `/execution` |
+| `/forecast` | 5 | GET | `/forecast` |
+| `/forgot-password` | 5 | GET | `/forgot-password` |
+| `/funnel` | 5 | GET | `/funnel` |
+| `/generate-personas` | 5 | POST | `/generate-personas` |
+| `/initialize` | 5 | GET | `/initialize` |
+| `/kpi-matrix` | 5 | GET | `/kpi-matrix` |
+| `/legal` | 5 | GET | `/legal/[doc]` |
+| `/live-stream` | 5 | GET | `/live-stream` |
+| `/login` | 5 | GET | `/login` |
+| `/logs` | 5 | GET | `/logs` |
+| `/market-opportunity` | 5 | GET | `/market-opportunity` |
+| `/market-radar` | 5 | GET | `/market-radar` |
+| `/marketing` | 5 | GET | `/marketing` |
+| `/memory-archive` | 5 | GET | `/memory-archive/archive` |
+| `/mission-logs` | 5 | GET | `/mission-logs` |
+| `/navigation-hub` | 5 | GET | `/navigation-hub` |
+| `/payment-confirm` | 5 | GET | `/payment-confirm` |
+| `/pending-review` | 5 | GET | `/pending-review` |
 
 ## Dependency Rules
 
-72 internal module dependencies. The modules that reach furthest; traverse() or query_facts(kind="dependency") for the edges themselves.
+183 internal module dependencies. The modules that reach furthest; traverse() or query_facts(kind="dependency") for the edges themselves.
 
 | Module | Depends on |
 |--------|------------|
+| `.claude/worktrees/maa-os-implementation-1c63fe/Backend/app` | 8 modules |
+| `.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app` | 7 modules |
+| `.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app` | 7 modules |
+| `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app` | 7 modules |
+| `Backend/app` | 6 modules |
 | `Frontend/app/(dashboard)` | 6 modules |
-| `Backend/app` | 5 modules |
-| `Backend` | 4 modules |
-| `Backend/app/api` | 3 modules |
-| `.` | 2 modules |
-| `Frontend/app` | 2 modules |
+| `.claude/worktrees/agent-a26bfb72b92b58c97/Backend` | 5 modules |
+| `.claude/worktrees/agent-a76e7ac7f820c3471/Backend` | 5 modules |
+| `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend` | 5 modules |
+| `.claude/worktrees/maa-os-implementation-1c63fe/Backend` | 5 modules |
+| `.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api` | 5 modules |
+| `.` | 4 modules |
+| `.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api` | 4 modules |
+| `.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api` | 4 modules |
+| `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api` | 4 modules |
+| `Backend/app/api` | 4 modules |
+| `Frontend/app/(dashboard)/settings` | 4 modules |
+| `Backend` | 3 modules |
+| `Frontend/app` | 3 modules |
+| `.claude/worktrees/maa-os-implementation-1c63fe` | 2 modules |
+| `Frontend` | 2 modules |
 | `Frontend/app/(dashboard)/market-opportunity` | 2 modules |
-| `Frontend/app/(dashboard)/settings` | 2 modules |
+| `Frontend/components` | 2 modules |
+| `.claude/worktrees/agent-a26bfb72b92b58c97` | 1 modules |
+| `.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/webhooks` | 1 modules |
+| `.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/core` | 1 modules |
+| `.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/services` | 1 modules |
+| `.claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/skb` | 1 modules |
+| `.claude/worktrees/agent-a26bfb72b92b58c97/Frontend` | 1 modules |
+| `.claude/worktrees/agent-a26bfb72b92b58c97/Frontend/app` | 1 modules |
+| `.claude/worktrees/agent-a76e7ac7f820c3471` | 1 modules |
+| `.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/webhooks` | 1 modules |
+| `.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/core` | 1 modules |
+| `.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services` | 1 modules |
+| `.claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/skb` | 1 modules |
+| `.claude/worktrees/agent-a76e7ac7f820c3471/Frontend` | 1 modules |
+| `.claude/worktrees/agent-a76e7ac7f820c3471/Frontend/app` | 1 modules |
+| `.claude/worktrees/agent-a8ad34ac9ffe6891d` | 1 modules |
+| `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/webhooks` | 1 modules |
+| `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/core` | 1 modules |
+| `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/services` | 1 modules |
+| `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/skb` | 1 modules |
+| `.claude/worktrees/agent-a8ad34ac9ffe6891d/Frontend` | 1 modules |
+| `.claude/worktrees/agent-a8ad34ac9ffe6891d/Frontend/app` | 1 modules |
+| `.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/webhooks` | 1 modules |
+| `.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/core` | 1 modules |
+| `.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services` | 1 modules |
+| `.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/skb` | 1 modules |
+| `.claude/worktrees/maa-os-implementation-1c63fe/Frontend` | 1 modules |
+| `.claude/worktrees/maa-os-implementation-1c63fe/Frontend/app` | 1 modules |
+| `.claude/worktrees/maa-os-implementation-1c63fe/scripts` | 1 modules |
+| `Backend/app/api/webhooks` | 1 modules |
+| `Backend/app/core` | 1 modules |
+| `Backend/app/services` | 1 modules |
 | `Backend/app/skb` | 1 modules |
-| `Frontend` | 1 modules |
 | `Frontend/app/(dashboard)/admin` | 1 modules |
 | `Frontend/app/(dashboard)/archive` | 1 modules |
 | `Frontend/app/(dashboard)/automation` | 1 modules |
 | `Frontend/app/(dashboard)/campaigns` | 1 modules |
 | `Frontend/app/(dashboard)/chat` | 1 modules |
-| `Frontend/app/(dashboard)/competitor-radar` | 1 modules |
-| `Frontend/app/(dashboard)/content-calendar` | 1 modules |
-| `Frontend/app/(dashboard)/crm` | 1 modules |
-| `Frontend/app/(dashboard)/customer-intelligence` | 1 modules |
-| `Frontend/app/(dashboard)/design-system` | 1 modules |
-| `Frontend/app/(dashboard)/evolution` | 1 modules |
-| `Frontend/app/(dashboard)/forecast` | 1 modules |
-| `Frontend/app/(dashboard)/intelligence` | 1 modules |
-| `Frontend/app/(dashboard)/kpi-matrix` | 1 modules |
-| `Frontend/app/(dashboard)/landing-pages` | 1 modules |
-| `Frontend/app/(dashboard)/leads` | 1 modules |
-| `Frontend/app/(dashboard)/live-stream` | 1 modules |
-| `Frontend/app/(dashboard)/logs` | 1 modules |
-| `Frontend/app/(dashboard)/sentiment` | 1 modules |
-| `Frontend/app/(dashboard)/settings/activity` | 1 modules |
-| `Frontend/app/(dashboard)/settings/automation` | 1 modules |
-| `Frontend/app/(dashboard)/settings/security` | 1 modules |
-| `Frontend/app/(dashboard)/strategy-engine` | 1 modules |
-| `Frontend/app/(dashboard)/swot` | 1 modules |
-| `Frontend/app/(dashboard)/the-war-room` | 1 modules |
-| `Frontend/app/(dashboard)/upgrade` | 1 modules |
-| `Frontend/app/(dashboard)/vision-lab` | 1 modules |
-| `Frontend/app/(dashboard)/voice-of-customer` | 1 modules |
-| `Frontend/app/(dashboard)/what-changed` | 1 modules |
-| `Frontend/app/(dashboard)/whatsapp-inbox` | 1 modules |
-| `Frontend/app/api/zone/crm/connect` | 1 modules |
-| `Frontend/app/audience` | 1 modules |
-| `Frontend/app/brand-dna` | 1 modules |
-| `Frontend/app/ecosystem-connect` | 1 modules |
-| `Frontend/app/initialize` | 1 modules |
-| `Frontend/app/legal/[doc]` | 1 modules |
-| `Frontend/app/login` | 1 modules |
-| `Frontend/app/memory-archive` | 1 modules |
-| `Frontend/app/payment-confirm` | 1 modules |
-| `Frontend/app/plan-selection` | 1 modules |
-| `Frontend/app/swot-workspace` | 1 modules |
-| `Frontend/components` | 1 modules |
-| `Frontend/components/brand` | 1 modules |
-| `Frontend/lib` | 1 modules |
 
 ## Critical Modules
 
 | Module | Fan-In | Fan-Out | Criticality |
 |--------|--------|---------|-------------|
-| `Frontend/components/maa` | 43 | 0 | high |
-| `Frontend/app/(dashboard)` | 0 | 36 | high |
-| `Frontend/lib/api` | 34 | 0 | high |
-| `Backend/app/services` | 9 | 0 | medium |
-| `Backend` | 0 | 8 | medium |
-| `Frontend/hooks` | 8 | 0 | medium |
-| `Backend/app` | 1 | 6 | medium |
-| `Frontend/lib` | 5 | 1 | medium |
-| `Frontend/app` | 0 | 5 | medium |
-| `Frontend/app/(dashboard)/settings` | 0 | 5 | medium |
+| `Backend/app/services` | 207 | 8 | high |
+| `Frontend/components/maa` | 48 | 0 | high |
+| `Frontend/app/(dashboard)` | 0 | 40 | high |
+| `Frontend/lib/api` | 40 | 0 | high |
+| `.claude/worktrees/maa-os-implementation-1c63fe/Backend` | 0 | 34 | high |
+| `Backend/app/api` | 9 | 16 | high |
+| `.claude/worktrees/agent-a26bfb72b92b58c97/Backend` | 0 | 24 | high |
+| `.claude/worktrees/agent-a76e7ac7f820c3471/Backend` | 0 | 24 | high |
+| `.claude/worktrees/agent-a8ad34ac9ffe6891d/Backend` | 0 | 24 | high |
+| `Backend/app` | 18 | 6 | high |
 
 ## Risk Zones
 
@@ -271,4 +298,4 @@ This code is laid out as **nextjs**. A dependency runs from an outer layer to an
 
 ---
 
-*Generated at 2026-09-27T00:40:56Z in 2m30.5634409s. 5468 facts, 328 insights.*
+*Generated at 2026-11-07T04:56:04Z in 6m7.2813376s. 29021 facts, 364 insights.*
