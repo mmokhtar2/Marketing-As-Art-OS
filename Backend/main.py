@@ -3270,13 +3270,25 @@ Provide 4-6 trends, 3-4 insights, 2-3 gaps, 3 opportunities.
 direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
 """
     try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "Market intelligence analyst. Return valid JSON only."},
-                      {"role": "user",   "content": prompt}],
-            temperature=0.4, max_tokens=2048, timeout_secs=60.0,
-        )
-        parsed = parse_json_response(result.choices[0].message.content)
+        # Resilience fix (2026-11-08): this endpoint called MODEL_MAIN on
+        # NVIDIA only, with no Groq/OpenRouter fallback — the exact same gap
+        # that made /api/swot/analyze, /api/brand/analyze and /api/audience/
+        # personas fail outright whenever the NVIDIA account was down.
+        # Reported live: /intelligence "gave an error and did not generate
+        # output". Now shares the same chat_with_fallback chain.
+        try:
+            _txt = await chat_with_fallback(
+                [{"role": "system", "content": "Market intelligence analyst. Return valid JSON only."},
+                 {"role": "user",   "content": prompt}],
+                max_tokens=2048, temperature=0.4,
+                models=(MODEL_FAST, MODEL_MAIN, MODEL_DEEPSEEK_FAST),
+                per_call_timeout=25.0,
+            )
+        except _FallbackExhausted as _fe:
+            if isinstance(_fe.last_exc, asyncio.TimeoutError):
+                raise asyncio.TimeoutError()
+            raise _fe.last_exc or ValueError("empty model response")
+        parsed = parse_json_response(_txt)
         await db_insert_async("intelligence", {
             "brand_name":     req.brand_name,
             "summary":        "; ".join(parsed.get("insights", [])[:2]),
@@ -3319,17 +3331,26 @@ Return ONLY valid JSON:
 }}
 """
     try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_STRATEGY,
-            messages=[{"role": "system", "content": "Growth prediction AI. Return valid JSON only."},
-                      {"role": "user",   "content": prompt}],
-            temperature=0.3, max_tokens=2048, timeout_secs=60.0,
-        )
-        parsed = parse_json_response(result.choices[0].message.content)
+        # Resilience fix (2026-11-08): same NVIDIA-only gap as analyze_intelligence above.
+        try:
+            _txt = await chat_with_fallback(
+                [{"role": "system", "content": "Growth prediction AI. Return valid JSON only."},
+                 {"role": "user",   "content": prompt}],
+                max_tokens=2048, temperature=0.3,
+                models=(MODEL_FAST, MODEL_MAIN, MODEL_DEEPSEEK_FAST),
+                per_call_timeout=25.0,
+            )
+        except _FallbackExhausted as _fe:
+            if isinstance(_fe.last_exc, asyncio.TimeoutError):
+                raise asyncio.TimeoutError()
+            raise _fe.last_exc or ValueError("empty model response")
+        parsed = parse_json_response(_txt)
         log_event("intelligence_predict", f"Predicted: {req.brand_name}", "SUCCESS", current_user["id"])
         return parsed
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Prediction timed out.")
+    except ValueError as e:
+        raise safe_error(e, 502, "Upstream service error")
     except Exception as e:
         raise safe_error(e, 500)
 
@@ -3358,13 +3379,20 @@ Return ONLY valid JSON:
 }}
 """
     try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_RESEARCH,
-            messages=[{"role": "system", "content": "Intelligence evaluator. Return valid JSON only."},
-                      {"role": "user",   "content": prompt}],
-            temperature=0.2, max_tokens=1024, timeout_secs=40.0,
-        )
-        scored = parse_json_response(result.choices[0].message.content)
+        # Resilience fix (2026-11-08): same NVIDIA-only gap as analyze_intelligence above.
+        try:
+            _txt = await chat_with_fallback(
+                [{"role": "system", "content": "Intelligence evaluator. Return valid JSON only."},
+                 {"role": "user",   "content": prompt}],
+                max_tokens=1024, temperature=0.2,
+                models=(MODEL_FAST, MODEL_MAIN, MODEL_DEEPSEEK_FAST),
+                per_call_timeout=20.0,
+            )
+        except _FallbackExhausted as _fe:
+            if isinstance(_fe.last_exc, asyncio.TimeoutError):
+                raise asyncio.TimeoutError()
+            raise _fe.last_exc or ValueError("empty model response")
+        scored = parse_json_response(_txt)
         s = scored.get("overall_score", 7.0)
         scored.setdefault("grade", "A+" if s >= 9 else "A" if s >= 8 else "B+" if s >= 7 else "B" if s >= 6 else "C")
         scored.setdefault("confidence", 80)
@@ -3372,6 +3400,8 @@ Return ONLY valid JSON:
         return scored
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Scoring timed out.")
+    except ValueError as e:
+        raise safe_error(e, 502, "Upstream service error")
     except Exception as e:
         raise safe_error(e, 500)
 
@@ -9025,14 +9055,35 @@ async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user
     call and this table is not yet identity-sensitive (no PII, brand-scoped
     marketing analysis) though it should still be scoped for data hygiene.
     """
-    prompt = f"""You are the Chief Market Intelligence Officer for Marketing As Art OS, the AI-native marketing platform for MENA/UAE.
+    # Tenant-framing fix (2026-11-08): this prompt told the model it was
+    # "the Chief Market Intelligence Officer for Marketing As Art OS, the
+    # AI-native marketing platform for MENA/UAE" for EVERY brand analysed
+    # through this endpoint, and hardcoded AED as the only currency,
+    # regardless of the brand's actual target market (e.g. the Gymshark
+    # pilot: UK/US/UAE/global). That is the same self-referential-bleed
+    # class as the SWOT hardcoded fallback (P0-A), just baked into the live
+    # prompt instead of a dead-model fallback — it biases every market-size/
+    # opportunity number toward a MENA/AED frame even for a brand with no
+    # MENA presence. Currency is now inferred from the brand's own target
+    # market (code, not model guesswork) and the MAA self-reference is
+    # removed. The `_aed`-suffixed field names are kept for schema/frontend
+    # backward compatibility — `currency` makes explicit what they actually
+    # hold now.
+    _gulf_terms = ("uae", "u.a.e", "dubai", "abu dhabi", "saudi", "qatar", "kuwait", "bahrain", "oman", "gcc", "mena")
+    currency = "AED" if any(t in (req.target_market or "").lower() for t in _gulf_terms) else "USD"
+
+    prompt = f"""You are a market intelligence analyst. Analyse ONLY the brand named below — never
+reference any other company's positioning or market.
 
 BRAND: {req.brand_name}
 INDUSTRY: {req.industry}
 TARGET MARKET: {req.target_market}
+CURRENCY FOR ALL MONETARY FIGURES: {currency} (inferred from the brand's own target market — use this one, not any other)
 COMPETITOR DOMAINS: {", ".join(req.competitor_urls) if req.competitor_urls else "Not specified"}
 
-Generate a comprehensive market opportunity analysis. Return JSON only:
+Generate a comprehensive market opportunity analysis specific to {req.brand_name} in {req.industry}.
+Return JSON only. The "_aed" suffix in these field names is a legacy naming convention — always
+populate them with figures in {currency}, never assume a different currency or region:
 
 {{
   "customer_voice": {{
@@ -9050,7 +9101,7 @@ Generate a comprehensive market opportunity analysis. Return JSON only:
   }}],
   "gap_analysis": {{
     "unmet_needs": ["string"],
-    "blue_ocean": "string",
+    "market_gap": "string — the exploitable gap, specific to this brand",
     "urgency": 0-100
   }},
   "opportunities": [{{
@@ -9067,22 +9118,45 @@ Generate a comprehensive market opportunity analysis. Return JSON only:
 
     analysis = None
     model_used = "fallback"
-    for model in [MODEL_DEEPSEEK, MODEL_MAIN, MODEL_FAST]:
-        try:
-            response = await call_nvidia_with_cache(
-                model=model,
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.15, max_tokens=4096
-            )
-            content = response.choices[0].message.content
-            import re
-            json_match = re.search(r'\{[\s\S]*\}', content)
-            if json_match:
-                analysis = json.loads(json_match.group())
-                model_used = model
-                break
-        except Exception:
-            continue
+    try:
+        # Resilience fix (2026-11-08): this looped 3 NVIDIA models only, no
+        # Groq/OpenRouter fallback — reported live as "/market-opportunity
+        # gave an error and did not generate output" whenever NVIDIA was
+        # down. The honest "NOT COMPUTED" failure path below (already
+        # fixed in an earlier audit pass — see the _MOA_FALLBACK comment
+        # above) is unchanged; this just makes reaching it far less likely.
+        _txt = await chat_with_fallback(
+            [{"role": "user", "content": prompt}],
+            max_tokens=4096, temperature=0.15,
+            models=(MODEL_DEEPSEEK, MODEL_MAIN, MODEL_FAST),
+            per_call_timeout=25.0,
+        )
+        import re
+        json_match = re.search(r'\{[\s\S]*\}', _txt)
+        if json_match:
+            analysis = json.loads(json_match.group())
+            model_used = "chat_with_fallback"
+            analysis["currency"] = currency
+    except Exception as e:
+        logger.warning(f"[market_opportunity] chat_with_fallback failed, trying NVIDIA loop: {e}")
+    if analysis is None:
+        for model in [MODEL_DEEPSEEK, MODEL_MAIN, MODEL_FAST]:
+            try:
+                response = await call_nvidia_with_cache(
+                    model=model,
+                    messages=[{"role": "user", "content": prompt}],
+                    temperature=0.15, max_tokens=4096
+                )
+                content = response.choices[0].message.content
+                import re
+                json_match = re.search(r'\{[\s\S]*\}', content)
+                if json_match:
+                    analysis = json.loads(json_match.group())
+                    model_used = model
+                    analysis["currency"] = currency
+                    break
+            except Exception:
+                continue
 
     # DATA-TRUTHFULNESS FIX (§9) — the worst instance found in this audit.
     # When every model failed, this substituted `_MOA_FALLBACK`: a complete,
