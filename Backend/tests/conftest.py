@@ -3,3 +3,26 @@ import sys
 
 # Make Backend/ importable regardless of pytest invocation directory
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# Test-environment fix (2026-11-08): `import main` runs app.core.config.
+# check_environment() at module load time, which raises RuntimeError if any
+# of the 6 REQUIRED_VARS are unset. Only test_judge_budget.py set 3 of the
+# NVIDIA/Supabase stubs; NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
+# DODO_PAYMENTS_API_KEY and DODO_PAYMENTS_WEBHOOK_SECRET were never set by any
+# test, so `pytest tests/` failed at COLLECTION (not just in one test file),
+# which aborted the entire suite before a single test ran. Stubs are set
+# with setdefault so a real local/.env value is never overridden, and
+# MAA_ENV_STRICT=0 is the documented escape hatch for this exact case
+# (see app/core/config.py check_environment docstring) so this does not
+# have to be kept in sync with REQUIRED_VARS by hand.
+for _k, _v in {
+    "SUPABASE_URL": "https://stub.supabase.co",
+    "SUPABASE_SECRET_KEY": "stub",
+    "NVIDIA_API_KEY": "stub",
+    "NEXT_PUBLIC_SUPABASE_URL": "https://stub.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "stub",
+    "DODO_PAYMENTS_API_KEY": "stub",
+    "DODO_PAYMENTS_WEBHOOK_SECRET": "stub",
+    "MAA_ENV_STRICT": "0",
+}.items():
+    os.environ.setdefault(_k, _v)
