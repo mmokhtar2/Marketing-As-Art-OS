@@ -17,7 +17,7 @@ import socket
 import ipaddress
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
-from typing import Optional, List, Dict, Any
+from typing import Optional, Union, List, Dict, Any
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Request, Query, Depends
 from fastapi.middleware.cors import CORSMiddleware
@@ -851,7 +851,7 @@ _FRONTEND_URL = os.getenv("FRONTEND_URL", "https://www.marketingasart.art")
 # ─────────────────────────────────────────────
 class BrandDNARequest(BaseModel):
     brand_name: str; industry: str; tone: str
-    colors: Optional[str] = ""; product_service: str; target_market: str
+    colors: Optional[Union[str, List[str]]] = ""; product_service: str; target_market: str
     user_id: Optional[str] = None
 
 class AudienceRequest(BaseModel):

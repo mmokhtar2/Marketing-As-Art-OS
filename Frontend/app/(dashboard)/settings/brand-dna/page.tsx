@@ -157,7 +157,12 @@ export default function UpdateBrandDNAPage() {
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error((err as { detail?: string }).detail ?? `Error ${res.status}`);
+        const d = (err as { detail?: unknown }).detail;
+        const msg = typeof d === 'string' ? d
+          : Array.isArray(d) ? d.map((x: any) => `${(x?.loc || []).join('.')}: ${x?.msg}`).join('; ')
+          : d && typeof d === 'object' ? ((d as any).message ? `${(d as any).message}${(d as any).correlation_id ? ' (ref ' + (d as any).correlation_id + ')' : ''}` : JSON.stringify(d))
+          : `Error ${res.status}`;
+        throw new Error(msg);
       }
 
       const data = await res.json();
