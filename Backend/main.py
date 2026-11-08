@@ -1050,6 +1050,10 @@ _TEXT_MODEL_CHAIN = [
         # now deprecated or retired.
         os.getenv("MODEL_FALLBACK_1", "nvidia/nemotron-3-super-120b-a12b"),
         os.getenv("MODEL_FALLBACK_2", "openai/gpt-oss-120b"),
+        # 2026-11-08: primary returned 404 on this account; added models that
+        # are proven live on the same key (used as MODEL_FAST / MODEL_DEEPSEEK).
+        os.getenv("MODEL_FALLBACK_3", "openai/gpt-oss-20b"),
+        os.getenv("MODEL_FALLBACK_4", "deepseek-ai/deepseek-v4-pro-0813"),
     ) if m
 ]
 
@@ -1071,9 +1075,11 @@ _RETIRED_MARKERS = (
 def _is_retired_error(exc: Exception) -> bool:
     status = getattr(exc, "status_code", None) or getattr(getattr(exc, "response", None), "status_code", None)
     text = str(exc).lower()
-    if status in (404, 410) and any(m in text for m in _RETIRED_MARKERS):
+    # A bare 404 ("Error code: 404" / "Not found for account") means the model
+    # is not callable on this key -- treat it as gone so the chain advances.
+    if status in (404, 410):
         return True
-    return status == 410 or any(m in text for m in _RETIRED_MARKERS)
+    return any(m in text for m in _RETIRED_MARKERS)
 
 
 def _live_alternatives(model: str) -> list:
