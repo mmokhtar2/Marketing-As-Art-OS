@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { MaaButton, MaaCard, ScreenHeader, FigureNote } from '@/components/maa';
 import { getAuthHeaders } from '@/lib/api/authedFetch';
@@ -179,10 +179,20 @@ const TECHNOGRAPHICS_OPTIONS = [
   'Integrated with existing business systems',
 ];
 
+// Rebuild (P1-B, 2026-11-08): personas now carry age/location/device
+// behavior/motivations/objections/purchase triggers/ranked channels/
+// messaging angle/day-in-the-life/inputs_used rather than the old
+// age_range+income_level+preferred_platforms shape. Kept optional so a
+// cached older result still renders.
 type Persona = {
-  name: string; age_range: string; occupation: string; income_level: string;
-  pain_points: string[]; goals: string[]; preferred_platforms: string[];
-  buying_behavior: string; content_preferences: string;
+  name: string; age?: number | string; age_range?: string; occupation: string; income_level?: string;
+  location?: string; device_behavior?: string;
+  motivations?: string[]; objections?: string[]; purchase_triggers?: string[];
+  pain_points?: string[]; goals?: string[];
+  preferred_platforms?: string[]; ranked_channels?: string[];
+  buying_behavior?: string; content_preferences?: string;
+  messaging_angle?: string; day_in_the_life?: string;
+  inputs_used?: string[];
 };
 
 /** Chip multi-select group — same toggle semantics and max-limit behaviour as before. */
@@ -257,6 +267,8 @@ function SelectField({
 }
 
 function PersonaCard({ persona }: { persona: Persona }) {
+  const ageLabel = persona.age != null ? String(persona.age) : persona.age_range || '—';
+  const channels = persona.ranked_channels?.length ? persona.ranked_channels : persona.preferred_platforms;
   return (
     <MaaCard as="article" className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
@@ -264,7 +276,7 @@ function PersonaCard({ persona }: { persona: Persona }) {
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">Audience type</p>
           <p className="mt-1 font-sora text-base text-white">{persona.name}</p>
           <p className="mt-1 font-mono text-[10px] text-maa-55">
-            {persona.age_range} · {persona.occupation}
+            Age {ageLabel} · {persona.occupation}{persona.location ? ` · ${persona.location}` : ''}
           </p>
         </div>
         {persona.income_level ? (
@@ -274,25 +286,51 @@ function PersonaCard({ persona }: { persona: Persona }) {
         ) : null}
       </div>
 
-      <div>
-        <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-45">Pain points</p>
-        <div className="flex flex-wrap gap-1">
-          {persona.pain_points?.slice(0, 2).map((p, i) => (
-            <span key={i} className="rounded-maa-chip border border-maa px-2 py-[3px] text-[10px] text-maa-62">{p}</span>
-          ))}
-        </div>
-      </div>
+      {persona.device_behavior && (
+        <p className="text-[11px] text-maa-55"><span className="text-maa-45">Device:</span> {persona.device_behavior}</p>
+      )}
 
-      <div>
-        <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-45">Platforms</p>
-        <div className="flex flex-wrap gap-1">
-          {persona.preferred_platforms?.map((p, i) => (
-            <span key={i} className="rounded-maa-chip border border-maa-accent px-2 py-[3px] text-[10px] text-maa-accent-label">{p}</span>
-          ))}
+      {persona.pain_points && persona.pain_points.length > 0 && (
+        <div>
+          <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-45">Pain points</p>
+          <div className="flex flex-wrap gap-1">
+            {persona.pain_points.slice(0, 3).map((p, i) => (
+              <span key={i} className="rounded-maa-chip border border-maa px-2 py-[3px] text-[10px] text-maa-62">{p}</span>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      <p className="text-[11px] leading-relaxed text-maa-55">{persona.buying_behavior}</p>
+      {channels && channels.length > 0 && (
+        <div>
+          <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-45">Ranked channels</p>
+          <div className="flex flex-wrap gap-1">
+            {channels.map((p, i) => (
+              <span key={i} className="rounded-maa-chip border border-maa-accent px-2 py-[3px] text-[10px] text-maa-accent-label">
+                {i + 1}. {p}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {persona.motivations && persona.motivations.length > 0 && (
+        <p className="text-[11px] leading-relaxed text-maa-55">
+          <span className="text-maa-45">Motivations:</span> {persona.motivations.join('; ')}
+        </p>
+      )}
+      {persona.objections && persona.objections.length > 0 && (
+        <p className="text-[11px] leading-relaxed text-maa-55">
+          <span className="text-maa-45">Objections:</span> {persona.objections.join('; ')}
+        </p>
+      )}
+      {persona.day_in_the_life && (
+        <p className="text-[11px] italic leading-relaxed text-maa-45">&ldquo;{persona.day_in_the_life}&rdquo;</p>
+      )}
+      {persona.inputs_used && persona.inputs_used.length > 0 && (
+        <p className="text-[10px] text-maa-38">Inputs used: {persona.inputs_used.join(', ')}</p>
+      )}
+      {persona.buying_behavior && <p className="text-[11px] leading-relaxed text-maa-55">{persona.buying_behavior}</p>}
     </MaaCard>
   );
 }
@@ -317,6 +355,22 @@ export default function AudiencePage() {
   const [loading, setLoading] = useState(false);
   const [personas, setPersonas] = useState<Persona[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [validationWarnings, setValidationWarnings] = useState<string[]>([]);
+
+  // Shared BrandProfile (P0-B fix): resolve this user's brand_id so the
+  // backend can pull the REAL industry/product_service/target-age-range
+  // set during the Brand DNA step, instead of this page guessing them from
+  // audience-chip selections (which is the P1-B bug: industry and product
+  // were previously reconstructed by joining business-type/offer choices).
+  const [brandId, setBrandId] = useState<string | null>(null);
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch(`${BACKEND}/api/brand/ensure`, { headers: await getAuthHeaders() });
+        if (res.ok) setBrandId((await res.json()).brand_id);
+      } catch { /* non-fatal */ }
+    })();
+  }, []);
 
   // Toggle with max limits
   const toggleCustomer = (val: string) => {
@@ -358,14 +412,32 @@ export default function AudiencePage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
         body: JSON.stringify({
+          // Rebuild fix (P1-B, 2026-11-08): the 10 categories now travel as
+          // their own fields — the backend weights all of them instead of
+          // whichever string this page used to collapse them into. Industry
+          // and product_service are still sent as a fallback for when no
+          // brand_id/profile exists yet, but the backend prefers the real
+          // values saved during Brand DNA when brand_id resolves.
+          brand_id: brandId || undefined,
           industry: selectedBusinessTypes.join(', ') || 'General',
           product_service: selectedOffers.join(', ') || 'Products and services',
           target_description: `Customer: ${selectedCustomers.join(', ')}. Geographic: ${selectedGeos.join(', ')}. Driver: ${selectedDrivers.join(', ')}. Pain points: ${painPoints || 'N/A'}. Goals: ${goals || 'N/A'}. Channels: ${channels || 'N/A'}. Buying behavior: ${buyingBehavior || 'N/A'}. Technographics: ${technographics || 'N/A'}.`,
+          customer_type: selectedCustomers,
+          business_type: selectedBusinessTypes,
+          offer: selectedOffers,
+          geographic: selectedGeos,
+          customer_drivers: selectedDrivers,
+          pain_points: painPoints ? [painPoints] : [],
+          goals: goals ? [goals] : [],
+          channels: channels ? [channels] : [],
+          buying_behavior: buyingBehavior ? [buyingBehavior] : [],
+          technographics: technographics ? [technographics] : [],
         }),
       }, 90_000);
       if (!res.ok) throw new Error(`Server error ${res.status}`);
       const data = await res.json();
       const p = data.personas?.personas || data.personas;
+      setValidationWarnings(Array.isArray(data.validation_warnings) ? data.validation_warnings : []);
       if (Array.isArray(p)) setPersonas(p);
       else throw new Error('Unexpected response format');
     } catch (err: unknown) {
@@ -492,9 +564,15 @@ export default function AudiencePage() {
             {personas ? (
               <div className="flex flex-col gap-4">
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-success">
-                  3 audience types generated
+                  {personas.length} audience {personas.length === 1 ? 'type' : 'types'} generated
                 </p>
-                {personas.slice(0, 3).map((p, i) => <PersonaCard key={i} persona={p} />)}
+                {validationWarnings.length > 0 && (
+                  <div className="rounded-maa-card border border-[rgba(220,170,60,0.4)] bg-[rgba(220,170,60,0.08)] p-3">
+                    <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[#e8c05a]">Validation notes</p>
+                    {validationWarnings.map((w, i) => <p key={i} className="text-[10px] text-maa-55">{w}</p>)}
+                  </div>
+                )}
+                {personas.map((p, i) => <PersonaCard key={i} persona={p} />)}
               </div>
             ) : (
               <MaaCard className="flex flex-col items-start gap-3 bg-maa-panel">

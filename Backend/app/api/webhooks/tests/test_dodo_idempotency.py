@@ -16,7 +16,7 @@ from app.api.webhooks import dodo
 
 
 def _run(coro):
-    return asyncio.get_event_loop().run_until_complete(coro)
+    return asyncio.run(coro)
 
 
 @pytest.fixture

@@ -70,6 +70,12 @@ services:
         sync: false
       - key: OPENROUTER_API_KEY
         sync: false
+      # Optional overrides (2026-11-08) — main.py's _alt_providers()/
+      # _alt_vision_providers() ship live-verified free-model defaults, so
+      # these only need setting if a provider rotates its free catalog:
+      # MODEL_GROQ, OPENROUTER_MODEL, OPENROUTER_MODEL_BACKUP,
+      # GROQ_VISION_MODEL, OPENROUTER_VISION_MODEL,
+      # OPENROUTER_VISION_MODEL_BACKUP.
       # Comma-separated emails allowed to open /admin. Empty = nobody.
       - key: MAA_ADMIN_EMAILS
         sync: false

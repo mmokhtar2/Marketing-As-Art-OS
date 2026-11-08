@@ -24,4 +24,17 @@ export default defineConfig({
       : {}),
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // Fix (2026-11-09): with no webServer entry, this config assumed something
+  // was already listening on localhost:3000 and never started it itself.
+  // Combined with the CI workflow running from the wrong directory (fixed
+  // separately in .github/workflows/playwright.yml), that meant this
+  // suite had never actually run in CI -- every invocation either hit "no
+  // tests found" (wrong testDir) or would have failed to connect once that
+  // was fixed. Playwright starts/stops this server itself around the run.
+  webServer: {
+    command: 'npm run start',
+    url: 'http://localhost:3000',
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
 });
