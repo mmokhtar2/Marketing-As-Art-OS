@@ -8,20 +8,42 @@ jobs:
   test:
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    # Fix (2026-11-09): this job ran `npx playwright test` from the repo
+    # root, which picks up the orphaned root-level playwright.config.ts
+    # (testDir: './tests' -- a directory that does not exist; it was the
+    # root of an earlier/abandoned e2e setup). The real spec file,
+    # Frontend/e2e/critical-screens.spec.ts, is covered by
+    # Frontend/playwright.config.ts (testDir: './e2e'), which this job never
+    # ran against. Every run on every branch failed "Error: No tests found".
+    # Pointed the job at Frontend/ instead, and added a webServer entry to
+    # that config so Playwright builds+starts the app itself before testing
+    # against it, the same placeholder env vars the "Frontend (typecheck,
+    # lint, unit tests, build)" CI job already uses for its build step.
+    defaults:
+      run:
+        working-directory: Frontend
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+      NEXT_PUBLIC_BACKEND_URL: https://example.invalid
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
       with:
         node-version: lts/*
+        cache: 'npm'
+        cache-dependency-path: Frontend/package-lock.json
     - name: Install dependencies
       run: npm ci
     - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
+      run: npx playwright install --with-deps chromium
+    - name: Build app (for the webServer Playwright starts)
+      run: npm run build
     - name: Run Playwright tests
       run: npx playwright test
     - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       if: ${{ !cancelled() }}
       with:
         name: playwright-report
-        path: playwright-report/
+        path: Frontend/playwright-report/
         retention-days: 30
