@@ -853,10 +853,76 @@ class BrandDNARequest(BaseModel):
     brand_name: str; industry: str; tone: str
     colors: Optional[Union[str, List[str]]] = ""; product_service: str; target_market: str
     user_id: Optional[str] = None
+    # Wired 2026-11-08: the uploaded-logo vision summary was computed on the
+    # frontend and shown to the user, but never sent here — the "AI insights
+    # will enrich your DNA output" promise on the upload card was false.
+    visual_analysis: Optional[str] = None
 
 class AudienceRequest(BaseModel):
     industry: str; product_service: str; target_description: str
     user_id: Optional[str] = None
+
+class _FallbackExhausted(Exception):
+    """All configured chat providers/models failed or timed out for a request."""
+    def __init__(self, last_exc: Optional[BaseException] = None):
+        self.last_exc = last_exc
+        super().__init__(str(last_exc) if last_exc else "no provider available")
+
+async def chat_with_fallback(messages: list, max_tokens: int = 2048,
+                              temperature: float = 0.3,
+                              models: tuple = (),
+                              per_call_timeout: float = 20.0) -> str:
+    """
+    Resilience fix (2026-11-08): the NVIDIA hosted endpoint has been timing
+    out on every model for this key. /api/brand/analyze already had a
+    Groq/OpenRouter fallback, but it ran each alt provider SEQUENTIALLY
+    (up to ~25s each) before even starting the NVIDIA model loop — a worst
+    case well past a minute, which is what produced the reported
+    "Brand analysis timed out" 504. /api/audience/personas and
+    /api/brand/vision had NO fallback at all, so an NVIDIA outage was a
+    hard block on those steps with nothing to catch it.
+
+    This helper is now shared by all three: it races every configured alt
+    provider IN PARALLEL (asyncio.gather) instead of one-after-another, and
+    only falls through to the NVIDIA model list if every alt provider
+    failed. Raises _FallbackExhausted if nothing produced a response, so
+    callers can map that to a clean 504/502 the same way they already do.
+    """
+    last_exc: Optional[BaseException] = None
+
+    alt = _alt_providers()
+    if alt:
+        loop = asyncio.get_event_loop()
+        tasks = [
+            asyncio.wait_for(
+                loop.run_in_executor(_executor, lambda p=prov: _alt_chat(p, messages, max_tokens)),
+                timeout=per_call_timeout,
+            )
+            for prov in alt
+        ]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        for r in results:
+            if isinstance(r, Exception):
+                last_exc = r
+                continue
+            if r:
+                return r
+
+    for model in models:
+        try:
+            result = await call_nvidia_with_timeout(
+                model=model, messages=messages,
+                temperature=temperature, max_tokens=max_tokens,
+                timeout_secs=per_call_timeout,
+            )
+            text = result.choices[0].message.content
+            if text:
+                return text
+        except Exception as e:
+            last_exc = e
+            logger.warning("chat_with_fallback: model %s failed: %r", model, e)
+
+    raise _FallbackExhausted(last_exc)
 
 class StrategyRequest(BaseModel):
     brand_name: str; industry: str; budget: str; goals: str
@@ -1149,6 +1215,25 @@ def _alt_providers() -> list:
     if os.getenv("OPENROUTER_API_KEY"):
         out.append(("openrouter", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
                     os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct")))
+    return out
+
+def _alt_vision_providers() -> list:
+    """
+    Vision-capable OpenAI-compatible providers (2026-11-08 resilience fix).
+    /api/brand/vision had zero fallback — a single NVIDIA vision-model call
+    with no alternate provider — unlike text generation, which already had
+    Groq/OpenRouter configured. Image uploads failed outright whenever
+    NVIDIA was slow/down, with nothing to catch it. Model names are
+    env-overridable since vision-model availability shifts faster than
+    text models on these providers.
+    """
+    out = []
+    if os.getenv("GROQ_API_KEY"):
+        out.append(("groq", "https://api.groq.com/openai/v1", os.getenv("GROQ_API_KEY"),
+                    os.getenv("GROQ_VISION_MODEL", "llama-3.2-90b-vision-preview")))
+    if os.getenv("OPENROUTER_API_KEY"):
+        out.append(("openrouter", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
+                    os.getenv("OPENROUTER_VISION_MODEL", "meta-llama/llama-3.2-90b-vision-instruct")))
     return out
 
 
@@ -1933,10 +2018,11 @@ async def analyze_brand(req: BrandDNARequest, current_user: dict = Depends(get_c
     # from the verified JWT; req.user_id is retained on the model for
     # backward compatibility but ignored.
     owner_id = current_user["id"]
+    _visual = f"\nVisual brand asset analysis (from uploaded logo/image): {req.visual_analysis}" if (req.visual_analysis or "").strip() else ""
     prompt = f"""
 Brand strategist. Return ONLY valid JSON.
 Brand: {req.brand_name} | Industry: {req.industry} | Tone: {req.tone}
-Colors: {req.colors} | Product: {req.product_service} | Market: {req.target_market}
+Colors: {req.colors} | Product: {req.product_service} | Market: {req.target_market}{_visual}
 
 Return:
 {{"positioning_statement":"...","brand_voice":"...","tagline":"...",
@@ -1945,43 +2031,25 @@ Return:
 "competitive_advantage":"..."}}
 """
     try:
-        # Fast model first (proven sub-second), then the main model, then
-        # DeepSeek. Each attempt has its own timeout so one slow model cannot
-        # consume the whole request.
+        # Resilience fix (2026-11-08): previously ran alt providers one at a
+        # time (up to ~50s) before even starting the 3-model NVIDIA loop
+        # (up to another ~75s) — ~125s worst case, which is what produced
+        # the reported "Brand analysis timed out" 504. chat_with_fallback
+        # races the alt providers in parallel and only falls through to
+        # NVIDIA models if every alt provider failed.
         _msgs = [{"role": "system", "content": "Brand strategist. Return valid JSON only."},
                  {"role": "user",   "content": prompt}]
-        parsed = None
-        _last_exc = None
-        # Alternate providers first (their keys are already in the environment):
-        # NVIDIA's hosted endpoint is timing out for every model on this key.
-        for _prov in _alt_providers():
-            try:
-                _txt = await asyncio.wait_for(
-                    asyncio.get_event_loop().run_in_executor(
-                        _executor, lambda p=_prov: _alt_chat(p, _msgs, 2048)),
-                    timeout=25.0)
-                parsed = parse_json_response(_txt)
-                if parsed:
-                    break
-            except Exception as _e:
-                _last_exc = _e
-                logger.warning("brand analyze: provider %s failed: %r", _prov[0], _e)
-        for _m in ((MODEL_FAST, MODEL_MAIN, MODEL_DEEPSEEK_FAST) if not parsed else ()):
-            try:
-                result = await call_nvidia_with_timeout(
-                    model=_m, messages=_msgs,
-                    temperature=0.3, max_tokens=2048, timeout_secs=25.0,
-                )
-                parsed = parse_json_response(result.choices[0].message.content)
-                if parsed:
-                    break
-            except Exception as _e:
-                _last_exc = _e
-                logger.warning("brand analyze: model %s failed: %r", _m, _e)
-        if not parsed:
-            if isinstance(_last_exc, asyncio.TimeoutError):
+        try:
+            _txt = await chat_with_fallback(
+                _msgs, max_tokens=2048, temperature=0.3,
+                models=(MODEL_FAST, MODEL_MAIN, MODEL_DEEPSEEK_FAST),
+                per_call_timeout=25.0,
+            )
+        except _FallbackExhausted as _fe:
+            if isinstance(_fe.last_exc, asyncio.TimeoutError):
                 raise asyncio.TimeoutError()
-            raise _last_exc or ValueError("empty model response")
+            raise _fe.last_exc or ValueError("empty model response")
+        parsed = parse_json_response(_txt)
         await db_upsert_async("businesses", {
             "user_id": owner_id, "brand_name": req.brand_name,
             "industry": req.industry, "brand_voice": req.tone,
@@ -2013,13 +2081,24 @@ Target Description: {req.target_description}
 Return this exact JSON structure:
 {{"personas":[{{"name":"Persona Name","age_range":"25-35","occupation":"Job Title","income_level":"Mid-Range","pain_points":["pain1","pain2"],"goals":["goal1","goal2"],"preferred_platforms":["Instagram","LinkedIn"],"buying_behavior":"Research-driven before purchase","content_preferences":"Short-form video and infographics"}}]}}"""
     try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "You are an audience analyst. Return ONLY valid JSON. No explanations, no markdown, no preamble."},
-                      {"role": "user",   "content": prompt}],
-            temperature=0.3, max_tokens=2048, timeout_secs=50.0,
-        )
-        parsed = parse_json_response(result.choices[0].message.content)
+        # Resilience fix (2026-11-08): this endpoint previously called only
+        # MODEL_MAIN with no fallback at all — unlike /api/brand/analyze, an
+        # NVIDIA timeout here was a hard, unrecoverable block (the "Save
+        # personas and continue" button never renders without a result).
+        # Now shares the same alt-provider + multi-model chain.
+        try:
+            _txt = await chat_with_fallback(
+                [{"role": "system", "content": "You are an audience analyst. Return ONLY valid JSON. No explanations, no markdown, no preamble."},
+                 {"role": "user",   "content": prompt}],
+                max_tokens=2048, temperature=0.3,
+                models=(MODEL_MAIN, MODEL_FAST, MODEL_DEEPSEEK_FAST),
+                per_call_timeout=25.0,
+            )
+        except _FallbackExhausted as _fe:
+            if isinstance(_fe.last_exc, asyncio.TimeoutError):
+                raise asyncio.TimeoutError()
+            raise _fe.last_exc or ValueError("empty model response")
+        parsed = parse_json_response(_txt)
         # Normalise: accept both {"personas":[...]} and [...]
         if isinstance(parsed, list):
             parsed = {"personas": parsed}
@@ -3799,19 +3878,50 @@ async def brand_vision(req: BrandVisionRequest, current_user: dict = Depends(get
         }
     ]
 
-    try:
-        result = await call_nvidia_with_timeout(
-            model="meta/llama-3.2-90b-vision-instruct",
-            messages=messages,
-            temperature=0.4,
-            max_tokens=512,
-            timeout_secs=30.0,
-        )
-        text = result.choices[0].message.content
-        log_event("brand_vision", f"Vision analyzed for user {owner_id}", "SUCCESS", owner_id)
-        return {"status": "SUCCESS", "analysis": text or "Brand visual analysis complete."}
-    except Exception as e:
-        raise safe_error(e, 502, "Vision model error")
+    # Resilience fix (2026-11-08): race any configured vision-capable alt
+    # providers in parallel first; only fall through to the NVIDIA vision
+    # model if every alt provider failed or none are configured. Previously
+    # this endpoint had a single point of failure with no fallback at all.
+    text = None
+    _last_exc: Optional[BaseException] = None
+    _alt_vis = _alt_vision_providers()
+    if _alt_vis:
+        loop = asyncio.get_event_loop()
+        _tasks = [
+            asyncio.wait_for(
+                loop.run_in_executor(_executor, lambda p=prov: _alt_chat(p, messages, 512)),
+                timeout=25.0,
+            )
+            for prov in _alt_vis
+        ]
+        for r in await asyncio.gather(*_tasks, return_exceptions=True):
+            if isinstance(r, Exception):
+                _last_exc = r
+                logger.warning("brand vision: alt provider failed: %r", r)
+                continue
+            if r:
+                text = r
+                break
+
+    if not text:
+        try:
+            result = await call_nvidia_with_timeout(
+                model="meta/llama-3.2-90b-vision-instruct",
+                messages=messages,
+                temperature=0.4,
+                max_tokens=512,
+                timeout_secs=30.0,
+            )
+            text = result.choices[0].message.content
+        except Exception as e:
+            if _last_exc is None:
+                raise safe_error(e, 502, "Vision model error")
+            # Every provider — alt and NVIDIA — failed. Report honestly
+            # instead of a blank/misleading single-provider error.
+            raise safe_error(e, 502, "All vision providers unavailable. Please retry.")
+
+    log_event("brand_vision", f"Vision analyzed for user {owner_id}", "SUCCESS", owner_id)
+    return {"status": "SUCCESS", "analysis": text or "Brand visual analysis complete."}
 
 
 # ─────────────────────────────────────────────
