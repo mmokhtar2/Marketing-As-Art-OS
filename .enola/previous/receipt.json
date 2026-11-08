@@ -3,8 +3,8 @@
   "format_version": 1,
   "enola_version": "0.4.21",
   "extractor_version": "v270",
-  "generated_at": "2026-11-07T10:39:22Z",
-  "duration": "9m21.146022s",
+  "generated_at": "2026-11-07T11:04:19Z",
+  "duration": "4m26.4129679s",
   "repo_path": "C:\\Users\\Momok\\Desktop\\marketing-as-art",
   "git": {
     "ref": "main",
@@ -51,12 +51,12 @@
   "output_hashes": {
     "facts.jsonl": "sha256:4d5d2dadc5164d9438a985c72f8883124ebd84825625cade6ab907503ef0754d",
     "insights.json": "sha256:1e6e16d1c5dab5db78ad792c0dcc1db3ce95528ba1a2d49af580732c33a2fcbe",
-    "llm_context.md": "sha256:304cdba7b0d1f45f4783220b88a29897fe72c6bd8becc810b7313fd2c88e37b1"
+    "llm_context.md": "sha256:3255c0cddd56920f5071d1b024c3f72bede93c259cb4fc1fe76a2837d239a289"
   },
   "fact_count": 29027,
   "insight_count": 364,
   "quality": {
-    "files_seen": 14717,
+    "files_seen": 14718,
     "files_parsed": 2493,
     "files_skipped": 213,
     "dirs_skipped": 42,
@@ -92,10 +92,10 @@
       "extraction_unresolved": 6037
     },
     "census": {
-      "files_walked": 14930,
+      "files_walked": 14931,
       "parsed": 2493,
       "excluded_by_ignore": 213,
-      "excluded_by_kind": 9225,
+      "excluded_by_kind": 9226,
       "excluded_kinds": {
         "(no extension)": 53,
         ".1788452878": 1,
@@ -175,7 +175,7 @@
         ".jpg": 245,
         ".json": 2915,
         ".local": 1,
-        ".log": 28,
+        ".log": 29,
         ".map": 2224,
         ".meta": 518,
         ".mts": 5,
