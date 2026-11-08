@@ -36,6 +36,19 @@ import { MaaButton, MaaCard, MaaField, ScreenHeader, FigureNote } from '@/compon
  *    so the full-bleed onboarding shell used by /initialize is used instead.
  */
 
+/**
+ * Fix (2026-11-08): handleGenerate/handleFileUpload fetches had no
+ * AbortController — the UI just spun "Generating DNA..." indefinitely for
+ * however long the backend's model fallback chain took, with no way to
+ * cancel. Both callers now use this so a stuck request surfaces a clear
+ * "took too long" error instead of hanging forever.
+ */
+function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
 function extractBrandDNA(raw: string): Record<string, unknown> {
   const tries = [
     () => JSON.parse(raw.trim()),
@@ -249,14 +262,14 @@ export default function BrandDNAPage() {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user && session.access_token) {
-          const uploadRes = await fetch(`${BACKEND}/api/brand/upload-logo`, {
+          const uploadRes = await fetchWithTimeout(`${BACKEND}/api/brand/upload-logo`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${session.access_token}`,
             },
             body: JSON.stringify({ base64, user_id: session.user.id, media_type: 'image/jpeg' }),
-          });
+          }, 35_000);
           if (uploadRes.ok) {
             const { logo_url } = await uploadRes.json();
             setLogoUrl(logo_url);
@@ -279,14 +292,14 @@ export default function BrandDNAPage() {
       const { data: { session: visionSession } } = await supabase.auth.getSession();
       if (!visionSession?.access_token) throw new Error('Your session has expired. Please sign in again.');
       for (let attempt = 1; attempt <= 3; attempt++) {
-        const visionRes = await fetch(`${BACKEND}/api/brand/vision`, {
+        const visionRes = await fetchWithTimeout(`${BACKEND}/api/brand/vision`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${visionSession.access_token}`,
           },
           body: JSON.stringify({ base64, media_type: 'image/jpeg' }),
-        });
+        }, 40_000);
         if (visionRes.ok) {
           visionData = await visionRes.json();
           if ((visionData as { detail?: string })?.detail) throw new Error((visionData as { detail: string }).detail);
@@ -305,7 +318,9 @@ export default function BrandDNAPage() {
 
       setVisionAnalysis(analysis);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Vision scan failed';
+      const msg = err instanceof DOMException && err.name === 'AbortError'
+        ? 'Visual scan took too long and was cancelled.'
+        : err instanceof Error ? err.message : 'Vision scan failed';
       setVisionError(msg);
       // Don't block — user can still generate without vision
     } finally {
@@ -328,7 +343,7 @@ export default function BrandDNAPage() {
       // verified bearer token — attach the Supabase session's access_token.
       const { data: { session: analyzeSession } } = await supabase.auth.getSession();
       if (!analyzeSession?.access_token) throw new Error('Your session has expired. Please sign in again.');
-      const res = await fetch(`${BACKEND}/api/brand/analyze`, {
+      const res = await fetchWithTimeout(`${BACKEND}/api/brand/analyze`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -346,8 +361,12 @@ export default function BrandDNAPage() {
           ),
           creator_type: creatorType,
           platform,
+          // Wired 2026-11-08: this was computed by the vision scan and shown
+          // to the user but never actually sent — the backend now folds it
+          // into the Brand DNA prompt when present.
+          visual_analysis: visionAnalysis || undefined,
         }),
-      });
+      }, 115_000);
       if (!res.ok) {
         const text = await res.text().catch(() => '');
         throw new Error(`Brand DNA failed: ${res.status} ${text}`);
@@ -409,7 +428,11 @@ export default function BrandDNAPage() {
         // Non-fatal — AI result already saved, profile sync failed silently
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Connection failed');
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setError('Brand DNA generation took too long and was cancelled. Please retry.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Connection failed');
+      }
     } finally { setLoading(false); }
   };
 

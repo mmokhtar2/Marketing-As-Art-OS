@@ -6,6 +6,15 @@ import { getAuthHeaders } from '@/lib/api/authedFetch';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
+// Fix (2026-11-08): this request had no timeout — a stuck backend call left
+// the UI spinning "Generating…" indefinitely with no way to recover, and
+// the "Save personas and continue" button never appears without a result.
+function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
 // ── Multi‑select options (first 5 questions) ──
 const CUSTOMER_OPTIONS = [
   'Early adopters / innovation seekers',
@@ -345,7 +354,7 @@ export default function AudiencePage() {
 
     setLoading(true); setError(null);
     try {
-      const res = await fetch(`${BACKEND}/api/audience/personas`, {
+      const res = await fetchWithTimeout(`${BACKEND}/api/audience/personas`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
         body: JSON.stringify({
@@ -353,14 +362,18 @@ export default function AudiencePage() {
           product_service: selectedOffers.join(', ') || 'Products and services',
           target_description: `Customer: ${selectedCustomers.join(', ')}. Geographic: ${selectedGeos.join(', ')}. Driver: ${selectedDrivers.join(', ')}. Pain points: ${painPoints || 'N/A'}. Goals: ${goals || 'N/A'}. Channels: ${channels || 'N/A'}. Buying behavior: ${buyingBehavior || 'N/A'}. Technographics: ${technographics || 'N/A'}.`,
         }),
-      });
+      }, 90_000);
       if (!res.ok) throw new Error(`Server error ${res.status}`);
       const data = await res.json();
       const p = data.personas?.personas || data.personas;
       if (Array.isArray(p)) setPersonas(p);
       else throw new Error('Unexpected response format');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Connection failed');
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setError('Persona generation took too long and was cancelled. Please retry.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Connection failed');
+      }
     } finally { setLoading(false); }
   };
 
