@@ -139,7 +139,7 @@ function BrandDNAResult({ data }: { data: Record<string, unknown> }) {
           ) : (
             <div className="space-y-1 text-xs text-maa-72">
               <p><span className="text-maa-accent-label">Primary:</span> {archetype.primary as string} — {archetype.primary_rationale as string}</p>
-              {archetype.secondary && (
+              {Boolean(archetype.secondary) && (
                 <p><span className="text-maa-accent-label">Secondary:</span> {archetype.secondary as string} — {archetype.secondary_rationale as string}</p>
               )}
             </div>
@@ -865,7 +865,7 @@ export default function BrandDNAPage() {
                 </button>
               </div>
             ))}
-            <MaaButton variant="secondary" size="sm" onClick={addCompetitor}>+ Add competitor</MaaButton>
+            <MaaButton variant="ghost" size="sm" onClick={addCompetitor}>+ Add competitor</MaaButton>
           </div>
         </MaaCard>
 

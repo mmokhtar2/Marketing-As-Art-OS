@@ -4,7 +4,7 @@ from app.services import automation_engine as eng
 
 
 def run(coro):
-    return asyncio.get_event_loop().run_until_complete(coro)
+    return asyncio.run(coro)
 
 
 def _c(name, spend, results, metric="leads"):

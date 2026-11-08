@@ -11,7 +11,7 @@ NOW = datetime(2026, 10, 2, 12, 0, tzinfo=timezone.utc)
 
 
 def run(coro):
-    return asyncio.get_event_loop().run_until_complete(coro)
+    return asyncio.run(coro)
 
 
 def token(expires_in_seconds, refresh="r1", **extra):

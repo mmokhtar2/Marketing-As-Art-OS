@@ -13,7 +13,7 @@ from app.services import scheduler_lock
 
 
 def run(coro):
-    return asyncio.get_event_loop().run_until_complete(coro)
+    return asyncio.run(coro)
 
 
 def make_client(monkeypatch, email, tables):

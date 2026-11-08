@@ -7,7 +7,7 @@ from app.services import access, plans
 
 
 def run(coro):
-    return asyncio.get_event_loop().run_until_complete(coro)
+    return asyncio.run(coro)
 
 
 def _as(monkeypatch, tier):
