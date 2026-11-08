@@ -48,8 +48,8 @@
   {
     "title": "Architecture pattern: nextjs",
     "source": "layers",
-    "description": "Recognised nextjs from directory names: 1004 of 1084 typescript modules classified — 93% of this repository's 1169 modules. Of 389 imports between ordered layers, 223 run inward and 166 against it (57% obey the order); the 166 are reported separately below.",
-    "confidence": 0.9261992619926199,
+    "description": "Recognised nextjs from directory names: 1113 of 1204 typescript modules classified — 92% of this repository's 1306 modules. Of 389 imports between ordered layers, 223 run inward and 166 against it (57% obey the order); the 166 are reported separately below.",
+    "confidence": 0.9244186046511628,
     "evidence": [
       {
         "fact": ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/dev/server/app/auth/confirm",
@@ -4082,6 +4082,551 @@
         "fact_id": "185d2f80a333a0d8dc6e5629e1c336f4"
       },
       {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app\" maps to layer \"pages\"",
+        "fact_id": "80e1e6f4aa50d7d9993ada1fdc36e088"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)\" maps to layer \"pages\"",
+        "fact_id": "02e17b24a3cbcb95772aed358159d4ad"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/Nvidia/campaigns",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/Nvidia/campaigns\" maps to layer \"pages\"",
+        "fact_id": "e613cdb0da617605c2a4554fef69110f"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/Nvidia/intelligence",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/Nvidia/intelligence\" maps to layer \"pages\"",
+        "fact_id": "f3b28a49f10ec6a44094a1725904288c"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/Nvidia/market-opportunity",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/Nvidia/market-opportunity\" maps to layer \"pages\"",
+        "fact_id": "e8adbdbee1a9d282cb934ccd114ca793"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/Nvidia/strategy-engine",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/Nvidia/strategy-engine\" maps to layer \"pages\"",
+        "fact_id": "4c9b8d1f21cf9d6dc64595b81cede1f1"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/Nvidia/the-war-room",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/Nvidia/the-war-room\" maps to layer \"pages\"",
+        "fact_id": "afdf1ffca527838b251265598293535b"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/Nvidia/vision-lab",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/Nvidia/vision-lab\" maps to layer \"pages\"",
+        "fact_id": "2cdefa825402e41000e40d24f4fbf9af"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/[inspectionToken]",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/[inspectionToken]\" maps to layer \"pages\"",
+        "fact_id": "07597f9269fcff81db2c54686624ca2d"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/action-table",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/action-table\" maps to layer \"pages\"",
+        "fact_id": "4f7500ef0f9aebc740332eb29980f64c"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/admin",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/admin\" maps to layer \"pages\"",
+        "fact_id": "1954bd7fe6e157e726d527746b81bb9b"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/advanced-competitive-suite",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/advanced-competitive-suite\" maps to layer \"pages\"",
+        "fact_id": "5e8fc54a09b30d84ed04d1fe2090d0c6"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/archive",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/archive\" maps to layer \"pages\"",
+        "fact_id": "62e657439b087ddb1fdbe964bc6af415"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/automation",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/automation\" maps to layer \"pages\"",
+        "fact_id": "df317f4f756d18c9039ab24e94b15b23"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/baseline-snapshot",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/baseline-snapshot\" maps to layer \"pages\"",
+        "fact_id": "e97c4643ca5ba460740f0c456ea1ae4a"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/campaigns",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/campaigns\" maps to layer \"pages\"",
+        "fact_id": "6350f12565b8d377f260cc4cdb4392af"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/chat",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/chat\" maps to layer \"pages\"",
+        "fact_id": "ffd543e3f635e44efbaf58af5f9577a8"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/competitor-radar",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/competitor-radar\" maps to layer \"pages\"",
+        "fact_id": "6c15b0df81339b692dce75d85b9b1078"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/content-calendar",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/content-calendar\" maps to layer \"pages\"",
+        "fact_id": "a5bf35b682fded05be936751c9d042aa"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/crm",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/crm\" maps to layer \"pages\"",
+        "fact_id": "dd570b9b776b41ea8034dd3d1b02c65e"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/customer-intelligence",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/customer-intelligence\" maps to layer \"pages\"",
+        "fact_id": "5bf98ec0e01c6f13a0dac5c1bff73859"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/dashboard",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/dashboard\" maps to layer \"pages\"",
+        "fact_id": "0c74594e4ba94d6d7cdf0fc5fb297fd4"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/design-system",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/design-system\" maps to layer \"pages\"",
+        "fact_id": "a55dd5640561789cedbc0da31fe08b79"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/dominance",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/dominance\" maps to layer \"pages\"",
+        "fact_id": "5fc9db3588eb8f9928af58ccb196d8e2"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/evolution",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/evolution\" maps to layer \"pages\"",
+        "fact_id": "5c7881cc565b0d3d7751ff7f39983f86"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/execution",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/execution\" maps to layer \"pages\"",
+        "fact_id": "6a5f4e186051f3c84a0fb06bb0afe89e"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/forecast",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/forecast\" maps to layer \"pages\"",
+        "fact_id": "6182d5a03519d19243a739f058ad240a"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/funnel",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/funnel\" maps to layer \"pages\"",
+        "fact_id": "67354ad335eae6f5b4451d2090e820a1"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/intelligence",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/intelligence\" maps to layer \"pages\"",
+        "fact_id": "ae3c2844fc05ea347086d4f2d5c720c4"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/interview",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/interview\" maps to layer \"pages\"",
+        "fact_id": "543245d5fa1a10481102c01c828e7ef1"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/kpi-matrix",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/kpi-matrix\" maps to layer \"pages\"",
+        "fact_id": "0759ad640f911d759cada0922f696058"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/landing-pages",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/landing-pages\" maps to layer \"pages\"",
+        "fact_id": "f500de59efca3793734ecf5e44ec84ef"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/leads",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/leads\" maps to layer \"pages\"",
+        "fact_id": "d2899eedf27585122e90cc4fb25a62c5"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/live-stream",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/live-stream\" maps to layer \"pages\"",
+        "fact_id": "083a7317ea658effd167942ba293e0b8"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/logs",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/logs\" maps to layer \"pages\"",
+        "fact_id": "a6acdb4b72e17d4591d306e1658ad4aa"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/market-opportunity",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/market-opportunity\" maps to layer \"pages\"",
+        "fact_id": "5122a05dc9f60015575514e6cbfd51c2"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/market-radar",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/market-radar\" maps to layer \"pages\"",
+        "fact_id": "06e14d29c39c14e65524752ebc3c6684"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/mission-logs",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/mission-logs\" maps to layer \"pages\"",
+        "fact_id": "e73b87f49dce0f2b7b1a8380b0b218ec"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/navigation-hub",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/navigation-hub\" maps to layer \"pages\"",
+        "fact_id": "2ef5e8eba275b74afc32c6bd2e13f279"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/prediction-sim",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/prediction-sim\" maps to layer \"pages\"",
+        "fact_id": "e5f713afefb68d977f152e8da98ca534"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/revenue",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/revenue\" maps to layer \"pages\"",
+        "fact_id": "9988318d26216d92a6c77b0bb5934c86"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/sentiment",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/sentiment\" maps to layer \"pages\"",
+        "fact_id": "3a8bb11bd5f7a3705753d0dac7fea7a2"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings\" maps to layer \"pages\"",
+        "fact_id": "c219e5c37b0709d1854050a0a1e26df4"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/account",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/account\" maps to layer \"pages\"",
+        "fact_id": "2478a1f1add349af417a2019cc70e633"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/activity",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/activity\" maps to layer \"pages\"",
+        "fact_id": "66712b29c35b2b7f25daba482c339ad8"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/api-health",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/api-health\" maps to layer \"pages\"",
+        "fact_id": "80cb96a31b62de4a1c096e06799eddfe"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/audience",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/audience\" maps to layer \"pages\"",
+        "fact_id": "9203053ed414bdc4349b29e5f28ed39e"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/automation",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/automation\" maps to layer \"pages\"",
+        "fact_id": "4bde7474c5e18094cf22febadff2b179"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/brand-dna",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/brand-dna\" maps to layer \"pages\"",
+        "fact_id": "ba176c28f4b3198dd35f6f201becccd1"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/integrations",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/integrations\" maps to layer \"pages\"",
+        "fact_id": "4ad7bd6bac1514d327fb7aa7ab8d2417"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/notifications",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/notifications\" maps to layer \"pages\"",
+        "fact_id": "5343c2906163cb33cffc3b4c48e628f7"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/security",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/settings/security\" maps to layer \"pages\"",
+        "fact_id": "c805a4d601ee2481d70291346cf46b05"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/simulator",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/simulator\" maps to layer \"pages\"",
+        "fact_id": "df98d9eff07dacb7f049af32caf040db"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/strategy-engine",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/strategy-engine\" maps to layer \"pages\"",
+        "fact_id": "bc9da52359670a3cd7897f09a37806f2"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/swot",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/swot\" maps to layer \"pages\"",
+        "fact_id": "c243dd355800591fd233dbce74b5f4be"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/the-war-room",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/the-war-room\" maps to layer \"pages\"",
+        "fact_id": "84cf4ccce9d28280a29e71401a68c2c8"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/upgrade",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/upgrade\" maps to layer \"pages\"",
+        "fact_id": "abae0160c84bc6cac8f28e77f1e0dc02"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/vision-lab",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/vision-lab\" maps to layer \"pages\"",
+        "fact_id": "36d7f8a4bcd154679e74cef40400088f"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/voice-of-customer",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/voice-of-customer\" maps to layer \"pages\"",
+        "fact_id": "76467c849ac590a6704e3de8603fb155"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/war-room",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/war-room\" maps to layer \"pages\"",
+        "fact_id": "7fbec7043800dc3b45a73d33af80462a"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/what-changed",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/what-changed\" maps to layer \"pages\"",
+        "fact_id": "936b9955ca156fa81423063a9b570e21"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/whatsapp-inbox",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/whatsapp-inbox\" maps to layer \"pages\"",
+        "fact_id": "505278346a95a16fa907293b33273a57"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/about",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/about\" maps to layer \"pages\"",
+        "fact_id": "0bea462dc974643c0e6003f41d36b426"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/api/zone/crm/connect/callback",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/api/zone/crm/connect/callback\" maps to layer \"pages\"",
+        "fact_id": "ae98c925cb3ef602ddece2d51fb414fe"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/audience",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/audience\" maps to layer \"pages\"",
+        "fact_id": "7d9d1d07a79b25b7d94f98e6067992db"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth\" maps to layer \"pages\"",
+        "fact_id": "206128ed06d1a486a755320d2e8ed74f"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/callback",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/callback\" maps to layer \"pages\"",
+        "fact_id": "9fafb4bad7122001f7e981890d1a1fd0"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/login",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/login\" maps to layer \"pages\"",
+        "fact_id": "740be7787f80337d10815fb1d66d0114"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup\" maps to layer \"pages\"",
+        "fact_id": "8727a797d9fae1ff7948bee40f4435e4"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup/audience",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup/audience\" maps to layer \"pages\"",
+        "fact_id": "d75a006269060da0043c0aaccfe606ae"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup/brand-dna",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup/brand-dna\" maps to layer \"pages\"",
+        "fact_id": "5c7e43da09bba99ffe1908c32f3984e3"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup/ecosystem-connect",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup/ecosystem-connect\" maps to layer \"pages\"",
+        "fact_id": "f371777043c116892f9e3f472b0dcf7a"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup/payment-confirm",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup/payment-confirm\" maps to layer \"pages\"",
+        "fact_id": "cf0ff3745de765e9d3c0a08f11f07b9f"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup/plan-selection",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup/plan-selection\" maps to layer \"pages\"",
+        "fact_id": "755771887fbcdea03c33f20fc3ff534d"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup/swot-workspace",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/signup/swot-workspace\" maps to layer \"pages\"",
+        "fact_id": "b3a84ed46d8be2771b17d73d181c8bb7"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/verify-email",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/auth/verify-email\" maps to layer \"pages\"",
+        "fact_id": "db43f6989b2b85bf62b4b2d5ee45f333"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/brand-dna",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/brand-dna\" maps to layer \"pages\"",
+        "fact_id": "06fa7fb56225ddd720b665ef144c347e"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/coming-soon",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/coming-soon\" maps to layer \"pages\"",
+        "fact_id": "97d9576042bfaa48fffaecb389bc2211"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/ecosystem-connect",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/ecosystem-connect\" maps to layer \"pages\"",
+        "fact_id": "13c853354388781b3a8abb3bfc176265"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/evidence-dossier",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/evidence-dossier\" maps to layer \"pages\"",
+        "fact_id": "52594e11be0a9d5ab9df6f074139d17c"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/forgot-password",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/forgot-password\" maps to layer \"pages\"",
+        "fact_id": "c751264d9e4f46ee54d6b37548602c5d"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/initialize",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/initialize\" maps to layer \"pages\"",
+        "fact_id": "2f996eac882583902abfd85c5f964ba6"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/legal/[doc]",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/legal/[doc]\" maps to layer \"pages\"",
+        "fact_id": "153a46a2683eb747a736e67c3b6fb1b3"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/login",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/login\" maps to layer \"pages\"",
+        "fact_id": "b4ace5424015dd05bb455f9ed7bce067"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/marketing",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/marketing\" maps to layer \"pages\"",
+        "fact_id": "abbc189712b9f38deef8e53a7f4fd9c8"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/memory-archive/archive",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/memory-archive/archive\" maps to layer \"pages\"",
+        "fact_id": "42e8ed15baf89c744361c46cb8d4e517"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/our-intelligence-impact",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/our-intelligence-impact\" maps to layer \"pages\"",
+        "fact_id": "ccc397ab077dc1685b4ffd4bffa478c1"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/payment-confirm",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/payment-confirm\" maps to layer \"pages\"",
+        "fact_id": "03b5603c4964ee18e46dac867ef962d1"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/pending-review",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/pending-review\" maps to layer \"pages\"",
+        "fact_id": "8607558ed3cf01e0743b92e31bc6bdcb"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/pitch-deck",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/pitch-deck\" maps to layer \"pages\"",
+        "fact_id": "6960f42e392bc9f439eadb95b48d0baf"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/plan-selection",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/plan-selection\" maps to layer \"pages\"",
+        "fact_id": "4fe0827f81332338dc666cd07edc6b59"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/privacy",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/privacy\" maps to layer \"pages\"",
+        "fact_id": "ce076e52f1d811551e16109ffd2617d0"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/reset-password",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/reset-password\" maps to layer \"pages\"",
+        "fact_id": "1dee8b9c4886015b5a3a73acbdfd3081"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/swot-workspace",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/swot-workspace\" maps to layer \"pages\"",
+        "fact_id": "b59870f7faea005ac62ceeee3a6e42b3"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/terms",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/terms\" maps to layer \"pages\"",
+        "fact_id": "58ef2709d682e1d3e4337a264be17c47"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/user-guide",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/user-guide\" maps to layer \"pages\"",
+        "fact_id": "7c59029015d7602b71e1ee33b041fde4"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/components",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/components\" maps to layer \"components\"",
+        "fact_id": "1e2b891a225e23e294544a3c9e60a15d"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/components/brand",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/components/brand\" maps to layer \"components\"",
+        "fact_id": "d007942f09c8fffa2301f10baccd26dc"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/components/day2",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/components/day2\" maps to layer \"components\"",
+        "fact_id": "d8d1c19e771a270e6f0e262d088960ec"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/components/entitlements",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/components/entitlements\" maps to layer \"components\"",
+        "fact_id": "d7780ec096b348f301d5ba86dcc817e6"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/components/maa",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/components/maa\" maps to layer \"components\"",
+        "fact_id": "d1085737f0f6e52755abc181b1781e34"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/components/nvidia",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/components/nvidia\" maps to layer \"components\"",
+        "fact_id": "fd8935af2472a5772d879c1c9b375155"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/hooks",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/hooks\" maps to layer \"hooks\"",
+        "fact_id": "9570a6efad1bb50c5059fe355e64c1fd"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib\" maps to layer \"lib\"",
+        "fact_id": "e7b5856346bbcaad614001d95b659081"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/api",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/api\" maps to layer \"lib\"",
+        "fact_id": "3afe59f7d468c8c97cde26a7bb49afc5"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/api/supabase",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/api/supabase\" maps to layer \"lib\"",
+        "fact_id": "63298048030f1785b3cb1768ecd74fa5"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/skb",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/skb\" maps to layer \"lib\"",
+        "fact_id": "7b2791009371b74b5db748f35f2ce158"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/validation",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/validation\" maps to layer \"lib\"",
+        "fact_id": "85a664b1bcec92c89a7f8adf1b6bc11c"
+      },
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/src/app/api/webhooks/meta",
+        "detail": "module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/src/app/api/webhooks/meta\" maps to layer \"pages\"",
+        "fact_id": "95d352b55f09234630efc38209023a83"
+      },
+      {
         "fact": "Frontend/.next/dev/server/app/auth/callback",
         "detail": "module \"Frontend/.next/dev/server/app/auth/callback\" maps to layer \"pages\"",
         "fact_id": "0f8c5444c2637c1d9a3fdb843058c121"
@@ -5083,7 +5628,7 @@
       ],
       "imports_against": 166,
       "imports_inward": 223,
-      "imports_same_level": 1059,
+      "imports_same_level": 1097,
       "layer_examples": {
         "components": ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/components",
         "hooks": ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/hooks",
@@ -5106,9 +5651,9 @@
         "types"
       ],
       "layers_unordered": null,
-      "modules_classified": 1004,
-      "modules_graded": 1004,
-      "modules_scanned": 1084
+      "modules_classified": 1113,
+      "modules_graded": 1113,
+      "modules_scanned": 1204
     }
   },
   {
@@ -11194,6 +11739,28 @@
     ]
   },
   {
+    "title": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/perf calls 2 outbound endpoint(s)",
+    "source": "domain",
+    "description": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/perf issues HTTP calls to 2 distinct endpoint(s) that no route in this repository serves, so they go to a third party or a sibling service. It names base. This is the dependency that breaks when the other side changes, and it is not visible from this repository's own routes.",
+    "confidence": 0.9,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/perf/redis-cache-latency.js",
+        "fact": "/api/v1/kpi-matrix/cached",
+        "detail": "GET called from here",
+        "line": 13,
+        "fact_id": "77357eed43af7fe9ff1e5bd431ba508b"
+      },
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/perf/strategy-generation.js",
+        "fact": "/api/v1/strategy/execute",
+        "detail": "POST called from here",
+        "line": 24,
+        "fact_id": "543c757710120a3b7b75cb145171b2e7"
+      }
+    ]
+  },
+  {
     "title": "perf calls 2 outbound endpoint(s)",
     "source": "domain",
     "description": "perf issues HTTP calls to 2 distinct endpoint(s) that no route in this repository serves, so they go to a third party or a sibling service. It names base. This is the dependency that breaks when the other side changes, and it is not visible from this repository's own routes.",
@@ -11216,15 +11783,15 @@
     ]
   },
   {
-    "title": "High fan-in symbol: Backend/app/core/auth.get_current_user (1139 dependents)",
+    "title": "High fan-in symbol: Backend/app/core/auth.get_current_user (1357 dependents)",
     "source": "god-class",
-    "description": "\"Backend/app/core/auth.get_current_user\" is depended upon by 1139 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
+    "description": "\"Backend/app/core/auth.get_current_user\" is depended upon by 1357 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
     "confidence": 0.95,
     "evidence": [
       {
         "file": "Backend/app/core/auth.py",
         "symbol": "Backend/app/core/auth.get_current_user",
-        "detail": "1139 symbols depend on this",
+        "detail": "1357 symbols depend on this",
         "line": 178,
         "fact_id": "e70c6547083a2c0b0c488260f02af373"
       },
@@ -11276,15 +11843,15 @@
     ]
   },
   {
-    "title": "High fan-in symbol: Backend/app/services/supabase_rest.sb_rest (125 dependents)",
+    "title": "High fan-in symbol: Backend/app/services/supabase_rest.sb_rest (151 dependents)",
     "source": "god-class",
-    "description": "\"Backend/app/services/supabase_rest.sb_rest\" is depended upon by 125 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
+    "description": "\"Backend/app/services/supabase_rest.sb_rest\" is depended upon by 151 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
     "confidence": 0.95,
     "evidence": [
       {
         "file": "Backend/app/services/supabase_rest.py",
         "symbol": "Backend/app/services/supabase_rest.sb_rest",
-        "detail": "125 symbols depend on this",
+        "detail": "151 symbols depend on this",
         "line": 35,
         "fact_id": "7630953c2ff5566d0b3820e89583785d"
       },
@@ -11336,15 +11903,15 @@
     ]
   },
   {
-    "title": "High fan-in symbol: Backend/app/services/nvidia_client.nvidia_call (65 dependents)",
+    "title": "High fan-in symbol: Backend/app/services/nvidia_client.nvidia_call (78 dependents)",
     "source": "god-class",
-    "description": "\"Backend/app/services/nvidia_client.nvidia_call\" is depended upon by 65 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
+    "description": "\"Backend/app/services/nvidia_client.nvidia_call\" is depended upon by 78 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
     "confidence": 0.95,
     "evidence": [
       {
         "file": "Backend/app/services/nvidia_client.py",
         "symbol": "Backend/app/services/nvidia_client.nvidia_call",
-        "detail": "65 symbols depend on this",
+        "detail": "78 symbols depend on this",
         "line": 142,
         "fact_id": "1dbc6a4336af105bb7ef2cfa30ffcbc1"
       },
@@ -11396,15 +11963,15 @@
     ]
   },
   {
-    "title": "High fan-in symbol: Backend/app/services/nvidia_client.parse_json_response (60 dependents)",
+    "title": "High fan-in symbol: Backend/app/services/nvidia_client.parse_json_response (72 dependents)",
     "source": "god-class",
-    "description": "\"Backend/app/services/nvidia_client.parse_json_response\" is depended upon by 60 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
+    "description": "\"Backend/app/services/nvidia_client.parse_json_response\" is depended upon by 72 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
     "confidence": 0.95,
     "evidence": [
       {
         "file": "Backend/app/services/nvidia_client.py",
         "symbol": "Backend/app/services/nvidia_client.parse_json_response",
-        "detail": "60 symbols depend on this",
+        "detail": "72 symbols depend on this",
         "line": 240,
         "fact_id": "26204ad6728cf98c3bdb8403274de81a"
       },
@@ -11696,6 +12263,66 @@
     ]
   },
   {
+    "title": "High fan-in symbol: .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.safe_error (46 dependents)",
+    "source": "god-class",
+    "description": "\".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.safe_error\" is depended upon by 46 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
+    "confidence": 0.95,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.safe_error",
+        "detail": "46 symbols depend on this",
+        "line": 96,
+        "fact_id": "bd55e4696c593b7557bfc226b29e2919"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._owned_brand_ids",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.safe_error",
+        "fact_id": "06f82e6642a3c7d31e4cffb4c03ea77e"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._require_row_brand_owner",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.safe_error",
+        "fact_id": "52c92795fbcaac873a1f8077d84223e1"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._verify_brand_owner",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.safe_error",
+        "fact_id": "aae1f3845e918eac646ddeef737a6437"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.agent_reason",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.safe_error",
+        "fact_id": "6e96ce5c749f9430d4904a2355959d34"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.analyze_brand",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.safe_error",
+        "fact_id": "5285360550693aeba25936b6d473337d"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.analyze_brand_parallel",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.safe_error",
+        "fact_id": "7db95098d42ff2a5656c1b94e98d5a98"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.analyze_intelligence",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.safe_error",
+        "fact_id": "38400a9f63624127b71a907542df9977"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.analyze_vision",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.safe_error",
+        "fact_id": "bb84002a65bb609e4cfb525555ec96b6"
+      }
+    ],
+    "suggested_actions": [
+      "Split the symbol along distinct responsibilities its callers use",
+      "Introduce narrower interfaces so callers depend only on what they need",
+      "Stabilize its public contract to limit churn for dependents"
+    ]
+  },
+  {
     "title": "High fan-in symbol: Backend/main.safe_error (46 dependents)",
     "source": "god-class",
     "description": "\"Backend/main.safe_error\" is depended upon by 46 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
@@ -11756,15 +12383,15 @@
     ]
   },
   {
-    "title": "High fan-in symbol: Backend/app/services/plans.plan_for_db_tier (36 dependents)",
+    "title": "High fan-in symbol: Backend/app/services/plans.plan_for_db_tier (43 dependents)",
     "source": "god-class",
-    "description": "\"Backend/app/services/plans.plan_for_db_tier\" is depended upon by 36 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.9069086287821333,
+    "description": "\"Backend/app/services/plans.plan_for_db_tier\" is depended upon by 43 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
+    "confidence": 0.95,
     "evidence": [
       {
         "file": "Backend/app/services/plans.py",
         "symbol": "Backend/app/services/plans.plan_for_db_tier",
-        "detail": "36 symbols depend on this",
+        "detail": "43 symbols depend on this",
         "line": 146,
         "fact_id": "164d4db7223e720d1c5f7869c30532eb"
       },
@@ -11819,7 +12446,7 @@
     "title": "High fan-in symbol: Frontend/lib/api.authedFetch (34 dependents)",
     "source": "god-class",
     "description": "\"Frontend/lib/api.authedFetch\" is depended upon by 34 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.8565248160720148,
+    "confidence": 0.7900336805773222,
     "evidence": [
       {
         "file": "Frontend/lib/api/authedFetch.ts",
@@ -11879,7 +12506,7 @@
     "title": "High fan-in symbol: .claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.call_nvidia_with_timeout (31 dependents)",
     "source": "god-class",
     "description": "\".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.call_nvidia_with_timeout\" is depended upon by 31 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.780949097006837,
+    "confidence": 0.720324826408735,
     "evidence": [
       {
         "file": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.py",
@@ -11939,7 +12566,7 @@
     "title": "High fan-in symbol: .claude/worktrees/agent-a76e7ac7f820c3471/Backend/main.call_nvidia_with_timeout (31 dependents)",
     "source": "god-class",
     "description": "\".claude/worktrees/agent-a76e7ac7f820c3471/Backend/main.call_nvidia_with_timeout\" is depended upon by 31 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.780949097006837,
+    "confidence": 0.720324826408735,
     "evidence": [
       {
         "file": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/main.py",
@@ -11999,7 +12626,7 @@
     "title": "High fan-in symbol: .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.call_nvidia_with_timeout (31 dependents)",
     "source": "god-class",
     "description": "\".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.call_nvidia_with_timeout\" is depended upon by 31 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.780949097006837,
+    "confidence": 0.720324826408735,
     "evidence": [
       {
         "file": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.py",
@@ -12059,7 +12686,7 @@
     "title": "High fan-in symbol: .claude/worktrees/maa-os-implementation-1c63fe/Backend/main.call_nvidia_with_timeout (31 dependents)",
     "source": "god-class",
     "description": "\".claude/worktrees/maa-os-implementation-1c63fe/Backend/main.call_nvidia_with_timeout\" is depended upon by 31 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.780949097006837,
+    "confidence": 0.720324826408735,
     "evidence": [
       {
         "file": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/main.py",
@@ -12116,135 +12743,15 @@
     ]
   },
   {
-    "title": "High fan-in symbol: Backend/main.call_nvidia_with_timeout (29 dependents)",
+    "title": "High fan-in symbol: Backend/app/core/auth.get_authenticated_user_id (30 dependents)",
     "source": "god-class",
-    "description": "\"Backend/main.call_nvidia_with_timeout\" is depended upon by 29 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.7305652842967185,
-    "evidence": [
-      {
-        "file": "Backend/main.py",
-        "symbol": "Backend/main.call_nvidia_with_timeout",
-        "detail": "29 symbols depend on this",
-        "line": 1140,
-        "fact_id": "0f10f62c2dffbf8b853947e630dfcd80"
-      },
-      {
-        "symbol": "Backend/main._generate_landing_page_html",
-        "detail": "depends on Backend/main.call_nvidia_with_timeout",
-        "fact_id": "92f2dc5939e5e2c25a1eb78a5574d412"
-      },
-      {
-        "symbol": "Backend/main._inline_strategy",
-        "detail": "depends on Backend/main.call_nvidia_with_timeout",
-        "fact_id": "66e2a22b18092cc3cb765069db4d0d31"
-      },
-      {
-        "symbol": "Backend/main._judge_score",
-        "detail": "depends on Backend/main.call_nvidia_with_timeout",
-        "fact_id": "af1b21aaee658152c28b17de03138215"
-      },
-      {
-        "symbol": "Backend/main._nemotron_score",
-        "detail": "depends on Backend/main.call_nvidia_with_timeout",
-        "fact_id": "8434f5105c67b324b1591612d887729b"
-      },
-      {
-        "symbol": "Backend/main._prewarm_model_cache",
-        "detail": "depends on Backend/main.call_nvidia_with_timeout",
-        "fact_id": "78adca8c070605c0bd1f3e5f75afd6be"
-      },
-      {
-        "symbol": "Backend/main._run_swot_job",
-        "detail": "depends on Backend/main.call_nvidia_with_timeout",
-        "fact_id": "2ebce9a649402962b7de5be73f04b33c"
-      },
-      {
-        "symbol": "Backend/main.agent_reason",
-        "detail": "depends on Backend/main.call_nvidia_with_timeout",
-        "fact_id": "6645f62de884250925facf94ee907a75"
-      },
-      {
-        "symbol": "Backend/main.analyze_brand",
-        "detail": "depends on Backend/main.call_nvidia_with_timeout",
-        "fact_id": "e68753b9257f6b4d7d34152e3ea2d502"
-      }
-    ],
-    "suggested_actions": [
-      "Split the symbol along distinct responsibilities its callers use",
-      "Introduce narrower interfaces so callers depend only on what they need",
-      "Stabilize its public contract to limit churn for dependents"
-    ]
-  },
-  {
-    "title": "High fan-in symbol: Backend/app/services/llm_router.generate (27 dependents)",
-    "source": "god-class",
-    "description": "\"Backend/app/services/llm_router.generate\" is depended upon by 27 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.6801814715865999,
-    "evidence": [
-      {
-        "file": "Backend/app/services/llm_router.py",
-        "symbol": "Backend/app/services/llm_router.generate",
-        "detail": "27 symbols depend on this",
-        "line": 278,
-        "fact_id": "d04d8298ea37b1b84e53ec32de919fe3"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/strategy.execute_strategy",
-        "detail": "depends on Backend/app/services/llm_router.generate",
-        "fact_id": "d134ab4f170db424533220cd96477e7c"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/services/nvidia_client.nvidia_call",
-        "detail": "depends on Backend/app/services/llm_router.generate",
-        "fact_id": "88fb47cbf90d9094328cd925a2371cd2"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.call_nvidia_async",
-        "detail": "depends on Backend/app/services/llm_router.generate",
-        "fact_id": "e408f550c183f77a2a80d269e3860b90"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.call_nvidia_with_timeout",
-        "detail": "depends on Backend/app/services/llm_router.generate",
-        "fact_id": "c230e45422cf9cff2be938efa3233267"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.generate_insight",
-        "detail": "depends on Backend/app/services/llm_router.generate",
-        "fact_id": "ae35f0cdb0b54a2e5cfbabb6d4d0543d"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.swot_analyze",
-        "detail": "depends on Backend/app/services/llm_router.generate",
-        "fact_id": "9419d453c6c60ca273194c3633aa20d3"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/strategy.execute_strategy",
-        "detail": "depends on Backend/app/services/llm_router.generate",
-        "fact_id": "e8329a293d0ffd07396034a4094da708"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/nvidia_client.nvidia_call",
-        "detail": "depends on Backend/app/services/llm_router.generate",
-        "fact_id": "5bae97539c43dd65bc07f5b86d45ed51"
-      }
-    ],
-    "suggested_actions": [
-      "Split the symbol along distinct responsibilities its callers use",
-      "Introduce narrower interfaces so callers depend only on what they need",
-      "Stabilize its public contract to limit churn for dependents"
-    ]
-  },
-  {
-    "title": "High fan-in symbol: Backend/app/core/auth.get_authenticated_user_id (25 dependents)",
-    "source": "god-class",
-    "description": "\"Backend/app/core/auth.get_authenticated_user_id\" is depended upon by 25 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.6297976588764814,
+    "description": "\"Backend/app/core/auth.get_authenticated_user_id\" is depended upon by 30 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
+    "confidence": 0.6970885416858725,
     "evidence": [
       {
         "file": "Backend/app/core/auth.py",
         "symbol": "Backend/app/core/auth.get_authenticated_user_id",
-        "detail": "25 symbols depend on this",
+        "detail": "30 symbols depend on this",
         "line": 221,
         "fact_id": "0a266d281b86895be8ea4f5caf4994b4"
       },
@@ -12296,10 +12803,190 @@
     ]
   },
   {
+    "title": "High fan-in symbol: Backend/app/services/llm_router.generate (29 dependents)",
+    "source": "god-class",
+    "description": "\"Backend/app/services/llm_router.generate\" is depended upon by 29 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
+    "confidence": 0.6738522569630101,
+    "evidence": [
+      {
+        "file": "Backend/app/services/llm_router.py",
+        "symbol": "Backend/app/services/llm_router.generate",
+        "detail": "29 symbols depend on this",
+        "line": 278,
+        "fact_id": "d04d8298ea37b1b84e53ec32de919fe3"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/strategy.execute_strategy",
+        "detail": "depends on Backend/app/services/llm_router.generate",
+        "fact_id": "d134ab4f170db424533220cd96477e7c"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/services/nvidia_client.nvidia_call",
+        "detail": "depends on Backend/app/services/llm_router.generate",
+        "fact_id": "88fb47cbf90d9094328cd925a2371cd2"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.call_nvidia_async",
+        "detail": "depends on Backend/app/services/llm_router.generate",
+        "fact_id": "e408f550c183f77a2a80d269e3860b90"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.call_nvidia_with_timeout",
+        "detail": "depends on Backend/app/services/llm_router.generate",
+        "fact_id": "c230e45422cf9cff2be938efa3233267"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.generate_insight",
+        "detail": "depends on Backend/app/services/llm_router.generate",
+        "fact_id": "ae35f0cdb0b54a2e5cfbabb6d4d0543d"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.swot_analyze",
+        "detail": "depends on Backend/app/services/llm_router.generate",
+        "fact_id": "9419d453c6c60ca273194c3633aa20d3"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/strategy.execute_strategy",
+        "detail": "depends on Backend/app/services/llm_router.generate",
+        "fact_id": "e8329a293d0ffd07396034a4094da708"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/nvidia_client.nvidia_call",
+        "detail": "depends on Backend/app/services/llm_router.generate",
+        "fact_id": "5bae97539c43dd65bc07f5b86d45ed51"
+      }
+    ],
+    "suggested_actions": [
+      "Split the symbol along distinct responsibilities its callers use",
+      "Introduce narrower interfaces so callers depend only on what they need",
+      "Stabilize its public contract to limit churn for dependents"
+    ]
+  },
+  {
+    "title": "High fan-in symbol: Backend/main.call_nvidia_with_timeout (29 dependents)",
+    "source": "god-class",
+    "description": "\"Backend/main.call_nvidia_with_timeout\" is depended upon by 29 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
+    "confidence": 0.6738522569630101,
+    "evidence": [
+      {
+        "file": "Backend/main.py",
+        "symbol": "Backend/main.call_nvidia_with_timeout",
+        "detail": "29 symbols depend on this",
+        "line": 1171,
+        "fact_id": "0f10f62c2dffbf8b853947e630dfcd80"
+      },
+      {
+        "symbol": "Backend/main._generate_landing_page_html",
+        "detail": "depends on Backend/main.call_nvidia_with_timeout",
+        "fact_id": "92f2dc5939e5e2c25a1eb78a5574d412"
+      },
+      {
+        "symbol": "Backend/main._inline_strategy",
+        "detail": "depends on Backend/main.call_nvidia_with_timeout",
+        "fact_id": "66e2a22b18092cc3cb765069db4d0d31"
+      },
+      {
+        "symbol": "Backend/main._judge_score",
+        "detail": "depends on Backend/main.call_nvidia_with_timeout",
+        "fact_id": "af1b21aaee658152c28b17de03138215"
+      },
+      {
+        "symbol": "Backend/main._nemotron_score",
+        "detail": "depends on Backend/main.call_nvidia_with_timeout",
+        "fact_id": "8434f5105c67b324b1591612d887729b"
+      },
+      {
+        "symbol": "Backend/main._prewarm_model_cache",
+        "detail": "depends on Backend/main.call_nvidia_with_timeout",
+        "fact_id": "78adca8c070605c0bd1f3e5f75afd6be"
+      },
+      {
+        "symbol": "Backend/main._run_swot_job",
+        "detail": "depends on Backend/main.call_nvidia_with_timeout",
+        "fact_id": "2ebce9a649402962b7de5be73f04b33c"
+      },
+      {
+        "symbol": "Backend/main.agent_reason",
+        "detail": "depends on Backend/main.call_nvidia_with_timeout",
+        "fact_id": "6645f62de884250925facf94ee907a75"
+      },
+      {
+        "symbol": "Backend/main.analyze_brand",
+        "detail": "depends on Backend/main.call_nvidia_with_timeout",
+        "fact_id": "e68753b9257f6b4d7d34152e3ea2d502"
+      }
+    ],
+    "suggested_actions": [
+      "Split the symbol along distinct responsibilities its callers use",
+      "Introduce narrower interfaces so callers depend only on what they need",
+      "Stabilize its public contract to limit churn for dependents"
+    ]
+  },
+  {
+    "title": "High fan-in symbol: .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.call_nvidia_with_timeout (28 dependents)",
+    "source": "god-class",
+    "description": "\".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.call_nvidia_with_timeout\" is depended upon by 28 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
+    "confidence": 0.6506159722401477,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.call_nvidia_with_timeout",
+        "detail": "28 symbols depend on this",
+        "line": 1256,
+        "fact_id": "6f81810a4f9664458c2b7999f1ddf441"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._generate_landing_page_html",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.call_nvidia_with_timeout",
+        "fact_id": "538f7aef85eb09b97c12832f5ee76c12"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._inline_strategy",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.call_nvidia_with_timeout",
+        "fact_id": "2e93ec86c5b50c5ff58fcd58275c9f07"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._judge_score",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.call_nvidia_with_timeout",
+        "fact_id": "265dcd4548b871353b0b3bbf47433483"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._nemotron_score",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.call_nvidia_with_timeout",
+        "fact_id": "9d9b3e13fa248cc4fd3d4637799938c3"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._prewarm_model_cache",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.call_nvidia_with_timeout",
+        "fact_id": "796fe491abfc2a2702bdb19761a550a6"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._run_swot_job",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.call_nvidia_with_timeout",
+        "fact_id": "ddfa1fd40bc2249b3e35c3585b804c83"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.agent_reason",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.call_nvidia_with_timeout",
+        "fact_id": "6e96ce5c749f9430d4904a2355959d34"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.analyze_intelligence",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.call_nvidia_with_timeout",
+        "fact_id": "38400a9f63624127b71a907542df9977"
+      }
+    ],
+    "suggested_actions": [
+      "Split the symbol along distinct responsibilities its callers use",
+      "Introduce narrower interfaces so callers depend only on what they need",
+      "Stabilize its public contract to limit churn for dependents"
+    ]
+  },
+  {
     "title": "High fan-in symbol: .claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.log_event (24 dependents)",
     "source": "god-class",
     "description": "\".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.log_event\" is depended upon by 24 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.6046057525214222,
+    "confidence": 0.557670833348698,
     "evidence": [
       {
         "file": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.py",
@@ -12359,7 +13046,7 @@
     "title": "High fan-in symbol: .claude/worktrees/agent-a76e7ac7f820c3471/Backend/main.log_event (24 dependents)",
     "source": "god-class",
     "description": "\".claude/worktrees/agent-a76e7ac7f820c3471/Backend/main.log_event\" is depended upon by 24 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.6046057525214222,
+    "confidence": 0.557670833348698,
     "evidence": [
       {
         "file": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/main.py",
@@ -12419,7 +13106,7 @@
     "title": "High fan-in symbol: .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.log_event (24 dependents)",
     "source": "god-class",
     "description": "\".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.log_event\" is depended upon by 24 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.6046057525214222,
+    "confidence": 0.557670833348698,
     "evidence": [
       {
         "file": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.py",
@@ -12479,7 +13166,7 @@
     "title": "High fan-in symbol: .claude/worktrees/maa-os-implementation-1c63fe/Backend/main.log_event (24 dependents)",
     "source": "god-class",
     "description": "\".claude/worktrees/maa-os-implementation-1c63fe/Backend/main.log_event\" is depended upon by 24 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.6046057525214222,
+    "confidence": 0.557670833348698,
     "evidence": [
       {
         "file": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/main.py",
@@ -12536,57 +13223,57 @@
     ]
   },
   {
-    "title": "High fan-in symbol: Backend/main.log_event (23 dependents)",
+    "title": "High fan-in symbol: .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.log_event (23 dependents)",
     "source": "god-class",
-    "description": "\"Backend/main.log_event\" is depended upon by 23 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.5794138461663629,
+    "description": "\".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.log_event\" is depended upon by 23 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
+    "confidence": 0.5344345486258356,
     "evidence": [
       {
-        "file": "Backend/main.py",
-        "symbol": "Backend/main.log_event",
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.log_event",
         "detail": "23 symbols depend on this",
-        "line": 1007,
-        "fact_id": "8d7faaee0544d477ee632315f2191a73"
+        "line": 1077,
+        "fact_id": "1e2079c6a8cc070c66a5ca0fde96b449"
       },
       {
-        "symbol": "Backend/main._run_swot_job",
-        "detail": "depends on Backend/main.log_event",
-        "fact_id": "2ebce9a649402962b7de5be73f04b33c"
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._run_swot_job",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.log_event",
+        "fact_id": "ddfa1fd40bc2249b3e35c3585b804c83"
       },
       {
-        "symbol": "Backend/main.analyze_brand",
-        "detail": "depends on Backend/main.log_event",
-        "fact_id": "e68753b9257f6b4d7d34152e3ea2d502"
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.analyze_brand",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.log_event",
+        "fact_id": "5285360550693aeba25936b6d473337d"
       },
       {
-        "symbol": "Backend/main.analyze_brand_parallel",
-        "detail": "depends on Backend/main.log_event",
-        "fact_id": "17cc4e07d64a3adaf97bf70e549b4c64"
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.analyze_brand_parallel",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.log_event",
+        "fact_id": "7db95098d42ff2a5656c1b94e98d5a98"
       },
       {
-        "symbol": "Backend/main.analyze_intelligence",
-        "detail": "depends on Backend/main.log_event",
-        "fact_id": "f3847b6c11ce9ffedddbb0f994833f3b"
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.analyze_intelligence",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.log_event",
+        "fact_id": "38400a9f63624127b71a907542df9977"
       },
       {
-        "symbol": "Backend/main.brand_vision",
-        "detail": "depends on Backend/main.log_event",
-        "fact_id": "64f8a04b668601cf1612658c96979208"
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.brand_vision",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.log_event",
+        "fact_id": "463368bfa267ecd908a22f7ffadf5235"
       },
       {
-        "symbol": "Backend/main.build_personas",
-        "detail": "depends on Backend/main.log_event",
-        "fact_id": "1736276bdda66283178c0bf63ad5ae3c"
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.build_personas",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.log_event",
+        "fact_id": "f5d509e6bfc1f54f43093ff0088539ab"
       },
       {
-        "symbol": "Backend/main.chat_message",
-        "detail": "depends on Backend/main.log_event",
-        "fact_id": "f3cba1d68411fb7dcc85333c07e2dce8"
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.chat_message",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.log_event",
+        "fact_id": "5013abc3022e688af8f01b56f380ebed"
       },
       {
-        "symbol": "Backend/main.check_content_safety",
-        "detail": "depends on Backend/main.log_event",
-        "fact_id": "9c0f4e109eca8b0913647301cc9f8a4e"
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.check_content_safety",
+        "detail": "depends on .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.log_event",
+        "fact_id": "931987b0198b3b5b118670b55703cd97"
       }
     ],
     "suggested_actions": [
@@ -12596,135 +13283,15 @@
     ]
   },
   {
-    "title": "High fan-in symbol: .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership (21 dependents)",
-    "source": "god-class",
-    "description": "\".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership\" is depended upon by 21 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.5290300334562444,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11.py",
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "detail": "21 symbols depend on this",
-        "line": 184,
-        "fact_id": "54e30ac025cebab20b2a0d8b7fcf5648"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._require_deal_owner",
-        "detail": "depends on .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "78fd49b2b1613aa26852b97e8fc3d40c"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._require_lead_owner",
-        "detail": "depends on .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "eef916373eb20f5c9b0358064a82ff00"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._require_page_owner",
-        "detail": "depends on .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "e6e16b15dfb39ab10d672b6c90ece4ae"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11.build_landing_page",
-        "detail": "depends on .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "2a19f93cfcc93ed1f297625edf51b687"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11.calibrate_predictions",
-        "detail": "depends on .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "1d9753b7fb825243a8a0629b2f167e33"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11.connect_crm",
-        "detail": "depends on .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "6db3c829c586f2204517aa23fd3c1b24"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11.create_deal",
-        "detail": "depends on .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "1da025a1102afa804ab305780f4c706e"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11.exchange_crm_oauth_code",
-        "detail": "depends on .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "62c8e97259b24202762864dead96cf66"
-      }
-    ],
-    "suggested_actions": [
-      "Split the symbol along distinct responsibilities its callers use",
-      "Introduce narrower interfaces so callers depend only on what they need",
-      "Stabilize its public contract to limit churn for dependents"
-    ]
-  },
-  {
-    "title": "High fan-in symbol: .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership (21 dependents)",
-    "source": "god-class",
-    "description": "\".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership\" is depended upon by 21 other symbols — well above the repo average. High fan-in concentrates change risk: edits here ripple across many call sites, and it often indicates a missing or overly broad abstraction.",
-    "confidence": 0.5290300334562444,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11.py",
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "detail": "21 symbols depend on this",
-        "line": 184,
-        "fact_id": "9108e6384ec7c5d180897584f4a992f3"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._require_deal_owner",
-        "detail": "depends on .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "72932e925b0720afec7eedd82b41af6a"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._require_lead_owner",
-        "detail": "depends on .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "8d58f95c71c74eb89a96f5652188df7d"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._require_page_owner",
-        "detail": "depends on .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "50e5c647110a8a06a8ccf59cc8498198"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11.build_landing_page",
-        "detail": "depends on .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "570c595e8d69c0cb5b3578c03d2e7f6d"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11.calibrate_predictions",
-        "detail": "depends on .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "ee0ad92fe93b17683d90fe684a69ff4a"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11.connect_crm",
-        "detail": "depends on .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "475e10c9c9c81532c173a308590b831c"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11.create_deal",
-        "detail": "depends on .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "13d8c23942ec6c54848708c3cfaf948a"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11.exchange_crm_oauth_code",
-        "detail": "depends on .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "a0b9a98df9c6322c0a1a84d5dce18f48"
-      }
-    ],
-    "suggested_actions": [
-      "Split the symbol along distinct responsibilities its callers use",
-      "Introduce narrower interfaces so callers depend only on what they need",
-      "Stabilize its public contract to limit churn for dependents"
-    ]
-  },
-  {
-    "title": "Call-graph hotspot: Backend/app/core/auth.get_current_user (fan-in 1139, fan-out 4)",
+    "title": "Call-graph hotspot: Backend/app/core/auth.get_current_user (fan-in 1357, fan-out 4)",
     "source": "hotspots",
-    "description": "\"Backend/app/core/auth.get_current_user\" is a pinch point: 1139 symbols call into it and it calls out to 4 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
+    "description": "\"Backend/app/core/auth.get_current_user\" is a pinch point: 1357 symbols call into it and it calls out to 4 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
     "confidence": 0.7,
     "evidence": [
       {
         "file": "Backend/app/core/auth.py",
         "symbol": "Backend/app/core/auth.get_current_user",
-        "detail": "fan-in 1139 × fan-out 4 = score 4556",
+        "detail": "fan-in 1357 × fan-out 4 = score 5428",
         "line": 178,
         "fact_id": "e70c6547083a2c0b0c488260f02af373"
       },
@@ -12780,15 +13347,15 @@
     ]
   },
   {
-    "title": "Call-graph hotspot: Backend/app/services/nvidia_client.nvidia_call (fan-in 65, fan-out 4)",
+    "title": "Call-graph hotspot: Backend/app/services/nvidia_client.nvidia_call (fan-in 78, fan-out 4)",
     "source": "hotspots",
-    "description": "\"Backend/app/services/nvidia_client.nvidia_call\" is a pinch point: 65 symbols call into it and it calls out to 4 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
+    "description": "\"Backend/app/services/nvidia_client.nvidia_call\" is a pinch point: 78 symbols call into it and it calls out to 4 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
     "confidence": 0.7,
     "evidence": [
       {
         "file": "Backend/app/services/nvidia_client.py",
         "symbol": "Backend/app/services/nvidia_client.nvidia_call",
-        "detail": "fan-in 65 × fan-out 4 = score 260",
+        "detail": "fan-in 78 × fan-out 4 = score 312",
         "line": 142,
         "fact_id": "1dbc6a4336af105bb7ef2cfa30ffcbc1"
       },
@@ -12836,6 +13403,76 @@
         "symbol": "Backend/app/services/nvidia_client._nvidia_call_direct",
         "detail": "called by Backend/app/services/nvidia_client.nvidia_call",
         "fact_id": "77fbf6dc4ff88032968e03676720e626"
+      }
+    ],
+    "suggested_actions": [
+      "Add focused tests around this chokepoint before refactoring",
+      "Consider decomposing it so call paths don't all funnel through one symbol",
+      "Verify it isn't doing orchestration that belongs in callers"
+    ]
+  },
+  {
+    "title": "Call-graph hotspot: Backend/app/services/access.authorize (fan-in 12, fan-out 14)",
+    "source": "hotspots",
+    "description": "\"Backend/app/services/access.authorize\" is a pinch point: 12 symbols call into it and it calls out to 14 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "file": "Backend/app/services/access.py",
+        "symbol": "Backend/app/services/access.authorize",
+        "detail": "fan-in 12 × fan-out 14 = score 168",
+        "line": 373,
+        "fact_id": "8e1a55402093d96eb99d812537009d46"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/access_middleware.AccessControlMiddleware",
+        "detail": "calls into Backend/app/services/access.authorize",
+        "fact_id": "fed8cddb7c22a6bb51c4869a6b29528a"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/access_middleware.AccessControlMiddleware.dispatch",
+        "detail": "calls into Backend/app/services/access.authorize",
+        "fact_id": "cb8c7863409e9644e22e7e5f3d0577bb"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/access_middleware.AccessControlMiddleware",
+        "detail": "calls into Backend/app/services/access.authorize",
+        "fact_id": "b560b16815096c97d05220347f102edb"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/access_middleware.AccessControlMiddleware.dispatch",
+        "detail": "calls into Backend/app/services/access.authorize",
+        "fact_id": "a94646c53f61ba5f20753578b49242e4"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/access_middleware.AccessControlMiddleware",
+        "detail": "calls into Backend/app/services/access.authorize",
+        "fact_id": "7d39f4eb3c4d4c9f6cb7c22ca00742bf"
+      },
+      {
+        "symbol": "Backend/app/services",
+        "detail": "called by Backend/app/services/access.authorize",
+        "fact_id": "3032246970118d1679b59e9b2fc19e77"
+      },
+      {
+        "symbol": "Backend/app/services/access._deny",
+        "detail": "called by Backend/app/services/access.authorize",
+        "fact_id": "a524f825cc035f84a6b256931278854e"
+      },
+      {
+        "symbol": "Backend/app/services/access._next_plan",
+        "detail": "called by Backend/app/services/access.authorize",
+        "fact_id": "1faeffd028749496af00bb0a77519edd"
+      },
+      {
+        "symbol": "Backend/app/services/access._sum",
+        "detail": "called by Backend/app/services/access.authorize",
+        "fact_id": "7edbaa591b4ba5c6f11b8e70b2461967"
+      },
+      {
+        "symbol": "Backend/app/services/access._utcnow",
+        "detail": "called by Backend/app/services/access.authorize",
+        "fact_id": "f32d2c571c642b3f1aa37eaabe8d0893"
       }
     ],
     "suggested_actions": [
@@ -13125,67 +13762,199 @@
     ]
   },
   {
-    "title": "Call-graph hotspot: Backend/app/services/access.authorize (fan-in 10, fan-out 14)",
+    "title": "Call-graph hotspot: Backend/app/core/auth.get_authenticated_user_id (fan-in 30, fan-out 4)",
     "source": "hotspots",
-    "description": "\"Backend/app/services/access.authorize\" is a pinch point: 10 symbols call into it and it calls out to 14 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
+    "description": "\"Backend/app/core/auth.get_authenticated_user_id\" is a pinch point: 30 symbols call into it and it calls out to 4 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
     "confidence": 0.7,
     "evidence": [
       {
-        "file": "Backend/app/services/access.py",
-        "symbol": "Backend/app/services/access.authorize",
-        "detail": "fan-in 10 × fan-out 14 = score 140",
-        "line": 373,
-        "fact_id": "8e1a55402093d96eb99d812537009d46"
+        "file": "Backend/app/core/auth.py",
+        "symbol": "Backend/app/core/auth.get_authenticated_user_id",
+        "detail": "fan-in 30 × fan-out 4 = score 120",
+        "line": 221,
+        "fact_id": "0a266d281b86895be8ea4f5caf4994b4"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/payments.change_plan",
+        "detail": "calls into Backend/app/core/auth.get_authenticated_user_id",
+        "fact_id": "03b6d02f2f3b32b0b44359ecc69f5cd1"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/intelligence.scrape_competitor",
+        "detail": "calls into Backend/app/core/auth.get_authenticated_user_id",
+        "fact_id": "d199de8eedf97d16e589f7704c9ef7a6"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/strategy.execute_strategy",
+        "detail": "calls into Backend/app/core/auth.get_authenticated_user_id",
+        "fact_id": "d134ab4f170db424533220cd96477e7c"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/strategy.get_dashboard_strategy",
+        "detail": "calls into Backend/app/core/auth.get_authenticated_user_id",
+        "fact_id": "fc05ce0137b15e9fdb77f370c377accf"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/vision.analyze_brand_image",
+        "detail": "calls into Backend/app/core/auth.get_authenticated_user_id",
+        "fact_id": "8958b2cc62fe64beff3d21a918c66f77"
+      },
+      {
+        "symbol": "Backend/app/core",
+        "detail": "called by Backend/app/core/auth.get_authenticated_user_id",
+        "fact_id": "dbf7a682a8f80ab7e2efbca95c15e930"
+      },
+      {
+        "symbol": "Backend/app/core/auth._extract_bearer_token",
+        "detail": "called by Backend/app/core/auth.get_authenticated_user_id",
+        "fact_id": "3d2fa9182649f5800922311ec6d82603"
+      },
+      {
+        "symbol": "Backend/app/core/auth._verify_token",
+        "detail": "called by Backend/app/core/auth.get_authenticated_user_id",
+        "fact_id": "44e55f35b467fa977a58cb523354bbee"
+      },
+      {
+        "symbol": "Header",
+        "detail": "called by Backend/app/core/auth.get_authenticated_user_id"
+      }
+    ],
+    "suggested_actions": [
+      "Add focused tests around this chokepoint before refactoring",
+      "Consider decomposing it so call paths don't all funnel through one symbol",
+      "Verify it isn't doing orchestration that belongs in callers"
+    ]
+  },
+  {
+    "title": "Call-graph hotspot: Backend/app/core/auth._verify_token (fan-in 21, fan-out 5)",
+    "source": "hotspots",
+    "description": "\"Backend/app/core/auth._verify_token\" is a pinch point: 21 symbols call into it and it calls out to 5 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "file": "Backend/app/core/auth.py",
+        "symbol": "Backend/app/core/auth._verify_token",
+        "detail": "fan-in 21 × fan-out 5 = score 105",
+        "line": 96,
+        "fact_id": "44e55f35b467fa977a58cb523354bbee"
       },
       {
         "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/access_middleware.AccessControlMiddleware",
-        "detail": "calls into Backend/app/services/access.authorize",
+        "detail": "calls into Backend/app/core/auth._verify_token",
         "fact_id": "fed8cddb7c22a6bb51c4869a6b29528a"
       },
       {
         "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/access_middleware.AccessControlMiddleware.dispatch",
-        "detail": "calls into Backend/app/services/access.authorize",
+        "detail": "calls into Backend/app/core/auth._verify_token",
         "fact_id": "cb8c7863409e9644e22e7e5f3d0577bb"
       },
       {
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/payments.change_plan",
+        "detail": "calls into Backend/app/core/auth._verify_token",
+        "fact_id": "03b6d02f2f3b32b0b44359ecc69f5cd1"
+      },
+      {
         "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/access_middleware.AccessControlMiddleware",
-        "detail": "calls into Backend/app/services/access.authorize",
+        "detail": "calls into Backend/app/core/auth._verify_token",
         "fact_id": "b560b16815096c97d05220347f102edb"
       },
       {
         "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/access_middleware.AccessControlMiddleware.dispatch",
-        "detail": "calls into Backend/app/services/access.authorize",
+        "detail": "calls into Backend/app/core/auth._verify_token",
         "fact_id": "a94646c53f61ba5f20753578b49242e4"
       },
       {
-        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/access_middleware.AccessControlMiddleware",
-        "detail": "calls into Backend/app/services/access.authorize",
-        "fact_id": "7d39f4eb3c4d4c9f6cb7c22ca00742bf"
+        "symbol": "Backend/app/core",
+        "detail": "called by Backend/app/core/auth._verify_token",
+        "fact_id": "dbf7a682a8f80ab7e2efbca95c15e930"
       },
       {
-        "symbol": "Backend/app/services",
-        "detail": "called by Backend/app/services/access.authorize",
-        "fact_id": "3032246970118d1679b59e9b2fc19e77"
+        "symbol": "Backend/app/core/auth._jwt_claim",
+        "detail": "called by Backend/app/core/auth._verify_token",
+        "fact_id": "91876f700201aef7691e93a5956ffb01"
       },
       {
-        "symbol": "Backend/app/services/access._deny",
-        "detail": "called by Backend/app/services/access.authorize",
-        "fact_id": "a524f825cc035f84a6b256931278854e"
+        "symbol": "Backend/app/services/api_keys.is_api_key",
+        "detail": "called by Backend/app/core/auth._verify_token",
+        "fact_id": "d3b109809b295c9690647acdde25dc66"
       },
       {
-        "symbol": "Backend/app/services/access._next_plan",
-        "detail": "called by Backend/app/services/access.authorize",
-        "fact_id": "1faeffd028749496af00bb0a77519edd"
+        "symbol": "Backend/app/services/api_keys.lookup_sync",
+        "detail": "called by Backend/app/core/auth._verify_token",
+        "fact_id": "25f2d0ca99d7e52234f3d9a3b45b7564"
       },
       {
-        "symbol": "Backend/app/services/access._sum",
-        "detail": "called by Backend/app/services/access.authorize",
-        "fact_id": "7edbaa591b4ba5c6f11b8e70b2461967"
+        "symbol": "HTTPException",
+        "detail": "called by Backend/app/core/auth._verify_token"
+      }
+    ],
+    "suggested_actions": [
+      "Add focused tests around this chokepoint before refactoring",
+      "Consider decomposing it so call paths don't all funnel through one symbol",
+      "Verify it isn't doing orchestration that belongs in callers"
+    ]
+  },
+  {
+    "title": "Call-graph hotspot: Backend/app/pipeline.run (fan-in 6, fan-out 17)",
+    "source": "hotspots",
+    "description": "\"Backend/app/pipeline.run\" is a pinch point: 6 symbols call into it and it calls out to 17 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "file": "Backend/app/pipeline.py",
+        "symbol": "Backend/app/pipeline.run",
+        "detail": "fan-in 6 × fan-out 17 = score 102",
+        "line": 382,
+        "fact_id": "c7c3afa46773735fba8e42cd556644f1"
       },
       {
-        "symbol": "Backend/app/services/access._utcnow",
-        "detail": "called by Backend/app/services/access.authorize",
-        "fact_id": "f32d2c571c642b3f1aa37eaabe8d0893"
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.run_governed",
+        "detail": "calls into Backend/app/pipeline.run",
+        "fact_id": "23aba042a88af0d38e2f34f2fb7e1305"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/main.run_governed",
+        "detail": "calls into Backend/app/pipeline.run",
+        "fact_id": "4fccf677f04ef74e597196485225f928"
+      },
+      {
+        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.run_governed",
+        "detail": "calls into Backend/app/pipeline.run",
+        "fact_id": "d9cf52ec1c19cc3b1ecdd7cd2cd675d7"
+      },
+      {
+        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/main.run_governed",
+        "detail": "calls into Backend/app/pipeline.run",
+        "fact_id": "11b7144eb6de91da83a1a30caacfdc51"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.run_governed",
+        "detail": "calls into Backend/app/pipeline.run",
+        "fact_id": "6b152244fca5daca574ba34d5405cd4c"
+      },
+      {
+        "symbol": "Backend/app",
+        "detail": "called by Backend/app/pipeline.run",
+        "fact_id": "8c3b6edaa8e9f02ab6b95e281316e9c3"
+      },
+      {
+        "symbol": "Backend/app/alignment.measure_all",
+        "detail": "called by Backend/app/pipeline.run",
+        "fact_id": "2f79fdf3e88a1e9a88080a8b92a1bbe8"
+      },
+      {
+        "symbol": "Backend/app/pipeline.GovernedResult.complexity",
+        "detail": "called by Backend/app/pipeline.run"
+      },
+      {
+        "symbol": "Backend/app/pipeline.GovernedResult.to_log",
+        "detail": "called by Backend/app/pipeline.run",
+        "fact_id": "51b7c21109ffdbf2474cfb4f94831bad"
+      },
+      {
+        "symbol": "Backend/app/pipeline._enhancement_guidance",
+        "detail": "called by Backend/app/pipeline.run",
+        "fact_id": "d4493f121e885af2dc7cba9b895862f6"
       }
     ],
     "suggested_actions": [
@@ -13518,6 +14287,72 @@
     ]
   },
   {
+    "title": "Call-graph hotspot: .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token (fan-in 20, fan-out 5)",
+    "source": "hotspots",
+    "description": "\".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token\" is a pinch point: 20 symbols call into it and it calls out to 5 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token",
+        "detail": "fan-in 20 × fan-out 5 = score 100",
+        "line": 2211,
+        "fact_id": "e2000a8afb844ae7adcb568023bfa714"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.ads_campaigns",
+        "detail": "calls into .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token",
+        "fact_id": "48aa1c97c716f062b274978a1e6bd2eb"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.ads_leads",
+        "detail": "calls into .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token",
+        "fact_id": "b11ff7820fae2d50a89503d722a157ad"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.analytics_report",
+        "detail": "calls into .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token",
+        "fact_id": "d0699eb72cdf25305d31353ae934be87"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.calendar_create_event",
+        "detail": "calls into .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token",
+        "fact_id": "26dbda4ec840a9ad8889ed5ab683e6b1"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.calendar_list_events",
+        "detail": "calls into .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token",
+        "fact_id": "f65cd065b94d543cc19fa414a68503b0"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1",
+        "detail": "called by .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token",
+        "fact_id": "af04adf25e26f4ad2902efafa2f8e35b"
+      },
+      {
+        "symbol": "GOOGLE_ADS_REFRESH",
+        "detail": "called by .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token"
+      },
+      {
+        "symbol": "GOOGLE_CLIENT_ID",
+        "detail": "called by .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token"
+      },
+      {
+        "symbol": "GOOGLE_CLIENT_SECRET",
+        "detail": "called by .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token"
+      },
+      {
+        "symbol": "HTTPException",
+        "detail": "called by .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token"
+      }
+    ],
+    "suggested_actions": [
+      "Add focused tests around this chokepoint before refactoring",
+      "Consider decomposing it so call paths don't all funnel through one symbol",
+      "Verify it isn't doing orchestration that belongs in callers"
+    ]
+  },
+  {
     "title": "Call-graph hotspot: Backend/app/api/v1/google_apis._refresh_token (fan-in 20, fan-out 5)",
     "source": "hotspots",
     "description": "\"Backend/app/api/v1/google_apis._refresh_token\" is a pinch point: 20 symbols call into it and it calls out to 5 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
@@ -13584,61 +14419,67 @@
     ]
   },
   {
-    "title": "Call-graph hotspot: Backend/app/core/auth.get_authenticated_user_id (fan-in 25, fan-out 4)",
+    "title": "Call-graph hotspot: Backend/app/services/access.entitlements_for (fan-in 12, fan-out 8)",
     "source": "hotspots",
-    "description": "\"Backend/app/core/auth.get_authenticated_user_id\" is a pinch point: 25 symbols call into it and it calls out to 4 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
+    "description": "\"Backend/app/services/access.entitlements_for\" is a pinch point: 12 symbols call into it and it calls out to 8 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
     "confidence": 0.7,
     "evidence": [
       {
-        "file": "Backend/app/core/auth.py",
-        "symbol": "Backend/app/core/auth.get_authenticated_user_id",
-        "detail": "fan-in 25 × fan-out 4 = score 100",
-        "line": 221,
-        "fact_id": "0a266d281b86895be8ea4f5caf4994b4"
+        "file": "Backend/app/services/access.py",
+        "symbol": "Backend/app/services/access.entitlements_for",
+        "detail": "fan-in 12 × fan-out 8 = score 96",
+        "line": 464,
+        "fact_id": "d0b9aec23a6d62294b853d0733b5cc70"
       },
       {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/payments.change_plan",
-        "detail": "calls into Backend/app/core/auth.get_authenticated_user_id",
-        "fact_id": "03b6d02f2f3b32b0b44359ecc69f5cd1"
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/account.account_bootstrap",
+        "detail": "calls into Backend/app/services/access.entitlements_for",
+        "fact_id": "0765917a2354a749b1c973c6482d425d"
       },
       {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/intelligence.scrape_competitor",
-        "detail": "calls into Backend/app/core/auth.get_authenticated_user_id",
-        "fact_id": "d199de8eedf97d16e589f7704c9ef7a6"
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/account.entitlements_me",
+        "detail": "calls into Backend/app/services/access.entitlements_for",
+        "fact_id": "ede5b0f10b3fb8f5a278b7a65f8ae0bd"
       },
       {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/strategy.execute_strategy",
-        "detail": "calls into Backend/app/core/auth.get_authenticated_user_id",
-        "fact_id": "d134ab4f170db424533220cd96477e7c"
+        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/account.account_bootstrap",
+        "detail": "calls into Backend/app/services/access.entitlements_for",
+        "fact_id": "44e9bb52524471a848b74101f3c25c00"
       },
       {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/strategy.get_dashboard_strategy",
-        "detail": "calls into Backend/app/core/auth.get_authenticated_user_id",
-        "fact_id": "fc05ce0137b15e9fdb77f370c377accf"
+        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/account.entitlements_me",
+        "detail": "calls into Backend/app/services/access.entitlements_for",
+        "fact_id": "4c5c0f8a750746c13206fa315cc0c448"
       },
       {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/vision.analyze_brand_image",
-        "detail": "calls into Backend/app/core/auth.get_authenticated_user_id",
-        "fact_id": "8958b2cc62fe64beff3d21a918c66f77"
+        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/account.account_bootstrap",
+        "detail": "calls into Backend/app/services/access.entitlements_for",
+        "fact_id": "d14cefe0939a2ec5e7614508f81e9192"
       },
       {
-        "symbol": "Backend/app/core",
-        "detail": "called by Backend/app/core/auth.get_authenticated_user_id",
-        "fact_id": "dbf7a682a8f80ab7e2efbca95c15e930"
+        "symbol": "Backend/app/services",
+        "detail": "called by Backend/app/services/access.entitlements_for",
+        "fact_id": "3032246970118d1679b59e9b2fc19e77"
       },
       {
-        "symbol": "Backend/app/core/auth._extract_bearer_token",
-        "detail": "called by Backend/app/core/auth.get_authenticated_user_id",
-        "fact_id": "3d2fa9182649f5800922311ec6d82603"
+        "symbol": "Backend/app/services/access._sum",
+        "detail": "called by Backend/app/services/access.entitlements_for",
+        "fact_id": "7edbaa591b4ba5c6f11b8e70b2461967"
       },
       {
-        "symbol": "Backend/app/core/auth._verify_token",
-        "detail": "called by Backend/app/core/auth.get_authenticated_user_id",
-        "fact_id": "44e55f35b467fa977a58cb523354bbee"
+        "symbol": "Backend/app/services/access._utcnow",
+        "detail": "called by Backend/app/services/access.entitlements_for",
+        "fact_id": "f32d2c571c642b3f1aa37eaabe8d0893"
       },
       {
-        "symbol": "Header",
-        "detail": "called by Backend/app/core/auth.get_authenticated_user_id"
+        "symbol": "Backend/app/services/access.ensure_profile",
+        "detail": "called by Backend/app/services/access.entitlements_for",
+        "fact_id": "a45706f09be5901c1f4a760ad6c47525"
+      },
+      {
+        "symbol": "Backend/app/services/access.resolve_state",
+        "detail": "called by Backend/app/services/access.entitlements_for",
+        "fact_id": "63b3a615716c95e646f1fe556ec934d6"
       }
     ],
     "suggested_actions": [
@@ -13648,66 +14489,66 @@
     ]
   },
   {
-    "title": "Call-graph hotspot: Backend/app/core/auth._verify_token (fan-in 18, fan-out 5)",
+    "title": "Call-graph hotspot: audit/BLOCKED.md (fan-in 12, fan-out 8)",
     "source": "hotspots",
-    "description": "\"Backend/app/core/auth._verify_token\" is a pinch point: 18 symbols call into it and it calls out to 5 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
+    "description": "\"audit/BLOCKED.md\" is a pinch point: 12 symbols call into it and it calls out to 8 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
     "confidence": 0.7,
     "evidence": [
       {
-        "file": "Backend/app/core/auth.py",
-        "symbol": "Backend/app/core/auth._verify_token",
-        "detail": "fan-in 18 × fan-out 5 = score 90",
-        "line": 96,
-        "fact_id": "44e55f35b467fa977a58cb523354bbee"
+        "file": "audit/BLOCKED.md",
+        "symbol": "audit/BLOCKED.md",
+        "detail": "fan-in 12 × fan-out 8 = score 96",
+        "line": 1,
+        "fact_id": "a285267cde0dbbe68ff07f5709552363"
       },
       {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/access_middleware.AccessControlMiddleware",
-        "detail": "calls into Backend/app/core/auth._verify_token",
-        "fact_id": "fed8cddb7c22a6bb51c4869a6b29528a"
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/audit/AUDIT-LOG.md#phase-11--deferred-payment-test-plan",
+        "detail": "calls into audit/BLOCKED.md",
+        "fact_id": "9ef600df88d26baa9a6a9b95af7ca0cf"
       },
       {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/access_middleware.AccessControlMiddleware.dispatch",
-        "detail": "calls into Backend/app/core/auth._verify_token",
-        "fact_id": "cb8c7863409e9644e22e7e5f3d0577bb"
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/audit/AUDIT-LOG.md#phase-21--product-decision-reversal-admin-approval-removed--launch-blocker-fixes",
+        "detail": "calls into audit/BLOCKED.md",
+        "fact_id": "816c83333a0c082d308916e96d05ffb4"
       },
       {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/payments.change_plan",
-        "detail": "calls into Backend/app/core/auth._verify_token",
-        "fact_id": "03b6d02f2f3b32b0b44359ecc69f5cd1"
+        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/audit/AUDIT-LOG.md#phase-11--deferred-payment-test-plan",
+        "detail": "calls into audit/BLOCKED.md",
+        "fact_id": "65952e9712f1d6c3ddecf255c9cf441a"
       },
       {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/access_middleware.AccessControlMiddleware",
-        "detail": "calls into Backend/app/core/auth._verify_token",
-        "fact_id": "b560b16815096c97d05220347f102edb"
+        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/audit/AUDIT-LOG.md#phase-21--product-decision-reversal-admin-approval-removed--launch-blocker-fixes",
+        "detail": "calls into audit/BLOCKED.md",
+        "fact_id": "ca66830798f95a407066b1d23b0446d7"
       },
       {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/access_middleware.AccessControlMiddleware.dispatch",
-        "detail": "calls into Backend/app/core/auth._verify_token",
-        "fact_id": "a94646c53f61ba5f20753578b49242e4"
+        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/audit/AUDIT-LOG.md#phase-11--deferred-payment-test-plan",
+        "detail": "calls into audit/BLOCKED.md",
+        "fact_id": "758eddf5083797987d2642acea464313"
       },
       {
-        "symbol": "Backend/app/core",
-        "detail": "called by Backend/app/core/auth._verify_token",
-        "fact_id": "dbf7a682a8f80ab7e2efbca95c15e930"
+        "symbol": "audit",
+        "detail": "called by audit/BLOCKED.md"
       },
       {
-        "symbol": "Backend/app/core/auth._jwt_claim",
-        "detail": "called by Backend/app/core/auth._verify_token",
-        "fact_id": "91876f700201aef7691e93a5956ffb01"
+        "symbol": "audit/BLOCKED.md#blocked-items",
+        "detail": "called by audit/BLOCKED.md",
+        "fact_id": "367f98eaf4f9eaace287c445fbac67d6"
       },
       {
-        "symbol": "Backend/app/services/api_keys.is_api_key",
-        "detail": "called by Backend/app/core/auth._verify_token",
-        "fact_id": "d3b109809b295c9690647acdde25dc66"
+        "symbol": "audit/BLOCKED.md#phase-21--admin-approval--not-blocked-resolved-by-reversal",
+        "detail": "called by audit/BLOCKED.md",
+        "fact_id": "c358ff02120a1fc1d3c85043e967a53b"
       },
       {
-        "symbol": "Backend/app/services/api_keys.lookup_sync",
-        "detail": "called by Backend/app/core/auth._verify_token",
-        "fact_id": "25f2d0ca99d7e52234f3d9a3b45b7564"
+        "symbol": "audit/BLOCKED.md#phase-21--webhook-idempotency-table-missing-webhook_events",
+        "detail": "called by audit/BLOCKED.md",
+        "fact_id": "2db5ebf7a715ef11a182d509ecbeb309"
       },
       {
-        "symbol": "HTTPException",
-        "detail": "called by Backend/app/core/auth._verify_token"
+        "symbol": "audit/BLOCKED.md#phase-22-closure-pass--apiemaildomainadd-shared-admin-operation--not-blocked-disabled",
+        "detail": "called by audit/BLOCKED.md",
+        "fact_id": "ad7f83ab1a2cb8798bd843a5c16d14b5"
       }
     ],
     "suggested_actions": [
@@ -13717,318 +14558,66 @@
     ]
   },
   {
-    "title": "Call-graph hotspot: Backend/app/pipeline.run (fan-in 5, fan-out 17)",
+    "title": "Call-graph hotspot: audit/DEPLOYMENT-CHECKLIST.md (fan-in 6, fan-out 15)",
     "source": "hotspots",
-    "description": "\"Backend/app/pipeline.run\" is a pinch point: 5 symbols call into it and it calls out to 17 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
+    "description": "\"audit/DEPLOYMENT-CHECKLIST.md\" is a pinch point: 6 symbols call into it and it calls out to 15 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
     "confidence": 0.7,
     "evidence": [
       {
-        "file": "Backend/app/pipeline.py",
-        "symbol": "Backend/app/pipeline.run",
-        "detail": "fan-in 5 × fan-out 17 = score 85",
-        "line": 382,
-        "fact_id": "c7c3afa46773735fba8e42cd556644f1"
+        "file": "audit/DEPLOYMENT-CHECKLIST.md",
+        "symbol": "audit/DEPLOYMENT-CHECKLIST.md",
+        "detail": "fan-in 6 × fan-out 15 = score 90",
+        "line": 1,
+        "fact_id": "6fca54fe13f6fb2f408f45ea5acc4327"
       },
       {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/main.run_governed",
-        "detail": "calls into Backend/app/pipeline.run",
-        "fact_id": "23aba042a88af0d38e2f34f2fb7e1305"
+        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/audit/FINAL-RELEASE-STATUS.md#manual-actions",
+        "detail": "calls into audit/DEPLOYMENT-CHECKLIST.md",
+        "fact_id": "b16b225b7f466b6f472f8c76fe229eea"
       },
       {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/main.run_governed",
-        "detail": "calls into Backend/app/pipeline.run",
-        "fact_id": "4fccf677f04ef74e597196485225f928"
+        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/audit/FINAL-RELEASE-STATUS.md#manual-actions",
+        "detail": "calls into audit/DEPLOYMENT-CHECKLIST.md",
+        "fact_id": "1fac54315176112d6cbb94f233df2fa6"
       },
       {
-        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.run_governed",
-        "detail": "calls into Backend/app/pipeline.run",
-        "fact_id": "d9cf52ec1c19cc3b1ecdd7cd2cd675d7"
+        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/audit/FINAL-RELEASE-STATUS.md#manual-actions",
+        "detail": "calls into audit/DEPLOYMENT-CHECKLIST.md",
+        "fact_id": "51200fba5161685657bc9805e32c0b57"
       },
       {
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/main.run_governed",
-        "detail": "calls into Backend/app/pipeline.run",
-        "fact_id": "11b7144eb6de91da83a1a30caacfdc51"
+        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/audit/FINAL-RELEASE-STATUS.md#manual-actions",
+        "detail": "calls into audit/DEPLOYMENT-CHECKLIST.md",
+        "fact_id": "349ff5fe2a30520e1a47a9b5d2974d1d"
       },
       {
-        "symbol": "Backend/main.run_governed",
-        "detail": "calls into Backend/app/pipeline.run",
-        "fact_id": "fd5aea79ac2a8e0acb88a6d9fa18bbd3"
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/audit/FINAL-RELEASE-STATUS.md#manual-actions",
+        "detail": "calls into audit/DEPLOYMENT-CHECKLIST.md",
+        "fact_id": "7bab55296ce3a1493b6ed6d716715071"
       },
       {
-        "symbol": "Backend/app",
-        "detail": "called by Backend/app/pipeline.run",
-        "fact_id": "8c3b6edaa8e9f02ab6b95e281316e9c3"
+        "symbol": "audit",
+        "detail": "called by audit/DEPLOYMENT-CHECKLIST.md"
       },
       {
-        "symbol": "Backend/app/alignment.measure_all",
-        "detail": "called by Backend/app/pipeline.run",
-        "fact_id": "2f79fdf3e88a1e9a88080a8b92a1bbe8"
+        "symbol": "audit/DEPLOYMENT-CHECKLIST.md#1-production-url-architecture--verified",
+        "detail": "called by audit/DEPLOYMENT-CHECKLIST.md",
+        "fact_id": "62cf6401b62ce524fc2f7c2991f097eb"
       },
       {
-        "symbol": "Backend/app/pipeline.GovernedResult.complexity",
-        "detail": "called by Backend/app/pipeline.run"
+        "symbol": "audit/DEPLOYMENT-CHECKLIST.md#10-final-supabase-migration-inventory",
+        "detail": "called by audit/DEPLOYMENT-CHECKLIST.md",
+        "fact_id": "62fa8052c8b8c424f8de55302c326f3b"
       },
       {
-        "symbol": "Backend/app/pipeline.GovernedResult.to_log",
-        "detail": "called by Backend/app/pipeline.run",
-        "fact_id": "51b7c21109ffdbf2474cfb4f94831bad"
+        "symbol": "audit/DEPLOYMENT-CHECKLIST.md#11-manual-smoke-test-checklist-run-after-deployment-beforealongside-going-live",
+        "detail": "called by audit/DEPLOYMENT-CHECKLIST.md",
+        "fact_id": "20f15fc89dc06c8bba931876d84f3fbe"
       },
       {
-        "symbol": "Backend/app/pipeline._enhancement_guidance",
-        "detail": "called by Backend/app/pipeline.run",
-        "fact_id": "d4493f121e885af2dc7cba9b895862f6"
-      }
-    ],
-    "suggested_actions": [
-      "Add focused tests around this chokepoint before refactoring",
-      "Consider decomposing it so call paths don't all funnel through one symbol",
-      "Verify it isn't doing orchestration that belongs in callers"
-    ]
-  },
-  {
-    "title": "Call-graph hotspot: .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership (fan-in 21, fan-out 4)",
-    "source": "hotspots",
-    "description": "\".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership\" is a pinch point: 21 symbols call into it and it calls out to 4 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
-    "confidence": 0.7,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11.py",
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "detail": "fan-in 21 × fan-out 4 = score 84",
-        "line": 184,
-        "fact_id": "54e30ac025cebab20b2a0d8b7fcf5648"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._require_deal_owner",
-        "detail": "calls into .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "78fd49b2b1613aa26852b97e8fc3d40c"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._require_lead_owner",
-        "detail": "calls into .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "eef916373eb20f5c9b0358064a82ff00"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._require_page_owner",
-        "detail": "calls into .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "e6e16b15dfb39ab10d672b6c90ece4ae"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11.build_landing_page",
-        "detail": "calls into .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "2a19f93cfcc93ed1f297625edf51b687"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11.calibrate_predictions",
-        "detail": "calls into .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "1d9753b7fb825243a8a0629b2f167e33"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1",
-        "detail": "called by .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "a898b2661163c4c2cc67601f3fe1ca2f"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._fetch_one",
-        "detail": "called by .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "dda7334dc1fc338019dded7871f9e2a6"
-      },
-      {
-        "symbol": "BRAND_TABLE",
-        "detail": "called by .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership"
-      },
-      {
-        "symbol": "HTTPException",
-        "detail": "called by .claude/worktrees/agent-a26bfb72b92b58c97/Backend/app/api/v1/zone10_11._verify_brand_ownership"
-      }
-    ],
-    "suggested_actions": [
-      "Add focused tests around this chokepoint before refactoring",
-      "Consider decomposing it so call paths don't all funnel through one symbol",
-      "Verify it isn't doing orchestration that belongs in callers"
-    ]
-  },
-  {
-    "title": "Call-graph hotspot: .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership (fan-in 21, fan-out 4)",
-    "source": "hotspots",
-    "description": "\".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership\" is a pinch point: 21 symbols call into it and it calls out to 4 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
-    "confidence": 0.7,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11.py",
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "detail": "fan-in 21 × fan-out 4 = score 84",
-        "line": 184,
-        "fact_id": "9108e6384ec7c5d180897584f4a992f3"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._require_deal_owner",
-        "detail": "calls into .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "72932e925b0720afec7eedd82b41af6a"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._require_lead_owner",
-        "detail": "calls into .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "8d58f95c71c74eb89a96f5652188df7d"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._require_page_owner",
-        "detail": "calls into .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "50e5c647110a8a06a8ccf59cc8498198"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11.build_landing_page",
-        "detail": "calls into .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "570c595e8d69c0cb5b3578c03d2e7f6d"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11.calibrate_predictions",
-        "detail": "calls into .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "ee0ad92fe93b17683d90fe684a69ff4a"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1",
-        "detail": "called by .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "f2d66e311436095b0052be9c0aa063c6"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._fetch_one",
-        "detail": "called by .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "5f220aeb5b285a37e17c4d37a300c3b1"
-      },
-      {
-        "symbol": "BRAND_TABLE",
-        "detail": "called by .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership"
-      },
-      {
-        "symbol": "HTTPException",
-        "detail": "called by .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/api/v1/zone10_11._verify_brand_ownership"
-      }
-    ],
-    "suggested_actions": [
-      "Add focused tests around this chokepoint before refactoring",
-      "Consider decomposing it so call paths don't all funnel through one symbol",
-      "Verify it isn't doing orchestration that belongs in callers"
-    ]
-  },
-  {
-    "title": "Call-graph hotspot: .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._verify_brand_ownership (fan-in 21, fan-out 4)",
-    "source": "hotspots",
-    "description": "\".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._verify_brand_ownership\" is a pinch point: 21 symbols call into it and it calls out to 4 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
-    "confidence": 0.7,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11.py",
-        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "detail": "fan-in 21 × fan-out 4 = score 84",
-        "line": 184,
-        "fact_id": "39638b4e8856bcec7a56438747748442"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._require_deal_owner",
-        "detail": "calls into .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "f496614f786bca73d9a7dbd74909e511"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._require_lead_owner",
-        "detail": "calls into .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "ac921aa5a7dc5feedd88c7bf0ef02370"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._require_page_owner",
-        "detail": "calls into .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "73978f53a53480945db6a128f455160c"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11.build_landing_page",
-        "detail": "calls into .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "6432ee4c532b9076bd824d5297d0e808"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11.calibrate_predictions",
-        "detail": "calls into .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "18e7496fe5b323ceb85cacdb0b06e864"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1",
-        "detail": "called by .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "7d05f21edf04b3467aa709acd4997529"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._fetch_one",
-        "detail": "called by .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "9b0b2eb6c00578a5e5e75d27fa3eab28"
-      },
-      {
-        "symbol": "BRAND_TABLE",
-        "detail": "called by .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._verify_brand_ownership"
-      },
-      {
-        "symbol": "HTTPException",
-        "detail": "called by .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/app/api/v1/zone10_11._verify_brand_ownership"
-      }
-    ],
-    "suggested_actions": [
-      "Add focused tests around this chokepoint before refactoring",
-      "Consider decomposing it so call paths don't all funnel through one symbol",
-      "Verify it isn't doing orchestration that belongs in callers"
-    ]
-  },
-  {
-    "title": "Call-graph hotspot: .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._verify_brand_ownership (fan-in 21, fan-out 4)",
-    "source": "hotspots",
-    "description": "\".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._verify_brand_ownership\" is a pinch point: 21 symbols call into it and it calls out to 4 others, so a large share of call chains pass through it (degree-centrality proxy for betweenness). Such chokepoints are high-risk to change and high-value to test.",
-    "confidence": 0.7,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11.py",
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "detail": "fan-in 21 × fan-out 4 = score 84",
-        "line": 184,
-        "fact_id": "d37de57a7bf78d9f5a53a3475ea27cf0"
-      },
-      {
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._require_deal_owner",
-        "detail": "calls into .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "d35a635b28c58a45181ee4e613ff6a24"
-      },
-      {
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._require_lead_owner",
-        "detail": "calls into .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "598ecf52d9e7607e47c9c0a726bc07c3"
-      },
-      {
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._require_page_owner",
-        "detail": "calls into .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "de2f8ba0223010ec063e5339694adf19"
-      },
-      {
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11.build_landing_page",
-        "detail": "calls into .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "4624876094099f788dc106a1c9600983"
-      },
-      {
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11.calibrate_predictions",
-        "detail": "calls into .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "3116a60a93ae7be4721d17984460334b"
-      },
-      {
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1",
-        "detail": "called by .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "db35b009d8bd20e68eb28429fd88c388"
-      },
-      {
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._fetch_one",
-        "detail": "called by .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._verify_brand_ownership",
-        "fact_id": "90dbd40698582f30abef18e34723ab19"
-      },
-      {
-        "symbol": "BRAND_TABLE",
-        "detail": "called by .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._verify_brand_ownership"
-      },
-      {
-        "symbol": "HTTPException",
-        "detail": "called by .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/v1/zone10_11._verify_brand_ownership"
+        "symbol": "audit/DEPLOYMENT-CHECKLIST.md#12-final-deployment-order",
+        "detail": "called by audit/DEPLOYMENT-CHECKLIST.md",
+        "fact_id": "0c4c9b203182eb9d1996055db7dd91f0"
       }
     ],
     "suggested_actions": [
@@ -14636,6 +15225,59 @@
     ]
   },
   {
+    "title": "Large public surface: .claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib exports 40 of 44 symbols (91%)",
+    "source": "exported-surface",
+    "description": "Module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib\" exports 40 of its 44 symbols (91%). A large, near-fully-exported module hides little of its implementation, so consumers can couple to internals and it is hard to change without breaking them. Worth a visibility review — though a deliberate library API may legitimately export most of its surface.",
+    "confidence": 0.6,
+    "evidence": [
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib.ACCESS_DENIED_EVENT",
+        "detail": "exported",
+        "fact_id": "4075edbc2a9eaedcc75a061d165aea84"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib.AccessWindow",
+        "detail": "exported",
+        "fact_id": "20cb3cc53c1cd45acfdeccc298021d89"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib.BrandContext",
+        "detail": "exported",
+        "fact_id": "186eb26c0cb1693e1600597b52231ee9"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib.CAMPAIGN_BRIEF_PROMPT",
+        "detail": "exported",
+        "fact_id": "35c6b74373024d61cc10483b845a8c5e"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib.CONTENT_PROMPT",
+        "detail": "exported",
+        "fact_id": "cf0903dcfccca0d3b42afc5936469562"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib.CheckoutResult",
+        "detail": "exported",
+        "fact_id": "65fb54553d272996cf9c612caad0ccd0"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib.DenialCode",
+        "detail": "exported",
+        "fact_id": "8b0db988c7a1f59bcd9ef6440f463335"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib.EARLY_ACCESS_DAYS",
+        "detail": "exported",
+        "fact_id": "a16f8a7a068c1f65295cf00befada356"
+      }
+    ],
+    "suggested_actions": [
+      "Unexport symbols that are only used within the module",
+      "Define a small, intentional public API and hide the rest",
+      "Split the module if it has several independent public responsibilities"
+    ]
+  },
+  {
     "title": "Large public surface: Frontend/lib exports 40 of 44 symbols (91%)",
     "source": "exported-surface",
     "description": "Module \"Frontend/lib\" exports 40 of its 44 symbols (91%). A large, near-fully-exported module hides little of its implementation, so consumers can couple to internals and it is hard to change without breaking them. Worth a visibility review — though a deliberate library API may legitimately export most of its surface.",
@@ -14901,6 +15543,59 @@
     ]
   },
   {
+    "title": "Large public surface: .claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/skb exports 22 of 23 symbols (96%)",
+    "source": "exported-surface",
+    "description": "Module \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/skb\" exports 22 of its 23 symbols (96%). A large, near-fully-exported module hides little of its implementation, so consumers can couple to internals and it is hard to change without breaking them. Worth a visibility review — though a deliberate library API may legitimately export most of its surface.",
+    "confidence": 0.6,
+    "evidence": [
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/skb.COMPOSITE_BANDS",
+        "detail": "exported",
+        "fact_id": "1a3c402ac02f99558f62f955ef10ec9a"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/skb.CompositeBand",
+        "detail": "exported",
+        "fact_id": "0b7c77b6307496d1ca25ff5f7b1bc4a5"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/skb.DRIFT_MAX_PCT",
+        "detail": "exported",
+        "fact_id": "b225d53b894829787bb8c49dbba8f809"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/skb.FRESHNESS_DAYS",
+        "detail": "exported",
+        "fact_id": "2d18434703f63991a93c642bbc357f0f"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/skb.FreshnessVerdict",
+        "detail": "exported",
+        "fact_id": "ea163f2c167ee5b381a74453570c1bc9"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/skb.HOT_LEAD_SCORE",
+        "detail": "exported",
+        "fact_id": "12329fccab3fc244907111f6a15b1b57"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/skb.KCS_MIN",
+        "detail": "exported",
+        "fact_id": "82bf7a877427bf275012012269513385"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/lib/skb.KnowledgeKind",
+        "detail": "exported",
+        "fact_id": "7dba4db1ec005b056afe82952b39e9b4"
+      }
+    ],
+    "suggested_actions": [
+      "Unexport symbols that are only used within the module",
+      "Define a small, intentional public API and hide the rest",
+      "Split the module if it has several independent public responsibilities"
+    ]
+  },
+  {
     "title": "Large public surface: Frontend/lib/skb exports 22 of 23 symbols (96%)",
     "source": "exported-surface",
     "description": "Module \"Frontend/lib/skb\" exports 22 of its 23 symbols (96%). A large, near-fully-exported module hides little of its implementation, so consumers can couple to internals and it is hard to change without breaking them. Worth a visibility review — though a deliberate library API may legitimately export most of its surface.",
@@ -15087,6 +15782,26 @@
     ]
   },
   {
+    "title": "High cyclomatic complexity: .claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/strategy-engine.StrategyEngine (256)",
+    "source": "complexity-outliers",
+    "description": "\".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/strategy-engine.StrategyEngine\" has a cyclomatic complexity of 256 — well above the repo average. Highly branched functions are hard to test fully and are frequent defect sites.",
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/strategy-engine/page.tsx",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/(dashboard)/strategy-engine.StrategyEngine",
+        "detail": "cyclomatic complexity 256 at line 533",
+        "line": 533,
+        "fact_id": "294f3a9a4be63d8b96e3f7c30283b397"
+      }
+    ],
+    "suggested_actions": [
+      "Extract guard clauses and nested branches into helper functions",
+      "Replace deep conditionals with table/strategy dispatch where possible",
+      "Add tests covering the distinct branches before refactoring"
+    ]
+  },
+  {
     "title": "High cyclomatic complexity: Frontend/app/(dashboard)/strategy-engine.StrategyEngine (256)",
     "source": "complexity-outliers",
     "description": "\"Frontend/app/(dashboard)/strategy-engine.StrategyEngine\" has a cyclomatic complexity of 256 — well above the repo average. Highly branched functions are hard to test fully and are frequent defect sites.",
@@ -15118,6 +15833,26 @@
         "detail": "cyclomatic complexity 231 at line 219",
         "line": 219,
         "fact_id": "68a6b4709fd5a0ed9be6c87f5730d19c"
+      }
+    ],
+    "suggested_actions": [
+      "Extract guard clauses and nested branches into helper functions",
+      "Replace deep conditionals with table/strategy dispatch where possible",
+      "Add tests covering the distinct branches before refactoring"
+    ]
+  },
+  {
+    "title": "High cyclomatic complexity: .claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/ecosystem-connect.EcosystemConnectContent (213)",
+    "source": "complexity-outliers",
+    "description": "\".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/ecosystem-connect.EcosystemConnectContent\" has a cyclomatic complexity of 213 — well above the repo average. Highly branched functions are hard to test fully and are frequent defect sites.",
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/ecosystem-connect/page.tsx",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Frontend/app/ecosystem-connect.EcosystemConnectContent",
+        "detail": "cyclomatic complexity 213 at line 216",
+        "line": 216,
+        "fact_id": "3593a8e43d3f1e4fef671bc15a78e02f"
       }
     ],
     "suggested_actions": [
@@ -15267,46 +16002,6 @@
     ]
   },
   {
-    "title": "High cyclomatic complexity: .claude/worktrees/maa-os-implementation-1c63fe/Frontend/app/(dashboard)/the-war-room.WarRoom (187)",
-    "source": "complexity-outliers",
-    "description": "\".claude/worktrees/maa-os-implementation-1c63fe/Frontend/app/(dashboard)/the-war-room.WarRoom\" has a cyclomatic complexity of 187 — well above the repo average. Highly branched functions are hard to test fully and are frequent defect sites.",
-    "confidence": 0.7,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/maa-os-implementation-1c63fe/Frontend/app/(dashboard)/the-war-room/page.tsx",
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Frontend/app/(dashboard)/the-war-room.WarRoom",
-        "detail": "cyclomatic complexity 187 at line 264",
-        "line": 264,
-        "fact_id": "a29b0190e9e36897f3fb25ff53337f44"
-      }
-    ],
-    "suggested_actions": [
-      "Extract guard clauses and nested branches into helper functions",
-      "Replace deep conditionals with table/strategy dispatch where possible",
-      "Add tests covering the distinct branches before refactoring"
-    ]
-  },
-  {
-    "title": "High cyclomatic complexity: Frontend/app/(dashboard)/the-war-room.WarRoom (187)",
-    "source": "complexity-outliers",
-    "description": "\"Frontend/app/(dashboard)/the-war-room.WarRoom\" has a cyclomatic complexity of 187 — well above the repo average. Highly branched functions are hard to test fully and are frequent defect sites.",
-    "confidence": 0.7,
-    "evidence": [
-      {
-        "file": "Frontend/app/(dashboard)/the-war-room/page.tsx",
-        "symbol": "Frontend/app/(dashboard)/the-war-room.WarRoom",
-        "detail": "cyclomatic complexity 187 at line 265",
-        "line": 265,
-        "fact_id": "75d8a58e8c5fcaff42cda36b7725e983"
-      }
-    ],
-    "suggested_actions": [
-      "Extract guard clauses and nested branches into helper functions",
-      "Replace deep conditionals with table/strategy dispatch where possible",
-      "Add tests covering the distinct branches before refactoring"
-    ]
-  },
-  {
     "title": "Importing Backend/app/skb loads 9 module(s)",
     "source": "import-closure",
     "description": "Importing Backend/app/skb executes 9 module(s): 9 of the 12 in the package (75%), plus 0 from outside it. It reaches a depth of 1 and puts 0 third-party package(s) on the import path. Imports that do not run at import time (function-local, TYPE_CHECKING) are excluded.",
@@ -15421,6 +16116,22 @@
     ]
   },
   {
+    "title": "Off main sequence: .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/ml_infrastructure (D=1.00)",
+    "source": "package-metrics",
+    "description": "Package \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/ml_infrastructure\" sits 1.00 from the main sequence (I=0.00, A=0.00) — rigid (zone of pain: stable + concrete — many packages depend on it, so it is hard to change without editing dependents).",
+    "confidence": 0.9,
+    "evidence": [
+      {
+        "fact": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/ml_infrastructure",
+        "detail": "Ca=1 Ce=0 N=11 I=0.00 A=0.00 D=1.00",
+        "fact_id": "103d55e59c2560eb5dabd668b6685971"
+      }
+    ],
+    "suggested_actions": [
+      "Stable hub: keep its public contract small, cohesive and stable; split it if it spans multiple responsibilities. (Abstractness is only an approximation for dynamically-typed languages, so \"extract interfaces\" may not apply.)"
+    ]
+  },
+  {
     "title": "Off main sequence: Backend/ml_infrastructure (D=1.00)",
     "source": "package-metrics",
     "description": "Package \"Backend/ml_infrastructure\" sits 1.00 from the main sequence (I=0.00, A=0.00) — rigid (zone of pain: stable + concrete — many packages depend on it, so it is hard to change without editing dependents).",
@@ -15428,7 +16139,7 @@
     "evidence": [
       {
         "fact": "Backend/ml_infrastructure",
-        "detail": "Ca=11 Ce=0 N=11 I=0.00 A=0.00 D=1.00",
+        "detail": "Ca=13 Ce=0 N=11 I=0.00 A=0.00 D=1.00",
         "fact_id": "ec6a0c12b470038e18da9b88b7531981"
       }
     ],
@@ -15437,14 +16148,14 @@
     ]
   },
   {
-    "title": "Off main sequence: Backend/app/engines (D=0.96)",
+    "title": "Off main sequence: Backend/app/engines (D=0.97)",
     "source": "package-metrics",
-    "description": "Package \"Backend/app/engines\" sits 0.96 from the main sequence (I=0.04, A=0.00) — rigid (zone of pain: stable + concrete — many packages depend on it, so it is hard to change without editing dependents).",
-    "confidence": 0.86,
+    "description": "Package \"Backend/app/engines\" sits 0.97 from the main sequence (I=0.03, A=0.00) — rigid (zone of pain: stable + concrete — many packages depend on it, so it is hard to change without editing dependents).",
+    "confidence": 0.867,
     "evidence": [
       {
         "fact": "Backend/app/engines",
-        "detail": "Ca=24 Ce=1 N=7 I=0.04 A=0.00 D=0.96",
+        "detail": "Ca=29 Ce=1 N=7 I=0.03 A=0.00 D=0.97",
         "fact_id": "dee8975b65650b93f279396f5189daf7"
       }
     ],
@@ -15453,14 +16164,14 @@
     ]
   },
   {
-    "title": "Off main sequence: Backend/app/services (D=0.89)",
+    "title": "Off main sequence: Backend/app/services (D=0.90)",
     "source": "package-metrics",
-    "description": "Package \"Backend/app/services\" sits 0.89 from the main sequence (I=0.05, A=0.06) — rigid (zone of pain: stable + concrete — many packages depend on it, so it is hard to change without editing dependents).",
-    "confidence": 0.787,
+    "description": "Package \"Backend/app/services\" sits 0.90 from the main sequence (I=0.04, A=0.06) — rigid (zone of pain: stable + concrete — many packages depend on it, so it is hard to change without editing dependents).",
+    "confidence": 0.796,
     "evidence": [
       {
         "fact": "Backend/app/services",
-        "detail": "Ca=35 Ce=2 N=17 I=0.05 A=0.06 D=0.89",
+        "detail": "Ca=42 Ce=2 N=17 I=0.04 A=0.06 D=0.90",
         "fact_id": "3032246970118d1679b59e9b2fc19e77"
       }
     ],
@@ -15469,14 +16180,14 @@
     ]
   },
   {
-    "title": "Off main sequence: Backend/ml_infrastructure/webhook_handlers (D=0.83)",
+    "title": "Off main sequence: Backend/ml_infrastructure/webhook_handlers (D=0.86)",
     "source": "package-metrics",
-    "description": "Package \"Backend/ml_infrastructure/webhook_handlers\" sits 0.83 from the main sequence (I=0.17, A=0.00) — rigid (zone of pain: stable + concrete — many packages depend on it, so it is hard to change without editing dependents).",
-    "confidence": 0.733,
+    "description": "Package \"Backend/ml_infrastructure/webhook_handlers\" sits 0.86 from the main sequence (I=0.14, A=0.00) — rigid (zone of pain: stable + concrete — many packages depend on it, so it is hard to change without editing dependents).",
+    "confidence": 0.757,
     "evidence": [
       {
         "fact": "Backend/ml_infrastructure/webhook_handlers",
-        "detail": "Ca=5 Ce=1 N=3 I=0.17 A=0.00 D=0.83",
+        "detail": "Ca=6 Ce=1 N=3 I=0.14 A=0.00 D=0.86",
         "fact_id": "2e3fd2954e65237df64ec340cc7b5647"
       }
     ],
@@ -15485,15 +16196,15 @@
     ]
   },
   {
-    "title": "Most depended-upon package: .claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/chunks/ssr (Ca=90)",
+    "title": "Most depended-upon package: .claude/worktrees/maa-os-implementation-1c63fe/Frontend/.next/server/chunks/ssr (Ca=90)",
     "source": "package-metrics",
-    "description": "\".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/chunks/ssr\" is depended upon by 90 other packages — a change-risk concentrator. Edits ripple across dependents, so keep its public contract stable.",
+    "description": "\".claude/worktrees/maa-os-implementation-1c63fe/Frontend/.next/server/chunks/ssr\" is depended upon by 90 other packages — a change-risk concentrator. Edits ripple across dependents, so keep its public contract stable.",
     "confidence": 0.6,
     "evidence": [
       {
-        "fact": ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/chunks/ssr",
+        "fact": ".claude/worktrees/maa-os-implementation-1c63fe/Frontend/.next/server/chunks/ssr",
         "detail": "Ca=90 I=0.00",
-        "fact_id": "e53ad9eecc725cff2d13a841085db54e"
+        "fact_id": "7348a0887957502810a71fcf514e4ea5"
       }
     ],
     "suggested_actions": [
@@ -15638,6 +16349,42 @@
         "detail": "function · isolated · .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/api/webhooks/dodo.py:46",
         "line": 46,
         "fact_id": "fffc992511b7e2c0f0f4e46fdb70016f"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
+    "title": "Dead code candidate: function .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/pipeline._tier_for",
+    "source": "dead-code",
+    "description": "function \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/pipeline._tier_for\" is isolated — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/pipeline.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/pipeline._tier_for",
+        "detail": "function · isolated · .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/pipeline.py:208",
+        "line": 208,
+        "fact_id": "e8c52c40e7710925b51e19dd9e061f90"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
+    "title": "Dead code candidate: function .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/webhooks/dodo._product_tier_map",
+    "source": "dead-code",
+    "description": "function \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/webhooks/dodo._product_tier_map\" is isolated — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/webhooks/dodo.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/webhooks/dodo._product_tier_map",
+        "detail": "function · isolated · .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/webhooks/dodo.py:46",
+        "line": 46,
+        "fact_id": "14e25902c8abecd005c8560264e33a02"
       }
     ],
     "suggested_actions": [
@@ -16041,6 +16788,96 @@
     ]
   },
   {
+    "title": "Dead code candidate: function .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._inline_strategy_with_raw",
+    "source": "dead-code",
+    "description": "function \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._inline_strategy_with_raw\" is unreferenced — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._inline_strategy_with_raw",
+        "detail": "function · unreferenced · .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.py:2442",
+        "line": 2442,
+        "fact_id": "af6f33f6d9df0e749a4402c4e5f5d2bf"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
+    "title": "Dead code candidate: function .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._with_quality_gate",
+    "source": "dead-code",
+    "description": "function \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._with_quality_gate\" is unreferenced — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main._with_quality_gate",
+        "detail": "function · unreferenced · .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.py:2267",
+        "line": 2267,
+        "fact_id": "9331dae03d4ca9d4686f90042c931065"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
+    "title": "Dead code candidate: function .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/payments._tier_rank",
+    "source": "dead-code",
+    "description": "function \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/payments._tier_rank\" is unreferenced — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/payments.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/payments._tier_rank",
+        "detail": "function · unreferenced · .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/payments.py:92",
+        "line": 92,
+        "fact_id": "e8e271fdfc3710d1a4083029374d3b37"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
+    "title": "Dead code candidate: function .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._get_brand_google_config",
+    "source": "dead-code",
+    "description": "function \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._get_brand_google_config\" is unreferenced — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._get_brand_google_config",
+        "detail": "function · unreferenced · .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.py:357",
+        "line": 357,
+        "fact_id": "9d8d0aa6010e7339143e3898eb0d25d2"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
+    "title": "Dead code candidate: function .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token_for_brand",
+    "source": "dead-code",
+    "description": "function \".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token_for_brand\" is unreferenced — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis._refresh_token_for_brand",
+        "detail": "function · unreferenced · .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.py:326",
+        "line": 326,
+        "fact_id": "7344bee31343373efffbd2cbcd47269b"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
+    ]
+  },
+  {
     "title": "Dead code candidate: function Backend/main._inline_strategy_with_raw",
     "source": "dead-code",
     "description": "function \"Backend/main._inline_strategy_with_raw\" is unreferenced — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
@@ -16049,8 +16886,8 @@
       {
         "file": "Backend/main.py",
         "symbol": "Backend/main._inline_strategy_with_raw",
-        "detail": "function · unreferenced · Backend/main.py:2302",
-        "line": 2302,
+        "detail": "function · unreferenced · Backend/main.py:2363",
+        "line": 2363,
         "fact_id": "4c3cdc41d00667c339ef9192b82fe8dc"
       }
     ],
@@ -16067,8 +16904,8 @@
       {
         "file": "Backend/main.py",
         "symbol": "Backend/main._with_quality_gate",
-        "detail": "function · unreferenced · Backend/main.py:2127",
-        "line": 2127,
+        "detail": "function · unreferenced · Backend/main.py:2188",
+        "line": 2188,
         "fact_id": "4a09d2f953f93eeaa5874ae0ab6ecd37"
       }
     ],
@@ -16315,174 +17152,37 @@
     ]
   },
   {
-    "title": "Dead code candidate: function .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/atu_ledger.get_atu_context",
+    "title": "Additional dead-code candidates: 7371 more (see find_orphans)",
     "source": "dead-code",
-    "description": "function \".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/atu_ledger.get_atu_context\" is isolated — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
-    "confidence": 0.8,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/atu_ledger.py",
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/atu_ledger.get_atu_context",
-        "detail": "function · isolated · .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/atu_ledger.py:65",
-        "line": 65,
-        "fact_id": "c0358454d93b6af67e5a213fe4e46d92"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/atu_ledger.get_atu_context",
-        "detail": "exported — may be used outside this snapshot; verify before removal",
-        "fact_id": "c0358454d93b6af67e5a213fe4e46d92"
-      }
-    ],
-    "suggested_actions": [
-      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
-    ]
-  },
-  {
-    "title": "Dead code candidate: function .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/atu_ledger.set_atu_context",
-    "source": "dead-code",
-    "description": "function \".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/atu_ledger.set_atu_context\" is isolated — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
-    "confidence": 0.8,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/atu_ledger.py",
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/atu_ledger.set_atu_context",
-        "detail": "function · isolated · .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/atu_ledger.py:60",
-        "line": 60,
-        "fact_id": "7fb3ef4b81a490663d7feece05d5e6f7"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/atu_ledger.set_atu_context",
-        "detail": "exported — may be used outside this snapshot; verify before removal",
-        "fact_id": "7fb3ef4b81a490663d7feece05d5e6f7"
-      }
-    ],
-    "suggested_actions": [
-      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
-    ]
-  },
-  {
-    "title": "Dead code candidate: function .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/entitlements.invalidate_user_tier",
-    "source": "dead-code",
-    "description": "function \".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/entitlements.invalidate_user_tier\" is isolated — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
-    "confidence": 0.8,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/entitlements.py",
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/entitlements.invalidate_user_tier",
-        "detail": "function · isolated · .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/entitlements.py:90",
-        "line": 90,
-        "fact_id": "5c17f20538da73ab43aa6805175cf4a7"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/entitlements.invalidate_user_tier",
-        "detail": "exported — may be used outside this snapshot; verify before removal",
-        "fact_id": "5c17f20538da73ab43aa6805175cf4a7"
-      }
-    ],
-    "suggested_actions": [
-      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
-    ]
-  },
-  {
-    "title": "Dead code candidate: function .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/plans.tier_from_amount_usd",
-    "source": "dead-code",
-    "description": "function \".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/plans.tier_from_amount_usd\" is isolated — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
-    "confidence": 0.8,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/plans.py",
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/plans.tier_from_amount_usd",
-        "detail": "function · isolated · .claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/plans.py:171",
-        "line": 171,
-        "fact_id": "0f751b4f2137226d4f05961bf6e0e94c"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/app/services/plans.tier_from_amount_usd",
-        "detail": "exported — may be used outside this snapshot; verify before removal",
-        "fact_id": "0f751b4f2137226d4f05961bf6e0e94c"
-      }
-    ],
-    "suggested_actions": [
-      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
-    ]
-  },
-  {
-    "title": "Dead code candidate: function .claude/worktrees/agent-a76e7ac7f820c3471/Backend/ml_infrastructure/apify_signals.fetch_app_store_reviews",
-    "source": "dead-code",
-    "description": "function \".claude/worktrees/agent-a76e7ac7f820c3471/Backend/ml_infrastructure/apify_signals.fetch_app_store_reviews\" is isolated — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
-    "confidence": 0.8,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/ml_infrastructure/apify_signals.py",
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/ml_infrastructure/apify_signals.fetch_app_store_reviews",
-        "detail": "function · isolated · .claude/worktrees/agent-a76e7ac7f820c3471/Backend/ml_infrastructure/apify_signals.py:100",
-        "line": 100,
-        "fact_id": "28849106e5da7a34b650147cbc2a8973"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/ml_infrastructure/apify_signals.fetch_app_store_reviews",
-        "detail": "exported — may be used outside this snapshot; verify before removal",
-        "fact_id": "28849106e5da7a34b650147cbc2a8973"
-      }
-    ],
-    "suggested_actions": [
-      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
-    ]
-  },
-  {
-    "title": "Dead code candidate: function .claude/worktrees/agent-a76e7ac7f820c3471/Backend/ml_infrastructure/validators.validate_google_request",
-    "source": "dead-code",
-    "description": "function \".claude/worktrees/agent-a76e7ac7f820c3471/Backend/ml_infrastructure/validators.validate_google_request\" is isolated — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
-    "confidence": 0.8,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/ml_infrastructure/validators.py",
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/ml_infrastructure/validators.validate_google_request",
-        "detail": "function · isolated · .claude/worktrees/agent-a76e7ac7f820c3471/Backend/ml_infrastructure/validators.py:98",
-        "line": 98,
-        "fact_id": "faba7a7b18a35875cffcca835066c104"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a76e7ac7f820c3471/Backend/ml_infrastructure/validators.validate_google_request",
-        "detail": "exported — may be used outside this snapshot; verify before removal",
-        "fact_id": "faba7a7b18a35875cffcca835066c104"
-      }
-    ],
-    "suggested_actions": [
-      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
-    ]
-  },
-  {
-    "title": "Dead code candidate: function .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.ml_pipeline_score_and_predict",
-    "source": "dead-code",
-    "description": "function \".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.ml_pipeline_score_and_predict\" is isolated — nothing in the snapshot graph references it (high confidence). References are matched by short name and biased conservative, so verify against dynamic/reflective dispatch and consumers outside the snapshot before removing.",
-    "confidence": 0.8,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.py",
-        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.ml_pipeline_score_and_predict",
-        "detail": "function · isolated · .claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.py:2965",
-        "line": 2965,
-        "fact_id": "f7efef14cc45817ef520e11e9d4167e2"
-      },
-      {
-        "symbol": ".claude/worktrees/agent-a8ad34ac9ffe6891d/Backend/main.ml_pipeline_score_and_predict",
-        "detail": "exported — may be used outside this snapshot; verify before removal",
-        "fact_id": "f7efef14cc45817ef520e11e9d4167e2"
-      }
-    ],
-    "suggested_actions": [
-      "Confirm no dynamic/reflective or out-of-snapshot callers, then remove the symbol"
-    ]
-  },
-  {
-    "title": "Additional dead-code candidates: 5957 more (see find_orphans)",
-    "source": "dead-code",
-    "description": "838 further high/medium-confidence orphan(s) were omitted from individual insights and 5119 low-confidence orphan(s) (methods/types/consts/vars — usage not edge-tracked) were not surfaced individually. Use the find_orphans tool (output_mode=full) for the complete list.",
+    "description": "975 further high/medium-confidence orphan(s) were omitted from individual insights and 6396 low-confidence orphan(s) (methods/types/consts/vars — usage not edge-tracked) were not surfaced individually. Use the find_orphans tool (output_mode=full) for the complete list.",
     "confidence": 0.4,
     "evidence": null,
     "suggested_actions": [
       "Run find_orphans with confidence=high and visibility=unexported for the safest cleanup set"
+    ]
+  },
+  {
+    "title": "Performance risk (call-in-loop, O(n³)): .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.whatsapp_webhook",
+    "source": "performance",
+    "description": "Calls app.services.whatsapp_service.handle_whatsapp_reply inside a loop — a likely N+1 / per-iteration I/O pattern; batch or hoist out of the loop. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
+    "confidence": 0.9,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.whatsapp_webhook",
+        "detail": "Calls app.services.whatsapp_service.handle_whatsapp_reply inside a loop — a likely N+1 / per-iteration I/O pattern; batch or hoist out of the loop.",
+        "line": 1532,
+        "fact_id": "5fbf05ac5070735e6d87f7708233cea5"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.whatsapp_webhook",
+        "detail": "call_in_loop=app.services.whatsapp_service.handle_whatsapp_reply",
+        "fact_id": "5fbf05ac5070735e6d87f7708233cea5"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm the hot path with a profiler or benchmark before optimizing",
+      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
     ]
   },
   {
@@ -16495,7 +17195,7 @@
         "file": "Backend/main.py",
         "symbol": "Backend/main.whatsapp_webhook",
         "detail": "Calls app.services.whatsapp_service.handle_whatsapp_reply inside a loop — a likely N+1 / per-iteration I/O pattern; batch or hoist out of the loop.",
-        "line": 1416,
+        "line": 1447,
         "fact_id": "a844abd4f2b6aefe07a8d85b8e1bacfb"
       },
       {
@@ -16702,6 +17402,78 @@
     ]
   },
   {
+    "title": "Performance risk (nested-loop, O(n³)): .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/ops.archive_search",
+    "source": "performance",
+    "description": "Loops nest 3 deep, so the body runs about O(n³) in the loop bounds. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/ops.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/ops.archive_search",
+        "detail": "Loops nest 3 deep, so the body runs about O(n³) in the loop bounds.",
+        "line": 183,
+        "fact_id": "e414f254cad7431642f4897bd2cf6b69"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/ops.archive_search",
+        "detail": "loop_depth=3, loop_count=6, cyclomatic=14",
+        "fact_id": "e414f254cad7431642f4897bd2cf6b69"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm the hot path with a profiler or benchmark before optimizing",
+      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
+    ]
+  },
+  {
+    "title": "Performance risk (nested-loop, O(n³)): .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.forms_responses",
+    "source": "performance",
+    "description": "Loops nest 3 deep, so the body runs about O(n³) in the loop bounds. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.forms_responses",
+        "detail": "Loops nest 3 deep, so the body runs about O(n³) in the loop bounds.",
+        "line": 1670,
+        "fact_id": "743773715b4dea6eab418987a2d0c4a3"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/app/api/v1/google_apis.forms_responses",
+        "detail": "loop_depth=3, loop_count=3, cyclomatic=5",
+        "fact_id": "743773715b4dea6eab418987a2d0c4a3"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm the hot path with a profiler or benchmark before optimizing",
+      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
+    ]
+  },
+  {
+    "title": "Performance risk (nested-loop, O(n³)): .claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.whatsapp_webhook",
+    "source": "performance",
+    "description": "Loops nest 3 deep, so the body runs about O(n³) in the loop bounds. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
+    "confidence": 0.8,
+    "evidence": [
+      {
+        "file": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.py",
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.whatsapp_webhook",
+        "detail": "Loops nest 3 deep, so the body runs about O(n³) in the loop bounds.",
+        "line": 1532,
+        "fact_id": "5fbf05ac5070735e6d87f7708233cea5"
+      },
+      {
+        "symbol": ".claude/worktrees/signup-flow-brand-dna-debug-be326f/Backend/main.whatsapp_webhook",
+        "detail": "loop_depth=3, loop_count=3, cyclomatic=13",
+        "fact_id": "5fbf05ac5070735e6d87f7708233cea5"
+      }
+    ],
+    "suggested_actions": [
+      "Confirm the hot path with a profiler or benchmark before optimizing",
+      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
+    ]
+  },
+  {
     "title": "Performance risk (nested-loop, O(n³)): Backend/app/api/ops.archive_search",
     "source": "performance",
     "description": "Loops nest 3 deep, so the body runs about O(n³) in the loop bounds. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
@@ -16759,7 +17531,7 @@
         "file": "Backend/main.py",
         "symbol": "Backend/main.whatsapp_webhook",
         "detail": "Loops nest 3 deep, so the body runs about O(n³) in the loop bounds.",
-        "line": 1416,
+        "line": 1447,
         "fact_id": "a844abd4f2b6aefe07a8d85b8e1bacfb"
       },
       {
@@ -17635,110 +18407,9 @@
     ]
   },
   {
-    "title": "Performance risk (call-in-loop, O(n³)): .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/lead_pull_service.pull_linkedin_leads",
+    "title": "Additional performance risks: 820 more (see analyze_performance)",
     "source": "performance",
-    "description": "Calls .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/lead_pull_service._upsert_lead inside a loop — a likely N+1 / per-iteration I/O pattern; batch or hoist out of the loop. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
-    "confidence": 0.9,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/lead_pull_service.py",
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/lead_pull_service.pull_linkedin_leads",
-        "detail": "Calls .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/lead_pull_service._upsert_lead inside a loop — a likely N+1 / per-iteration I/O pattern; batch or hoist out of the loop.",
-        "line": 23,
-        "fact_id": "9d94d66ab7f3cff95a16667413b3e5c3"
-      },
-      {
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/lead_pull_service.pull_linkedin_leads",
-        "detail": "call_in_loop=.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/lead_pull_service._upsert_lead",
-        "fact_id": "9d94d66ab7f3cff95a16667413b3e5c3"
-      }
-    ],
-    "suggested_actions": [
-      "Confirm the hot path with a profiler or benchmark before optimizing",
-      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
-    ]
-  },
-  {
-    "title": "Performance risk (call-in-loop, O(n³)): .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router.generate",
-    "source": "performance",
-    "description": "Calls .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router._call_one inside a loop — a likely N+1 / per-iteration I/O pattern; batch or hoist out of the loop. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
-    "confidence": 0.9,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router.py",
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router.generate",
-        "detail": "Calls .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router._call_one inside a loop — a likely N+1 / per-iteration I/O pattern; batch or hoist out of the loop.",
-        "line": 278,
-        "fact_id": "3cc506f5d0259267676cb72c2c8d64df"
-      },
-      {
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router.generate",
-        "detail": "call_in_loop=.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router._call_one",
-        "fact_id": "3cc506f5d0259267676cb72c2c8d64df"
-      }
-    ],
-    "suggested_actions": [
-      "Confirm the hot path with a profiler or benchmark before optimizing",
-      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
-    ]
-  },
-  {
-    "title": "Performance risk (call-in-loop, O(n³)): .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router.probe_providers",
-    "source": "performance",
-    "description": "Calls .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router._call_one inside a loop — a likely N+1 / per-iteration I/O pattern; batch or hoist out of the loop. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
-    "confidence": 0.9,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router.py",
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router.probe_providers",
-        "detail": "Calls .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router._call_one inside a loop — a likely N+1 / per-iteration I/O pattern; batch or hoist out of the loop.",
-        "line": 353,
-        "fact_id": "5d846ca645e9f4c4775bb504aa4d2b79"
-      },
-      {
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router.probe_providers",
-        "detail": "call_in_loop=.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/llm_router._call_one",
-        "fact_id": "5d846ca645e9f4c4775bb504aa4d2b79"
-      }
-    ],
-    "suggested_actions": [
-      "Confirm the hot path with a profiler or benchmark before optimizing",
-      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
-    ]
-  },
-  {
-    "title": "Performance risk (call-in-loop, O(n³)): .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/review.queue",
-    "source": "performance",
-    "description": "Calls app.services.access.connected_providers, .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/review.questions_for inside a loop — a likely N+1 / per-iteration I/O pattern; batch or hoist out of the loop. Big-O is a deterministic estimate of structural worst case from parser facts, not a proof — treat as a lead to verify.",
-    "confidence": 0.9,
-    "evidence": [
-      {
-        "file": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/review.py",
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/review.queue",
-        "detail": "Calls app.services.access.connected_providers, .claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/review.questions_for inside a loop — a likely N+1 / per-iteration I/O pattern; batch or hoist out of the loop.",
-        "line": 168,
-        "fact_id": "a471717b4a29050cf61d2775ace3ab8e"
-      },
-      {
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/review.queue",
-        "detail": "call_in_loop=app.services.access.connected_providers",
-        "fact_id": "a471717b4a29050cf61d2775ace3ab8e"
-      },
-      {
-        "symbol": ".claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/review.queue",
-        "detail": "call_in_loop=.claude/worktrees/maa-os-implementation-1c63fe/Backend/app/services/review.questions_for",
-        "fact_id": "a471717b4a29050cf61d2775ace3ab8e"
-      }
-    ],
-    "suggested_actions": [
-      "Confirm the hot path with a profiler or benchmark before optimizing",
-      "Batch or hoist per-iteration I/O out of loops; add memoization or an iterative rewrite for recursion"
-    ]
-  },
-  {
-    "title": "Additional performance risks: 681 more (see analyze_performance)",
-    "source": "performance",
-    "description": "681 further findings at medium severity or above are not listed individually. They are ranked below those above, not dismissed: call analyze_performance for the full set, with min_severity and package/repo filters.",
+    "description": "820 further findings at medium severity or above are not listed individually. They are ranked below those above, not dismissed: call analyze_performance for the full set, with min_severity and package/repo filters.",
     "confidence": 0.5,
     "evidence": null,
     "suggested_actions": [
