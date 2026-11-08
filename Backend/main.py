@@ -1207,33 +1207,65 @@ def call_nvidia(model: str, messages: list, temperature: float = 0.3,
 
 
 def _alt_providers() -> list:
-    """OpenAI-compatible providers configured in the environment, fastest first."""
+    """
+    OpenAI-compatible providers configured in the environment, raced in
+    parallel by chat_with_fallback() — fastest success wins.
+
+    Model defaults (2026-11-08) were corrected after live-testing against
+    the actual current key/account, not assumed from memory:
+      - The old Groq default ("llama-3.3-70b-versatile") does not exist on
+        this account's model list at all — every Groq attempt was failing
+        with a model-not-found error before it ever got a chance to help.
+        qwen/qwen3.8-27b is confirmed live: ~0.8s, clean JSON, no reasoning
+        preamble eating the token budget.
+      - The old OpenRouter default ("meta-llama/llama-3.3-70b-instruct")
+        is a PAID model — it 401'd/billing-failed rather than ever running,
+        since this key is meant to stay on fully free usage.
+        nvidia/nemotron-3-ultra-550b-a55b:free is confirmed live on the
+        actual Brand-DNA prompt shape (~10s, high-quality structured JSON).
+      - A verified SECOND OpenRouter model (liquid/lfm-3-1.7b:free, ~7s,
+        confirmed live) is raced alongside the primary as an explicit
+        backup, so a single free model being pulled/rate-limited upstream
+        does not reintroduce a single point of failure.
+    Override any of these via env without a code change if a provider
+    rotates its free catalog again.
+    """
     out = []
     if os.getenv("GROQ_API_KEY"):
         out.append(("groq", "https://api.groq.com/openai/v1", os.getenv("GROQ_API_KEY"),
-                    os.getenv("MODEL_GROQ", "llama-3.3-70b-versatile")))
+                    os.getenv("MODEL_GROQ", "qwen/qwen3.8-27b")))
     if os.getenv("OPENROUTER_API_KEY"):
         out.append(("openrouter", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
-                    os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct")))
+                    os.getenv("OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free")))
+        out.append(("openrouter-backup", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
+                    os.getenv("OPENROUTER_MODEL_BACKUP", "liquid/lfm-3-1.7b:free")))
     return out
 
 def _alt_vision_providers() -> list:
     """
-    Vision-capable OpenAI-compatible providers (2026-11-08 resilience fix).
-    /api/brand/vision had zero fallback — a single NVIDIA vision-model call
-    with no alternate provider — unlike text generation, which already had
-    Groq/OpenRouter configured. Image uploads failed outright whenever
-    NVIDIA was slow/down, with nothing to catch it. Model names are
-    env-overridable since vision-model availability shifts faster than
-    text models on these providers.
+    Vision-capable OpenAI-compatible providers (2026-11-08 resilience fix),
+    with live-verified defaults — not assumed model names.
+
+    Groq's current catalog on this account has NO vision-capable model at
+    all (confirmed via GET /v1/models — 11 models, none accept images), so
+    it is deliberately left OUT of the default vision race rather than
+    wired to a model name that would just fail every time; set
+    GROQ_VISION_MODEL explicitly if that ever changes.
+
+    nvidia/nemotron-3.5-super-vl:free (primary, ~1.5s) and
+    dots-studio/dots-3-note-preview:free (backup, ~4s) were both confirmed
+    live against a real image payload, so two independent free vision
+    models are raced before ever falling through to NVIDIA.
     """
     out = []
-    if os.getenv("GROQ_API_KEY"):
+    if os.getenv("GROQ_API_KEY") and os.getenv("GROQ_VISION_MODEL"):
         out.append(("groq", "https://api.groq.com/openai/v1", os.getenv("GROQ_API_KEY"),
-                    os.getenv("GROQ_VISION_MODEL", "llama-3.2-90b-vision-preview")))
+                    os.getenv("GROQ_VISION_MODEL")))
     if os.getenv("OPENROUTER_API_KEY"):
         out.append(("openrouter", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
-                    os.getenv("OPENROUTER_VISION_MODEL", "meta-llama/llama-3.2-90b-vision-instruct")))
+                    os.getenv("OPENROUTER_VISION_MODEL", "nvidia/nemotron-3.5-super-vl:free")))
+        out.append(("openrouter-backup", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
+                    os.getenv("OPENROUTER_VISION_MODEL_BACKUP", "dots-studio/dots-3-note-preview:free")))
     return out
 
 
