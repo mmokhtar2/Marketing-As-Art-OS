@@ -2525,24 +2525,30 @@ language that could describe any brand. Return this exact JSON shape:
 
         parsed, violations = await _generate_with_tenant_guard(
             _once, req.brand_name, owner_id, "brand_dna")
-        if violations:
-            raise safe_error(ValueError(f"brand DNA failed tenant/quality guard: {violations}"),
-                              502, "Brand DNA generation did not pass validation. Please retry.")
-
-        await db_upsert_async("businesses", {
-            "user_id": owner_id, "brand_name": req.brand_name,
-            "industry": req.industry, "brand_voice": req.tone,
-            "target_market": req.target_market, "brand_dna": parsed,
-            "updated_at": datetime.now().isoformat(),
-        })
-        log_event("brand_dna", f"Analyzed: {req.brand_name}", "SUCCESS", owner_id)
-        return {"status": "SUCCESS", "brand_dna": parsed, "brand_id": brand_id}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Brand analysis timed out. Please retry.")
     except ValueError as e:
         raise safe_error(e, 502, "Upstream service error")
     except Exception as e:
         raise safe_error(e, 500)
+
+    # Bugfix: this check previously lived INSIDE the try/except above, so the
+    # HTTPException it raises was immediately re-caught by that same block's
+    # `except Exception` and flattened into a generic 500 — the specific 502
+    # + "did not pass validation" message never reached the caller. Moved
+    # outside, matching the (correct) pattern already used in swot_analyze.
+    if violations:
+        raise HTTPException(status_code=502,
+                             detail=f"Brand DNA did not pass validation ({'; '.join(violations)}). Please retry.")
+
+    await db_upsert_async("businesses", {
+        "user_id": owner_id, "brand_name": req.brand_name,
+        "industry": req.industry, "brand_voice": req.tone,
+        "target_market": req.target_market, "brand_dna": parsed,
+        "updated_at": datetime.now().isoformat(),
+    })
+    log_event("brand_dna", f"Analyzed: {req.brand_name}", "SUCCESS", owner_id)
+    return {"status": "SUCCESS", "brand_dna": parsed, "brand_id": brand_id}
 
 # ─────────────────────────────────────────────
 # AUDIENCE PERSONAS
@@ -2688,44 +2694,50 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
             parsed = await _once(correction)
             personas = parsed.get("personas", [])
             problems = _validate_personas(personas, age_range)
-
-        # Hard clamp as a last resort (step 5.2: "else regenerate" — after one
-        # regeneration attempt, clamp rather than silently ship an out-of-range
-        # persona or loop indefinitely burning model calls).
-        validation_warnings = []
-        if age_range:
-            for p in personas:
-                age_num = _persona_age(p)
-                if age_num is not None and not (age_range[0] <= age_num <= age_range[1]):
-                    clamped = min(max(age_num, age_range[0]), age_range[1])
-                    validation_warnings.append(
-                        f"{p.get('name', 'persona')}: age clamped {age_num} -> {clamped} to fit target range")
-                    p["age"] = clamped
-        if problems:
-            for p in problems:
-                validation_warnings.append(f"persona {p['index']} still failed validation after regeneration: {', '.join(p['reasons'])}")
-
-        forbidden_hits = _contains_forbidden_terms(parsed)
-        if forbidden_hits:
-            raise safe_error(ValueError(f"audience output contains other-tenant language: {forbidden_hits}"),
-                              502, "Audience generation did not pass validation. Please retry.")
-
-        log_event("audience", "Personas generated", "SUCCESS", owner_id)
-        _personas = personas
-        _truncated = False
-        if len(_personas) > MAX_PERSONAS_PER_WORKSPACE:
-            _truncated = True
-            _personas = _personas[:MAX_PERSONAS_PER_WORKSPACE]
-        parsed["personas"] = _personas
-        return {"status": "SUCCESS", "personas": parsed, "brand_id": brand_id,
-                "persona_cap": MAX_PERSONAS_PER_WORKSPACE, "truncated": _truncated,
-                "validation_warnings": validation_warnings, "target_age_range": age_range}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Persona generation timed out. Please retry.")
     except ValueError as e:
         raise safe_error(e, 502, "Upstream service error")
     except Exception as e:
         raise safe_error(e, 500)
+
+    # Bugfix: the validation-failure raise below previously lived INSIDE the
+    # try/except above, so its HTTPException was immediately re-caught by
+    # that same block's `except Exception` and flattened into a generic 500
+    # — the specific 502 + message never reached the caller. Moved outside,
+    # matching the (correct) pattern already used in swot_analyze.
+
+    # Hard clamp as a last resort (step 5.2: "else regenerate" — after one
+    # regeneration attempt, clamp rather than silently ship an out-of-range
+    # persona or loop indefinitely burning model calls).
+    validation_warnings = []
+    if age_range:
+        for p in personas:
+            age_num = _persona_age(p)
+            if age_num is not None and not (age_range[0] <= age_num <= age_range[1]):
+                clamped = min(max(age_num, age_range[0]), age_range[1])
+                validation_warnings.append(
+                    f"{p.get('name', 'persona')}: age clamped {age_num} -> {clamped} to fit target range")
+                p["age"] = clamped
+    if problems:
+        for p in problems:
+            validation_warnings.append(f"persona {p['index']} still failed validation after regeneration: {', '.join(p['reasons'])}")
+
+    forbidden_hits = _contains_forbidden_terms(parsed)
+    if forbidden_hits:
+        raise HTTPException(status_code=502,
+                             detail=f"Audience generation contains other-tenant language ({forbidden_hits}). Please retry.")
+
+    log_event("audience", "Personas generated", "SUCCESS", owner_id)
+    _personas = personas
+    _truncated = False
+    if len(_personas) > MAX_PERSONAS_PER_WORKSPACE:
+        _truncated = True
+        _personas = _personas[:MAX_PERSONAS_PER_WORKSPACE]
+    parsed["personas"] = _personas
+    return {"status": "SUCCESS", "personas": parsed, "brand_id": brand_id,
+            "persona_cap": MAX_PERSONAS_PER_WORKSPACE, "truncated": _truncated,
+            "validation_warnings": validation_warnings, "target_age_range": age_range}
 
 # ─────────────────────────────────────────────
 # NEMOTRON QUALITY GATE — auto-regenerate if score < 0.35

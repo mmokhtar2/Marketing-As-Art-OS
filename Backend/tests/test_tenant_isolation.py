@@ -211,6 +211,47 @@ def test_forbidden_other_tenant_language_is_caught(monkeypatch):
             current_user={"id": "user-gymshark"}))
 
 
+def test_validation_failures_report_502_not_a_flattened_500(monkeypatch):
+    """Regression for a bug found during this rebuild: the validation-failure
+    raise in analyze_brand/build_personas originally lived INSIDE the same
+    try/except that ends with `except Exception: raise safe_error(e, 500)`,
+    so that generic handler immediately re-caught the HTTPException it had
+    just raised and flattened a specific 502 ("did not pass validation")
+    into an undifferentiated 500. Both were moved outside their try blocks;
+    this asserts the status code that proves it."""
+    from fastapi import HTTPException
+    _no_op_profile(monkeypatch)
+    _no_research(monkeypatch)
+
+    bled = dict(GYMSHARK_SWOT, insights=[{"text": "Gymshark's AI-powered marketing automation dominates MENA", "source": "inferred"}])
+
+    async def _fake_chat(messages, **kwargs):
+        import json as _json
+        return _json.dumps(bled)
+    monkeypatch.setattr(main, "chat_with_fallback", _fake_chat)
+
+    with pytest.raises(HTTPException) as exc_info:
+        run(main.swot_analyze(
+            _swot_req("Gymshark", [{"name": "Lululemon", "url": ""}]),
+            current_user={"id": "user-gymshark"}))
+    assert exc_info.value.status_code == 502
+
+    async def _fake_chat_audience(messages, **kwargs):
+        import json as _json
+        return _json.dumps({"personas": [
+            {"name": "Alex", "age": 25, "occupation": "x", "location": "UK", "device_behavior": "mobile",
+             "motivations": [], "objections": [], "purchase_triggers": [], "pain_points": [],
+             "ranked_channels": [], "content_preferences": "x", "messaging_angle": "x",
+             "day_in_the_life": "x", "inputs_used": ["a", "b", "c"]}
+        ], "extra_marker": "Deep MENA market expertise"})
+    monkeypatch.setattr(main, "chat_with_fallback", _fake_chat_audience)
+    with pytest.raises(HTTPException) as exc_info2:
+        run(main.build_personas(
+            main.AudienceRequest(industry="x", product_service="y", target_description="z"),
+            current_user={"id": "user-gymshark"}))
+    assert exc_info2.value.status_code == 502
+
+
 def test_contains_forbidden_terms_is_configurable():
     hit = main._contains_forbidden_terms({"a": "Project Phoenix is our codename"}, extra_terms=["project phoenix"])
     assert hit == ["project phoenix"]
