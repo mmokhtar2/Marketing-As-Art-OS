@@ -1139,6 +1139,27 @@ def call_nvidia(model: str, messages: list, temperature: float = 0.3,
             )
             current = nxt
 
+
+def _alt_providers() -> list:
+    """OpenAI-compatible providers configured in the environment, fastest first."""
+    out = []
+    if os.getenv("GROQ_API_KEY"):
+        out.append(("groq", "https://api.groq.com/openai/v1", os.getenv("GROQ_API_KEY"),
+                    os.getenv("MODEL_GROQ", "llama-3.3-70b-versatile")))
+    if os.getenv("OPENROUTER_API_KEY"):
+        out.append(("openrouter", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
+                    os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct")))
+    return out
+
+
+def _alt_chat(prov, messages: list, max_tokens: int = 1024) -> str:
+    from openai import OpenAI as _OAI
+    name, base, key, model = prov
+    c = _OAI(base_url=base, api_key=key, timeout=22.0, max_retries=0)
+    r = c.chat.completions.create(model=model, messages=messages,
+                                  temperature=0.3, max_tokens=max_tokens)
+    return r.choices[0].message.content or ""
+
 async def call_nvidia_async(model: str, messages: list, temperature: float = 0.3,
                              max_tokens: int = 1024, extra_body: dict = None):
     loop = asyncio.get_event_loop()
@@ -1931,7 +1952,21 @@ Return:
                  {"role": "user",   "content": prompt}]
         parsed = None
         _last_exc = None
-        for _m in (MODEL_FAST, MODEL_MAIN, MODEL_DEEPSEEK_FAST):
+        # Alternate providers first (their keys are already in the environment):
+        # NVIDIA's hosted endpoint is timing out for every model on this key.
+        for _prov in _alt_providers():
+            try:
+                _txt = await asyncio.wait_for(
+                    asyncio.get_event_loop().run_in_executor(
+                        _executor, lambda p=_prov: _alt_chat(p, _msgs, 2048)),
+                    timeout=25.0)
+                parsed = parse_json_response(_txt)
+                if parsed:
+                    break
+            except Exception as _e:
+                _last_exc = _e
+                logger.warning("brand analyze: provider %s failed: %r", _prov[0], _e)
+        for _m in ((MODEL_FAST, MODEL_MAIN, MODEL_DEEPSEEK_FAST) if not parsed else ()):
             try:
                 result = await call_nvidia_with_timeout(
                     model=_m, messages=_msgs,
