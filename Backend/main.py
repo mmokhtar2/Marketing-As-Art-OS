@@ -2382,6 +2382,18 @@ async def ensure_brand(brand_name: str = "", current_user: dict = Depends(get_cu
     return {"brand_id": brand_id}
 
 
+@app.get("/api/brand/profile")
+async def get_brand_profile(current_user: dict = Depends(get_current_user)):
+    """Read-back of the shared BrandProfile (P0-B), so a later signup step
+    (e.g. SWOT) can prefill from what an earlier step (Brand DNA) already
+    saved — brand name, industry, competitors — instead of defaulting to
+    placeholder text. Scoped to the caller's own brand_id only."""
+    owner_id = current_user["id"]
+    brand_id = await _get_or_create_brand_id(owner_id, "")
+    profile = await _load_brand_profile(brand_id, owner_id)
+    return {"brand_id": brand_id, "profile": profile}
+
+
 @app.post("/api/brand/analyze")
 async def analyze_brand(req: BrandDNARequest, current_user: dict = Depends(get_current_user)):
     # Identity audit fix (2026-08-17): previously unauthenticated and trusted
@@ -2581,6 +2593,14 @@ async def build_personas(req: AudienceRequest, current_user: dict = Depends(get_
 
     profile = await _load_brand_profile(brand_id, owner_id)
     brand_name = profile.get("brand_name", "")
+    # Shared-BrandProfile fix: the real industry/product_service, set during
+    # the Brand DNA step, are preferred over whatever this request sent —
+    # the audience form's own `industry`/`product_service` fields were
+    # previously built by joining the audience chip selections themselves
+    # (business-type and offer choices), which silently overwrote the real
+    # brand industry/product with audience-segment language.
+    industry = profile.get("industry") or req.industry
+    product_service = profile.get("product_service") or req.product_service
     target_market_text = profile.get("target_market", "") or req.target_description
     age_range = _parse_age_range(target_market_text) or _parse_age_range(req.target_description)
 
@@ -2614,8 +2634,8 @@ async def build_personas(req: AudienceRequest, current_user: dict = Depends(get_
     n_personas = 4
 
     def _build_prompt(correction: str = "") -> str:
-        return f"""You are an audience research analyst. {brand_note}Industry: {req.industry}
-Product/Service: {req.product_service}
+        return f"""You are an audience research analyst. {brand_note}Industry: {industry}
+Product/Service: {product_service}
 
 WEIGHTED INPUTS — synthesize ALL of these; no single category should dominate:
 {categories_block}

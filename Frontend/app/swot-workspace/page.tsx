@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   MaaButton,
@@ -15,12 +15,14 @@ import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
-const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[]) => {
+const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[], brandId: string | null) => {
   // Routes through FastAPI backend — NVIDIA key is never exposed to the browser
   const res = await authedFetch(`${BACKEND}/api/swot/analyze`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ brand_name: brand, industry, competitors }),
+    // Shared-BrandProfile fix (P0-B): brand_id lets the backend scope this
+    // to the same brands.ai_context row Brand DNA and Audience wrote to.
+    body: JSON.stringify({ brand_name: brand, industry, competitors, brand_id: brandId || undefined }),
   });
   // ROOT CAUSE (2026-09-12): this returned null on a failed response instead
   // of throwing. The caller's catch never ran, `usedFallback` stayed false,
@@ -86,12 +88,34 @@ const QUADRANTS = [
 
 export default function SWOTWorkspace() {
   const router = useRouter();
-  const [brandName, setBrandName] = useState('Marketing As Art');
-  const [industry, setIndustry] = useState('SaaS');
-  const [competitors, setCompetitors] = useState([
-    { name: 'lucidya', url: 'https://www.lucidya.com/', screenshot: null, screenshotPreview: null },
-    { name: 'jasper', url: 'https://www.jasper.ai/', screenshot: null, screenshotPreview: null },
-  ]);
+  // Tenant-bleed fix (P0-A follow-up): these defaulted to Marketing As
+  // Art's OWN brand name, industry and competitors. If a user ran an
+  // analysis without editing every field, the generated SWOT was already
+  // seeded with MAA's own identity before the request even left the
+  // browser. Defaults are now empty and prefilled from the shared
+  // BrandProfile (set during the Brand DNA step) below.
+  const [brandName, setBrandName] = useState('');
+  const [industry, setIndustry] = useState('');
+  const [competitors, setCompetitors] = useState<{ name: string; url: string; screenshot: null; screenshotPreview: null }[]>([]);
+  const [brandId, setBrandId] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await authedFetch(`${BACKEND}/api/brand/profile`, { method: 'GET' });
+        if (!res.ok) return;
+        const { brand_id, profile } = await res.json();
+        setBrandId(brand_id);
+        if (profile?.brand_name) setBrandName(profile.brand_name);
+        if (profile?.industry) setIndustry(profile.industry);
+        if (Array.isArray(profile?.competitors) && profile.competitors.length > 0) {
+          setCompetitors(profile.competitors.map((c: any) => ({
+            name: c.name || '', url: c.url || '', screenshot: null, screenshotPreview: null,
+          })));
+        }
+      } catch { /* non-fatal — the form still works empty */ }
+    })();
+  }, []);
   const [loading, setLoading] = useState(false);
   const [swotData, setSwotData] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
@@ -162,6 +186,8 @@ export default function SWOTWorkspace() {
   };
 
   const handleAnalyze = async () => {
+    if (!brandName.trim()) { setError('Please enter your brand name.'); return; }
+    if (!industry.trim()) { setError('Please enter your industry.'); return; }
     setLoading(true);
     setError(null);
     setDetail('Running SWOT analysis…');   // was: named LLaMA-3.3-70b, retired upstream; the route now uses MODEL_MAIN server-side
@@ -175,7 +201,7 @@ export default function SWOTWorkspace() {
     let raw: any = null;
     let failure: string | null = null;
     try {
-      raw = await callNvidiaSWOT(brandName, industry, competitors);
+      raw = await callNvidiaSWOT(brandName, industry, competitors, brandId);
     } catch (e: any) {
       failure = e?.message || 'Live SWOT analysis failed.';
     }
@@ -580,7 +606,9 @@ export default function SWOTWorkspace() {
                     </MaaCard>
 
                     <div className="grid grid-cols-2 gap-4 maa-md:grid-cols-1">
-                      {(swotData.competitors || []).map((comp: any, idx: number) => (
+                      {(swotData.competitors || []).map((comp: any, idx: number) => {
+                        const provenance = (swotData.research_provenance || []).find((p: any) => p.name === comp.name);
+                        return (
                         <MaaCard key={idx} as="article" className="bg-maa-panel">
                           <div className="flex items-start justify-between gap-3">
                             <h4 className="font-sora text-[15px] text-white">{comp.name}</h4>
@@ -618,8 +646,31 @@ export default function SWOTWorkspace() {
                               </li>
                             ))}
                           </ul>
+
+                          {/* Rebuild fix (step 6.2): distinct per-competitor
+                              research fields, so Lululemon and Alphalete can
+                              no longer collapse into identical entries. */}
+                          {(comp.price_tier || comp.audience || comp.positioning) && (
+                            <div className="mt-4 space-y-1 text-[11px] text-maa-55">
+                              {comp.price_tier && <p><span className="text-maa-45">Price tier:</span> {comp.price_tier}</p>}
+                              {comp.audience && <p><span className="text-maa-45">Audience:</span> {comp.audience}</p>}
+                              {comp.positioning && <p><span className="text-maa-45">Positioning:</span> {comp.positioning}</p>}
+                              {Array.isArray(comp.channels) && comp.channels.length > 0 && (
+                                <p><span className="text-maa-45">Channels:</span> {comp.channels.join(', ')}</p>
+                              )}
+                            </div>
+                          )}
+                          {comp.threat_rationale && (
+                            <p className="mt-2 text-[10px] italic text-maa-45">{comp.threat_rationale}</p>
+                          )}
+                          {provenance && (
+                            <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.1em] text-maa-38">
+                              {provenance.fetched ? `Sourced from ${provenance.url}` : `Inferred — ${provenance.reason || 'source not fetched'}`}
+                            </p>
+                          )}
                         </MaaCard>
-                      ))}
+                        );
+                      })}
                       {(!swotData.competitors || swotData.competitors.length === 0) && (
                         <MaaCard className="col-span-2 flex flex-col items-start gap-3 bg-maa-panel maa-md:col-span-1">
                           <FigureNote kind="not-computed" />
@@ -653,10 +704,21 @@ export default function SWOTWorkspace() {
                           Counter strategies
                         </h3>
                         <ul className="mt-3 flex flex-col gap-2">
-                          {swotData.counter_strategies.map((strat: string, si: number) => (
-                            <li key={si} className="flex gap-3 text-[12px] leading-relaxed text-maa-72">
-                              <span aria-hidden="true" className="shrink-0 text-maa-accent-label">▸</span>
-                              <span>{strat}</span>
+                          {/* Rebuild fix (step 6.4): counter_strategies are
+                              now objects with an owner/KPI/timeframe, not
+                              bare strings — rendered defensively either way. */}
+                          {swotData.counter_strategies.map((strat: any, si: number) => (
+                            <li key={si} className="flex flex-col gap-1 text-[12px] leading-relaxed text-maa-72">
+                              <span className="flex gap-3">
+                                <span aria-hidden="true" className="shrink-0 text-maa-accent-label">▸</span>
+                                <span>{typeof strat === 'string' ? strat : strat.text}</span>
+                              </span>
+                              {typeof strat === 'object' && (strat.owner_role || strat.kpi || strat.timeframe) && (
+                                <span className="ml-6 font-mono text-[9px] uppercase tracking-[0.1em] text-maa-45">
+                                  {[strat.owner_role, strat.kpi && `KPI: ${strat.kpi}`, strat.timeframe]
+                                    .filter(Boolean).join(' · ')}
+                                </span>
+                              )}
                             </li>
                           ))}
                         </ul>
@@ -697,13 +759,24 @@ export default function SWOTWorkspace() {
                         )}
                       </div>
                       <ol className="mt-4 flex flex-col gap-3">
-                        {(swotData.insights || []).map((insight: string, ii: number) => (
+                        {/* Rebuild fix (step 6.5): insights are now objects
+                            with a source/citation (or explicit "inferred"),
+                            never a bare string — any claim without a source
+                            must say so rather than look sourced. */}
+                        {(swotData.insights || []).map((insight: any, ii: number) => (
                           <li
                             key={ii}
                             className="flex gap-3 rounded-maa-control border border-maa bg-[rgba(255,255,255,0.02)] p-3"
                           >
                             <span className="font-mono text-[10px] text-maa-accent-label">{ii + 1}</span>
-                            <p className="text-[12px] leading-relaxed text-maa-72">{insight}</p>
+                            <div>
+                              <p className="text-[12px] leading-relaxed text-maa-72">
+                                {typeof insight === 'string' ? insight : insight.text}
+                              </p>
+                              {typeof insight === 'object' && insight.source && (
+                                <p className="mt-1 text-[10px] italic text-maa-45">Source: {insight.source}</p>
+                              )}
+                            </div>
                           </li>
                         ))}
                       </ol>

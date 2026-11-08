@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   Fingerprint, UploadCloud, ChevronRight, Target, Camera, Sparkles,
   CheckCircle, AlertCircle, Palette, RefreshCw, Globe, Zap
@@ -79,41 +79,143 @@ const CREATOR_OPTIONS = [
 ];
 
 
-/** Renders the REAL AI-generated brand profile returned by the backend. */
+/** A single labelled text block, shared by every section below. */
+function DnaBlock({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3">
+      <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-accent-label">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+/** Renders the REAL AI-generated brand profile returned by the backend.
+ * Rebuild (P1-A, 2026-11-08): `brand_archetype` and `key_differentiators`
+ * are now structured objects (primary+secondary / text+evidence) rather
+ * than plain strings, and several new sections were added — tagline
+ * alternatives (the founder's own slogan stays primary, shown separately),
+ * a voice guide, deterministic WCAG colour-contrast rules, and the
+ * platform strategy. This component is defensive about shape so it still
+ * renders something sensible against an older cached result. */
 function BrandDNAResult({ data }: { data: Record<string, unknown> }) {
+  const archetype = data.brand_archetype as Record<string, unknown> | string | undefined;
+  const taglineAlts = Array.isArray(data.tagline_alternatives) ? data.tagline_alternatives as Record<string, string>[] : [];
+  const diffs = Array.isArray(data.key_differentiators) ? data.key_differentiators as (string | Record<string, string>)[] : [];
+  const voiceGuide = data.voice_guide as Record<string, unknown> | undefined;
+  const colorRules = Array.isArray(data.color_usage_rules) ? data.color_usage_rules as Record<string, unknown>[] : [];
+  const platformStrategy = data.platform_strategy as Record<string, unknown> | undefined;
+  const inputsUsed = data.inputs_used as Record<string, boolean> | undefined;
+
   return (
     <div className="space-y-3">
-      {[
-        { key: 'positioning_statement', label: 'Positioning' },
-        { key: 'brand_voice',           label: 'Brand Voice' },
-        { key: 'tagline',               label: 'Tagline' },
-        { key: 'brand_archetype',       label: 'Archetype' },
-        { key: 'competitive_advantage', label: 'Advantage' },
-      ].map(({ key, label }) => data[key] ? (
-        <div key={key} className="rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3">
-          <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-accent-label">{label}</p>
-          <p className="text-xs leading-relaxed text-maa-72">{String(data[key])}</p>
-        </div>
-      ) : null)}
-      {Array.isArray(data.key_differentiators) && data.key_differentiators.length > 0 && (
-        <div className="rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3">
-          <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-accent-label">Key Differentiators</p>
-          <div className="flex flex-wrap gap-2">
-            {(data.key_differentiators as string[]).map((d, i) => (
-              <span key={i} className="rounded-maa-chip border border-maa px-2 py-1 text-[10px] text-maa-72">{d}</span>
+      {typeof data.slogan === 'string' && data.slogan && (
+        <DnaBlock label="Slogan (yours — kept as primary)">
+          <p className="text-xs leading-relaxed text-maa-72">{data.slogan as string}</p>
+        </DnaBlock>
+      )}
+      {taglineAlts.length > 0 && (
+        <DnaBlock label="AI Tagline Alternatives">
+          <div className="space-y-2">
+            {taglineAlts.map((t, i) => (
+              <div key={i}><p className="text-xs text-maa-72">&ldquo;{t.text}&rdquo;</p>
+                <p className="text-[10px] italic text-maa-45">{t.rationale}</p></div>
             ))}
           </div>
-        </div>
+        </DnaBlock>
+      )}
+      {typeof data.positioning_statement === 'string' && (
+        <DnaBlock label="Positioning"><p className="text-xs leading-relaxed text-maa-72">{data.positioning_statement as string}</p></DnaBlock>
+      )}
+      {typeof data.competitor_context_note === 'string' && (
+        <p className="text-[10px] italic text-maa-45">{data.competitor_context_note as string}</p>
+      )}
+      {typeof data.brand_voice === 'string' && (
+        <DnaBlock label="Brand Voice"><p className="text-xs leading-relaxed text-maa-72">{data.brand_voice as string}</p></DnaBlock>
+      )}
+      {archetype && (
+        <DnaBlock label="Archetype">
+          {typeof archetype === 'string' ? (
+            <p className="text-xs leading-relaxed text-maa-72">{archetype}</p>
+          ) : (
+            <div className="space-y-1 text-xs text-maa-72">
+              <p><span className="text-maa-accent-label">Primary:</span> {archetype.primary as string} — {archetype.primary_rationale as string}</p>
+              {archetype.secondary && (
+                <p><span className="text-maa-accent-label">Secondary:</span> {archetype.secondary as string} — {archetype.secondary_rationale as string}</p>
+              )}
+            </div>
+          )}
+        </DnaBlock>
+      )}
+      {typeof data.competitive_advantage === 'string' && (
+        <DnaBlock label="Advantage"><p className="text-xs leading-relaxed text-maa-72">{data.competitive_advantage as string}</p></DnaBlock>
+      )}
+      {diffs.length > 0 && (
+        <DnaBlock label="Key Differentiators">
+          <div className="space-y-2">
+            {diffs.map((d, i) => (
+              <div key={i} className="text-xs text-maa-72">
+                {typeof d === 'string' ? d : <>{d.text} <span className="text-[10px] italic text-maa-45">({d.evidence})</span></>}
+              </div>
+            ))}
+          </div>
+        </DnaBlock>
       )}
       {Array.isArray(data.tone_descriptors) && data.tone_descriptors.length > 0 && (
-        <div className="rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3">
-          <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-accent-label">Tone Descriptors</p>
+        <DnaBlock label="Tone Descriptors">
           <div className="flex flex-wrap gap-2">
             {(data.tone_descriptors as string[]).map((d, i) => (
               <span key={i} className="rounded-maa-chip border border-maa px-2 py-1 text-[10px] text-maa-72">{d}</span>
             ))}
           </div>
-        </div>
+        </DnaBlock>
+      )}
+      {voiceGuide && (
+        <DnaBlock label="Voice Guide">
+          <div className="grid grid-cols-2 gap-3 text-xs text-maa-72 maa-sm:grid-cols-1">
+            <div><p className="mb-1 text-maa-accent-label">Do</p>
+              <ul className="list-disc pl-4 space-y-0.5">{(voiceGuide.dos as string[] || []).map((d, i) => <li key={i}>{d}</li>)}</ul></div>
+            <div><p className="mb-1 text-maa-accent-label">Don&apos;t</p>
+              <ul className="list-disc pl-4 space-y-0.5">{(voiceGuide.donts as string[] || []).map((d, i) => <li key={i}>{d}</li>)}</ul></div>
+          </div>
+          {Array.isArray(voiceGuide.sample_captions) && (
+            <div className="mt-2"><p className="mb-1 text-[10px] text-maa-accent-label">Sample Captions</p>
+              {(voiceGuide.sample_captions as string[]).map((c, i) => <p key={i} className="text-xs italic text-maa-72">&ldquo;{c}&rdquo;</p>)}</div>
+          )}
+          {typeof voiceGuide.emoji_hashtag_rules === 'string' && (
+            <p className="mt-2 text-[10px] text-maa-45">{voiceGuide.emoji_hashtag_rules as string}</p>
+          )}
+        </DnaBlock>
+      )}
+      {colorRules.length > 0 && (
+        <DnaBlock label="Colour Usage Rules (WCAG 2.1, computed)">
+          <div className="space-y-1 text-xs text-maa-72">
+            {colorRules.map((r, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <span className="inline-block h-3 w-3 rounded-full border border-maa" style={{ background: r.foreground as string }} />
+                <span className="inline-block h-3 w-3 rounded-full border border-maa" style={{ background: r.background as string }} />
+                <span>{r.foreground as string} on {r.background as string}: ratio {String(r.contrast_ratio)} ({r.wcag_level as string})</span>
+              </div>
+            ))}
+          </div>
+        </DnaBlock>
+      )}
+      {platformStrategy && (
+        <DnaBlock label={`Platform Strategy — ${platformStrategy.platform as string || ''}`}>
+          <p className="text-xs leading-relaxed text-maa-72">{platformStrategy.strategy as string}</p>
+          {typeof platformStrategy.note === 'string' && <p className="mt-1 text-[10px] italic text-maa-45">{platformStrategy.note as string}</p>}
+        </DnaBlock>
+      )}
+      {inputsUsed && (
+        <details className="rounded-maa-card border border-maa px-4 py-3">
+          <summary className="cursor-pointer font-mono text-[9px] uppercase tracking-[0.18em] text-maa-55">Inputs used in this generation</summary>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {Object.entries(inputsUsed).map(([k, v]) => (
+              <li key={k} className={`rounded-maa-chip border px-2 py-1 text-[10px] ${v ? 'border-maa-accent text-maa-72' : 'border-maa text-maa-45'}`}>
+                {v ? '✓' : '—'} {k.replace(/_/g, ' ')}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </div>
   );
@@ -174,6 +276,37 @@ export default function BrandDNAPage() {
   });
   const setSocial = (k: string, v: string) =>
     setSocialMedia(prev => ({ ...prev, [k]: v }));
+
+  // ── Shared BrandProfile (P0-B fix): this brand's canonical id, so Brand
+  // DNA, Audience and SWOT all write/read the same brands.ai_context row
+  // instead of each module seeing only the fields its own form collected. ──
+  const [brandId, setBrandId] = useState<string | null>(null);
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token) return;
+        const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+        const res = await fetch(`${BACKEND}/api/brand/ensure?brand_name=${encodeURIComponent(brandName)}`, {
+          headers: { 'Authorization': `Bearer ${session.access_token}` },
+        });
+        if (res.ok) {
+          const { brand_id } = await res.json();
+          setBrandId(brand_id);
+        }
+      } catch { /* non-fatal — generation still works without a brand_id */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── Known competitors (optional at this step — positioning can't name a
+  // real contrast until at least one competitor is known; pre-filled from
+  // a prior SWOT run on this brand, if any, when the backend returns it). ──
+  const [knownCompetitors, setKnownCompetitors] = useState<{ name: string; url: string }[]>([]);
+  const addCompetitor = () => setKnownCompetitors(prev => [...prev, { name: '', url: '' }]);
+  const updateCompetitor = (i: number, field: 'name' | 'url', v: string) =>
+    setKnownCompetitors(prev => prev.map((c, idx) => idx === i ? { ...c, [field]: v } : c));
+  const removeCompetitor = (i: number) => setKnownCompetitors(prev => prev.filter((_, idx) => idx !== i));
 
   // ── File / Vision ──
   const [fileName, setFileName]           = useState<string | null>(null);
@@ -359,12 +492,20 @@ export default function BrandDNAPage() {
           social_media_links: Object.fromEntries(
             Object.entries(socialMedia).filter(([, v]) => v.trim())
           ),
-          creator_type: creatorType,
-          platform,
           // Wired 2026-11-08: this was computed by the vision scan and shown
           // to the user but never actually sent — the backend now folds it
           // into the Brand DNA prompt when present.
           visual_analysis: visionAnalysis || undefined,
+          // Shared-BrandProfile fix (P0-B): these three fields plus `slogan`
+          // were previously either dropped silently (Pydantic ignores
+          // unknown keys) or never sent at all. The backend now treats
+          // `slogan` as authoritative and never overwrites it with an
+          // AI-invented tagline.
+          brand_id: brandId || undefined,
+          slogan,
+          business_type: creatorType,
+          primary_platform: platform,
+          known_competitors: knownCompetitors.filter(c => c.name.trim()),
         }),
       }, 115_000);
       if (!res.ok) {
@@ -694,6 +835,37 @@ export default function BrandDNAPage() {
                 placeholder={placeholder}
               />
             ))}
+          </div>
+        </MaaCard>
+
+        {/* ═══ KNOWN COMPETITORS (optional) ═══
+            Rebuild fix (P1-A): positioning/differentiators must contrast
+            against a named competitor rather than being generic. Optional
+            here because most founders only name competitors at the SWOT
+            step later in signup — if left empty the AI says so explicitly
+            instead of inventing a comparison. */}
+        <MaaCard as="section" className="mt-8">
+          <h2 className="mb-1 flex items-center gap-3 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-maa-55">
+            <Target size={15} aria-hidden="true" /> Known Competitors
+          </h2>
+          <p className="mb-4 text-[11px] text-maa-45">
+            Optional — if you already know your main competitors, the positioning statement will
+            contrast directly against them instead of staying generic.
+          </p>
+          <div className="flex flex-col gap-3">
+            {knownCompetitors.map((c, i) => (
+              <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-3 maa-sm:grid-cols-1">
+                <MaaField label="Name" name={`comp-name-${i}`} value={c.name}
+                  onChange={e => updateCompetitor(i, 'name', e.target.value)} placeholder="e.g. Lululemon" />
+                <MaaField label="URL" name={`comp-url-${i}`} type="url" value={c.url}
+                  onChange={e => updateCompetitor(i, 'url', e.target.value)} placeholder="https://..." />
+                <button type="button" onClick={() => removeCompetitor(i)}
+                  className="self-end rounded-maa-card border border-maa px-3 py-3 text-[10px] uppercase tracking-[0.14em] text-maa-55 hover:text-maa-72">
+                  Remove
+                </button>
+              </div>
+            ))}
+            <MaaButton variant="secondary" size="sm" onClick={addCompetitor}>+ Add competitor</MaaButton>
           </div>
         </MaaCard>
 
