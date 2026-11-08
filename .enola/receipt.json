@@ -1,11 +1,17 @@
 {
-  "snapshot_id": "sha256:753b6e22c9884d94ea8843093566aa3ffdc441a9747de160b2580acf904aa6c3",
+  "snapshot_id": "sha256:6771206611046e28012bcc5f447743789a2a02a2b0338ff10de880b2c59b3b83",
   "format_version": 1,
   "enola_version": "0.4.21",
   "extractor_version": "v270",
-  "generated_at": "2026-11-07T04:56:04Z",
-  "duration": "6m7.2813376s",
+  "generated_at": "2026-11-07T11:04:19Z",
+  "duration": "4m26.4129679s",
   "repo_path": "C:\\Users\\Momok\\Desktop\\marketing-as-art",
+  "git": {
+    "ref": "main",
+    "commit": "ca30545b5b41b9189b809b7101fc6e0eefb5d37b",
+    "dirty": false,
+    "remote": "github.com/mmokhtar2/marketing-as-art-os"
+  },
   "extractors": [
     "manifests",
     "mdintent",
@@ -43,15 +49,15 @@
   "config_hash": "sha256:73d78ea79f51e19979d4c7d00bd9463ae684ebcb909116abad86675323c32c05",
   "ignore_glob_hash": "sha256:7523cc6397a498e151125a682d28fbf6df20c6f51f6dfaf18fd8f5239a20d2d8",
   "output_hashes": {
-    "facts.jsonl": "sha256:dca6bf40aa565de73fcd5a7d239bb6b496414f0160ff20b0bcef5de36b976e18",
-    "insights.json": "sha256:d4ba4d1e18aa69994d6906e75e30a15790a19b5b7a8e587d9d22374321c0f804",
-    "llm_context.md": "sha256:10b3ba33f3626374de8a12198a29f9c33177ea7ddca81a7d10e352d7617e471e"
+    "facts.jsonl": "sha256:4d5d2dadc5164d9438a985c72f8883124ebd84825625cade6ab907503ef0754d",
+    "insights.json": "sha256:1e6e16d1c5dab5db78ad792c0dcc1db3ce95528ba1a2d49af580732c33a2fcbe",
+    "llm_context.md": "sha256:3255c0cddd56920f5071d1b024c3f72bede93c259cb4fc1fe76a2837d239a289"
   },
-  "fact_count": 29021,
+  "fact_count": 29027,
   "insight_count": 364,
   "quality": {
-    "files_seen": 14714,
-    "files_parsed": 2492,
+    "files_seen": 14718,
+    "files_parsed": 2493,
     "files_skipped": 213,
     "dirs_skipped": 42,
     "skipped_sample": [
@@ -86,10 +92,10 @@
       "extraction_unresolved": 6037
     },
     "census": {
-      "files_walked": 14927,
-      "parsed": 2492,
+      "files_walked": 14931,
+      "parsed": 2493,
       "excluded_by_ignore": 213,
-      "excluded_by_kind": 9224,
+      "excluded_by_kind": 9226,
       "excluded_kinds": {
         "(no extension)": 53,
         ".1788452878": 1,
@@ -169,7 +175,7 @@
         ".jpg": 245,
         ".json": 2915,
         ".local": 1,
-        ".log": 27,
+        ".log": 29,
         ".map": 2224,
         ".meta": 518,
         ".mts": 5,
@@ -200,11 +206,11 @@
         ".yml": 15,
         ".zip": 18
       },
-      "skipped_with_cause": 2998,
+      "skipped_with_cause": 2999,
       "top_skip_causes": [
         {
           "cause": "claimed by typescript, no facts emitted",
-          "count": 2950
+          "count": 2951
         },
         {
           "cause": "claimed by manifests, no facts emitted",

@@ -2,12 +2,12 @@
 
 ## Repository Map
 
-1168 modules, 11847 symbols, grouped by area. Every module is in `facts.jsonl`, or query_facts(kind="module").
+1169 modules, 11849 symbols, grouped by area. Every module is in `facts.jsonl`, or query_facts(kind="module").
 
 | Area | Modules | Symbols | Languages |
 |------|---------|---------|-----------|
 | `.claude` | 934 | 9364 | python, typescript |
-| `Frontend` | 213 | 1305 | typescript |
+| `Frontend` | 214 | 1307 | typescript |
 | `Backend` | 15 | 1124 | python |
 | `.` | 1 | 18 | python |
 | `src` | 1 | 16 | typescript |
@@ -40,14 +40,14 @@ Largest modules:
 
 ## Extraction Quality
 
-- Files parsed: **2492** / 14714 seen (213 file(s) + 42 directory tree(s) skipped by ignore globs)
+- Files parsed: **2493** / 14718 seen (213 file(s) + 42 directory tree(s) skipped by ignore globs)
 - Parse errors: 0
 
 ## Architecture Pattern
 
 **Architecture pattern: nextjs** (confidence: 93%)
 
-Recognised nextjs from directory names: 1003 of 1083 typescript modules classified — 93% of this repository's 1168 modules. Of 389 imports between ordered layers, 223 run inward and 166 against it (57% obey the order); the 166 are reported separately below.
+Recognised nextjs from directory names: 1004 of 1084 typescript modules classified — 93% of this repository's 1169 modules. Of 389 imports between ordered layers, 223 run inward and 166 against it (57% obey the order); the 166 are reported separately below.
 
 Layer mapping:
 - module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/dev/server/app/auth/confirm" maps to layer "pages"
@@ -62,7 +62,7 @@ Layer mapping:
 - module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/app/(dashboard)/[inspectionToken]" maps to layer "pages"
 - module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/app/(dashboard)/action-table" maps to layer "pages"
 - module ".claude/worktrees/agent-a26bfb72b92b58c97/Frontend/.next/server/app/(dashboard)/admin" maps to layer "pages"
-- … and 991 more (query_insights(explainer="layers") for all)
+- … and 992 more (query_insights(explainer="layers") for all)
 
 ## How to Add a Feature
 
@@ -99,7 +99,7 @@ This code is laid out as **nextjs**. A dependency runs from an outer layer to an
 - **main**: `.claude/worktrees/maa-os-implementation-1c63fe/scripts/telegram_setup.main` (.claude/worktrees/maa-os-implementation-1c63fe/scripts/telegram_setup.py)
 - **main**: `.claude/worktrees/maa-os-implementation-1c63fe/scripts/verified_claims.main` (.claude/worktrees/maa-os-implementation-1c63fe/scripts/verified_claims.py)
 - **main**: `refresh_whatsapp_token.main` (refresh_whatsapp_token.py)
-2119 routes, 15 shown:
+2120 routes, 15 shown:
 - **route** ALL `/api/webhooks/meta` (.claude/worktrees/agent-a26bfb72b92b58c97/src/app/api/webhooks/meta/route.ts)
 - **route** ALL `/api/webhooks/meta` (.claude/worktrees/agent-a76e7ac7f820c3471/src/app/api/webhooks/meta/route.ts)
 - **route** ALL `/api/webhooks/meta` (.claude/worktrees/agent-a8ad34ac9ffe6891d/src/app/api/webhooks/meta/route.ts)
@@ -115,11 +115,11 @@ This code is laid out as **nextjs**. A dependency runs from an outer layer to an
 - **route** ALL `/auth/callback` (.claude/worktrees/agent-a8ad34ac9ffe6891d/Frontend/app/auth/callback/route.ts)
 - **route** ALL `/auth/callback` (.claude/worktrees/maa-os-implementation-1c63fe/Frontend/app/auth/callback/route.ts)
 - **route** ALL `/auth/callback` (Frontend/app/auth/callback/route.ts)
-- … and 2104 more (query_facts(kind="route") for all)
+- … and 2105 more (query_facts(kind="route") for all)
 
 ## Routes
 
-2119 routes, grouped by path prefix. query_facts(kind="route") for all of them.
+2120 routes, grouped by path prefix. query_facts(kind="route") for all of them.
 
 | Prefix | Routes | Methods | Example |
 |--------|--------|---------|----------|
@@ -298,4 +298,4 @@ This code is laid out as **nextjs**. A dependency runs from an outer layer to an
 
 ---
 
-*Generated at 2026-11-07T04:56:04Z in 6m7.2813376s. 29021 facts, 364 insights.*
+*Generated at 2026-11-07T11:04:19Z in 4m26.4129679s. 29027 facts, 364 insights.*
