@@ -914,45 +914,57 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
     /api/brand/vision had NO fallback at all, so an NVIDIA outage was a
     hard block on those steps with nothing to catch it.
 
-    This helper is now shared by all three: it races every configured alt
-    provider IN PARALLEL (asyncio.gather) instead of one-after-another, and
-    only falls through to the NVIDIA model list if every alt provider
-    failed. Raises _FallbackExhausted if nothing produced a response, so
-    callers can map that to a clean 504/502 the same way they already do.
-    """
-    last_exc: Optional[BaseException] = None
+    Resilience fix (2026-11-09): this helper raced the alt providers in
+    parallel as documented above, but then fell through to the NVIDIA
+    `models` list in a SEQUENTIAL for-loop, each bounded by per_call_timeout.
+    NVIDIA has been timing out on every model for this key (see
+    _alt_providers' docstring) -- so whenever the alt-provider race also
+    failed (not rare: Groq and OpenRouter's free models get rate-limited
+    together), this function burned per_call_timeout for the alt race
+    PLUS len(models) * per_call_timeout working through NVIDIA one model at
+    a time -- e.g. 25s + 3*25s = 100s for a single call. The tenant-bleed
+    guard (_generate_with_tenant_guard) then retries a failed attempt up to
+    max_attempts times, compounding that to minutes. That is the literal,
+    reproducible cause of the reported "Brand analysis timed out" 504, not
+    an occasional fluke.
 
-    alt = _alt_providers()
-    if alt:
-        loop = asyncio.get_event_loop()
-        tasks = [
-            asyncio.wait_for(
-                loop.run_in_executor(_executor, lambda p=prov: _alt_chat(p, messages, max_tokens)),
-                timeout=per_call_timeout,
-            )
-            for prov in alt
-        ]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-        for r in results:
-            if isinstance(r, Exception):
-                last_exc = r
-                continue
-            if r:
-                return r
+    Every candidate -- every alt provider AND every NVIDIA model -- is now
+    raced together in ONE asyncio.gather, each bounded by per_call_timeout.
+    The first to return a usable response wins, so one call to this
+    function is bounded by per_call_timeout total, never by the sum of
+    however many providers/models happen to be configured.
+    """
+    loop = asyncio.get_event_loop()
+    tasks: list = []
+    labels: list = []
+
+    for prov in _alt_providers():
+        tasks.append(asyncio.wait_for(
+            loop.run_in_executor(_executor, lambda p=prov: _alt_chat(p, messages, max_tokens)),
+            timeout=per_call_timeout,
+        ))
+        labels.append(prov[0])
 
     for model in models:
-        try:
-            result = await call_nvidia_with_timeout(
-                model=model, messages=messages,
-                temperature=temperature, max_tokens=max_tokens,
-                timeout_secs=per_call_timeout,
-            )
-            text = result.choices[0].message.content
-            if text:
-                return text
-        except Exception as e:
-            last_exc = e
-            logger.warning("chat_with_fallback: model %s failed: %r", model, e)
+        tasks.append(asyncio.wait_for(
+            call_nvidia_async(model, messages, temperature, max_tokens),
+            timeout=per_call_timeout,
+        ))
+        labels.append(model)
+
+    if not tasks:
+        raise _FallbackExhausted(RuntimeError("no chat providers configured"))
+
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+    last_exc: Optional[BaseException] = None
+    for label, r in zip(labels, results):
+        if isinstance(r, Exception):
+            last_exc = r
+            logger.warning("chat_with_fallback: provider/model %s failed: %r", label, r)
+            continue
+        text = r.choices[0].message.content if hasattr(r, "choices") else r
+        if text:
+            return text
 
     raise _FallbackExhausted(last_exc)
 

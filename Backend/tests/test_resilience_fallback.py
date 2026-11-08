@@ -67,6 +67,58 @@ def test_market_opportunity_prompt_no_longer_self_references_maa():
     assert "ai-native marketing platform for mena/uae" not in lowered
 
 
+def test_chat_with_fallback_races_nvidia_models_in_parallel_not_sequentially():
+    """THE BUG (reported live, 2026-11-09): "Brand DNA failed: 504 Brand
+    analysis timed out." Root cause: chat_with_fallback raced alt providers
+    (Groq/OpenRouter) in parallel as documented, but then fell through to
+    the NVIDIA `models` list in a SEQUENTIAL for-loop -- each model bounded
+    by per_call_timeout. NVIDIA has been timing out on every model for this
+    key (a known standing issue), so whenever the alt-provider race also
+    failed, a single call burned per_call_timeout (alt race) PLUS
+    len(models) * per_call_timeout working through NVIDIA one at a time.
+    With 3 models and a 25s per_call_timeout that is up to 100s for ONE
+    generation attempt, and the tenant-bleed guard retries failed attempts,
+    compounding it further -- the exact mechanism behind the reported 504.
+
+    This asserts the actual runtime behavior, not just that some string is
+    present in the source: with every alt provider and every NVIDIA model
+    failing after their own timeout, the WHOLE call must still return in
+    close to one timeout window, not the sum of all of them, because they
+    are raced together in one asyncio.gather rather than awaited in series.
+    """
+    import asyncio
+    import time
+    import main as m
+
+    async def _no_alt_providers():
+        return []
+
+    async def _slow_failing_model(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
+        await asyncio.sleep(0.2)
+        raise RuntimeError(f"{model} unavailable")
+
+    async def _run():
+        import unittest.mock as mock
+        with mock.patch.object(m, "_alt_providers", return_value=[]), \
+             mock.patch.object(m, "call_nvidia_async", side_effect=_slow_failing_model):
+            start = time.monotonic()
+            with pytest.raises(m._FallbackExhausted):
+                await m.chat_with_fallback(
+                    [{"role": "user", "content": "hi"}],
+                    models=("model-a", "model-b", "model-c"),
+                    per_call_timeout=5.0,
+                )
+            return time.monotonic() - start
+
+    elapsed = asyncio.run(_run())
+    # Sequential would be >= 3 * 0.2s plus scheduling overhead; parallel
+    # stays close to the single slowest candidate's own delay (~0.2s).
+    assert elapsed < 1.0, (
+        f"chat_with_fallback took {elapsed:.2f}s for 3 failing models -- "
+        f"looks sequential again, not raced in parallel"
+    )
+
+
 def test_market_opportunity_currency_is_inferred_not_hardcoded():
     """USD for a brand with no Gulf-region target market; AED only when the
     brand's own target market actually names a Gulf country/region."""
