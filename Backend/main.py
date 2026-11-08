@@ -1924,13 +1924,29 @@ Return:
 "competitive_advantage":"..."}}
 """
     try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "Brand strategist. Return valid JSON only."},
-                      {"role": "user",   "content": prompt}],
-            temperature=0.3, max_tokens=1024, timeout_secs=45.0,
-        )
-        parsed = parse_json_response(result.choices[0].message.content)
+        # Fast model first (proven sub-second), then the main model, then
+        # DeepSeek. Each attempt has its own timeout so one slow model cannot
+        # consume the whole request.
+        _msgs = [{"role": "system", "content": "Brand strategist. Return valid JSON only."},
+                 {"role": "user",   "content": prompt}]
+        parsed = None
+        _last_exc = None
+        for _m in (MODEL_FAST, MODEL_MAIN, MODEL_DEEPSEEK_FAST):
+            try:
+                result = await call_nvidia_with_timeout(
+                    model=_m, messages=_msgs,
+                    temperature=0.3, max_tokens=2048, timeout_secs=25.0,
+                )
+                parsed = parse_json_response(result.choices[0].message.content)
+                if parsed:
+                    break
+            except Exception as _e:
+                _last_exc = _e
+                logger.warning("brand analyze: model %s failed: %r", _m, _e)
+        if not parsed:
+            if isinstance(_last_exc, asyncio.TimeoutError):
+                raise asyncio.TimeoutError()
+            raise _last_exc or ValueError("empty model response")
         await db_upsert_async("businesses", {
             "user_id": owner_id, "brand_name": req.brand_name,
             "industry": req.industry, "brand_voice": req.tone,
