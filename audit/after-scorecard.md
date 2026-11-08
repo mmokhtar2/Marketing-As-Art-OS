@@ -87,6 +87,37 @@ plausibility check being the clearest remaining gap against a literal
    `_nemotron_score`/`_with_quality_gate` scaffolding) stored alongside each
    output was not wired into these three endpoints specifically.
 
+## Code review / security pass (step 9.4)
+
+Self-reviewed this branch's own diff before finalizing. One real bug found
+and fixed (not just logged): `analyze_brand` and `build_personas` raised
+their validation-failure `HTTPException(502, ...)` from *inside* the same
+`try` block whose closing `except Exception as e: raise safe_error(e, 500)`
+then immediately re-caught that HTTPException and flattened it to a generic
+500, losing the specific status/message. Fixed by moving both checks
+outside their `try` blocks (matching the correct pattern already used in
+`swot_analyze`), with a regression test asserting `status_code == 502` for
+both endpoints (`test_validation_failures_report_502_not_a_flattened_500`).
+
+Security-relevant points checked:
+- **Secrets**: no API keys, tokens, or the pilot password were ever printed,
+  logged, or hardcoded anywhere in this branch's commits.
+- **Tenant scoping**: `_load_brand_profile`/`_save_brand_profile` filter by
+  `id` AND `user_id` on every call — a `brand_id` the caller doesn't own
+  reads/writes zero rows, never another tenant's.
+- **Prompt injection from fetched web content**: `_fetch_public_page_text`
+  returns raw competitor-homepage text that is fed into the SWOT prompt.
+  The system message explicitly instructs the model to treat it as data,
+  not instructions, and the prompt itself repeats that boundary inline
+  around the "SOURCED" research block. This is a prompt-level mitigation,
+  not a code-level one — a sufficiently adversarial competitor homepage
+  could still attempt injection. No downstream action is taken on the
+  model's output besides storing/returning JSON (no code execution, no
+  further tool calls), which bounds the blast radius.
+- **robots.txt respected**, no login pages are ever fetched, 5–8s timeouts
+  prevent a slow/hanging competitor site from blocking a request
+  indefinitely.
+
 ## Blocker: live Gymshark pilot re-score not performed
 
 This worktree has no `Backend/.env` (every Supabase/Render/API-key value in
