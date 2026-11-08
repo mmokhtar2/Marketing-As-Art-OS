@@ -216,6 +216,39 @@ def test_contains_forbidden_terms_is_configurable():
     assert hit == ["project phoenix"]
 
 
+# ── Pure deterministic helpers (not model-dependent) ────────────────────────
+# These back the after-scorecard's claims with committed tests rather than
+# the ad-hoc interactive checks run during development.
+
+def test_rank_threats_orders_by_impact_times_likelihood():
+    ranked = main._rank_threats([
+        {"text": "t1", "impact": 5, "likelihood": 4},   # score 20
+        {"text": "t2", "impact": 2, "likelihood": 2},   # score 4
+        {"text": "t3", "impact": 3, "likelihood": 3},   # score 9
+    ])
+    assert [t["text"] for t in ranked] == ["t1", "t3", "t2"]
+    assert ranked[0]["score"] == 20
+
+
+def test_color_usage_rules_matches_real_wcag_math_on_the_pilot_palette():
+    """Gymshark's actual 4 hex colours — asserts the real contrast ratios,
+    not just that a number comes back."""
+    rules = main._color_usage_rules(["#000000", "#FFFFFF", "#4A5568", "#E2E8F0"])
+    by_pair = {(r["foreground"], r["background"]): r for r in rules}
+    assert by_pair[("#000000", "#FFFFFF")]["contrast_ratio"] == 21.0
+    assert by_pair[("#000000", "#FFFFFF")]["wcag_level"] == "AAA"
+    assert by_pair[("#000000", "#4A5568")]["wcag_level"] == "fail"
+    assert by_pair[("#FFFFFF", "#4A5568")]["contrast_ratio"] == 7.53
+    assert by_pair[("#4A5568", "#E2E8F0")]["wcag_level"] == "AA"
+
+
+def test_parse_age_range_matches_the_pilot_target_market_text():
+    assert main._parse_age_range(
+        "young athletes, gym enthusiasts and fitness culture followers aged 18–34 worldwide"
+    ) == (18, 34)
+    assert main._parse_age_range("no age mentioned here") is None
+
+
 # ── 4: THE regression guard — all providers down must never fall back ─────
 
 def test_all_providers_failing_raises_instead_of_hardcoded_fallback(monkeypatch):
