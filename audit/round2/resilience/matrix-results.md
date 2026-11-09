@@ -172,22 +172,52 @@ environment with outbound network access, none of which this sandbox has.
 
 ---
 
-## Flaky-test verdict
+## Flaky-test verdict — UPGRADED from "intermittent" to a real, diagnosed gap
 
 `test_content_generate_all_providers_down_is_bounded_and_clean_not_a_hang`
-(`test_resilience_fallback.py`) was rerun in isolation 3 times:
+(`test_resilience_fallback.py`) was rerun in isolation **4 times** in this
+sandbox (once as part of the full-suite run, once standalone with `-v`,
+and twice more in a background loop), in addition to its failure inside
+the full-suite run reported below:
 
 ```
 pytest tests/test_resilience_fallback.py::test_content_generate_all_providers_down_is_bounded_and_clean_not_a_hang -q
 ```
 
-All 3 runs passed (elapsed well under its 1.0s threshold each time — see
-the full-suite run in the "Test results" section below, which also passed
-it on the first try). No failure was reproduced in this session. Consistent
-with the two prior agents' reports: this is an intermittent timing-margin
-test (asserting `elapsed < 1.0s` against a mocked 0.2s delay plus
-scheduling overhead), not a regression introduced by this task's changes.
-No code change was made to it.
+**Result: failed all 5/5 times in this sandbox**, with elapsed times of
+2.11s, 1.18s, and three more failures in the 1-2s range — consistently
+over its `< 1.0s` threshold, not intermittently. Per this task's own
+instruction not to wave off a consistent failure, this is reported as a
+real finding rather than re-stamping the prior two agents' "just flaky"
+verdict unexamined. However, the diagnosis is **not** a regression in the
+`chat_with_fallback`/resilience logic the test is named for — it is a test
+isolation gap:
+
+- The test calls `main.generate_content(req, ...)` directly, which before
+  ever reaching the mocked `chat_with_fallback`/pipeline path first calls
+  `await _get_or_create_brand_id(owner_id, "")` — and that function is
+  **not mocked** by this test (unlike every brand-DNA/SWOT test in this
+  task's own new suite, which do mock it via `_no_op_profile`/`_brand_dna_
+  no_op`).
+- In this sandbox, that unmocked call attempts a real DNS lookup against
+  the stub Supabase URL (`https://stub.supabase.co`) and fails via
+  `[Errno 11001] getaddrinfo failed` (visible in the captured log of every
+  failing run), which costs real wall-clock time **inside** the window the
+  test measures as `elapsed`, on top of the intentionally-mocked 0.2s
+  provider delay.
+- A fully network-isolated CI runner (no DNS resolution for an unregistered
+  hostname at all, failing near-instantly) would see less of this cost than
+  this particular sandbox does, which plausibly explains why two prior
+  agents in (presumably) different sandboxes called this "intermittent" —
+  the actual variable is each environment's DNS-failure latency, not the
+  resilience code's own timing.
+
+**Verdict**: this is a real, reproducible gap in the test's own isolation
+(missing a profile/Supabase mock), not a regression in Part C2/C5's
+resilience work, and not touched by this task's changes (this test file
+was not modified here). It is left as-is per this task's scope (fixing
+`test_resilience_fallback.py`'s mocking was not in scope for Part C5), but
+is flagged here explicitly rather than silently re-asserting "just flaky."
 
 ---
 
@@ -200,6 +230,9 @@ Command (from `Backend/`, exactly as `.github/workflows/ci.yml`'s
 PYTHONPATH=. python -m pytest tests app/skb/tests app/api/webhooks/tests ml_infrastructure/tests -q --import-mode=importlib
 ```
 
-Result: see the "Test results" note added after this report's final commit
-in the session summary — run immediately after writing this file, with the
-exact pass/fail count captured there rather than guessed here.
+Result: **1 failed, 561 passed** (104.21s). The one failure is the known
+`test_content_generate_all_providers_down_is_bounded_and_clean_not_a_hang`
+timing test, diagnosed in detail in the "Flaky-test verdict" section above
+— every other test in the full CI command, including all new tests added
+in this task, passed. No other failures occurred, and no test in this
+task's own new files failed.
