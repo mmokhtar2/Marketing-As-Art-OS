@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Cpu, Zap, Target, BrainCircuit, BarChart3, ChevronRight,
   Sparkles, AlertCircle, CheckCircle, RefreshCw, Calendar, DollarSign,
@@ -20,6 +20,7 @@ import {
   exportStrategyPDF, reflectStatedAudienceInTitle,
   type StrategyData, type StrategyScore,
 } from '@/lib/strategyPdfExport';
+import { GenerationGuard, extractErrorMessage, isAbortError, isNotComputedBody } from '@/lib/api/generation';
 
 const BACKEND   = MAA_CONSTANTS.BACKEND_URL;
 
@@ -41,9 +42,10 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function apiFetch<T>(endpoint: string, payload: object, retries = 2): Promise<T> {
+async function apiFetch<T>(endpoint: string, payload: object, retries = 2, signal?: AbortSignal): Promise<T> {
   let lastErr: Error = new Error('Unknown error');
   for (let attempt = 0; attempt <= retries; attempt++) {
+    if (signal?.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
     try {
       const res = await fetch(`${BACKEND}${endpoint}`, {
         method:'POST',
@@ -53,10 +55,21 @@ async function apiFetch<T>(endpoint: string, payload: object, retries = 2): Prom
           ...(await getAuthHeaders()),
         },
         body:JSON.stringify(payload),
+        signal,
       });
-      if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error((e as {detail?:string}).detail ?? `Error ${res.status}`); }
-      return (await res.json()) as T;
+      const body = await res.json().catch(()=>({}));
+      // Honest-failure contract (Part C4): a non-2xx response (including the
+      // governance-refusal shape `{detail:{error, validation, reason}}`
+      // raised by /api/strategy/generate) AND an HTTP-200 body carrying an
+      // explicit "not computed" disclosure both mean nothing usable was
+      // generated. Previously this only checked `!res.ok` and did
+      // `new Error(detail)` on a detail OBJECT, which stringified to
+      // "[object Object]" instead of the real message.
+      if (!res.ok) throw new Error(extractErrorMessage(body, `Error ${res.status}`));
+      if (isNotComputedBody(body)) throw new Error(extractErrorMessage(body, `Error ${res.status}`));
+      return body as T;
     } catch (err) {
+      if (isAbortError(err)) throw err;
       lastErr = err instanceof Error ? err : new Error(String(err));
       if (attempt < retries) await new Promise(r => setTimeout(r, 1200*(attempt+1)));
     }
@@ -252,6 +265,9 @@ export default function StrategyEngine() {
   const [intelLoaded, setIntelLoaded]             = useState(false);
   // UI-only: local record that the user pressed Approve. No backend route exists.
   const [approved, setApproved]                   = useState(false);
+  // Guards against a double-click firing two concurrent strategy generations,
+  // and lets the in-flight request be cancelled (Round 2 remediation, Part C4).
+  const generateGuardRef = useRef(new GenerationGuard());
 
   const isArabic = form.language === 'ar';
   const TIMEFRAMES = ['30 days','60 days','90 days','6 months','12 months'];
@@ -273,12 +289,14 @@ export default function StrategyEngine() {
       setError(isArabic ? 'يرجى ملء اسم العلامة التجارية والأهداف.' : 'Fill in Brand Name and Goals at minimum.');
       return;
     }
+    const signal = generateGuardRef.current.start();
+    if (!signal) return; // a generation is already in flight — ignore the extra click
     setLoading(true); setError(null); setStrategy(null);
     setStrategyScore(null); setCompetitorInsights(null); setCampaignSuccess(null); setApproved(false);
     try {
       let intelCtx = ''; let personaCtx = '';
       try {
-        const intel = await apiFetch<{ summary?:string; personas?:string }>('/api/intelligence/latest', { brand_name: form.brand_name });
+        const intel = await apiFetch<{ summary?:string; personas?:string }>('/api/intelligence/latest', { brand_name: form.brand_name }, 2, signal);
         intelCtx   = (intel as {summary?:string}).summary || '';
         personaCtx = (intel as {personas?:string}).personas || '';
       } catch (_) {}
@@ -293,7 +311,7 @@ export default function StrategyEngine() {
         custom_prompt_override: buildDeepStrategyPrompt({ ...form, intelligence_context: intelCtx, persona_context: personaCtx }, isArabic),
       };
 
-      const res = await apiFetch<any>('/api/strategy/generate', payload);
+      const res = await apiFetch<any>('/api/strategy/generate', payload, 2, signal);
       const base: StrategyData = (res as {strategy:StrategyData}).strategy || (res as StrategyData);
       // Tag language for PDF export
       base._language = form.language;
@@ -322,14 +340,22 @@ export default function StrategyEngine() {
       try {
         const scored = await apiFetch<StrategyScore>('/api/strategy/score', {
           brand_name: form.brand_name, strategy: base,
-        });
+        }, 2, signal);
         setStrategyScore(scored);
       } catch (_) {}
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Neural connection failed. Please retry.');
+      if (!isAbortError(err)) {
+        setError(err instanceof Error ? err.message : 'Neural connection failed. Please retry.');
+      }
     } finally {
+      generateGuardRef.current.finish();
       setLoading(false);
     }
+  };
+
+  const cancelGenerate = () => {
+    generateGuardRef.current.cancel();
+    setLoading(false);
   };
 
   const handleLoadIntel = useCallback(async () => {
@@ -542,15 +568,24 @@ export default function StrategyEngine() {
                   className="px-7 py-3 bg-[rgba(232,176,75,0.10)] text-black font-medium uppercase tracking-widest text-sm rounded-maa-control hover:bg-[#14B8A6] active:scale-95 transition-all disabled:opacity-60 flex items-center gap-3 shadow-[0_0_30px_rgba(45,212,191,0.35)]">
                   {loading?<><Sparkles size={16} className="animate-spin"/>{isArabic?'جاري التوليد...':'Generating...'}</>:<><Zap size={16}/>{isArabic?'توليد الاستراتيجية':'Generate Strategy'}</>}
                 </button>
+                {loading && (
+                  <button onClick={cancelGenerate} type="button"
+                    className="px-4 py-3 text-maa-55 hover:text-white text-[10px] font-medium uppercase tracking-widest transition-colors">
+                    {isArabic?'إلغاء':'Cancel'}
+                  </button>
+                )}
               </div>
             </div>
           </div>
 
           {/* Error */}
           {error && (
-            <div className="flex items-center gap-3 bg-red-500/15 border border-red-500/30 rounded-maa-control px-5 py-3">
+            <div role="alert" aria-live="assertive" className="flex items-center gap-3 bg-red-500/15 border border-red-500/30 rounded-maa-control px-5 py-3">
               <AlertCircle size={14} className="text-red-400 shrink-0" />
-              <p className="text-red-300 text-sm">{error}</p>
+              <p className="text-red-300 text-sm flex-1">{error}</p>
+              <button onClick={handleGenerate} className="text-red-300 hover:text-white text-[10px] font-medium uppercase tracking-widest underline underline-offset-2 shrink-0">
+                {isArabic?'إعادة المحاولة':'Retry'}
+              </button>
             </div>
           )}
 
@@ -766,7 +801,7 @@ export default function StrategyEngine() {
               {/* Audit fix (2026-08-17): render the action-bar error state
                   set by handleScore/handleCompetitor/handleForwardToCampaigns. */}
               {campaignError && (
-                <div className="text-[11px] text-red-400 bg-red-500/10 border border-red-500/30 rounded-maa-control px-4 py-2">
+                <div role="alert" aria-live="assertive" className="text-[11px] text-red-400 bg-red-500/10 border border-red-500/30 rounded-maa-control px-4 py-2">
                   {campaignError}
                 </div>
               )}

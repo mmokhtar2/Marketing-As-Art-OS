@@ -54,9 +54,16 @@ export function extractErrorMessage(body: unknown, fallback: string): string {
 
     if (detail && typeof detail === 'object' && !Array.isArray(detail)) {
       const d = detail as Record<string, unknown>;
-      if (typeof d.message === 'string' && d.message.trim()) {
+      // Different endpoints name the human-readable field differently
+      // (`message` for gateway failures, `error` for governance/validation
+      // refusals such as /api/strategy/generate's 422) — check both rather
+      // than falling through to a generic "Error 422".
+      const text = (typeof d.message === 'string' && d.message.trim()) ? d.message
+        : (typeof d.error === 'string' && d.error.trim()) ? d.error
+        : null;
+      if (text) {
         const ref = typeof d.correlation_id === 'string' ? ` (ref ${d.correlation_id})` : '';
-        return `${d.message}${ref}`;
+        return `${text}${ref}`;
       }
       if (isNotComputedBody(d)) return GENERATION_FAILED_MESSAGE;
     }
@@ -73,6 +80,7 @@ export function extractErrorMessage(body: unknown, fallback: string): string {
     }
 
     if (typeof b.message === 'string' && b.message.trim()) return b.message;
+    if (typeof b.error === 'string' && b.error.trim()) return b.error;
     if (isNotComputedBody(b)) return GENERATION_FAILED_MESSAGE;
   }
   return fallback;

@@ -63,6 +63,19 @@ describe('extractErrorMessage', () => {
     expect(extractErrorMessage({ detail: 'Brand not found' }, 'fallback')).toBe('Brand not found');
   });
 
+  it('reads the "error" field used by /api/strategy/generate\'s 422 validation refusal', () => {
+    const body = {
+      detail: {
+        error: 'Strategy did not pass validation and was not returned.',
+        validation: 'blocked',
+        reason: 'hard_gate_failure',
+      },
+    };
+    expect(extractErrorMessage(body, 'fallback')).toBe(
+      'Strategy did not pass validation and was not returned.',
+    );
+  });
+
   it('reads FastAPI 422 validation-error array details', () => {
     const body = { detail: [{ loc: ['body', 'brand_name'], msg: 'field required' }] };
     expect(extractErrorMessage(body, 'fallback')).toBe('body.brand_name: field required');
