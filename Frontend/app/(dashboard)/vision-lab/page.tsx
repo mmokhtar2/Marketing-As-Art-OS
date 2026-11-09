@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useRef, useCallback } from 'react';
-import { Eye, Image as ImageIcon, Sparkles, SlidersHorizontal, CheckCircle2, Star, TrendingUp, AlertTriangle, ChevronRight } from 'lucide-react';
+import { Eye, Image as ImageIcon, Sparkles, SlidersHorizontal, CheckCircle2, Star, TrendingUp, AlertTriangle, ChevronRight, XCircle } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { ScreenHeader, MaaButton, FigureNote, NotComputed } from '@/components/maa';
 import { getAuthHeaders } from '@/lib/api/authedFetch';
+import { isAbortError } from '@/lib/api/generation';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -38,6 +39,7 @@ interface ScoreMetric { metric: string; score: number }
 // ─────────────────────────────────────────────────────────────────────────────
 async function fetchWithRetry(url: string, options: RequestInit, retries = 2): Promise<Response> {
   for (let attempt = 0; attempt <= retries; attempt++) {
+    if (options.signal?.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
     try {
       const res = await fetch(url, options);
       if (!res.ok && attempt < retries) {
@@ -46,6 +48,7 @@ async function fetchWithRetry(url: string, options: RequestInit, retries = 2): P
       }
       return res;
     } catch (err) {
+      if (isAbortError(err)) throw err;
       if (attempt === retries) throw err;
       await new Promise(r => setTimeout(r, 600 * 2 ** attempt));
     }
@@ -169,6 +172,8 @@ export default function VisionLab() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isProcessing = isAnalyzing || isGenerating || isAutoFixing;
+  // Lets the in-flight analyze/generate pipeline be cancelled (Part C4).
+  const abortRef = useRef<AbortController | null>(null);
 
   // ── Display fallbacks ────────────────────────────────────────────────────
   const displayScores: ScoreMetric[] = scores.length
@@ -195,7 +200,7 @@ export default function VisionLab() {
       : null);
 
   // ── Stage 1: Analyze ────────────────────────────────────────────────────
-  const analyzeImage = useCallback(async (file: File): Promise<BackendAnalysis | null> => {
+  const analyzeImage = useCallback(async (file: File, signal: AbortSignal): Promise<BackendAnalysis | null> => {
     setIsAnalyzing(true);
     setError(null);
     setAnalysis(null);
@@ -214,6 +219,7 @@ export default function VisionLab() {
           'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY,
         },
         body: JSON.stringify({ image_base64: base64, context: 'marketing creative' }),
+        signal,
       });
 
       const body = await res.json().catch(() => ({})) as Record<string, unknown>;
@@ -232,6 +238,7 @@ export default function VisionLab() {
 
       return a;
     } catch (err) {
+      if (isAbortError(err)) return null; // cancelled by the user — no error to show
       setError(err instanceof Error ? err.message : 'Vision analysis failed');
       return null;
     } finally {
@@ -240,7 +247,7 @@ export default function VisionLab() {
   }, []);
 
   // ── Stage 2: Generate ───────────────────────────────────────────────────
-  const generateCreative = useCallback(async (a: BackendAnalysis, prompt?: string): Promise<void> => {
+  const generateCreative = useCallback(async (a: BackendAnalysis, signal: AbortSignal, prompt?: string): Promise<void> => {
     setIsGenerating(true);
     try {
       const finalPrompt = prompt
@@ -256,19 +263,30 @@ export default function VisionLab() {
           prompt: finalPrompt, brand_name: '',
           style: 'professional marketing ad', width: 1024, height: 1024,
         }),
+        signal,
       });
 
       const body = await res.json().catch(() => ({})) as Record<string, unknown>;
-      if (!res.ok) { console.warn('Image generation failed:', extractDetail(body, res.status)); return; }
+      if (!res.ok) {
+        // Honest-failure contract (Part C4): the analysis above may have
+        // succeeded, but if image generation fails the user previously saw
+        // no image and NO indication why (console.warn only) — a blank
+        // result with no disclosure. Surface it instead.
+        setError(`Creative generation failed: ${extractDetail(body, res.status)}`);
+        return;
+      }
 
       const gen = body as unknown as BackendGeneration;
       if (gen.image_base64) {
         const dataUrl = `data:image/png;base64,${gen.image_base64}`;
         setGeneratedB64(dataUrl);
         setPreviewUrl(dataUrl);
+      } else {
+        setError('Creative generation failed — no image was returned.');
       }
     } catch (err) {
-      console.warn('Image generation error:', err);
+      if (isAbortError(err)) return; // cancelled by the user — no error to show
+      setError(err instanceof Error ? `Creative generation failed: ${err.message}` : 'Creative generation failed');
     } finally {
       setIsGenerating(false);
     }
@@ -276,10 +294,21 @@ export default function VisionLab() {
 
   // ── Full pipeline ────────────────────────────────────────────────────────
   const runPipeline = useCallback(async (file: File) => {
-    const a = await analyzeImage(file);
-    if (!a) return;
-    await generateCreative(a);
-  }, [analyzeImage, generateCreative]);
+    if (isProcessing) return; // a pipeline is already running — ignore the extra upload/drop
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const a = await analyzeImage(file, controller.signal);
+    if (!a || controller.signal.aborted) return;
+    await generateCreative(a, controller.signal);
+  }, [analyzeImage, generateCreative, isProcessing]);
+
+  const cancelPipeline = useCallback(() => {
+    abortRef.current?.abort();
+    setIsAnalyzing(false);
+    setIsGenerating(false);
+    setIsAutoFixing(false);
+  }, []);
 
   // ── File handlers ────────────────────────────────────────────────────────
   const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -293,11 +322,12 @@ export default function VisionLab() {
   const handleSendToCampaigns = useCallback(() => setSentToCampaigns(true), []);
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    if (isProcessing) return; // a pipeline is already running — ignore the extra drop
     const file = e.dataTransfer.files?.[0];
     if (!file || !file.type.startsWith('image/')) return;
     setPreviewUrl(URL.createObjectURL(file));
     runPipeline(file);
-  }, [runPipeline]);
+  }, [runPipeline, isProcessing]);
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
 
   // ── Auto-Fix ─────────────────────────────────────────────────────────────
@@ -305,6 +335,9 @@ export default function VisionLab() {
     if (!analysis || isProcessing) return;
     setIsAutoFixing(true);
     setError(null);
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       const fixPrompt = [
         'Optimized marketing creative.',
@@ -312,8 +345,9 @@ export default function VisionLab() {
         `Maintain brand tone: ${analysis.brand_alignment}.`,
         `Color direction: ${analysis.color_effectiveness}.`,
       ].join(' ');
-      await generateCreative(analysis, fixPrompt);
+      await generateCreative(analysis, controller.signal, fixPrompt);
     } catch (err) {
+      if (isAbortError(err)) return; // cancelled by the user — no error to show
       setError(err instanceof Error ? err.message : 'Auto-fix failed');
     } finally {
       setIsAutoFixing(false);
@@ -365,6 +399,11 @@ export default function VisionLab() {
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               {isProcessing ? 'Processing…' : 'Upload Creative'}
             </MaaButton>
+            {isProcessing && (
+              <MaaButton variant="ghost" size="sm" onClick={cancelPipeline}>
+                <XCircle className="h-3.5 w-3.5" aria-hidden="true" /> Cancel
+              </MaaButton>
+            )}
           </div>
           <input
             ref={fileInputRef} type="file" accept="image/*"
@@ -374,9 +413,12 @@ export default function VisionLab() {
 
         {/* Error banner — only for hard errors (500, network failures) */}
         {error && (
-          <div className="break-words rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3 font-mono text-[11px] leading-relaxed text-maa-warning">
-            <AlertTriangle className="mr-2 inline h-3.5 w-3.5" aria-hidden="true" />
-            {error}
+          <div role="alert" aria-live="assertive" className="flex items-start gap-3 break-words rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3 font-mono text-[11px] leading-relaxed text-maa-warning">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="flex-1">{error}</span>
+            <button onClick={handleUploadClick} className="shrink-0 underline underline-offset-2 hover:text-white">
+              Retry
+            </button>
           </div>
         )}
 
