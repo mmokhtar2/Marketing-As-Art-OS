@@ -3734,6 +3734,23 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
         })
 
     parsed = gov.output
+    # Part A1.8: the gateway/governed pipeline (run_governed -> select_model,
+    # see app/pipeline.py GovernedResult.selected_model) already knows which
+    # provider/model actually generated this plan -- it was just never
+    # threaded onto the strategy object itself. Frontend/.../strategy-engine/
+    # page.tsx's PDF export and header badge read `strategy._model_used` and
+    # fell back to the literal string "not reported" because this field was
+    # always absent. Attached here (like `_ledger`/`_quality_gate` already
+    # are) so it is both returned in this response's `strategy` and persisted
+    # in `strategy_data`, i.e. available even when a saved strategy is
+    # reloaded later, not just in the response of the call that generated it.
+    if isinstance(parsed, dict):
+        # getattr, not gov.selected_model/.complexity directly: run_governed's
+        # "fails OPEN" _Degraded stand-in (used when app.pipeline itself can't
+        # be imported) defines selected_model but not complexity, and this
+        # must never turn that graceful degradation into a hard 500.
+        parsed["_model_used"] = getattr(gov, "selected_model", None) or None
+        parsed["_complexity"] = getattr(gov, "complexity", None) or None
     await db_insert_async("strategies", {
         "user_id": owner_id, "brand_name": req.brand_name,
         "strategy_data": parsed, "created_at": datetime.now().isoformat(),
@@ -3831,7 +3848,7 @@ Intelligence: {req.intelligence_context[:300] if req.intelligence_context else '
 {f"User-stated profile (from the onboarding interview):{chr(10)}{interview_block}" if interview_block else ""}
 
 {fixed_facts_block}
-These FIXED FACTS are already computed — use them verbatim for budget_allocation,
+These FIXED FACTS are already computed — use them verbatim for budget_breakdown,
 kpi_targets and each channel's budget_percent. Do not invent different numbers;
 whatever you write here will be overwritten with these exact values anyway.
 
@@ -3841,7 +3858,7 @@ Return:
 "channels":[{{"channel":"...","budget_percent":20,"weekly_posts":3,"primary_goal":"...","content_types":["..."],"tactics":["..."]}}],
 "content_mix":{{"educational":30,"promotional":30,"engagement":20,"brand_story":20}},
 "monthly_roadmap":[{{"month":1,"focus":"...","key_actions":["..."],"kpi_target":"...","budget_split":"..."}}],
-"budget_allocation":{{"paid_ads":"40%","content_creation":"30%","tools":"20%","influencer":"10%"}},
+"budget_breakdown":{{"paid_ads":"40%","content_creation":"30%","tools":"20%","influencer":"10%"}},
 "kpi_targets":{{"reach":"50000","engagement_rate":"3.5%","conversions":"200","revenue_target":"AED 50000","monthly_reach":"15000","leads_per_month":"80","follower_growth":"500"}},
 "quick_wins":["...","..."],"risk_mitigation":["...","..."]}}
 """
@@ -3856,9 +3873,23 @@ Return:
     # Overwrite the structured numeric fields with the ledger's computed
     # values — the backstop that holds even if the LLM ignored the
     # instruction above.
+    #
+    # Part A1.8: this used to write "budget_allocation" here while the
+    # primary StrategyEngine path (app/engines/strategy.py) writes
+    # "budget_breakdown" for the exact same ledger data. The frontend's
+    # Strategy UI and PDF export both read only `strategy.budget_breakdown`
+    # (Frontend/app/(dashboard)/strategy-engine/page.tsx), so a strategy
+    # generated via this inline fallback (reachable whenever the engine
+    # path fails/raises -- see generate_strategy's `_generate` closure)
+    # silently had NO budget section in either the UI or the PDF, breaking
+    # the "PDF and UI read the same ledger-backed object" guarantee for
+    # this path. Field name and value format now match the engine path
+    # exactly, so both render paths stay in sync regardless of which
+    # generation path produced the strategy.
     currency = ledger_dict["currency"]
-    parsed["budget_allocation"] = {
-        k: f"{v / ledger_dict['total_budget'] * 100:.1f}%" for k, v in ledger_dict["budget_lines"].items()
+    parsed["budget_breakdown"] = {
+        k: f"{v:,.2f} {currency} ({v / ledger_dict['total_budget'] * 100:.1f}%)"
+        for k, v in ledger_dict["budget_lines"].items()
     }
     existing_channels = parsed.get("channels") or []
     new_channels = []
