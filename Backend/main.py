@@ -30,6 +30,12 @@ from supabase import create_client, Client
 # Phase 2 — inbound Supabase JWT verification dependency (see app/core/auth.py)
 from app.core.auth import get_current_user
 
+# Round 2 audit (Part C2) — shared resilient generation gateway (deadline
+# budget, circuit breaker, retries, JSON repair, structured logging). See
+# _gateway_candidates() below for how main.py's own provider primitives
+# (_alt_providers/_alt_chat/call_nvidia_async) are adapted into it.
+from app.services import generation_gateway
+
 # ── APScheduler (Task 3 — replaces pg_cron, works even if UAE ISP blocks Supabase dashboard) ──
 try:
     from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -974,6 +980,48 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
             return text
 
     raise _FallbackExhausted(last_exc)
+
+
+# ─────────────────────────────────────────────
+# Round 2 audit (Part C2) — generation_gateway.Candidate adapters
+#
+# chat_with_fallback() above races providers but has no circuit breaker, no
+# bounded retries, no JSON-repair step and no per-attempt structured log --
+# generation_gateway.py (Backend/app/services/generation_gateway.py) adds
+# those. These two helpers adapt main.py's EXISTING provider primitives
+# (_alt_providers/_alt_chat for Groq/OpenRouter, call_nvidia_async for
+# NVIDIA) into generation_gateway.Candidate objects so newly-migrated
+# endpoints get the same provider set chat_with_fallback uses, without
+# generation_gateway.py importing anything NVIDIA/Groq/OpenRouter-specific
+# itself (it stays provider-agnostic; see that module's docstring).
+# ─────────────────────────────────────────────
+
+def _gateway_alt_candidate(prov) -> generation_gateway.Candidate:
+    name, _base, _key, model = prov
+
+    async def _call(messages, max_tokens, temperature):
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(_executor, lambda: _alt_chat(prov, messages, max_tokens))
+
+    return generation_gateway.Candidate(provider=name, model=model, call=_call)
+
+
+def _gateway_nvidia_candidate(model: str) -> generation_gateway.Candidate:
+    async def _call(messages, max_tokens, temperature):
+        result = await call_nvidia_async(model, messages, temperature, max_tokens)
+        return result.choices[0].message.content if hasattr(result, "choices") else (result or "")
+
+    return generation_gateway.Candidate(provider="nvidia", model=model, call=_call)
+
+
+def _gateway_candidates(models: tuple) -> list:
+    """Same provider set chat_with_fallback() races (Groq/OpenRouter alt
+    providers, then every NVIDIA model in `models`), as Candidate objects
+    for generation_gateway.run()."""
+    candidates = [_gateway_alt_candidate(p) for p in _alt_providers()]
+    candidates.extend(_gateway_nvidia_candidate(m) for m in models)
+    return candidates
+
 
 class StrategyRequest(BaseModel):
     brand_name: str; industry: str; budget: str; goals: str
@@ -1925,6 +1973,33 @@ async def health():
             "retirement": model_health(),
         },
         "timestamp": datetime.now().isoformat(),
+    }
+
+
+@app.get("/api/system/generation-health")
+async def generation_gateway_health(limit: int = Query(100, ge=1, le=500)):
+    """
+    Round 2 audit (Part C2) — minimal observability surface for the shared
+    generation_gateway. No stored secrets/prompts are exposed here, only
+    provider/model/latency/outcome metadata, so this intentionally carries
+    the same no-auth posture as /health rather than requiring a login just
+    to see whether a provider is currently circuit-broken.
+
+    Lets anyone diagnosing a "generation failed" report see, without a log
+    aggregator: the most recent attempts (provider, model, latency, outcome,
+    correlation id) across every endpoint migrated onto generation_gateway.py
+    so far, and the current open/closed state of each provider's circuit
+    breaker.
+    """
+    recent = generation_gateway.recent_attempts(limit)
+    breaker_state = generation_gateway.circuit_breaker_snapshot(generation_gateway.default_breaker)
+    outcomes: Dict[str, int] = {}
+    for a in recent:
+        outcomes[a["outcome"]] = outcomes.get(a["outcome"], 0) + 1
+    return {
+        "recent_attempts": recent,
+        "outcome_counts": outcomes,
+        "circuit_breakers": breaker_state,
     }
 
 # ─────────────────────────────────────────────
@@ -4626,16 +4701,35 @@ Return ONLY valid JSON:
 "trust_index":"...","emotional_drivers":["...","..."],"risk_signals":["...","..."],
 "opportunities":["...","..."],"recommended_actions":["...","..."]}}
 """
-    try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "Brand sentiment analyst. Return valid JSON only."},
-                      {"role": "user",   "content": prompt}],
-            temperature=0.3, max_tokens=1024, timeout_secs=45.0,
-        )
-        return {"status": "SUCCESS", "sentiment": parse_json_response(result.choices[0].message.content)}
-    except Exception as e:
-        raise safe_error(e, 500)
+    # Round 2 remediation (Part C2): this used to call call_nvidia_with_timeout
+    # directly -- NVIDIA-single-provider, no cross-provider fallback, no
+    # circuit breaker, no retry -- the exact gap flagged for this endpoint in
+    # audit/round2/generation-inventory.md §7. Now routed through the shared
+    # generation_gateway, which races the same Groq/OpenRouter+NVIDIA
+    # candidate set chat_with_fallback uses, bounded by one total deadline,
+    # with a circuit breaker and one JSON-repair attempt before giving up on
+    # a candidate. On total failure this returns an honest "NOT COMPUTED"
+    # disclosure (never a fabricated sentiment score) as a clean 502.
+    validator = generation_gateway.make_json_validator(
+        required_keys=("sentiment_score", "sentiment_label"),
+        parse_fn=parse_json_response,
+    )
+    result = await generation_gateway.run(
+        [{"role": "system", "content": "Brand sentiment analyst. Return valid JSON only."},
+         {"role": "user", "content": prompt}],
+        _gateway_candidates((MODEL_MAIN, MODEL_FAST, MODEL_DEEPSEEK_FAST)),
+        max_tokens=1024, temperature=0.3, total_deadline=45.0,
+        schema_validator=validator,
+    )
+    if not result.success:
+        logger.error("[sentiment] all providers failed (correlation_id=%s): %s",
+                     result.correlation_id, result.error)
+        raise HTTPException(status_code=502, detail={
+            "message": "Sentiment analysis could not be generated — no provider returned a usable result.",
+            "disclosure": "NOT COMPUTED",
+            "correlation_id": result.correlation_id,
+        })
+    return {"status": "SUCCESS", "sentiment": result.parsed}
 
 # ─────────────────────────────────────────────
 # FORECAST
@@ -4910,16 +5004,32 @@ Return:
 "budget_allocation":"...","trigger":"...","success_metric":"..."}}],
 "optimization_rules":["...","..."],"escalation_triggers":["...","..."]}}
 """
-    try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_AUTOMATION,
-            messages=[{"role": "system", "content": "Automation expert. Return valid JSON only."},
-                      {"role": "user",   "content": prompt}],
-            temperature=0.3, max_tokens=2048, timeout_secs=45.0,
-        )
-        return {"status": "SUCCESS", "sequence": parse_json_response(result.choices[0].message.content)}
-    except Exception as e:
-        raise safe_error(e, 500)
+    # Round 2 remediation (Part C2): same gap as /api/sentiment/score above --
+    # NVIDIA-single-provider, no cross-provider fallback at all
+    # (audit/round2/generation-inventory.md §7). Routed through the shared
+    # generation_gateway instead: Groq/OpenRouter + NVIDIA (MODEL_AUTOMATION,
+    # then MODEL_FAST) raced under one deadline, circuit breaker per
+    # provider, one JSON-repair attempt before giving up on a candidate.
+    validator = generation_gateway.make_json_validator(
+        required_keys=("sequence_name", "steps"),
+        parse_fn=parse_json_response,
+    )
+    result = await generation_gateway.run(
+        [{"role": "system", "content": "Automation expert. Return valid JSON only."},
+         {"role": "user", "content": prompt}],
+        _gateway_candidates((MODEL_AUTOMATION, MODEL_FAST)),
+        max_tokens=2048, temperature=0.3, total_deadline=45.0,
+        schema_validator=validator,
+    )
+    if not result.success:
+        logger.error("[automation_create_sequence] all providers failed (correlation_id=%s): %s",
+                     result.correlation_id, result.error)
+        raise HTTPException(status_code=502, detail={
+            "message": "Automation sequence could not be generated — no provider returned a usable result.",
+            "disclosure": "NOT COMPUTED",
+            "correlation_id": result.correlation_id,
+        })
+    return {"status": "SUCCESS", "sequence": result.parsed}
 
 # ─────────────────────────────────────────────
 # EVOLUTION SCORING
