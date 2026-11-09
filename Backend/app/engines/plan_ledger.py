@@ -234,6 +234,76 @@ def parse_budget_string(raw: str, default_currency: str = "USD") -> tuple[float,
     return amount, currency
 
 
+def resolve_budget_source(
+    request_budget_raw,
+    interview_budget_raw,
+    currency_hint: str = "USD",
+) -> dict:
+    """Decide which stated budget the deterministic ledger should use when a
+    Strategy Engine request's own `budget` field and the onboarding
+    interview's `budgets.monthly_budget` answer are both in play (Round 2
+    D2 remediation).
+
+    DECISION: the interview-derived budget wins whenever it is present and
+    non-trivial (>0 after parsing). Rationale: `StrategyRequest.budget` is a
+    REQUIRED string field that the frontend's Strategy form currently always
+    pre-fills (see Frontend/hooks/useUserProfile.ts) — historically from a
+    separate, older `user_profiles` table that the new guided interview never
+    writes to, so that value can be silently stale/unrelated. The interview
+    answer is the user's deliberate, feature-specific statement, captured
+    for exactly this purpose, so it is treated as the more authoritative
+    source. The request-body value is used ONLY when the interview has no
+    usable budget at all (never answered, or parses to 0).
+
+    This never silently drops either value: when both are present and
+    differ meaningfully (>1% relative, or a different currency token), the
+    returned dict's `conflict` key is a non-blocking warning object — the
+    same "detect and surface, never auto-resolve invisibly" shape as
+    `main.py:_detect_signup_conflicts` — for callers to attach to their
+    response so the user can confirm/correct either source themselves.
+    """
+    req_amount, req_currency = (
+        parse_budget_string(str(request_budget_raw), currency_hint)
+        if request_budget_raw not in (None, "", 0)
+        else (0.0, currency_hint)
+    )
+    intv_amount, intv_currency = (
+        parse_budget_string(str(interview_budget_raw), currency_hint)
+        if interview_budget_raw not in (None, "", 0)
+        else (0.0, currency_hint)
+    )
+
+    if intv_amount > 0:
+        chosen_raw = interview_budget_raw
+        chosen_source = "interview"
+    else:
+        chosen_raw = request_budget_raw
+        chosen_source = "request_body"
+
+    conflict = None
+    if req_amount > 0 and intv_amount > 0:
+        rel_diff = abs(req_amount - intv_amount) / max(req_amount, intv_amount)
+        if rel_diff > 0.01 or req_currency != intv_currency:
+            conflict = {
+                "type": "strategy_budget_source_conflict",
+                "severity": "warning",
+                "chosen_source": chosen_source,
+                "request_body_budget": request_budget_raw,
+                "interview_budget": interview_budget_raw,
+                "message": (
+                    f"The Strategy Engine request's budget field ({request_budget_raw!r}) "
+                    f"differs from the budget you stated in the onboarding interview "
+                    f"({interview_budget_raw!r}). This has NOT been silently dropped — "
+                    "the interview-stated budget was used to build this plan's numbers "
+                    "because it is the more deliberate, feature-specific answer. Please "
+                    "confirm which figure is actually correct if the request-body value "
+                    "was intentional."
+                ),
+            }
+
+    return {"budget_raw": chosen_raw, "source": chosen_source, "conflict": conflict}
+
+
 # ---------------------------------------------------------------------------
 # Ledger data model
 # ---------------------------------------------------------------------------

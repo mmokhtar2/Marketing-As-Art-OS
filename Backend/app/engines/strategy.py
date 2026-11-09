@@ -30,7 +30,7 @@ except ImportError:
 # app/engines/plan_ledger.py's module docstring for the full defect class
 # this fixes (three different budgets, impossible ROAS, leads disagreeing
 # 10-600x, etc. — all observed on the Gymshark pilot).
-from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block
+from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block, resolve_budget_source
 from app.engines.plan_validators import quality_gate_from_ledger
 
 NVIDIA_API_KEY = os.getenv(
@@ -130,7 +130,16 @@ def _build_ledger_for_request(data: dict):
         slug = lambda c: re.sub(r"[^a-z0-9]+", "_", c.strip().lower()).strip("_")
         channel_mix_input = {slug(c): 1.0 for c in channel_names}
 
-    budget_raw = data.get("budget") or budgets_cat.get("monthly_budget") or 0
+    # Round 2 (D2 remediation): precedence between the request body's own
+    # `budget` field and the interview-derived `budgets.monthly_budget` is
+    # no longer "request body wins whenever it's non-empty" (it was always
+    # non-empty in practice — see resolve_budget_source's docstring for why
+    # that made the interview value unreachable in the dominant real path).
+    # The interview value now wins when present, and a non-blocking
+    # `conflict` warning is raised (not silently dropped) when both are
+    # present and differ meaningfully.
+    budget_resolution = resolve_budget_source(data.get("budget"), budgets_cat.get("monthly_budget"))
+    budget_raw = budget_resolution["budget_raw"] or 0
 
     baseline = None
     baseline_leads = _coerce_float(baselines_cat.get("baseline_monthly_leads"))
@@ -146,7 +155,7 @@ def _build_ledger_for_request(data: dict):
         channel_mix_input=channel_mix_input,
         avg_order_value=avg_order_value,
         baseline=baseline,
-    ), brand_geography
+    ), brand_geography, budget_resolution
 
 
 class StrategyEngine:
@@ -173,7 +182,7 @@ class StrategyEngine:
         # (see `ledger_facts_block` below) and the structured numeric
         # fields it returns are overwritten with the ledger's values after
         # parsing, so even LLM drift cannot reach the user.
-        ledger, brand_geography = _build_ledger_for_request(data)
+        ledger, brand_geography, budget_resolution = _build_ledger_for_request(data)
         ledger_dict = ledger.to_dict()
         fixed_facts_block = ledger_facts_block(ledger)
 
@@ -347,6 +356,15 @@ class StrategyEngine:
         # re-scores this same result later) can grade against the ledger's
         # own arithmetic instead of trusting the LLM's self-assessment.
         result["_quality_gate"] = quality_gate_from_ledger(ledger_dict, brand_geography)
+
+        # Round 2 (D2 remediation): which budget source actually fed the
+        # ledger, and the non-blocking reconciliation warning when the
+        # request body and the interview answer disagreed. Never silently
+        # swallowed — surfaced the same way `signup_conflicts` is in
+        # main.py's build_personas.
+        result["_budget_resolution"] = budget_resolution
+        if budget_resolution.get("conflict"):
+            result["budget_conflict"] = budget_resolution["conflict"]
         return result
 
     def score_strategy(self, strategy_data: dict) -> dict:

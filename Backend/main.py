@@ -162,7 +162,7 @@ except ImportError as _e:
 # stdlib/dataclasses, no external deps, so this import is unconditional —
 # unlike the engine imports below, nothing about this can be "missing" in
 # a way that should degrade the server.
-from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block
+from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block, resolve_budget_source
 from app.engines.plan_validators import quality_gate_from_ledger
 
 # ── Engine imports — SAFE: server starts even if engine files are missing ──────
@@ -2895,8 +2895,19 @@ async def get_brand_profile(current_user: dict = Depends(get_current_user)):
     # generator-owned fields plus the 18 interview fields folded in from
     # onboarding_answers), not just whatever this read-back happens to
     # have — see app/services/brand_profile.py:completeness_score.
-    from app.services.brand_profile import completeness_score
-    return {"brand_id": brand_id, "profile": profile, "completeness": completeness_score(profile)}
+    from app.services.brand_profile import completeness_score, by_category
+    # Round 2 (D2 remediation): expose the interview-stated monthly budget
+    # explicitly, flattened out of ai_context["interview"], so a frontend
+    # consumer (Frontend/hooks/useUserProfile.ts) can read the SAME
+    # interview-backed source the Strategy Engine's ledger now prefers
+    # (app/engines/plan_ledger.py:resolve_budget_source) instead of only
+    # the separate, older `user_profiles` table the guided interview never
+    # writes to.
+    interview_budget = by_category(profile).get("budgets", {}).get("monthly_budget")
+    return {
+        "brand_id": brand_id, "profile": profile, "completeness": completeness_score(profile),
+        "interview_budget": interview_budget,
+    }
 
 
 @app.post("/api/brand/analyze")
@@ -3765,6 +3776,12 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
         # Round 2 (Part D2): which interview-derived fields this specific
         # call actually had available and folded into the prompt/brief.
         "inputs_used": interview_inputs_used,
+        # Round 2 (Part D2): non-blocking warning when the request body's
+        # `budget` and the interview's stated budget both existed and
+        # disagreed — never silently dropped. None when there is no
+        # conflict (including when the engine path raised _before_
+        # computing one; absent is treated the same as "no conflict found").
+        "budget_conflict": (parsed.get("budget_conflict") if isinstance(parsed, dict) else None),
     }
 
 async def _inline_strategy_with_raw(req) -> tuple:
@@ -3786,6 +3803,7 @@ def _build_ledger_for_strategy_request(req: StrategyRequest, interview_ctx: Opti
     markets_cat = interview_ctx.get("markets") or {}
     baselines_cat = interview_ctx.get("baselines") or {}
     channels_cat = interview_ctx.get("channels") or {}
+    budgets_cat = interview_ctx.get("budgets") or {}
 
     def _split(value):
         if not value:
@@ -3815,15 +3833,27 @@ def _build_ledger_for_strategy_request(req: StrategyRequest, interview_ctx: Opti
         baseline = {"leads_per_month": baseline_leads, "revenue_monthly": baseline_revenue}
     avg_order_value = _num(baselines_cat.get("avg_order_value"))
 
+    # Round 2 (D2 remediation): this inline fallback previously used
+    # `req.budget` directly with no fallback to the interview's stated
+    # budget at all (unlike the primary StrategyEngine path, which at least
+    # fell back to it when the request body was empty) — see
+    # app/engines/plan_ledger.py:resolve_budget_source's docstring for why
+    # "request body wins when non-empty" made the interview value
+    # unreachable in the dominant real path, since the frontend's Strategy
+    # form always pre-fills `budget`. The interview-derived value now wins
+    # whenever present; a non-blocking conflict warning is produced (never
+    # silently dropped) when both are present and differ meaningfully.
+    budget_resolution = resolve_budget_source(req.budget, budgets_cat.get("monthly_budget"))
+
     ledger = build_plan_ledger(
-        total_budget_raw=req.budget,
+        total_budget_raw=budget_resolution["budget_raw"] or 0,
         requested_markets=requested_markets,
         brand_geography=brand_geography,
         channel_mix_input=channel_mix_input,
         avg_order_value=avg_order_value,
         baseline=baseline,
     )
-    return ledger, brand_geography
+    return ledger, brand_geography, budget_resolution
 
 
 async def _inline_strategy(
@@ -3835,7 +3865,7 @@ async def _inline_strategy(
     # app/engines/plan_ledger.py. The LLM below is told these are fixed
     # facts; the structured numeric fields it returns are overwritten with
     # the ledger afterwards regardless, so drift cannot reach the user.
-    ledger, brand_geography = _build_ledger_for_strategy_request(req, interview_ctx)
+    ledger, brand_geography, budget_resolution = _build_ledger_for_strategy_request(req, interview_ctx)
     ledger_dict = ledger.to_dict()
     fixed_facts_block = ledger_facts_block(ledger)
 
@@ -3914,6 +3944,13 @@ Return:
     }
     parsed["_ledger"] = ledger_dict
     parsed["_quality_gate"] = quality_gate_from_ledger(ledger_dict, brand_geography)
+
+    # Round 2 (D2 remediation): surface which budget source fed the ledger
+    # and the non-blocking reconciliation warning, mirroring the engine
+    # path's attachment in app/engines/strategy.py.
+    parsed["_budget_resolution"] = budget_resolution
+    if budget_resolution.get("conflict"):
+        parsed["budget_conflict"] = budget_resolution["conflict"]
     return parsed
 
 @app.post("/api/strategy/score")
