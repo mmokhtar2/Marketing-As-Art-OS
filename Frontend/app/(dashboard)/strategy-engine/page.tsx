@@ -269,6 +269,44 @@ export default function StrategyEngine() {
   // and lets the in-flight request be cancelled (Round 2 remediation, Part C4).
   const generateGuardRef = useRef(new GenerationGuard());
 
+  // Load a previously generated Strategy for this brand, if one exists.
+  //
+  // FIX (2026-11-09, Gymshark pilot live test): Backend/main.py's
+  // generate_strategy has always persisted every generated strategy to the
+  // `strategies` table, but until now nothing ever read it back — `strategy`
+  // above lived ONLY in this component's React state, set exclusively by
+  // handleGenerate. A page refresh, re-visiting /strategy-engine, or opening
+  // the account on a second device showed "AWAITING BRIEF" with no way to
+  // find an already-generated strategy, even though it was sitting in the
+  // database the whole time (the exact "cannot find/access a generated
+  // Strategy" symptom reported from the pilot). This reads it back once the
+  // brand name is known (from the Supabase profile, same source the form
+  // pre-fill above uses) via the new GET-style /api/strategy/latest lookup.
+  const loadedExistingStrategyRef = useRef(false);
+  useEffect(() => {
+    if (profileLoading || loadedExistingStrategyRef.current) return;
+    const brandName = form.brand_name || profile.brand_name;
+    if (!brandName) return;
+    loadedExistingStrategyRef.current = true;
+    (async () => {
+      try {
+        const res = await apiFetch<{ strategy: StrategyData | null }>(
+          '/api/strategy/latest', { brand_name: brandName }, 0,
+        );
+        if (res?.strategy) {
+          const existing = res.strategy;
+          existing._language = existing._language || form.language;
+          setStrategy(existing);
+          setActiveSection('weeks');
+        }
+      } catch (_) {
+        // Best-effort: no prior strategy (or a lookup failure) just leaves
+        // the page in its normal "AWAITING BRIEF" empty state — never an
+        // error shown for a brand that simply hasn't generated one yet.
+      }
+    })();
+  }, [profileLoading, profile.brand_name, form.brand_name, form.language]);
+
   const isArabic = form.language === 'ar';
   const TIMEFRAMES = ['30 days','60 days','90 days','6 months','12 months'];
   const SECTIONS = [
