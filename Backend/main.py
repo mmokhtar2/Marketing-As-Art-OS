@@ -1074,6 +1074,9 @@ class StrategyScoreRequest(BaseModel):
     model: Optional[str] = MODEL_RESEARCH
     user_id: Optional[str] = None
 
+class StrategyLatestRequest(BaseModel):
+    brand_name: str; user_id: Optional[str] = None
+
 class IntelligenceLatestRequest(BaseModel):
     brand_name: str; user_id: Optional[str] = None
 
@@ -2888,16 +2891,45 @@ def _ensure_platform_strategy(parsed: dict, primary_platform: str, social_links:
 
 async def _generate_with_tenant_guard(generate_fn, brand_name: str, owner_id: str,
                                        feature: str, extra_forbidden: Optional[List[str]] = None,
-                                       max_attempts: int = 2):
-    """Run generate_fn() (a coroutine returning a parsed dict) and reject any
-    result that fails the tenant-bleed guard (P0-A regression guard, applied
-    to every generator, not only SWOT). Regenerates up to max_attempts times.
-    Returns (result, violations) — non-empty violations means every attempt
-    failed and the caller must surface this honestly rather than return it
-    as if it were clean."""
+                                       max_attempts: int = 2, total_budget: float = 25.0):
+    """Run generate_fn(timeout) (a coroutine FACTORY taking the per-call
+    timeout to use for that attempt, returning a parsed dict) and reject
+    any result that fails the tenant-bleed guard (P0-A regression guard,
+    applied to every generator, not only SWOT). Regenerates up to
+    max_attempts times.
+
+    Shared-budget fix (2026-11-09, live-testing 504 on
+    /api/audience/personas -- same bug class, fixed the same way here):
+    every attempt used to be called as `generate_fn()`, with its own
+    chat_with_fallback call hardcoding an independent ~25s
+    per_call_timeout -- so worst case was max_attempts * 25s (75s for
+    SWOT's max_attempts=3, 50s for Brand DNA's max_attempts=2) before the
+    caller's own `except asyncio.TimeoutError: raise HTTPException(504,
+    ...)` ever fired. That is well past the ~25s ceiling every single-shot
+    generation endpoint in this file implicitly assumes is safe against
+    whatever proxy/Render-level request timeout sits in front of this app
+    -- a shorter infra timeout cuts the connection first with a bare
+    infra-level 504, indistinguishable from the symptom a live user just
+    hit. All attempts now draw from ONE shared wall-clock budget: a retry
+    is skipped once too little of that budget remains for it to be worth
+    the risk of pushing the whole request past that ceiling, and each
+    attempt is told exactly how much of the budget it may spend.
+
+    Returns (result, violations) — non-empty violations means every
+    attempt failed and the caller must surface this honestly rather than
+    return it as if it were clean."""
     result, violations = None, []
+    _start = time.monotonic()
+    _min_attempt_budget = 8.0  # a retry shorter than this isn't worth the risk
     for attempt in range(max_attempts):
-        result = await generate_fn()
+        _remaining = total_budget - (time.monotonic() - _start)
+        if attempt > 0 and _remaining < _min_attempt_budget:
+            logger.warning(
+                f"[{feature}] shared generation budget exhausted after {attempt} "
+                f"attempt(s) ({_remaining:.1f}s left of {total_budget:.0f}s, needs >= "
+                f"{_min_attempt_budget:.0f}s) -- skipping remaining retries")
+            break
+        result = await generate_fn(_remaining)
         violations = _validate_tenant_output(result, brand_name, owner_id, feature, extra_forbidden)
         if not violations:
             return result, []
@@ -3081,14 +3113,14 @@ exact JSON shape:
   }}
 }}"""
     try:
-        async def _once():
+        async def _once(timeout: float = 25.0):
             _msgs = [{"role": "system", "content": "Senior brand strategist. Return valid JSON only."},
                      {"role": "user",   "content": prompt}]
             try:
                 _txt = await chat_with_fallback(
                     _msgs, max_tokens=3072, temperature=0.3,
                     models=(MODEL_FAST, MODEL_MAIN, MODEL_DEEPSEEK_FAST),
-                    per_call_timeout=25.0,
+                    per_call_timeout=timeout,
                 )
             except _FallbackExhausted as _fe:
                 if isinstance(_fe.last_exc, asyncio.TimeoutError):
@@ -3360,7 +3392,28 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
   "inputs_used":["which of the 10 category labels above actually shaped this persona, >=3"]
 }}]}}"""
 
-    async def _once(correction: str = ""):
+    # Shared-budget fix (2026-11-09, live-testing 504 on /api/audience/
+    # personas): this endpoint can call _once() TWICE sequentially -- the
+    # initial attempt, then one correction retry if hard validation fails
+    # -- and each call used to get its own independent per_call_timeout=25s.
+    # Worst case (both calls use their full budget) was ~50s+ before this
+    # function's own `except asyncio.TimeoutError: raise HTTPException(504,
+    # ...)` ever fires -- well past the single ~25s ceiling every other
+    # single-shot generation endpoint in this file implicitly assumes is
+    # safe against whatever sits in front of this app (a proxy/Render-level
+    # request timeout shorter than ~50s would cut the connection first,
+    # producing a bare infra-level 504 instead of this endpoint's own
+    # honest timeout message -- indistinguishable from the symptom reported
+    # live). Both calls now draw from ONE shared wall-clock budget: the
+    # correction retry gets whatever is left of _TOTAL_BUDGET after the
+    # first attempt, and is skipped entirely (shipping the first, clamped
+    # result instead) if too little budget remains for it to be worth the
+    # risk of pushing the whole request past that ceiling.
+    _TOTAL_BUDGET = 25.0
+    _MIN_RETRY_BUDGET = 8.0
+    _retry_skipped_reason: Optional[str] = None
+
+    async def _once(correction: str = "", timeout: float = 25.0):
         prompt = _build_prompt(correction)
         try:
             _txt = await chat_with_fallback(
@@ -3368,7 +3421,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
                  {"role": "user",   "content": prompt}],
                 max_tokens=3072, temperature=0.35,
                 models=(MODEL_MAIN, MODEL_FAST, MODEL_DEEPSEEK_FAST),
-                per_call_timeout=25.0,
+                per_call_timeout=timeout,
             )
         except _FallbackExhausted as _fe:
             if isinstance(_fe.last_exc, asyncio.TimeoutError):
@@ -3382,25 +3435,35 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
         return parsed
 
     try:
-        parsed = await _once()
+        _budget_start = time.monotonic()
+        parsed = await _once(timeout=_TOTAL_BUDGET)
         personas = parsed.get("personas", [])
         problems = _validate_personas(personas, age_range)
         dist_problems = _validate_input_distribution(personas)
         if problems or dist_problems:
-            correction_parts = [
-                f"persona {p['index']}: {', '.join(p['reasons'])}" for p in problems
-            ] + [
-                f"input category '{d['category']}' is the stated basis for {d['count']} of "
-                f"{len(personas)} personas (max allowed ~{d['max_allowed']}) — re-ground some of "
-                f"those personas in a DIFFERENT combination of categories instead"
-                for d in dist_problems
-            ]
-            correction = ("CORRECTION REQUIRED: the previous attempt violated hard rules: "
-                          + "; ".join(correction_parts) + ". Fix every one of these in this attempt.")
-            parsed = await _once(correction)
-            personas = parsed.get("personas", [])
-            problems = _validate_personas(personas, age_range)
-            dist_problems = _validate_input_distribution(personas)
+            _remaining = _TOTAL_BUDGET - (time.monotonic() - _budget_start)
+            if _remaining < _MIN_RETRY_BUDGET:
+                _retry_skipped_reason = (
+                    f"validation failed but the correction retry was skipped "
+                    f"({_remaining:.1f}s left of the {_TOTAL_BUDGET:.0f}s shared budget, "
+                    f"needs >= {_MIN_RETRY_BUDGET:.0f}s) to avoid risking a proxy-level "
+                    f"timeout -- shipping the first attempt (clamped) instead"
+                )
+            else:
+                correction_parts = [
+                    f"persona {p['index']}: {', '.join(p['reasons'])}" for p in problems
+                ] + [
+                    f"input category '{d['category']}' is the stated basis for {d['count']} of "
+                    f"{len(personas)} personas (max allowed ~{d['max_allowed']}) — re-ground some of "
+                    f"those personas in a DIFFERENT combination of categories instead"
+                    for d in dist_problems
+                ]
+                correction = ("CORRECTION REQUIRED: the previous attempt violated hard rules: "
+                              + "; ".join(correction_parts) + ". Fix every one of these in this attempt.")
+                parsed = await _once(correction, timeout=_remaining)
+                personas = parsed.get("personas", [])
+                problems = _validate_personas(personas, age_range)
+                dist_problems = _validate_input_distribution(personas)
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Persona generation timed out. Please retry.")
     except ValueError as e:
@@ -3418,6 +3481,8 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
     # regeneration attempt, clamp rather than silently ship an out-of-range
     # persona or loop indefinitely burning model calls).
     validation_warnings = []
+    if _retry_skipped_reason:
+        validation_warnings.append(_retry_skipped_reason)
     if age_range:
         for p in personas:
             age_num = _persona_age(p)
@@ -4043,6 +4108,41 @@ async def score_strategy(req: StrategyScoreRequest, current_user: dict = Depends
             "— this strategy has NOT been scored."
         ],
     }
+
+@app.post("/api/strategy/latest")
+async def get_strategy_latest(req: StrategyLatestRequest, current_user: dict = Depends(get_current_user)):
+    """Reads back the most recently generated Strategy for this brand.
+
+    FIX (2026-11-09, Gymshark pilot live test): `generate_strategy` above has
+    always persisted every generated strategy to the `strategies` table
+    (`db_insert_async("strategies", {..., "strategy_data": parsed, ...})`),
+    and `_load_latest_strategy_ledger` already proves that row is readable —
+    but nothing ever exposed that read to the frontend. Frontend's Strategy
+    Engine page (app/(dashboard)/strategy-engine/page.tsx) only ever kept a
+    generated strategy in its own React state, with no fetch on mount, so a
+    page refresh, a re-visit of /strategy-engine, or opening the account on a
+    second device made an already-generated strategy impossible to find —
+    "cannot find/access a generated Strategy" — even though it was sitting in
+    the database the whole time. This read-only lookup, scoped to the
+    caller's own rows (same ownership pattern as `/api/intelligence/latest`),
+    closes that gap. Returns `{"strategy": None}` (never an error) when
+    nothing has been generated yet for this brand.
+    """
+    owner_id = current_user["id"]
+    try:
+        result = (
+            supabase.table("strategies").select("strategy_data, created_at")
+            .eq("brand_name", req.brand_name).eq("user_id", owner_id)
+            .order("created_at", desc=True).limit(1).execute()
+        )
+        if result.data:
+            row = result.data[0]
+            strategy_data = row.get("strategy_data")
+            if isinstance(strategy_data, dict):
+                return {"status": "SUCCESS", "strategy": strategy_data, "created_at": row.get("created_at")}
+    except Exception as e:
+        logger.warning("[strategy.latest] lookup failed: %s", e)
+    return {"status": "SUCCESS", "strategy": None}
 
 # ─────────────────────────────────────────────
 # CONTENT GENERATION
@@ -10206,7 +10306,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
     # forbidden-term check and kept only for clarity; the real forbidden list
     # is FORBIDDEN_OTHER_TENANT_TERMS, MAA's own language.)
 
-    async def _once():
+    async def _once(timeout: float = 25.0):
         try:
             _txt = await chat_with_fallback(
                 [{"role": "system", "content": "Competitive-intelligence analyst. Return ONLY valid JSON. "
@@ -10214,7 +10314,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
                  {"role": "user", "content": prompt}],
                 max_tokens=4096, temperature=0.2,
                 models=(MODEL_MAIN, MODEL_FAST, MODEL_DEEPSEEK_FAST),
-                per_call_timeout=25.0,
+                per_call_timeout=timeout,
             )
         except _FallbackExhausted as _fe:
             raise _fe.last_exc or ValueError("every chat provider failed or returned no usable SWOT JSON")
