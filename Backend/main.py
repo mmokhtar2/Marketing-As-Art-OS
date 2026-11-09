@@ -162,7 +162,7 @@ except ImportError as _e:
 # stdlib/dataclasses, no external deps, so this import is unconditional —
 # unlike the engine imports below, nothing about this can be "missing" in
 # a way that should degrade the server.
-from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block, resolve_budget_source
+from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block, resolve_budget_source, resolve_channel_source
 from app.engines.plan_validators import quality_gate_from_ledger
 
 # ── Engine imports — SAFE: server starts even if engine files are missing ──────
@@ -3807,6 +3807,11 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
         # conflict (including when the engine path raised _before_
         # computing one; absent is treated the same as "no conflict found").
         "budget_conflict": (parsed.get("budget_conflict") if isinstance(parsed, dict) else None),
+        # Channel-side twin of the above: non-blocking warning when the
+        # request body's `channels` and the interview's active_channels
+        # both existed and disagreed. See resolve_channel_source
+        # (app/engines/plan_ledger.py).
+        "channel_conflict": (parsed.get("channel_conflict") if isinstance(parsed, dict) else None),
     }
 
 async def _inline_strategy_with_raw(req) -> tuple:
@@ -3847,7 +3852,15 @@ def _build_ledger_for_strategy_request(req: StrategyRequest, interview_ctx: Opti
 
     brand_geography = _split(req.target_market) or None
     requested_markets = _split(markets_cat.get("target_markets")) or brand_geography or []
-    channel_names = _split(req.channels) or _split(channels_cat.get("active_channels"))
+    # Channel-side twin of the budget precedence fix below: see
+    # resolve_channel_source's docstring (app/engines/plan_ledger.py) for
+    # why `_split(req.channels) or _split(...)` almost never fell through
+    # to the interview's active_channels answer — StrategyRequest.channels
+    # has a non-empty default ("Instagram, TikTok, LinkedIn") mirrored by
+    # the frontend Strategy form's initial state, so it effectively always
+    # won the `or`.
+    channel_resolution = resolve_channel_source(req.channels, channels_cat.get("active_channels"))
+    channel_names = channel_resolution["channels"]
     channel_mix_input = None
     if channel_names:
         channel_mix_input = {re.sub(r"[^a-z0-9]+", "_", c.strip().lower()).strip("_"): 1.0 for c in channel_names}
@@ -3878,7 +3891,7 @@ def _build_ledger_for_strategy_request(req: StrategyRequest, interview_ctx: Opti
         avg_order_value=avg_order_value,
         baseline=baseline,
     )
-    return ledger, brand_geography, budget_resolution
+    return ledger, brand_geography, budget_resolution, channel_resolution
 
 
 async def _inline_strategy(
@@ -3890,7 +3903,7 @@ async def _inline_strategy(
     # app/engines/plan_ledger.py. The LLM below is told these are fixed
     # facts; the structured numeric fields it returns are overwritten with
     # the ledger afterwards regardless, so drift cannot reach the user.
-    ledger, brand_geography, budget_resolution = _build_ledger_for_strategy_request(req, interview_ctx)
+    ledger, brand_geography, budget_resolution, channel_resolution = _build_ledger_for_strategy_request(req, interview_ctx)
     ledger_dict = ledger.to_dict()
     fixed_facts_block = ledger_facts_block(ledger)
 
@@ -3976,6 +3989,13 @@ Return:
     parsed["_budget_resolution"] = budget_resolution
     if budget_resolution.get("conflict"):
         parsed["budget_conflict"] = budget_resolution["conflict"]
+
+    # Channel-side twin: which channel source fed the ledger's channel
+    # mix, and the non-blocking reconciliation warning when the request
+    # body's channels and the interview's active_channels disagreed.
+    parsed["_channel_resolution"] = channel_resolution
+    if channel_resolution.get("conflict"):
+        parsed["channel_conflict"] = channel_resolution["conflict"]
     return parsed
 
 @app.post("/api/strategy/score")

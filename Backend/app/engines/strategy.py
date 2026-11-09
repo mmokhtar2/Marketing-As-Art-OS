@@ -30,7 +30,7 @@ except ImportError:
 # app/engines/plan_ledger.py's module docstring for the full defect class
 # this fixes (three different budgets, impossible ROAS, leads disagreeing
 # 10-600x, etc. — all observed on the Gymshark pilot).
-from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block, resolve_budget_source
+from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block, resolve_budget_source, resolve_channel_source
 from app.engines.plan_validators import quality_gate_from_ledger
 
 NVIDIA_API_KEY = os.getenv(
@@ -120,7 +120,14 @@ def _build_ledger_for_request(data: dict):
         or []
     )
 
-    channel_names = _split_list_like(data.get("channels")) or _split_list_like(channels_cat.get("active_channels"))
+    # Channel-side twin of the budget precedence fix below: see
+    # resolve_channel_source's docstring (app/engines/plan_ledger.py) for
+    # why `_split(...) or _split(...)` on `data.get("channels")` almost
+    # never fell through to the interview's active_channels answer —
+    # StrategyRequest.channels has a non-empty default that effectively
+    # always wins the `or`.
+    channel_resolution = resolve_channel_source(data.get("channels"), channels_cat.get("active_channels"))
+    channel_names = channel_resolution["channels"]
     channel_mix_input = None
     if channel_names:
         # Equal weighting across the brand's own stated channels — still a
@@ -155,7 +162,7 @@ def _build_ledger_for_request(data: dict):
         channel_mix_input=channel_mix_input,
         avg_order_value=avg_order_value,
         baseline=baseline,
-    ), brand_geography, budget_resolution
+    ), brand_geography, budget_resolution, channel_resolution
 
 
 class StrategyEngine:
@@ -182,7 +189,7 @@ class StrategyEngine:
         # (see `ledger_facts_block` below) and the structured numeric
         # fields it returns are overwritten with the ledger's values after
         # parsing, so even LLM drift cannot reach the user.
-        ledger, brand_geography, budget_resolution = _build_ledger_for_request(data)
+        ledger, brand_geography, budget_resolution, channel_resolution = _build_ledger_for_request(data)
         ledger_dict = ledger.to_dict()
         fixed_facts_block = ledger_facts_block(ledger)
 
@@ -365,6 +372,14 @@ class StrategyEngine:
         result["_budget_resolution"] = budget_resolution
         if budget_resolution.get("conflict"):
             result["budget_conflict"] = budget_resolution["conflict"]
+
+        # Channel-side twin: which channel source actually fed the ledger's
+        # channel mix, and the non-blocking reconciliation warning when the
+        # request body's channels and the interview's active_channels
+        # disagreed. Never silently swallowed, same pattern as budget above.
+        result["_channel_resolution"] = channel_resolution
+        if channel_resolution.get("conflict"):
+            result["channel_conflict"] = channel_resolution["conflict"]
         return result
 
     def score_strategy(self, strategy_data: dict) -> dict:

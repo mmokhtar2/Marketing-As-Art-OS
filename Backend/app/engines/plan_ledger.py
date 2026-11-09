@@ -304,6 +304,92 @@ def resolve_budget_source(
     return {"budget_raw": chosen_raw, "source": chosen_source, "conflict": conflict}
 
 
+def _split_channel_list(value) -> list[str]:
+    """Normalize a comma/slash/semicolon-separated string, or an existing
+    list, into a clean list of channel names. Never raises on None/other
+    types. Mirrors the private `_split`/`_split_list_like` helpers that
+    strategy.py and main.py each previously ran independently on either
+    side of the `or`-fallback this function replaces, so both call sites
+    now agree on how a channel string is tokenized too.
+    """
+    if not value:
+        return []
+    if isinstance(value, (list, tuple, set)):
+        return [str(v).strip() for v in value if str(v).strip()]
+    return [p.strip() for p in re.split(r"[,/;]| and ", str(value)) if p.strip()]
+
+
+def resolve_channel_source(
+    request_channels_raw,
+    interview_active_channels_raw,
+) -> dict:
+    """Decide which stated channel list the deterministic ledger should use
+    when a Strategy Engine request's own `channels` field and the onboarding
+    interview's `channels.active_channels` answer are both in play.
+
+    This is the channel-side twin of `resolve_budget_source` above, fixing
+    the identical defect class: `StrategyRequest.channels` (main.py) carries
+    a non-empty DEFAULT ("Instagram, TikTok, LinkedIn") that is mirrored by
+    the frontend Strategy form's initial state (Frontend's strategy-engine
+    page), so the request's `channels` field is essentially NEVER empty in
+    practice. The old `channel_names = _split(data.get("channels")) or
+    _split(channels_cat.get("active_channels"))` pattern therefore almost
+    never fell through to the interview's deliberate active-channels answer
+    — the exact same "always non-empty request field silently wins" shape
+    `resolve_budget_source` was written to fix for budget.
+
+    DECISION: the interview-derived `active_channels` wins whenever it is
+    present and non-trivial (splits to at least one channel). The
+    request-body `channels` value is used ONLY when the interview has no
+    usable channel list at all.
+
+    This never silently drops either value: when both are present and
+    differ (as sets, case-insensitively), the returned dict's `conflict`
+    key is a non-blocking warning object — same shape as
+    `resolve_budget_source`'s `conflict` — for callers to attach to their
+    response so the user can confirm/correct either source themselves.
+    """
+    req_channels = _split_channel_list(request_channels_raw)
+    intv_channels = _split_channel_list(interview_active_channels_raw)
+
+    if intv_channels:
+        chosen_raw = interview_active_channels_raw
+        chosen_channels = intv_channels
+        chosen_source = "interview"
+    else:
+        chosen_raw = request_channels_raw
+        chosen_channels = req_channels
+        chosen_source = "request_body"
+
+    conflict = None
+    if req_channels and intv_channels:
+        req_norm = {c.strip().lower() for c in req_channels}
+        intv_norm = {c.strip().lower() for c in intv_channels}
+        if req_norm != intv_norm:
+            conflict = {
+                "type": "strategy_channel_source_conflict",
+                "severity": "warning",
+                "chosen_source": chosen_source,
+                "request_body_channels": request_channels_raw,
+                "interview_channels": interview_active_channels_raw,
+                "message": (
+                    f"The Strategy Engine request's channels field ({request_channels_raw!r}) "
+                    f"differs from the active channels you stated in the onboarding interview "
+                    f"({interview_active_channels_raw!r}). This has NOT been silently dropped — "
+                    "the interview-stated channels were used to build this plan's channel mix "
+                    "because it is the more deliberate, feature-specific answer. Please confirm "
+                    "which set is actually correct if the request-body value was intentional."
+                ),
+            }
+
+    return {
+        "channels_raw": chosen_raw,
+        "channels": chosen_channels,
+        "source": chosen_source,
+        "conflict": conflict,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Ledger data model
 # ---------------------------------------------------------------------------
