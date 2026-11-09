@@ -2534,21 +2534,245 @@ def _wcag_level(ratio: Optional[float]) -> str:
     return "fail"
 
 
+def _usage_for_ratio(ratio: Optional[float]) -> list:
+    """Which asset types a pairing's computed WCAG ratio actually permits.
+    AA-large (>=3.0) covers big CTA/heading text only; AA (>=4.5) also
+    covers body text and flat background pairings; below 3.0 is unusable
+    for ANY text/background combination and the pairing is banned (B1.5) —
+    never kept just because it 'looks fine'."""
+    if ratio is None:
+        return []
+    if ratio >= 4.5:
+        return ["body_text", "cta_button_text", "background_pair", "large_heading"]
+    if ratio >= 3.0:
+        return ["large_heading", "cta_button_text"]
+    return []
+
+
 def _color_usage_rules(colors: list) -> list:
     """Deterministic WCAG 2.1 contrast check across every colour pair —
     computed in code, never left to the model, which cannot reliably do
-    arithmetic contrast ratios. Rebuild fix (step 4, colour usage rules)."""
+    arithmetic contrast ratios. Rebuild fix (step 4, colour usage rules).
+
+    Remediation (B1.5): a pairing is now explicitly marked `allowed`/banned
+    with a plain-English `banned_reason`, and `recommended_usage` says which
+    asset types (CTA button, body text, background, large heading) it may
+    actually be used for — so a pairing that merely 'looks fine' (e.g.
+    black-on-#4A5568) is flagged banned when its computed ratio fails,
+    rather than silently kept."""
     clean = [c for c in (colors or []) if isinstance(c, str) and c.strip()]
     rules = []
     for i in range(len(clean)):
         for j in range(i + 1, len(clean)):
             ratio = _contrast_ratio(clean[i], clean[j])
+            usage = _usage_for_ratio(ratio)
+            banned = not usage
             rules.append({
                 "foreground": clean[i], "background": clean[j],
                 "contrast_ratio": ratio, "wcag_level": _wcag_level(ratio),
                 "usable_for_body_text": bool(ratio and ratio >= 4.5),
+                "allowed": not banned,
+                "recommended_usage": usage,
+                "banned_reason": (
+                    None if not banned else
+                    f"contrast ratio {ratio} is below the WCAG AA minimum (3.0 for large "
+                    "text/UI, 4.5 for body text) — do not pair these two colours for any "
+                    "text/background combination."
+                ),
             })
     return rules
+
+
+def _assign_color_roles(colors: list) -> dict:
+    """Deterministic 60/30/10 role assignment across the brand's own
+    supplied hex colours (B1.5) — computed from each colour's real relative
+    luminance, never guessed by the model. Darkest -> primary (60%),
+    lightest -> secondary (30%), and any remaining colours split between a
+    10% accent and neutral reserve, so all 4 supplied colours (not just 2)
+    get an explicit role and usage share."""
+    clean = [c for c in (colors or []) if isinstance(c, str) and c.strip()]
+    if not clean:
+        return {}
+
+    def _lum(c: str) -> float:
+        try:
+            return _relative_luminance(_hex_to_rgb(c))
+        except Exception:
+            return 0.5
+
+    ordered = sorted(dict.fromkeys(clean), key=_lum)  # darkest first, de-duplicated
+    roles: dict = {}
+    if len(ordered) == 1:
+        roles[ordered[0]] = {"role": "primary", "usage_share": "100%"}
+    elif len(ordered) == 2:
+        roles[ordered[0]] = {"role": "primary", "usage_share": "60%"}
+        roles[ordered[1]] = {"role": "secondary", "usage_share": "40%"}
+    else:
+        roles[ordered[0]] = {"role": "primary", "usage_share": "60%"}
+        roles[ordered[-1]] = {"role": "secondary", "usage_share": "30%"}
+        middle = ordered[1:-1]
+        for idx, c in enumerate(middle):
+            if idx == 0:
+                roles[c] = {"role": "accent", "usage_share": "10%"}
+            else:
+                roles[c] = {"role": "neutral", "usage_share": "0% (reserve/neutral)"}
+    return roles
+
+
+def _ensure_differentiator_proof_points(differentiators: list, source_urls: Optional[List[str]] = None) -> list:
+    """Code-enforced backstop (B1.1): a key differentiator must never ship
+    with zero support. Every differentiator gets 2-3 `proof_points`, each
+    carrying either a real `url` (one that was actually supplied/fetched for
+    this generation — never an unverified one the model merely claims) or an
+    explicit `inferred: true` + one-line `reasoning`. The prompt asks the
+    model to do this directly; this function is the deterministic backstop
+    for whatever it doesn't, and preserves the legacy flat `evidence` string
+    so the existing frontend rendering keeps working unchanged."""
+    source_urls = set(u for u in (source_urls or []) if u)
+    cleaned = []
+    for d in differentiators or []:
+        if not isinstance(d, dict):
+            d = {"text": str(d)}
+        text = d.get("text") or d.get("differentiator") or "this differentiator"
+        raw_points = d.get("proof_points")
+        if not isinstance(raw_points, list) or not raw_points:
+            legacy = (d.get("evidence") or "").strip()
+            raw_points = [{
+                "inferred": True,
+                "reasoning": legacy or (
+                    f"No fetched or stated source was available for '{text}'; this is the "
+                    "model's inference from the brand's own inputs."
+                ),
+            }]
+        fixed = []
+        for p in raw_points:
+            if not isinstance(p, dict):
+                p = {"inferred": True, "reasoning": str(p)}
+            url = (p.get("url") or "").strip()
+            if url and url in source_urls:
+                fixed.append({"url": url, "reasoning": (p.get("reasoning") or "").strip()})
+            elif url:
+                # Model cited a URL that was never actually supplied/fetched
+                # for this generation — cannot verify it, so don't present
+                # it as a real source, no matter what reasoning came with it.
+                _given_reason = (p.get("reasoning") or "").strip()
+                fixed.append({
+                    "inferred": True,
+                    "reasoning": (
+                        f"claimed source {url} (unverified — not one of the brand's known URLs)"
+                        + (f": {_given_reason}" if _given_reason else "")
+                    ),
+                })
+            else:
+                fixed.append({
+                    "inferred": True,
+                    "reasoning": (p.get("reasoning") or "").strip() or f"No verifiable source for '{text}'.",
+                })
+        while len(fixed) < 2:
+            fixed.append({
+                "inferred": True,
+                "reasoning": f"Secondary inference for '{text}' from the brand's stated inputs; "
+                             "no additional independent source was available.",
+            })
+        d2 = dict(d)
+        d2["proof_points"] = fixed[:3]
+        # Backward-compat: the existing frontend reads a flat `evidence`
+        # string directly (Frontend/app/brand-dna/page.tsx) — keep it in
+        # sync with the richer proof_points rather than leaving it stale.
+        d2["evidence"] = d2.get("evidence") or "; ".join(
+            (pp.get("url") or pp.get("reasoning") or "") for pp in d2["proof_points"]
+        )
+        cleaned.append(d2)
+    return cleaned
+
+
+_BANNED_COPY_PHRASE_RE = re.compile(r"community[\s-]*cent(?:er|re)", re.I)
+_DEMOCRATIZE_CLAIM_RE = re.compile(r"\bdemocrati[sz]e[sd]?\b", re.I)
+
+
+def _scrub_unbacked_copy_claims(parsed: dict, has_pricing_evidence: bool) -> dict:
+    """Code-enforced backstop for two specific copy defects (B1.3):
+    1. The awkward "community center" metaphor is rewritten outright.
+    2. A "democratizes" claim is kept only when real competitor pricing
+       evidence backs it (i.e. an actual price-tier comparison is
+       available) — otherwise it is replaced with honest, unbacked-claim-
+       free wording rather than left as an unsupported assertion."""
+    for field in ("positioning_statement", "competitive_advantage", "brand_voice", "target_persona_summary"):
+        val = parsed.get(field)
+        if not isinstance(val, str) or not val:
+            continue
+        val = _BANNED_COPY_PHRASE_RE.sub("creative hub", val)
+        if not has_pricing_evidence and _DEMOCRATIZE_CLAIM_RE.search(val):
+            val = _DEMOCRATIZE_CLAIM_RE.sub("makes more accessible", val)
+        parsed[field] = val
+    return parsed
+
+
+_OTHER_PLATFORM_KEYS = ["facebook", "linkedin", "twitter", "tiktok", "snapchat", "youtube"]
+_OTHER_PLATFORM_LABELS = {
+    "facebook": "Facebook", "linkedin": "LinkedIn", "twitter": "X",
+    "tiktok": "TikTok", "snapchat": "Snapchat", "youtube": "YouTube",
+}
+
+
+def _ensure_platform_strategy(parsed: dict, primary_platform: str, social_links: dict,
+                               platform_url: Optional[str], fetched_platform: Optional[dict]) -> dict:
+    """Code-enforced backstop (B1.6): the primary platform strategy keeps
+    its original flat shape (`platform`/`strategy`/`note`) so the existing
+    frontend rendering is unchanged, but gains structured fields — cadence,
+    format mix, a measurable KPI, content themes, a hashtag set — plus one
+    concrete strategy line for EACH of the other 6 supplied platforms, using
+    their real supplied URLs. Grounding is labeled honestly: `fetched` only
+    when a live profile fetch actually succeeded, `inferred` otherwise."""
+    ps = parsed.get("platform_strategy")
+    if not isinstance(ps, dict):
+        ps = {}
+    ps.setdefault("platform", primary_platform or ps.get("platform", ""))
+    ps.setdefault("strategy", "")
+    ps.setdefault("cadence", "")
+    ps.setdefault("format_mix", {})
+    ps.setdefault("kpi", "")
+    ps.setdefault("content_themes", [])
+    ps.setdefault("hashtags", [])
+
+    if platform_url and fetched_platform and fetched_platform.get("fetched"):
+        ps["grounding"] = "fetched"
+        ps.setdefault("note", f"Grounded in the live {ps['platform']} profile at {platform_url}.")
+    elif platform_url:
+        ps["grounding"] = "inferred"
+        reason = _clean_fetch_failure_message((fetched_platform or {}).get("reason"))
+        ps["note"] = ps.get("note") or (
+            f"Live profile at {platform_url} could not be fetched ({reason}); the strategy "
+            "above is inferred from brand/category inputs, not a live fetch."
+        )
+    else:
+        ps["grounding"] = "inferred"
+        ps["note"] = ps.get("note") or (
+            "No public profile URL was supplied for this platform; the strategy above is "
+            "inferred from the brand's own inputs and category norms, not a live fetch."
+        )
+
+    other = ps.get("other_platforms")
+    other = dict(other) if isinstance(other, dict) else {}
+    for key in _OTHER_PLATFORM_KEYS:
+        label = _OTHER_PLATFORM_LABELS[key]
+        url = (social_links or {}).get(key, "")
+        existing = (other.get(key) or "").strip()
+        if existing:
+            continue
+        if url:
+            other[key] = (
+                f"{label} ({url}): maintain a presence consistent with the primary-platform "
+                f"cadence at reduced frequency — inferred from category norms, no live fetch "
+                f"attempted for {label} in this pass."
+            )
+        else:
+            other[key] = (
+                f"{label}: no URL was supplied for this brand on {label} — once added, mirror "
+                f"the primary-platform content pillars at a lower posting frequency (inferred)."
+            )
+    ps["other_platforms"] = other
+    return ps
 
 
 async def _generate_with_tenant_guard(generate_fn, brand_name: str, owner_id: str,
@@ -2693,32 +2917,46 @@ async def analyze_brand(req: BrandDNARequest, current_user: dict = Depends(get_c
               if platform_url else "")
     )
 
+    _other_platform_urls = {k: (social_links or {}).get(k, "") for k in _OTHER_PLATFORM_KEYS}
     prompt = f"""You are a senior brand strategist. Return ONLY valid JSON, no markdown, no preamble.
 
 BRAND: {req.brand_name} | SLOGAN (set by the founder — DO NOT invent a replacement, only propose alternatives separately): "{slogan or '(none given)'}"
 INDUSTRY: {req.industry} | TONE: {req.tone} | BUSINESS TYPE: {business_type} | PRIMARY PLATFORM: {primary_platform}
 COLORS: {colors_list} | PRODUCT: {req.product_service} | TARGET MARKET: {req.target_market}
 SOCIAL PROFILES: {social_links}{competitor_block}{_visual}{_platform_note}
+OTHER PLATFORM URLS (write one concrete strategy line for EACH, using the real URL if given): {_other_platform_urls}
 
 Every claim must be specific to {req.brand_name} and this input data — never generic marketing
-language that could describe any brand. Return this exact JSON shape:
+language that could describe any brand. Two specific copy rules: (1) never describe the brand as a
+"community center" or similar venue metaphor — it is trite and meaningless; (2) never claim the
+brand "democratizes" anything unless you cite a specific competitor price-tier comparison from the
+KNOWN FACTS above as backing — if you have no such comparison, omit the word entirely. Return this
+exact JSON shape:
 {{
   "positioning_statement": "one sentence naming a competitor contrast if competitors are known, else honest about the gap",
   "brand_voice": "...",
-  "tagline_alternatives": [{{"text":"...", "rationale":"..."}}, {{"text":"...", "rationale":"..."}}],
+  "tagline_alternatives": [{{"text":"...", "rationale":"one line explaining WHY this alternative works for this brand"}}, {{"text":"...", "rationale":"..."}}],
   "brand_archetype": {{"primary":"...", "primary_rationale":"...", "secondary":"...", "secondary_rationale":"..."}},
-  "key_differentiators": [{{"text":"...", "evidence":"specific proof from the inputs above, or 'inferred' if none"}}],
+  "key_differentiators": [{{"text":"...", "proof_points": [
+      {{"url":"a URL from this brand's OWN supplied social/site URLs above, ONLY if you actually used it", "reasoning":"what it shows"}},
+      {{"inferred": true, "reasoning":"one-line reasoning when no real source backs this point"}}
+  ]}}, {{"text":"...", "proof_points": ["2-3 proof points per differentiator, same shape as above"]}}],
   "tone_descriptors": ["each one must add NEW information beyond the single word '{req.tone}', not restate it"],
   "target_persona_summary": "...",
   "competitive_advantage": "...",
   "competitor_context_note": "state plainly whether competitors were known at generation time",
   "voice_guide": {{
-    "dos": ["5 concrete rules"], "donts": ["5 concrete rules"],
-    "sample_captions": ["3 ready-to-post Instagram captions in this brand's voice"],
+    "dos": ["exactly 5 concrete rules"], "donts": ["exactly 5 concrete rules"],
+    "sample_captions": ["exactly 3 ready-to-post Instagram captions in this brand's voice"],
     "preferred_vocabulary": ["..."], "avoided_vocabulary": ["..."],
     "emoji_hashtag_rules": "..."
   }},
-  "platform_strategy": {{"platform": "{primary_platform}", "strategy": "...", "note": "mention whether the live profile was fetched"}}
+  "platform_strategy": {{
+    "platform": "{primary_platform}", "strategy": "overview sentence", "note": "mention whether the live profile was fetched",
+    "cadence": "e.g. 4x/week", "format_mix": {{"reels":"50%", "carousels":"30%", "static":"20%"}},
+    "kpi": "one measurable KPI, e.g. 'engagement rate > 4%'", "content_themes": ["3-4 themes"], "hashtags": ["a set of real hashtags"],
+    "other_platforms": {{"facebook":"one concrete line using its real URL", "linkedin":"...", "twitter":"...", "tiktok":"...", "snapchat":"...", "youtube":"..."}}
+  }}
 }}"""
     try:
         async def _once():
@@ -2742,8 +2980,29 @@ language that could describe any brand. Return this exact JSON shape:
             # backward compatibility with the pre-rebuild frontend field.
             parsed["slogan"] = slogan or parsed.get("slogan") or ""
             parsed["tagline"] = parsed["slogan"]
-            # WCAG contrast is computed deterministically, never by the model.
+            # WCAG contrast + colour roles are computed deterministically,
+            # never by the model (B1.5).
             parsed["color_usage_rules"] = _color_usage_rules(colors_list)
+            parsed["color_roles"] = _assign_color_roles(colors_list)
+            # Proof-point backstop (B1.1): never ship a differentiator with
+            # zero support. Only URLs this generation actually supplied/
+            # fetched (the primary platform, or a sourced competitor fact)
+            # may be cited as real; anything else is stamped inferred.
+            _known_source_urls = [u for u in [platform_url] if u] + [
+                e.get("source_url") for e in competitor_facts.values() if e.get("source_url")
+            ]
+            parsed["key_differentiators"] = _ensure_differentiator_proof_points(
+                parsed.get("key_differentiators"), _known_source_urls)
+            # Copy-defect backstop (B1.3): rewrite the "community center"
+            # metaphor outright, and only keep a "democratizes" claim when a
+            # real competitor price-tier comparison backs it.
+            _has_pricing_evidence = any(e.get("price_tier") for e in competitor_facts.values())
+            parsed = _scrub_unbacked_copy_claims(parsed, _has_pricing_evidence)
+            # Platform strategy backstop (B1.6): structured primary-platform
+            # strategy plus one concrete, honestly-labeled line per other
+            # supplied platform.
+            parsed["platform_strategy"] = _ensure_platform_strategy(
+                parsed, primary_platform, social_links, platform_url, fetched_platform)
             parsed["inputs_used"] = {
                 "slogan": bool(slogan), "colors": bool(colors_list),
                 "primary_platform": bool(primary_platform), "social_media_links": bool(social_links),
@@ -2824,6 +3083,86 @@ def _validate_personas(personas: list, age_range: Optional[tuple]) -> list:
     return problems
 
 
+def _validate_input_distribution(personas: list) -> list:
+    """Weighted-synthesis guard (B2.2): counts how many personas cite each
+    input category in their `inputs_used`, and flags any category that is
+    the stated basis for more than ~2 of 5 personas. This is what actually
+    catches the "sustainability"/"subscription"/"privacy" over-anchoring
+    class of bug — `_validate_personas` only checks that EACH persona
+    touches >=3 categories, not that the SAME category isn't doing all the
+    work across every persona. Scales with however many personas were
+    actually produced (ceil(0.4 * n), minimum 2)."""
+    n = len(personas or [])
+    if n == 0:
+        return []
+    max_allowed = max(2, (2 * n + 4) // 5)  # ceil(0.4 * n)
+    counts: dict = {}
+    for p in personas:
+        if not isinstance(p, dict):
+            continue
+        for cat in (p.get("inputs_used") or []):
+            counts[cat] = counts.get(cat, 0) + 1
+    return [
+        {"category": cat, "count": cnt, "max_allowed": max_allowed}
+        for cat, cnt in counts.items() if cnt > max_allowed
+    ]
+
+
+# Known real-world business-model/positioning mismatches among the signup
+# inputs (B2.4). THE EXAMPLE: the brand's own inputs mix a "subscription-
+# based service model" with a "sustainability-focused product" for what is
+# actually a D2C apparel brand — a one-time-purchase category, not a
+# recurring-service one. This never auto-resolves anything; it only
+# surfaces a warning object for the user to confirm or correct.
+_SIGNUP_CONFLICT_RULES = [
+    {
+        "type": "subscription_vs_sustainable_d2c_apparel",
+        "a": re.compile(r"subscription", re.I),
+        "b": re.compile(r"sustainab", re.I),
+        "context": re.compile(r"d2c|direct[\s-]to[\s-]consumer|apparel|activewear|clothing|fashion|footwear", re.I),
+        "message": (
+            "The brand's own inputs describe both a subscription-based service model and a "
+            "sustainability-focused D2C apparel product — these are not inherently compatible (a "
+            "one-time-purchase apparel brand built around a sustainability story is not usually "
+            "modeled as a recurring subscription service). This has NOT been auto-resolved — "
+            "please confirm which model is actually correct."
+        ),
+    },
+]
+
+
+def _detect_signup_conflicts(profile: dict) -> list:
+    """Scan the brand's own stated signup inputs (business model, product,
+    industry, audience offer/goals) for a plausible real-world mismatch and
+    surface it as an explicit warning (B2.4) — never silently proceeding as
+    if there's no tension, and never auto-resolving it."""
+    def _flat(v):
+        if isinstance(v, list):
+            return " ".join(str(x) for x in v)
+        return str(v or "")
+
+    fields = {
+        "business_type": _flat(profile.get("business_type")),
+        "industry": _flat(profile.get("industry")),
+        "product_service": _flat(profile.get("product_service")),
+        "target_market": _flat(profile.get("target_market")),
+        "audience_business_type": _flat(profile.get("audience_business_type")),
+        "audience_offer": _flat(profile.get("audience_offer")),
+        "audience_goals": _flat(profile.get("audience_goals")),
+    }
+    blob = " ".join(fields.values())
+    conflicts = []
+    for rule in _SIGNUP_CONFLICT_RULES:
+        if rule["a"].search(blob) and rule["b"].search(blob) and rule["context"].search(blob):
+            conflicts.append({
+                "type": rule["type"],
+                "severity": "warning",
+                "fields": [k for k, v in fields.items() if rule["a"].search(v) or rule["b"].search(v)],
+                "message": rule["message"],
+            })
+    return conflicts
+
+
 @app.post("/api/audience/personas")
 async def build_personas(req: AudienceRequest, current_user: dict = Depends(get_current_user)):
     owner_id = current_user["id"]
@@ -2882,7 +3221,9 @@ WEIGHTED INPUTS — synthesize ALL of these; no single category should dominate:
 {age_note}
 
 Build {n_personas} DISTINCT personas, each grounded in a different combination of at least 3 of
-the 10 categories above (list exactly which ones in `inputs_used`). Use realistic, non-stereotyped
+the 10 categories above (list exactly which ones in `inputs_used`). No single category may be the
+stated basis for more than about 2 of the {n_personas} personas — spread the weighting across ALL
+10 categories, not just sustainability/subscription/privacy. Use realistic, non-stereotyped
 names. Each persona needs real specificity — avoid generic "eco-conscious shopper" tropes unless
 the inputs actually say sustainability is the dominant driver for THAT persona.
 {correction}
@@ -2892,6 +3233,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
   "device_behavior":"...", "motivations":["..."], "objections":["..."], "purchase_triggers":["..."],
   "pain_points":["specific, not generic — e.g. sizing/fit, stock-outs/drop FOMO, creator credibility, checkout privacy"],
   "ranked_channels":["most to least important, consistent with the channel inputs"],
+  "price_tier":"e.g. budget / mid-market / premium, consistent with the offer/buying-behavior inputs",
   "content_preferences":"...", "messaging_angle":"...", "day_in_the_life":"one sentence",
   "inputs_used":["which of the 10 category labels above actually shaped this persona, >=3"]
 }}]}}"""
@@ -2921,13 +3263,22 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
         parsed = await _once()
         personas = parsed.get("personas", [])
         problems = _validate_personas(personas, age_range)
-        if problems:
+        dist_problems = _validate_input_distribution(personas)
+        if problems or dist_problems:
+            correction_parts = [
+                f"persona {p['index']}: {', '.join(p['reasons'])}" for p in problems
+            ] + [
+                f"input category '{d['category']}' is the stated basis for {d['count']} of "
+                f"{len(personas)} personas (max allowed ~{d['max_allowed']}) — re-ground some of "
+                f"those personas in a DIFFERENT combination of categories instead"
+                for d in dist_problems
+            ]
             correction = ("CORRECTION REQUIRED: the previous attempt violated hard rules: "
-                          + "; ".join(f"persona {p['index']}: {', '.join(p['reasons'])}" for p in problems)
-                          + ". Fix every one of these in this attempt.")
+                          + "; ".join(correction_parts) + ". Fix every one of these in this attempt.")
             parsed = await _once(correction)
             personas = parsed.get("personas", [])
             problems = _validate_personas(personas, age_range)
+            dist_problems = _validate_input_distribution(personas)
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Persona generation timed out. Please retry.")
     except ValueError as e:
@@ -2956,11 +3307,22 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
     if problems:
         for p in problems:
             validation_warnings.append(f"persona {p['index']} still failed validation after regeneration: {', '.join(p['reasons'])}")
+    if dist_problems:
+        for d in dist_problems:
+            validation_warnings.append(
+                f"input category '{d['category']}' still dominates {d['count']} of {len(personas)} "
+                f"personas after regeneration (max allowed ~{d['max_allowed']})")
 
     forbidden_hits = _contains_forbidden_terms(parsed)
     if forbidden_hits:
         raise HTTPException(status_code=502,
                              detail=f"Audience generation contains other-tenant language ({forbidden_hits}). Please retry.")
+
+    # Signup-conflict detection (B2.4): a plausible real-world mismatch among
+    # the brand's OWN stated inputs (e.g. subscription model + sustainability
+    # -focused D2C apparel) is surfaced as an explicit warning, never
+    # silently resolved — the user confirms/corrects it.
+    signup_conflicts = _detect_signup_conflicts(profile)
 
     log_event("audience", "Personas generated", "SUCCESS", owner_id)
     _personas = personas
@@ -2971,7 +3333,8 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
     parsed["personas"] = _personas
     return {"status": "SUCCESS", "personas": parsed, "brand_id": brand_id,
             "persona_cap": MAX_PERSONAS_PER_WORKSPACE, "truncated": _truncated,
-            "validation_warnings": validation_warnings, "target_age_range": age_range}
+            "validation_warnings": validation_warnings, "target_age_range": age_range,
+            "input_distribution_warnings": dist_problems, "signup_conflicts": signup_conflicts}
 
 # ─────────────────────────────────────────────
 # NEMOTRON QUALITY GATE — auto-regenerate if score < 0.35
