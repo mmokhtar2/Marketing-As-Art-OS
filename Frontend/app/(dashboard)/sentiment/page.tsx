@@ -1,8 +1,9 @@
 'use client';
-import React, { useState } from 'react';
-import { Heart, Globe, Zap, TrendingUp, ShieldAlert, Target, Menu, Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Heart, Globe, Zap, TrendingUp, ShieldAlert, Target, Menu, Sparkles, AlertCircle, RefreshCw, XCircle } from 'lucide-react';
 import { getAuthHeaders } from '@/lib/api/authedFetch';
 import { FigureNote, NotComputed } from '@/components/maa';
+import { GenerationGuard, extractErrorMessage, isAbortError } from '@/lib/api/generation';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -29,22 +30,42 @@ export default function SentimentPage() {
   const [loading, setLoading]     = useState(false);
   const [data, setData]           = useState<SentimentData | null>(null);
   const [error, setError]         = useState<string | null>(null);
+  // Guards against a double-click firing two concurrent requests, and lets
+  // the in-flight request be cancelled (Round 2 remediation, Part C4).
+  const guardRef = useRef(new GenerationGuard());
 
   const analyze = async () => {
     if (!brandName.trim()) { setError('Enter your brand name.'); return; }
+    const signal = guardRef.current.start();
+    if (!signal) return; // a generation is already in flight — ignore the extra click
     setLoading(true); setError(null); setData(null);
     try {
       const res = await fetch(`${BACKEND}/api/sentiment/score`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
         body: JSON.stringify({ brand_name: brandName, industry: 'General', recent_mentions: mentions }),
+        signal,
       });
-      if (!res.ok) throw new Error(`Server error ${res.status}`);
-      const resp = await res.json();
-      setData(resp.sentiment || resp);
+      const body = await res.json().catch(() => ({}));
+      // Honest-failure contract: the backend never fabricates a sentiment
+      // score. A non-2xx OR a 200 with an explicit "not computed" disclosure
+      // both mean nothing was generated — render a clear failure, not a
+      // blank/empty result.
+      if (!res.ok) throw new Error(extractErrorMessage(body, `Server error ${res.status}`));
+      const sentiment = body.sentiment || body;
+      setData(sentiment);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Connection failed');
-    } finally { setLoading(false); }
+      if (isAbortError(err)) return; // cancelled by the user — no error to show
+      setError(err instanceof Error ? err.message : 'Connection failed. Please try again.');
+    } finally {
+      guardRef.current.finish();
+      setLoading(false);
+    }
+  };
+
+  const cancelAnalyze = () => {
+    guardRef.current.cancel();
+    setLoading(false);
   };
 
   return (
@@ -163,13 +184,22 @@ export default function SentimentPage() {
                           className="px-6 py-2.5 bg-[#00D1FF]/20 border border-[#00D1FF]/40 text-[#00D1FF] font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-[#00D1FF]/30 transition-colors disabled:opacity-50 flex items-center gap-2">
                           {loading ? <><Sparkles size={12} className="animate-spin" /> Scoring...</> : 'Score Sentiment'}
                         </button>
+                        {loading && (
+                          <button onClick={cancelAnalyze} type="button"
+                            className="flex items-center gap-1.5 px-4 py-2.5 text-white/50 hover:text-white text-[10px] font-black uppercase tracking-widest transition-colors">
+                            <XCircle size={13} /> Cancel
+                          </button>
+                        )}
                         {data && <button onClick={() => { setData(null); setBrandName(''); setMentions(''); }} className="text-white/30 hover:text-white transition-colors"><RefreshCw size={14} /></button>}
                       </div>
 
                       {error && (
-                        <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/30 rounded-xl p-3 mb-4">
+                        <div role="alert" aria-live="assertive" className="flex items-center gap-2 bg-red-500/10 border border-red-500/30 rounded-xl p-3 mb-4">
                           <AlertCircle size={13} className="text-red-400" />
-                          <p className="text-red-300 text-xs">{error}</p>
+                          <p className="text-red-300 text-xs flex-1">{error}</p>
+                          <button onClick={analyze} className="text-red-300 hover:text-white text-[10px] font-black uppercase tracking-widest underline underline-offset-2 shrink-0">
+                            Retry
+                          </button>
                         </div>
                       )}
 
