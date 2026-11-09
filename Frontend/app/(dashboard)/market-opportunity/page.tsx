@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   TrendingUp, Target, DollarSign, Users, Zap, Star, CheckCircle, AlertCircle,
   Globe, RefreshCw, Activity, Rocket, Package, ShoppingBag, MessageSquare,
@@ -18,6 +18,7 @@ import {
 } from '@/components/maa';
 import { getAuthHeaders } from '@/lib/api/authedFetch';
 import { checkFreshness } from '@/lib/skb/freshness';
+import { GenerationGuard, extractErrorMessage, isAbortError, isNotComputedBody } from '@/lib/api/generation';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -223,6 +224,14 @@ const THEME_ICONS = [Star, Heart, MessageSquare, Package, ShoppingBag, Globe, Us
 
 async function fetchWithRetry(url: string, options: RequestInit, retries = 2, delay = 800): Promise<Response> {
   for (let i = 0; i < retries; i++) {
+    // An externally-aborted signal ends the retry loop instead of being
+    // retried (Part C4: cancel support) — the caller cancelled or a newer
+    // request superseded this one.
+    if (options.signal?.aborted) {
+      const abortErr = new Error('Aborted');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
     try {
       // AUTH FIX (2026-09-07): every endpoint this page calls is behind
       // Depends(get_current_user) on the backend, but three of the four call
@@ -242,6 +251,7 @@ async function fetchWithRetry(url: string, options: RequestInit, retries = 2, de
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res;
     } catch (e) {
+      if (isAbortError(e)) throw e;
       if (i === retries - 1) throw e;
       await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
     }
@@ -345,7 +355,9 @@ const Gauge0to100 = ({ value, label }: { value: number | null; label: string }) 
 };
 
 const ErrorRetry = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
-  <div className="rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.05)] p-6 text-center">
+  // role="alert" + aria-live: Part C4 — an honest-failure message must be
+  // announced to a screen reader, not conveyed by color/icon alone.
+  <div role="alert" aria-live="assertive" className="rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.05)] p-6 text-center">
     <AlertCircle className="mx-auto mb-3 h-5 w-5 text-maa-warning" aria-hidden="true" />
     <p className="mb-4 text-sm text-maa-72">{message}</p>
     <MaaButton variant="ghost" size="sm" onClick={onRetry}>
@@ -382,6 +394,14 @@ export default function MarketOpportunityPage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeStep, setAnalyzeStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // Separate from `error` (loadLatest's failure state) so a failed
+  // "Run Market Analysis" doesn't show a Retry button that quietly calls
+  // loadLatest instead of re-running the analysis (Part C4).
+  const [analyzeError, setAnalyzeError] = useState<string | null>(null);
+  // Guards against a double-click firing two concurrent analyses, and lets
+  // the in-flight request be cancelled.
+  const analyzeGuardRef = useRef(new GenerationGuard());
+  const simGuardRef = useRef(new GenerationGuard());
   /** Set when the stored analysis is outside its SKB validity window. */
   const [staleNotice, setStaleNotice] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -481,8 +501,10 @@ export default function MarketOpportunityPage() {
     setDataSources(prev => prev.includes(src) ? prev.filter(s => s !== src) : [...prev, src]);
 
   const runAnalysis = async () => {
+    const signal = analyzeGuardRef.current.start();
+    if (!signal) return; // an analysis is already running — ignore the extra click
     setAnalyzing(true);
-    setError(null);
+    setAnalyzeError(null);
     try {
       const res = await fetchWithRetry(`${BACKEND}/api/market-opportunity/analyze`, {
         method: 'POST',
@@ -496,23 +518,41 @@ export default function MarketOpportunityPage() {
           brand_id: brandId,
           user_id: userId,
         }),
+        signal,
       }, 1);
       const data = await res.json();
+      // Honest-failure contract (Part C4): /api/market-opportunity/analyze
+      // answers HTTP 200 with `{success:false, disclosure:"NOT COMPUTED"}`
+      // when every model candidate failed — it does not raise. Treating that
+      // as a successful (merely empty) analysis previously rendered a blank
+      // results panel with no indication anything went wrong.
+      if (isNotComputedBody(data)) {
+        throw new Error(extractErrorMessage(data, 'Market analysis failed — no AI provider returned a usable result.'));
+      }
       const { status: _status, model_used: _model, ...rest } = data;
       setAnalysis(normalizeAnalysis(rest));
       setKanbanStatuses({});
       if (rest.opportunities?.length) setSelectedOppId(rest.opportunities[0].id);
-    } catch {
-      setError('Market analysis failed. Please retry.');
+    } catch (err) {
+      if (isAbortError(err)) return; // cancelled by the user — no error to show
+      setAnalyzeError(err instanceof Error ? err.message : 'Market analysis failed. Please retry.');
     } finally {
+      analyzeGuardRef.current.finish();
       setAnalyzing(false);
     }
+  };
+
+  const cancelAnalysis = () => {
+    analyzeGuardRef.current.cancel();
+    setAnalyzing(false);
   };
 
   const selectedOpp = analysis.opportunities.find(o => o.id === selectedOppId);
 
   const runSimulation = async () => {
     if (!selectedOppId) return;
+    const signal = simGuardRef.current.start();
+    if (!signal) return; // a simulation is already running — ignore the extra click
     setSimLoading(true);
     setSimError(null);
     setSimResult(null);
@@ -528,15 +568,27 @@ export default function MarketOpportunityPage() {
           brand_id: brandId,
           user_id: userId,
         }),
+        signal,
       }, 1);
       const data = await res.json();
+      // Same honest-failure shape as /analyze above — see Part C4 comment there.
+      if (isNotComputedBody(data)) {
+        throw new Error(extractErrorMessage(data, 'Revenue simulation failed — no AI provider returned a usable result.'));
+      }
       const { status: _status, opportunity_id: _oid, ...rest } = data;
       setSimResult(rest);
-    } catch {
-      setSimError('Revenue simulation failed. Please retry.');
+    } catch (err) {
+      if (isAbortError(err)) return; // cancelled by the user — no error to show
+      setSimError(err instanceof Error ? err.message : 'Revenue simulation failed. Please retry.');
     } finally {
+      simGuardRef.current.finish();
       setSimLoading(false);
     }
+  };
+
+  const cancelSimulation = () => {
+    simGuardRef.current.cancel();
+    setSimLoading(false);
   };
 
   const topActions = useMemo(() => {
@@ -660,12 +712,20 @@ export default function MarketOpportunityPage() {
             </div>
           </div>
 
-          <MaaButton onClick={runAnalysis} disabled={analyzing}>
-            {analyzing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
-            {analyzing ? ANALYZE_STEPS[analyzeStep] : 'Run Market Analysis'}
-          </MaaButton>
+          <div className="flex items-center gap-3">
+            <MaaButton onClick={runAnalysis} disabled={analyzing}>
+              {analyzing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
+              {analyzing ? ANALYZE_STEPS[analyzeStep] : 'Run Market Analysis'}
+            </MaaButton>
+            {analyzing && (
+              <MaaButton variant="ghost" size="sm" onClick={cancelAnalysis}>
+                Cancel
+              </MaaButton>
+            )}
+          </div>
         </Panel>
 
+        {analyzeError && <ErrorRetry message={analyzeError} onRetry={runAnalysis} />}
         {error && <ErrorRetry message={error} onRetry={loadLatest} />}
         {!error && staleNotice && (
           <div
@@ -958,6 +1018,11 @@ export default function MarketOpportunityPage() {
                 {simLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Zap className="h-4 w-4" aria-hidden="true" />}
                 Simulate
               </MaaButton>
+              {simLoading && (
+                <MaaButton variant="ghost" size="sm" onClick={cancelSimulation} className="mt-2 w-full">
+                  Cancel
+                </MaaButton>
+              )}
             </Panel>
 
             <div className="col-span-2 maa-md:col-span-1">
