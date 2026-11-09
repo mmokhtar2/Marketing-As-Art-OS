@@ -43,6 +43,7 @@ import QualityScoreBadge from '@/components/day2/QualityScoreBadge';
 import {
   ScreenHeader, MaaCard, MaaButton, MaaField, MetricWall, FigureNote, NotComputed,
 } from '@/components/maa';
+import { extractErrorMessage, isAbortError, isNotComputedBody } from '@/lib/api/generation';
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 // Pulls the real Supabase access token for the current session (if any) and
@@ -806,9 +807,13 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
       .finally(() => setLoadingScore(false));
   }, [selectedCampaign]);
 
-  // ── Content generation (original logic, unchanged) ──
+  // ── Content generation ──
+  // Double-submit guard: `loading` already disables the Generate button, and
+  // a stray re-entrant call still aborts whatever request was in flight
+  // before starting a new one, so at most one request is ever outstanding.
   const handleGenerate = async () => {
     if (!product.trim()) { setError('Describe your product or service first.'); return; }
+    if (loading) return; // a generation is already in flight — ignore the extra click
     setLoading(true); setError(null);
     abortRef.current?.abort();
     abortRef.current = new AbortController();
@@ -823,15 +828,25 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
         }),
         signal: abortRef.current.signal,
       });
-      if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? `Error ${res.status}`); }
-      const data = await res.json();
-      const pieces: ContentPiece[] = data.content?.content_pieces ?? data.content_pieces ?? [];
+      const body = await res.json().catch(() => ({}));
+      // Honest-failure contract (Part C4): a non-2xx response — including
+      // the governance-refusal shape {detail:{error, validation, reason}}
+      // this endpoint raises on a blocked generation — must render its real
+      // message rather than stringifying the detail object.
+      if (!res.ok) throw new Error(extractErrorMessage(body, `Error ${res.status}`));
+      if (isNotComputedBody(body)) throw new Error(extractErrorMessage(body, 'Content generation failed — no AI provider returned a usable result.'));
+      const pieces: ContentPiece[] = body.content?.content_pieces ?? body.content_pieces ?? [];
       if (!pieces.length) throw new Error('No content returned — try again');
       setContent(pieces);
     } catch (err: unknown) {
-      if ((err as { name?: string }).name === 'AbortError') return;
+      if (isAbortError(err)) return; // cancelled by the user — no error to show
       setError(err instanceof Error ? err.message : 'Connection failed');
     } finally { setLoading(false); }
+  };
+
+  const cancelGenerate = () => {
+    abortRef.current?.abort();
+    setLoading(false);
   };
 
   // ── Save generated content as campaign ──
@@ -1066,13 +1081,18 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
                   <MaaButton onClick={handleGenerate} disabled={loading}>
                     {loading ? <><Sparkles size={13} className="animate-spin" aria-hidden="true" />Generating…</> : <><Zap size={13} aria-hidden="true" />Generate Content</>}
                   </MaaButton>
+                  {loading && (
+                    <MaaButton variant="ghost" size="sm" onClick={cancelGenerate}>
+                      Cancel
+                    </MaaButton>
+                  )}
                 </div>
               </div>
             </div>
 
             {/* Error */}
             {error && (
-              <div className="flex items-center gap-3 rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-5 py-3">
+              <div role="alert" aria-live="assertive" className="flex items-center gap-3 rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-5 py-3">
                 <AlertCircle size={14} className="shrink-0 text-maa-warning" aria-hidden="true" />
                 <p className="text-[13px] text-maa-72">{error}</p>
                 <button onClick={handleGenerate} className="ml-auto flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-45 hover:text-white">
