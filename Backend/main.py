@@ -392,10 +392,35 @@ MODEL_TTS        = "nvidia/magpie-tts-multilingual"
 # ─────────────────────────────────────────────
 # CLIENTS
 # ─────────────────────────────────────────────
+# Round 2 (C2 remediation): an explicit SDK-level timeout on the NVIDIA
+# client itself, not just the asyncio.wait_for wrapper around it
+# (call_nvidia_with_timeout). asyncio.wait_for cancels the AWAIT on the
+# future returned by loop.run_in_executor (see call_nvidia_async below) --
+# it does NOT cancel the underlying thread-pool work. Without a client-level
+# timeout, a hung NVIDIA call keeps running on its OWN _executor thread for
+# the openai SDK's own default (multi-minute) timeout even after the
+# gateway has already given up and returned "NOT COMPUTED" to the user --
+# i.e. the "total deadline is enforced" guarantee held for response latency
+# but not for background thread/resource consumption on this path (the one
+# gap generation_gateway's own synthetic-candidate test matrix cannot see,
+# since its candidates are plain asyncio.sleep coroutines with no executor
+# thread at all). Setting timeout= here makes the underlying httpx request
+# itself abort at this bound, so the executor thread is freed close to the
+# gateway's own per-call budgets (20-45s elsewhere in this file) instead of
+# the SDK default.
+# max_retries=0: the SDK retries idempotent failures twice more by default,
+# which would otherwise silently re-multiply this timeout up to 3x for one
+# logical call -- call_nvidia()'s own retry loop already handles
+# model-retirement fallback, so the SDK's blind retry only works against the
+# per-call deadline here.
+NVIDIA_CLIENT_TIMEOUT_SECS = float(os.getenv("NVIDIA_CLIENT_TIMEOUT_SECS", "30.0"))
+
 try:
     nvidia_client = OpenAI(
         base_url="https://integrate.api.nvidia.com/v1",
         api_key=NVIDIA_API_KEY,
+        timeout=NVIDIA_CLIENT_TIMEOUT_SECS,
+        max_retries=0,
     )
     db_key   = SUPABASE_SECRET or SUPABASE_ANON
     supabase: Client = create_client(SUPABASE_URL, db_key)
