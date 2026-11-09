@@ -1537,6 +1537,39 @@ async def _save_brand_profile(brand_id: Optional[str], owner_id: str, patch: dic
     return merged
 
 
+async def _fold_interview_context(brand_id: Optional[str], owner_id: str) -> tuple[dict, list]:
+    """Round 2 remediation (Part D2): the interview-derived baselines/goals/
+    budgets/markets/channels now live in `ai_context["interview"]` (merged
+    on every interview answer save — see app/services/brand_profile.py and
+    app/api/interview.py's `_sync_brand_profile`). Generators that used to
+    build their prompt purely from the literal request body (Intelligence
+    Hub, Strategy Engine, Content Generator, Market Opportunity — see
+    audit/round2/interview-trace.md §3-5) call this the same way Brand DNA/
+    Audience/SWOT already call `_load_brand_profile`, and fold the result
+    into their prompt.
+
+    Returns (grouped_by_category, inputs_used) — grouped_by_category is
+    {"goals": {...}, "baselines": {...}, "budgets": {...}, "markets": {...},
+    "channels": {...}, ...}; inputs_used is the list of interview field
+    keys this brand has populated (non-null), for the response's
+    "inputs_used" trace. Never raises: a brand_id miss or a load failure
+    degrades to ({}, []), i.e. "no interview context yet", not a crash.
+    """
+    from app.services.brand_profile import by_category, inputs_used as _profile_inputs_used
+    try:
+        profile = await _load_brand_profile(brand_id, owner_id)
+    except Exception as e:
+        logger.warning("[brand_profile] interview fold-in failed: %s", e)
+        return {}, []
+    return by_category(profile), _profile_inputs_used(profile)
+
+
+def _format_category_for_prompt(grouped: dict, categories: tuple) -> str:
+    """Thin wrapper so generator code doesn't need its own import line."""
+    from app.services.brand_profile import format_category_for_prompt
+    return format_category_for_prompt(grouped, categories)
+
+
 def _parse_age_range(text: str) -> Optional[tuple]:
     """Best-effort extraction of a target age range like '18-34' or
     '18 to 34 years old' from free text. Returns (lo, hi) or None."""
@@ -2403,7 +2436,12 @@ async def get_brand_profile(current_user: dict = Depends(get_current_user)):
     owner_id = current_user["id"]
     brand_id = await _get_or_create_brand_id(owner_id, "")
     profile = await _load_brand_profile(brand_id, owner_id)
-    return {"brand_id": brand_id, "profile": profile}
+    # Round 2 (Part D2): completeness over the FULL Brand Profile (the 11
+    # generator-owned fields plus the 18 interview fields folded in from
+    # onboarding_answers), not just whatever this read-back happens to
+    # have — see app/services/brand_profile.py:completeness_score.
+    from app.services.brand_profile import completeness_score
+    return {"brand_id": brand_id, "profile": profile, "completeness": completeness_score(profile)}
 
 
 @app.post("/api/brand/analyze")
@@ -3002,6 +3040,21 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
     # derived from the verified JWT.
     owner_id = current_user["id"]
 
+    # Round 2 remediation (Part D2): Strategy Engine used to build its brief
+    # and prompt purely from this call's own request body, blind to whatever
+    # the user stated in the guided interview (baselines/goals/budgets/
+    # markets/channels) — see audit/round2/interview-trace.md §3. It now
+    # loads the same shared BrandProfile Brand DNA/Audience/SWOT already
+    # read via `_load_brand_profile`, and folds the interview-derived
+    # categories in below. A brand_id miss or empty profile degrades to
+    # "no interview context available", never an error.
+    brand_id = await _get_or_create_brand_id(owner_id, req.brand_name)
+    interview_ctx, interview_inputs_used = await _fold_interview_context(brand_id, owner_id)
+    _interview_block = _format_category_for_prompt(
+        interview_ctx, ("goals", "baselines", "budgets", "markets", "channels", "constraints"))
+    if interview_inputs_used:
+        logger.info("[strategy] brand_id=%s inputs_used(interview)=%s", brand_id, interview_inputs_used)
+
     # PHASE 0 (2026-09-03): this endpoint now runs through the governed
     # pipeline -- complexity -> SKB governance -> ModelRouter -> generation ->
     # Phase 2 validation -> independent judge. Before this change it selected
@@ -3016,21 +3069,23 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
     strategy_brief = (
         f"90-day marketing strategy for {req.brand_name} in {req.industry}. "
         f"Goals: {req.goals}. Channels: {req.channels}. Budget: {req.budget}."
+        + (f"\nUser-stated profile (from the onboarding interview):\n{_interview_block}" if _interview_block else "")
     )
 
     async def _generate(model_id: str):
         if _HAS_STRATEGY_ENGINE and strategy_engine is not None:
             try:
                 loop = asyncio.get_event_loop()
+                _engine_req = {**req.dict(), "interview_profile": interview_ctx}
                 result = await loop.run_in_executor(
-                    _executor, lambda: strategy_engine.generate_strategy(req.dict()),
+                    _executor, lambda: strategy_engine.generate_strategy(_engine_req),
                 )
                 if isinstance(result, dict) and "error" in result:
                     raise RuntimeError(result["error"])
                 return result, json.dumps(result)[:800]
             except Exception as e:
                 logger.warning("[strategy] engine failed, falling through to inline: %s", e)
-        result = await _inline_strategy(req, model_id)
+        result = await _inline_strategy(req, model_id, interview_block=_interview_block)
         return result, json.dumps(result)[:800]
 
     gov = await run_governed(
@@ -3041,6 +3096,7 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
         brief=req.dict(),
         generate=_generate,
         industry=req.industry or "",
+        brand_id=brand_id,
     )
 
     if gov.blocked:
@@ -3067,6 +3123,9 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
         "quality_score": round(gov.judge_score, 3) if isinstance(gov.judge_score, float) else None,
         "quality_score_state": "measured" if isinstance(gov.judge_score, float) else "NOT COMPUTED",
         "governance": gov.public(),
+        # Round 2 (Part D2): which interview-derived fields this specific
+        # call actually had available and folded into the prompt/brief.
+        "inputs_used": interview_inputs_used,
     }
 
 async def _inline_strategy_with_raw(req) -> tuple:
@@ -3074,13 +3133,14 @@ async def _inline_strategy_with_raw(req) -> tuple:
     result = await _inline_strategy(req)
     return result, json.dumps(result)[:800]
 
-async def _inline_strategy(req: StrategyRequest, model_id: str = None) -> dict:
+async def _inline_strategy(req: StrategyRequest, model_id: str = None, interview_block: str = "") -> dict:
     prompt = f"""
 You are a Chief Marketing Strategist. Return ONLY valid JSON.
 Brand: {req.brand_name} | Industry: {req.industry}
 Budget: {req.budget} | Goals: {req.goals}
 Channels: {req.channels} | Timeframe: {req.timeframe}
 Intelligence: {req.intelligence_context[:300] if req.intelligence_context else ''}
+{f"User-stated profile (from the onboarding interview):{chr(10)}{interview_block}" if interview_block else ""}
 
 Return:
 {{"strategy_title":"...","executive_summary":"...",
@@ -3141,11 +3201,26 @@ async def score_strategy(req: StrategyScoreRequest, current_user: dict = Depends
 @app.post("/api/content/generate")
 async def generate_content(req: ContentRequest, current_user: dict = Depends(get_current_user)):
     await _enforce_inspection_inference_budget(current_user)
+    owner_id = current_user["id"]
+
+    # Round 2 remediation (Part D2): Content Generator used to build its
+    # prompt purely from this call's own request body, blind to the
+    # interview-stated budget/markets/channels/goals — see
+    # audit/round2/interview-trace.md §3. Same shared BrandProfile fold-in
+    # as Strategy Engine/Intelligence Hub/Market Opportunity below.
+    brand_id = await _get_or_create_brand_id(owner_id, "")
+    interview_ctx, interview_inputs_used = await _fold_interview_context(brand_id, owner_id)
+    _interview_block = _format_category_for_prompt(
+        interview_ctx, ("goals", "budgets", "markets", "channels", "product_lines"))
+    if interview_inputs_used:
+        logger.info("[content] brand_id=%s inputs_used(interview)=%s", brand_id, interview_inputs_used)
+
     prompt = f"""
 You are a bilingual (Arabic + English) social media content strategist for MENA markets.
 Generate {req.quantity} {req.platform} content pieces. Return ONLY valid JSON.
 Brand Voice: {req.brand_voice} | Product: {req.product_service}
 Goal: {req.campaign_goal} | Platform: {req.platform}
+{f"User-stated profile (from the onboarding interview):{chr(10)}{_interview_block}" if _interview_block else ""}
 
 CRITICAL: Each content piece MUST include BOTH an English version AND an Arabic version.
 Arabic should use Gulf dialect where appropriate. Hashtags should include Arabic hashtags.
@@ -3204,6 +3279,7 @@ Return:
             brief=req.dict(),
             generate=_gen_content,
             channel=req.platform or "",
+            brand_id=brand_id,
         )
         if gov.blocked:
             raise HTTPException(status_code=422, detail={
@@ -3218,6 +3294,8 @@ Return:
         return {"status": "SUCCESS", "content": gov.output,
                 "quality_score": round(gov.judge_score, 3) if isinstance(gov.judge_score, float) else None,
                 "quality_score_state": "measured" if isinstance(gov.judge_score, float) else "NOT COMPUTED",
+                # Round 2 (Part D2): interview-derived fields folded into this call.
+                "inputs_used": interview_inputs_used,
                 "governance": gov.public()}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Content generation timed out.")
@@ -3262,6 +3340,17 @@ async def analyze_intelligence(req: IntelligenceAnalyzeRequest, current_user: di
     # (client-supplied) and written straight into the intelligence table
     # with no verification. Now derived from the verified JWT.
     owner_id = current_user["id"]
+
+    # Round 2 remediation (Part D2): Intelligence Hub used to build its
+    # prompt purely from this call's own request body, blind to the
+    # interview-stated markets/channels/goals/competitors — see
+    # audit/round2/interview-trace.md §3. Same shared BrandProfile fold-in
+    # as Brand DNA/Audience/SWOT (which already read `_load_brand_profile`).
+    brand_id = await _get_or_create_brand_id(owner_id, req.brand_name)
+    interview_ctx, interview_inputs_used = await _fold_interview_context(brand_id, owner_id)
+    if interview_inputs_used:
+        logger.info("[intelligence] brand_id=%s inputs_used(interview)=%s", brand_id, interview_inputs_used)
+
     if req.analysis_type == "competitor_counter_strategy" and _HAS_INTELLIGENCE_ENGINE and intelligence_engine is not None:
         try:
             loop = asyncio.get_event_loop()
@@ -3275,11 +3364,19 @@ async def analyze_intelligence(req: IntelligenceAnalyzeRequest, current_user: di
             return {"status": "SUCCESS", "competitor_insights": []}
 
     # Full market intelligence
-    keywords_str    = ", ".join(req.keywords or []) or "general market"
-    competitors_str = ", ".join(req.competitor_urls or []) or "Not specified"
+    keywords_str = ", ".join(req.keywords or []) or "general market"
+    # Interview-stated competitors/target markets fill the gap when this
+    # call's own body didn't supply any — never overriding what the caller
+    # explicitly sent.
+    _interview_competitors = interview_ctx.get("competitors", {}).get("competitors")
+    competitors_str = ", ".join(req.competitor_urls or []) or (
+        ", ".join(_interview_competitors) if _interview_competitors else "Not specified")
+    _interview_block = _format_category_for_prompt(
+        interview_ctx, ("markets", "channels", "goals"))
     prompt = f"""
 Market intelligence analyst. Brand: {req.brand_name} | Industry: {req.industry}
 Segment: {req.market_segment} | Competitors: {competitors_str} | Keywords: {keywords_str}
+{f"User-stated profile (from the onboarding interview):{chr(10)}{_interview_block}" if _interview_block else ""}
 
 Return ONLY valid JSON:
 {{
@@ -3328,6 +3425,9 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
             "created_at":     datetime.now().isoformat(),
         })
         log_event("intelligence_analyze", f"Analyzed: {req.brand_name}", "SUCCESS", owner_id)
+        # Round 2 (Part D2): which interview-derived fields this call folded in.
+        if isinstance(parsed, dict):
+            parsed["inputs_used"] = interview_inputs_used
         return parsed
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Intelligence analysis timed out.")
@@ -9101,14 +9201,32 @@ async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user
     _gulf_terms = ("uae", "u.a.e", "dubai", "abu dhabi", "saudi", "qatar", "kuwait", "bahrain", "oman", "gcc", "mena")
     currency = "AED" if any(t in (req.target_market or "").lower() for t in _gulf_terms) else "USD"
 
+    # Round 2 remediation (Part D2): Market Opportunity used to build its
+    # prompt purely from this call's own request body, blind to the
+    # interview-stated target markets/budget/competitors — see
+    # audit/round2/interview-trace.md §3. Same shared BrandProfile fold-in
+    # as Brand DNA/Audience/SWOT.
+    owner_id = current_user["id"]
+    brand_id = req.brand_id or await _get_or_create_brand_id(owner_id, req.brand_name)
+    interview_ctx, interview_inputs_used = await _fold_interview_context(brand_id, owner_id)
+    if interview_inputs_used:
+        logger.info("[market_opportunity] brand_id=%s inputs_used(interview)=%s", brand_id, interview_inputs_used)
+    _interview_markets = interview_ctx.get("markets", {}).get("target_markets")
+    target_market = req.target_market if (req.target_market and req.target_market != "UAE/MENA") else (
+        ", ".join(_interview_markets) if _interview_markets else req.target_market)
+    _interview_competitors = interview_ctx.get("competitors", {}).get("competitors")
+    competitor_list = req.competitor_urls or _interview_competitors or []
+    _interview_block = _format_category_for_prompt(interview_ctx, ("budgets", "goals", "channels"))
+
     prompt = f"""You are a market intelligence analyst. Analyse ONLY the brand named below — never
 reference any other company's positioning or market.
 
 BRAND: {req.brand_name}
 INDUSTRY: {req.industry}
-TARGET MARKET: {req.target_market}
+TARGET MARKET: {target_market}
 CURRENCY FOR ALL MONETARY FIGURES: {currency} (inferred from the brand's own target market — use this one, not any other)
-COMPETITOR DOMAINS: {", ".join(req.competitor_urls) if req.competitor_urls else "Not specified"}
+COMPETITOR DOMAINS: {", ".join(competitor_list) if competitor_list else "Not specified"}
+{f"USER-STATED PROFILE (from the onboarding interview): {_interview_block}" if _interview_block else ""}
 
 Generate a comprehensive market opportunity analysis specific to {req.brand_name} in {req.industry}.
 Return JSON only. The "_aed" suffix in these field names is a legacy naming convention — always
@@ -9259,7 +9377,10 @@ populate them with figures in {currency}, never assume a different currency or r
         "record_id": record_id,
         "model_used": model_used,
         "quality_score": quality_score,
-        **analysis
+        **analysis,
+        # Round 2 (Part D2): which interview-derived fields this call folded
+        # in — placed after **analysis so a model-produced key never shadows it.
+        "inputs_used": interview_inputs_used,
     }
 
 

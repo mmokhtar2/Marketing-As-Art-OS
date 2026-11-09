@@ -78,6 +78,22 @@ class SkipBody(BaseModel):
     key: str
 
 
+async def _sync_brand_profile(user_id: str, rows: dict[str, dict]) -> None:
+    """Fold this user's full current interview answers into the shared
+    cross-module BrandProfile (`brands.ai_context`, main.py's
+    `_load_brand_profile`/`_save_brand_profile`) — see
+    app/services/brand_profile.py for why this happens on write rather than
+    on every generator read. Best-effort and swallows all errors: a profile
+    sync failure must never turn a successful interview answer save into a
+    500, since the answer is already durably persisted in
+    onboarding_answers above regardless of this step's outcome."""
+    try:
+        from app.services.brand_profile import sync_interview_to_brand_profile
+        await sync_interview_to_brand_profile(_sb, user_id, rows)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("[interview] brand profile sync failed: %s", e)
+
+
 async def _write_through(user_id: str, q: iv.Question, value: Any) -> bool:
     """Best effort. Returns True when the existing column was updated."""
     sink = iv.sink_payload(q, value)
@@ -118,6 +134,7 @@ async def save_answer(body: AnswerBody, user: dict = Depends(get_current_user)):
         logger.error("[interview] save failed: %s", e)
         raise HTTPException(503, detail={"error": "interview_unavailable"})
     synced = await _write_through(uid, q, value)
+    await _sync_brand_profile(uid, rows)
     out = _view(rows)
     out.update({"saved": q.key, "value": value, "synced": synced})
     return out
@@ -143,6 +160,7 @@ async def skip_question(body: SkipBody, user: dict = Depends(get_current_user)):
     except Exception as e:  # noqa: BLE001
         logger.error("[interview] skip failed: %s", e)
         raise HTTPException(503, detail={"error": "interview_unavailable"})
+    await _sync_brand_profile(uid, rows)
     out = _view(rows)
     out["skipped_key"] = q.key
     return out
