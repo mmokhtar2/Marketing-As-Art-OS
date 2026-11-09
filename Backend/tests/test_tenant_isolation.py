@@ -390,3 +390,140 @@ def test_audience_personas_are_clamped_into_the_target_age_range(monkeypatch):
     persona = result["personas"]["personas"][0]
     assert 18 <= persona["age"] <= 34, "age must be clamped into the target range"
     assert any("clamped" in w for w in result["validation_warnings"])
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ROUND 2 (2026-11-09), Part C5 step 2 — two-tenant isolation under
+# CONCURRENT, PARTIALLY-FAILING load.
+#
+# Everything above proves isolation for sequential calls. These tests prove
+# the same property when brand A's call fails over through the shared
+# resilience infrastructure WHILE brand B's call succeeds, run concurrently
+# via asyncio.gather (not two isolated instances — the real shared module
+# state: `main._alt_providers`/`main.call_nvidia_async` for chat_with_
+# fallback, and `generation_gateway.default_breaker` +
+# `generation_gateway._RECENT_ATTEMPTS` for the newer gateway-backed
+# endpoints). The mocked provider functions below are shared by BOTH
+# concurrent branches, exactly like the real NVIDIA/Groq/OpenRouter client
+# functions are shared by every concurrent request in production — nothing
+# here is isolated per-call except by the brand name present in the prompt,
+# the same way two real concurrent users' requests would only differ by
+# their own request bodies.
+# ═══════════════════════════════════════════════════════════════════════════
+
+def test_two_brands_concurrent_one_swot_call_fails_over_one_succeeds_no_leak(monkeypatch):
+    """Brand A's (Gymshark) first-listed SWOT candidate (MODEL_MAIN) fails
+    and must fail over to a later candidate in the SAME chat_with_fallback
+    race, while brand B's (RivalCo) call succeeds on its first candidate --
+    both run concurrently via asyncio.gather. Proves neither brand's SWOT
+    ever contains the other's content, even though both calls are driven by
+    the same shared `call_nvidia_async`/`_alt_providers` functions running
+    at the same time."""
+    import json as _json
+
+    _no_op_profile(monkeypatch)
+    _no_research(monkeypatch)
+    monkeypatch.setattr(main, "_alt_providers", lambda: [])
+
+    async def _dispatch(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
+        prompt = messages[-1]["content"]
+        if "Gymshark" in prompt:
+            if model == main.MODEL_MAIN:
+                # Primary fails for Gymshark only -- must fail over within
+                # this same race, not bleed into RivalCo's concurrent call.
+                raise RuntimeError("primary provider unavailable (simulated)")
+            return _json.dumps(GYMSHARK_SWOT)
+        if "RivalCo" in prompt:
+            # RivalCo's call succeeds immediately on its first candidate.
+            return _json.dumps(RIVALCO_SWOT)
+        raise AssertionError(f"prompt matched neither tenant: {prompt[:120]!r}")
+
+    monkeypatch.setattr(main, "call_nvidia_async", _dispatch)
+
+    async def _run_both():
+        return await asyncio.gather(
+            main.swot_analyze(_swot_req("Gymshark", [{"name": "Lululemon", "url": ""}]),
+                               current_user={"id": "user-gymshark"}),
+            main.swot_analyze(_swot_req("RivalCo", [{"name": "GenericCRM", "url": ""}]),
+                               current_user={"id": "user-rivalco"}),
+        )
+
+    gymshark_result, rivalco_result = run(_run_both())
+
+    gym_blob = str(gymshark_result["data"]).lower()
+    riv_blob = str(rivalco_result["data"]).lower()
+    assert "gymshark" in gym_blob and "rivalco" not in gym_blob
+    assert "rivalco" in riv_blob and "gymshark" not in riv_blob
+    assert "lululemon" not in riv_blob
+    assert "genericcrm" not in gym_blob
+
+
+def test_two_tenants_concurrent_through_generation_gateway_no_breaker_or_ring_buffer_leak(monkeypatch):
+    """Same concurrent-failover-vs-success shape as the SWOT test above, but
+    against a generation_gateway-backed endpoint (/api/sentiment/score),
+    which — unlike chat_with_fallback — has its own shared process-wide
+    state: `generation_gateway.default_breaker` (per provider:model) and
+    the `_RECENT_ATTEMPTS` ring buffer. Proves:
+      1. tenant A's (Gymshark) content never reaches tenant B's (RivalCo)
+         result and vice versa, even though A's primary candidate fails
+         over to a backup WHILE B's call succeeds, concurrently;
+      2. the ring buffer entries written by both concurrent calls carry no
+         brand/prompt content at all (metadata only, by design — see
+         generation_gateway.py's own `recent_attempts()` docstring), so
+         there is no way for one tenant's prompt to leak into another
+         tenant's observability surface even in principle;
+      3. the circuit breaker bookkeeping from tenant A's failure does not
+         corrupt tenant B's concurrently-running, independently-keyed call.
+    """
+    import json as _json
+    from app.services import generation_gateway as gw
+
+    gw.default_breaker.reset()
+
+    async def _dispatch(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
+        prompt = messages[-1]["content"]
+        if "Gymshark" in prompt:
+            if model == main.MODEL_MAIN:
+                raise RuntimeError("upstream provider unavailable (simulated, no brand content)")
+            return _json.dumps({"sentiment_score": 9, "sentiment_label": "Positive",
+                                 "community_resonance": "gymshark_marker_9f3a"})
+        if "RivalCo" in prompt:
+            return _json.dumps({"sentiment_score": 4, "sentiment_label": "Neutral",
+                                 "community_resonance": "rivalco_marker_7e21"})
+        raise AssertionError(f"prompt matched neither tenant: {prompt[:120]!r}")
+
+    monkeypatch.setattr(main, "_alt_providers", lambda: [])
+    monkeypatch.setattr(main, "call_nvidia_async", _dispatch)
+
+    req_gymshark = main.SentimentRequest(brand_name="Gymshark", industry="E-Commerce", recent_mentions="buzz")
+    req_rivalco = main.SentimentRequest(brand_name="RivalCo", industry="SaaS", recent_mentions="buzz")
+
+    async def _run_both():
+        return await asyncio.gather(
+            main.score_sentiment(req_gymshark, current_user={"id": "user-gymshark"}),
+            main.score_sentiment(req_rivalco, current_user={"id": "user-rivalco"}),
+        )
+
+    result_gymshark, result_rivalco = run(_run_both())
+
+    # 1. No cross-contamination in the actual results.
+    assert result_gymshark["sentiment"]["community_resonance"] == "gymshark_marker_9f3a"
+    assert result_rivalco["sentiment"]["community_resonance"] == "rivalco_marker_7e21"
+    assert "rivalco" not in str(result_gymshark).lower()
+    assert "gymshark" not in str(result_rivalco).lower()
+
+    # 2. Ring buffer carries no brand/prompt content for either call.
+    recent = gw.recent_attempts(50)
+    assert recent, "expected attempt records from both concurrent calls"
+    expected_keys = {"correlation_id", "provider", "model", "outcome", "latency_ms", "usage", "error", "ts"}
+    for record in recent:
+        assert set(record.keys()) == expected_keys
+        blob = str(record).lower()
+        assert "gymshark" not in blob and "rivalco" not in blob
+        assert "marker_9f3a" not in blob and "marker_7e21" not in blob
+
+    # 3. Both calls succeeded despite sharing one breaker instance and one
+    # tenant's candidate failing -- the breaker's per-key bookkeeping did
+    # not block or corrupt the other tenant's independently-succeeding call.
+    assert result_gymshark["status"] == "SUCCESS"
+    assert result_rivalco["status"] == "SUCCESS"

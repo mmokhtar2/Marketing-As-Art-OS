@@ -206,12 +206,16 @@ def test_content_generate_all_providers_down_is_bounded_and_clean_not_a_hang():
         await asyncio.sleep(0.2)
         raise RuntimeError(f"{model} unavailable")
 
+    async def _fake_get_or_create_brand_id(owner_id, name_hint=""):
+        return None
+
     req = main.ContentRequest(platform="Instagram", brand_voice="Energetic",
                                product_service="Resistance bands", campaign_goal="Awareness")
 
     async def _run_it():
         with mock.patch.object(pipeline_mod, "run", _fake_pipeline_run), \
              mock.patch.object(main, "_alt_providers", return_value=[]), \
+             mock.patch.object(main, "_get_or_create_brand_id", _fake_get_or_create_brand_id), \
              mock.patch.object(main, "call_nvidia_async", side_effect=_slow_failing_model):
             start = time.monotonic()
             with pytest.raises(HTTPException) as exc_info:
