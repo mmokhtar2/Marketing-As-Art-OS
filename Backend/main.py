@@ -152,6 +152,13 @@ try:
 except ImportError as _e:
     print(f"[WARN] app.core.config not available — env check skipped: {_e}")
 
+# Part A1 (2026-11): deterministic numbers ledger + validators. Pure
+# stdlib/dataclasses, no external deps, so this import is unconditional —
+# unlike the engine imports below, nothing about this can be "missing" in
+# a way that should degrade the server.
+from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block
+from app.engines.plan_validators import quality_gate_from_ledger
+
 # ── Engine imports — SAFE: server starts even if engine files are missing ──────
 try:
     from app.engines.strategy import strategy_engine
@@ -3085,7 +3092,7 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
                 return result, json.dumps(result)[:800]
             except Exception as e:
                 logger.warning("[strategy] engine failed, falling through to inline: %s", e)
-        result = await _inline_strategy(req, model_id, interview_block=_interview_block)
+        result = await _inline_strategy(req, model_id, interview_block=_interview_block, interview_ctx=interview_ctx)
         return result, json.dumps(result)[:800]
 
     gov = await run_governed(
@@ -3133,7 +3140,73 @@ async def _inline_strategy_with_raw(req) -> tuple:
     result = await _inline_strategy(req)
     return result, json.dumps(result)[:800]
 
-async def _inline_strategy(req: StrategyRequest, model_id: str = None, interview_block: str = "") -> dict:
+def _build_ledger_for_strategy_request(req: StrategyRequest, interview_ctx: Optional[dict]) -> tuple:
+    """Part A1: the inline Strategy Engine fallback's own ledger build —
+    mirrors app/engines/strategy.py's `_build_ledger_for_request` for the
+    path that doesn't go through StrategyEngine (strategy_engine missing,
+    or it raised and main.py fell through to this inline generator — see
+    `generate_strategy`'s `_generate` closure above). Both code paths that
+    can produce a strategy ("Strategy Engine" or "inline fallback") now
+    compute numbers from the same deterministic module, never two
+    different ad-hoc number sets.
+    """
+    interview_ctx = interview_ctx or {}
+    markets_cat = interview_ctx.get("markets") or {}
+    baselines_cat = interview_ctx.get("baselines") or {}
+    channels_cat = interview_ctx.get("channels") or {}
+
+    def _split(value):
+        if not value:
+            return []
+        if isinstance(value, (list, tuple, set)):
+            return [str(v).strip() for v in value if str(v).strip()]
+        return [p.strip() for p in re.split(r"[,/;]| and ", str(value)) if p.strip()]
+
+    def _num(value):
+        try:
+            if value in (None, "", []):
+                return None
+            return float(str(value).replace(",", "").replace("%", "").strip())
+        except (TypeError, ValueError):
+            return None
+
+    brand_geography = _split(req.target_market) or None
+    requested_markets = _split(markets_cat.get("target_markets")) or brand_geography or []
+    channel_names = _split(req.channels) or _split(channels_cat.get("active_channels"))
+    channel_mix_input = None
+    if channel_names:
+        channel_mix_input = {re.sub(r"[^a-z0-9]+", "_", c.strip().lower()).strip("_"): 1.0 for c in channel_names}
+    baseline = None
+    baseline_leads = _num(baselines_cat.get("baseline_monthly_leads"))
+    baseline_revenue = _num(baselines_cat.get("baseline_monthly_revenue"))
+    if baseline_leads or baseline_revenue:
+        baseline = {"leads_per_month": baseline_leads, "revenue_monthly": baseline_revenue}
+    avg_order_value = _num(baselines_cat.get("avg_order_value"))
+
+    ledger = build_plan_ledger(
+        total_budget_raw=req.budget,
+        requested_markets=requested_markets,
+        brand_geography=brand_geography,
+        channel_mix_input=channel_mix_input,
+        avg_order_value=avg_order_value,
+        baseline=baseline,
+    )
+    return ledger, brand_geography
+
+
+async def _inline_strategy(
+    req: StrategyRequest, model_id: str = None, interview_block: str = "",
+    interview_ctx: Optional[dict] = None,
+) -> dict:
+    # Part A1: compute budget/weekly/channel-mix/CPM/CPL/leads/revenue/ROAS
+    # numbers deterministically BEFORE calling the LLM — see
+    # app/engines/plan_ledger.py. The LLM below is told these are fixed
+    # facts; the structured numeric fields it returns are overwritten with
+    # the ledger afterwards regardless, so drift cannot reach the user.
+    ledger, brand_geography = _build_ledger_for_strategy_request(req, interview_ctx)
+    ledger_dict = ledger.to_dict()
+    fixed_facts_block = ledger_facts_block(ledger)
+
     prompt = f"""
 You are a Chief Marketing Strategist. Return ONLY valid JSON.
 Brand: {req.brand_name} | Industry: {req.industry}
@@ -3141,6 +3214,11 @@ Budget: {req.budget} | Goals: {req.goals}
 Channels: {req.channels} | Timeframe: {req.timeframe}
 Intelligence: {req.intelligence_context[:300] if req.intelligence_context else ''}
 {f"User-stated profile (from the onboarding interview):{chr(10)}{interview_block}" if interview_block else ""}
+
+{fixed_facts_block}
+These FIXED FACTS are already computed — use them verbatim for budget_allocation,
+kpi_targets and each channel's budget_percent. Do not invent different numbers;
+whatever you write here will be overwritten with these exact values anyway.
 
 Return:
 {{"strategy_title":"...","executive_summary":"...",
@@ -3158,7 +3236,39 @@ Return:
                   {"role": "user",   "content": prompt}],
         temperature=0.4, max_tokens=2048, timeout_secs=60.0,
     )
-    return parse_json_response(result.choices[0].message.content)
+    parsed = parse_json_response(result.choices[0].message.content)
+
+    # Overwrite the structured numeric fields with the ledger's computed
+    # values — the backstop that holds even if the LLM ignored the
+    # instruction above.
+    currency = ledger_dict["currency"]
+    parsed["budget_allocation"] = {
+        k: f"{v / ledger_dict['total_budget'] * 100:.1f}%" for k, v in ledger_dict["budget_lines"].items()
+    }
+    existing_channels = parsed.get("channels") or []
+    new_channels = []
+    for i, c in enumerate(ledger_dict["channel_lines"]):
+        base = dict(existing_channels[i]) if i < len(existing_channels) and isinstance(existing_channels[i], dict) else {}
+        base["channel"] = c["channel"]
+        base["budget_percent"] = round(c["budget_percent"] * 100, 1)
+        new_channels.append(base)
+    parsed["channels"] = new_channels
+    k = ledger_dict["kpis"]
+    parsed["kpi_targets"] = {
+        "reach": f"{k['reach_total']:,}",
+        "engagement_rate": f"{k['engagement_rate']*100:.2f}%",
+        "conversions": f"{k['conversions_total']:,}",
+        "revenue_target": f"{k['revenue_total']:,.2f} {currency}",
+        "monthly_reach": f"{k['reach_total'] // 3:,}",
+        "leads_per_month": f"{k['leads_total'] // 3:,}",
+        "follower_growth": (parsed.get("kpi_targets") or {}).get("follower_growth", "N/A"),
+        "roas": f"{k['roas']}x" if k["roas"] is not None else "N/A",
+        "roi": f"{k['roi']*100:.1f}%" if k["roi"] is not None else "N/A",
+        "cost_per_lead": f"{k['cost_per_lead_overall']} {currency}" if k["cost_per_lead_overall"] else "N/A",
+    }
+    parsed["_ledger"] = ledger_dict
+    parsed["_quality_gate"] = quality_gate_from_ledger(ledger_dict, brand_geography)
+    return parsed
 
 @app.post("/api/strategy/score")
 async def score_strategy(req: StrategyScoreRequest, current_user: dict = Depends(get_current_user)):
@@ -3436,6 +3546,42 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
     except Exception as e:
         raise safe_error(e, 500)
 
+async def _load_latest_strategy_ledger(owner_id: str, brand_name: str) -> Optional[dict]:
+    """Part A1 (c): Intelligence Hub reconciliation.
+
+    Strategy Engine and Intelligence Hub are generated by separate calls
+    for the same brand, and before this change Intelligence Hub's
+    `/predict` invented its own Monthly Reach / Lead Generation / Revenue
+    Impact numbers from scratch with no reference to whatever Strategy
+    Engine had already computed — this is the direct source of the
+    "300k/month vs 30k vs 45-180/month" leads disagreement observed on the
+    Gymshark pilot: three different generators, three different invented
+    numbers for the same brand.
+
+    This reads back the Part A1 ledger persisted on the most recent
+    `/api/strategy/generate` call for this brand (stored in the existing
+    `strategies` table's `strategy_data` column — see `generate_strategy`,
+    which already writes there — rather than adding a new table/column;
+    this is the simplest persistence that already fits the codebase's
+    pattern). Returns None (never raises) when no strategy has been
+    generated yet for this brand, or the stored one predates this change
+    and has no `_ledger`.
+    """
+    try:
+        result = (
+            supabase.table("strategies").select("strategy_data")
+            .eq("brand_name", brand_name).eq("user_id", owner_id)
+            .order("created_at", desc=True).limit(1).execute()
+        )
+        if result.data:
+            strategy_data = result.data[0].get("strategy_data") or {}
+            if isinstance(strategy_data, dict):
+                return strategy_data.get("_ledger")
+    except Exception as e:
+        logger.warning("[intelligence.predict] ledger reconciliation lookup failed: %s", e)
+    return None
+
+
 @app.post("/api/intelligence/predict")
 async def predict_intelligence(req: IntelligencePredictRequest, current_user: dict = Depends(get_current_user)):
     context_summary = json.dumps({
@@ -3443,7 +3589,22 @@ async def predict_intelligence(req: IntelligencePredictRequest, current_user: di
         "trends":   [t.get("name") for t in req.analysis_context.get("trends", [])[:3]],
     }) if req.analysis_context else "{}"
 
-    prompt = f"""
+    # Part A1 (c): try to reconcile with a persisted Strategy Engine ledger
+    # for this brand before asking the LLM to invent any numbers at all.
+    ledger = await _load_latest_strategy_ledger(current_user["id"], req.brand_name or "")
+
+    if ledger:
+        prompt = f"""
+Growth prediction — QUALITATIVE opportunities/threats only; numeric predictions
+are already computed from the brand's own Strategy Engine plan and must NOT be
+invented here.
+Brand: {req.brand_name} | Industry: {req.industry}
+Keywords: {req.keywords} | Context: {context_summary}
+Return ONLY valid JSON:
+{{"opportunities": ["...","...","..."], "threats": ["...","...","..."]}}
+"""
+    else:
+        prompt = f"""
 Growth prediction. Brand: {req.brand_name} | Industry: {req.industry}
 Keywords: {req.keywords} | Context: {context_summary}
 Return ONLY valid JSON:
@@ -3474,6 +3635,42 @@ Return ONLY valid JSON:
                 raise asyncio.TimeoutError()
             raise _fe.last_exc or ValueError("empty model response")
         parsed = parse_json_response(_txt)
+
+        if ledger:
+            # Overwrite/attach the numeric predictions from the SAME ledger
+            # Strategy Engine already computed for this brand — these can
+            # never disagree with the Strategy plan's own numbers because
+            # they are read from it, not re-derived.
+            k = ledger["kpis"]
+            currency = ledger["currency"]
+            parsed["timeframe"] = f"{len(ledger.get('weeks', []))} weeks (reconciled with the brand's persisted Strategy Engine plan)"
+            parsed["predictions"] = [
+                {"metric": "Monthly Reach", "current": req.audience_size or "unknown",
+                 "predicted": f"{k['reach_total'] // 3:,}", "confidence": 90,
+                 "reasoning": "Reconciled with the persisted Strategy Engine ledger (reach_total/3 months).",
+                 "source": "strategy_ledger"},
+                {"metric": "Engagement Rate", "current": "unknown",
+                 "predicted": f"{k['engagement_rate']*100:.2f}%", "confidence": 90,
+                 "reasoning": "Reconciled with the persisted Strategy Engine ledger's engagement_rate.",
+                 "source": "strategy_ledger"},
+                {"metric": "Lead Generation", "current": "unknown",
+                 "predicted": f"{k['leads_total'] // 3:,}/month", "confidence": 90,
+                 "reasoning": "Reconciled with the persisted Strategy Engine ledger (leads_total/3 months).",
+                 "source": "strategy_ledger"},
+                {"metric": "Revenue Impact", "current": req.current_revenue or "0",
+                 "predicted": f"{k['revenue_total']:,.2f} {currency}", "confidence": 90,
+                 "reasoning": "Reconciled with the persisted Strategy Engine ledger's revenue_total.",
+                 "source": "strategy_ledger"},
+            ]
+            parsed["reconciled_with_strategy_ledger"] = True
+        else:
+            parsed["reconciled_with_strategy_ledger"] = False
+            parsed["reconciliation_note"] = (
+                "No persisted Strategy Engine plan was found for this brand — these "
+                "predictions are unreconciled LLM estimates and may disagree with a "
+                "Strategy plan generated later for the same brand."
+            )
+
         log_event("intelligence_predict", f"Predicted: {req.brand_name}", "SUCCESS", current_user["id"])
         return parsed
     except asyncio.TimeoutError:

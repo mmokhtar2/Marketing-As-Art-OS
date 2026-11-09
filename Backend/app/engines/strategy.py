@@ -1,5 +1,6 @@
 import os
 import json
+import re
 import requests
 from typing import Optional
 
@@ -22,6 +23,15 @@ try:
 except ImportError:
     _CORPUS_AVAILABLE = False
     print("[strategy] WARNING: strategy_corpus.py not found — running without ML layer")
+
+# Part A1 (2026-11): deterministic numbers ledger. Every budget/weekly/
+# channel-mix/CPM/CPL/lead/revenue/ROAS number below is now computed here,
+# once, in Python — never left for the LLM to invent or restate. See
+# app/engines/plan_ledger.py's module docstring for the full defect class
+# this fixes (three different budgets, impossible ROAS, leads disagreeing
+# 10-600x, etc. — all observed on the Gymshark pilot).
+from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block
+from app.engines.plan_validators import quality_gate_from_ledger
 
 NVIDIA_API_KEY = os.getenv(
     "NVIDIA_API_KEY",
@@ -64,6 +74,81 @@ def _parse_json(text):
     return json.loads(clean)
 
 
+def _split_list_like(value) -> list:
+    """Normalize a comma/slash/semicolon-separated string, or an existing
+    list, into a clean list of strings. Never raises on None/other types."""
+    if not value:
+        return []
+    if isinstance(value, (list, tuple, set)):
+        return [str(v).strip() for v in value if str(v).strip()]
+    text = str(value)
+    parts = re.split(r"[,/;]| and ", text)
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _coerce_float(value) -> Optional[float]:
+    try:
+        if value in (None, "", []):
+            return None
+        return float(str(value).replace(",", "").replace("%", "").strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _build_ledger_for_request(data: dict):
+    """Build the Part A1 deterministic numbers ledger from a Strategy
+    Engine request, folding in whatever interview-derived Brand Profile
+    data is available (markets/baselines/channels/budget), the same way
+    the rest of this request already folds in `interview_profile`.
+
+    This is the ONE place StrategyEngine.generate_strategy computes
+    budget/weekly/channel-mix/CPM/CPL/leads/revenue/ROAS numbers — the
+    prompt below only asks the LLM to write prose around them.
+    """
+    interview_profile = data.get("interview_profile") or {}
+    if not isinstance(interview_profile, dict):
+        interview_profile = {}
+    markets_cat   = interview_profile.get("markets") or {}
+    baselines_cat = interview_profile.get("baselines") or {}
+    channels_cat  = interview_profile.get("channels") or {}
+    budgets_cat   = interview_profile.get("budgets") or {}
+
+    brand_geography = _split_list_like(data.get("target_market")) or None
+    requested_markets = (
+        _split_list_like(markets_cat.get("target_markets"))
+        or brand_geography
+        or []
+    )
+
+    channel_names = _split_list_like(data.get("channels")) or _split_list_like(channels_cat.get("active_channels"))
+    channel_mix_input = None
+    if channel_names:
+        # Equal weighting across the brand's own stated channels — still a
+        # SINGLE source of truth (this dict) rather than letting the LLM
+        # assert its own split later. A future pass could weight these by
+        # the brand's historical channel performance once that data exists.
+        slug = lambda c: re.sub(r"[^a-z0-9]+", "_", c.strip().lower()).strip("_")
+        channel_mix_input = {slug(c): 1.0 for c in channel_names}
+
+    budget_raw = data.get("budget") or budgets_cat.get("monthly_budget") or 0
+
+    baseline = None
+    baseline_leads = _coerce_float(baselines_cat.get("baseline_monthly_leads"))
+    baseline_revenue = _coerce_float(baselines_cat.get("baseline_monthly_revenue"))
+    if baseline_leads or baseline_revenue:
+        baseline = {"leads_per_month": baseline_leads, "revenue_monthly": baseline_revenue}
+    avg_order_value = _coerce_float(baselines_cat.get("avg_order_value"))
+
+    return build_plan_ledger(
+        total_budget_raw=budget_raw,
+        requested_markets=requested_markets,
+        brand_geography=brand_geography,
+        channel_mix_input=channel_mix_input,
+        avg_order_value=avg_order_value,
+        baseline=baseline,
+    ), brand_geography
+
+
 class StrategyEngine:
 
     MODEL_PRIMARY  = _MODEL_MAIN
@@ -81,6 +166,16 @@ class StrategyEngine:
         intel_context   = data.get("intelligence_context", "No prior intelligence found.")
         persona_context = data.get("persona_context", "General target market.")
         brand_name      = data.get("brand_name", "this brand")
+
+        # Part A1: compute every budget/weekly/channel-mix/CPM/CPL/lead/
+        # revenue/ROAS number deterministically BEFORE calling the LLM. The
+        # LLM is only asked to write prose/rationale around these numbers
+        # (see `ledger_facts_block` below) and the structured numeric
+        # fields it returns are overwritten with the ledger's values after
+        # parsing, so even LLM drift cannot reach the user.
+        ledger, brand_geography = _build_ledger_for_request(data)
+        ledger_dict = ledger.to_dict()
+        fixed_facts_block = ledger_facts_block(ledger)
 
         corpus_layer = ""
         strategy_id  = "STR-GENERIC"
@@ -126,6 +221,8 @@ class StrategyEngine:
             f"- Timeframe:  {data.get('timeframe', '90 days')}",
             f"- Market:     {data.get('target_market', '')}",
             f"- Challenges: {data.get('current_challenges', 'Not specified')}",
+            "",
+            fixed_facts_block,
             inst_block,
             "INTELLIGENCE HUB CONTEXT",
             intel_context,
@@ -138,6 +235,13 @@ class StrategyEngine:
             "2. KPI targets must meet or exceed corpus empirical benchmarks.",
             "3. Include MENA/Arabic market adaptation (Gulf Arabic context, GCC dynamics).",
             "4. Address corpus-identified risk factors with brand-specific mitigations.",
+            "5. The FIXED FACTS block above is authoritative: budget_breakdown, "
+            "channel_tactics budget_percent, and kpi_targets below MUST use those "
+            "exact numbers. Do not invent, recompute, or restate different figures "
+            "for budget, channel mix, reach, leads, CPL, revenue, or ROI/ROAS — "
+            "they will be overwritten with the computed values regardless, so "
+            "inventing different ones only makes your prose inconsistent with the "
+            "numbers the user actually sees.",
             "",
             "Return ONLY valid JSON:",
             "{",
@@ -197,13 +301,197 @@ class StrategyEngine:
             "corpus_version": "1.0.0",
             "institutions": ["EB", "WARC", "MSI", "KELLOGG", "WHARTON"],
         }
+
+        # Part A1: overwrite the structured numeric fields with the ledger's
+        # computed values. The LLM was told to use these verbatim (see
+        # requirement 5 above); this overwrite is the backstop that makes
+        # the guarantee hold even when it doesn't comply — the numbers the
+        # user actually sees can never drift from the ledger, regardless of
+        # what prose the model wrote around them.
+        currency = ledger_dict["currency"]
+        result["budget_breakdown"] = {
+            **{k: f"{v:,.2f} {currency} ({v / ledger_dict['total_budget'] * 100:.1f}%)"
+               for k, v in ledger_dict["budget_lines"].items()},
+        }
+        _existing_tactics = result.get("channel_tactics") or []
+        _new_tactics = []
+        for i, c in enumerate(ledger_dict["channel_lines"]):
+            base = dict(_existing_tactics[i]) if i < len(_existing_tactics) and isinstance(_existing_tactics[i], dict) else {}
+            base["channel"] = c["channel"]
+            base["budget_percent"] = round(c["budget_percent"] * 100, 1)
+            base["target_metric"] = f"{c['leads']} leads @ {c['cost_per_lead']} {currency} CPL"
+            base.setdefault("institutional_basis", f"Benchmark: {c['benchmark_source']}")
+            _new_tactics.append(base)
+        result["channel_tactics"] = _new_tactics
+        k = ledger_dict["kpis"]
+        result["kpi_targets"] = {
+            "month_1": {
+                "reach": f"{k['reach_total'] // 3:,}",
+                "engagement_rate": f"{k['engagement_rate']*100:.2f}%",
+                "leads": f"{k['leads_total'] // 3:,}",
+                "cost_per_lead": f"{k['cost_per_lead_overall']} {currency}" if k['cost_per_lead_overall'] else "N/A",
+            },
+            "month_3": {
+                "reach": f"{k['reach_total']:,}",
+                "engagement_rate": f"{k['engagement_rate']*100:.2f}%",
+                "revenue_target": f"{k['revenue_total']:,.2f} {currency}",
+                "roi": f"{k['roi']*100:.1f}%" if k['roi'] is not None else "N/A",
+                "roas": f"{k['roas']}x" if k['roas'] is not None else "N/A",
+            },
+            "institutional_benchmarks": (result.get("kpi_targets", {}) or {}).get("institutional_benchmarks", []),
+        }
+        result["_ledger"] = ledger_dict
+
+        # Part A1 (d): deterministic Quality Gate — see plan_validators.py.
+        # This is attached here so score_strategy (and any caller that
+        # re-scores this same result later) can grade against the ledger's
+        # own arithmetic instead of trusting the LLM's self-assessment.
+        result["_quality_gate"] = quality_gate_from_ledger(ledger_dict, brand_geography)
         return result
 
     def score_strategy(self, strategy_data: dict) -> dict:
         """
-        Nemotron evaluation layer — corpus-aware.
-        Scores the strategy against institutional benchmarks + standard 5 dimensions.
+        Part A1 (d) — Quality Gate.
+
+        BEFORE this change: this method asked an LLM ("Nemotron") to look at
+        a strategy and self-report an "overall_score"/"grade" with no
+        reference to whether the plan's numbers were even internally
+        consistent. This is exactly how a plan containing a $100M revenue
+        target against a 500k AED budget, a 250% ROAS that didn't match
+        revenue/spend, and leads figures disagreeing 10-600x still got
+        scored "8.1 / A" on the Gymshark pilot — the judge never checked
+        the arithmetic.
+
+        AFTER this change: when the strategy carries the Part A1 ledger
+        (`strategy_data["_ledger"]`, attached by `generate_strategy` above),
+        this method runs the real deterministic validators
+        (plan_validators.quality_gate_from_ledger) and lets THEM set the
+        ceiling on the score — a plan with a critical arithmetic failure
+        (budget/weekly mismatch, ROAS not matching revenue/spend, leads x
+        CPL exceeding budget, inconsistent channel mix, a duplicated metric
+        stated two ways, or markets outside the brand's geography) can
+        never score above a D/F ("Budget Efficiency" and the new
+        "Numerical Consistency" dimension are taken DIRECTLY from the
+        validator pass rate, not from the LLM). The LLM is still used for
+        the three dimensions validators genuinely cannot judge — Strategic
+        Clarity, Channel Fit (qualitative evidence basis), Actionability,
+        and Risk Management — and that part IS still LLM self-assessment;
+        this is documented explicitly in the returned `scoring_method` and
+        per-dimension `source` fields rather than left to look as rigorous
+        as the deterministic half.
+
+        A strategy with no `_ledger` (e.g. one generated before this change,
+        or by a code path that has not been wired to the ledger yet) falls
+        back to the OLD pure-LLM self-assessment, clearly labeled
+        `scoring_method="llm_self_assessment_unverified"` so callers can
+        tell the two apart — it is NOT silently presented as validated.
         """
+        ledger = strategy_data.get("_ledger")
+        if not ledger:
+            return self._score_strategy_llm_only(strategy_data)
+
+        gate = strategy_data.get("_quality_gate") or quality_gate_from_ledger(ledger, ledger.get("markets"))
+
+        llm_dims = self._score_qualitative_dimensions_llm(strategy_data)
+
+        n_validators = max(1, len(gate["validator_results"]))
+        n_passed = sum(1 for r in gate["validator_results"] if r["status"] == "pass")
+        numerical_consistency_score = round((n_passed / n_validators) * 10, 1)
+        # Budget Efficiency specifically reflects the budget/weekly/channel-
+        # mix/leads-x-CPL validators — not the LLM's opinion of the budget.
+        budget_validator_names = {
+            "weekly_sum_matches_total", "budget_lines_sum_to_total",
+            "leads_times_cpl_within_paid_budget", "channel_mix_consistent",
+        }
+        budget_results = [r for r in gate["validator_results"] if r["name"] in budget_validator_names]
+        budget_pass = sum(1 for r in budget_results if r["status"] == "pass")
+        budget_efficiency_score = round((budget_pass / max(1, len(budget_results))) * 10, 1)
+
+        dimensions = [
+            {"label": "Strategic Clarity", "score": llm_dims.get("Strategic Clarity", 7.0), "source": "llm_self_assessment"},
+            {"label": "Budget Efficiency", "score": budget_efficiency_score, "source": "deterministic_validator"},
+            {"label": "Channel Fit", "score": llm_dims.get("Channel Fit", 7.0), "source": "llm_self_assessment"},
+            {"label": "Actionability", "score": llm_dims.get("Actionability", 7.0), "source": "llm_self_assessment"},
+            {"label": "Risk Management", "score": llm_dims.get("Risk Management", 7.0), "source": "llm_self_assessment"},
+            {"label": "Numerical Consistency", "score": numerical_consistency_score, "source": "deterministic_validator"},
+        ]
+        overall_score = round(sum(d["score"] for d in dimensions) / len(dimensions), 1)
+        if not gate["passed"]:
+            # Hard ceiling: a plan with a critical arithmetic failure cannot
+            # be presented as a good plan regardless of how well-written the
+            # prose is. This is the direct fix for "Nemotron 8.1 A rated an
+            # impossible plan as good".
+            overall_score = min(overall_score, 3.9)
+        grade = (
+            "A+" if overall_score >= 9 else "A" if overall_score >= 8 else "B+" if overall_score >= 7
+            else "B" if overall_score >= 6 else "C" if overall_score >= 5 else "D" if overall_score >= 4 else "F"
+        )
+
+        return {
+            "overall_score": overall_score,
+            "grade": grade,
+            "confidence": 90 if gate["passed"] else 60,
+            "dimensions": dimensions,
+            "institutional_compliance": {
+                "citations_present": bool(strategy_data.get("institutional_citations")),
+                "mena_adaptation_present": bool(
+                    strategy_data.get("institutional_grounding", {}).get("mena_adaptation")
+                ),
+                "kpi_vs_benchmarks": "Meets" if gate["passed"] else "Fails arithmetic validation",
+            },
+            "recommendations": (
+                [f"BLOCKING: {f['reason']}" for f in gate["failed_validators"]]
+                or [f"Review: {f['reason']}" for f in gate["flagged_validators"]]
+                or ["No numerical consistency issues found."]
+            ),
+            # Explicit, so no caller can mistake this for a fully-LLM score.
+            "scoring_method": "hybrid_validators+llm",
+            "numerically_validated": True,
+            "validator_passed": gate["passed"],
+            "validator_results": gate["validator_results"],
+        }
+
+    def _score_qualitative_dimensions_llm(self, strategy_data: dict) -> dict:
+        """The part of scoring validators genuinely cannot judge — rhetorical
+        / strategic quality, not arithmetic. THIS part is still LLM
+        self-assessment; callers should treat it as a soft signal, not a
+        verified fact, which is exactly why it is reported separately from
+        the deterministic dimensions in score_strategy() above."""
+        summary = json.dumps({
+            k: strategy_data.get(k)
+            for k in [
+                "strategy_title", "executive_summary", "quick_wins_first_week",
+                "risk_factors", "institutional_grounding", "institutional_citations",
+            ]
+            if strategy_data.get(k)
+        }, ensure_ascii=False)
+        prompt = "\n".join([
+            "Score this marketing strategy's QUALITATIVE dimensions only (0-10 each). "
+            "Do not evaluate budget numbers or KPI math — that is checked separately.",
+            f"STRATEGY:\n{summary[:2500]}",
+            "",
+            'Return ONLY valid JSON: {"Strategic Clarity": 8.5, "Channel Fit": 8.0, '
+            '"Actionability": 7.8, "Risk Management": 7.5}',
+        ])
+        messages = [
+            {"role": "system", "content": "Marketing strategy evaluator. Return valid JSON only."},
+            {"role": "user", "content": prompt},
+        ]
+        for model in [self.MODEL_SCORE, self.MODEL_PRIMARY, self.MODEL_FALLBACK]:
+            try:
+                raw = _nim_chat(model, messages, temperature=0.1, max_tokens=256, timeout=30)
+                text = raw["choices"][0]["message"]["content"]
+                parsed = _parse_json(text)
+                return {k: float(v) for k, v in parsed.items() if isinstance(v, (int, float))}
+            except (requests.RequestException, json.JSONDecodeError, ValueError, KeyError) as e:
+                print(f"[strategy.score] qualitative LLM scoring {model} failed: {e}")
+                continue
+        return {}
+
+    def _score_strategy_llm_only(self, strategy_data: dict) -> dict:
+        """OLD behavior, preserved as the fallback for a strategy with no
+        Part A1 ledger attached. Clearly labeled `llm_self_assessment_
+        unverified` — never confused with the deterministic gate above."""
         summary = json.dumps({
             k: strategy_data.get(k)
             for k in [
@@ -271,6 +559,11 @@ class StrategyEngine:
                     ),
                     "kpi_vs_benchmarks": "Not evaluated",
                 })
+                # No ledger was available to validate against — this score
+                # is pure LLM self-assessment and must never be presented
+                # as numerically verified.
+                scored["scoring_method"] = "llm_self_assessment_unverified"
+                scored["numerically_validated"] = False
                 return scored
 
             except (requests.RequestException, json.JSONDecodeError, ValueError, KeyError) as e:
@@ -292,6 +585,8 @@ class StrategyEngine:
                 "kpi_vs_benchmarks": "Unavailable",
             },
             "recommendations": ["Scoring model unavailable — manual review recommended."],
+            "scoring_method": "llm_self_assessment_unverified",
+            "numerically_validated": False,
         }
 
 
