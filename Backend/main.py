@@ -9609,3 +9609,22 @@ async def shopline_webhook(request: Request):
     except Exception as e:
         logger.warning(f"[SHOPLINE] webhook persist failed: {e}")
     return {"status": "ok"}
+
+
+# ─────────────────────────────────────────────
+# CLAUDE CUSTOM CONNECTOR — mounts /mcp (Streamable HTTP) and /mcp-sse.
+# Added 2026-11-09: main.py never called attach_connector(), so
+# https://marketing-as-art-backend.onrender.com/mcp answered 404 in production
+# and Claude could not register the connector. MUST stay at the END of the
+# file: FastApiMCP introspects the routes that exist when it is built.
+# attach_connector() never raises; a connector failure cannot stop boot.
+# Why it is/isn't live: GET /api/v1/connector-status
+# ─────────────────────────────────────────────
+try:
+    from app.api.connector import attach_connector
+    if attach_connector(app):
+        print("[OK] Claude connector mounted at /mcp")
+    else:
+        print("[WARN] Claude connector NOT mounted - see /api/v1/connector-status")
+except Exception as _e:
+    print(f"[WARN] Claude connector not loaded: {_e}")
