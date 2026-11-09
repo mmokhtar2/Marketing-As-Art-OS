@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   TrendingUp, Activity, Zap, Sparkles,
   AlertCircle, CheckCircle, RefreshCw, Target, ArrowRight,
@@ -13,6 +13,7 @@ import {
   type ReasoningCard,
 } from '@/components/maa';
 import { authedFetch } from '@/lib/api/authedFetch';
+import { GenerationGuard, extractErrorMessage, isAbortError, isNotComputedBody } from '@/lib/api/generation';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
@@ -74,9 +75,11 @@ async function apiFetch<T>(
   endpoint: string,
   payload: object,
   retries = 2,
+  signal?: AbortSignal,
 ): Promise<T> {
   let lastErr: Error = new Error('Unknown error');
   for (let attempt = 0; attempt <= retries; attempt++) {
+    if (signal?.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
     try {
       const res = await authedFetch(`${BACKEND}${endpoint}`, {
         method: 'POST',
@@ -85,13 +88,19 @@ async function apiFetch<T>(
           'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY,
         },
         body: JSON.stringify(payload),
+        signal,
       });
-      if (!res.ok) {
-        const e = await res.json().catch(() => ({}));
-        throw new Error((e as { detail?: string }).detail ?? `HTTP ${res.status}`);
-      }
-      return (await res.json()) as T;
+      const body = await res.json().catch(() => ({}));
+      // Honest-failure contract (Part C4): a non-2xx response, OR a 200
+      // carrying an explicit "not computed" disclosure, both mean nothing
+      // usable was generated. Previously this did `new Error(detail)` on a
+      // detail OBJECT, which stringifies as "[object Object]" rather than
+      // the real reason.
+      if (!res.ok) throw new Error(extractErrorMessage(body, `HTTP ${res.status}`));
+      if (isNotComputedBody(body)) throw new Error(extractErrorMessage(body, `HTTP ${res.status}`));
+      return body as T;
     } catch (err) {
+      if (isAbortError(err)) throw err;
       lastErr = err instanceof Error ? err : new Error(String(err));
       if (attempt < retries) await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
     }
@@ -174,12 +183,20 @@ export default function IntelligencePage() {
 
   const [activeTab, setActiveTab] = useState<'trends' | 'sentiment' | 'prediction' | 'scoring'>('trends');
 
+  // Guards against a double-click firing two concurrent requests for the
+  // same action, and lets the in-flight request be cancelled (Part C4).
+  const analyzeGuardRef = useRef(new GenerationGuard());
+  const predictGuardRef = useRef(new GenerationGuard());
+  const scoreGuardRef = useRef(new GenerationGuard());
+
   // ── Validate minimum required fields ──
   const canAnalyze = Boolean(form.brand_name && (form.industry || form.market_segment));
 
   // ── 1. DeepSeek — Market Analysis + Trends + Sentiment ──
   const handleAnalyze = useCallback(async () => {
     if (!canAnalyze) { setErrorAnalysis('Fill in Brand Name and Industry / Market Segment.'); return; }
+    const signal = analyzeGuardRef.current.start();
+    if (!signal) return; // already analyzing — ignore the extra click
     setLoadingAnalysis(true);
     setErrorAnalysis(null);
     setAnalysis(null);
@@ -198,19 +215,28 @@ export default function IntelligencePage() {
         // 404 — the id never existed on this provider. The server chooses the
         // model per role and falls back across providers; a client-supplied id
         // bypasses that and pins the request to a string that was never valid.
-      });
+      }, 2, signal);
       setAnalysis(data);
       setActiveTab('trends');
     } catch (err) {
+      if (isAbortError(err)) return; // cancelled by the user — no error to show
       setErrorAnalysis(err instanceof Error ? err.message : 'Analysis failed');
     } finally {
+      analyzeGuardRef.current.finish();
       setLoadingAnalysis(false);
     }
   }, [form, canAnalyze]);
 
+  const cancelAnalyze = useCallback(() => {
+    analyzeGuardRef.current.cancel();
+    setLoadingAnalysis(false);
+  }, []);
+
   // ── 2. GPT-OSS — Growth Prediction ──
   const handlePredict = useCallback(async () => {
     if (!canAnalyze) { setErrorPrediction('Run analysis first or provide Brand Name + Industry.'); return; }
+    const signal = predictGuardRef.current.start();
+    if (!signal) return; // already predicting — ignore the extra click
     setLoadingPrediction(true);
     setErrorPrediction(null);
     setPrediction(null);
@@ -223,15 +249,22 @@ export default function IntelligencePage() {
         analysis_context: analysis ?? {},
         // MODEL ID REMOVED (2026-09-20). openai/gpt-oss-120b returns HTTP 410
         // Gone on NVIDIA (EOL 2026-09-03). Server-chosen from here.
-      });
+      }, 2, signal);
       setPrediction(data);
       setActiveTab('prediction');
     } catch (err) {
+      if (isAbortError(err)) return; // cancelled by the user — no error to show
       setErrorPrediction(err instanceof Error ? err.message : 'Prediction failed');
     } finally {
+      predictGuardRef.current.finish();
       setLoadingPrediction(false);
     }
   }, [form, canAnalyze, analysis]);
+
+  const cancelPredict = useCallback(() => {
+    predictGuardRef.current.cancel();
+    setLoadingPrediction(false);
+  }, []);
 
   // ── 3. Nemotron-Super — Intelligence Scoring ──
   const handleScore = useCallback(async () => {
@@ -239,6 +272,8 @@ export default function IntelligencePage() {
       setErrorScoring('Run analysis or prediction first to score the intelligence.');
       return;
     }
+    const signal = scoreGuardRef.current.start();
+    if (!signal) return; // already scoring — ignore the extra click
     setLoadingScoring(true);
     setErrorScoring(null);
     setScoring(null);
@@ -248,15 +283,22 @@ export default function IntelligencePage() {
         analysis:    analysis ?? {},
         prediction:  prediction ?? {},
         model: 'nvidia/nemotron-3-super-120b-a12b',
-      });
+      }, 2, signal);
       setScoring(data);
       setActiveTab('scoring');
     } catch (err) {
+      if (isAbortError(err)) return; // cancelled by the user — no error to show
       setErrorScoring(err instanceof Error ? err.message : 'Scoring failed');
     } finally {
+      scoreGuardRef.current.finish();
       setLoadingScoring(false);
     }
   }, [form, analysis, prediction]);
+
+  const cancelScore = useCallback(() => {
+    scoreGuardRef.current.cancel();
+    setLoadingScoring(false);
+  }, []);
 
   // ── 4. Forward intelligence to Strategy Engine ──
   const handleSendToStrategy = useCallback(async () => {
@@ -448,6 +490,9 @@ export default function IntelligencePage() {
                 ? <><Sparkles size={14} className="animate-spin" aria-hidden="true" />Analyzing Market...</>
                 : <><Globe size={14} aria-hidden="true" />Analyze Market (DeepSeek)</>}
             </MaaButton>
+            {loadingAnalysis && (
+              <MaaButton variant="ghost" size="sm" onClick={cancelAnalyze}>Cancel</MaaButton>
+            )}
 
             {/* 2. GPT-OSS Prediction */}
             <MaaButton variant="ghost" onClick={handlePredict} disabled={loadingPrediction} className="gap-2">
@@ -455,6 +500,9 @@ export default function IntelligencePage() {
                 ? <><Sparkles size={14} className="animate-spin" aria-hidden="true" />Predicting...</>
                 : <><LineChart size={14} aria-hidden="true" />Predict Growth (GPT-OSS)</>}
             </MaaButton>
+            {loadingPrediction && (
+              <MaaButton variant="ghost" size="sm" onClick={cancelPredict}>Cancel</MaaButton>
+            )}
 
             {/* 3. Nemotron Scoring */}
             <MaaButton
@@ -467,6 +515,9 @@ export default function IntelligencePage() {
                 ? <><Sparkles size={14} className="animate-spin" aria-hidden="true" />Scoring...</>
                 : <><Target size={14} aria-hidden="true" />Score Intelligence (Nemotron)</>}
             </MaaButton>
+            {loadingScoring && (
+              <MaaButton variant="ghost" size="sm" onClick={cancelScore}>Cancel</MaaButton>
+            )}
 
             {/* Reset */}
             {hasAnyResult && (
@@ -499,16 +550,26 @@ export default function IntelligencePage() {
         </MaaCard>
 
         {/* ── Error messages ── */}
-        {[errorAnalysis, errorPrediction, errorScoring].filter(Boolean).map((msg, i) => (
-          <div
-            key={i}
-            role="alert"
-            className="flex items-center gap-3 rounded-maa-card border border-maa-accent bg-maa-cell px-5 py-3"
-          >
-            <AlertCircle size={14} className="shrink-0 text-maa-warning" aria-hidden="true" />
-            <p className="text-sm text-maa-warning">{msg}</p>
-          </div>
-        ))}
+        {([
+          [errorAnalysis, handleAnalyze],
+          [errorPrediction, handlePredict],
+          [errorScoring, handleScore],
+        ] as const)
+          .filter(([msg]) => Boolean(msg))
+          .map(([msg, retry], i) => (
+            <div
+              key={i}
+              role="alert"
+              aria-live="assertive"
+              className="flex items-center gap-3 rounded-maa-card border border-maa-accent bg-maa-cell px-5 py-3"
+            >
+              <AlertCircle size={14} className="shrink-0 text-maa-warning" aria-hidden="true" />
+              <p className="text-sm text-maa-warning flex-1">{msg}</p>
+              <button onClick={retry} className="shrink-0 text-xs text-maa-warning underline underline-offset-2 hover:text-white">
+                Retry
+              </button>
+            </div>
+          ))}
 
         {/* ── Loading hints ── */}
         {loadingAnalysis && (

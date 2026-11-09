@@ -29,9 +29,11 @@ every single request from the same token.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, Optional
 
 from fastapi import Header, HTTPException, status
@@ -175,11 +177,63 @@ def _verify_token(token: str) -> Dict[str, Any]:
     return user_dict
 
 
+# Resilience fix (2026-11-09, live-testing 504 on /api/audience/personas):
+# _verify_token() above makes a real, synchronous network call to
+# Supabase's /auth/v1/user endpoint (`_auth_client.auth.get_user(token)`
+# and, on the API-key path, a sync DB lookup). Every dependency that calls
+# it -- get_current_user, get_current_user_optional,
+# get_authenticated_user_id -- is `async def`, but each one called
+# _verify_token() directly: no `run_in_executor`, no timeout. This app runs
+# as a single uvicorn worker on one asyncio event loop (Backend/render.yaml
+# `startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT`, no
+# --workers), so that blocking call froze the ENTIRE process for its
+# duration -- every other in-flight request on the same worker, including
+# an unrelated request's already-bounded, already-racing
+# chat_with_fallback() asyncio.gather(). get_current_user alone gates 140+
+# routes in main.py plus dozens more across app/api, so one slow or
+# momentarily-hanging Supabase Auth response under concurrent load could
+# stall completely unrelated endpoints -- e.g. a 504 on
+# /api/audience/personas even though that endpoint's own LLM-call path
+# (chat_with_fallback, per_call_timeout=25s) is already correctly bounded.
+# This mirrors the same class of bug this round's remediation already
+# fixed for chat_with_fallback and for main.py's Supabase reads/writes
+# (_load_brand_profile/_save_brand_profile already use run_in_executor) --
+# it just hadn't been applied to the auth dependency itself. Fixed the
+# same way: the blocking call now runs on a dedicated thread pool, bounded
+# by an explicit timeout, so a slow Supabase Auth response degrades to an
+# honest 503 instead of hanging the one process every request shares.
+_auth_executor = ThreadPoolExecutor(max_workers=8)
+_AUTH_VERIFY_TIMEOUT = 8.0  # seconds: bounds one Supabase auth round-trip
+
+
+async def _verify_token_async(token: str) -> Dict[str, Any]:
+    """Non-blocking wrapper around _verify_token(). A cache hit resolves
+    synchronously (no I/O, no thread hop). A cache miss's Supabase network
+    call (or API-key DB lookup) runs on a worker thread, bounded by
+    _AUTH_VERIFY_TIMEOUT, so it can never block the event loop and never
+    hangs indefinitely."""
+    now = time.time()
+    cached = _TOKEN_CACHE.get(token)
+    if cached and cached[0] > now:
+        return cached[1]
+    loop = asyncio.get_event_loop()
+    try:
+        return await asyncio.wait_for(
+            loop.run_in_executor(_auth_executor, _verify_token, token),
+            timeout=_AUTH_VERIFY_TIMEOUT,
+        )
+    except asyncio.TimeoutError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Auth verification timed out. Please retry.",
+        )
+
+
 async def get_current_user(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
     """FastAPI dependency: 401s on missing/malformed/invalid/expired token,
     otherwise returns {"id", "email", "role", "app_metadata", "user_metadata"}."""
     token = _extract_bearer_token(authorization)
-    return _verify_token(token)
+    return await _verify_token_async(token)
 
 
 async def get_current_user_optional(
@@ -193,7 +247,7 @@ async def get_current_user_optional(
     if not authorization:
         return None
     token = _extract_bearer_token(authorization)
-    return _verify_token(token)
+    return await _verify_token_async(token)
 
 
 # ── Caller user-id, for routes that only need identity ─────────────────────
@@ -233,4 +287,5 @@ async def get_authenticated_user_id(
     # it could not see whether the account had two-factor enrolled and would
     # have accepted a password-only session for a 2FA account. _verify_token
     # caches for 60 seconds, so the cost is one call per minute per session.
-    return str(_verify_token(token)["id"])
+    user = await _verify_token_async(token)
+    return str(user["id"])

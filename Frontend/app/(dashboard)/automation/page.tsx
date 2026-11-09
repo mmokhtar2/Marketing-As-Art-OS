@@ -22,11 +22,12 @@
  * the governance tier is derived from the rule's own `rule_type` (a display
  * grouping, not invented data).
  */
-import React, { useState, useEffect, useCallback } from 'react';
-import { Zap, Pause, Play, RefreshCcw, Plus, AlertCircle, CheckCircle, Loader } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Zap, Pause, Play, RefreshCcw, Plus, AlertCircle, CheckCircle, Loader, XCircle } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { MaaCard, MaaButton, ScreenHeader, FigureNote, NotComputed } from '@/components/maa';
 import { authedFetch } from '@/lib/api/authedFetch';
+import { GenerationGuard, extractErrorMessage, isAbortError } from '@/lib/api/generation';
 
 // Ensure MAA_ACCESS_KEY is accessible in this module
 const { MAA_ACCESS_KEY } = MAA_CONSTANTS;
@@ -111,6 +112,9 @@ export default function AutomationEngine() {
   const [genError, setGenError]           = useState<string | null>(null);
   const [engineOnline, setEngineOnline]   = useState(false);
   const [fetchError, setFetchError]       = useState<string | null>(null);
+  // Guards against a double-click firing two concurrent rule generations,
+  // and lets the in-flight request be cancelled (Round 2 remediation, Part C4).
+  const genGuardRef = useRef(new GenerationGuard());
 
   // ── Fetch rules from backend ───────────────────────────────────────────────
   const fetchRules = useCallback(async () => {
@@ -186,6 +190,8 @@ export default function AutomationEngine() {
   // ── AI-generate new rule (llama-3.1) ──────────────────────────────────────
   const generateRule = async () => {
     if (!newRulePrompt.trim()) return;
+    const signal = genGuardRef.current.start();
+    if (!signal) return; // a generation is already in flight — ignore the extra click
     setGenerating(true); setGenError(null);
     try {
       const res = await authedFetch(`${BACKEND}/api/automation/rules`, {
@@ -199,14 +205,26 @@ export default function AutomationEngine() {
           // note. MODEL_AUTOMATION on the server picks a live model and falls
           // back across providers; a client-supplied id bypasses both.
         }),
+        signal,
       });
-      if (!res.ok) throw new Error(`Error ${res.status}`);
-      const d = await res.json();
-      if (d.rule) setRules(prev => [d.rule, ...prev]);
+      const body = await res.json().catch(() => ({}));
+      // Honest-failure contract (Part C4): a non-2xx response here means the
+      // gateway could not generate rule logic from any provider — surface
+      // its real message instead of a bare "Error 502".
+      if (!res.ok) throw new Error(extractErrorMessage(body, `Error ${res.status}`));
+      if (body.rule) setRules(prev => [body.rule, ...prev]);
       setNewRulePrompt('');
     } catch (e) {
+      if (isAbortError(e)) return; // cancelled by the user — no error to show
       setGenError(e instanceof Error ? e.message : 'Generation failed — try again.');
+    } finally {
+      genGuardRef.current.finish();
+      setGenerating(false);
     }
+  };
+
+  const cancelGenerateRule = () => {
+    genGuardRef.current.cancel();
     setGenerating(false);
   };
 
@@ -259,8 +277,18 @@ export default function AutomationEngine() {
               {generating ? <Loader size={14} className="animate-spin" aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
               Generate
             </MaaButton>
+            {generating && (
+              <MaaButton variant="ghost" size="sm" onClick={cancelGenerateRule}>
+                <XCircle size={13} aria-hidden="true" /> Cancel
+              </MaaButton>
+            )}
           </div>
-          {genError && <p role="alert" className="text-[11px] text-maa-warning">{genError}</p>}
+          {genError && (
+            <p role="alert" aria-live="assertive" className="text-[11px] text-maa-warning">
+              {genError}{' '}
+              <button onClick={generateRule} className="underline underline-offset-2 hover:text-white">Retry</button>
+            </p>
+          )}
         </MaaCard>
 
         <div className="grid grid-cols-[1fr_340px] gap-6 maa-lg:grid-cols-1">

@@ -23,6 +23,11 @@ export interface MaaCardProps {
   muted?: boolean;
   className?: string;
   as?: 'div' | 'article' | 'li' | 'section';
+  /** ARIA role override — e.g. "alert" for an honest-failure card so a
+   *  screen reader announces it (Part C4: errors must not rely on color alone). */
+  role?: string;
+  /** Forwarded verbatim — e.g. "assertive"/"polite" alongside role="alert". */
+  'aria-live'?: 'off' | 'polite' | 'assertive';
 }
 
 export function MaaCard({
@@ -32,6 +37,8 @@ export function MaaCard({
   muted = false,
   className = '',
   as = 'div',
+  role,
+  'aria-live': ariaLive,
 }: MaaCardProps) {
   const cls = [
     'maa-lift block rounded-maa-card border p-5 md:p-6',
@@ -45,12 +52,12 @@ export function MaaCard({
 
   if (href) {
     return (
-      <Link href={href} className={cls}>
+      <Link href={href} className={cls} role={role} aria-live={ariaLive}>
         {children}
       </Link>
     );
   }
 
   const Tag = as;
-  return <Tag className={cls}>{children}</Tag>;
+  return <Tag className={cls} role={role} aria-live={ariaLive}>{children}</Tag>;
 }

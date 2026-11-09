@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ShieldCheck, Fingerprint, Zap, UploadCloud, ChevronRight, Sparkles, ArrowLeft, Menu, CheckCircle, AlertCircle } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ShieldCheck, Fingerprint, Zap, UploadCloud, ChevronRight, Sparkles, ArrowLeft, Menu, CheckCircle, AlertCircle, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
 import { authedFetch } from '@/lib/api/authedFetch';
+import { GenerationGuard, extractErrorMessage, isAbortError } from '@/lib/api/generation';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -65,6 +66,10 @@ export default function UpdateBrandDNAPage() {
   const [uploading, setUploading]   = useState(false);
   const [uploadMsg, setUploadMsg]   = useState<string | null>(null);
   const [uploadErr, setUploadErr]   = useState<string | null>(null);
+
+  // Guards against a double-click firing two concurrent /api/brand/analyze
+  // calls, and lets the in-flight generation be cancelled (Part C4).
+  const guardRef = useRef(new GenerationGuard());
 
   // Reads an image, flattens transparency onto white, downsizes to 800px, returns base64 JPEG.
   const toBase64 = (f: File): Promise<string> =>
@@ -132,6 +137,9 @@ export default function UpdateBrandDNAPage() {
   };
 
   const handleUpdate = async () => {
+    const signal = guardRef.current.start();
+    if (!signal) return; // already generating — ignore the extra click
+
     setLoading(true);
     setError(null);
     setResult(null);
@@ -153,30 +161,33 @@ export default function UpdateBrandDNAPage() {
           target_market:   targetMarket,
           user_id:         userId,
         }),
+        signal,
       });
 
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        const d = (err as { detail?: unknown }).detail;
-        const msg = typeof d === 'string' ? d
-          : Array.isArray(d) ? d.map((x: any) => `${(x?.loc || []).join('.')}: ${x?.msg}`).join('; ')
-          : d && typeof d === 'object' ? ((d as any).message ? `${(d as any).message}${(d as any).correlation_id ? ' (ref ' + (d as any).correlation_id + ')' : ''}` : JSON.stringify(d))
-          : `Error ${res.status}`;
-        throw new Error(msg);
-      }
+      const body = await res.json().catch(() => ({}));
+      // Honest-failure contract (Part C4): a non-2xx response, OR a 200 OK
+      // carrying an explicit "not computed" disclosure, both mean no Brand
+      // DNA was actually generated — never render a blank/empty result.
+      if (!res.ok) throw new Error(extractErrorMessage(body, `Error ${res.status}`));
 
-      const data = await res.json();
-      const dna = data.brand_dna ?? data;
+      const dna = body.brand_dna ?? body;
       setResult(dna);
       setSuccess(true);
 
       // Navigate to dashboard after 2.5s so user sees the result
       setTimeout(() => router.push('/dashboard'), 2500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Backend connection failed');
+      if (isAbortError(err)) return; // cancelled by the user — no error to show
+      setError(err instanceof Error ? err.message : 'Backend connection failed. Please try again.');
     } finally {
+      guardRef.current.finish();
       setLoading(false);
     }
+  };
+
+  const handleCancel = () => {
+    guardRef.current.cancel();
+    setLoading(false);
   };
 
   return (
@@ -299,9 +310,14 @@ export default function UpdateBrandDNAPage() {
 
           {/* Error state */}
           {error && (
-            <div className="flex items-start gap-2 bg-red-900/30 border border-red-500/30 rounded-2xl p-3">
+            <div role="alert" aria-live="assertive" className="flex items-start gap-2 bg-red-900/30 border border-red-500/30 rounded-2xl p-3">
               <AlertCircle size={14} className="text-red-400 mt-0.5 shrink-0" />
-              <p className="text-red-300 text-[10px] font-mono">{error}</p>
+              <div className="flex-1">
+                <p className="text-red-300 text-[10px] font-mono">{error}</p>
+                <button onClick={handleUpdate} className="mt-1 text-red-300 hover:text-white text-[9px] font-black uppercase tracking-widest underline underline-offset-2">
+                  Retry
+                </button>
+              </div>
             </div>
           )}
 
@@ -363,6 +379,16 @@ export default function UpdateBrandDNAPage() {
             )}
           </span>
         </button>
+
+        {loading && (
+          <button
+            onClick={handleCancel}
+            type="button"
+            className="flex items-center gap-1.5 text-white/40 hover:text-white text-[10px] font-black uppercase tracking-[0.2em] transition-colors"
+          >
+            <XCircle size={13} /> Cancel
+          </button>
+        )}
 
         <div className="flex items-center gap-3 text-white/30">
           <ShieldCheck size={14} className="text-[#F97316]/50" />

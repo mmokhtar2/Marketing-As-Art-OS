@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   MaaButton,
   MaaCard,
@@ -12,6 +12,7 @@ import {
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { backendPost, describeBackendError } from '@/lib/api/backend';
+import { GenerationGuard, isAbortError } from '@/lib/api/generation';
 
 /**
  * /competitor-radar — competitive intelligence (design handoff §03 `competitor`).
@@ -277,6 +278,9 @@ export default function CompetitorRadarPage() {
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [analysedAt, setAnalysedAt] = useState<Date | null>(null);
+  // Guards against a double-click firing two concurrent analyses, and lets
+  // the in-flight request be cancelled (Round 2 remediation, Part C4).
+  const guardRef = useRef(new GenerationGuard());
 
   const competitorNames = namesInput
     .split(',')
@@ -285,6 +289,8 @@ export default function CompetitorRadarPage() {
 
   const run = useCallback(async () => {
     if (competitorNames.length === 0) return;
+    const signal = guardRef.current.start();
+    if (!signal) return; // an analysis is already running — ignore the extra click
     setRunning(true);
     setError(null);
     try {
@@ -293,17 +299,24 @@ export default function CompetitorRadarPage() {
         industry: profile.industry || 'General',
         competitors: competitorNames.map((name) => ({ name })),
         brand_id: MAA_CONSTANTS.BRAND_ID,
-      });
+      }, 1, signal);
       setResult(res.data ?? null);
       setAnalysedAt(new Date());
     } catch (err) {
+      if (isAbortError(err)) return; // cancelled by the user — no error to show
       setError(describeBackendError(err));
       setResult(null);
       setAnalysedAt(null);
     } finally {
+      guardRef.current.finish();
       setRunning(false);
     }
   }, [competitorNames, profile.brand_name, profile.industry]);
+
+  const cancelRun = useCallback(() => {
+    guardRef.current.cancel();
+    setRunning(false);
+  }, []);
 
   const competitors = result?.competitors ?? [];
 
@@ -336,6 +349,11 @@ export default function CompetitorRadarPage() {
             >
               {running ? 'Analysing…' : 'Run analysis'}
             </MaaButton>
+            {running ? (
+              <MaaButton variant="ghost" size="sm" onClick={cancelRun}>
+                Cancel
+              </MaaButton>
+            ) : null}
           </div>
 
           <p className="text-[12px] leading-relaxed text-maa-55">
@@ -358,12 +376,15 @@ export default function CompetitorRadarPage() {
         </MaaCard>
 
         {error ? (
-          <MaaCard as="section" className="flex flex-wrap items-center gap-3">
+          <MaaCard as="section" role="alert" aria-live="assertive" className="flex flex-wrap items-center gap-3">
             <FigureNote kind="not-computed" prefix="ANALYSIS FAILED" />
             <p className="flex-1 text-[13px] leading-relaxed text-maa-62">
               {error} No competitor assessment is shown, because a failed analysis is not
               an analysis with no findings.
             </p>
+            <MaaButton variant="ghost" size="sm" onClick={() => void run()}>
+              Retry
+            </MaaButton>
           </MaaCard>
         ) : null}
 

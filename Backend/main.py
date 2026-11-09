@@ -162,7 +162,7 @@ except ImportError as _e:
 # stdlib/dataclasses, no external deps, so this import is unconditional —
 # unlike the engine imports below, nothing about this can be "missing" in
 # a way that should degrade the server.
-from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block, resolve_budget_source
+from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block, resolve_budget_source, resolve_channel_source
 from app.engines.plan_validators import quality_gate_from_ledger
 
 # ── Engine imports — SAFE: server starts even if engine files are missing ──────
@@ -1048,6 +1048,17 @@ def _gateway_candidates(models: tuple) -> list:
     return candidates
 
 
+def _gateway_vision_candidates(models: tuple) -> list:
+    """Same as `_gateway_candidates` but for image-bearing messages: uses
+    `_alt_vision_providers()` (Groq/OpenRouter models actually confirmed to
+    accept image_url content blocks, per that function's own docstring)
+    instead of the text-only `_alt_providers()`, so a vision request is
+    never raced against a provider/model that cannot read images at all."""
+    candidates = [_gateway_alt_candidate(p) for p in _alt_vision_providers()]
+    candidates.extend(_gateway_nvidia_candidate(m) for m in models)
+    return candidates
+
+
 class StrategyRequest(BaseModel):
     brand_name: str; industry: str; budget: str; goals: str
     channels: Optional[str] = "Instagram, TikTok, LinkedIn"
@@ -1062,6 +1073,9 @@ class StrategyScoreRequest(BaseModel):
     brand_name: str; strategy: dict
     model: Optional[str] = MODEL_RESEARCH
     user_id: Optional[str] = None
+
+class StrategyLatestRequest(BaseModel):
+    brand_name: str; user_id: Optional[str] = None
 
 class IntelligenceLatestRequest(BaseModel):
     brand_name: str; user_id: Optional[str] = None
@@ -2877,16 +2891,45 @@ def _ensure_platform_strategy(parsed: dict, primary_platform: str, social_links:
 
 async def _generate_with_tenant_guard(generate_fn, brand_name: str, owner_id: str,
                                        feature: str, extra_forbidden: Optional[List[str]] = None,
-                                       max_attempts: int = 2):
-    """Run generate_fn() (a coroutine returning a parsed dict) and reject any
-    result that fails the tenant-bleed guard (P0-A regression guard, applied
-    to every generator, not only SWOT). Regenerates up to max_attempts times.
-    Returns (result, violations) — non-empty violations means every attempt
-    failed and the caller must surface this honestly rather than return it
-    as if it were clean."""
+                                       max_attempts: int = 2, total_budget: float = 25.0):
+    """Run generate_fn(timeout) (a coroutine FACTORY taking the per-call
+    timeout to use for that attempt, returning a parsed dict) and reject
+    any result that fails the tenant-bleed guard (P0-A regression guard,
+    applied to every generator, not only SWOT). Regenerates up to
+    max_attempts times.
+
+    Shared-budget fix (2026-11-09, live-testing 504 on
+    /api/audience/personas -- same bug class, fixed the same way here):
+    every attempt used to be called as `generate_fn()`, with its own
+    chat_with_fallback call hardcoding an independent ~25s
+    per_call_timeout -- so worst case was max_attempts * 25s (75s for
+    SWOT's max_attempts=3, 50s for Brand DNA's max_attempts=2) before the
+    caller's own `except asyncio.TimeoutError: raise HTTPException(504,
+    ...)` ever fired. That is well past the ~25s ceiling every single-shot
+    generation endpoint in this file implicitly assumes is safe against
+    whatever proxy/Render-level request timeout sits in front of this app
+    -- a shorter infra timeout cuts the connection first with a bare
+    infra-level 504, indistinguishable from the symptom a live user just
+    hit. All attempts now draw from ONE shared wall-clock budget: a retry
+    is skipped once too little of that budget remains for it to be worth
+    the risk of pushing the whole request past that ceiling, and each
+    attempt is told exactly how much of the budget it may spend.
+
+    Returns (result, violations) — non-empty violations means every
+    attempt failed and the caller must surface this honestly rather than
+    return it as if it were clean."""
     result, violations = None, []
+    _start = time.monotonic()
+    _min_attempt_budget = 8.0  # a retry shorter than this isn't worth the risk
     for attempt in range(max_attempts):
-        result = await generate_fn()
+        _remaining = total_budget - (time.monotonic() - _start)
+        if attempt > 0 and _remaining < _min_attempt_budget:
+            logger.warning(
+                f"[{feature}] shared generation budget exhausted after {attempt} "
+                f"attempt(s) ({_remaining:.1f}s left of {total_budget:.0f}s, needs >= "
+                f"{_min_attempt_budget:.0f}s) -- skipping remaining retries")
+            break
+        result = await generate_fn(_remaining)
         violations = _validate_tenant_output(result, brand_name, owner_id, feature, extra_forbidden)
         if not violations:
             return result, []
@@ -3070,14 +3113,14 @@ exact JSON shape:
   }}
 }}"""
     try:
-        async def _once():
+        async def _once(timeout: float = 25.0):
             _msgs = [{"role": "system", "content": "Senior brand strategist. Return valid JSON only."},
                      {"role": "user",   "content": prompt}]
             try:
                 _txt = await chat_with_fallback(
                     _msgs, max_tokens=3072, temperature=0.3,
                     models=(MODEL_FAST, MODEL_MAIN, MODEL_DEEPSEEK_FAST),
-                    per_call_timeout=25.0,
+                    per_call_timeout=timeout,
                 )
             except _FallbackExhausted as _fe:
                 if isinstance(_fe.last_exc, asyncio.TimeoutError):
@@ -3349,7 +3392,28 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
   "inputs_used":["which of the 10 category labels above actually shaped this persona, >=3"]
 }}]}}"""
 
-    async def _once(correction: str = ""):
+    # Shared-budget fix (2026-11-09, live-testing 504 on /api/audience/
+    # personas): this endpoint can call _once() TWICE sequentially -- the
+    # initial attempt, then one correction retry if hard validation fails
+    # -- and each call used to get its own independent per_call_timeout=25s.
+    # Worst case (both calls use their full budget) was ~50s+ before this
+    # function's own `except asyncio.TimeoutError: raise HTTPException(504,
+    # ...)` ever fires -- well past the single ~25s ceiling every other
+    # single-shot generation endpoint in this file implicitly assumes is
+    # safe against whatever sits in front of this app (a proxy/Render-level
+    # request timeout shorter than ~50s would cut the connection first,
+    # producing a bare infra-level 504 instead of this endpoint's own
+    # honest timeout message -- indistinguishable from the symptom reported
+    # live). Both calls now draw from ONE shared wall-clock budget: the
+    # correction retry gets whatever is left of _TOTAL_BUDGET after the
+    # first attempt, and is skipped entirely (shipping the first, clamped
+    # result instead) if too little budget remains for it to be worth the
+    # risk of pushing the whole request past that ceiling.
+    _TOTAL_BUDGET = 25.0
+    _MIN_RETRY_BUDGET = 8.0
+    _retry_skipped_reason: Optional[str] = None
+
+    async def _once(correction: str = "", timeout: float = 25.0):
         prompt = _build_prompt(correction)
         try:
             _txt = await chat_with_fallback(
@@ -3357,7 +3421,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
                  {"role": "user",   "content": prompt}],
                 max_tokens=3072, temperature=0.35,
                 models=(MODEL_MAIN, MODEL_FAST, MODEL_DEEPSEEK_FAST),
-                per_call_timeout=25.0,
+                per_call_timeout=timeout,
             )
         except _FallbackExhausted as _fe:
             if isinstance(_fe.last_exc, asyncio.TimeoutError):
@@ -3371,25 +3435,35 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
         return parsed
 
     try:
-        parsed = await _once()
+        _budget_start = time.monotonic()
+        parsed = await _once(timeout=_TOTAL_BUDGET)
         personas = parsed.get("personas", [])
         problems = _validate_personas(personas, age_range)
         dist_problems = _validate_input_distribution(personas)
         if problems or dist_problems:
-            correction_parts = [
-                f"persona {p['index']}: {', '.join(p['reasons'])}" for p in problems
-            ] + [
-                f"input category '{d['category']}' is the stated basis for {d['count']} of "
-                f"{len(personas)} personas (max allowed ~{d['max_allowed']}) — re-ground some of "
-                f"those personas in a DIFFERENT combination of categories instead"
-                for d in dist_problems
-            ]
-            correction = ("CORRECTION REQUIRED: the previous attempt violated hard rules: "
-                          + "; ".join(correction_parts) + ". Fix every one of these in this attempt.")
-            parsed = await _once(correction)
-            personas = parsed.get("personas", [])
-            problems = _validate_personas(personas, age_range)
-            dist_problems = _validate_input_distribution(personas)
+            _remaining = _TOTAL_BUDGET - (time.monotonic() - _budget_start)
+            if _remaining < _MIN_RETRY_BUDGET:
+                _retry_skipped_reason = (
+                    f"validation failed but the correction retry was skipped "
+                    f"({_remaining:.1f}s left of the {_TOTAL_BUDGET:.0f}s shared budget, "
+                    f"needs >= {_MIN_RETRY_BUDGET:.0f}s) to avoid risking a proxy-level "
+                    f"timeout -- shipping the first attempt (clamped) instead"
+                )
+            else:
+                correction_parts = [
+                    f"persona {p['index']}: {', '.join(p['reasons'])}" for p in problems
+                ] + [
+                    f"input category '{d['category']}' is the stated basis for {d['count']} of "
+                    f"{len(personas)} personas (max allowed ~{d['max_allowed']}) — re-ground some of "
+                    f"those personas in a DIFFERENT combination of categories instead"
+                    for d in dist_problems
+                ]
+                correction = ("CORRECTION REQUIRED: the previous attempt violated hard rules: "
+                              + "; ".join(correction_parts) + ". Fix every one of these in this attempt.")
+                parsed = await _once(correction, timeout=_remaining)
+                personas = parsed.get("personas", [])
+                problems = _validate_personas(personas, age_range)
+                dist_problems = _validate_input_distribution(personas)
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Persona generation timed out. Please retry.")
     except ValueError as e:
@@ -3407,6 +3481,8 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
     # regeneration attempt, clamp rather than silently ship an out-of-range
     # persona or loop indefinitely burning model calls).
     validation_warnings = []
+    if _retry_skipped_reason:
+        validation_warnings.append(_retry_skipped_reason)
     if age_range:
         for p in personas:
             age_num = _persona_age(p)
@@ -3807,6 +3883,11 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
         # conflict (including when the engine path raised _before_
         # computing one; absent is treated the same as "no conflict found").
         "budget_conflict": (parsed.get("budget_conflict") if isinstance(parsed, dict) else None),
+        # Channel-side twin of the above: non-blocking warning when the
+        # request body's `channels` and the interview's active_channels
+        # both existed and disagreed. See resolve_channel_source
+        # (app/engines/plan_ledger.py).
+        "channel_conflict": (parsed.get("channel_conflict") if isinstance(parsed, dict) else None),
     }
 
 async def _inline_strategy_with_raw(req) -> tuple:
@@ -3847,7 +3928,15 @@ def _build_ledger_for_strategy_request(req: StrategyRequest, interview_ctx: Opti
 
     brand_geography = _split(req.target_market) or None
     requested_markets = _split(markets_cat.get("target_markets")) or brand_geography or []
-    channel_names = _split(req.channels) or _split(channels_cat.get("active_channels"))
+    # Channel-side twin of the budget precedence fix below: see
+    # resolve_channel_source's docstring (app/engines/plan_ledger.py) for
+    # why `_split(req.channels) or _split(...)` almost never fell through
+    # to the interview's active_channels answer — StrategyRequest.channels
+    # has a non-empty default ("Instagram, TikTok, LinkedIn") mirrored by
+    # the frontend Strategy form's initial state, so it effectively always
+    # won the `or`.
+    channel_resolution = resolve_channel_source(req.channels, channels_cat.get("active_channels"))
+    channel_names = channel_resolution["channels"]
     channel_mix_input = None
     if channel_names:
         channel_mix_input = {re.sub(r"[^a-z0-9]+", "_", c.strip().lower()).strip("_"): 1.0 for c in channel_names}
@@ -3878,7 +3967,7 @@ def _build_ledger_for_strategy_request(req: StrategyRequest, interview_ctx: Opti
         avg_order_value=avg_order_value,
         baseline=baseline,
     )
-    return ledger, brand_geography, budget_resolution
+    return ledger, brand_geography, budget_resolution, channel_resolution
 
 
 async def _inline_strategy(
@@ -3890,7 +3979,7 @@ async def _inline_strategy(
     # app/engines/plan_ledger.py. The LLM below is told these are fixed
     # facts; the structured numeric fields it returns are overwritten with
     # the ledger afterwards regardless, so drift cannot reach the user.
-    ledger, brand_geography, budget_resolution = _build_ledger_for_strategy_request(req, interview_ctx)
+    ledger, brand_geography, budget_resolution, channel_resolution = _build_ledger_for_strategy_request(req, interview_ctx)
     ledger_dict = ledger.to_dict()
     fixed_facts_block = ledger_facts_block(ledger)
 
@@ -3976,6 +4065,13 @@ Return:
     parsed["_budget_resolution"] = budget_resolution
     if budget_resolution.get("conflict"):
         parsed["budget_conflict"] = budget_resolution["conflict"]
+
+    # Channel-side twin: which channel source fed the ledger's channel
+    # mix, and the non-blocking reconciliation warning when the request
+    # body's channels and the interview's active_channels disagreed.
+    parsed["_channel_resolution"] = channel_resolution
+    if channel_resolution.get("conflict"):
+        parsed["channel_conflict"] = channel_resolution["conflict"]
     return parsed
 
 @app.post("/api/strategy/score")
@@ -4012,6 +4108,41 @@ async def score_strategy(req: StrategyScoreRequest, current_user: dict = Depends
             "— this strategy has NOT been scored."
         ],
     }
+
+@app.post("/api/strategy/latest")
+async def get_strategy_latest(req: StrategyLatestRequest, current_user: dict = Depends(get_current_user)):
+    """Reads back the most recently generated Strategy for this brand.
+
+    FIX (2026-11-09, Gymshark pilot live test): `generate_strategy` above has
+    always persisted every generated strategy to the `strategies` table
+    (`db_insert_async("strategies", {..., "strategy_data": parsed, ...})`),
+    and `_load_latest_strategy_ledger` already proves that row is readable —
+    but nothing ever exposed that read to the frontend. Frontend's Strategy
+    Engine page (app/(dashboard)/strategy-engine/page.tsx) only ever kept a
+    generated strategy in its own React state, with no fetch on mount, so a
+    page refresh, a re-visit of /strategy-engine, or opening the account on a
+    second device made an already-generated strategy impossible to find —
+    "cannot find/access a generated Strategy" — even though it was sitting in
+    the database the whole time. This read-only lookup, scoped to the
+    caller's own rows (same ownership pattern as `/api/intelligence/latest`),
+    closes that gap. Returns `{"strategy": None}` (never an error) when
+    nothing has been generated yet for this brand.
+    """
+    owner_id = current_user["id"]
+    try:
+        result = (
+            supabase.table("strategies").select("strategy_data, created_at")
+            .eq("brand_name", req.brand_name).eq("user_id", owner_id)
+            .order("created_at", desc=True).limit(1).execute()
+        )
+        if result.data:
+            row = result.data[0]
+            strategy_data = row.get("strategy_data")
+            if isinstance(strategy_data, dict):
+                return {"status": "SUCCESS", "strategy": strategy_data, "created_at": row.get("created_at")}
+    except Exception as e:
+        logger.warning("[strategy.latest] lookup failed: %s", e)
+    return {"status": "SUCCESS", "strategy": None}
 
 # ─────────────────────────────────────────────
 # CONTENT GENERATION
@@ -4666,9 +4797,15 @@ async def _run_swot_job(job_id: str, req: CompetitorRequest, owner_id: str):
         live_block   = "\n".join(r for r in live_results if isinstance(r, str) and r.strip())
         live_ctx     = f"\n--- LIVE DATA ---\n{live_block}\n---\n" if live_block else ""
 
-        reasoning_result = await call_nvidia_with_timeout(
-            model=MODEL_COMPETITOR,
-            messages=[
+        # Round 2 remediation (Part C2): this background job called
+        # call_nvidia_with_timeout directly -- NVIDIA-single-provider, no
+        # Groq/OpenRouter backup (audit/round2/generation-inventory.md §6),
+        # the same gap class fixed for the live /api/swot/analyze endpoint
+        # it is distinct from. Routed through generation_gateway so an
+        # NVIDIA outage no longer fails this job outright while an alt
+        # provider could have completed it.
+        gw_result = await generation_gateway.run(
+            [
                 {"role": "system", "content": "Competitive analyst. Return valid JSON only."},
                 {"role": "user",   "content": f"""
 Competitive intelligence for {req.brand_name} in {req.industry}.
@@ -4680,13 +4817,24 @@ Return ONLY valid JSON:
 "opportunities":["...","..."],"threats":["...","..."],
 "recommended_positioning":"...","counter_strategy":"...","market_gap":"..."}}
 """}],
-            temperature=0.3, max_tokens=900, timeout_secs=60.0,
+            _gateway_candidates((MODEL_COMPETITOR,)),
+            max_tokens=900, temperature=0.3, total_deadline=60.0,
         )
 
         _jobs[job_id]["stage"] = "counter+ranking"
 
+        if not gw_result.success:
+            # Honest failure, not a fabricated empty-looking "success": raise
+            # so the outer except below marks this job "error" (never "done"
+            # with an empty result that would look like "no competitors
+            # found" rather than "the model failed").
+            logger.error("[competitor_analyze] all providers failed (correlation_id=%s): %s",
+                         gw_result.correlation_id, gw_result.error)
+            raise RuntimeError(
+                f"Competitive analysis could not be generated — no provider returned a usable "
+                f"result (disclosure=NOT COMPUTED, correlation_id={gw_result.correlation_id})")
         try:
-            base = parse_json_response(reasoning_result.choices[0].message.content)
+            base = parse_json_response(gw_result.text)
         except ValueError:
             base = {"competitors": [], "opportunities": [], "threats": [],
                     "recommended_positioning": "", "counter_strategy": "", "market_gap": ""}
@@ -4758,25 +4906,30 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
     messages.append({"role": "user", "content": req.message})
 
     async def stream_response():
-        try:
-            result = await call_nvidia_with_timeout(
-                model=model,
-                messages=messages,
-                temperature=0.6,
-                max_tokens=800,
-                timeout_secs=25.0,  # Stay under Render's 30s limit
-            )
-            content = result.choices[0].message.content or ""
-            # Stream in chunks so the frontend shows progressive output
-            chunk_size = 80
-            for i in range(0, len(content), chunk_size):
-                yield f"data: {json.dumps({'content': content[i:i+chunk_size]})}\n\n"
+        # Round 2 remediation (Part C2): was NVIDIA-single-provider
+        # (call_nvidia_with_timeout directly), no cross-provider fallback at
+        # all for the single most critical generation surface in the app
+        # (audit/round2/generation-inventory.md §7). Routed through
+        # generation_gateway with the same fast-model candidate set used
+        # elsewhere, kept under the SAME 25s total deadline so Render's 30s
+        # HTTP timeout is still respected.
+        gw_result = await generation_gateway.run(
+            messages,
+            _gateway_candidates((model,)),
+            max_tokens=800, temperature=0.6, total_deadline=25.0,
+        )
+        if not gw_result.success:
+            logger.error("[chat_message] all providers failed (correlation_id=%s): %s",
+                         gw_result.correlation_id, gw_result.error)
+            yield f"data: {json.dumps({'error': 'Generation failed', 'disclosure': 'NOT COMPUTED', 'correlation_id': gw_result.correlation_id})}\n\n"
             yield "data: [DONE]\n\n"
-        except Exception as e:
-            _cid = uuid.uuid4().hex[:12]
-            logger.error("[%s] stream error: %s", _cid, e, exc_info=True)
-            yield f"data: {json.dumps({'error': 'Generation failed', 'correlation_id': _cid})}\n\n"
-            yield "data: [DONE]\n\n"
+            return
+        content = gw_result.text or ""
+        # Stream in chunks so the frontend shows progressive output
+        chunk_size = 80
+        for i in range(0, len(content), chunk_size):
+            yield f"data: {json.dumps({'content': content[i:i+chunk_size]})}\n\n"
+        yield "data: [DONE]\n\n"
 
     log_event("chat", req.message[:100], "SUCCESS", current_user["id"])
     return StreamingResponse(stream_response(), media_type="text/event-stream")
@@ -4897,24 +5050,43 @@ async def analyze_vision(req: VisionRequest, current_user: dict = Depends(get_cu
     await _enforce_inspection_inference_budget(current_user)
     mime = req.media_type or "image/jpeg"
     if not mime.startswith("image/"): mime = "image/jpeg"
-    try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_VISION,
-            messages=[{"role": "user", "content": [
-                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{req.image_base64}"}},
-                {"type": "text", "text": f"""Analyze this marketing creative for: {req.context}
+    messages = [{"role": "user", "content": [
+        {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{req.image_base64}"}},
+        {"type": "text", "text": f"""Analyze this marketing creative for: {req.context}
 Return ONLY valid JSON:
 {{"design_quality_score":7,"engagement_prediction":"High/Medium/Low","brand_alignment":"...",
 "visual_hierarchy":"...","color_effectiveness":"...","text_readability":"...",
 "cta_effectiveness":"...","improvements":["...","...","..."],
 "platform_suitability":{{"instagram":true,"tiktok":true,"linkedin":true,"facebook":true}},
 "overall_verdict":"..."}}"""},
-            ]}],
-            temperature=0.3, max_tokens=1024, timeout_secs=45.0,
-        )
-        return {"status": "SUCCESS", "analysis": parse_json_response(result.choices[0].message.content)}
-    except Exception as e:
-        raise safe_error(e, 500)
+    ]}]
+    # Round 2 remediation (Part C2): this used to call call_nvidia_with_timeout
+    # directly -- NVIDIA-single-provider, no cross-provider fallback
+    # (audit/round2/generation-inventory.md §7). Routed through
+    # generation_gateway with the vision-capable candidate set
+    # (_alt_vision_providers + MODEL_VISION), circuit breaker, bounded
+    # retries, and one JSON-repair attempt before giving up on a candidate.
+    # On total failure this now returns a clean 502 "NOT COMPUTED" instead
+    # of whatever bare exception call_nvidia_with_timeout raised.
+    validator = generation_gateway.make_json_validator(
+        required_keys=("design_quality_score", "overall_verdict"),
+        parse_fn=parse_json_response,
+    )
+    result = await generation_gateway.run(
+        messages,
+        _gateway_vision_candidates((MODEL_VISION,)),
+        max_tokens=1024, temperature=0.3, total_deadline=45.0,
+        schema_validator=validator,
+    )
+    if not result.success:
+        logger.error("[vision_analyze] all providers failed (correlation_id=%s): %s",
+                     result.correlation_id, result.error)
+        raise HTTPException(status_code=502, detail={
+            "message": "Vision analysis could not be generated — no provider returned a usable result.",
+            "disclosure": "NOT COMPUTED",
+            "correlation_id": result.correlation_id,
+        })
+    return {"status": "SUCCESS", "analysis": result.parsed}
 
 # ─────────────────────────────────────────────
 # AUTOMATION
@@ -4973,14 +5145,33 @@ Description: {req.description}
 Return:
 {{"name": "...", "description": "{req.description}", "rule_type": "budget_optimization|ab_testing|content_distribution|competitor_monitor|sentiment_shield|funnel_healing",
 "trigger_condition": "...", "action_logic": "{{\\"fn\\":\\"...\\"  ,\\"params\\":{{}}}}"}}"""
+    # Round 2 remediation (Part C2): same gap as /api/automation/create-sequence
+    # above -- NVIDIA-single-provider, no cross-provider fallback at all
+    # (audit/round2/generation-inventory.md §7). Routed through the shared
+    # generation_gateway: Groq/OpenRouter + NVIDIA (MODEL_AUTOMATION, then
+    # MODEL_FAST) raced under one deadline, circuit breaker per provider,
+    # one JSON-repair attempt before giving up on a candidate.
+    validator = generation_gateway.make_json_validator(
+        required_keys=("name", "rule_type"),
+        parse_fn=parse_json_response,
+    )
+    result = await generation_gateway.run(
+        [{"role": "system", "content": "Automation rule designer. Return valid JSON only."},
+         {"role": "user", "content": prompt}],
+        _gateway_candidates((MODEL_AUTOMATION, MODEL_FAST)),
+        max_tokens=512, temperature=0.3, total_deadline=30.0,
+        schema_validator=validator,
+    )
+    if not result.success:
+        logger.error("[automation_create_rule] all providers failed (correlation_id=%s): %s",
+                     result.correlation_id, result.error)
+        raise HTTPException(status_code=502, detail={
+            "message": "Automation rule could not be generated — no provider returned a usable result.",
+            "disclosure": "NOT COMPUTED",
+            "correlation_id": result.correlation_id,
+        })
     try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_AUTOMATION,
-            messages=[{"role": "system", "content": "Automation rule designer. Return valid JSON only."},
-                      {"role": "user",   "content": prompt}],
-            temperature=0.3, max_tokens=512, timeout_secs=30.0,
-        )
-        parsed = parse_json_response(result.choices[0].message.content)
+        parsed = result.parsed
         rule_id = str(uuid.uuid4())
         rule = {
             "id": rule_id,
@@ -5129,55 +5320,78 @@ Return:
 # ─────────────────────────────────────────────
 @app.post("/api/optimize/score")
 async def score_strategies(req: EvolutionRequest, current_user: dict = Depends(get_current_user)):
-    try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_REWARD,
-            messages=[{"role": "user",      "content": req.strategy_a},
-                      {"role": "assistant", "content": req.strategy_b}],
-            temperature=0.1, max_tokens=512, timeout_secs=40.0,
-        )
-        return {"status": "SUCCESS", "reward_score": result.choices[0].message.content}
-    except Exception as e:
-        raise safe_error(e, 500)
+    # Round 2 remediation (Part C2): NVIDIA-single-provider, no cross-provider
+    # fallback (audit/round2/generation-inventory.md §7). Routed through
+    # generation_gateway with MODEL_REWARD plus the Groq/OpenRouter alt
+    # providers as candidates. No JSON schema here -- the endpoint's own
+    # contract is a raw text "reward_score" field, same as before.
+    result = await generation_gateway.run(
+        [{"role": "user", "content": req.strategy_a},
+         {"role": "assistant", "content": req.strategy_b}],
+        _gateway_candidates((MODEL_REWARD,)),
+        max_tokens=512, temperature=0.1, total_deadline=40.0,
+    )
+    if not result.success:
+        logger.error("[optimize_score] all providers failed (correlation_id=%s): %s",
+                     result.correlation_id, result.error)
+        raise HTTPException(status_code=502, detail={
+            "message": "Strategy score could not be generated — no provider returned a usable result.",
+            "disclosure": "NOT COMPUTED",
+            "correlation_id": result.correlation_id,
+        })
+    return {"status": "SUCCESS", "reward_score": result.text}
 
 # ─────────────────────────────────────────────
 # DEEP RESEARCH
 # ─────────────────────────────────────────────
 @app.post("/api/research/deep")
 async def deep_research(req: DeepResearchRequest, current_user: dict = Depends(get_current_user)):
-    try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_RESEARCH,
-            messages=[{"role": "system", "content": "Elite research agent. Evidence-based conclusions."},
-                      {"role": "user",   "content": f"Research for {req.brand_name} in {req.industry}.\nQUERY: {req.query}"}],
-            temperature=0.3, max_tokens=4096, timeout_secs=60.0,
-        )
-        return {"status": "SUCCESS", "research": result.choices[0].message.content, "model": MODEL_RESEARCH}
-    except Exception as e:
-        raise safe_error(e, 500)
+    # Round 2 remediation (Part C2): NVIDIA-single-provider, no cross-provider
+    # fallback (audit/round2/generation-inventory.md §7). Routed through
+    # generation_gateway with MODEL_RESEARCH plus Groq/OpenRouter candidates.
+    result = await generation_gateway.run(
+        [{"role": "system", "content": "Elite research agent. Evidence-based conclusions."},
+         {"role": "user", "content": f"Research for {req.brand_name} in {req.industry}.\nQUERY: {req.query}"}],
+        _gateway_candidates((MODEL_RESEARCH,)),
+        max_tokens=4096, temperature=0.3, total_deadline=60.0,
+    )
+    if not result.success:
+        logger.error("[research_deep] all providers failed (correlation_id=%s): %s",
+                     result.correlation_id, result.error)
+        raise HTTPException(status_code=502, detail={
+            "message": "Research could not be generated — no provider returned a usable result.",
+            "disclosure": "NOT COMPUTED",
+            "correlation_id": result.correlation_id,
+        })
+    return {"status": "SUCCESS", "research": result.text, "model": result.model}
 
 # ─────────────────────────────────────────────
 # CONTENT MODERATION
 # ─────────────────────────────────────────────
 @app.post("/api/safety/check")
 async def check_content_safety(req: ContentModerationRequest, current_user: dict = Depends(get_current_user)):
-    try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_SAFETY,
-            messages=[{"role": "system", "content": "Content safety classifier. Return JSON only."},
-                      {"role": "user",   "content": f"""Check this {req.platform} content:
+    # Round 2 remediation (Part C2): was NVIDIA-single-provider, no
+    # cross-provider fallback (audit/round2/generation-inventory.md §7).
+    # Routed through generation_gateway (MODEL_SAFETY + Groq/OpenRouter
+    # candidates, circuit breaker, bounded retries, one JSON-repair
+    # attempt) so a single NVIDIA outage no longer immediately falls open
+    # when an alt provider could have classified the content instead.
+    # The intentional fail-OPEN product decision below (treat "safe": true
+    # when every candidate fails) is unchanged -- still logged loudly, per
+    # the 2026-08-17 audit fix note.
+    validator = generation_gateway.make_json_validator(
+        required_keys=("is_safe",), parse_fn=parse_json_response,
+    )
+    result = await generation_gateway.run(
+        [{"role": "system", "content": "Content safety classifier. Return JSON only."},
+         {"role": "user", "content": f"""Check this {req.platform} content:
 {req.content}
 Return ONLY: {{"is_safe":true,"safety_score":90,"violations":[],"recommendation":"approve","reason":"..."}}"""}],
-            temperature=0.1, max_tokens=256, timeout_secs=20.0,
-        )
-        try:
-            parsed  = parse_json_response(result.choices[0].message.content)
-        except ValueError:
-            parsed = {"is_safe": True}
-        is_safe = parsed.get("is_safe", True)
-        return {"status": "SUCCESS", "safe": is_safe,
-                "filtered": None if is_safe else "[Content filtered by safety guard]", "safety": parsed}
-    except Exception as e:
+        _gateway_candidates((MODEL_SAFETY,)),
+        max_tokens=256, temperature=0.1, total_deadline=20.0,
+        schema_validator=validator,
+    )
+    if not result.success:
         # Audit fix (2026-08-17): this fail-open design (treat "safe": true
         # whenever the classifier call itself fails — network error,
         # timeout, model outage) is left in place as-is, since it's an
@@ -5189,9 +5403,14 @@ Return ONLY: {{"is_safe":true,"safety_score":90,"violations":[],"recommendation"
         # decision: flagged in FINAL-AUDIT-REPORT.md as "safety check
         # fails open on classifier error — consider fail-closed or at
         # least an alerting hook before launch."
-        logger.error(f"[safety] classifier call failed, failing OPEN (content allowed): {e}")
-        log_event("safety_check", f"Classifier failed, failed open: {e}", "ERROR")
+        logger.error("[safety] all providers failed, failing OPEN (content allowed): correlation_id=%s %s",
+                     result.correlation_id, result.error)
+        log_event("safety_check", f"All providers failed, failed open: {result.error}", "ERROR")
         return {"status": "SUCCESS", "safe": True, "filtered": None, "safety": {}}
+    parsed = result.parsed
+    is_safe = parsed.get("is_safe", True)
+    return {"status": "SUCCESS", "safe": is_safe,
+            "filtered": None if is_safe else "[Content filtered by safety guard]", "safety": parsed}
 
 # ─────────────────────────────────────────────
 # IMAGE GENERATION
@@ -5225,29 +5444,45 @@ async def generate_image(req: ImageGenerationRequest, current_user: dict = Depen
 # ─────────────────────────────────────────────
 @app.post("/api/quick/task")
 async def quick_task(req: QuickTaskRequest, current_user: dict = Depends(get_current_user)):
-    try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_FAST,
-            messages=[{"role": "system", "content": "Fast marketing AI. Concise answers."},
-                      {"role": "user",   "content": f"{req.task}\nContext: {req.context}"}],
-            temperature=0.5, max_tokens=512, timeout_secs=25.0,
-        )
-        return {"status": "SUCCESS", "result": result.choices[0].message.content}
-    except Exception as e:
-        raise safe_error(e, 500)
+    # Round 2 remediation (Part C2): NVIDIA-single-provider, no cross-provider
+    # fallback (audit/round2/generation-inventory.md §7). Routed through
+    # generation_gateway with MODEL_FAST plus Groq/OpenRouter candidates.
+    result = await generation_gateway.run(
+        [{"role": "system", "content": "Fast marketing AI. Concise answers."},
+         {"role": "user", "content": f"{req.task}\nContext: {req.context}"}],
+        _gateway_candidates((MODEL_FAST,)),
+        max_tokens=512, temperature=0.5, total_deadline=25.0,
+    )
+    if not result.success:
+        logger.error("[quick_task] all providers failed (correlation_id=%s): %s",
+                     result.correlation_id, result.error)
+        raise HTTPException(status_code=502, detail={
+            "message": "Quick task could not be generated — no provider returned a usable result.",
+            "disclosure": "NOT COMPUTED",
+            "correlation_id": result.correlation_id,
+        })
+    return {"status": "SUCCESS", "result": result.text}
 
 @app.post("/api/agent/reason")
 async def agent_reason(req: QuickTaskRequest, current_user: dict = Depends(get_current_user)):
-    try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_REASONING,
-            messages=[{"role": "system", "content": "Advanced marketing AI. Step-by-step reasoning."},
-                      {"role": "user",   "content": f"{req.task}\nContext: {req.context}"}],
-            temperature=0.3, max_tokens=2048, timeout_secs=45.0,
-        )
-        return {"status": "SUCCESS", "reasoning": result.choices[0].message.content}
-    except Exception as e:
-        raise safe_error(e, 500)
+    # Round 2 remediation (Part C2): NVIDIA-single-provider, no cross-provider
+    # fallback (audit/round2/generation-inventory.md §7). Routed through
+    # generation_gateway with MODEL_REASONING plus Groq/OpenRouter candidates.
+    result = await generation_gateway.run(
+        [{"role": "system", "content": "Advanced marketing AI. Step-by-step reasoning."},
+         {"role": "user", "content": f"{req.task}\nContext: {req.context}"}],
+        _gateway_candidates((MODEL_REASONING,)),
+        max_tokens=2048, temperature=0.3, total_deadline=45.0,
+    )
+    if not result.success:
+        logger.error("[agent_reason] all providers failed (correlation_id=%s): %s",
+                     result.correlation_id, result.error)
+        raise HTTPException(status_code=502, detail={
+            "message": "Agent reasoning could not be generated — no provider returned a usable result.",
+            "disclosure": "NOT COMPUTED",
+            "correlation_id": result.correlation_id,
+        })
+    return {"status": "SUCCESS", "reasoning": result.text}
 
 # ─────────────────────────────────────────────
 # VOICE
@@ -5477,17 +5712,25 @@ async def generate_insight(req: InsightRequest, current_user: dict = Depends(get
 @app.post("/api/insights/briefing")
 async def daily_briefing(current_user: dict = Depends(get_current_user)):
     await _enforce_inspection_inference_budget(current_user)
-    try:
-        today  = datetime.now().strftime("%A, %B %d %Y")
-        result = await call_nvidia_with_timeout(
-            model=MODEL_STRATEGY,
-            messages=[{"role": "system", "content": "MAA AI CMO. Sharp, concise daily brief."},
-                      {"role": "user",   "content": f"Brief for {today}. TOP PRIORITIES, MARKET PULSE, BOLD MOVE. Under 200 words."}],
-            temperature=0.5, max_tokens=512, timeout_secs=40.0,
-        )
-        return {"briefing": result.choices[0].message.content, "date": today}
-    except Exception as e:
-        raise safe_error(e, 500)
+    today = datetime.now().strftime("%A, %B %d %Y")
+    # Round 2 remediation (Part C2): NVIDIA-single-provider, no cross-provider
+    # fallback (audit/round2/generation-inventory.md §7). Routed through
+    # generation_gateway with MODEL_STRATEGY plus Groq/OpenRouter candidates.
+    result = await generation_gateway.run(
+        [{"role": "system", "content": "MAA AI CMO. Sharp, concise daily brief."},
+         {"role": "user", "content": f"Brief for {today}. TOP PRIORITIES, MARKET PULSE, BOLD MOVE. Under 200 words."}],
+        _gateway_candidates((MODEL_STRATEGY,)),
+        max_tokens=512, temperature=0.5, total_deadline=40.0,
+    )
+    if not result.success:
+        logger.error("[insights_briefing] all providers failed (correlation_id=%s): %s",
+                     result.correlation_id, result.error)
+        raise HTTPException(status_code=502, detail={
+            "message": "Daily briefing could not be generated — no provider returned a usable result.",
+            "disclosure": "NOT COMPUTED",
+            "correlation_id": result.correlation_id,
+        })
+    return {"briefing": result.text, "date": today}
 
 # ─────────────────────────────────────────────
 # METRICS SCORING
@@ -5495,16 +5738,29 @@ async def daily_briefing(current_user: dict = Depends(get_current_user)):
 @app.post("/api/metrics/score")
 async def score_metrics(req: MetricsScoringRequest, current_user: dict = Depends(get_current_user)):
     await _enforce_inspection_inference_budget(current_user)
+    # Round 2 remediation (Part C2): was NVIDIA-single-provider, no
+    # cross-provider fallback (audit/round2/generation-inventory.md §7).
+    # Routed through generation_gateway (MODEL_FAST + Groq/OpenRouter
+    # candidates, circuit breaker, bounded retries). This endpoint's
+    # contract returns a raw JSON array (never an object), and fails
+    # QUIETLY to [] -- an intentional, pre-existing product choice (a KPI
+    # alert feed degrading to "no alerts" rather than surfacing an error to
+    # the dashboard) that is unchanged here, just now reached only after
+    # every provider has failed, not just the one NVIDIA model.
     try:
         kpi_summary = "\n".join([f"- {k}: {v.get('value')} (delta: {v.get('delta',0):+.1f}%)"
                                   for k, v in req.kpis.items() if isinstance(v, dict) and 'value' in v])
-        result = await call_nvidia_with_timeout(
-            model=MODEL_FAST,  # use fast model for simple ranking task
-            messages=[{"role": "system", "content": "KPI analyst. Return JSON array of alerts only. Return [] if healthy."},
-                      {"role": "user",   "content": f"Evaluate:\n{kpi_summary}\nReturn JSON array only."}],
-            temperature=0.1, max_tokens=512, timeout_secs=25.0,
+        result = await generation_gateway.run(
+            [{"role": "system", "content": "KPI analyst. Return JSON array of alerts only. Return [] if healthy."},
+             {"role": "user", "content": f"Evaluate:\n{kpi_summary}\nReturn JSON array only."}],
+            _gateway_candidates((MODEL_FAST,)),
+            max_tokens=512, temperature=0.1, total_deadline=25.0,
         )
-        raw = result.choices[0].message.content.strip()
+        if not result.success:
+            logger.warning("[metrics_score] all providers failed (correlation_id=%s): %s",
+                            result.correlation_id, result.error)
+            return []
+        raw = result.text.strip()
         if "```" in raw: raw = raw.split("```")[1].split("```")[0].replace("json","").strip()
         return json.loads(raw) if raw.startswith("[") else []
     except Exception:
@@ -5719,16 +5975,24 @@ async def upload_brand_logo(req: LogoUploadRequest, current_user: dict = Depends
 # ─────────────────────────────────────────────
 @app.post("/api/v1/neural/generate")
 async def generate_legacy(req: MissionRequest, current_user: dict = Depends(get_current_user)):
-    try:
-        result = await call_nvidia_with_timeout(
-            model=MODEL_MAIN,
-            messages=[{"role": "system", "content": "MAA Neural Engine. Strategic, concise."},
-                      {"role": "user",   "content": req.objective}],
-            temperature=0.2, max_tokens=1024, timeout_secs=45.0,
-        )
-        return {"status": "SUCCESS", "content": result.choices[0].message.content}
-    except Exception as e:
-        raise safe_error(e, 500)
+    # Round 2 remediation (Part C2): NVIDIA-single-provider, no cross-provider
+    # fallback (audit/round2/generation-inventory.md §7). Routed through
+    # generation_gateway with MODEL_MAIN plus Groq/OpenRouter candidates.
+    result = await generation_gateway.run(
+        [{"role": "system", "content": "MAA Neural Engine. Strategic, concise."},
+         {"role": "user", "content": req.objective}],
+        _gateway_candidates((MODEL_MAIN,)),
+        max_tokens=1024, temperature=0.2, total_deadline=45.0,
+    )
+    if not result.success:
+        logger.error("[neural_generate_legacy] all providers failed (correlation_id=%s): %s",
+                     result.correlation_id, result.error)
+        raise HTTPException(status_code=502, detail={
+            "message": "Content could not be generated — no provider returned a usable result.",
+            "disclosure": "NOT COMPUTED",
+            "correlation_id": result.correlation_id,
+        })
+    return {"status": "SUCCESS", "content": result.text}
 
 _ALLOWED_CHAT_MODELS = {
     MODEL_MAIN, MODEL_STRATEGY, MODEL_CONTENT, MODEL_FAST, MODEL_COMPETITOR,
@@ -10042,7 +10306,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
     # forbidden-term check and kept only for clarity; the real forbidden list
     # is FORBIDDEN_OTHER_TENANT_TERMS, MAA's own language.)
 
-    async def _once():
+    async def _once(timeout: float = 25.0):
         try:
             _txt = await chat_with_fallback(
                 [{"role": "system", "content": "Competitive-intelligence analyst. Return ONLY valid JSON. "
@@ -10050,7 +10314,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
                  {"role": "user", "content": prompt}],
                 max_tokens=4096, temperature=0.2,
                 models=(MODEL_MAIN, MODEL_FAST, MODEL_DEEPSEEK_FAST),
-                per_call_timeout=25.0,
+                per_call_timeout=timeout,
             )
         except _FallbackExhausted as _fe:
             raise _fe.last_exc or ValueError("every chat provider failed or returned no usable SWOT JSON")
