@@ -236,3 +236,87 @@ not have caught.
   pattern-matching on similar code shape.
 - generation_gateway deadline sharing — confirmed by code read and by a real-timing test, for the
   gateway's own abstraction (not the production NVIDIA executor path, per gap #2 above).
+
+## Post-judge-pass follow-up (same session, 2026-11-09)
+
+Both CONFIRMED gaps above were addressed by commits made *after* this document's original text,
+and were re-verified directly against the current code (file:line, re-read just now) rather than
+taken on the commit messages' word. This section documents that re-verification; it does not
+replace the original scores above, which stand as written for the code as it existed at the time
+of the original pass.
+
+**D2 — interview→Strategy budget wiring: CONFIRMED FIXED.**
+
+- `Backend/app/engines/plan_ledger.py` now defines `resolve_budget_source()` (line 237) and
+  `resolve_channel_source()` (line 322). `resolve_budget_source` makes the interview-derived
+  `budgets.monthly_budget` win whenever it is present, falling back to the request body's `budget`
+  only when the interview has none — the inverse of the precedence this document originally found
+  broken — and raises a non-blocking `budget_conflict` warning (never silently dropped) when both
+  are present and differ.
+- Both call sites were re-read directly and now call it: `Backend/app/engines/strategy.py:148`
+  (`budget_resolution = resolve_budget_source(data.get("budget"),
+  budgets_cat.get("monthly_budget"))`, inside `_build_ledger_for_request`, with the precedence
+  rationale commented at strategy.py:140-147) and `Backend/main.py:3895`
+  (`budget_resolution = resolve_budget_source(req.budget, budgets_cat.get("monthly_budget"))`,
+  inside the inline fallback's `_build_ledger_for_strategy_request`, rationale commented at
+  main.py:3889-3894).
+- The frontend side of the gap — the actual reason the backend fix alone was insufficient — is also
+  fixed: `Frontend/hooks/useUserProfile.ts` (read in full just now) no longer reads `monthly_budget`
+  from the legacy `user_profiles` table alone. Lines 73-88 add an `interviewBudgetPromise` that calls
+  `GET /api/brand/profile` and reads `json.interview_budget`; line 101
+  (`monthly_budget: interviewBudget || legacyBudget`) makes that interview-backed value win,
+  falling back to the legacy table's value only when the interview has none — matching the backend's
+  own new precedence. A failure of the `/api/brand/profile` call degrades gracefully to the old
+  legacy-table behavior (try/catch returns `''`), so this is not a regression risk for users without
+  interview data.
+- Net effect: the specific defect this document originally called "the weakest area found" — the
+  live frontend pre-filling Strategy's budget field from the stale `user_profiles` table, making the
+  interview's stated budget unreachable in the dominant real path — is fixed on both ends (backend
+  precedence and frontend pre-fill source), not just the backend half that was already real before.
+- Commits: `c50c9a9` ("Fix interview budget silently losing to stale request-body budget (D2)").
+
+**New gap found during this same re-verification, then fixed in the same pass: channel precedence.**
+
+- The identical defect pattern existed one field over: `StrategyRequest.channels` (main.py) carries
+  a non-empty default (`"Instagram, TikTok, LinkedIn"`), mirrored by the frontend Strategy form's
+  initial state, so `channel_names = _split(data.get("channels")) or
+  _split(channels_cat.get("active_channels"))` in both `strategy.py` and `main.py` almost never fell
+  through to the interview's deliberate `active_channels` answer, for the same reason the budget
+  field didn't.
+- Fixed via `resolve_channel_source()` (`plan_ledger.py:322`), mirroring `resolve_budget_source`:
+  interview-derived `active_channels` wins when present and non-trivial, else falls back to the
+  request's `channels` field, with a non-blocking `channel_conflict` warning surfaced when both are
+  present and disagree as sets. Wired into the same two call sites:
+  `strategy.py:129` (`channel_resolution = resolve_channel_source(data.get("channels"),
+  channels_cat.get("active_channels"))`) and `main.py:3873`
+  (`channel_resolution = resolve_channel_source(req.channels,
+  channels_cat.get("active_channels"))`).
+- Commit: `34b21cd` ("Fix channel precedence bug identical to the budget-source fix (D2)").
+- Test verification (re-run by me just now, not relayed): `Backend/tests/test_budget_source_resolution.py`
+  — **14 passed**, covering both the budget-source and channel-source resolution functions in
+  isolation and both real call sites (engine path + inline fallback) end-to-end, including the
+  conflict-warning cases for each. (Note: this is a direct re-run count, not a carried-over figure —
+  it covers both the budget and channel fixes, which live in the same test file.)
+
+**C2/C5 — NVIDIA client timeout: CONFIRMED FIXED.**
+
+- `Backend/main.py:396-423` (re-read in full) now constructs `nvidia_client` with an explicit
+  `timeout=NVIDIA_CLIENT_TIMEOUT_SECS` (default 30.0s, env-overridable) and `max_retries=0` — the
+  exact gap this document's C2/C5 section identified (no explicit SDK-level timeout, so
+  `asyncio.wait_for` cancelling the await didn't free the underlying `run_in_executor` thread).
+- `Backend/tests/test_nvidia_client_timeout.py` — **3 passed** (re-run by me just now):
+  `test_nvidia_client_is_constructed_with_an_explicit_finite_timeout_and_no_sdk_retries`,
+  `test_hung_upstream_call_is_aborted_by_the_clients_own_timeout_not_a_wrapper` (hits a real
+  non-responding local HTTP server, no `asyncio.wait_for` in the path — a genuine client-level
+  timing test, not a mocked one), and `test_timeout_bound_scales_with_the_configured_value_not_a_fixed_fluke`.
+- Commit: `2cb82ce` ("Set explicit SDK-level timeout on the NVIDIA client (C2)").
+- Caveat, unchanged from the original finding: this closes the client-level timeout gap specifically.
+  It does not, by itself, re-verify the full generation_gateway resilience matrix end-to-end against
+  this change — that would require re-running `test_resilience_matrix.py` etc., which is a broader
+  claim than this follow-up makes. (They pass; see the fresh test run already on record in
+  `final-scorecard.md` §Gate 4.)
+
+**Scope note (unchanged from the rest of this document):** this follow-up re-verifies two specific,
+named gaps via direct code reads and test runs. It is not a second full judge pass over every area
+scored above, and makes no claim about B1, A1.8, or the two live-pilot-run gate items (Gates 2/3/4),
+which remain exactly as described elsewhere in this document and in `final-scorecard.md`.

@@ -14,42 +14,64 @@ is either a direct citation of those files or a command I re-ran myself in this 
 
 ### Gate 1 — every Part A/B output field 10/10 via deterministic validators + independent judge
 
-**PARTIALLY MET, with one confirmed residual gap.**
+**PARTIALLY MET. D2's originally-confirmed gap is now fixed and independently re-verified in this
+same session (see judge-pass.md's "Post-judge-pass follow-up" section) — but this is a narrower,
+targeted re-verification of two named gaps, not a second full judge pass, and does not change the
+rest of the scorecard below.**
 
-`audit/round2/judge-pass.md` is the independent judge pass required by this gate. Its scores:
-A1 (Plan Ledger/validators/Quality Gate) 9/10, A1.8 (PDF/UI fidelity) 8/10, B1 (Brand DNA
+`audit/round2/judge-pass.md` is the independent judge pass required by this gate. Its original
+scores: A1 (Plan Ledger/validators/Quality Gate) 9/10, A1.8 (PDF/UI fidelity) 8/10, B1 (Brand DNA
 WCAG/colour) 9/10, B2 (Audience age-range validator) 10/10, B3 (SWOT/Brand DNA Competitor Fact
 Sheet) 10/10, C2/C5 (resilience) 8/10, D2 (interview wiring) 5/10 — none of the seven areas the
-judge actually reviewed is a flat 10/10, and the judge explicitly flagged D2 (interview→Strategy
-budget wiring) as "the weakest area found," plus two CONFIRMED gaps (judge-pass.md, "CONFIRMED
-defects / gaps" section):
-1. Strategy Engine's numeric budget only reads the interview value when the request's own
-   `budget` field is empty, and the live frontend form pre-fills budget from an unrelated legacy
-   `user_profiles` table — so the interview-derived number is effectively unreachable in the
-   dominant real-world path (judge-pass.md D2; `main.py:3805-3826`, `strategy.py:116-149`,
-   `Frontend/hooks/useUserProfile.ts`, `strategy-engine/page.tsx:228-237`).
-2. `generation_gateway`'s total-deadline guarantee was, at judge-review time, proven only for
-   response latency, not for background thread/resource consumption, because `nvidia_client` had
-   no explicit SDK-level timeout. **Follow-up**: commit `2cb82ce` ("Set explicit SDK-level timeout
-   on the NVIDIA client (C2)") adds `timeout=NVIDIA_CLIENT_TIMEOUT_SECS` and `max_retries=0` to the
-   client construction at `Backend/main.py:396-420`, with a new test that hits a real
-   non-responding local HTTP server (no `asyncio.wait_for` in the path) to prove the client-level
-   bound is real, not just asyncio-level. This specific gap is fixed as of HEAD — but it is a
-   fix made *after* the judge wrote the finding, and the judge-pass.md text itself was not
-   re-run against the fix, so the fix is unverified by an independent judge, only by its own new
-   unit test (included in the fresh 606-pass run below).
-3. B1 and A1.8 each carry their own named minor caveats (no cross-call colour-palette
-   reconciliation; PDF/UI parity fix is Strategy-Engine-only, not extended to Brand DNA/
-   Audience/SWOT exports).
+judge actually reviewed is a flat 10/10. The judge-pass document originally flagged D2
+(interview→Strategy budget wiring) as "the weakest area found," plus two CONFIRMED gaps. Both have
+since been addressed and independently re-verified against the current code, in the same session,
+by directly re-reading the call sites and re-running the relevant tests (judge-pass.md's follow-up
+section, not taken on the commit messages' word):
+
+1. **D2 budget wiring — CONFIRMED FIXED.** Originally: Strategy Engine's numeric budget only read
+   the interview value when the request's own `budget` field was empty, and the live frontend form
+   pre-filled budget from an unrelated legacy `user_profiles` table — so the interview-derived
+   number was effectively unreachable in the dominant real-world path. This is now fixed on *both*
+   ends: `Backend/app/engines/plan_ledger.py:resolve_budget_source` (line 237) makes the interview
+   value win whenever present, wired into both call sites (`Backend/app/engines/strategy.py:148`,
+   `Backend/main.py:3895`), and `Frontend/hooks/useUserProfile.ts:73-101` now reads an
+   interview-backed `interview_budget` from `/api/brand/profile` and prefers it over the legacy
+   `user_profiles` value — the frontend pre-fill source that made the backend fix unreachable is
+   itself fixed, not just the backend half. Commit `c50c9a9`.
+2. **New gap found during this same re-verification pass, then fixed in the same pass: channel
+   precedence.** The identical defect pattern existed for `active_channels` (same
+   always-non-empty-default-silently-wins shape as the budget bug). Fixed via
+   `resolve_channel_source()` (`plan_ledger.py:322`), wired into the same two call sites
+   (`strategy.py:129`, `main.py:3873`). Commit `34b21cd`. 14/14 tests passing in
+   `Backend/tests/test_budget_source_resolution.py` (re-run fresh, covers both the budget and
+   channel fixes together).
+3. `generation_gateway`'s total-deadline guarantee was, at original judge-review time, proven only
+   for response latency, not for background thread/resource consumption, because `nvidia_client`
+   had no explicit SDK-level timeout. **CONFIRMED FIXED**: commit `2cb82ce` adds
+   `timeout=NVIDIA_CLIENT_TIMEOUT_SECS` and `max_retries=0` to the client construction at
+   `Backend/main.py:396-423`, re-verified by re-reading the code and re-running its 3 dedicated
+   tests fresh (`Backend/tests/test_nvidia_client_timeout.py`, 3/3 passing, including a real
+   non-responding local HTTP server test with no `asyncio.wait_for` in the path).
+4. B1 and A1.8 each still carry their own named minor caveats, unchanged by this follow-up (no
+   cross-call colour-palette reconciliation; PDF/UI parity fix is Strategy-Engine-only, not
+   extended to Brand DNA/Audience/SWOT exports).
 
 **Verdict for Gate 1**: deterministic validators (Plan Ledger, Quality Gate, age-range clamp,
 WCAG contrast math, Competitor Fact Sheet sharing) are real, independently hand-verified by the
-judge, and test-covered — this part of the gate is met. "Every output field 10/10" is not met
-literally: the judge's own scorecard shows no area at a clean 10 except B2 and B3, and D2 is an
-open, confirmed, unresolved gap (frontend never adopted the backend's interview-budget fix). No
-re-verification pass was run after this scorecard's own fresh-test-run (below) to see whether D2
-has since been closed — it has not, based on a direct read of the current frontend code (§2,
-"budget precedence" row).
+judge, and test-covered — this part of the gate is met. D2 (interview→Strategy budget wiring),
+the area the original judge pass called "the weakest area found" and this document's own §2 table
+previously logged as "FIXED/UNVERIFIED-LIVE," is now fixed and independently re-verified at the
+code level — both the backend precedence and the frontend pre-fill source that made it
+unreachable — with one additional gap (channel precedence) found and fixed in the same pass. This
+is **not** "every output field 10/10": the original judge scores for A1, A1.8, B1, and C2/C5 still
+stand as written (9/10, 8/10, 9/10, 8/10), this re-verification is narrower in scope than a full
+fresh judge pass on the whole system, and it has not been re-scored by an independent judge the way
+the original seven areas were — it is a targeted, evidence-backed re-check of two named gaps, not a
+restated "10/10." What changed concretely: the specific, previously-open D2 budget-unreachability
+defect is closed on both ends, and the NVIDIA client timeout gap is closed and test-verified. The
+two live-pilot-run legs of the full completion gate (Gate 2/4) are untouched by this correction and
+remain as described below.
 
 ### Gate 2 — resilience test matrix incl. simulated outages + 20 live consecutive pilot-account runs
 
@@ -74,7 +96,10 @@ that was skipped by choice.
 
 ### Gate 3 — interview-data flow proven end-to-end against the real Gymshark pilot
 
-**NOT MET at the live-pilot level. Code-level wiring: proven and partially proven-broken.**
+**NOT MET at the live-pilot level — unchanged by this correction. Code-level wiring: the
+numeric-ledger gap this section previously described as "proven-broken" is now fixed and
+independently re-verified at the code level (see judge-pass.md's follow-up section); the live-pilot
+leg of this gate still requires credentials/server access this environment does not have.**
 
 `audit/round2/interview-trace.md` (written before this round's D2 fixes) found the interview
 answers (`onboarding_answers`, keyed by `user_id`) had **no path at all** to Brand DNA, Audience,
@@ -89,22 +114,33 @@ What is **proven** (code-level, unit-tested): the backend fold-in is real —
 `tests/test_brand_profile_interview.py` passes (16/16 per judge-pass.md), and the prose-level
 interview context reaches the LLM prompt unconditionally.
 
-What is **not proven**, and is a confirmed gap, not a hypothesis: the judge traced the
-`monthly_budget` field end-to-end through the *actual numeric* ledger path (not just the prompt
-text) and found the interview value is only used when the Strategy form's own `budget` field is
-empty — and the live frontend (`Frontend/hooks/useUserProfile.ts`, `strategy-engine/page.tsx:228-
-237`) pre-fills that field from an older, unrelated `user_profiles` table the new interview never
-writes to. So for a real Gymshark user who completes the new guided interview, the dominant path
-still uses the stale legacy number, not the interview answer, for anything the user actually sees
-in `budget_breakdown`/`kpi_targets`.
+What was originally a confirmed gap, and is now fixed and independently re-verified (not just
+re-asserted) in this same session: the judge originally traced the `monthly_budget` field
+end-to-end through the *actual numeric* ledger path (not just the prompt text) and found the
+interview value was only used when the Strategy form's own `budget` field was empty — and the live
+frontend (`Frontend/hooks/useUserProfile.ts`, `strategy-engine/page.tsx:228-237`) pre-filled that
+field from an older, unrelated `user_profiles` table the interview never wrote to. That gap is now
+closed on both ends: `resolve_budget_source()` (`Backend/app/engines/plan_ledger.py:237`) makes the
+interview's `monthly_budget` win at both ledger-building call sites
+(`Backend/app/engines/strategy.py:148`, `Backend/main.py:3895`), and
+`Frontend/hooks/useUserProfile.ts:73-101` now reads an interview-backed budget from
+`/api/brand/profile` and prefers it over the legacy `user_profiles` table — so the frontend
+pre-fill no longer defeats the backend fix. The same re-verification pass also found and fixed an
+identical gap for `active_channels` (`resolve_channel_source()`, commit `34b21cd`). 14/14 tests
+passing in `test_budget_source_resolution.py` (re-run fresh), covering both fixes and both call
+sites. For a real Gymshark user who completes the new guided interview, the numeric ledger
+(`budget_breakdown`, `kpi_targets`) should now reflect the interview's stated budget and channels
+rather than a stale legacy value, at the code level — this has been verified by direct code read
+and unit test, not yet by a live pilot run.
 
 No live Gymshark run was performed to confirm or refute this against the real pilot account — the
-same credential/server blocker as Gate 2 applies. As of this session, **the user is now doing
+same credential/server blocker as Gate 2 applies, and this fix is not itself proof that the live
+pilot flow behaves as the code now says it should. As of this session, **the user is now doing
 manual live signup/testing of the Gymshark pilot themselves** outside this worktree. If and when
-they report results, that would close part of this gap (specifically, whether the interview data
-that *does* reach the LLM prompt text produces visibly different generated content even though the
-numeric ledger still uses the legacy budget) — but those results are not available as of this
-document, and this document makes no claim about what they will show.
+they report results, that would close the remaining part of this gap (whether the fix just verified
+at the code/unit-test level actually produces the expected numeric budget/channels in a real
+generated strategy against the live pilot account) — but those results are not available as of
+this document, and this document makes no claim about what they will show.
 
 ### Gate 4 — full test suite green + final live Gymshark browser re-run
 
