@@ -67,6 +67,58 @@ def test_market_opportunity_prompt_no_longer_self_references_maa():
     assert "ai-native marketing platform for mena/uae" not in lowered
 
 
+def test_chat_with_fallback_races_nvidia_models_in_parallel_not_sequentially():
+    """THE BUG (reported live, 2026-11-09): "Brand DNA failed: 504 Brand
+    analysis timed out." Root cause: chat_with_fallback raced alt providers
+    (Groq/OpenRouter) in parallel as documented, but then fell through to
+    the NVIDIA `models` list in a SEQUENTIAL for-loop -- each model bounded
+    by per_call_timeout. NVIDIA has been timing out on every model for this
+    key (a known standing issue), so whenever the alt-provider race also
+    failed, a single call burned per_call_timeout (alt race) PLUS
+    len(models) * per_call_timeout working through NVIDIA one at a time.
+    With 3 models and a 25s per_call_timeout that is up to 100s for ONE
+    generation attempt, and the tenant-bleed guard retries failed attempts,
+    compounding it further -- the exact mechanism behind the reported 504.
+
+    This asserts the actual runtime behavior, not just that some string is
+    present in the source: with every alt provider and every NVIDIA model
+    failing after their own timeout, the WHOLE call must still return in
+    close to one timeout window, not the sum of all of them, because they
+    are raced together in one asyncio.gather rather than awaited in series.
+    """
+    import asyncio
+    import time
+    import main as m
+
+    async def _no_alt_providers():
+        return []
+
+    async def _slow_failing_model(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
+        await asyncio.sleep(0.2)
+        raise RuntimeError(f"{model} unavailable")
+
+    async def _run():
+        import unittest.mock as mock
+        with mock.patch.object(m, "_alt_providers", return_value=[]), \
+             mock.patch.object(m, "call_nvidia_async", side_effect=_slow_failing_model):
+            start = time.monotonic()
+            with pytest.raises(m._FallbackExhausted):
+                await m.chat_with_fallback(
+                    [{"role": "user", "content": "hi"}],
+                    models=("model-a", "model-b", "model-c"),
+                    per_call_timeout=5.0,
+                )
+            return time.monotonic() - start
+
+    elapsed = asyncio.run(_run())
+    # Sequential would be >= 3 * 0.2s plus scheduling overhead; parallel
+    # stays close to the single slowest candidate's own delay (~0.2s).
+    assert elapsed < 1.0, (
+        f"chat_with_fallback took {elapsed:.2f}s for 3 failing models -- "
+        f"looks sequential again, not raced in parallel"
+    )
+
+
 def test_market_opportunity_currency_is_inferred_not_hardcoded():
     """USD for a brand with no Gulf-region target market; AED only when the
     brand's own target market actually names a Gulf country/region."""
@@ -83,3 +135,197 @@ def test_market_opportunity_currency_is_inferred_not_hardcoded():
         target_market = "Dubai and the wider UAE market"
     currency_gulf = "AED" if any(t in (_ReqGulf.target_market or "").lower() for t in gulf_terms) else "USD"
     assert currency_gulf == "AED"
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ROUND 2 (2026-11-09): /api/content/generate and
+# /api/market-opportunity/simulate
+#
+# THE BUGS (audit/round2/generation-inventory.md §3-4):
+#   - Content Generator called call_nvidia_with_timeout directly --
+#     NVIDIA-single-provider, no Groq/OpenRouter backup, unlike every other
+#     generation endpoint fixed in the section above. On top of that, a
+#     model-call failure inside app/pipeline.py's run() was caught by its
+#     own "SKB governance unavailable" except-block and retried a SECOND
+#     time against the IDENTICAL model/provider that had just failed --
+#     doubling the time to failure (~110s worst case) and mislabeling a
+#     model outage as a governance outage in the logs.
+#   - /api/market-opportunity/simulate looped NVIDIA-only, SEQUENTIALLY,
+#     over 2 models (up to 2x45s=90s), bypassing chat_with_fallback
+#     entirely, and on total failure FABRICATED a complete ROI/CAC/LTV/
+#     revenue simulation (8%/month compounding, hardcoded "-15% CAC"/
+#     "+40% LTV"/MENA risk factors) returned as "success": true --
+#     indistinguishable from a real result and the same bug class already
+#     fixed for /api/swot/analyze and its sibling
+#     /api/market-opportunity/analyze.
+# ═══════════════════════════════════════════════════════════════════════════
+
+def _run(coro):
+    import asyncio
+    return asyncio.get_event_loop_policy().new_event_loop().run_until_complete(coro)
+
+
+def test_content_generate_uses_chat_with_fallback_not_bare_nvidia_call():
+    import inspect
+    src = inspect.getsource(main.generate_content)
+    assert "chat_with_fallback" in src
+    # The old direct-call invocation must be gone (the function's own
+    # docstring legitimately quotes the removed name as documentation of
+    # what was fixed, the same way other fixes in this file quote deleted
+    # code -- so this checks the actual invocation, not the bare name).
+    assert "await call_nvidia_with_timeout(" not in src
+
+
+def test_content_generate_all_providers_down_is_bounded_and_clean_not_a_hang():
+    """All-providers-down for Content Generator must be a clean, typed error
+    (never a fabricated success, never a hang) and must stay close to ONE
+    per_call_timeout window -- not the old ~110s (2x55s) worst case from the
+    accidental double-retry-same-provider bug (see
+    test_model_failure_is_not_retried_against_the_same_provider in
+    test_phase0_pipeline.py for the paired app/pipeline.py fix).
+
+    Isolates _gen_content's wiring to chat_with_fallback by stubbing
+    app.pipeline.run to invoke generate() exactly once -- the way the real
+    pipeline does for a model failure -- without needing a live
+    Supabase/SKB stack to exercise governance routing.
+    """
+    import asyncio
+    import time
+    import unittest.mock as mock
+    from app import pipeline as pipeline_mod
+    from fastapi import HTTPException
+
+    call_count = {"n": 0}
+
+    async def _fake_pipeline_run(**kwargs):
+        call_count["n"] += 1
+        await kwargs["generate"](kwargs["default_main"])
+        raise AssertionError("generate() should have raised when every provider failed")
+
+    async def _slow_failing_model(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
+        await asyncio.sleep(0.2)
+        raise RuntimeError(f"{model} unavailable")
+
+    req = main.ContentRequest(platform="Instagram", brand_voice="Energetic",
+                               product_service="Resistance bands", campaign_goal="Awareness")
+
+    async def _run_it():
+        with mock.patch.object(pipeline_mod, "run", _fake_pipeline_run), \
+             mock.patch.object(main, "_alt_providers", return_value=[]), \
+             mock.patch.object(main, "call_nvidia_async", side_effect=_slow_failing_model):
+            start = time.monotonic()
+            with pytest.raises(HTTPException) as exc_info:
+                await main.generate_content(req, current_user={"id": "user-gymshark"})
+            return time.monotonic() - start, exc_info
+
+    elapsed, exc_info = asyncio.run(_run_it())
+    assert call_count["n"] == 1, (
+        "app.pipeline.run was invoked more than once for a single request -- "
+        "generate() itself must only be called once per request"
+    )
+    assert exc_info.value.status_code in (500, 504)
+    assert "success" not in str(exc_info.value.detail).lower()
+    assert elapsed < 1.0, (
+        f"took {elapsed:.2f}s for one failing model -- looks like the old "
+        f"double-retry/sequential-NVIDIA-loop bug, not a bounded parallel race"
+    )
+
+
+def test_market_opportunity_simulate_uses_fallback_chain_not_nvidia_only():
+    import inspect
+    src = inspect.getsource(main.market_opportunity_simulate)
+    assert "chat_with_fallback" in src
+    # The old sequential NVIDIA-only invocation and loop must be gone (the
+    # function's own docstring-equivalent comment legitimately quotes the
+    # removed pattern as documentation of what was fixed, so this checks
+    # the actual invocation/loop, not the bare function name).
+    assert "await call_nvidia_with_cache(" not in src
+    assert "for model in [MODEL_MAIN, MODEL_FAST]:" not in src
+
+
+def test_market_opportunity_simulate_all_providers_down_returns_not_computed():
+    """THE BUG: on total model failure this endpoint used to fabricate a
+    complete ROI/CAC/LTV/revenue simulation and return it with
+    "success": true. Fixed: now matches the honest NOT COMPUTED shape
+    already used by /api/market-opportunity/analyze -- nothing invented,
+    nothing persisted."""
+    import unittest.mock as mock
+
+    async def _always_fails(messages, **kwargs):
+        raise main._FallbackExhausted(RuntimeError("all providers down"))
+
+    with mock.patch.object(main, "chat_with_fallback", _always_fails):
+        result = _run(main.market_opportunity_simulate(
+            main.SimulateRequest(), current_user={"id": "user-gymshark"}))
+
+    assert result["success"] is False
+    assert result["disclosure"] == "NOT COMPUTED"
+    assert "roi_percentage" not in result
+    assert "projected_revenue_aed" not in result
+    lowered = str(result).lower()
+    assert "-15%" not in lowered
+    assert "mena" not in lowered
+
+
+def test_market_opportunity_simulate_all_providers_failing_stays_bounded():
+    """Wall-clock with N failing models must stay near ONE per_call_timeout
+    window, not sum to N timeouts -- the old sequential NVIDIA-only loop
+    could take up to 2x45s=90s before falling through; chat_with_fallback
+    races every candidate (alt providers + both NVIDIA models) in parallel
+    instead."""
+    import asyncio
+    import time
+    import unittest.mock as mock
+
+    async def _slow_failing_model(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
+        await asyncio.sleep(0.2)
+        raise RuntimeError(f"{model} unavailable")
+
+    async def _run_it():
+        with mock.patch.object(main, "_alt_providers", return_value=[]), \
+             mock.patch.object(main, "call_nvidia_async", side_effect=_slow_failing_model):
+            start = time.monotonic()
+            result = await main.market_opportunity_simulate(
+                main.SimulateRequest(), current_user={"id": "user-gymshark"})
+            return result, time.monotonic() - start
+
+    result, elapsed = asyncio.run(_run_it())
+    assert result["success"] is False
+    assert result["disclosure"] == "NOT COMPUTED"
+    assert elapsed < 1.0, (
+        f"took {elapsed:.2f}s for 2 failing NVIDIA models -- looks sequential, not raced"
+    )
+
+
+def test_market_opportunity_simulate_two_tenants_get_independent_results():
+    """Caching fix: this endpoint used to call call_nvidia_with_cache, a
+    process-wide cache keyed only by (model, messages, temperature) -- not
+    by tenant/brand_id. It is now routed through chat_with_fallback, which
+    performs no caching at all, so two tenants/requests can never read
+    back each other's simulation result."""
+    import unittest.mock as mock
+
+    responses = iter([
+        '{"projected_revenue_aed": 10000, "roi_percentage": 5, "payback_months": 4, '
+        '"cac_impact": "a", "ltv_impact": "b", "confidence_interval": {"low": 1, "high": 2}, '
+        '"monthly_breakdown": [], "risk_factors": []}',
+        '{"projected_revenue_aed": 99999, "roi_percentage": 50, "payback_months": 1, '
+        '"cac_impact": "c", "ltv_impact": "d", "confidence_interval": {"low": 3, "high": 4}, '
+        '"monthly_breakdown": [], "risk_factors": []}',
+    ])
+
+    async def _fake_chat(messages, **kwargs):
+        return next(responses)
+
+    with mock.patch.object(main, "chat_with_fallback", _fake_chat):
+        r1 = _run(main.market_opportunity_simulate(
+            main.SimulateRequest(opportunity_title="Gymshark Expansion", investment_aed=1000),
+            current_user={"id": "tenant-a"}))
+        r2 = _run(main.market_opportunity_simulate(
+            main.SimulateRequest(opportunity_title="Other Brand Expansion", investment_aed=2000),
+            current_user={"id": "tenant-b"}))
+
+    assert r1["success"] is True and r2["success"] is True
+    assert r1["projected_revenue_aed"] == 10000
+    assert r2["projected_revenue_aed"] == 99999
+    assert r1 != r2
