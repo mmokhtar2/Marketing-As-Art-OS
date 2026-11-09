@@ -51,6 +51,23 @@ from typing import Any, Awaitable, Callable, Optional
 
 logger = logging.getLogger("maa.pipeline")
 
+
+class _ModelGenerationFailed(Exception):
+    """Internal marker, never raised past this module.
+
+    Distinguishes "the model call itself failed" from "SKB governance
+    infrastructure failed" inside run()'s try/except around
+    skb_runtime.governed_generate(). Both used to land in the same
+    `except Exception` below, which logged the model failure as
+    "SKB governance unavailable" and then called generate(model) a SECOND
+    time against the identical model/provider that had just failed --
+    doubling the time to failure with no additional resilience (fixed
+    2026-11-09; see run()'s docstring note).
+    """
+    def __init__(self, cause: BaseException):
+        self.cause = cause
+        super().__init__(str(cause))
+
 # ── Enforcement mode ────────────────────────────────────────────────────────
 # shadow  : evaluate everything, record everything, block nothing. DEFAULT.
 # enforce : Phase 2 FAIL and hard-gate failures block the response.
@@ -435,7 +452,13 @@ async def run(
 
     async def _model_coroutine():
         nonlocal raw_text
-        parsed, raw_text = await generate(model)
+        try:
+            parsed, raw_text = await generate(model)
+        except Exception as gen_exc:  # noqa: BLE001
+            # Tag this as a MODEL failure, not a governance-infrastructure
+            # failure, before it reaches the except block below -- see
+            # _ModelGenerationFailed's docstring.
+            raise _ModelGenerationFailed(gen_exc) from gen_exc
         return parsed
 
     output = None
@@ -468,9 +491,20 @@ async def run(
             res.latency_ms = int((time.monotonic() - started) * 1000)
             logger.info("[pipeline] %s", res.to_log())
             return res
+    except _ModelGenerationFailed as e:
+        # The model call itself failed (timeout, every provider down, bad
+        # response) -- not governance infrastructure. Do NOT retry against
+        # the same model/provider under the "governance unavailable" label
+        # (that was the accidental double-retry-same-provider bug: it
+        # doubled the time to failure with zero added resilience). Propagate
+        # the original exception type/message unchanged so callers' existing
+        # `except asyncio.TimeoutError` / typed-error handling still applies.
+        logger.warning("[pipeline] model generation failed, not retrying: %s", e.cause)
+        raise e.cause from None
     except Exception as e:  # noqa: BLE001
-        # Governance is unavailable (import error, missing tables, Supabase
-        # down). Fail OPEN: generate ungoverned rather than deny the user an
+        # Governance infrastructure is unavailable (import error, missing
+        # tables, Supabase down) -- NOT a model-call failure, which is caught
+        # above. Fail OPEN: generate ungoverned rather than deny the user an
         # answer -- but say so, loudly and in the response tag.
         logger.warning("[pipeline] SKB governance unavailable, generating ungoverned: %s", e)
         res.skb_route = "unavailable"

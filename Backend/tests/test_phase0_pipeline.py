@@ -182,6 +182,71 @@ def test_governance_unavailable_fails_open_but_says_so():
     assert res.skb_route in ("unavailable", "governed", "advisory", "ungoverned")
 
 
+# ── Round 2 (2026-11-09): accidental double-retry-same-provider bug ────────
+#
+# THE BUG: a model-call exception raised inside generate() (timeout, every
+# provider down, bad response) propagated up through skb_runtime's
+# model_coroutine and was caught by run()'s own `except Exception` around
+# the governed_generate() call -- the SAME except-block meant for genuine
+# governance-infrastructure failures (import error, Supabase down). That
+# block logged "SKB governance unavailable, generating ungoverned" (a
+# misleading label for a model failure) and then called generate(model) a
+# SECOND time against the IDENTICAL model/provider that had just failed --
+# doubling the time to failure with zero added resilience. This was the
+# root cause of Content Generator's documented ~110s (2x55s) worst case
+# before its own 504.
+
+def test_model_failure_is_not_retried_against_the_same_provider():
+    """A model-call failure must propagate exactly once -- never retried
+    under the governance-unavailable label."""
+    calls = []
+
+    async def _gen_boom(model_id):
+        calls.append(model_id)
+        raise TimeoutError(f"{model_id} timed out")
+
+    with pytest.raises(TimeoutError):
+        _run_pipeline(generate=_gen_boom)
+
+    assert len(calls) == 1, (
+        f"generate() was called {len(calls)} times against the same model/provider; "
+        f"a model failure must propagate once, not be silently retried"
+    )
+
+
+def test_model_failure_exception_type_and_message_are_preserved():
+    """The original exception must reach the caller unchanged (so an
+    endpoint's `except asyncio.TimeoutError` / typed-error handling still
+    works) -- not re-wrapped into a generic governance-failure exception."""
+    async def _gen_boom(model_id):
+        raise ValueError("every chat provider failed or returned no usable JSON")
+
+    with pytest.raises(ValueError, match="every chat provider failed"):
+        _run_pipeline(generate=_gen_boom)
+
+
+def test_non_model_infrastructure_failure_still_falls_open_exactly_once(monkeypatch):
+    """The fail-open guarantee for genuine SKB/governance infrastructure
+    failures (import error, Supabase down) is unchanged by the fix above:
+    exactly one ungoverned generate() call, tagged as unavailable."""
+    import app.skb.runtime as skb_runtime
+
+    async def _boom_infra(*args, **kwargs):
+        raise RuntimeError("Supabase unreachable")
+    monkeypatch.setattr(skb_runtime, "governed_generate", _boom_infra)
+
+    calls = []
+
+    async def _gen_ok_counted(model_id):
+        calls.append(model_id)
+        return {"ok": True, "model": model_id}, "some generated text"
+
+    res = _run_pipeline(generate=_gen_ok_counted)
+    assert res.output is not None
+    assert res.skb_route == "unavailable"
+    assert len(calls) == 1, "infrastructure fail-open must call generate() exactly once"
+
+
 # ── Judge ───────────────────────────────────────────────────────────────────
 
 def test_judge_score_is_never_fabricated():

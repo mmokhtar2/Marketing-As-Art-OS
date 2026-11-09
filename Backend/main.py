@@ -3168,13 +3168,30 @@ Return:
     # PHASE 0 (2026-09-03): routed through the governed pipeline. The model is
     # now chosen by ModelRouter rather than the MODEL_CONTENT constant, and the
     # score comes from a judge that is not the generator.
+    #
+    # Resilience fix (2026-11-09): this used to call call_nvidia_with_timeout
+    # directly -- NVIDIA-single-provider, no Groq/OpenRouter backup, unlike
+    # Brand DNA/Audience/SWOT/Intelligence/Market Opportunity, which all race
+    # alt providers alongside NVIDIA via chat_with_fallback (main.py:903-969).
+    # An NVIDIA outage broke this endpoint outright while every sibling
+    # feature kept working. Now raced the same way: the router-selected
+    # model_id is one NVIDIA candidate alongside Groq/OpenRouter, all bounded
+    # by one per_call_timeout via asyncio.gather -- never the sum of
+    # providers. On total failure this raises a real exception (TimeoutError
+    # or the last provider's error) instead of returning nothing, so the
+    # existing try/except below still produces a clean 504/500 -- never a
+    # fabricated result and never a hang.
     async def _gen_content(model_id: str):
-        r = await call_nvidia_with_timeout(
-            model=model_id,
-            messages=[{"role": "system", "content": system_msg}, {"role": "user", "content": prompt}],
-            temperature=0.8, max_tokens=3000, timeout_secs=55.0,
-        )
-        raw = r.choices[0].message.content
+        try:
+            raw = await chat_with_fallback(
+                [{"role": "system", "content": system_msg}, {"role": "user", "content": prompt}],
+                max_tokens=3000, temperature=0.8,
+                models=(model_id,),
+                per_call_timeout=30.0,
+            )
+        except _FallbackExhausted as fe:
+            raise fe.last_exc or RuntimeError(
+                "every chat provider failed to generate content")
         return parse_json_response(raw), raw[:800]
 
     try:
@@ -9266,44 +9283,49 @@ async def market_opportunity_simulate(req: SimulateRequest, current_user: dict =
         f"monthly_breakdown must have {req.timeframe_months} entries."
     )
 
+    # Resilience + data-truthfulness fix (2026-11-09):
+    #   1. This used to loop [MODEL_MAIN, MODEL_FAST] SEQUENTIALLY via
+    #      call_nvidia_with_cache -- NVIDIA-only, up to 2x45s=90s before
+    #      giving up, bypassing chat_with_fallback entirely. Now raced in
+    #      parallel through chat_with_fallback, same pattern used by SWOT/
+    #      Brand DNA/Market Opportunity analyze: Groq/OpenRouter + both
+    #      NVIDIA models together in one asyncio.gather, bounded by one
+    #      per_call_timeout, never the sum of models/providers.
+    #   2. On total failure this used to FABRICATE a complete ROI/CAC/LTV/
+    #      revenue simulation (synthesized 8%/month compounding, hardcoded
+    #      "-15% CAC"/"+40% LTV"/MENA risk factors) and return it with
+    #      "success": true -- indistinguishable from a real model result,
+    #      the same bug class fixed for /api/swot/analyze and
+    #      /api/market-opportunity/analyze (see the _MOA_FALLBACK removal
+    #      note above). Nothing is invented and nothing is persisted when
+    #      every model fails; the honest "NOT COMPUTED" shape below matches
+    #      /api/market-opportunity/analyze exactly.
     simulation = None
-    for model in [MODEL_MAIN, MODEL_FAST]:
-        try:
-            response = await call_nvidia_with_cache(
-                model=model,
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.1, max_tokens=2048
-            )
-            content = response.choices[0].message.content
-            m = _re_sim.search(r'{[\s\S]*}', content)
-            if m:
-                simulation = json.loads(m.group())
-                break
-        except Exception:
-            continue
+    try:
+        _txt = await chat_with_fallback(
+            [{"role": "user", "content": prompt}],
+            max_tokens=2048, temperature=0.1,
+            models=(MODEL_MAIN, MODEL_FAST),
+            per_call_timeout=25.0,
+        )
+        m = _re_sim.search(r'{[\s\S]*}', _txt)
+        if m:
+            simulation = json.loads(m.group())
+    except Exception as e:
+        logger.warning("[market_opportunity_simulate] chat_with_fallback failed: %s", e)
 
     if not simulation:
-        base = req.current_revenue_aed or (req.investment_aed * 0.3)
-        monthly = []
-        for mo in range(1, req.timeframe_months + 1):
-            rev = base * (1 + 0.08 * mo)
-            cum_roi = ((rev * mo - req.investment_aed) / req.investment_aed) * 100
-            monthly.append({"month": mo, "revenue": round(rev), "cumulative_roi": round(cum_roi, 1)})
-        simulation = {
-            "projected_revenue_aed": round(base * (1 + 0.08 * req.timeframe_months)),
-            "roi_percentage": round(monthly[-1]["cumulative_roi"] if monthly else 0.0, 1),
-            "payback_months": max(3, req.timeframe_months // 3),
-            "cac_impact": "-15% customer acquisition cost via AI automation",
-            "ltv_impact": "+40% lifetime value through personalized retention",
-            "confidence_interval": {"low": round(base * 0.85), "high": round(base * 1.4)},
-            "monthly_breakdown": monthly,
-            "risk_factors": [
-                "Market adoption slower than projected",
-                "Competitive response from incumbents",
-                "Regulatory changes in MENA digital marketing"
-            ]
+        logger.error(
+            "[market_opportunity_simulate] all models failed for opportunity=%r — returning NOT COMPUTED",
+            req.opportunity_title)
+        return {
+            "success": False,
+            "model_used": None,
+            "disclosure": "NOT COMPUTED",
+            "error": "Market opportunity simulation could not be generated — no model returned "
+                     "a usable result. Nothing has been saved. Please retry.",
         }
-    return {"success": True, **simulation}
+    return {"success": True, "model_used": "chat_with_fallback", **simulation}
 
 
 @app.get("/api/market-opportunity/latest")
