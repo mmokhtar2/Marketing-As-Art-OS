@@ -1209,6 +1209,16 @@ class SentimentRequest(BaseModel):
 class VisionRequest(BaseModel):
     image_base64: str; context: Optional[str] = "marketing creative"
     media_type: Optional[str] = "image/jpeg"; user_id: Optional[str] = None
+    # Round 3 audit (Part A, Visual Lab): the old request carried NO brand
+    # identity at all — the model was asked to "analyze this marketing
+    # creative" with zero brand name/colors/platform context, which is the
+    # confirmed root cause of the brand-context leak ("Agent Core") and of
+    # Platform Fit being an unscored label instead of grounded scores. Both
+    # fields are optional for backward compatibility; when brand_id is
+    # omitted the response is honestly marked brand_profile_linked=false
+    # rather than inventing brand context.
+    brand_id: Optional[str] = None
+    creative_name: Optional[str] = None
 
 class ChatRequest(BaseModel):
     message: str; brand_context: Optional[str] = ""
@@ -1835,6 +1845,63 @@ def _validate_tenant_output(payload: dict, brand_name: str, owner_id: str,
         try:
             log_event("security_tenant_bleed",
                        f"[{feature}] brand={brand_name!r}: {violations}",
+                       "BLOCKED", owner_id)
+        except Exception:
+            pass
+    return violations
+
+
+# Round 3 audit (Part A, Visual Lab): the 7 platforms this product's own
+# audience/strategy/brand-DNA modules already reason about (Brand DNA's
+# `social_media_links`, Audience's "ranked channels") — kept as ONE list so
+# Visual Lab, Brand DNA and Audience never disagree about which platforms
+# exist.
+VISUAL_LAB_PLATFORMS = ("instagram", "tiktok", "facebook", "linkedin", "x", "snapchat", "youtube")
+
+
+def _validate_visual_lab_output(payload: dict, brand_name: str, owner_id: str,
+                                  extra_forbidden: Optional[List[str]] = None) -> list:
+    """Blocking leak guard for /api/vision/analyze (Round 3, Part A).
+
+    Before this, Visual Lab had NO leak detection at all -- not even the
+    _validate_tenant_output guard Brand DNA/SWOT already use -- which is how
+    a live run returned "Strong alignment for AI tech, or cybersecurity
+    brands, specifically for a product named 'Agent Core'" straight to the
+    user: the model noticed its own confusion and said so in-line, and
+    nothing blocked or stripped it before it reached the response.
+
+    Returns a list of violation reasons (empty = clean). A brand with no
+    linked profile (brand_name == "") skips the "must mention the brand"
+    check -- there is nothing to check it against -- but still enforces the
+    other-tenant forbidden-term list and the platform-score completeness
+    check, since both apply with or without a known brand.
+    """
+    violations = []
+    if brand_name and not _mentions_brand(payload, brand_name):
+        violations.append(f"output never mentions the brand name ({brand_name!r}) — likely analyzing a different brand")
+    hit_terms = _contains_forbidden_terms(payload, extra_forbidden)
+    if hit_terms:
+        violations.append(f"output contains other-tenant/forbidden language: {hit_terms}")
+    platform_fit = payload.get("platform_fit") if isinstance(payload, dict) else None
+    if not isinstance(platform_fit, dict):
+        violations.append("platform_fit is missing or not an object")
+    else:
+        missing = [p for p in VISUAL_LAB_PLATFORMS if p not in platform_fit]
+        if missing:
+            violations.append(f"platform_fit is missing required platforms: {missing}")
+        else:
+            for p in VISUAL_LAB_PLATFORMS:
+                entry = platform_fit.get(p)
+                if not isinstance(entry, dict) or not isinstance(entry.get("score"), (int, float)):
+                    violations.append(f"platform_fit[{p!r}] has no numeric score")
+                    continue
+                score = entry["score"]
+                if not (0 <= score <= 100):
+                    violations.append(f"platform_fit[{p!r}] score {score!r} is out of the required 0-100 range")
+    if violations:
+        try:
+            log_event("security_visual_lab_leak",
+                       f"[visual_lab] brand={brand_name!r} owner={owner_id!r}: {violations}",
                        "BLOCKED", owner_id)
         except Exception:
             pass
@@ -5220,18 +5287,71 @@ async def forecast_scenario(req: ForecastScenarioRequest, current_user: dict = D
 # ─────────────────────────────────────────────
 @app.post("/api/vision/analyze")
 async def analyze_vision(req: VisionRequest, current_user: dict = Depends(get_current_user)):
+    """
+    Round 3 audit (Part A, Visual Lab — was 2.5/10). Root cause (full writeup
+    in audit/round3/visual-lab-root-cause.md): this endpoint sent NO brand
+    identity to the model at all (no brand_id, no name, no colors, no
+    platform) and had no leak-detection guard of any kind -- unlike Brand
+    DNA/SWOT, which already use _generate_with_tenant_guard. An ungrounded
+    vision prompt free-associated a plausible-sounding but entirely
+    different brand/product ("Agent Core"), noticed its own confusion, said
+    so inline in the JSON text, and nothing stopped that text from reaching
+    the user. Fixed by: (1) loading the real, tenant-scoped BrandProfile and
+    grounding the prompt in its actual name/colors/platform, (2) a BLOCKING
+    guard (_validate_visual_lab_output) that retries up to 2 times on any
+    violation and then fails with a clean, honest error -- never showing the
+    leaked text, (3) requiring per-platform 0-100 scores with reasons for
+    all 7 platforms instead of a 4-platform boolean label, and (4) stating
+    which creative and which brand colors were actually used as reference.
+    """
     await _enforce_inspection_inference_budget(current_user)
+    owner_id = current_user["id"]
     mime = req.media_type or "image/jpeg"
     if not mime.startswith("image/"): mime = "image/jpeg"
-    messages = [{"role": "user", "content": [
-        {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{req.image_base64}"}},
-        {"type": "text", "text": f"""Analyze this marketing creative for: {req.context}
+
+    # Tenant-scoped load: _load_brand_profile filters by id AND owner_id, so
+    # a brand_id this caller does not own resolves to {} (Round 3, Part A.3
+    # isolation requirement), never another tenant's colors/name.
+    profile = await _load_brand_profile(req.brand_id, owner_id) if req.brand_id else {}
+    brand_name = (profile.get("brand_name") or "").strip()
+    brand_colors = list(profile.get("colors") or [])
+    primary_platform = (profile.get("primary_platform") or "").strip()
+    brand_profile_linked = bool(brand_name)
+
+    if brand_profile_linked:
+        brand_context_block = (
+            f"This creative belongs to the brand \"{brand_name}\". "
+            f"Its brand colors are: {', '.join(brand_colors) if brand_colors else 'not specified'}. "
+            f"Its primary platform is: {primary_platform or 'not specified'}.\n"
+            f"Score and reason about this creative ONLY in terms of \"{brand_name}\" and these colors. "
+            f"Do not mention, name, or compare against any OTHER company, product, or brand "
+            f"(including this platform's own name). If the creative's actual visible branding does "
+            f"not match \"{brand_name}\" at all, say so plainly in overall_verdict as "
+            f"\"does not show {brand_name} branding\" -- never invent a different brand's identity "
+            f"or name a specific unrelated product."
+        )
+    else:
+        brand_context_block = (
+            "No brand profile is linked to this analysis. Describe the creative generically: "
+            "never invent a specific brand, company, or product name for it."
+        )
+
+    platform_fit_schema = ", ".join(
+        f'"{p}":{{"score":0,"reason":"..."}}' for p in VISUAL_LAB_PLATFORMS
+    )
+    creative_label = req.creative_name or "the uploaded creative"
+    prompt_text = f"""Analyze this marketing creative ({creative_label}) for: {req.context}
+{brand_context_block}
 Return ONLY valid JSON:
 {{"design_quality_score":7,"engagement_prediction":"High/Medium/Low","brand_alignment":"...",
 "visual_hierarchy":"...","color_effectiveness":"...","text_readability":"...",
-"cta_effectiveness":"...","improvements":["...","...","..."],
-"platform_suitability":{{"instagram":true,"tiktok":true,"linkedin":true,"facebook":true}},
-"overall_verdict":"..."}}"""},
+"cta_effectiveness":"...",
+"improvements":[{{"text":"...", "location":"e.g. top-left logo / CTA button / background", "expected_impact":"which score this should raise and by roughly how much"}}],
+"platform_fit":{{{platform_fit_schema}}},
+"overall_verdict":"..."}}"""
+    messages = [{"role": "user", "content": [
+        {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{req.image_base64}"}},
+        {"type": "text", "text": prompt_text},
     ]}]
     # Round 2 remediation (Part C2): this used to call call_nvidia_with_timeout
     # directly -- NVIDIA-single-provider, no cross-provider fallback
@@ -5242,24 +5362,54 @@ Return ONLY valid JSON:
     # On total failure this now returns a clean 502 "NOT COMPUTED" instead
     # of whatever bare exception call_nvidia_with_timeout raised.
     validator = generation_gateway.make_json_validator(
-        required_keys=("design_quality_score", "overall_verdict"),
+        required_keys=("design_quality_score", "overall_verdict", "platform_fit"),
         parse_fn=parse_json_response,
     )
-    result = await generation_gateway.run(
-        messages,
-        _gateway_vision_candidates((MODEL_VISION,)),
-        max_tokens=1024, temperature=0.3, total_deadline=45.0,
-        schema_validator=validator,
-    )
-    if not result.success:
-        logger.error("[vision_analyze] all providers failed (correlation_id=%s): %s",
-                     result.correlation_id, result.error)
-        raise HTTPException(status_code=502, detail={
-            "message": "Vision analysis could not be generated — no provider returned a usable result.",
-            "disclosure": "NOT COMPUTED",
-            "correlation_id": result.correlation_id,
-        })
-    return {"status": "SUCCESS", "analysis": result.parsed}
+
+    # Round 3 audit (Part A.2): the leak guard is BLOCKING, not advisory --
+    # up to 2 retries on a violation, then a clean, honest failure. The
+    # leaked/contaminated text is never returned to the caller at any point.
+    last_violations: list = []
+    last_correlation_id = None
+    for attempt in range(3):
+        result = await generation_gateway.run(
+            messages,
+            _gateway_vision_candidates((MODEL_VISION,)),
+            max_tokens=1024, temperature=0.3, total_deadline=45.0,
+            schema_validator=validator,
+        )
+        if not result.success:
+            logger.error("[vision_analyze] all providers failed (correlation_id=%s): %s",
+                         result.correlation_id, result.error)
+            raise HTTPException(status_code=502, detail={
+                "message": "Vision analysis could not be generated — no provider returned a usable result.",
+                "disclosure": "NOT COMPUTED",
+                "correlation_id": result.correlation_id,
+            })
+        last_correlation_id = result.correlation_id
+        violations = _validate_visual_lab_output(result.parsed, brand_name, owner_id)
+        if not violations:
+            return {
+                "status": "SUCCESS",
+                "analysis": result.parsed,
+                "creative_reference": creative_label,
+                "brand_name": brand_name,
+                "brand_colors_used": brand_colors,
+                "brand_profile_linked": brand_profile_linked,
+            }
+        last_violations = violations
+        logger.warning("[vision_analyze] attempt %d/3 failed validation (correlation_id=%s): %s",
+                        attempt + 1, result.correlation_id, violations)
+
+    # Exhausted retries: fail visibly and honestly. The contaminated/invalid
+    # output itself is never included in the response.
+    raise HTTPException(status_code=502, detail={
+        "message": "Visual Lab could not produce a brand-safe analysis after retrying — "
+                    "the result may have referenced the wrong brand. Nothing has been shown.",
+        "disclosure": "NOT COMPUTED",
+        "correlation_id": last_correlation_id,
+        "reason": "brand_context_leak_guard_exhausted_retries",
+    })
 
 # ─────────────────────────────────────────────
 # AUTOMATION
@@ -11041,8 +11191,37 @@ async def onboarding_build_status(job_id: str, current_user: dict = Depends(get_
 
 @app.post("/api/market-opportunity/simulate")
 async def market_opportunity_simulate(req: SimulateRequest, current_user: dict = Depends(get_current_user)):
+    """
+    Round 3 audit (Part B, Market Opportunity — Revenue Impact Simulator).
+    Root cause (full writeup in audit/round3/market-opportunity-root-cause.md):
+    this endpoint never actually went through generation_gateway at all,
+    despite this module's OWN docstring claiming it had been migrated
+    ("since the 2026-11-09 fix, /api/market-opportunity/simulate") — a stale
+    comment describing a fix that was never applied to this call site. It
+    called the older chat_with_fallback() helper directly, then did its own
+    brittle `re.search(r'{[\\s\\S]*}', ...)` + bare `json.loads` with:
+      - no JSON-repair attempt (one malformed response = total failure,
+        even when a provider DID answer),
+      - no circuit breaker / structured per-attempt log,
+      - and only 2 NVIDIA models raced against whatever Groq/OpenRouter
+        candidates happened to be configured — before this session's Part
+        G.4 fix, that was exactly ONE Groq key and ONE OpenRouter key, so a
+        single rate-limited free-tier key removed most of the pool.
+    This is the same thin-pool-plus-no-repair combination that produced the
+    intermittent "no model returned a usable result" failure reported live,
+    including the one run that happened to succeed — probabilistic, not
+    deterministic, exactly as diagnosed.
+
+    Fixed by migrating onto generation_gateway.run() with the full
+    _gateway_candidates() pool (now including the two new rotation keys)
+    and a real schema validator, which gives this endpoint the same
+    automatic JSON-repair attempt, circuit breaker, bounded per-attempt
+    timeouts and structured attempt log every other migrated endpoint
+    already has — see test_market_opportunity_simulate_reliability.py for
+    the 20-consecutive-run reliability proof (mocked network boundary) and
+    the primary-provider-disabled proof.
+    """
     await _enforce_inspection_inference_budget(current_user)
-    import re as _re_sim
     json_schema = (
         '{"projected_revenue_aed": number, "roi_percentage": number, '
         '"payback_months": number, "cac_impact": "string", "ltv_impact": "string", '
@@ -11054,53 +11233,42 @@ async def market_opportunity_simulate(req: SimulateRequest, current_user: dict =
         f"You are a financial modeling expert for {req.opportunity_title}. "
         f"Investment: AED {req.investment_aed:,.0f} over {req.timeframe_months} months. "
         f"Current revenue: AED {req.current_revenue_aed:,.0f}/month. "
-        f"Return JSON only: {json_schema} "
+        f"Return ONLY valid JSON, no markdown fences, no commentary: {json_schema} "
         f"monthly_breakdown must have {req.timeframe_months} entries."
     )
 
-    # Resilience + data-truthfulness fix (2026-11-09):
-    #   1. This used to loop [MODEL_MAIN, MODEL_FAST] SEQUENTIALLY via
-    #      call_nvidia_with_cache -- NVIDIA-only, up to 2x45s=90s before
-    #      giving up, bypassing chat_with_fallback entirely. Now raced in
-    #      parallel through chat_with_fallback, same pattern used by SWOT/
-    #      Brand DNA/Market Opportunity analyze: Groq/OpenRouter + both
-    #      NVIDIA models together in one asyncio.gather, bounded by one
-    #      per_call_timeout, never the sum of models/providers.
-    #   2. On total failure this used to FABRICATE a complete ROI/CAC/LTV/
-    #      revenue simulation (synthesized 8%/month compounding, hardcoded
-    #      "-15% CAC"/"+40% LTV"/MENA risk factors) and return it with
-    #      "success": true -- indistinguishable from a real model result,
-    #      the same bug class fixed for /api/swot/analyze and
-    #      /api/market-opportunity/analyze (see the _MOA_FALLBACK removal
-    #      note above). Nothing is invented and nothing is persisted when
-    #      every model fails; the honest "NOT COMPUTED" shape below matches
-    #      /api/market-opportunity/analyze exactly.
-    simulation = None
-    try:
-        _txt = await chat_with_fallback(
-            [{"role": "user", "content": prompt}],
-            max_tokens=2048, temperature=0.1,
-            models=(MODEL_MAIN, MODEL_FAST),
-            per_call_timeout=25.0,
-        )
-        m = _re_sim.search(r'{[\s\S]*}', _txt)
-        if m:
-            simulation = json.loads(m.group())
-    except Exception as e:
-        logger.warning("[market_opportunity_simulate] chat_with_fallback failed: %s", e)
+    validator = generation_gateway.make_json_validator(
+        required_keys=("projected_revenue_aed", "roi_percentage", "monthly_breakdown"),
+        parse_fn=parse_json_response,
+    )
+    result = await generation_gateway.run(
+        [{"role": "system", "content": "Financial modeling expert. Return valid JSON only."},
+         {"role": "user", "content": prompt}],
+        _gateway_candidates((MODEL_MAIN, MODEL_FAST, MODEL_DEEPSEEK_FAST)),
+        max_tokens=2048, temperature=0.1, total_deadline=45.0,
+        schema_validator=validator,
+    )
 
-    if not simulation:
+    # Data-truthfulness fix (2026-11-09, preserved): on total failure this
+    # must NEVER fabricate a result -- the old _MOA_FALLBACK (synthesized
+    # 8%/month compounding, hardcoded "-15% CAC"/"+40% LTV"/MENA risk
+    # factors, returned with "success": true) was removed for exactly this
+    # reason, and that removal stands. A clean, honest, typed failure is the
+    # only acceptable outcome of this branch.
+    if not result.success:
         logger.error(
-            "[market_opportunity_simulate] all models failed for opportunity=%r — returning NOT COMPUTED",
-            req.opportunity_title)
+            "[market_opportunity_simulate] all candidates failed for opportunity=%r "
+            "(correlation_id=%s): %s",
+            req.opportunity_title, result.correlation_id, result.error)
         return {
             "success": False,
             "model_used": None,
             "disclosure": "NOT COMPUTED",
+            "correlation_id": result.correlation_id,
             "error": "Market opportunity simulation could not be generated — no model returned "
                      "a usable result. Nothing has been saved. Please retry.",
         }
-    return {"success": True, "model_used": "chat_with_fallback", **simulation}
+    return {"success": True, "model_used": f"{result.provider}:{result.model}", **result.parsed}
 
 
 @app.get("/api/market-opportunity/latest")

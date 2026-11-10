@@ -80,9 +80,23 @@ def _nvidia_dispatcher(behavior: dict, calls: dict = None, delay: float = 0.0):
         if kind == "fail_timeout":
             raise asyncio.TimeoutError(f"{model}: timed out")
         if kind == "ok":
+            # Round 3 audit (Part A): platform_fit (all 7 platforms, each a
+            # {score, reason} object) is now a required key for
+            # /api/vision/analyze's schema validator AND its blocking leak
+            # guard (_validate_visual_lab_output) -- included here so this
+            # shared "ok" fixture still satisfies both old callers (which
+            # ignore the extra key) and the vision tests below.
             return ('{"design_quality_score": 8, "overall_verdict": "great", '
                     '"name": "Rule A", "rule_type": "ab_testing", '
-                    '"is_safe": true, "safety_score": 95}')
+                    '"is_safe": true, "safety_score": 95, '
+                    '"platform_fit": {'
+                    '"instagram": {"score": 80, "reason": "strong visual fit"}, '
+                    '"tiktok": {"score": 60, "reason": "needs motion"}, '
+                    '"facebook": {"score": 55, "reason": "ok"}, '
+                    '"linkedin": {"score": 30, "reason": "too casual"}, '
+                    '"x": {"score": 50, "reason": "ok"}, '
+                    '"snapchat": {"score": 40, "reason": "ok"}, '
+                    '"youtube": {"score": 45, "reason": "ok"}}}')
         return kind
     return _call
 
