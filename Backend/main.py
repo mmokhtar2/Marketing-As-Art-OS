@@ -4604,6 +4604,23 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
                 raise asyncio.TimeoutError()
             raise _fe.last_exc or ValueError("empty model response")
         parsed = parse_json_response(_txt)
+        # Round 3 audit (Part E4/C.6): the model was asked for 4-6 trends
+        # with a 0-100 score each, but nothing enforced the LIST ORDER
+        # matching those scores -- the reported defect had "#2 scored 85
+        # and #3 scored 88" (a lower-ranked position outscoring a
+        # higher-ranked one). Sorting here is a deterministic, code-level
+        # guarantee: the LLM may rate each trend, but ranking BY that
+        # rating is arithmetic, not something left to the model's own list
+        # ordering.
+        if isinstance(parsed, dict) and isinstance(parsed.get("trends"), list):
+            try:
+                parsed["trends"] = sorted(
+                    parsed["trends"],
+                    key=lambda t: (t.get("score") if isinstance(t, dict) and isinstance(t.get("score"), (int, float)) else -1),
+                    reverse=True,
+                )
+            except Exception:
+                pass  # malformed trend entries: leave as-is rather than crash a 200 response
         await db_insert_async("intelligence", {
             "brand_name":     req.brand_name,
             "summary":        "; ".join(parsed.get("insights", [])[:2]),
