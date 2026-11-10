@@ -861,8 +861,22 @@ export default function WarRoom() {
                     <div>
                       <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">Key insights</p>
                       <ul className="mt-1.5 flex flex-col gap-1.5">
-                        {brain.build.swot.insights.slice(0, 3).map((t: string, i: number) => (
-                          <li key={i} className="text-[12px] leading-relaxed text-maa-72">- {t}</li>
+                        {/* CRASH FIX (2026-11-10): this rendered the raw array item
+                            as a React child, typed as `string`. /api/swot/analyze's
+                            real schema (see Backend/main.py's SWOT prompt) has always
+                            returned insights as {text, source, reasoning} objects, never
+                            plain strings. Every build's insights are an object, so this
+                            threw React error #31 ("Objects are not valid as a React
+                            child") and crashed the whole War Room page with "This page
+                            couldn't load" -- it was simply unreachable before, because
+                            /api/onboarding/build/latest 404'd and `brain` stayed null.
+                            Fixing the 404 is what exposed it. Extract .text, and accept
+                            a plain string too so a future schema change degrades rather
+                            than crashes again. */}
+                        {brain.build.swot.insights.slice(0, 3).map((t: unknown, i: number) => (
+                          <li key={i} className="text-[12px] leading-relaxed text-maa-72">
+                            - {typeof t === 'string' ? t : (t as { text?: string })?.text ?? ''}
+                          </li>
                         ))}
                       </ul>
                     </div>
