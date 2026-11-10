@@ -123,3 +123,40 @@ def test_intelligence_analyze_two_brands_get_independently_sorted_trend_lists(mo
 
     assert [t["name"] for t in result_a["trends"]] == ["A-high", "A-low"]
     assert [t["name"] for t in result_b["trends"]] == ["B-top", "B-mid"]
+
+
+def test_market_opportunity_analyze_end_to_end_does_not_mislabel_a_user_named_domain_competitor(monkeypatch):
+    """Independent-review-caught bug, exercised at the real call site (not
+    just the isolated helper): the user types a DOMAIN into
+    competitor_urls ("alphaleteathletics.com"); the model returns the
+    competitor by its real NAME ("Alphalete Athletics"). Before the fix,
+    _user_named_competitors was built with _fact_key() and never matched
+    the model's name key, so this real user-stated competitor came back
+    added_by_system=True with a fabricated reason."""
+    _no_op_interview(monkeypatch)
+    monkeypatch.setattr(main, "_load_brand_profile", lambda brand_id, owner_id: asyncio.sleep(0, result={}))
+
+    async def _fake_chat(messages, **kwargs):
+        return json.dumps({
+            "customer_voice": {"top_themes": [], "pain_points": [], "sentiment_score": 50, "satisfaction_rate": 50},
+            "competitor_scores": [{"name": "Alphalete Athletics", "score": 60, "threat_level": "MEDIUM",
+                                    "strengths": [], "weaknesses": []}],
+            "gap_analysis": {"unmet_needs": [], "market_gap": "x", "urgency": 50},
+            "opportunities": [], "market_size_aed": 1000, "key_insights": [],
+        })
+    monkeypatch.setattr(main, "chat_with_fallback", _fake_chat)
+    monkeypatch.setattr(main, "call_nvidia_with_cache",
+                         lambda *a, **k: (_ for _ in ()).throw(RuntimeError("quality scoring stubbed out")))
+
+    req = main.MarketOpportunityRequest(
+        brand_name="Gymshark", industry="Apparel", brand_id="brand-gymshark",
+        competitor_urls=["alphaleteathletics.com"],
+    )
+    result = run(main.market_opportunity_analyze(req, current_user={"id": "user-gymshark"}))
+
+    assert result["success"] is True
+    comp = result["competitor_scores"][0]
+    assert comp["name"] == "Alphalete Athletics"
+    assert comp["added_by_system"] is False, (
+        f"a competitor the user actually named (by domain) was mislabeled as system-added: {comp}"
+    )

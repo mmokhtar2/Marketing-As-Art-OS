@@ -122,6 +122,45 @@ def test_a_user_named_competitor_with_no_cached_entry_is_not_flagged():
     assert out[0]["added_by_system"] is False
 
 
+def test_a_domain_the_user_typed_matches_the_models_name_for_the_same_competitor():
+    """Independent-review-caught bug: Market Opportunity's competitor_urls
+    field (and the interview's "name or website" competitors answer) often
+    carries a DOMAIN, not a name -- e.g. the user types
+    "alphaleteathletics.com". Before the fix, the caller built user_named
+    with _fact_key() (a plain lowercase), so this domain string never
+    matched the model's returned name "Alphalete Athletics", and a real
+    user-stated competitor was mislabeled added_by_system=True with a
+    fabricated "not named by the user" reason -- the opposite of Part
+    D.2's intent. user_named here is built the same way the real call site
+    builds it: via _competitor_match_key(), not _fact_key()."""
+    user_named = {main._competitor_match_key("alphaleteathletics.com")}
+    competitors = [{"name": "Alphalete Athletics", "score": 70, "threat_level": "HIGH",
+                     "strengths": [], "weaknesses": []}]  # no fact sheet entry yet
+    out = main._reconcile_competitor_list_against_fact_sheet(
+        competitors, user_named=user_named, fact_sheet={})
+    assert out[0]["added_by_system"] is False, (
+        "a real user-stated competitor (by domain) must not be mislabeled as added_by_system"
+    )
+
+
+def test_competitor_match_key_normalizes_name_and_domain_to_the_same_token():
+    assert main._competitor_match_key("Alo Yoga") == main._competitor_match_key("alo-yoga.com")
+    assert main._competitor_match_key("https://www.alphaleteathletics.com/shop") == \
+        main._competitor_match_key("Alphalete Athletics")
+
+
+def test_a_returned_competitors_own_domain_field_is_also_checked_against_user_named():
+    """Even if the model's `name` field drifts, if it ALSO returns a
+    `domain` field that matches what the user typed, that still counts as
+    user-named -- the match should not depend solely on the name field."""
+    user_named = {main._competitor_match_key("alo-yoga.com")}
+    competitors = [{"name": "Some Totally Different Display Name", "domain": "alo-yoga.com",
+                     "score": 40, "threat_level": "LOW", "strengths": [], "weaknesses": []}]
+    out = main._reconcile_competitor_list_against_fact_sheet(
+        competitors, user_named=user_named, fact_sheet={})
+    assert out[0]["added_by_system"] is False
+
+
 def test_malformed_entries_are_skipped_not_crashed():
     competitors = [{"name": "Lululemon", "score": 80, "threat_level": "HIGH",
                      "strengths": [], "weaknesses": []}, "not-a-dict", None]

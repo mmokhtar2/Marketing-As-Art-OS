@@ -537,6 +537,15 @@ class PlanLedger:
     kpis: dict
     baseline: Optional[dict]
     notes: list[str]
+    # Round 3 audit (Part C.1, independent review finding): populated by
+    # build_plan_ledger() below whenever the ledger's own currency is USD
+    # or AED, with the SAME total_budget expressed in the other currency
+    # via convert_currency() (the one canonical USD_TO_AED peg) -- this is
+    # what gives validate_currency_conversion real teeth in the actual
+    # generation path, instead of only firing on a hand-built test dict
+    # that nothing in production ever constructs. Callers should quote
+    # THIS figure in prose rather than computing their own conversion.
+    fx_check: Optional[dict] = None
 
     def to_dict(self) -> dict:
         return {
@@ -551,6 +560,7 @@ class PlanLedger:
             "markets": list(self.markets),
             "excluded_markets": list(self.excluded_markets),
             "market_expansion_flagged": self.market_expansion_flagged,
+            "fx_check": dict(self.fx_check) if self.fx_check else None,
             "kpis": dict(self.kpis),
             "baseline": dict(self.baseline) if self.baseline else None,
             "notes": list(self.notes),
@@ -821,6 +831,28 @@ def build_plan_ledger(
             "— see each channel_line's benchmark_source/benchmark_verified fields."
         )
 
+    # Round 3 audit (Part C.1, independent review finding): the original
+    # validate_currency_conversion validator only fired on a hand-built
+    # test dict -- nothing in the real generation path ever populated
+    # `fx_check`, so a model stating its own wrong exchange rate in prose
+    # was never actually caught in production. Whenever this ledger's
+    # currency is USD or AED, compute the SAME total_budget in the other
+    # currency via the one canonical peg, so callers have a real,
+    # deterministic dual-currency figure to quote verbatim in prose
+    # instead of computing their own conversion -- and so the validator
+    # has something real to check. (For any other currency, fx_check stays
+    # None: convert_currency only supports USD<->AED by design, and that
+    # is also the only pair this product's prompts actually mix.)
+    fx_check = None
+    if currency.upper() in ("USD", "AED"):
+        other_currency = "AED" if currency.upper() == "USD" else "USD"
+        other_amount = convert_currency(total_budget, currency, other_currency)
+        fx_check = (
+            {"usd_value": _round2(total_budget), "aed_value": other_amount}
+            if currency.upper() == "USD"
+            else {"usd_value": other_amount, "aed_value": _round2(total_budget)}
+        )
+
     return PlanLedger(
         currency=currency,
         total_budget=_round2(total_budget),
@@ -836,6 +868,7 @@ def build_plan_ledger(
         kpis=kpis,
         baseline=baseline,
         notes=notes,
+        fx_check=fx_check,
     )
 
 
@@ -870,4 +903,13 @@ def ledger_facts_block(ledger: PlanLedger) -> str:
         f"- Markets (subset of brand geography unless noted): {', '.join(d['markets'])}"
         + (f" [NOTE: {'; '.join(ledger.notes)}]" if ledger.notes else ""),
     ]
+    if d.get("fx_check"):
+        # Round 3 audit (Part C.1): this is the ONE canonical USD<->AED
+        # figure (USD_TO_AED = 3.6725, the real fixed peg) -- quote this
+        # verbatim if a USD/AED equivalent is needed anywhere in the plan.
+        # Never compute or state a different conversion for this budget.
+        lines.append(
+            f"- Total budget in both currencies (use verbatim, never recompute): "
+            f"USD {d['fx_check']['usd_value']:,.2f} = AED {d['fx_check']['aed_value']:,.2f}"
+        )
     return "\n".join(lines)

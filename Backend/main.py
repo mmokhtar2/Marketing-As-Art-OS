@@ -2076,6 +2076,32 @@ def _fact_key(name: str) -> str:
     return (name or "").strip().lower()
 
 
+# Round 3 audit (independent review finding, Part D.2): _fact_key is a plain
+# lowercase of a NAME. But a caller's own "which competitors did the user
+# name" input is not always a name -- Market Opportunity's `competitor_urls`
+# field and the onboarding interview's competitors question ("name or
+# website, one per line") both legitimately carry a domain string like
+# "alo-yoga.com" instead of "Alo Yoga". Matching that against a model-
+# returned competitor object's `_fact_key(name)` ("alo yoga") never matches,
+# which mislabeled a real user-stated competitor as added_by_system -- the
+# opposite of the intended disclosure. This loose key strips protocol/www/
+# path/common-TLD/punctuation so a name and its domain normalize to the
+# SAME token ("Alo Yoga" and "alo-yoga.com" both -> "aloyoga"), which also
+# directly closes the literal reported "alo-yoga.com vs aloyoga.com" drift.
+_COMMON_TLDS = ("com", "net", "org", "io", "co", "ae", "store", "shop", "app")
+
+
+def _competitor_match_key(value: str) -> str:
+    v = (value or "").strip().lower()
+    v = re.sub(r"^https?://", "", v)
+    v = re.sub(r"^www\.", "", v)
+    v = v.split("/")[0]
+    parts = v.split(".")
+    if len(parts) > 1 and parts[-1] in _COMMON_TLDS:
+        v = ".".join(parts[:-1])
+    return re.sub(r"[^a-z0-9]", "", v)
+
+
 def _load_competitor_fact_sheet(profile: dict) -> dict:
     """Read the shared Competitor Fact Sheet out of an already-loaded
     BrandProfile dict (callers already call `_load_brand_profile` once per
@@ -2183,11 +2209,24 @@ def _reconcile_competitor_list_against_fact_sheet(
        "Alphalete Athletics" or "alo-yoga.com" vs "aloyoga.com" drift
        between two different generators for the same brand.
     2. "ADDED BY SYSTEM" LABELING: a competitor that is neither one the
-       user named (`user_named`, a set of `_fact_key()`-normalized names)
-       nor already in the shared Fact Sheet is, by definition, one this
-       generator introduced on its own -- `added_by_system` is forced True
-       regardless of whether the model remembered to set it, with a
-       default reason when the model gave none.
+       user named (`user_named`, a set of `_competitor_match_key()`-
+       normalized tokens) nor already in the shared Fact Sheet is, by
+       definition, one this generator introduced on its own --
+       `added_by_system` is forced True regardless of whether the model
+       remembered to set it, with a default reason when the model gave
+       none.
+
+    `user_named` MUST be built with `_competitor_match_key()`, not
+    `_fact_key()` -- independent review caught that the caller's own input
+    (Market Opportunity's `competitor_urls`, the interview's "name or
+    website" competitors answer) is a mix of names and domains, and a
+    domain string like "alo-yoga.com" never matches a model-returned
+    competitor object's `_fact_key(name)` ("alo yoga"). Matching this
+    function's own `c.get("name")` against `_competitor_match_key()` (which
+    normalizes both names and domains to the same token) closes that gap;
+    the Fact Sheet cache lookup below is unaffected and still uses the
+    established `_fact_key()` name-only convention SWOT/Brand DNA already
+    write with.
     """
     out = []
     for c in competitors or []:
@@ -2201,15 +2240,20 @@ def _reconcile_competitor_list_against_fact_sheet(
             c["domain"] = cached.get("source_url") or c.get("domain")
             c["added_by_system"] = False
             c.pop("added_reason", None)
-        elif key not in user_named:
+            out.append(c)
+            continue
+        match_keys = {_competitor_match_key(c.get("name", ""))}
+        if c.get("domain"):
+            match_keys.add(_competitor_match_key(c["domain"]))
+        if match_keys & user_named:
+            c["added_by_system"] = False
+        else:
             c["added_by_system"] = True
             if not c.get("added_reason"):
                 c["added_reason"] = (
                     f"{c.get('name', 'This competitor')} was not named by the user; "
                     "included because the analysis judged it a relevant threat."
                 )
-        else:
-            c["added_by_system"] = False
         out.append(c)
     return out
 
@@ -6221,7 +6265,17 @@ async def get_kpis(current_user: dict = Depends(get_current_user)):
         # silently blended with a real measured figure. Once this system has
         # its own rows, the real measured figure takes over automatically.
         baselines = await _interview_baselines(owner_id)
-        if revenue_measured:
+        # Bugfix (independent review, same session): these two checks were
+        # `if revenue_measured:` / `if new_leads_count:` — plain truthiness,
+        # which treats a REAL measured 0 identically to "not yet measured"
+        # and silently falls through to the stale onboarding baseline. A
+        # brand with real campaigns/leads rows that genuinely earned $0 or
+        # got 0 new leads this period would show the old onboarding number
+        # forever instead of the true current zero — exactly the "silently
+        # blending stated vs. measured" bug this whole feature exists to
+        # prevent. Both now check `is not None`, matching what the values
+        # actually mean: None = not measured, 0 = measured and genuinely zero.
+        if revenue_measured is not None:
             revenue = _m(revenue_measured, "campaigns.revenue sum")
         elif baselines.get("baseline_monthly_revenue") is not None:
             revenue = _baseline(baselines["baseline_monthly_revenue"],
@@ -6229,7 +6283,7 @@ async def get_kpis(current_user: dict = Depends(get_current_user)):
         else:
             revenue = _nc()
 
-        if new_leads_count:
+        if new_leads_count is not None:
             new_leads = _m(new_leads_count, "leads.created_at>=30d")
         elif baselines.get("baseline_monthly_leads") is not None:
             new_leads = _baseline(baselines["baseline_monthly_leads"],
@@ -11115,7 +11169,13 @@ async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user
     # already have a cached entry for.
     _profile_for_facts = await _load_brand_profile(brand_id, owner_id)
     _cached_fact_sheet = _load_competitor_fact_sheet(_profile_for_facts)
-    _user_named_competitors = {_fact_key(c) for c in competitor_list if c}
+    # Bugfix (independent review, same session): competitor_list items are
+    # often DOMAINS ("alo-yoga.com"), not names -- _fact_key() alone never
+    # matches a model-returned competitor's name key against a domain the
+    # user actually typed, which mislabeled real user-stated competitors as
+    # added_by_system. _competitor_match_key() normalizes both shapes to
+    # the same token.
+    _user_named_competitors = {_competitor_match_key(c) for c in competitor_list if c}
     _fact_sheet_block = ""
     if _cached_fact_sheet:
         _fact_lines = "\n".join(

@@ -406,6 +406,52 @@ def test_validate_currency_conversion_fails_on_the_literal_3_6667_defect():
     assert "3.6725" in result.reason
 
 
+def test_build_plan_ledger_actually_populates_fx_check_for_a_usd_budget():
+    """Independent review finding: the original validator only fired on a
+    hand-built test dict -- build_plan_ledger() never populated fx_check
+    at all, so nothing in the real generation path could ever trip the
+    validator. This proves the real builder now sets it for real."""
+    ledger = build_plan_ledger(total_budget_raw="$50000", requested_markets=["UAE"])
+    d = ledger.to_dict()
+    assert d["fx_check"] is not None
+    assert d["fx_check"]["usd_value"] == 50000.0
+    assert d["fx_check"]["aed_value"] == round(50000 * USD_TO_AED, 2)
+
+
+def test_build_plan_ledger_actually_populates_fx_check_for_an_aed_budget():
+    ledger = build_plan_ledger(total_budget_raw="AED 183625", requested_markets=["UAE"])
+    d = ledger.to_dict()
+    assert d["fx_check"] is not None
+    assert d["fx_check"]["aed_value"] == 183625.0
+    assert d["fx_check"]["usd_value"] == round(183625 / USD_TO_AED, 2)
+
+
+def test_build_plan_ledger_leaves_fx_check_none_for_a_non_usd_aed_currency():
+    ledger = build_plan_ledger(total_budget_raw="EUR 10000", requested_markets=["UAE"])
+    assert ledger.to_dict()["fx_check"] is None
+
+
+def test_a_real_ledger_from_build_plan_ledger_passes_the_currency_validator():
+    """End-to-end: a real ledger built the normal way must pass its own
+    currency-consistency check -- the validator is no longer only
+    exercisable via a hand-built dict."""
+    ledger = build_plan_ledger(total_budget_raw="$50000", requested_markets=["UAE"])
+    result = validate_currency_conversion(ledger.to_dict())
+    assert result.status == "pass"
+
+
+def test_ledger_facts_block_quotes_the_canonical_dual_currency_figure():
+    """Closes the actual reported root cause: the LLM is now handed a
+    ready-made, correct USD/AED figure in the facts block it is instructed
+    to copy verbatim, instead of being left to compute (and get wrong) its
+    own conversion in free-form prose."""
+    ledger = build_plan_ledger(total_budget_raw="$50000", requested_markets=["UAE"])
+    block = ledger_facts_block(ledger)
+    assert "3.6667" not in block
+    assert f"{USD_TO_AED:.2f}" in block or "183,625.00" in block  # the computed AED figure appears
+    assert "USD 50,000.00" in block and "AED 183,625.00" in block
+
+
 def test_currency_conversion_is_a_hard_fail_in_the_quality_gate():
     d = _good_ledger_dict()
     d["fx_check"] = {"usd_value": 50000, "aed_value": 50000 * 3.6667}
