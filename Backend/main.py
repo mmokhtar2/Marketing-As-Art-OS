@@ -208,6 +208,14 @@ except ImportError as _e:
 # CONFIG
 # ─────────────────────────────────────────────
 NVIDIA_API_KEY         = os.getenv("NVIDIA_API_KEY")
+# Round 3 audit (Part G.4): a second NVIDIA account/key added purely as extra
+# rotation capacity in the provider pool -- the free-tier generation pool was
+# found to have exactly ONE Groq key and ONE OpenRouter key feeding every
+# text-generation candidate race (see `audit/round3/provider-pool-root-cause.md`),
+# which is why Brand DNA/SWOT/Market Opportunity/Campaigns/the Revenue Impact
+# Simulator fail probabilistically under load. NVIDIA_API_KEY_2 is optional;
+# when unset, behavior is byte-for-byte identical to before this change.
+NVIDIA_API_KEY_2       = os.getenv("NVIDIA_API_KEY_2")
 GEMINI_API_KEY         = os.getenv("GEMINI_API_KEY")
 GOOGLE_CLOUD_API_KEY   = os.getenv("GOOGLE_CLOUD_API_KEY", os.getenv("GEMINI_API_KEY", ""))
 SUPABASE_URL           = os.getenv("NEXT_PUBLIC_SUPABASE_URL")
@@ -433,6 +441,22 @@ try:
     print("[OK] NVIDIA + Supabase clients initialized")
 except Exception as e:
     print(f"[ERROR] Client init error: {e}")
+
+# Round 3 audit (Part G.4): second NVIDIA client for the optional second key.
+# Built only when NVIDIA_API_KEY_2 is actually configured -- `nvidia_client_2`
+# stays None otherwise, and every caller below checks that before using it.
+nvidia_client_2 = None
+if NVIDIA_API_KEY_2:
+    try:
+        nvidia_client_2 = OpenAI(
+            base_url="https://integrate.api.nvidia.com/v1",
+            api_key=NVIDIA_API_KEY_2,
+            timeout=NVIDIA_CLIENT_TIMEOUT_SECS,
+            max_retries=0,
+        )
+        print("[OK] Second NVIDIA client initialized (NVIDIA_API_KEY_2)")
+    except Exception as e:
+        print(f"[ERROR] Second NVIDIA client init error: {e}")
 
 _executor = ThreadPoolExecutor(max_workers=16)
 
@@ -995,6 +1019,15 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
             timeout=per_call_timeout,
         ))
         labels.append(model)
+        # Round 3 audit (Part G.4): race the same model again on the optional
+        # second NVIDIA key/account, when configured, as a genuinely separate
+        # rate-limit bucket -- not a duplicate call against the same quota.
+        if nvidia_client_2 is not None:
+            tasks.append(asyncio.wait_for(
+                call_nvidia_async(model, messages, temperature, max_tokens, client=nvidia_client_2),
+                timeout=per_call_timeout,
+            ))
+            labels.append(f"{model}(key2)")
 
     if not tasks:
         raise _FallbackExhausted(RuntimeError("no chat providers configured"))
@@ -1037,20 +1070,43 @@ def _gateway_alt_candidate(prov) -> generation_gateway.Candidate:
     return generation_gateway.Candidate(provider=name, model=model, call=_call)
 
 
-def _gateway_nvidia_candidate(model: str) -> generation_gateway.Candidate:
+def _gateway_nvidia_candidate(model: str, client=None, provider_name: str = "nvidia") -> generation_gateway.Candidate:
+    """`client`/`provider_name` let Round 3's optional second NVIDIA key
+    (`nvidia_client_2`) reuse this same adapter as a distinct, separately-
+    labeled candidate -- see `_gateway_candidates` below."""
     async def _call(messages, max_tokens, temperature):
-        result = await call_nvidia_async(model, messages, temperature, max_tokens)
+        # `client=` is only passed when a non-default client was given (the
+        # second-NVIDIA-key path). Omitting the kwarg entirely in the common
+        # (primary-key) case keeps this call byte-for-byte identical to the
+        # pre-Round-3 signature, so test doubles that monkeypatch
+        # `call_nvidia_async` with a narrower signature (no `client` param)
+        # keep working unchanged.
+        if client is not None:
+            result = await call_nvidia_async(model, messages, temperature, max_tokens, client=client)
+        else:
+            result = await call_nvidia_async(model, messages, temperature, max_tokens)
         return result.choices[0].message.content if hasattr(result, "choices") else (result or "")
 
-    return generation_gateway.Candidate(provider="nvidia", model=model, call=_call)
+    return generation_gateway.Candidate(provider=provider_name, model=model, call=_call)
 
 
 def _gateway_candidates(models: tuple) -> list:
     """Same provider set chat_with_fallback() races (Groq/OpenRouter alt
     providers, then every NVIDIA model in `models`), as Candidate objects
-    for generation_gateway.run()."""
+    for generation_gateway.run().
+
+    Round 3 audit (Part G.4): when NVIDIA_API_KEY_2 is configured,
+    `nvidia_client_2` is raced as a genuinely separate set of candidates
+    (own key, own rate-limit bucket) for every model in `models`, not just
+    a second attempt on the same key -- real added capacity, not a
+    duplicate of the same quota."""
     candidates = [_gateway_alt_candidate(p) for p in _alt_providers()]
     candidates.extend(_gateway_nvidia_candidate(m) for m in models)
+    if nvidia_client_2 is not None:
+        candidates.extend(
+            _gateway_nvidia_candidate(m, client=nvidia_client_2, provider_name="nvidia-2")
+            for m in models
+        )
     return candidates
 
 
@@ -1062,6 +1118,11 @@ def _gateway_vision_candidates(models: tuple) -> list:
     never raced against a provider/model that cannot read images at all."""
     candidates = [_gateway_alt_candidate(p) for p in _alt_vision_providers()]
     candidates.extend(_gateway_nvidia_candidate(m) for m in models)
+    if nvidia_client_2 is not None:
+        candidates.extend(
+            _gateway_nvidia_candidate(m, client=nvidia_client_2, provider_name="nvidia-2")
+            for m in models
+        )
     return candidates
 
 
@@ -1148,6 +1209,16 @@ class SentimentRequest(BaseModel):
 class VisionRequest(BaseModel):
     image_base64: str; context: Optional[str] = "marketing creative"
     media_type: Optional[str] = "image/jpeg"; user_id: Optional[str] = None
+    # Round 3 audit (Part A, Visual Lab): the old request carried NO brand
+    # identity at all — the model was asked to "analyze this marketing
+    # creative" with zero brand name/colors/platform context, which is the
+    # confirmed root cause of the brand-context leak ("Agent Core") and of
+    # Platform Fit being an unscored label instead of grounded scores. Both
+    # fields are optional for backward compatibility; when brand_id is
+    # omitted the response is honestly marked brand_profile_linked=false
+    # rather than inventing brand context.
+    brand_id: Optional[str] = None
+    creative_name: Optional[str] = None
 
 class ChatRequest(BaseModel):
     message: str; brand_context: Optional[str] = ""
@@ -1313,13 +1384,21 @@ def model_health() -> dict:
 
 
 def call_nvidia(model: str, messages: list, temperature: float = 0.3,
-                max_tokens: int = 1024, stream: bool = False, extra_body: dict = None):
+                max_tokens: int = 1024, stream: bool = False, extra_body: dict = None,
+                client=None):
+    """`client` defaults to the primary `nvidia_client` (NVIDIA_API_KEY).
+    Round 3 audit (Part G.4) added this parameter so the optional second
+    NVIDIA key (`nvidia_client_2` / NVIDIA_API_KEY_2) can reuse the exact
+    same model-retirement-fallback loop below instead of duplicating it --
+    every existing caller that does not pass `client` is unaffected."""
+    _client = client if client is not None else nvidia_client
+
     def _invoke(m):
         kwargs = dict(model=m, messages=messages, temperature=temperature,
                       max_tokens=max_tokens, stream=stream)
         if extra_body:
             kwargs["extra_body"] = extra_body
-        return nvidia_client.chat.completions.create(**kwargs)
+        return _client.chat.completions.create(**kwargs)
 
     requested = model
     attempted = []
@@ -1383,6 +1462,26 @@ def _alt_providers() -> list:
                     os.getenv("OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free")))
         out.append(("openrouter-backup", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
                     os.getenv("OPENROUTER_MODEL_BACKUP", "liquid/lfm-3-1.7b:free")))
+    # Round 3 audit (Part G.4): a second Groq account/key and a second
+    # OpenRouter account/key, added purely as additional rotation capacity.
+    # Before this, the entire text-generation race had exactly ONE Groq key
+    # and ONE OpenRouter key feeding it (see
+    # `audit/round3/provider-pool-root-cause.md`), so one rate-limited/
+    # saturated free-tier key took down every endpoint that depends on
+    # chat_with_fallback()/generation_gateway racing these candidates.
+    # Each var is independently optional; a brand-new free account normally
+    # starts on the same free catalog as the primary, so the model defaults
+    # below reuse the primary's confirmed-live model names unless overridden.
+    if os.getenv("GROQ_API_KEY_2"):
+        out.append(("groq-2", "https://api.groq.com/openai/v1", os.getenv("GROQ_API_KEY_2"),
+                    os.getenv("MODEL_GROQ_2", os.getenv("MODEL_GROQ", "qwen/qwen3.8-27b"))))
+    if os.getenv("OPENROUTER_API_KEY_2"):
+        out.append(("openrouter-2", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY_2"),
+                    os.getenv("OPENROUTER_MODEL_2",
+                              os.getenv("OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free"))))
+        out.append(("openrouter-2-backup", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY_2"),
+                    os.getenv("OPENROUTER_MODEL_2_BACKUP",
+                              os.getenv("OPENROUTER_MODEL_BACKUP", "liquid/lfm-3-1.7b:free"))))
     return out
 
 def _alt_vision_providers() -> list:
@@ -1410,6 +1509,14 @@ def _alt_vision_providers() -> list:
                     os.getenv("OPENROUTER_VISION_MODEL", "nvidia/nemotron-3.5-super-vl:free")))
         out.append(("openrouter-backup", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
                     os.getenv("OPENROUTER_VISION_MODEL_BACKUP", "dots-studio/dots-3-note-preview:free")))
+    # Round 3 audit (Part G.4): second-key rotation capacity for vision too.
+    if os.getenv("GROQ_API_KEY_2") and os.getenv("GROQ_VISION_MODEL"):
+        out.append(("groq-2", "https://api.groq.com/openai/v1", os.getenv("GROQ_API_KEY_2"),
+                    os.getenv("GROQ_VISION_MODEL")))
+    if os.getenv("OPENROUTER_API_KEY_2"):
+        out.append(("openrouter-2", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY_2"),
+                    os.getenv("OPENROUTER_VISION_MODEL_2",
+                              os.getenv("OPENROUTER_VISION_MODEL", "nvidia/nemotron-3.5-super-vl:free"))))
     return out
 
 
@@ -1422,11 +1529,11 @@ def _alt_chat(prov, messages: list, max_tokens: int = 1024) -> str:
     return r.choices[0].message.content or ""
 
 async def call_nvidia_async(model: str, messages: list, temperature: float = 0.3,
-                             max_tokens: int = 1024, extra_body: dict = None):
+                             max_tokens: int = 1024, extra_body: dict = None, client=None):
     loop = asyncio.get_event_loop()
     return await loop.run_in_executor(
         _executor,
-        lambda: call_nvidia(model, messages, temperature, max_tokens, False, extra_body),
+        lambda: call_nvidia(model, messages, temperature, max_tokens, False, extra_body, client),
     )
 
 async def call_nvidia_with_timeout(model, messages, temperature=0.3,
@@ -1744,6 +1851,129 @@ def _validate_tenant_output(payload: dict, brand_name: str, owner_id: str,
     return violations
 
 
+# Round 3 audit (Part E1): Brand DNA's own prompt asked the model to fill a
+# `competitor_context_note` field with text like "Competitors were known at
+# generation time" — internal, system-sounding language the frontend
+# (Frontend/app/brand-dna/page.tsx) renders VERBATIM as part of the brand's
+# own report. The same class of leak risk exists for sample_captions:
+# nothing stopped the model from stating an internal targeting bracket
+# (e.g. "Built for the 18-34 generation") as if it were public-facing ad
+# copy. `_contains_forbidden_terms`'s whole-payload substring scan is the
+# wrong tool here -- a literal ban on "18-34" would also strike a
+# legitimate internal field like `target_persona_summary`, where stating
+# the target age range is correct, not a leak. This is a NARROWLY SCOPED,
+# deterministic scrub of exactly the two public-facing fields at risk.
+_INTERNAL_SYSTEM_PHRASES = (
+    "at generation time", "known at generation", "this prompt", "the model was",
+    "the llm", "system prompt", "ai-generated", "generated by the model",
+)
+_AGE_BRACKET_PATTERN = re.compile(r"\b\d{1,2}\s*-\s*\d{1,2}\b")
+_TARGETING_WORDS = ("generation", "demographic", "age group", "age range", "target audience", "targeting")
+
+
+def _looks_like_internal_leak(text: str) -> bool:
+    if not isinstance(text, str) or not text:
+        return False
+    lower = text.lower()
+    if any(p in lower for p in _INTERNAL_SYSTEM_PHRASES):
+        return True
+    # An age bracket ("18-34") is only a leak when paired with explicit
+    # targeting language in the SAME sentence -- a caption that happens to
+    # contain two hyphenated numbers for an unrelated reason (a promo code,
+    # a size range) is not itself a defect.
+    if _AGE_BRACKET_PATTERN.search(lower) and any(w in lower for w in _TARGETING_WORDS):
+        return True
+    return False
+
+
+def _scrub_brand_dna_public_copy_leaks(parsed: dict) -> list[str]:
+    """Strips any caption that reads as an internal targeting note, and
+    replaces a leaked competitor_context_note with a safe, honest fallback.
+    Returns a list of human-readable warnings describing what was removed
+    (never silent — the caller surfaces these, same convention as
+    validation_warnings elsewhere in this file)."""
+    warnings: list[str] = []
+    if not isinstance(parsed, dict):
+        return warnings
+
+    note = parsed.get("competitor_context_note")
+    if _looks_like_internal_leak(note):
+        warnings.append(
+            f"competitor_context_note contained internal/system-sounding language and was replaced: {note!r}")
+        parsed["competitor_context_note"] = (
+            "This positioning does not currently reference a named competitor."
+        )
+
+    voice_guide = parsed.get("voice_guide")
+    if isinstance(voice_guide, dict) and isinstance(voice_guide.get("sample_captions"), list):
+        clean_captions = []
+        for cap in voice_guide["sample_captions"]:
+            if _looks_like_internal_leak(cap):
+                warnings.append(f"a sample caption leaked internal targeting language and was removed: {cap!r}")
+                continue
+            clean_captions.append(cap)
+        voice_guide["sample_captions"] = clean_captions
+
+    return warnings
+
+
+# Round 3 audit (Part A, Visual Lab): the 7 platforms this product's own
+# audience/strategy/brand-DNA modules already reason about (Brand DNA's
+# `social_media_links`, Audience's "ranked channels") — kept as ONE list so
+# Visual Lab, Brand DNA and Audience never disagree about which platforms
+# exist.
+VISUAL_LAB_PLATFORMS = ("instagram", "tiktok", "facebook", "linkedin", "x", "snapchat", "youtube")
+
+
+def _validate_visual_lab_output(payload: dict, brand_name: str, owner_id: str,
+                                  extra_forbidden: Optional[List[str]] = None) -> list:
+    """Blocking leak guard for /api/vision/analyze (Round 3, Part A).
+
+    Before this, Visual Lab had NO leak detection at all -- not even the
+    _validate_tenant_output guard Brand DNA/SWOT already use -- which is how
+    a live run returned "Strong alignment for AI tech, or cybersecurity
+    brands, specifically for a product named 'Agent Core'" straight to the
+    user: the model noticed its own confusion and said so in-line, and
+    nothing blocked or stripped it before it reached the response.
+
+    Returns a list of violation reasons (empty = clean). A brand with no
+    linked profile (brand_name == "") skips the "must mention the brand"
+    check -- there is nothing to check it against -- but still enforces the
+    other-tenant forbidden-term list and the platform-score completeness
+    check, since both apply with or without a known brand.
+    """
+    violations = []
+    if brand_name and not _mentions_brand(payload, brand_name):
+        violations.append(f"output never mentions the brand name ({brand_name!r}) — likely analyzing a different brand")
+    hit_terms = _contains_forbidden_terms(payload, extra_forbidden)
+    if hit_terms:
+        violations.append(f"output contains other-tenant/forbidden language: {hit_terms}")
+    platform_fit = payload.get("platform_fit") if isinstance(payload, dict) else None
+    if not isinstance(platform_fit, dict):
+        violations.append("platform_fit is missing or not an object")
+    else:
+        missing = [p for p in VISUAL_LAB_PLATFORMS if p not in platform_fit]
+        if missing:
+            violations.append(f"platform_fit is missing required platforms: {missing}")
+        else:
+            for p in VISUAL_LAB_PLATFORMS:
+                entry = platform_fit.get(p)
+                if not isinstance(entry, dict) or not isinstance(entry.get("score"), (int, float)):
+                    violations.append(f"platform_fit[{p!r}] has no numeric score")
+                    continue
+                score = entry["score"]
+                if not (0 <= score <= 100):
+                    violations.append(f"platform_fit[{p!r}] score {score!r} is out of the required 0-100 range")
+    if violations:
+        try:
+            log_event("security_visual_lab_leak",
+                       f"[visual_lab] brand={brand_name!r} owner={owner_id!r}: {violations}",
+                       "BLOCKED", owner_id)
+        except Exception:
+            pass
+    return violations
+
+
 _ROBOTS_DISALLOW_CACHE: dict = {}
 
 async def _fetch_public_page_text(url: str, max_chars: int = 2500) -> dict:
@@ -1846,6 +2076,32 @@ def _fact_key(name: str) -> str:
     return (name or "").strip().lower()
 
 
+# Round 3 audit (independent review finding, Part D.2): _fact_key is a plain
+# lowercase of a NAME. But a caller's own "which competitors did the user
+# name" input is not always a name -- Market Opportunity's `competitor_urls`
+# field and the onboarding interview's competitors question ("name or
+# website, one per line") both legitimately carry a domain string like
+# "alo-yoga.com" instead of "Alo Yoga". Matching that against a model-
+# returned competitor object's `_fact_key(name)` ("alo yoga") never matches,
+# which mislabeled a real user-stated competitor as added_by_system -- the
+# opposite of the intended disclosure. This loose key strips protocol/www/
+# path/common-TLD/punctuation so a name and its domain normalize to the
+# SAME token ("Alo Yoga" and "alo-yoga.com" both -> "aloyoga"), which also
+# directly closes the literal reported "alo-yoga.com vs aloyoga.com" drift.
+_COMMON_TLDS = ("com", "net", "org", "io", "co", "ae", "store", "shop", "app")
+
+
+def _competitor_match_key(value: str) -> str:
+    v = (value or "").strip().lower()
+    v = re.sub(r"^https?://", "", v)
+    v = re.sub(r"^www\.", "", v)
+    v = v.split("/")[0]
+    parts = v.split(".")
+    if len(parts) > 1 and parts[-1] in _COMMON_TLDS:
+        v = ".".join(parts[:-1])
+    return re.sub(r"[^a-z0-9]", "", v)
+
+
 def _load_competitor_fact_sheet(profile: dict) -> dict:
     """Read the shared Competitor Fact Sheet out of an already-loaded
     BrandProfile dict (callers already call `_load_brand_profile` once per
@@ -1939,6 +2195,69 @@ def _apply_cached_fact_sheet_entry(competitor: dict, entry: dict) -> dict:
     return merged
 
 
+def _reconcile_competitor_list_against_fact_sheet(
+    competitors: list, user_named: set, fact_sheet: dict,
+) -> list:
+    """Round 3 audit (Part D.1/D.2) — shared by any hub that generates its
+    own list of competitor objects (Market Opportunity's competitor_scores,
+    Intelligence's competitor benchmarks, ...). Two guarantees, applied
+    deterministically rather than left to the model:
+
+    1. CANONICAL NAME/DOMAIN: a competitor already in the shared Fact
+       Sheet gets its `name` and `domain` overwritten with the cached,
+       canonical values -- this is what stops "Alpha Athletics" vs
+       "Alphalete Athletics" or "alo-yoga.com" vs "aloyoga.com" drift
+       between two different generators for the same brand.
+    2. "ADDED BY SYSTEM" LABELING: a competitor that is neither one the
+       user named (`user_named`, a set of `_competitor_match_key()`-
+       normalized tokens) nor already in the shared Fact Sheet is, by
+       definition, one this generator introduced on its own --
+       `added_by_system` is forced True regardless of whether the model
+       remembered to set it, with a default reason when the model gave
+       none.
+
+    `user_named` MUST be built with `_competitor_match_key()`, not
+    `_fact_key()` -- independent review caught that the caller's own input
+    (Market Opportunity's `competitor_urls`, the interview's "name or
+    website" competitors answer) is a mix of names and domains, and a
+    domain string like "alo-yoga.com" never matches a model-returned
+    competitor object's `_fact_key(name)` ("alo yoga"). Matching this
+    function's own `c.get("name")` against `_competitor_match_key()` (which
+    normalizes both names and domains to the same token) closes that gap;
+    the Fact Sheet cache lookup below is unaffected and still uses the
+    established `_fact_key()` name-only convention SWOT/Brand DNA already
+    write with.
+    """
+    out = []
+    for c in competitors or []:
+        if not isinstance(c, dict):
+            continue
+        c = dict(c)
+        key = _fact_key(c.get("name", ""))
+        cached = fact_sheet.get(key)
+        if cached:
+            c["name"] = cached.get("name") or c.get("name")
+            c["domain"] = cached.get("source_url") or c.get("domain")
+            c["added_by_system"] = False
+            c.pop("added_reason", None)
+            out.append(c)
+            continue
+        match_keys = {_competitor_match_key(c.get("name", ""))}
+        if c.get("domain"):
+            match_keys.add(_competitor_match_key(c["domain"]))
+        if match_keys & user_named:
+            c["added_by_system"] = False
+        else:
+            c["added_by_system"] = True
+            if not c.get("added_reason"):
+                c["added_reason"] = (
+                    f"{c.get('name', 'This competitor')} was not named by the user; "
+                    "included because the analysis judged it a relevant threat."
+                )
+        out.append(c)
+    return out
+
+
 def _quadrant_count_warnings(swot_data: dict) -> list:
     """Soft check (step 3): each SWOT quadrant should carry 4-6 specific
     items. Never rejects/retries on this alone (a short but honest, clean
@@ -1996,10 +2315,35 @@ async def health():
         },
     }
 
+    # Round 3 audit (Part G.3/G.4): names of every candidate currently
+    # feeding the generation race, with no secrets -- lets anyone diagnosing
+    # "generation failed" see at a glance whether the pool is actually thin
+    # (one Groq key, one OpenRouter key) or has real rotation capacity, and
+    # whether a provider's own model id has gone missing/deprecated upstream
+    # before a user reports it.
+    try:
+        _alt_names = sorted({p[0] for p in _alt_providers()})
+    except Exception:
+        _alt_names = []
+    provider_pool = {
+        "alt_candidate_names": _alt_names,
+        "nvidia_key_1_configured": bool(NVIDIA_API_KEY),
+        "nvidia_key_2_configured": nvidia_client_2 is not None,
+        "groq_key_1_configured": bool(os.getenv("GROQ_API_KEY")),
+        "groq_key_2_configured": bool(os.getenv("GROQ_API_KEY_2")),
+        "openrouter_key_1_configured": bool(os.getenv("OPENROUTER_API_KEY")),
+        "openrouter_key_2_configured": bool(os.getenv("OPENROUTER_API_KEY_2")),
+        # Alt (Groq/OpenRouter) candidates raced per call, plus how many
+        # independent NVIDIA key/account buckets are raced per model.
+        "alt_candidates_per_call": len(_alt_names),
+        "nvidia_key_buckets_per_model": (1 if NVIDIA_API_KEY else 0) + (1 if nvidia_client_2 is not None else 0),
+    }
+
     return {
         "status": "ok", "version": "8.1.0",
         "nvidia_ready":   bool(NVIDIA_API_KEY),
         "supabase_ready": bool(SUPABASE_URL),
+        "provider_pool": provider_pool,
         "ml_infrastructure": ml_status,
         "engines": {
             "strategy":     _HAS_STRATEGY_ENGINE,
@@ -3137,10 +3481,10 @@ exact JSON shape:
   "tone_descriptors": ["each one must add NEW information beyond the single word '{req.tone}', not restate it"],
   "target_persona_summary": "...",
   "competitive_advantage": "...",
-  "competitor_context_note": "state plainly whether competitors were known at generation time",
+  "competitor_context_note": "a brand-owner-facing sentence stating whether this positioning names a real competitor or not (e.g. 'This positioning is grounded in a direct contrast with Lululemon.' / 'No competitors have been named for this brand yet, so this positioning does not reference one.') -- NEVER use internal/system-sounding phrasing like 'known at generation time', 'the model', 'this prompt', or similar; it must read like something a strategist would say to the founder.",
   "voice_guide": {{
     "dos": ["exactly 5 concrete rules"], "donts": ["exactly 5 concrete rules"],
-    "sample_captions": ["exactly 3 ready-to-post Instagram captions in this brand's voice"],
+    "sample_captions": ["exactly 3 ready-to-post Instagram captions in this brand's voice -- public-facing copy only: never state or imply an internal targeting bracket (e.g. an age range like '18-34') as a caption's own content; speak TO the audience, never ABOUT which segment was targeted"],
     "preferred_vocabulary": ["..."], "avoided_vocabulary": ["..."],
     "emoji_hashtag_rules": "..."
   }},
@@ -3226,6 +3570,16 @@ exact JSON shape:
     if violations:
         raise HTTPException(status_code=502,
                              detail=f"Brand DNA did not pass validation ({'; '.join(violations)}). Please retry.")
+
+    # Round 3 audit (Part E1): strip any internal/system-sounding leak
+    # (e.g. "Competitors were known at generation time") or internal
+    # targeting-bracket language (e.g. "Built for the 18-34 generation")
+    # from the two public-facing fields at risk, before this ever reaches
+    # the frontend, which renders competitor_context_note verbatim.
+    leak_warnings = _scrub_brand_dna_public_copy_leaks(parsed)
+    if leak_warnings:
+        parsed["validation_warnings"] = list(parsed.get("validation_warnings") or []) + leak_warnings
+        logger.warning("[brand_dna] scrubbed public-copy leak(s) for %r: %s", req.brand_name, leak_warnings)
 
     await db_upsert_async("businesses", {
         "user_id": owner_id, "brand_name": req.brand_name,
@@ -4415,6 +4769,23 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
                 raise asyncio.TimeoutError()
             raise _fe.last_exc or ValueError("empty model response")
         parsed = parse_json_response(_txt)
+        # Round 3 audit (Part E4/C.6): the model was asked for 4-6 trends
+        # with a 0-100 score each, but nothing enforced the LIST ORDER
+        # matching those scores -- the reported defect had "#2 scored 85
+        # and #3 scored 88" (a lower-ranked position outscoring a
+        # higher-ranked one). Sorting here is a deterministic, code-level
+        # guarantee: the LLM may rate each trend, but ranking BY that
+        # rating is arithmetic, not something left to the model's own list
+        # ordering.
+        if isinstance(parsed, dict) and isinstance(parsed.get("trends"), list):
+            try:
+                parsed["trends"] = sorted(
+                    parsed["trends"],
+                    key=lambda t: (t.get("score") if isinstance(t, dict) and isinstance(t.get("score"), (int, float)) else -1),
+                    reverse=True,
+                )
+            except Exception:
+                pass  # malformed trend entries: leave as-is rather than crash a 200 response
         await db_insert_async("intelligence", {
             "brand_name":     req.brand_name,
             "summary":        "; ".join(parsed.get("insights", [])[:2]),
@@ -5098,18 +5469,71 @@ async def forecast_scenario(req: ForecastScenarioRequest, current_user: dict = D
 # ─────────────────────────────────────────────
 @app.post("/api/vision/analyze")
 async def analyze_vision(req: VisionRequest, current_user: dict = Depends(get_current_user)):
+    """
+    Round 3 audit (Part A, Visual Lab — was 2.5/10). Root cause (full writeup
+    in audit/round3/visual-lab-root-cause.md): this endpoint sent NO brand
+    identity to the model at all (no brand_id, no name, no colors, no
+    platform) and had no leak-detection guard of any kind -- unlike Brand
+    DNA/SWOT, which already use _generate_with_tenant_guard. An ungrounded
+    vision prompt free-associated a plausible-sounding but entirely
+    different brand/product ("Agent Core"), noticed its own confusion, said
+    so inline in the JSON text, and nothing stopped that text from reaching
+    the user. Fixed by: (1) loading the real, tenant-scoped BrandProfile and
+    grounding the prompt in its actual name/colors/platform, (2) a BLOCKING
+    guard (_validate_visual_lab_output) that retries up to 2 times on any
+    violation and then fails with a clean, honest error -- never showing the
+    leaked text, (3) requiring per-platform 0-100 scores with reasons for
+    all 7 platforms instead of a 4-platform boolean label, and (4) stating
+    which creative and which brand colors were actually used as reference.
+    """
     await _enforce_inspection_inference_budget(current_user)
+    owner_id = current_user["id"]
     mime = req.media_type or "image/jpeg"
     if not mime.startswith("image/"): mime = "image/jpeg"
-    messages = [{"role": "user", "content": [
-        {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{req.image_base64}"}},
-        {"type": "text", "text": f"""Analyze this marketing creative for: {req.context}
+
+    # Tenant-scoped load: _load_brand_profile filters by id AND owner_id, so
+    # a brand_id this caller does not own resolves to {} (Round 3, Part A.3
+    # isolation requirement), never another tenant's colors/name.
+    profile = await _load_brand_profile(req.brand_id, owner_id) if req.brand_id else {}
+    brand_name = (profile.get("brand_name") or "").strip()
+    brand_colors = list(profile.get("colors") or [])
+    primary_platform = (profile.get("primary_platform") or "").strip()
+    brand_profile_linked = bool(brand_name)
+
+    if brand_profile_linked:
+        brand_context_block = (
+            f"This creative belongs to the brand \"{brand_name}\". "
+            f"Its brand colors are: {', '.join(brand_colors) if brand_colors else 'not specified'}. "
+            f"Its primary platform is: {primary_platform or 'not specified'}.\n"
+            f"Score and reason about this creative ONLY in terms of \"{brand_name}\" and these colors. "
+            f"Do not mention, name, or compare against any OTHER company, product, or brand "
+            f"(including this platform's own name). If the creative's actual visible branding does "
+            f"not match \"{brand_name}\" at all, say so plainly in overall_verdict as "
+            f"\"does not show {brand_name} branding\" -- never invent a different brand's identity "
+            f"or name a specific unrelated product."
+        )
+    else:
+        brand_context_block = (
+            "No brand profile is linked to this analysis. Describe the creative generically: "
+            "never invent a specific brand, company, or product name for it."
+        )
+
+    platform_fit_schema = ", ".join(
+        f'"{p}":{{"score":0,"reason":"..."}}' for p in VISUAL_LAB_PLATFORMS
+    )
+    creative_label = req.creative_name or "the uploaded creative"
+    prompt_text = f"""Analyze this marketing creative ({creative_label}) for: {req.context}
+{brand_context_block}
 Return ONLY valid JSON:
 {{"design_quality_score":7,"engagement_prediction":"High/Medium/Low","brand_alignment":"...",
 "visual_hierarchy":"...","color_effectiveness":"...","text_readability":"...",
-"cta_effectiveness":"...","improvements":["...","...","..."],
-"platform_suitability":{{"instagram":true,"tiktok":true,"linkedin":true,"facebook":true}},
-"overall_verdict":"..."}}"""},
+"cta_effectiveness":"...",
+"improvements":[{{"text":"...", "location":"e.g. top-left logo / CTA button / background", "expected_impact":"which score this should raise and by roughly how much"}}],
+"platform_fit":{{{platform_fit_schema}}},
+"overall_verdict":"..."}}"""
+    messages = [{"role": "user", "content": [
+        {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{req.image_base64}"}},
+        {"type": "text", "text": prompt_text},
     ]}]
     # Round 2 remediation (Part C2): this used to call call_nvidia_with_timeout
     # directly -- NVIDIA-single-provider, no cross-provider fallback
@@ -5120,24 +5544,54 @@ Return ONLY valid JSON:
     # On total failure this now returns a clean 502 "NOT COMPUTED" instead
     # of whatever bare exception call_nvidia_with_timeout raised.
     validator = generation_gateway.make_json_validator(
-        required_keys=("design_quality_score", "overall_verdict"),
+        required_keys=("design_quality_score", "overall_verdict", "platform_fit"),
         parse_fn=parse_json_response,
     )
-    result = await generation_gateway.run(
-        messages,
-        _gateway_vision_candidates((MODEL_VISION,)),
-        max_tokens=1024, temperature=0.3, total_deadline=45.0,
-        schema_validator=validator,
-    )
-    if not result.success:
-        logger.error("[vision_analyze] all providers failed (correlation_id=%s): %s",
-                     result.correlation_id, result.error)
-        raise HTTPException(status_code=502, detail={
-            "message": "Vision analysis could not be generated — no provider returned a usable result.",
-            "disclosure": "NOT COMPUTED",
-            "correlation_id": result.correlation_id,
-        })
-    return {"status": "SUCCESS", "analysis": result.parsed}
+
+    # Round 3 audit (Part A.2): the leak guard is BLOCKING, not advisory --
+    # up to 2 retries on a violation, then a clean, honest failure. The
+    # leaked/contaminated text is never returned to the caller at any point.
+    last_violations: list = []
+    last_correlation_id = None
+    for attempt in range(3):
+        result = await generation_gateway.run(
+            messages,
+            _gateway_vision_candidates((MODEL_VISION,)),
+            max_tokens=1024, temperature=0.3, total_deadline=45.0,
+            schema_validator=validator,
+        )
+        if not result.success:
+            logger.error("[vision_analyze] all providers failed (correlation_id=%s): %s",
+                         result.correlation_id, result.error)
+            raise HTTPException(status_code=502, detail={
+                "message": "Vision analysis could not be generated — no provider returned a usable result.",
+                "disclosure": "NOT COMPUTED",
+                "correlation_id": result.correlation_id,
+            })
+        last_correlation_id = result.correlation_id
+        violations = _validate_visual_lab_output(result.parsed, brand_name, owner_id)
+        if not violations:
+            return {
+                "status": "SUCCESS",
+                "analysis": result.parsed,
+                "creative_reference": creative_label,
+                "brand_name": brand_name,
+                "brand_colors_used": brand_colors,
+                "brand_profile_linked": brand_profile_linked,
+            }
+        last_violations = violations
+        logger.warning("[vision_analyze] attempt %d/3 failed validation (correlation_id=%s): %s",
+                        attempt + 1, result.correlation_id, violations)
+
+    # Exhausted retries: fail visibly and honestly. The contaminated/invalid
+    # output itself is never included in the response.
+    raise HTTPException(status_code=502, detail={
+        "message": "Visual Lab could not produce a brand-safe analysis after retrying — "
+                    "the result may have referenced the wrong brand. Nothing has been shown.",
+        "disclosure": "NOT COMPUTED",
+        "correlation_id": last_correlation_id,
+        "reason": "brand_context_leak_guard_exhausted_retries",
+    })
 
 # ─────────────────────────────────────────────
 # AUTOMATION
@@ -5687,6 +6141,27 @@ async def telemetry_log(req: TelemetryRequest, current_user: dict = Depends(get_
 # ─────────────────────────────────────────────
 # KPI ANALYTICS
 # ─────────────────────────────────────────────
+async def _interview_baselines(owner_id: str) -> dict:
+    """Round 3 audit (Part F.2/G.5): the onboarding interview's STATED
+    baselines (never a target — see app/services/interview.py's own rule
+    that "dashboards must not present a target as a result"), for
+    personalizing a hub's first-login view before any real usage history
+    exists. Best-effort; returns {} on any failure so a baseline-lookup
+    hiccup degrades to "no baseline available", never a 500."""
+    try:
+        from app.api.interview import load_rows
+        rows = await load_rows(owner_id)
+        return {
+            "baseline_monthly_revenue": rows.get("baseline_monthly_revenue", {}).get("value")
+                if not rows.get("baseline_monthly_revenue", {}).get("skipped") else None,
+            "baseline_monthly_leads": rows.get("baseline_monthly_leads", {}).get("value")
+                if not rows.get("baseline_monthly_leads", {}).get("skipped") else None,
+        }
+    except Exception as e:
+        logger.warning(f"[analytics_kpis] interview baseline lookup failed: {e}")
+        return {}
+
+
 @app.get("/api/analytics/kpis")
 async def get_kpis(current_user: dict = Depends(get_current_user)):
     # Audit fix (2026-08-17): previously an optional client-supplied
@@ -5732,17 +6207,116 @@ async def get_kpis(current_user: dict = Depends(get_current_user)):
             return {"value": None, "delta": None, "trend": None,
                     "source": None, "disclosure": "NOT COMPUTED"}
 
+        def _baseline(value, source):
+            # Distinct shape from _m(): this is the user's OWN stated
+            # baseline from onboarding, not something this system measured.
+            # The frontend must label it accordingly (never silently
+            # presented as a measured-this-period figure).
+            return {"value": value, "delta": None, "trend": None,
+                    "source": source, "disclosure": "STATED BASELINE"}
+
+        # Round 3 audit (Part G.5, dashboard dashes): these two keys
+        # (active_campaigns, new_leads) did not exist in this response AT
+        # ALL before this fix — the frontend dashboard tile for each read an
+        # always-undefined field and showed a dash unconditionally,
+        # regardless of whether any campaigns or leads existed. Both are
+        # now real, owner-scoped counts (0 is an honest answer, not a dash).
+        active_campaigns = _nc()
+        try:
+            camp_res = (supabase.table("campaigns").select("id", count="exact")
+                        .eq("status", "active").eq("user_id", owner_id).execute())
+            active_campaigns = _m(camp_res.count or 0, "campaigns.status=active")
+        except Exception as e:
+            logger.warning(f"[analytics_kpis] active_campaigns query failed: {e}")
+
+        owned: list = []
+        try:
+            owned = await _owned_brand_ids(current_user)
+        except Exception as e:
+            logger.warning(f"[analytics_kpis] could not resolve owned brands: {e}")
+
+        new_leads_count = None
+        try:
+            if owned:
+                since = (datetime.now() - timedelta(days=30)).isoformat()
+                leads_res = (supabase.table("leads").select("id", count="exact")
+                             .in_("brand_id", owned).gte("created_at", since).execute())
+                new_leads_count = leads_res.count or 0
+        except Exception as e:
+            logger.warning(f"[analytics_kpis] new_leads query failed: {e}")
+
+        revenue_measured = None
+        try:
+            if owned:
+                camp_rows = (supabase.table("campaigns").select("revenue")
+                             .in_("brand_id", owned).execute().data or [])
+                if camp_rows:
+                    revenue_measured = sum(float(r.get("revenue") or 0) for r in camp_rows)
+        except Exception as e:
+            logger.warning(f"[analytics_kpis] revenue query failed: {e}")
+
+        # Round 3 audit (Part F.2 — business requirement, user-flagged
+        # directly): a pilot that just finished onboarding has, by
+        # definition, zero rows in `campaigns`/`leads` yet. Presenting that
+        # as "0" (or a dash) is technically honest but throws away real data
+        # the user already gave in the interview. When this system has not
+        # yet measured anything of its own (no rows at all), the interview's
+        # STATED baseline is shown instead, clearly labeled as such — never
+        # silently blended with a real measured figure. Once this system has
+        # its own rows, the real measured figure takes over automatically.
+        baselines = await _interview_baselines(owner_id)
+        # Bugfix (independent review, same session): these two checks were
+        # `if revenue_measured:` / `if new_leads_count:` — plain truthiness,
+        # which treats a REAL measured 0 identically to "not yet measured"
+        # and silently falls through to the stale onboarding baseline. A
+        # brand with real campaigns/leads rows that genuinely earned $0 or
+        # got 0 new leads this period would show the old onboarding number
+        # forever instead of the true current zero — exactly the "silently
+        # blending stated vs. measured" bug this whole feature exists to
+        # prevent. Both now check `is not None`, matching what the values
+        # actually mean: None = not measured, 0 = measured and genuinely zero.
+        if revenue_measured is not None:
+            revenue = _m(revenue_measured, "campaigns.revenue sum")
+        elif baselines.get("baseline_monthly_revenue") is not None:
+            revenue = _baseline(baselines["baseline_monthly_revenue"],
+                                 "onboarding interview: baseline_monthly_revenue")
+        else:
+            revenue = _nc()
+
+        if new_leads_count is not None:
+            new_leads = _m(new_leads_count, "leads.created_at>=30d")
+        elif baselines.get("baseline_monthly_leads") is not None:
+            new_leads = _baseline(baselines["baseline_monthly_leads"],
+                                   "onboarding interview: baseline_monthly_leads")
+        elif owned:
+            # Real zero: this brand IS tracked, there are simply no leads
+            # rows yet, and no stated baseline to show instead.
+            new_leads = _m(0, "leads.created_at>=30d")
+        else:
+            new_leads = _nc()
+
         return {
             # Real, from this caller's own log rows.
             "conversions":        _m(success, "logs.status=SUCCESS"),
             "campaign_health":    _m(health,  "logs success ratio"),
+            # Real, owner-scoped counts (Part G.5 fix — these two keys were
+            # entirely missing before, so the matching dashboard tiles were
+            # unconditional dashes regardless of data).
+            "active_campaigns":   active_campaigns,
+            # Personalized from the interview on day one (Part F.2), real
+            # measured data once it exists.
+            "revenue":            revenue,
+            "new_leads":          new_leads,
             # Not measured by this system.
             "traffic":            _nc(),   # no analytics source wired
             "engagement_rate":    _nc(),
-            "revenue":            _nc(),   # no revenue source; never a log multiple
             "brand_sentiment":    _nc(),
             "market_opportunity": _nc(),
             "cac":                _nc(),
+            # ROI is deliberately NOT backfilled from roi_target -- that
+            # would present a stated TARGET as a measured result, which
+            # app/services/interview.py's own truthfulness rule forbids.
+            "roi":                _nc(),
             "last_updated": datetime.now().isoformat(),
         }
     except Exception as e:
@@ -10582,6 +11156,39 @@ async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user
     competitor_list = req.competitor_urls or _interview_competitors or []
     _interview_block = _format_category_for_prompt(interview_ctx, ("budgets", "goals", "channels"))
 
+    # Round 3 audit (Part D.1): Market Opportunity previously had NO
+    # connection at all to the shared Competitor Fact Sheet that SWOT/
+    # Brand DNA already read and write (brands.ai_context.
+    # competitor_fact_sheet) -- it free-generated its own competitor_scores
+    # with no grounding, which is the direct cause of the reported name/
+    # domain drift ("Alpha Athletics" vs "Alphalete Athletics",
+    # "alo-yoga.com" vs "aloyoga.com") and of the system silently adding an
+    # extra competitor (e.g. Alo Yoga) the user never named. Reading it
+    # here, and reconciling the model's output against it below, makes
+    # this endpoint agree with SWOT/Brand DNA about any competitor they
+    # already have a cached entry for.
+    _profile_for_facts = await _load_brand_profile(brand_id, owner_id)
+    _cached_fact_sheet = _load_competitor_fact_sheet(_profile_for_facts)
+    # Bugfix (independent review, same session): competitor_list items are
+    # often DOMAINS ("alo-yoga.com"), not names -- _fact_key() alone never
+    # matches a model-returned competitor's name key against a domain the
+    # user actually typed, which mislabeled real user-stated competitors as
+    # added_by_system. _competitor_match_key() normalizes both shapes to
+    # the same token.
+    _user_named_competitors = {_competitor_match_key(c) for c in competitor_list if c}
+    _fact_sheet_block = ""
+    if _cached_fact_sheet:
+        _fact_lines = "\n".join(
+            f"  - {e.get('name')}: positioning = '{e.get('positioning_claim') or 'unknown'}', "
+            f"domain = '{e.get('source_url') or 'unknown'}' (status={e.get('fetch_status')}) "
+            f"-- reuse this EXACT name/domain/positioning verbatim, never a different spelling or claim."
+            for e in _cached_fact_sheet.values()
+        )
+        _fact_sheet_block = (
+            f"\nKNOWN FACTS from the shared Competitor Fact Sheet (already established by a prior "
+            f"SWOT/Brand DNA analysis for this brand):\n{_fact_lines}"
+        )
+
     prompt = f"""You are a market intelligence analyst. Analyse ONLY the brand named below — never
 reference any other company's positioning or market.
 
@@ -10590,6 +11197,10 @@ INDUSTRY: {req.industry}
 TARGET MARKET: {target_market}
 CURRENCY FOR ALL MONETARY FIGURES: {currency} (inferred from the brand's own target market — use this one, not any other)
 COMPETITOR DOMAINS: {", ".join(competitor_list) if competitor_list else "Not specified"}
+If you include ANY competitor beyond the ones named above (e.g. because you judge them a relevant
+threat), you MUST set "added_by_system": true and a one-line "added_reason" on that competitor's
+entry in competitor_scores — never present a competitor the user did not name as though they stated
+it themselves.{_fact_sheet_block}
 {f"USER-STATED PROFILE (from the onboarding interview): {_interview_block}" if _interview_block else ""}
 
 Generate a comprehensive market opportunity analysis specific to {req.brand_name} in {req.industry}.
@@ -10608,7 +11219,9 @@ populate them with figures in {currency}, never assume a different currency or r
     "score": 0-100,
     "threat_level": "HIGH|MEDIUM|LOW",
     "strengths": ["string"],
-    "weaknesses": ["string"]
+    "weaknesses": ["string"],
+    "added_by_system": false,
+    "added_reason": "only set when added_by_system is true — why this competitor was included"
   }}],
   "gap_analysis": {{
     "unmet_needs": ["string"],
@@ -10692,6 +11305,15 @@ populate them with figures in {currency}, never assume a different currency or r
             "error": "Market analysis could not be generated — no model returned a usable result. "
                      "Nothing has been saved. Please retry.",
         }
+
+    # Round 3 audit (Part D.1/D.2): reconcile this call's own competitor
+    # list against the shared Competitor Fact Sheet before anything is
+    # persisted or returned -- canonical name/domain for any competitor
+    # already known, and an explicit "added_by_system" label (never
+    # silent) for any competitor beyond the ones the user actually named.
+    if isinstance(analysis.get("competitor_scores"), list):
+        analysis["competitor_scores"] = _reconcile_competitor_list_against_fact_sheet(
+            analysis["competitor_scores"], _user_named_competitors, _cached_fact_sheet)
 
     # Score with nemotron reward model.
     # DATA-TRUTHFULNESS FIX (§9): this defaulted to 0.85, and if the response
@@ -10919,8 +11541,37 @@ async def onboarding_build_status(job_id: str, current_user: dict = Depends(get_
 
 @app.post("/api/market-opportunity/simulate")
 async def market_opportunity_simulate(req: SimulateRequest, current_user: dict = Depends(get_current_user)):
+    """
+    Round 3 audit (Part B, Market Opportunity — Revenue Impact Simulator).
+    Root cause (full writeup in audit/round3/market-opportunity-root-cause.md):
+    this endpoint never actually went through generation_gateway at all,
+    despite this module's OWN docstring claiming it had been migrated
+    ("since the 2026-11-09 fix, /api/market-opportunity/simulate") — a stale
+    comment describing a fix that was never applied to this call site. It
+    called the older chat_with_fallback() helper directly, then did its own
+    brittle `re.search(r'{[\\s\\S]*}', ...)` + bare `json.loads` with:
+      - no JSON-repair attempt (one malformed response = total failure,
+        even when a provider DID answer),
+      - no circuit breaker / structured per-attempt log,
+      - and only 2 NVIDIA models raced against whatever Groq/OpenRouter
+        candidates happened to be configured — before this session's Part
+        G.4 fix, that was exactly ONE Groq key and ONE OpenRouter key, so a
+        single rate-limited free-tier key removed most of the pool.
+    This is the same thin-pool-plus-no-repair combination that produced the
+    intermittent "no model returned a usable result" failure reported live,
+    including the one run that happened to succeed — probabilistic, not
+    deterministic, exactly as diagnosed.
+
+    Fixed by migrating onto generation_gateway.run() with the full
+    _gateway_candidates() pool (now including the two new rotation keys)
+    and a real schema validator, which gives this endpoint the same
+    automatic JSON-repair attempt, circuit breaker, bounded per-attempt
+    timeouts and structured attempt log every other migrated endpoint
+    already has — see test_market_opportunity_simulate_reliability.py for
+    the 20-consecutive-run reliability proof (mocked network boundary) and
+    the primary-provider-disabled proof.
+    """
     await _enforce_inspection_inference_budget(current_user)
-    import re as _re_sim
     json_schema = (
         '{"projected_revenue_aed": number, "roi_percentage": number, '
         '"payback_months": number, "cac_impact": "string", "ltv_impact": "string", '
@@ -10932,53 +11583,42 @@ async def market_opportunity_simulate(req: SimulateRequest, current_user: dict =
         f"You are a financial modeling expert for {req.opportunity_title}. "
         f"Investment: AED {req.investment_aed:,.0f} over {req.timeframe_months} months. "
         f"Current revenue: AED {req.current_revenue_aed:,.0f}/month. "
-        f"Return JSON only: {json_schema} "
+        f"Return ONLY valid JSON, no markdown fences, no commentary: {json_schema} "
         f"monthly_breakdown must have {req.timeframe_months} entries."
     )
 
-    # Resilience + data-truthfulness fix (2026-11-09):
-    #   1. This used to loop [MODEL_MAIN, MODEL_FAST] SEQUENTIALLY via
-    #      call_nvidia_with_cache -- NVIDIA-only, up to 2x45s=90s before
-    #      giving up, bypassing chat_with_fallback entirely. Now raced in
-    #      parallel through chat_with_fallback, same pattern used by SWOT/
-    #      Brand DNA/Market Opportunity analyze: Groq/OpenRouter + both
-    #      NVIDIA models together in one asyncio.gather, bounded by one
-    #      per_call_timeout, never the sum of models/providers.
-    #   2. On total failure this used to FABRICATE a complete ROI/CAC/LTV/
-    #      revenue simulation (synthesized 8%/month compounding, hardcoded
-    #      "-15% CAC"/"+40% LTV"/MENA risk factors) and return it with
-    #      "success": true -- indistinguishable from a real model result,
-    #      the same bug class fixed for /api/swot/analyze and
-    #      /api/market-opportunity/analyze (see the _MOA_FALLBACK removal
-    #      note above). Nothing is invented and nothing is persisted when
-    #      every model fails; the honest "NOT COMPUTED" shape below matches
-    #      /api/market-opportunity/analyze exactly.
-    simulation = None
-    try:
-        _txt = await chat_with_fallback(
-            [{"role": "user", "content": prompt}],
-            max_tokens=2048, temperature=0.1,
-            models=(MODEL_MAIN, MODEL_FAST),
-            per_call_timeout=25.0,
-        )
-        m = _re_sim.search(r'{[\s\S]*}', _txt)
-        if m:
-            simulation = json.loads(m.group())
-    except Exception as e:
-        logger.warning("[market_opportunity_simulate] chat_with_fallback failed: %s", e)
+    validator = generation_gateway.make_json_validator(
+        required_keys=("projected_revenue_aed", "roi_percentage", "monthly_breakdown"),
+        parse_fn=parse_json_response,
+    )
+    result = await generation_gateway.run(
+        [{"role": "system", "content": "Financial modeling expert. Return valid JSON only."},
+         {"role": "user", "content": prompt}],
+        _gateway_candidates((MODEL_MAIN, MODEL_FAST, MODEL_DEEPSEEK_FAST)),
+        max_tokens=2048, temperature=0.1, total_deadline=45.0,
+        schema_validator=validator,
+    )
 
-    if not simulation:
+    # Data-truthfulness fix (2026-11-09, preserved): on total failure this
+    # must NEVER fabricate a result -- the old _MOA_FALLBACK (synthesized
+    # 8%/month compounding, hardcoded "-15% CAC"/"+40% LTV"/MENA risk
+    # factors, returned with "success": true) was removed for exactly this
+    # reason, and that removal stands. A clean, honest, typed failure is the
+    # only acceptable outcome of this branch.
+    if not result.success:
         logger.error(
-            "[market_opportunity_simulate] all models failed for opportunity=%r — returning NOT COMPUTED",
-            req.opportunity_title)
+            "[market_opportunity_simulate] all candidates failed for opportunity=%r "
+            "(correlation_id=%s): %s",
+            req.opportunity_title, result.correlation_id, result.error)
         return {
             "success": False,
             "model_used": None,
             "disclosure": "NOT COMPUTED",
+            "correlation_id": result.correlation_id,
             "error": "Market opportunity simulation could not be generated — no model returned "
                      "a usable result. Nothing has been saved. Please retry.",
         }
-    return {"success": True, "model_used": "chat_with_fallback", **simulation}
+    return {"success": True, "model_used": f"{result.provider}:{result.model}", **result.parsed}
 
 
 @app.get("/api/market-opportunity/latest")

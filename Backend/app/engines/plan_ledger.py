@@ -167,13 +167,37 @@ def _cyber_monday(year: int) -> date:
     return _black_friday(year) + timedelta(days=3)
 
 
+# Round 3 audit (Part C.3): Ramadan's start is a lunar-calendar date that
+# shifts ~10-11 days earlier each Gregorian year and is only confirmed by
+# local moon-sighting, so unlike Black Friday/Cyber Monday/Christmas it
+# cannot be computed from arithmetic. These two entries were verified via
+# web search against multiple sources (Gulf News, calendardate.com,
+# truecalendar.com) ahead of this change, not assumed from memory, and are
+# intentionally the ONLY two years in this table -- adding a future year
+# without checking it against a current source would silently go stale.
+# `verified=False` on each entry below flags the inherent moon-sighting
+# uncertainty (+/- 1 day), matching this module's own convention for any
+# estimate that cannot be nailed to an exact, universally-agreed date.
+_RAMADAN_START_ESTIMATES = {
+    2026: date(2026, 2, 18),  # most sources agree on Feb 18; Feb 17 in a few locales
+    2027: date(2027, 2, 8),   # less certain; some sources give Feb 6-7
+}
+
+
 def commercial_moments_in_window(start: date, end: date) -> list[dict]:
     """Return real, dated commercial moments that fall inside [start, end].
 
-    Only includes moments we can compute/verify the date of directly
-    (Black Friday / Cyber Monday are definitionally the 4th Friday of
-    November / the Monday after). Anything we are not confident dating
-    precisely is deliberately left out rather than guessed.
+    Black Friday / Cyber Monday / Christmas / Boxing Day / New Year's Day
+    are computed directly and marked verified=True (fixed or formula
+    dates, no ambiguity). Ramadan is looked up from a small, explicitly
+    sourced table (see _RAMADAN_START_ESTIMATES) and marked verified=False
+    because its exact start depends on moon sighting; it is included only
+    for the two years that table actually covers, and silently omitted for
+    any other year rather than guessed. The New Year fitness peak (the
+    first two weeks of January, when fitness/apparel marketing activity is
+    seasonally elevated) is included as a named PERIOD, not a single date,
+    and is explicitly marked as a seasonal pattern, not a specific sourced
+    event, so it is never confused with a dated moment like the others.
     """
     moments = []
     for year in {start.year, end.year}:
@@ -187,8 +211,65 @@ def commercial_moments_in_window(start: date, end: date) -> list[dict]:
         ny = date(year, 1, 1)
         if start <= ny <= end:
             moments.append({"date": ny.isoformat(), "name": "New Year's Day", "verified": True})
+        # Christmas / Boxing Day — fixed dates, always verifiable.
+        xmas = date(year, 12, 25)
+        if start <= xmas <= end:
+            moments.append({"date": xmas.isoformat(), "name": "Christmas Day", "verified": True})
+        boxing = date(year, 12, 26)
+        if start <= boxing <= end:
+            moments.append({"date": boxing.isoformat(), "name": "Boxing Day", "verified": True})
+        # New Year fitness peak — a seasonal marketing window, not a dated
+        # event; represented by its start date for sort/placement purposes.
+        fitness_peak_start = date(year, 1, 1)
+        fitness_peak_end = date(year, 1, 14)
+        if start <= fitness_peak_end and end >= fitness_peak_start:
+            moments.append({
+                "date": fitness_peak_start.isoformat(), "end_date": fitness_peak_end.isoformat(),
+                "name": "New Year Fitness Peak (seasonal, Jan 1-14)", "verified": False,
+                "notes": "Seasonal marketing pattern (New Year's resolutions), not a single sourced date.",
+            })
+        ramadan = _RAMADAN_START_ESTIMATES.get(year)
+        if ramadan and start <= ramadan <= end:
+            moments.append({
+                "date": ramadan.isoformat(), "name": "Ramadan (estimated start)", "verified": False,
+                "notes": "Lunar date, confirmed only by moon sighting; +/-1 day. "
+                         "Sourced from Gulf News / calendardate.com / truecalendar.com, "
+                         "not computed.",
+            })
     moments.sort(key=lambda m: m["date"])
     return moments
+
+
+# ---------------------------------------------------------------------------
+# Currency conversion (Round 3 audit, Part C.1)
+# ---------------------------------------------------------------------------
+#
+# THE BUG: a previously generated Strategy plan converted USD<->AED using
+# 3.6667 somewhere in its free-form prose. No such constant exists anywhere
+# in this codebase (confirmed by grep across the whole repo before this
+# change) -- it was the LLM computing its own conversion inline from
+# training-data memory, not from code, which is exactly the class of
+# "the LLM may not type numbers" violation this module exists to prevent.
+# The UAE dirham has been pegged to the US dollar at a FIXED rate since
+# 1997 (not a floating market rate); the correct peg is 3.6725 AED per 1
+# USD. This is the ONE canonical constant every caller must use -- never a
+# locally re-derived or model-stated figure.
+USD_TO_AED = 3.6725  # fixed peg since 1997; UAE Central Bank published rate
+
+
+def convert_currency(amount: float, from_code: str, to_code: str) -> float:
+    """Deterministic conversion using the one canonical USD_TO_AED constant
+    above. Only USD<->AED is supported (the two currencies this product
+    actually mixes in a plan); any other pair raises rather than silently
+    returning an unconverted or wrong number."""
+    from_code, to_code = from_code.upper(), to_code.upper()
+    if from_code == to_code:
+        return _round2(amount)
+    if from_code == "USD" and to_code == "AED":
+        return _round2(amount * USD_TO_AED)
+    if from_code == "AED" and to_code == "USD":
+        return _round2(amount / USD_TO_AED)
+    raise ValueError(f"convert_currency only supports USD<->AED, got {from_code}->{to_code}")
 
 
 # ---------------------------------------------------------------------------
@@ -456,6 +537,15 @@ class PlanLedger:
     kpis: dict
     baseline: Optional[dict]
     notes: list[str]
+    # Round 3 audit (Part C.1, independent review finding): populated by
+    # build_plan_ledger() below whenever the ledger's own currency is USD
+    # or AED, with the SAME total_budget expressed in the other currency
+    # via convert_currency() (the one canonical USD_TO_AED peg) -- this is
+    # what gives validate_currency_conversion real teeth in the actual
+    # generation path, instead of only firing on a hand-built test dict
+    # that nothing in production ever constructs. Callers should quote
+    # THIS figure in prose rather than computing their own conversion.
+    fx_check: Optional[dict] = None
 
     def to_dict(self) -> dict:
         return {
@@ -470,6 +560,7 @@ class PlanLedger:
             "markets": list(self.markets),
             "excluded_markets": list(self.excluded_markets),
             "market_expansion_flagged": self.market_expansion_flagged,
+            "fx_check": dict(self.fx_check) if self.fx_check else None,
             "kpis": dict(self.kpis),
             "baseline": dict(self.baseline) if self.baseline else None,
             "notes": list(self.notes),
@@ -740,6 +831,28 @@ def build_plan_ledger(
             "— see each channel_line's benchmark_source/benchmark_verified fields."
         )
 
+    # Round 3 audit (Part C.1, independent review finding): the original
+    # validate_currency_conversion validator only fired on a hand-built
+    # test dict -- nothing in the real generation path ever populated
+    # `fx_check`, so a model stating its own wrong exchange rate in prose
+    # was never actually caught in production. Whenever this ledger's
+    # currency is USD or AED, compute the SAME total_budget in the other
+    # currency via the one canonical peg, so callers have a real,
+    # deterministic dual-currency figure to quote verbatim in prose
+    # instead of computing their own conversion -- and so the validator
+    # has something real to check. (For any other currency, fx_check stays
+    # None: convert_currency only supports USD<->AED by design, and that
+    # is also the only pair this product's prompts actually mix.)
+    fx_check = None
+    if currency.upper() in ("USD", "AED"):
+        other_currency = "AED" if currency.upper() == "USD" else "USD"
+        other_amount = convert_currency(total_budget, currency, other_currency)
+        fx_check = (
+            {"usd_value": _round2(total_budget), "aed_value": other_amount}
+            if currency.upper() == "USD"
+            else {"usd_value": other_amount, "aed_value": _round2(total_budget)}
+        )
+
     return PlanLedger(
         currency=currency,
         total_budget=_round2(total_budget),
@@ -755,6 +868,7 @@ def build_plan_ledger(
         kpis=kpis,
         baseline=baseline,
         notes=notes,
+        fx_check=fx_check,
     )
 
 
@@ -789,4 +903,13 @@ def ledger_facts_block(ledger: PlanLedger) -> str:
         f"- Markets (subset of brand geography unless noted): {', '.join(d['markets'])}"
         + (f" [NOTE: {'; '.join(ledger.notes)}]" if ledger.notes else ""),
     ]
+    if d.get("fx_check"):
+        # Round 3 audit (Part C.1): this is the ONE canonical USD<->AED
+        # figure (USD_TO_AED = 3.6725, the real fixed peg) -- quote this
+        # verbatim if a USD/AED equivalent is needed anywhere in the plan.
+        # Never compute or state a different conversion for this budget.
+        lines.append(
+            f"- Total budget in both currencies (use verbatim, never recompute): "
+            f"USD {d['fx_check']['usd_value']:,.2f} = AED {d['fx_check']['aed_value']:,.2f}"
+        )
     return "\n".join(lines)

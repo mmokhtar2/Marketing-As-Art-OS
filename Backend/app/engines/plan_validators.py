@@ -49,6 +49,47 @@ def _rel_close(a: float, b: float, rel_tol: float = 0.01, abs_tol: float = 0.5) 
 
 
 # ---------------------------------------------------------------------------
+# 0. Any USD<->AED pair in the ledger uses the one canonical peg (Part C.1)
+# ---------------------------------------------------------------------------
+
+def validate_currency_conversion(ledger: dict, abs_tol: float = 0.001) -> ValidationResult:
+    """THE BUG this guards against: a previously generated plan converted
+    USD<->AED using 3.6667 somewhere in free-form prose -- not from any
+    constant in this codebase, which has none, confirmed by a full-repo
+    grep before plan_ledger.USD_TO_AED (3.6725, the real fixed UAE dirham
+    peg since 1997) was added. If the ledger ever carries BOTH a usd_value
+    and aed_value for the same figure (ledger.get("fx_check")), their ratio
+    must equal USD_TO_AED within tolerance -- never a different, model-
+    stated rate. When no such pair is present (the common case: a plan
+    denominated in a single currency throughout), this passes trivially --
+    it is not a requirement that every plan carry a dual-currency figure,
+    only that IF one exists, it must use the real peg."""
+    from app.engines.plan_ledger import USD_TO_AED
+
+    fx_check = ledger.get("fx_check")
+    if not fx_check:
+        return ValidationResult("currency_conversion_uses_canonical_peg", "pass",
+                                 "ledger carries no dual-currency figure to check")
+    usd = fx_check.get("usd_value")
+    aed = fx_check.get("aed_value")
+    if usd in (None, 0) or aed in (None, 0):
+        return ValidationResult("currency_conversion_uses_canonical_peg", "fail",
+                                 "fx_check present but missing usd_value/aed_value", {"fx_check": fx_check})
+    implied_rate = aed / usd
+    if abs(implied_rate - USD_TO_AED) <= abs_tol:
+        return ValidationResult("currency_conversion_uses_canonical_peg", "pass",
+                                 f"implied rate {implied_rate:.4f} matches the canonical peg {USD_TO_AED}",
+                                 {"implied_rate": implied_rate, "canonical_rate": USD_TO_AED})
+    return ValidationResult(
+        "currency_conversion_uses_canonical_peg", "fail",
+        f"implied AED/USD rate {implied_rate:.4f} does not match the canonical peg {USD_TO_AED} "
+        "-- a figure was converted using some other rate (e.g. a model-stated approximation "
+        "like 3.6667) instead of plan_ledger.USD_TO_AED",
+        {"implied_rate": implied_rate, "canonical_rate": USD_TO_AED, "usd_value": usd, "aed_value": aed},
+    )
+
+
+# ---------------------------------------------------------------------------
 # 1. Weekly spend sums to total
 # ---------------------------------------------------------------------------
 
@@ -398,6 +439,7 @@ def validate_no_duplicate_conflicting_metrics(ledger: dict, rel_tol: float = 0.0
 # ---------------------------------------------------------------------------
 
 ALL_VALIDATORS = (
+    validate_currency_conversion,
     validate_weekly_sum,
     validate_budget_lines_sum,
     validate_leads_cpl_within_budget,
@@ -434,6 +476,7 @@ def quality_gate_from_ledger(ledger: dict, brand_geography: Optional[list] = Non
     """
     results = run_all_validators(ledger, brand_geography)
     critical_names = {
+        "currency_conversion_uses_canonical_peg",
         "weekly_sum_matches_total", "budget_lines_sum_to_total",
         "leads_times_cpl_within_paid_budget", "roas_matches_revenue_over_spend",
         "channel_mix_consistent", "markets_subset_of_geography",

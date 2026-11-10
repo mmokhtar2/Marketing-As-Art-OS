@@ -172,6 +172,45 @@ PROVIDERS: List[Dict[str, Any]] = [
         "models": _models("OPENROUTER_MODELS", "meta-llama/llama-3.3-70b-instruct"),
         "max_attempt_secs": float(os.getenv("OPENROUTER_ATTEMPT_SECS", "30")),
     },
+    # Round 3 audit (Part G.4): Strategy Engine (app/engines/strategy.py) is
+    # the ONLY consumer of this module -- it is a completely separate
+    # provider pool from main.py's _alt_providers()/_gateway_candidates(),
+    # discovered during this session's own investigation (it does not
+    # import or share state with main.py at all). That means the three new
+    # rotation keys the user added (GROQ_API_KEY_2/OPENROUTER_API_KEY_2/
+    # NVIDIA_API_KEY_2), wired into main.py's pool earlier in this same
+    # session, did NOTHING for Strategy Engine until wired in here too --
+    # Strategy would have kept the exact single-Groq-key/single-OpenRouter-
+    # key starvation problem the background investigation diagnosed for
+    # every other hub. Each entry below reuses the SAME three env vars
+    # (independently optional; a no-op when unset), consistent with the
+    # main.py wiring, so one set of keys benefits the whole platform.
+    {
+        "name": "nvidia-2",
+        "base_url": os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1"),
+        "key_env": "NVIDIA_API_KEY_2",
+        # NVIDIA_MODELS_2 overrides; unset, it reuses the SAME model list the
+        # primary NVIDIA entry resolved to (os.getenv read directly here, not
+        # via the already-materialized PROVIDERS[0] entry, since this list
+        # is still being constructed at this point).
+        "models": _models("NVIDIA_MODELS_2",
+                           os.getenv("NVIDIA_MODELS", "nvidia/nemotron-3-super-120b-a12b,mistralai/mistral-nemotron")),
+        "max_attempt_secs": float(os.getenv("NVIDIA_ATTEMPT_SECS", "45")),
+    },
+    {
+        "name": "groq-2",
+        "base_url": os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1"),
+        "key_env": "GROQ_API_KEY_2",
+        "models": _models("GROQ_MODELS_2", os.getenv("GROQ_MODELS", "openai/gpt-oss-20b,openai/gpt-oss-120b")),
+        "max_attempt_secs": float(os.getenv("GROQ_ATTEMPT_SECS", "30")),
+    },
+    {
+        "name": "openrouter-2",
+        "base_url": os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
+        "key_env": "OPENROUTER_API_KEY_2",
+        "models": _models("OPENROUTER_MODELS_2", os.getenv("OPENROUTER_MODELS", "meta-llama/llama-3.3-70b-instruct")),
+        "max_attempt_secs": float(os.getenv("OPENROUTER_ATTEMPT_SECS", "30")),
+    },
 ]
 
 

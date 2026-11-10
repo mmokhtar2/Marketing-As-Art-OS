@@ -8,31 +8,37 @@ gate behave resiliently under provider failure:
     /api/sentiment/score              (app/services/generation_gateway.py)
     /api/automation/create-sequence   (app/services/generation_gateway.py)
     /api/content/generate             (chat_with_fallback, main.py)
-    /api/market-opportunity/simulate  (chat_with_fallback, main.py)
+    /api/market-opportunity/simulate  (app/services/generation_gateway.py — migrated
+                                        in Round 3, Part B; was chat_with_fallback)
     /api/swot/analyze                 (chat_with_fallback, main.py)
     /api/brand/analyze (Brand DNA)    (chat_with_fallback, main.py)
 
 Two different resilience architectures are exercised here, and tests are
 written to the ACTUAL semantics of each rather than one assumed shape:
 
-  * generation_gateway.run() (sentiment, automation) tries candidates
+  * generation_gateway.run() (sentiment, automation, and — since Round 3's
+    Part B migration — market-opportunity/simulate) tries candidates
     SEQUENTIALLY, with a circuit breaker, bounded retries, and one
     JSON-repair attempt per candidate before giving up on it. "primary /
     backup / second backup" maps directly onto candidate order.
 
-  * chat_with_fallback() (content, market-opportunity/simulate, swot,
-    brand/analyze) RACES every candidate in one asyncio.gather and returns
-    the first candidate, IN LIST ORDER, whose result is a non-empty string
-    — it has no schema/JSON awareness at all. This matters: a malformed-
-    but-non-empty response from the first-listed candidate is accepted as
-    a "success" by chat_with_fallback itself, even if a later candidate in
-    the same race would have returned valid JSON. The malformed-JSON
-    failure only surfaces one layer up, when the caller's own
-    `parse_json_response` rejects it — which is an honest, clean failure
-    (never a crash, never a fabricated result), but it is NOT the same
-    thing as "failing over to a backup that returns valid JSON", and this
-    file says so explicitly rather than asserting a resilience property
-    that the code does not have.
+  * chat_with_fallback() (content, swot, brand/analyze) RACES every
+    candidate in one asyncio.gather and returns the first candidate, IN
+    LIST ORDER, whose result is a non-empty string — it has no schema/JSON
+    awareness at all. This matters: a malformed-but-non-empty response
+    from the first-listed candidate is accepted as a "success" by
+    chat_with_fallback itself, even if a later candidate in the same race
+    would have returned valid JSON. The malformed-JSON failure only
+    surfaces one layer up, when the caller's own `parse_json_response`
+    rejects it — which is an honest, clean failure (never a crash, never a
+    fabricated result), but it is NOT the same thing as "failing over to a
+    backup that returns valid JSON", and this file says so explicitly
+    rather than asserting a resilience property that the code does not
+    have. market-opportunity/simulate used to be in this bucket too (see
+    git history / audit/round3/market-opportunity-root-cause.md for why it
+    was moved) -- its own schema_validator now gives it the sequential
+    try-next-candidate-on-malformed-JSON property the other generation_
+    gateway endpoints already have.
 
 Patterns reused from the existing suite (not reinvented):
   - env-var stubs + `pytest.importorskip("main", ...)`             (every
@@ -975,14 +981,19 @@ def test_content_generate_duplicate_rapid_calls_each_regenerate_known_gap(monkey
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 7. /api/market-opportunity/simulate — chat_with_fallback, 2 NVIDIA
-#    candidates (MODEL_MAIN, MODEL_FAST). (d)/(e)/two-tenant-isolation are
-#    already covered thoroughly in test_resilience_fallback.py
+# 7. /api/market-opportunity/simulate — app.services.generation_gateway, 3
+#    NVIDIA candidates in order: MODEL_MAIN (primary), MODEL_FAST (backup
+#    1), MODEL_DEEPSEEK_FAST (backup 2). Migrated in Round 3 (Part B) off
+#    the bare chat_with_fallback() + brittle regex/json.loads parse --
+#    audit/round3/market-opportunity-root-cause.md. (d)/(e)/two-tenant-
+#    isolation are already covered thoroughly in test_resilience_fallback.py
 #    (test_market_opportunity_simulate_all_providers_down_returns_not_
 #    computed, test_market_opportunity_simulate_all_providers_failing_stays_
 #    bounded, test_market_opportunity_simulate_two_tenants_get_independent_
 #    results); this section adds (a), (b)/(c), (f) and (g) only, to avoid
-#    duplicating already-good coverage.
+#    duplicating already-good coverage. See
+#    test_market_opportunity_simulate_reliability.py for the dedicated
+#    20-consecutive-run and primary-provider-disabled reliability proof.
 # ═══════════════════════════════════════════════════════════════════════════
 
 def _valid_simulation_json():
@@ -995,9 +1006,8 @@ def _valid_simulation_json():
 
 def test_market_opportunity_simulate_happy_path_succeeds(monkeypatch):
     """(a) happy path."""
-    async def _fake_chat(messages, **kwargs):
-        return _valid_simulation_json()
-    monkeypatch.setattr(main, "chat_with_fallback", _fake_chat)
+    monkeypatch.setattr(main, "_alt_providers", lambda: [])
+    monkeypatch.setattr(main, "call_nvidia_async", _nvidia_dispatcher({main.MODEL_MAIN: _valid_simulation_json()}))
 
     result = _run(main.market_opportunity_simulate(main.SimulateRequest(), current_user={"id": "user-gymshark"}))
     assert result["success"] is True
@@ -1005,8 +1015,8 @@ def test_market_opportunity_simulate_happy_path_succeeds(monkeypatch):
 
 
 def test_market_opportunity_simulate_some_candidates_failing_still_succeeds(monkeypatch):
-    """(b)/(c): one NVIDIA model fails, the other (raced in the same
-    chat_with_fallback call) succeeds."""
+    """(b)/(c): the primary NVIDIA model fails, generation_gateway tries
+    the next candidate in order (MODEL_FAST), which succeeds."""
     monkeypatch.setattr(main, "_alt_providers", lambda: [])
     monkeypatch.setattr(main, "call_nvidia_async", _nvidia_dispatcher({
         main.MODEL_MAIN: "fail_500", main.MODEL_FAST: _valid_simulation_json(),
@@ -1021,10 +1031,11 @@ def test_market_opportunity_simulate_oversized_opportunity_title_is_embedded_unm
     """(f) honest gap check."""
     captured = {}
 
-    async def _fake_chat(messages, **kwargs):
+    async def _capture(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
         captured["prompt"] = messages[-1]["content"]
         return _valid_simulation_json()
-    monkeypatch.setattr(main, "chat_with_fallback", _fake_chat)
+    monkeypatch.setattr(main, "_alt_providers", lambda: [])
+    monkeypatch.setattr(main, "call_nvidia_async", _capture)
 
     huge_title = "t" * 200_000
     req = main.SimulateRequest(opportunity_title=huge_title)
@@ -1037,20 +1048,18 @@ def test_market_opportunity_simulate_oversized_opportunity_title_is_embedded_unm
 
 
 def test_market_opportunity_simulate_duplicate_rapid_calls_each_regenerate_known_gap(monkeypatch):
-    """(g) idempotency gap. Note: this endpoint is NOT cached (the fix
-    documented in main.py removed the old call_nvidia_with_cache path
-    specifically so two tenants never share a cached result -- see
-    test_market_opportunity_simulate_two_tenants_get_independent_results in
-    test_resilience_fallback.py), but the flip side of "no caching" is
-    confirmed here: there is also no idempotency key, so even the SAME
-    caller's duplicate rapid call regenerates from scratch rather than
-    being coalesced or deduped."""
+    """(g) idempotency gap. Note: this endpoint is NOT cached (confirmed: no
+    _cache_get/_cache_set call in market_opportunity_simulate), but the
+    flip side of "no caching" is confirmed here: there is also no
+    idempotency key, so even the SAME caller's duplicate rapid call
+    regenerates from scratch rather than being coalesced or deduped."""
     calls = {"n": 0}
 
-    async def _fake_chat(messages, **kwargs):
+    async def _count(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
         calls["n"] += 1
         return _valid_simulation_json()
-    monkeypatch.setattr(main, "chat_with_fallback", _fake_chat)
+    monkeypatch.setattr(main, "_alt_providers", lambda: [])
+    monkeypatch.setattr(main, "call_nvidia_async", _count)
 
     async def _run_both():
         req = main.SimulateRequest()

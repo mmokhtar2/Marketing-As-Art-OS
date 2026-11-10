@@ -6,12 +6,27 @@ import { MAA_CONSTANTS } from '@/lib/supabase';
 import { ScreenHeader, MaaButton, FigureNote, NotComputed } from '@/components/maa';
 import { getAuthHeaders } from '@/lib/api/authedFetch';
 import { isAbortError } from '@/lib/api/generation';
+import { useOwnedBrand } from '@/hooks/useOwnedBrand';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
 // ─────────────────────────────────────────────────────────────────────────────
+// Round 3 audit (Part A): a recommendation now carries WHERE on the creative
+// it applies and WHICH sub-score it should move, not just free text.
+interface Improvement {
+  text:             string;
+  location?:        string;
+  expected_impact?: string;
+}
+
+// Round 3 audit (Part A): replaces the old 4-platform boolean
+// `platform_suitability` with a 0-100 score + one-line reason for all 7
+// platforms the rest of the product (Brand DNA, Audience) already reasons
+// about.
+interface PlatformFitEntry { score: number; reason: string }
+
 interface BackendAnalysis {
   design_quality_score:       number;
   engagement_prediction:      string;
@@ -20,8 +35,8 @@ interface BackendAnalysis {
   color_effectiveness:        string;
   text_readability:           string;
   cta_effectiveness:          string;
-  improvements:               string[];
-  platform_suitability:       Record<string, boolean>;
+  improvements:               Improvement[];
+  platform_fit:                Record<string, PlatformFitEntry>;
   recommended_platform:       string;
   recommended_platform_reason:string;
   overall_verdict:            string;
@@ -120,7 +135,9 @@ function deriveGrade(scores: ScoreMetric[]): string {
   return 'D';
 }
 
-// Platform display metadata
+// Platform display metadata — Round 3 audit (Part A): all 7 platforms the
+// rest of the product (Brand DNA's social_media_links, Audience's ranked
+// channels) already reasons about, not just the original 4.
 const PLATFORM_META: Record<string, { label: string; color: string; borderColor: string; description: string }> = {
   instagram: {
     label: 'Instagram',
@@ -146,7 +163,26 @@ const PLATFORM_META: Record<string, { label: string; color: string; borderColor:
     borderColor: 'border-maa',
     description: 'Broad B2C reach & product/lifestyle ads',
   },
+  x: {
+    label: 'X',
+    color: 'text-maa-62',
+    borderColor: 'border-maa',
+    description: 'Fast-moving, text-forward, real-time commentary',
+  },
+  snapchat: {
+    label: 'Snapchat',
+    color: 'text-maa-warning',
+    borderColor: 'border-maa',
+    description: 'Ephemeral, youth-skewing, camera-first content',
+  },
+  youtube: {
+    label: 'YouTube',
+    color: 'text-maa-success',
+    borderColor: 'border-maa',
+    description: 'Long-form and Shorts video, searchable evergreen content',
+  },
 };
+const VISUAL_LAB_PLATFORM_ORDER = ['instagram', 'tiktok', 'facebook', 'linkedin', 'x', 'snapchat', 'youtube'];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Component
@@ -158,6 +194,14 @@ export default function VisionLab() {
   const [grade,           setGrade]           = useState<string>('');
   const [recommendations, setRecommendations] = useState<string[]>([]);
   const [generatedB64,    setGeneratedB64]    = useState<string | null>(null);
+
+  // Round 3 audit (Part A): the brand actually used as reference, and which
+  // creative was analysed — stated explicitly rather than left implicit.
+  const { brandId } = useOwnedBrand();
+  const [creativeReference,  setCreativeReference]  = useState<string>('');
+  const [brandNameUsed,      setBrandNameUsed]      = useState<string>('');
+  const [brandColorsUsed,    setBrandColorsUsed]    = useState<string[]>([]);
+  const [brandProfileLinked, setBrandProfileLinked] = useState<boolean>(false);
 
   const [isAnalyzing,  setIsAnalyzing]  = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -193,10 +237,13 @@ export default function VisionLab() {
       ];
 
   // ── Recommended platform ─────────────────────────────────────────────────
+  // Round 3 audit (Part A): derived from the real 0-100 platform_fit scores
+  // (highest score wins) rather than the first platform flagged `true` in
+  // the old boolean map.
   const recommendedPlatform: string | null =
     analysis?.recommended_platform ||
-    (analysis?.platform_suitability
-      ? ['instagram', 'linkedin', 'tiktok', 'facebook'].find(p => analysis.platform_suitability[p]) ?? null
+    (analysis?.platform_fit
+      ? Object.entries(analysis.platform_fit).sort((a, b) => (b[1]?.score ?? 0) - (a[1]?.score ?? 0))[0]?.[0] ?? null
       : null);
 
   // ── Stage 1: Analyze ────────────────────────────────────────────────────
@@ -208,6 +255,10 @@ export default function VisionLab() {
     setGrade('');
     setRecommendations([]);
     setGeneratedB64(null);
+    setCreativeReference('');
+    setBrandNameUsed('');
+    setBrandColorsUsed([]);
+    setBrandProfileLinked(false);
 
     try {
       const base64 = await fileToBase64(file);
@@ -218,7 +269,16 @@ export default function VisionLab() {
           'Content-Type': 'application/json',
           'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY,
         },
-        body: JSON.stringify({ image_base64: base64, context: 'marketing creative' }),
+        // Round 3 audit (Part A): the previous body carried NO brand
+        // identity at all (`{ image_base64, context: 'marketing creative' }`)
+        // — the confirmed root cause of the brand-context leak. brand_id
+        // lets the backend ground the analysis in the real stored brand
+        // name/colors/platform; creative_name lets the response state which
+        // creative was actually analysed.
+        body: JSON.stringify({
+          image_base64: base64, context: 'marketing creative',
+          brand_id: brandId || undefined, creative_name: file.name,
+        }),
         signal,
       });
 
@@ -230,11 +290,24 @@ export default function VisionLab() {
 
       const a = (body.analysis ?? body) as BackendAnalysis;
       setAnalysis(a);
+      setCreativeReference(typeof body.creative_reference === 'string' ? body.creative_reference : file.name);
+      setBrandNameUsed(typeof body.brand_name === 'string' ? body.brand_name : '');
+      setBrandColorsUsed(Array.isArray(body.brand_colors_used) ? body.brand_colors_used as string[] : []);
+      setBrandProfileLinked(Boolean(body.brand_profile_linked));
 
       const derived = deriveScores(a);
       setScores(derived);
       setGrade(deriveGrade(derived));
-      setRecommendations(a.improvements ?? []);
+      // Round 3 audit (Part A.6): each improvement now carries WHERE it
+      // applies and WHICH sub-score it should move — surfaced in the
+      // recommendation text instead of a bare sentence.
+      setRecommendations(
+        (a.improvements ?? []).map((imp) => {
+          const loc = imp.location ? ` (${imp.location})` : '';
+          const impact = imp.expected_impact ? ` — expected impact: ${imp.expected_impact}` : '';
+          return `${imp.text}${loc}${impact}`;
+        })
+      );
 
       return a;
     } catch (err) {
@@ -244,14 +317,24 @@ export default function VisionLab() {
     } finally {
       setIsAnalyzing(false);
     }
-  }, []);
+  }, [brandId]);
 
   // ── Stage 2: Generate ───────────────────────────────────────────────────
   const generateCreative = useCallback(async (a: BackendAnalysis, signal: AbortSignal, prompt?: string): Promise<void> => {
     setIsGenerating(true);
     try {
+      // Round 3 audit (Part A): the generation prompt used to quote the
+      // model's OWN free-text `brand_alignment` field as "brand tone" — the
+      // exact field that carried the "Agent Core" leak in the reported
+      // defect, so a contaminated analysis propagated straight into the
+      // regenerated image. It now states the REAL, stored brand name and
+      // colors (from the analyze response, never the model's own prose) and
+      // always sends brand_name so this step is never brand-blind.
+      const colorNote = brandColorsUsed.length ? ` Use brand colors ${brandColorsUsed.join(', ')}.` : '';
       const finalPrompt = prompt
-        ?? `Professional marketing creative. Visual style: ${a.visual_hierarchy}. Brand tone: ${a.brand_alignment}. Improvements: ${(a.improvements ?? []).slice(0, 2).join('. ')}.`;
+        ?? `Professional marketing creative${brandNameUsed ? ` for ${brandNameUsed}` : ''}. ` +
+           `Visual style: ${a.visual_hierarchy}.${colorNote} ` +
+           `Improvements: ${(a.improvements ?? []).slice(0, 2).map(i => i.text).join('. ')}.`;
 
       const res = await fetchWithRetry(`${BACKEND}/api/image/generate`, {
         method:  'POST',
@@ -260,7 +343,7 @@ export default function VisionLab() {
           'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY,
         },
         body: JSON.stringify({
-          prompt: finalPrompt, brand_name: '',
+          prompt: finalPrompt, brand_name: brandNameUsed,
           style: 'professional marketing ad', width: 1024, height: 1024,
         }),
         signal,
@@ -290,7 +373,7 @@ export default function VisionLab() {
     } finally {
       setIsGenerating(false);
     }
-  }, []);
+  }, [brandNameUsed, brandColorsUsed]);
 
   // ── Full pipeline ────────────────────────────────────────────────────────
   const runPipeline = useCallback(async (file: File) => {
@@ -339,12 +422,17 @@ export default function VisionLab() {
     const controller = new AbortController();
     abortRef.current = controller;
     try {
+      // Round 3 audit (Part A): Auto-Fix used to quote the model's own
+      // `brand_alignment`/`color_effectiveness` free text verbatim as the
+      // regeneration's "brand tone"/"color direction" — the exact
+      // propagation path that would have carried a leaked analysis (e.g.
+      // "Agent Core") straight into the generated image. It now anchors on
+      // the REAL stored brand name/colors from the analyze response.
       const fixPrompt = [
-        'Optimized marketing creative.',
-        `Apply these specific improvements: ${(analysis.improvements ?? []).slice(0, 3).join('. ')}.`,
-        `Maintain brand tone: ${analysis.brand_alignment}.`,
-        `Color direction: ${analysis.color_effectiveness}.`,
-      ].join(' ');
+        `Optimized marketing creative${brandNameUsed ? ` for ${brandNameUsed}` : ''}.`,
+        `Apply these specific improvements: ${(analysis.improvements ?? []).slice(0, 3).map(i => i.text).join('. ')}.`,
+        brandColorsUsed.length ? `Use brand colors: ${brandColorsUsed.join(', ')}.` : '',
+      ].filter(Boolean).join(' ');
       await generateCreative(analysis, controller.signal, fixPrompt);
     } catch (err) {
       if (isAbortError(err)) return; // cancelled by the user — no error to show
@@ -352,7 +440,7 @@ export default function VisionLab() {
     } finally {
       setIsAutoFixing(false);
     }
-  }, [analysis, generateCreative, isProcessing]);
+  }, [analysis, generateCreative, isProcessing, brandNameUsed, brandColorsUsed]);
 
   // ── Status label ─────────────────────────────────────────────────────────
   const statusLabel =
@@ -557,29 +645,73 @@ export default function VisionLab() {
                 );
               })()}
 
-              {/* Platform suitability pills */}
-              {analysis?.platform_suitability && !isAnalyzing && (
+              {/* Round 3 audit (Part A.4): states which creative was
+                  analysed and which brand colors were used as reference,
+                  instead of leaving it implicit. */}
+              {analysis && !isAnalyzing && (
+                <div className="mt-4 border-t border-maa pt-3">
+                  <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">
+                    Reference used
+                  </p>
+                  <p className="text-[10px] leading-relaxed text-maa-55">
+                    Creative analysed: <span className="text-maa-62">{creativeReference || 'uploaded creative'}</span>
+                  </p>
+                  {brandProfileLinked ? (
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <span className="text-[10px] text-maa-55">
+                        Brand colors used ({brandNameUsed}):
+                      </span>
+                      <div className="flex gap-1">
+                        {brandColorsUsed.map((hex) => (
+                          <span
+                            key={hex}
+                            title={hex}
+                            className="h-3.5 w-3.5 rounded-full border border-maa"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-1.5 text-[10px] text-maa-warning">
+                      No brand profile linked — this analysis is generic, not scored against a stored brand palette.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Platform Fit — Round 3 audit (Part A.5): 0-100 scores with
+                  one-line reasons for all 7 platforms, not a 4-platform
+                  boolean label. */}
+              {analysis?.platform_fit && !isAnalyzing && (
                 <div className="mt-4 border-t border-maa pt-3">
                   <p className="mb-2.5 font-mono text-[9px] uppercase tracking-[0.16em] text-maa-45">Platform Fit</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {Object.entries(analysis.platform_suitability).map(([platform, suitable]) => {
+                  <div className="space-y-2.5">
+                    {VISUAL_LAB_PLATFORM_ORDER.filter((p) => analysis.platform_fit[p]).map((platform) => {
                       const meta = PLATFORM_META[platform];
+                      const entry = analysis.platform_fit[platform];
                       const isRecommended = platform === recommendedPlatform;
                       return (
-                        <span
-                          key={platform}
-                          title={meta?.description}
-                          className={`flex items-center gap-1 rounded-maa-chip border px-2 py-[3px] font-mono text-[9px] uppercase tracking-[0.12em] ${
-                            suitable
-                              ? isRecommended
-                                ? `${meta?.color ?? 'text-maa-accent-label'} ${meta?.borderColor ?? 'border-maa-accent'} bg-[rgba(232,176,75,0.08)]`
-                                : 'border-maa-accent bg-[rgba(232,176,75,0.05)] text-maa-accent-label'
-                              : 'border-maa bg-maa-cell text-maa-38'
-                          }`}
-                        >
-                          {isRecommended && <Star size={8} aria-hidden="true" />}
-                          {meta?.label ?? platform}
-                        </span>
+                        <div key={platform}>
+                          <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.12em]">
+                            <span className={`flex items-center gap-1 ${isRecommended ? (meta?.color ?? 'text-maa-accent-label') : 'text-maa-55'}`}>
+                              {isRecommended && <Star size={8} aria-hidden="true" />}
+                              {meta?.label ?? platform}
+                            </span>
+                            <span className={entry.score >= 70 ? 'text-maa-success' : entry.score >= 40 ? 'text-maa-accent-label' : 'text-maa-warning'}>
+                              {entry.score}/100
+                            </span>
+                          </div>
+                          <div className="h-[3px] w-full overflow-hidden bg-maa-cell">
+                            <div
+                              className="h-full bg-[var(--maa-accent)] transition-all duration-700"
+                              style={{ width: `${entry.score}%` }}
+                            />
+                          </div>
+                          {entry.reason && (
+                            <p className="mt-1 text-[9px] leading-relaxed text-maa-45">{entry.reason}</p>
+                          )}
+                        </div>
                       );
                     })}
                   </div>

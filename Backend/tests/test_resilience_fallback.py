@@ -32,6 +32,21 @@ os.environ.setdefault("DODO_PAYMENTS_WEBHOOK_SECRET", "stub")
 main = pytest.importorskip(
     "main", reason="main.py runtime deps (fastapi/openai/supabase) not installed here")
 
+from app.services import generation_gateway as _gw  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _reset_default_breaker():
+    """Round 3 audit (Part B): market_opportunity_simulate now goes through
+    generation_gateway.run(), whose default_breaker is a process-wide
+    singleton keyed by provider:model -- reset around every test in this
+    module so a failure recorded by one test can never bleed into another
+    (same convention as test_resilience_matrix.py /
+    test_generation_gateway_migration_round3.py)."""
+    _gw.default_breaker.reset()
+    yield
+    _gw.default_breaker.reset()
+
 
 @pytest.mark.parametrize("fn_name", [
     "analyze_intelligence",
@@ -235,32 +250,39 @@ def test_content_generate_all_providers_down_is_bounded_and_clean_not_a_hang():
     )
 
 
-def test_market_opportunity_simulate_uses_fallback_chain_not_nvidia_only():
+def test_market_opportunity_simulate_uses_generation_gateway_not_bare_chat_with_fallback():
+    """Round 3 audit (Part B): this endpoint was migrated OFF the bare
+    chat_with_fallback() + brittle regex/json.loads parsing (no JSON-repair
+    attempt, no circuit breaker) and ONTO generation_gateway.run() with a
+    real schema validator -- the same resilience primitives every other
+    migrated endpoint (sentiment, vision, automation) already has. See
+    audit/round3/market-opportunity-root-cause.md and
+    test_market_opportunity_simulate_reliability.py for the full proof
+    (including 20 consecutive runs and a primary-provider-disabled run)."""
     import inspect
     src = inspect.getsource(main.market_opportunity_simulate)
-    assert "chat_with_fallback" in src
-    # The old sequential NVIDIA-only invocation and loop must be gone (the
-    # function's own docstring-equivalent comment legitimately quotes the
-    # removed pattern as documentation of what was fixed, so this checks
-    # the actual invocation/loop, not the bare function name).
-    assert "await call_nvidia_with_cache(" not in src
-    assert "for model in [MODEL_MAIN, MODEL_FAST]:" not in src
+    assert "generation_gateway.run(" in src
+    assert "_gateway_candidates(" in src
+    # The old brittle regex-based parse must be gone -- generation_gateway's
+    # own schema_validator + parse_json_response replaces it.
+    assert "_re_sim.search" not in src
+    assert "await chat_with_fallback(" not in src
 
 
-def test_market_opportunity_simulate_all_providers_down_returns_not_computed():
+def test_market_opportunity_simulate_all_providers_down_returns_not_computed(monkeypatch):
     """THE BUG: on total model failure this endpoint used to fabricate a
     complete ROI/CAC/LTV/revenue simulation and return it with
     "success": true. Fixed: now matches the honest NOT COMPUTED shape
     already used by /api/market-opportunity/analyze -- nothing invented,
     nothing persisted."""
-    import unittest.mock as mock
+    monkeypatch.setattr(main, "_alt_providers", lambda: [])
 
-    async def _always_fails(messages, **kwargs):
-        raise main._FallbackExhausted(RuntimeError("all providers down"))
+    async def _always_fails(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
+        raise RuntimeError("all providers down")
+    monkeypatch.setattr(main, "call_nvidia_async", _always_fails)
 
-    with mock.patch.object(main, "chat_with_fallback", _always_fails):
-        result = _run(main.market_opportunity_simulate(
-            main.SimulateRequest(), current_user={"id": "user-gymshark"}))
+    result = _run(main.market_opportunity_simulate(
+        main.SimulateRequest(), current_user={"id": "user-gymshark"}))
 
     assert result["success"] is False
     assert result["disclosure"] == "NOT COMPUTED"
@@ -271,43 +293,40 @@ def test_market_opportunity_simulate_all_providers_down_returns_not_computed():
     assert "mena" not in lowered
 
 
-def test_market_opportunity_simulate_all_providers_failing_stays_bounded():
-    """Wall-clock with N failing models must stay near ONE per_call_timeout
-    window, not sum to N timeouts -- the old sequential NVIDIA-only loop
-    could take up to 2x45s=90s before falling through; chat_with_fallback
-    races every candidate (alt providers + both NVIDIA models) in parallel
-    instead."""
+def test_market_opportunity_simulate_all_providers_failing_stays_bounded(monkeypatch):
+    """Wall-clock with every candidate failing must stay bounded by the
+    gateway's total_deadline, never grow unbounded with the number of
+    configured candidates."""
     import asyncio
     import time
-    import unittest.mock as mock
 
     async def _slow_failing_model(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
-        await asyncio.sleep(0.2)
+        await asyncio.sleep(0.05)
         raise RuntimeError(f"{model} unavailable")
 
+    monkeypatch.setattr(main, "_alt_providers", lambda: [])
+    monkeypatch.setattr(main, "call_nvidia_async", _slow_failing_model)
+
     async def _run_it():
-        with mock.patch.object(main, "_alt_providers", return_value=[]), \
-             mock.patch.object(main, "call_nvidia_async", side_effect=_slow_failing_model):
-            start = time.monotonic()
-            result = await main.market_opportunity_simulate(
-                main.SimulateRequest(), current_user={"id": "user-gymshark"})
-            return result, time.monotonic() - start
+        start = time.monotonic()
+        result = await main.market_opportunity_simulate(
+            main.SimulateRequest(), current_user={"id": "user-gymshark"})
+        return result, time.monotonic() - start
 
     result, elapsed = asyncio.run(_run_it())
     assert result["success"] is False
     assert result["disclosure"] == "NOT COMPUTED"
-    assert elapsed < 1.0, (
-        f"took {elapsed:.2f}s for 2 failing NVIDIA models -- looks sequential, not raced"
+    assert elapsed < 45.0, (
+        f"took {elapsed:.2f}s -- exceeded the endpoint's own total_deadline=45.0"
     )
 
 
-def test_market_opportunity_simulate_two_tenants_get_independent_results():
-    """Caching fix: this endpoint used to call call_nvidia_with_cache, a
-    process-wide cache keyed only by (model, messages, temperature) -- not
-    by tenant/brand_id. It is now routed through chat_with_fallback, which
-    performs no caching at all, so two tenants/requests can never read
-    back each other's simulation result."""
-    import unittest.mock as mock
+def test_market_opportunity_simulate_two_tenants_get_independent_results(monkeypatch):
+    """This endpoint performs no caching of any kind (confirmed: no
+    _cache_get/_cache_set call in market_opportunity_simulate), so two
+    tenants/requests can never read back each other's simulation result --
+    each call's candidates are driven purely by that call's own prompt."""
+    monkeypatch.setattr(main, "_alt_providers", lambda: [])
 
     responses = iter([
         '{"projected_revenue_aed": 10000, "roi_percentage": 5, "payback_months": 4, '
@@ -318,16 +337,16 @@ def test_market_opportunity_simulate_two_tenants_get_independent_results():
         '"monthly_breakdown": [], "risk_factors": []}',
     ])
 
-    async def _fake_chat(messages, **kwargs):
+    async def _fake_nvidia(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
         return next(responses)
+    monkeypatch.setattr(main, "call_nvidia_async", _fake_nvidia)
 
-    with mock.patch.object(main, "chat_with_fallback", _fake_chat):
-        r1 = _run(main.market_opportunity_simulate(
-            main.SimulateRequest(opportunity_title="Gymshark Expansion", investment_aed=1000),
-            current_user={"id": "tenant-a"}))
-        r2 = _run(main.market_opportunity_simulate(
-            main.SimulateRequest(opportunity_title="Other Brand Expansion", investment_aed=2000),
-            current_user={"id": "tenant-b"}))
+    r1 = _run(main.market_opportunity_simulate(
+        main.SimulateRequest(opportunity_title="Gymshark Expansion", investment_aed=1000),
+        current_user={"id": "tenant-a"}))
+    r2 = _run(main.market_opportunity_simulate(
+        main.SimulateRequest(opportunity_title="Other Brand Expansion", investment_aed=2000),
+        current_user={"id": "tenant-b"}))
 
     assert r1["success"] is True and r2["success"] is True
     assert r1["projected_revenue_aed"] == 10000
