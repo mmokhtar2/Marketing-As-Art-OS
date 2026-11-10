@@ -2169,6 +2169,51 @@ def _apply_cached_fact_sheet_entry(competitor: dict, entry: dict) -> dict:
     return merged
 
 
+def _reconcile_competitor_list_against_fact_sheet(
+    competitors: list, user_named: set, fact_sheet: dict,
+) -> list:
+    """Round 3 audit (Part D.1/D.2) — shared by any hub that generates its
+    own list of competitor objects (Market Opportunity's competitor_scores,
+    Intelligence's competitor benchmarks, ...). Two guarantees, applied
+    deterministically rather than left to the model:
+
+    1. CANONICAL NAME/DOMAIN: a competitor already in the shared Fact
+       Sheet gets its `name` and `domain` overwritten with the cached,
+       canonical values -- this is what stops "Alpha Athletics" vs
+       "Alphalete Athletics" or "alo-yoga.com" vs "aloyoga.com" drift
+       between two different generators for the same brand.
+    2. "ADDED BY SYSTEM" LABELING: a competitor that is neither one the
+       user named (`user_named`, a set of `_fact_key()`-normalized names)
+       nor already in the shared Fact Sheet is, by definition, one this
+       generator introduced on its own -- `added_by_system` is forced True
+       regardless of whether the model remembered to set it, with a
+       default reason when the model gave none.
+    """
+    out = []
+    for c in competitors or []:
+        if not isinstance(c, dict):
+            continue
+        c = dict(c)
+        key = _fact_key(c.get("name", ""))
+        cached = fact_sheet.get(key)
+        if cached:
+            c["name"] = cached.get("name") or c.get("name")
+            c["domain"] = cached.get("source_url") or c.get("domain")
+            c["added_by_system"] = False
+            c.pop("added_reason", None)
+        elif key not in user_named:
+            c["added_by_system"] = True
+            if not c.get("added_reason"):
+                c["added_reason"] = (
+                    f"{c.get('name', 'This competitor')} was not named by the user; "
+                    "included because the analysis judged it a relevant threat."
+                )
+        else:
+            c["added_by_system"] = False
+        out.append(c)
+    return out
+
+
 def _quadrant_count_warnings(swot_data: dict) -> list:
     """Soft check (step 3): each SWOT quadrant should carry 4-6 specific
     items. Never rejects/retries on this alone (a short but honest, clean
@@ -11057,6 +11102,33 @@ async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user
     competitor_list = req.competitor_urls or _interview_competitors or []
     _interview_block = _format_category_for_prompt(interview_ctx, ("budgets", "goals", "channels"))
 
+    # Round 3 audit (Part D.1): Market Opportunity previously had NO
+    # connection at all to the shared Competitor Fact Sheet that SWOT/
+    # Brand DNA already read and write (brands.ai_context.
+    # competitor_fact_sheet) -- it free-generated its own competitor_scores
+    # with no grounding, which is the direct cause of the reported name/
+    # domain drift ("Alpha Athletics" vs "Alphalete Athletics",
+    # "alo-yoga.com" vs "aloyoga.com") and of the system silently adding an
+    # extra competitor (e.g. Alo Yoga) the user never named. Reading it
+    # here, and reconciling the model's output against it below, makes
+    # this endpoint agree with SWOT/Brand DNA about any competitor they
+    # already have a cached entry for.
+    _profile_for_facts = await _load_brand_profile(brand_id, owner_id)
+    _cached_fact_sheet = _load_competitor_fact_sheet(_profile_for_facts)
+    _user_named_competitors = {_fact_key(c) for c in competitor_list if c}
+    _fact_sheet_block = ""
+    if _cached_fact_sheet:
+        _fact_lines = "\n".join(
+            f"  - {e.get('name')}: positioning = '{e.get('positioning_claim') or 'unknown'}', "
+            f"domain = '{e.get('source_url') or 'unknown'}' (status={e.get('fetch_status')}) "
+            f"-- reuse this EXACT name/domain/positioning verbatim, never a different spelling or claim."
+            for e in _cached_fact_sheet.values()
+        )
+        _fact_sheet_block = (
+            f"\nKNOWN FACTS from the shared Competitor Fact Sheet (already established by a prior "
+            f"SWOT/Brand DNA analysis for this brand):\n{_fact_lines}"
+        )
+
     prompt = f"""You are a market intelligence analyst. Analyse ONLY the brand named below — never
 reference any other company's positioning or market.
 
@@ -11065,6 +11137,10 @@ INDUSTRY: {req.industry}
 TARGET MARKET: {target_market}
 CURRENCY FOR ALL MONETARY FIGURES: {currency} (inferred from the brand's own target market — use this one, not any other)
 COMPETITOR DOMAINS: {", ".join(competitor_list) if competitor_list else "Not specified"}
+If you include ANY competitor beyond the ones named above (e.g. because you judge them a relevant
+threat), you MUST set "added_by_system": true and a one-line "added_reason" on that competitor's
+entry in competitor_scores — never present a competitor the user did not name as though they stated
+it themselves.{_fact_sheet_block}
 {f"USER-STATED PROFILE (from the onboarding interview): {_interview_block}" if _interview_block else ""}
 
 Generate a comprehensive market opportunity analysis specific to {req.brand_name} in {req.industry}.
@@ -11083,7 +11159,9 @@ populate them with figures in {currency}, never assume a different currency or r
     "score": 0-100,
     "threat_level": "HIGH|MEDIUM|LOW",
     "strengths": ["string"],
-    "weaknesses": ["string"]
+    "weaknesses": ["string"],
+    "added_by_system": false,
+    "added_reason": "only set when added_by_system is true — why this competitor was included"
   }}],
   "gap_analysis": {{
     "unmet_needs": ["string"],
@@ -11167,6 +11245,15 @@ populate them with figures in {currency}, never assume a different currency or r
             "error": "Market analysis could not be generated — no model returned a usable result. "
                      "Nothing has been saved. Please retry.",
         }
+
+    # Round 3 audit (Part D.1/D.2): reconcile this call's own competitor
+    # list against the shared Competitor Fact Sheet before anything is
+    # persisted or returned -- canonical name/domain for any competitor
+    # already known, and an explicit "added_by_system" label (never
+    # silent) for any competitor beyond the ones the user actually named.
+    if isinstance(analysis.get("competitor_scores"), list):
+        analysis["competitor_scores"] = _reconcile_competitor_list_against_fact_sheet(
+            analysis["competitor_scores"], _user_named_competitors, _cached_fact_sheet)
 
     # Score with nemotron reward model.
     # DATA-TRUTHFULNESS FIX (§9): this defaulted to 0.85, and if the response
