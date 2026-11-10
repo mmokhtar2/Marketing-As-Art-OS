@@ -5959,6 +5959,27 @@ async def telemetry_log(req: TelemetryRequest, current_user: dict = Depends(get_
 # ─────────────────────────────────────────────
 # KPI ANALYTICS
 # ─────────────────────────────────────────────
+async def _interview_baselines(owner_id: str) -> dict:
+    """Round 3 audit (Part F.2/G.5): the onboarding interview's STATED
+    baselines (never a target — see app/services/interview.py's own rule
+    that "dashboards must not present a target as a result"), for
+    personalizing a hub's first-login view before any real usage history
+    exists. Best-effort; returns {} on any failure so a baseline-lookup
+    hiccup degrades to "no baseline available", never a 500."""
+    try:
+        from app.api.interview import load_rows
+        rows = await load_rows(owner_id)
+        return {
+            "baseline_monthly_revenue": rows.get("baseline_monthly_revenue", {}).get("value")
+                if not rows.get("baseline_monthly_revenue", {}).get("skipped") else None,
+            "baseline_monthly_leads": rows.get("baseline_monthly_leads", {}).get("value")
+                if not rows.get("baseline_monthly_leads", {}).get("skipped") else None,
+        }
+    except Exception as e:
+        logger.warning(f"[analytics_kpis] interview baseline lookup failed: {e}")
+        return {}
+
+
 @app.get("/api/analytics/kpis")
 async def get_kpis(current_user: dict = Depends(get_current_user)):
     # Audit fix (2026-08-17): previously an optional client-supplied
@@ -6004,17 +6025,106 @@ async def get_kpis(current_user: dict = Depends(get_current_user)):
             return {"value": None, "delta": None, "trend": None,
                     "source": None, "disclosure": "NOT COMPUTED"}
 
+        def _baseline(value, source):
+            # Distinct shape from _m(): this is the user's OWN stated
+            # baseline from onboarding, not something this system measured.
+            # The frontend must label it accordingly (never silently
+            # presented as a measured-this-period figure).
+            return {"value": value, "delta": None, "trend": None,
+                    "source": source, "disclosure": "STATED BASELINE"}
+
+        # Round 3 audit (Part G.5, dashboard dashes): these two keys
+        # (active_campaigns, new_leads) did not exist in this response AT
+        # ALL before this fix — the frontend dashboard tile for each read an
+        # always-undefined field and showed a dash unconditionally,
+        # regardless of whether any campaigns or leads existed. Both are
+        # now real, owner-scoped counts (0 is an honest answer, not a dash).
+        active_campaigns = _nc()
+        try:
+            camp_res = (supabase.table("campaigns").select("id", count="exact")
+                        .eq("status", "active").eq("user_id", owner_id).execute())
+            active_campaigns = _m(camp_res.count or 0, "campaigns.status=active")
+        except Exception as e:
+            logger.warning(f"[analytics_kpis] active_campaigns query failed: {e}")
+
+        owned: list = []
+        try:
+            owned = await _owned_brand_ids(current_user)
+        except Exception as e:
+            logger.warning(f"[analytics_kpis] could not resolve owned brands: {e}")
+
+        new_leads_count = None
+        try:
+            if owned:
+                since = (datetime.now() - timedelta(days=30)).isoformat()
+                leads_res = (supabase.table("leads").select("id", count="exact")
+                             .in_("brand_id", owned).gte("created_at", since).execute())
+                new_leads_count = leads_res.count or 0
+        except Exception as e:
+            logger.warning(f"[analytics_kpis] new_leads query failed: {e}")
+
+        revenue_measured = None
+        try:
+            if owned:
+                camp_rows = (supabase.table("campaigns").select("revenue")
+                             .in_("brand_id", owned).execute().data or [])
+                if camp_rows:
+                    revenue_measured = sum(float(r.get("revenue") or 0) for r in camp_rows)
+        except Exception as e:
+            logger.warning(f"[analytics_kpis] revenue query failed: {e}")
+
+        # Round 3 audit (Part F.2 — business requirement, user-flagged
+        # directly): a pilot that just finished onboarding has, by
+        # definition, zero rows in `campaigns`/`leads` yet. Presenting that
+        # as "0" (or a dash) is technically honest but throws away real data
+        # the user already gave in the interview. When this system has not
+        # yet measured anything of its own (no rows at all), the interview's
+        # STATED baseline is shown instead, clearly labeled as such — never
+        # silently blended with a real measured figure. Once this system has
+        # its own rows, the real measured figure takes over automatically.
+        baselines = await _interview_baselines(owner_id)
+        if revenue_measured:
+            revenue = _m(revenue_measured, "campaigns.revenue sum")
+        elif baselines.get("baseline_monthly_revenue") is not None:
+            revenue = _baseline(baselines["baseline_monthly_revenue"],
+                                 "onboarding interview: baseline_monthly_revenue")
+        else:
+            revenue = _nc()
+
+        if new_leads_count:
+            new_leads = _m(new_leads_count, "leads.created_at>=30d")
+        elif baselines.get("baseline_monthly_leads") is not None:
+            new_leads = _baseline(baselines["baseline_monthly_leads"],
+                                   "onboarding interview: baseline_monthly_leads")
+        elif owned:
+            # Real zero: this brand IS tracked, there are simply no leads
+            # rows yet, and no stated baseline to show instead.
+            new_leads = _m(0, "leads.created_at>=30d")
+        else:
+            new_leads = _nc()
+
         return {
             # Real, from this caller's own log rows.
             "conversions":        _m(success, "logs.status=SUCCESS"),
             "campaign_health":    _m(health,  "logs success ratio"),
+            # Real, owner-scoped counts (Part G.5 fix — these two keys were
+            # entirely missing before, so the matching dashboard tiles were
+            # unconditional dashes regardless of data).
+            "active_campaigns":   active_campaigns,
+            # Personalized from the interview on day one (Part F.2), real
+            # measured data once it exists.
+            "revenue":            revenue,
+            "new_leads":          new_leads,
             # Not measured by this system.
             "traffic":            _nc(),   # no analytics source wired
             "engagement_rate":    _nc(),
-            "revenue":            _nc(),   # no revenue source; never a log multiple
             "brand_sentiment":    _nc(),
             "market_opportunity": _nc(),
             "cac":                _nc(),
+            # ROI is deliberately NOT backfilled from roi_target -- that
+            # would present a stated TARGET as a measured result, which
+            # app/services/interview.py's own truthfulness rule forbids.
+            "roi":                _nc(),
             "last_updated": datetime.now().isoformat(),
         }
     except Exception as e:
