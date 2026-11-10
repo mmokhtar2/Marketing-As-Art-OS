@@ -70,12 +70,26 @@ services:
         sync: false
       - key: OPENROUTER_API_KEY
         sync: false
+      # Round 3 audit (Part G.4): a second account/key per provider, added
+      # purely as extra rotation capacity -- the free-tier pool was found to
+      # have exactly ONE Groq key and ONE OpenRouter key feeding every
+      # generation candidate race (audit/round3/provider-pool-root-cause.md).
+      # main.py's _alt_providers()/_gateway_candidates() already race these
+      # in parallel with the primary keys whenever they are set; each is
+      # independently optional and a no-op when unset.
+      - key: GROQ_API_KEY_2
+        sync: false
+      - key: OPENROUTER_API_KEY_2
+        sync: false
+      - key: NVIDIA_API_KEY_2
+        sync: false
       # Optional overrides (2026-11-08) — main.py's _alt_providers()/
       # _alt_vision_providers() ship live-verified free-model defaults, so
       # these only need setting if a provider rotates its free catalog:
       # MODEL_GROQ, OPENROUTER_MODEL, OPENROUTER_MODEL_BACKUP,
       # GROQ_VISION_MODEL, OPENROUTER_VISION_MODEL,
-      # OPENROUTER_VISION_MODEL_BACKUP.
+      # OPENROUTER_VISION_MODEL_BACKUP, MODEL_GROQ_2, OPENROUTER_MODEL_2,
+      # OPENROUTER_MODEL_2_BACKUP, OPENROUTER_VISION_MODEL_2.
       # Comma-separated emails allowed to open /admin. Empty = nobody.
       - key: MAA_ADMIN_EMAILS
         sync: false

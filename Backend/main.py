@@ -208,6 +208,14 @@ except ImportError as _e:
 # CONFIG
 # ─────────────────────────────────────────────
 NVIDIA_API_KEY         = os.getenv("NVIDIA_API_KEY")
+# Round 3 audit (Part G.4): a second NVIDIA account/key added purely as extra
+# rotation capacity in the provider pool -- the free-tier generation pool was
+# found to have exactly ONE Groq key and ONE OpenRouter key feeding every
+# text-generation candidate race (see `audit/round3/provider-pool-root-cause.md`),
+# which is why Brand DNA/SWOT/Market Opportunity/Campaigns/the Revenue Impact
+# Simulator fail probabilistically under load. NVIDIA_API_KEY_2 is optional;
+# when unset, behavior is byte-for-byte identical to before this change.
+NVIDIA_API_KEY_2       = os.getenv("NVIDIA_API_KEY_2")
 GEMINI_API_KEY         = os.getenv("GEMINI_API_KEY")
 GOOGLE_CLOUD_API_KEY   = os.getenv("GOOGLE_CLOUD_API_KEY", os.getenv("GEMINI_API_KEY", ""))
 SUPABASE_URL           = os.getenv("NEXT_PUBLIC_SUPABASE_URL")
@@ -433,6 +441,22 @@ try:
     print("[OK] NVIDIA + Supabase clients initialized")
 except Exception as e:
     print(f"[ERROR] Client init error: {e}")
+
+# Round 3 audit (Part G.4): second NVIDIA client for the optional second key.
+# Built only when NVIDIA_API_KEY_2 is actually configured -- `nvidia_client_2`
+# stays None otherwise, and every caller below checks that before using it.
+nvidia_client_2 = None
+if NVIDIA_API_KEY_2:
+    try:
+        nvidia_client_2 = OpenAI(
+            base_url="https://integrate.api.nvidia.com/v1",
+            api_key=NVIDIA_API_KEY_2,
+            timeout=NVIDIA_CLIENT_TIMEOUT_SECS,
+            max_retries=0,
+        )
+        print("[OK] Second NVIDIA client initialized (NVIDIA_API_KEY_2)")
+    except Exception as e:
+        print(f"[ERROR] Second NVIDIA client init error: {e}")
 
 _executor = ThreadPoolExecutor(max_workers=16)
 
@@ -995,6 +1019,15 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
             timeout=per_call_timeout,
         ))
         labels.append(model)
+        # Round 3 audit (Part G.4): race the same model again on the optional
+        # second NVIDIA key/account, when configured, as a genuinely separate
+        # rate-limit bucket -- not a duplicate call against the same quota.
+        if nvidia_client_2 is not None:
+            tasks.append(asyncio.wait_for(
+                call_nvidia_async(model, messages, temperature, max_tokens, client=nvidia_client_2),
+                timeout=per_call_timeout,
+            ))
+            labels.append(f"{model}(key2)")
 
     if not tasks:
         raise _FallbackExhausted(RuntimeError("no chat providers configured"))
@@ -1037,20 +1070,43 @@ def _gateway_alt_candidate(prov) -> generation_gateway.Candidate:
     return generation_gateway.Candidate(provider=name, model=model, call=_call)
 
 
-def _gateway_nvidia_candidate(model: str) -> generation_gateway.Candidate:
+def _gateway_nvidia_candidate(model: str, client=None, provider_name: str = "nvidia") -> generation_gateway.Candidate:
+    """`client`/`provider_name` let Round 3's optional second NVIDIA key
+    (`nvidia_client_2`) reuse this same adapter as a distinct, separately-
+    labeled candidate -- see `_gateway_candidates` below."""
     async def _call(messages, max_tokens, temperature):
-        result = await call_nvidia_async(model, messages, temperature, max_tokens)
+        # `client=` is only passed when a non-default client was given (the
+        # second-NVIDIA-key path). Omitting the kwarg entirely in the common
+        # (primary-key) case keeps this call byte-for-byte identical to the
+        # pre-Round-3 signature, so test doubles that monkeypatch
+        # `call_nvidia_async` with a narrower signature (no `client` param)
+        # keep working unchanged.
+        if client is not None:
+            result = await call_nvidia_async(model, messages, temperature, max_tokens, client=client)
+        else:
+            result = await call_nvidia_async(model, messages, temperature, max_tokens)
         return result.choices[0].message.content if hasattr(result, "choices") else (result or "")
 
-    return generation_gateway.Candidate(provider="nvidia", model=model, call=_call)
+    return generation_gateway.Candidate(provider=provider_name, model=model, call=_call)
 
 
 def _gateway_candidates(models: tuple) -> list:
     """Same provider set chat_with_fallback() races (Groq/OpenRouter alt
     providers, then every NVIDIA model in `models`), as Candidate objects
-    for generation_gateway.run()."""
+    for generation_gateway.run().
+
+    Round 3 audit (Part G.4): when NVIDIA_API_KEY_2 is configured,
+    `nvidia_client_2` is raced as a genuinely separate set of candidates
+    (own key, own rate-limit bucket) for every model in `models`, not just
+    a second attempt on the same key -- real added capacity, not a
+    duplicate of the same quota."""
     candidates = [_gateway_alt_candidate(p) for p in _alt_providers()]
     candidates.extend(_gateway_nvidia_candidate(m) for m in models)
+    if nvidia_client_2 is not None:
+        candidates.extend(
+            _gateway_nvidia_candidate(m, client=nvidia_client_2, provider_name="nvidia-2")
+            for m in models
+        )
     return candidates
 
 
@@ -1062,6 +1118,11 @@ def _gateway_vision_candidates(models: tuple) -> list:
     never raced against a provider/model that cannot read images at all."""
     candidates = [_gateway_alt_candidate(p) for p in _alt_vision_providers()]
     candidates.extend(_gateway_nvidia_candidate(m) for m in models)
+    if nvidia_client_2 is not None:
+        candidates.extend(
+            _gateway_nvidia_candidate(m, client=nvidia_client_2, provider_name="nvidia-2")
+            for m in models
+        )
     return candidates
 
 
@@ -1313,13 +1374,21 @@ def model_health() -> dict:
 
 
 def call_nvidia(model: str, messages: list, temperature: float = 0.3,
-                max_tokens: int = 1024, stream: bool = False, extra_body: dict = None):
+                max_tokens: int = 1024, stream: bool = False, extra_body: dict = None,
+                client=None):
+    """`client` defaults to the primary `nvidia_client` (NVIDIA_API_KEY).
+    Round 3 audit (Part G.4) added this parameter so the optional second
+    NVIDIA key (`nvidia_client_2` / NVIDIA_API_KEY_2) can reuse the exact
+    same model-retirement-fallback loop below instead of duplicating it --
+    every existing caller that does not pass `client` is unaffected."""
+    _client = client if client is not None else nvidia_client
+
     def _invoke(m):
         kwargs = dict(model=m, messages=messages, temperature=temperature,
                       max_tokens=max_tokens, stream=stream)
         if extra_body:
             kwargs["extra_body"] = extra_body
-        return nvidia_client.chat.completions.create(**kwargs)
+        return _client.chat.completions.create(**kwargs)
 
     requested = model
     attempted = []
@@ -1383,6 +1452,26 @@ def _alt_providers() -> list:
                     os.getenv("OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free")))
         out.append(("openrouter-backup", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
                     os.getenv("OPENROUTER_MODEL_BACKUP", "liquid/lfm-3-1.7b:free")))
+    # Round 3 audit (Part G.4): a second Groq account/key and a second
+    # OpenRouter account/key, added purely as additional rotation capacity.
+    # Before this, the entire text-generation race had exactly ONE Groq key
+    # and ONE OpenRouter key feeding it (see
+    # `audit/round3/provider-pool-root-cause.md`), so one rate-limited/
+    # saturated free-tier key took down every endpoint that depends on
+    # chat_with_fallback()/generation_gateway racing these candidates.
+    # Each var is independently optional; a brand-new free account normally
+    # starts on the same free catalog as the primary, so the model defaults
+    # below reuse the primary's confirmed-live model names unless overridden.
+    if os.getenv("GROQ_API_KEY_2"):
+        out.append(("groq-2", "https://api.groq.com/openai/v1", os.getenv("GROQ_API_KEY_2"),
+                    os.getenv("MODEL_GROQ_2", os.getenv("MODEL_GROQ", "qwen/qwen3.8-27b"))))
+    if os.getenv("OPENROUTER_API_KEY_2"):
+        out.append(("openrouter-2", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY_2"),
+                    os.getenv("OPENROUTER_MODEL_2",
+                              os.getenv("OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free"))))
+        out.append(("openrouter-2-backup", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY_2"),
+                    os.getenv("OPENROUTER_MODEL_2_BACKUP",
+                              os.getenv("OPENROUTER_MODEL_BACKUP", "liquid/lfm-3-1.7b:free"))))
     return out
 
 def _alt_vision_providers() -> list:
@@ -1410,6 +1499,14 @@ def _alt_vision_providers() -> list:
                     os.getenv("OPENROUTER_VISION_MODEL", "nvidia/nemotron-3.5-super-vl:free")))
         out.append(("openrouter-backup", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
                     os.getenv("OPENROUTER_VISION_MODEL_BACKUP", "dots-studio/dots-3-note-preview:free")))
+    # Round 3 audit (Part G.4): second-key rotation capacity for vision too.
+    if os.getenv("GROQ_API_KEY_2") and os.getenv("GROQ_VISION_MODEL"):
+        out.append(("groq-2", "https://api.groq.com/openai/v1", os.getenv("GROQ_API_KEY_2"),
+                    os.getenv("GROQ_VISION_MODEL")))
+    if os.getenv("OPENROUTER_API_KEY_2"):
+        out.append(("openrouter-2", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY_2"),
+                    os.getenv("OPENROUTER_VISION_MODEL_2",
+                              os.getenv("OPENROUTER_VISION_MODEL", "nvidia/nemotron-3.5-super-vl:free"))))
     return out
 
 
@@ -1422,11 +1519,11 @@ def _alt_chat(prov, messages: list, max_tokens: int = 1024) -> str:
     return r.choices[0].message.content or ""
 
 async def call_nvidia_async(model: str, messages: list, temperature: float = 0.3,
-                             max_tokens: int = 1024, extra_body: dict = None):
+                             max_tokens: int = 1024, extra_body: dict = None, client=None):
     loop = asyncio.get_event_loop()
     return await loop.run_in_executor(
         _executor,
-        lambda: call_nvidia(model, messages, temperature, max_tokens, False, extra_body),
+        lambda: call_nvidia(model, messages, temperature, max_tokens, False, extra_body, client),
     )
 
 async def call_nvidia_with_timeout(model, messages, temperature=0.3,
@@ -1996,10 +2093,35 @@ async def health():
         },
     }
 
+    # Round 3 audit (Part G.3/G.4): names of every candidate currently
+    # feeding the generation race, with no secrets -- lets anyone diagnosing
+    # "generation failed" see at a glance whether the pool is actually thin
+    # (one Groq key, one OpenRouter key) or has real rotation capacity, and
+    # whether a provider's own model id has gone missing/deprecated upstream
+    # before a user reports it.
+    try:
+        _alt_names = sorted({p[0] for p in _alt_providers()})
+    except Exception:
+        _alt_names = []
+    provider_pool = {
+        "alt_candidate_names": _alt_names,
+        "nvidia_key_1_configured": bool(NVIDIA_API_KEY),
+        "nvidia_key_2_configured": nvidia_client_2 is not None,
+        "groq_key_1_configured": bool(os.getenv("GROQ_API_KEY")),
+        "groq_key_2_configured": bool(os.getenv("GROQ_API_KEY_2")),
+        "openrouter_key_1_configured": bool(os.getenv("OPENROUTER_API_KEY")),
+        "openrouter_key_2_configured": bool(os.getenv("OPENROUTER_API_KEY_2")),
+        # Alt (Groq/OpenRouter) candidates raced per call, plus how many
+        # independent NVIDIA key/account buckets are raced per model.
+        "alt_candidates_per_call": len(_alt_names),
+        "nvidia_key_buckets_per_model": (1 if NVIDIA_API_KEY else 0) + (1 if nvidia_client_2 is not None else 0),
+    }
+
     return {
         "status": "ok", "version": "8.1.0",
         "nvidia_ready":   bool(NVIDIA_API_KEY),
         "supabase_ready": bool(SUPABASE_URL),
+        "provider_pool": provider_pool,
         "ml_infrastructure": ml_status,
         "engines": {
             "strategy":     _HAS_STRATEGY_ENGINE,
