@@ -333,7 +333,13 @@ MODEL_FAST       = _model("MODEL_FAST",       "openai/gpt-oss-20b")  # PROVEN 3/
 MODEL_COMPETITOR = _model("MODEL_COMPETITOR", "nvidia/nemotron-3-super-120b-a12b")
 MODEL_RESEARCH   = _model("MODEL_RESEARCH", "nvidia/nemotron-3-super-120b-a12b")  # deep research scoring
 MODEL_VISION     = _model("MODEL_VISION", "meta/llama-3.2-11b-vision-instruct")  # PROVEN 3/3, median 0.4s; the 90b variant timed out 0/3
-MODEL_IMAGE_GEN  = "black-forest-labs/flux.1-kontext-dev"
+# Round 2 remediation (live-bug fix, 2026-11-10): was "black-forest-labs/
+# flux.1-kontext-dev", a NIM *image-editing* model that requires an input
+# image and is only reachable via the ai.api.nvidia.com/v1/genai/{model}
+# invoke pattern. This feature only ever does text-to-image creative
+# generation (no input image), so it's switched to the matching text-to-
+# image NIM, flux.1-dev, which accepts width/height directly.
+MODEL_IMAGE_GEN  = "black-forest-labs/flux.1-dev"
 MODEL_SAFETY     = _model("MODEL_SAFETY", "nvidia/nemotron-3.5-content-safety")  # safety-guard-8b-v3 superseded
 MODEL_AUTOMATION = _model("MODEL_AUTOMATION", "openai/gpt-oss-20b")  # PROVEN 3/3, median 0.3s (2026-08-28)
 # Both NVIDIA hosted reward models are deprecated (llama-3.1-nemotron-70b-reward
@@ -2978,6 +2984,39 @@ async def get_brand_profile(current_user: dict = Depends(get_current_user)):
     }
 
 
+@app.get("/api/brands")
+async def list_brands(current_user: dict = Depends(get_current_user)):
+    """List the caller's own brand(s). Round 2 remediation (live-bug fix,
+    2026-11-10): this route was referenced in the ACL (app/services/
+    access.py) and called by the Landing Pages page, but was never actually
+    implemented — every call 404'd, which the frontend caught and fed into
+    the Landing Pages list with an empty brand_id, cascading into a second
+    failure ("Could not load this screen"). Architecture is one brand per
+    user_id (enforced by a DB unique index — see _get_or_create_brand_id),
+    but this returns a list to match what callers already expect and to
+    stay correct if that constraint is ever relaxed."""
+    owner_id = current_user["id"]
+    loop = asyncio.get_event_loop()
+    def _list():
+        try:
+            res = (supabase.table(BRAND_TABLE).select("id,name")
+                   .eq("user_id", owner_id).execute())
+            return res.data or []
+        except Exception as e:
+            logger.warning(f"[brands] list failed: {e}")
+            return None
+    rows = await loop.run_in_executor(_executor, _list)
+    if rows is None:
+        raise HTTPException(status_code=502, detail="Could not load brands.")
+    if not rows:
+        # First visit to this screen before any generator has run yet —
+        # resolve/create the canonical brand_id rather than returning empty,
+        # so Landing Pages has a brand_id to build against immediately.
+        brand_id = await _get_or_create_brand_id(owner_id, "")
+        rows = [{"id": brand_id, "name": "My brand"}] if brand_id else []
+    return {"brands": [{"id": r["id"], "name": r.get("name") or "My brand"} for r in rows]}
+
+
 @app.post("/api/brand/analyze")
 async def analyze_brand(req: BrandDNARequest, current_user: dict = Depends(get_current_user)):
     # Identity audit fix (2026-08-17): previously unauthenticated and trusted
@@ -4247,7 +4286,19 @@ Return:
                 "inputs_used": interview_inputs_used,
                 "governance": gov.public()}
     except asyncio.TimeoutError:
-        raise HTTPException(status_code=504, detail="Content generation timed out.")
+        # Round 2 remediation (live-bug fix, 2026-11-10): this used to raise a
+        # bare "Content generation timed out." with nothing to diagnose it
+        # by. A generation-pool exhaustion (every candidate provider
+        # rate-limited within the shared 30s budget — see
+        # /api/system/generation-health) looks identical to a real outage
+        # from the client's point of view. A correlation_id at least makes
+        # this grep-able in the server logs instead of a dead end.
+        cid = uuid.uuid4().hex[:12]
+        logger.error("[%s] content generation timed out (platform=%s)", cid, req.platform)
+        raise HTTPException(status_code=504, detail={
+            "message": "Content generation timed out — every available provider was busy or rate-limited.",
+            "correlation_id": cid,
+        })
     except Exception as e:
         raise safe_error(e, 500)
 
@@ -5341,6 +5392,42 @@ async def score_strategies(req: EvolutionRequest, current_user: dict = Depends(g
         })
     return {"status": "SUCCESS", "reward_score": result.text}
 
+
+@app.get("/api/evolution/corpus-stats")
+async def evolution_corpus_stats(current_user: dict = Depends(get_current_user)):
+    """Round 2 remediation (live-bug fix, 2026-11-10): this route backs the
+    Brand Evolution screen's "learning corpus" tile and did not exist at
+    all — every call 404'd, rendering as a blank "not computed" screen.
+
+    Honest scope: `/api/optimize/score` above computes a reward score
+    on-demand but never persists it anywhere, so there is no real stored
+    quality-score history to report yet. This returns the one real,
+    queryable number (how many strategies this caller has actually
+    generated) and reports the rest as not-yet-available rather than
+    fabricating a trend or a score that was never computed or saved."""
+    owner_id = current_user["id"]
+    loop = asyncio.get_event_loop()
+    def _count():
+        try:
+            res = (supabase.table("strategies").select("id", count="exact")
+                   .eq("user_id", owner_id).execute())
+            return res.count if res.count is not None else len(res.data or [])
+        except Exception as e:
+            logger.warning(f"[evolution.corpus_stats] count failed: {e}")
+            return None
+    corpus_size = await loop.run_in_executor(_executor, _count)
+    if corpus_size is None:
+        raise HTTPException(status_code=502, detail="Could not load corpus stats.")
+    return {
+        "corpus_size": corpus_size,
+        "avg_quality_score": None,
+        "quality_trend": None,
+        "injected_examples_eligible": 0,
+        "scored_rows": 0,
+        "unscored_rows": corpus_size,
+        "note": "Quality scores from /api/optimize/score are computed on demand and not yet persisted, so scored/trend figures are not available.",
+    }
+
 # ─────────────────────────────────────────────
 # DEEP RESEARCH
 # ─────────────────────────────────────────────
@@ -5420,16 +5507,29 @@ async def generate_image(req: ImageGenerationRequest, current_user: dict = Depen
     await _enforce_inspection_inference_budget(current_user)
     try:
         full_prompt = f"{req.style} for {req.brand_name}: {req.prompt}"
+        # Round 2 remediation (live-bug fix, 2026-11-10): the old
+        # "/v1/images/generations" OpenAI-shaped path on
+        # integrate.api.nvidia.com doesn't exist for this NIM model — it
+        # 404'd on every call in production ("Creative generation failed:
+        # 404 page not found"). NVIDIA's build.nvidia.com NIM "genai"
+        # function models are invoked via ai.api.nvidia.com/v1/genai/{model}
+        # with a flat body (prompt/width/height/mode/image/seed/steps), and
+        # return the image under artifacts[0].base64 (confirmed against
+        # NVIDIA's own build.nvidia.com API reference for flux.1-dev).
         async with httpx.AsyncClient(timeout=65.0) as client:
             response = await client.post(
-                "https://integrate.api.nvidia.com/v1/images/generations",
-                headers={"Authorization": f"Bearer {NVIDIA_API_KEY}", "Content-Type": "application/json"},
-                json={"model": MODEL_IMAGE_GEN, "prompt": full_prompt, "n": 1,
-                      "size": f"{req.width}x{req.height}", "response_format": "b64_json"},
+                f"https://ai.api.nvidia.com/v1/genai/{MODEL_IMAGE_GEN}",
+                headers={"Authorization": f"Bearer {NVIDIA_API_KEY}",
+                         "Accept": "application/json", "Content-Type": "application/json"},
+                json={"prompt": full_prompt, "mode": "", "image": "",
+                      "width": req.width, "height": req.height, "steps": 30, "cfg_scale": 3.5, "seed": 0},
             )
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail=response.text)
-        return {"status": "SUCCESS", "image_base64": response.json()["data"][0]["b64_json"], "prompt": full_prompt}
+        artifacts = response.json().get("artifacts") or []
+        if not artifacts or not artifacts[0].get("base64"):
+            raise HTTPException(status_code=502, detail="Image provider returned no image data.")
+        return {"status": "SUCCESS", "image_base64": artifacts[0]["base64"], "prompt": full_prompt}
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Image generation timed out.")
     except HTTPException:
@@ -10647,6 +10747,174 @@ populate them with figures in {currency}, never assume a different currency or r
         "inputs_used": interview_inputs_used,
     }
 
+
+# ─────────────────────────────────────────────
+# ONBOARDING BUILD (background job pattern, same shape as COMPETITOR/SWOT
+# above). Round 2 remediation (live-bug fix, 2026-11-10): the whole
+# brand-brain pipeline — POST /api/onboarding/build, GET .../{job_id},
+# GET .../latest — was already fully designed (frontend wizard at
+# /initialize, a migration for the onboarding_builds table at
+# Backend/docs/onboarding_builds_migration.sql, and the War Room reading
+# GET .../latest) but none of the three routes were ever implemented, so
+# every call 404'd. This wires the three routes to the generation
+# endpoints that already exist (brand/analyze, swot/analyze,
+# audience/personas, market-opportunity/analyze) instead of duplicating
+# their prompts, and persists the combined result to onboarding_builds —
+# which requires that migration to have been run on this Supabase project;
+# until it is, every build still runs but the final persist step reports
+# itself as failed and /latest returns {"build": null}, rather than
+# crashing.
+# ─────────────────────────────────────────────
+
+class OnboardingBuildRequest(BaseModel):
+    brand_name: str
+    industry: str = "General"
+    target_market: str = "UAE/MENA"
+    product_service: str = ""
+    tone: str = ""
+    colors: Optional[Union[str, List[str]]] = ""
+    competitors: List[Dict] = []
+
+ONBOARDING_BUILD_STEPS = [
+    {"id": "brand_dna",          "label": "Brand DNA analysed"},
+    {"id": "swot",               "label": "Competitive position mapped"},
+    {"id": "personas",           "label": "Audience personas built"},
+    {"id": "market_opportunity", "label": "Market opportunity scored"},
+    {"id": "dashboard",          "label": "Dashboard personalised"},
+]
+
+async def _run_onboarding_build_job(job_id: str, req: OnboardingBuildRequest, current_user: dict):
+    """Runs in background so Render's 30s HTTP timeout can't kill it (same
+    rationale as _run_swot_job). Each step calls the SAME endpoint function
+    a direct user action would call, so the brand brain can never drift
+    from what Brand DNA / SWOT / Audience / Market Opportunity would
+    independently produce for this brand."""
+    owner_id = current_user["id"]
+    step_state = {s["id"]: {"id": s["id"], "label": s["label"], "state": "pending", "error": None}
+                  for s in ONBOARDING_BUILD_STEPS}
+    def _snapshot():
+        _jobs[job_id]["steps"] = [step_state[s["id"]] for s in ONBOARDING_BUILD_STEPS]
+    _snapshot()
+
+    build: dict = {}
+    produced: list = []
+    failed: list = []
+    brand_inputs = sum(1 for v in (req.brand_name, req.industry, req.target_market,
+                                    req.product_service, req.tone, req.colors, req.competitors) if v)
+
+    async def _run_step(step_id: str, coro):
+        step_state[step_id]["state"] = "running"; _snapshot()
+        try:
+            result = await coro
+            step_state[step_id]["state"] = "done"
+            produced.append(step_id)
+            return result
+        except Exception as e:
+            logger.warning("[onboarding_build] step %s failed (job_id=%s): %s", step_id, job_id, e)
+            step_state[step_id].update(state="failed", error=str(e))
+            failed.append(step_id)
+            return None
+        finally:
+            _snapshot()
+
+    dna_result = await _run_step("brand_dna", analyze_brand(
+        BrandDNARequest(brand_name=req.brand_name, industry=req.industry,
+                         tone=req.tone or "professional", colors=req.colors,
+                         product_service=req.product_service or req.industry,
+                         target_market=req.target_market),
+        current_user))
+    if dna_result:
+        build["brand_dna"] = dna_result.get("brand_dna", {})
+
+    swot_result = await _run_step("swot", swot_analyze(
+        SWOTRequest(brand_name=req.brand_name, industry=req.industry, competitors=req.competitors or []),
+        current_user))
+    if swot_result:
+        build["swot"] = swot_result.get("data", {})
+
+    target_desc = f"{req.product_service or req.industry} customers in {req.target_market}".strip()
+    personas_result = await _run_step("personas", build_personas(
+        AudienceRequest(industry=req.industry, product_service=req.product_service or req.industry,
+                         target_description=target_desc),
+        current_user))
+    if personas_result:
+        build["personas"] = personas_result.get("personas", {})
+
+    async def _market_opportunity():
+        result = await market_opportunity_analyze(
+            MarketOpportunityRequest(brand_name=req.brand_name, industry=req.industry,
+                                      target_market=req.target_market, user_email=current_user.get("email")),
+            current_user)
+        if not result.get("success"):
+            raise RuntimeError(result.get("error") or "Market opportunity analysis returned no result")
+        return result
+    mo_result = await _run_step("market_opportunity", _market_opportunity())
+    if mo_result:
+        build["market_opportunity"] = mo_result
+
+    async def _persist():
+        loop = asyncio.get_event_loop()
+        def _write():
+            supabase.table("onboarding_builds").insert({
+                "user_id": owner_id, "brand_name": req.brand_name,
+                "industry": req.industry, "build": build,
+            }).execute()
+        await loop.run_in_executor(_executor, _write)
+    await _run_step("dashboard", _persist())
+
+    _jobs[job_id].update({
+        "status": "done" if produced else "error",
+        "error": None if produced else "No part of the brand brain could be built — every step failed.",
+        "result": {"produced": produced, "failed": failed, "brand_inputs": brand_inputs},
+    })
+    log_event("onboarding_build", f"produced={produced} failed={failed}",
+              "SUCCESS" if produced else "FAILED", owner_id)
+
+
+@app.post("/api/onboarding/build")
+async def start_onboarding_build(req: OnboardingBuildRequest, background_tasks: BackgroundTasks,
+                                  current_user: dict = Depends(get_current_user)):
+    owner_id = current_user["id"]
+    job_id = str(uuid.uuid4())
+    _jobs[job_id] = {
+        "status": "running", "owner_id": owner_id,
+        "steps": [{"id": s["id"], "label": s["label"], "state": "pending", "error": None}
+                  for s in ONBOARDING_BUILD_STEPS],
+        "error": None, "result": None,
+    }
+    background_tasks.add_task(_run_onboarding_build_job, job_id, req, current_user)
+    return {"job_id": job_id}
+
+
+@app.get("/api/onboarding/build/latest")
+async def onboarding_build_latest(current_user: dict = Depends(get_current_user)):
+    owner_id = current_user["id"]
+    loop = asyncio.get_event_loop()
+    def _read():
+        try:
+            res = (supabase.table("onboarding_builds").select("build,brand_name,industry,created_at")
+                   .eq("user_id", owner_id).order("created_at", desc=True).limit(1).execute())
+            return res.data[0] if res.data else None
+        except Exception as e:
+            # Most likely cause: the onboarding_builds table migration
+            # (Backend/docs/onboarding_builds_migration.sql) has not been run
+            # on this Supabase project yet. Degrade to "no build yet" rather
+            # than 500 — this is a real, honest state, not a crash.
+            logger.warning(f"[onboarding_build] latest lookup failed: {e}")
+            return None
+    row = await loop.run_in_executor(_executor, _read)
+    if not row:
+        return {"build": None, "reason": "No brand brain has been built for this account yet."}
+    return {"build": row.get("build") or {}, "brand_name": row.get("brand_name"), "created_at": row.get("created_at")}
+
+
+@app.get("/api/onboarding/build/{job_id}")
+async def onboarding_build_status(job_id: str, current_user: dict = Depends(get_current_user)):
+    job = _jobs.get(job_id)
+    if not job or job.get("owner_id") != current_user["id"]:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+    return {"status": job["status"], "steps": job.get("steps", []),
+            "error": job.get("error"), "result": job.get("result")}
 
 
 @app.post("/api/market-opportunity/simulate")
