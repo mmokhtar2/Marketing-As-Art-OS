@@ -212,7 +212,18 @@ export default function LandingPagesPage() {
         let detail = `Request failed (${res.status})`;
         try {
           const body = await res.json();
-          if (body?.detail) detail = String(body.detail);
+          // FastAPI validation errors (422) send `detail` as an array of
+          // {loc, msg, type} objects, not a string — String(body.detail) on
+          // that array stringified each entry to the literal text
+          // "[object Object]" instead of a readable message. Join the
+          // messages when it's an array of objects; otherwise use it as-is.
+          if (Array.isArray(body?.detail)) {
+            detail = body.detail
+              .map((d: unknown) => (d && typeof d === 'object' && 'msg' in d ? String((d as { msg: unknown }).msg) : String(d)))
+              .join('; ') || detail;
+          } else if (body?.detail) {
+            detail = String(body.detail);
+          }
         } catch {
           /* response had no JSON body — keep the status-code message */
         }
