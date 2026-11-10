@@ -21,8 +21,11 @@ from app.engines.plan_ledger import (
     resolve_markets,
     commercial_moments_in_window,
     ledger_facts_block,
+    USD_TO_AED,
+    convert_currency,
 )
 from app.engines.plan_validators import (
+    validate_currency_conversion,
     validate_weekly_sum,
     validate_budget_lines_sum,
     validate_leads_cpl_within_budget,
@@ -82,6 +85,47 @@ def test_commercial_moments_black_friday_cyber_monday_in_window():
 def test_commercial_moments_empty_outside_window():
     moments = commercial_moments_in_window(date(2026, 6, 1), date(2026, 6, 7))
     assert moments == []
+
+
+def test_commercial_moments_christmas_and_boxing_day_are_included():
+    """Round 3 audit (Part C.3): these were missing entirely before -- a
+    plan window spanning late December had no commercial moments at all
+    besides Black Friday/Cyber Monday, even though Christmas/Boxing Day are
+    fixed, unambiguous dates exactly like New Year's Day already was."""
+    moments = commercial_moments_in_window(date(2026, 12, 20), date(2026, 12, 31))
+    names = {m["name"] for m in moments}
+    assert "Christmas Day" in names
+    assert "Boxing Day" in names
+    for m in moments:
+        if m["name"] in ("Christmas Day", "Boxing Day"):
+            assert m["verified"] is True
+
+
+def test_commercial_moments_new_year_fitness_peak_is_a_flagged_seasonal_window():
+    moments = commercial_moments_in_window(date(2026, 1, 1), date(2026, 1, 10))
+    fitness = [m for m in moments if "Fitness Peak" in m["name"]]
+    assert len(fitness) == 1
+    # Explicitly NOT presented as a verified, sourced single date.
+    assert fitness[0]["verified"] is False
+
+
+def test_commercial_moments_ramadan_included_only_for_the_two_sourced_years():
+    """Round 3 audit (Part C.3): Ramadan's lunar start date was verified via
+    web search (Gulf News / calendardate.com / truecalendar.com) for 2026
+    and 2027 ONLY ahead of this change -- it must appear, marked
+    unverified (moon-sighting dependent), for a window covering those
+    years, and must NOT appear for a year this table does not cover
+    (fabricating a date for an uncovered year would be worse than omitting
+    it)."""
+    moments_2026 = commercial_moments_in_window(date(2026, 2, 1), date(2026, 2, 28))
+    ramadan_2026 = [m for m in moments_2026 if "Ramadan" in m["name"]]
+    assert len(ramadan_2026) == 1
+    assert ramadan_2026[0]["verified"] is False
+
+    moments_2030 = commercial_moments_in_window(date(2030, 2, 1), date(2030, 2, 28))
+    assert not any("Ramadan" in m["name"] for m in moments_2030), (
+        "must never guess a Ramadan date for a year not in the sourced table"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -306,3 +350,65 @@ def test_ledger_facts_block_contains_all_key_numbers():
     assert "Channel mix" in block
     assert "ROAS" in block
     assert str(ledger.to_dict()["total_budget"]) .split(".")[0] in block.replace(",", "")
+
+
+# ---------------------------------------------------------------------------
+# Currency conversion — ONE canonical peg (Part C.1)
+# ---------------------------------------------------------------------------
+
+def test_usd_to_aed_is_the_real_fixed_peg_not_3_6667():
+    """THE BUG: a previously generated plan used 3.6667 somewhere in its
+    own prose for a USD<->AED conversion -- not from any constant in this
+    codebase (there was none). The real, UAE-Central-Bank fixed peg since
+    1997 is 3.6725."""
+    assert USD_TO_AED == 3.6725
+    assert USD_TO_AED != 3.6667
+
+
+def test_convert_currency_round_trips_through_the_peg():
+    aed = convert_currency(1000, "USD", "AED")
+    assert aed == round(1000 * 3.6725, 2)
+    back = convert_currency(aed, "AED", "USD")
+    assert abs(back - 1000) < 0.01
+
+
+def test_convert_currency_same_currency_is_a_no_op():
+    assert convert_currency(500, "aed", "AED") == 500.0
+
+
+def test_convert_currency_rejects_unsupported_pairs():
+    with pytest.raises(ValueError):
+        convert_currency(100, "USD", "GBP")
+
+
+def test_validate_currency_conversion_passes_with_no_fx_pair_present():
+    """The common case: a plan denominated in one currency throughout
+    carries no dual-currency figure at all, and that must not be treated
+    as a violation."""
+    result = validate_currency_conversion(_good_ledger_dict())
+    assert result.status == "pass"
+
+
+def test_validate_currency_conversion_passes_when_the_canonical_peg_was_used():
+    d = _good_ledger_dict()
+    d["fx_check"] = {"usd_value": 50000, "aed_value": convert_currency(50000, "USD", "AED")}
+    result = validate_currency_conversion(d)
+    assert result.status == "pass"
+
+
+def test_validate_currency_conversion_fails_on_the_literal_3_6667_defect():
+    """Reproduces the exact reported shape: a figure converted at 3.6667
+    instead of the real 3.6725 peg."""
+    d = _good_ledger_dict()
+    d["fx_check"] = {"usd_value": 50000, "aed_value": 50000 * 3.6667}
+    result = validate_currency_conversion(d)
+    assert result.status == "fail"
+    assert "3.6725" in result.reason
+
+
+def test_currency_conversion_is_a_hard_fail_in_the_quality_gate():
+    d = _good_ledger_dict()
+    d["fx_check"] = {"usd_value": 50000, "aed_value": 50000 * 3.6667}
+    gate = quality_gate_from_ledger(d, brand_geography=["UAE", "UK", "US", "Global"])
+    assert gate["passed"] is False
+    assert any(f["name"] == "currency_conversion_uses_canonical_peg" for f in gate["failed_validators"])
