@@ -408,3 +408,73 @@ def test_ensure_platform_strategy_honestly_labels_a_missing_url_as_inferred_not_
                                          platform_url=None, fetched_platform=None)
     assert ps["grounding"] == "inferred"
     assert "no url" in ps["other_platforms"]["snapchat"].lower() or "inferred" in ps["other_platforms"]["snapchat"].lower()
+
+
+# ═════════════════════════════════════════════════════════════════════════
+# Round 3 audit (Part E1) — Brand DNA's own prompt asked for a
+# `competitor_context_note` field that produced internal/system-sounding
+# text ("Competitors were known at generation time"), rendered VERBATIM by
+# Frontend/app/brand-dna/page.tsx. The same leak class applies to
+# sample_captions stating an internal targeting bracket ("Built for the
+# 18-34 generation") as if it were public ad copy.
+# ═════════════════════════════════════════════════════════════════════════
+
+def test_looks_like_internal_leak_catches_the_literal_reported_phrase():
+    assert main._looks_like_internal_leak(
+        "Competitors Lululemon and Alphalete Athletics were known at generation time.")
+
+
+def test_looks_like_internal_leak_catches_age_bracket_paired_with_targeting_language():
+    assert main._looks_like_internal_leak("Built for the 18-34 generation.")
+    assert main._looks_like_internal_leak("Speaks directly to our 18-34 target audience.")
+
+
+def test_looks_like_internal_leak_does_not_flag_an_unrelated_hyphenated_number():
+    """An age bracket alone, with no targeting word nearby, must not be
+    treated as a leak -- e.g. a promo code or a size range."""
+    assert not main._looks_like_internal_leak("Use code FIT18-34 at checkout for 10% off.")
+    assert not main._looks_like_internal_leak("Available in sizes 18-34 (waist, inches).")
+
+
+def test_looks_like_internal_leak_does_not_flag_ordinary_brand_copy():
+    assert not main._looks_like_internal_leak("Be a visionary. Train harder than yesterday.")
+
+
+def test_scrub_replaces_leaked_competitor_context_note_with_an_honest_fallback():
+    parsed = {"competitor_context_note": "Competitors were known at generation time."}
+    warnings = main._scrub_brand_dna_public_copy_leaks(parsed)
+    assert warnings, "expected a warning describing what was scrubbed"
+    assert "generation time" not in parsed["competitor_context_note"].lower()
+    assert "the model" not in parsed["competitor_context_note"].lower()
+
+
+def test_scrub_keeps_a_clean_competitor_context_note_untouched():
+    parsed = {"competitor_context_note": "This positioning is grounded in a direct contrast with Lululemon."}
+    warnings = main._scrub_brand_dna_public_copy_leaks(parsed)
+    assert warnings == []
+    assert parsed["competitor_context_note"] == "This positioning is grounded in a direct contrast with Lululemon."
+
+
+def test_scrub_removes_only_the_leaked_caption_keeps_the_clean_ones():
+    parsed = {"voice_guide": {"sample_captions": [
+        "Be a visionary. Shop the new drop now.",
+        "Built for the 18-34 generation of lifters.",
+        "Train different. Train Gymshark.",
+    ]}}
+    warnings = main._scrub_brand_dna_public_copy_leaks(parsed)
+    assert len(warnings) == 1
+    captions = parsed["voice_guide"]["sample_captions"]
+    assert len(captions) == 2
+    assert "18-34" not in " ".join(captions)
+    assert "Be a visionary. Shop the new drop now." in captions
+    assert "Train different. Train Gymshark." in captions
+
+
+def test_scrub_is_a_no_op_on_a_fully_clean_payload():
+    parsed = {
+        "competitor_context_note": "No competitors have been named for this brand yet.",
+        "voice_guide": {"sample_captions": ["Be a visionary.", "Train harder.", "Shop now."]},
+    }
+    warnings = main._scrub_brand_dna_public_copy_leaks(parsed)
+    assert warnings == []
+    assert len(parsed["voice_guide"]["sample_captions"]) == 3
