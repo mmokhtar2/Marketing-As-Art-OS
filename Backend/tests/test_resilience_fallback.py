@@ -242,7 +242,14 @@ def test_content_generate_all_providers_down_is_bounded_and_clean_not_a_hang():
         "app.pipeline.run was invoked more than once for a single request -- "
         "generate() itself must only be called once per request"
     )
-    assert exc_info.value.status_code in (500, 504)
+    # Live bugfix (Round 3, Part G): this used to accept a bare, unexplained
+    # 500 ("Internal server error") here as correct -- which is the EXACT
+    # defect reported live ("Internal server error (ref ...)"" with zero
+    # diagnostic detail). All-providers-down for a non-timeout reason must
+    # now be the same honest, friendly "NOT COMPUTED" 502 contract every
+    # other migrated endpoint already uses, never a dead-end 500.
+    assert exc_info.value.status_code == 502
+    assert exc_info.value.detail["disclosure"] == "NOT COMPUTED"
     assert "success" not in str(exc_info.value.detail).lower()
     assert elapsed < 1.0, (
         f"took {elapsed:.2f}s for one failing model -- looks like the old "

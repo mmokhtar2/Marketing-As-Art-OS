@@ -4625,33 +4625,25 @@ Return:
 """
     system_msg = "You are a bilingual Arabic/English social media content creator for MENA markets. Always generate both English and Arabic versions. Return valid JSON only."
 
-    # PHASE 0 (2026-09-03): routed through the governed pipeline. The model is
-    # now chosen by ModelRouter rather than the MODEL_CONTENT constant, and the
-    # score comes from a judge that is not the generator.
-    #
-    # Resilience fix (2026-11-09): this used to call call_nvidia_with_timeout
-    # directly -- NVIDIA-single-provider, no Groq/OpenRouter backup, unlike
-    # Brand DNA/Audience/SWOT/Intelligence/Market Opportunity, which all race
-    # alt providers alongside NVIDIA via chat_with_fallback (main.py:903-969).
-    # An NVIDIA outage broke this endpoint outright while every sibling
-    # feature kept working. Now raced the same way: the router-selected
-    # model_id is one NVIDIA candidate alongside Groq/OpenRouter, all bounded
-    # by one per_call_timeout via asyncio.gather -- never the sum of
-    # providers. On total failure this raises a real exception (TimeoutError
-    # or the last provider's error) instead of returning nothing, so the
-    # existing try/except below still produces a clean 504/500 -- never a
-    # fabricated result and never a hang.
+    # PHASE 0 (2026-09-03): routed through the governed pipeline; model
+    # chosen by ModelRouter, scored by a judge that is not the generator.
+    # Resilience fix (2026-11-09): races the router-selected NVIDIA model
+    # alongside Groq/OpenRouter via chat_with_fallback (never NVIDIA-only),
+    # bounded by one per_call_timeout -- see the except handlers below for
+    # how total failure is now surfaced.
     async def _gen_content(model_id: str):
-        try:
-            raw = await chat_with_fallback(
-                [{"role": "system", "content": system_msg}, {"role": "user", "content": prompt}],
-                max_tokens=3000, temperature=0.8,
-                models=(model_id,),
-                per_call_timeout=30.0,
-            )
-        except _FallbackExhausted as fe:
-            raise fe.last_exc or RuntimeError(
-                "every chat provider failed to generate content")
+        # Live bugfix (Round 3): no longer catches+unwraps _FallbackExhausted
+        # here -- letting it propagate AS ITSELF (pipeline.py's
+        # model_coroutine preserves the type via `raise e.cause from None`)
+        # is what lets the friendly `except _FallbackExhausted` handler
+        # below actually catch it, instead of losing that signal to a raw
+        # 500. See that handler's own comment for the full root cause.
+        raw = await chat_with_fallback(
+            [{"role": "system", "content": system_msg}, {"role": "user", "content": prompt}],
+            max_tokens=3000, temperature=0.8,
+            models=(model_id,),
+            per_call_timeout=30.0,
+        )
         return parse_json_response(raw), raw[:800]
 
     try:
@@ -4694,6 +4686,24 @@ Return:
         logger.error("[%s] content generation timed out (platform=%s)", cid, req.platform)
         raise HTTPException(status_code=504, detail={
             "message": "Content generation timed out — every available provider was busy or rate-limited.",
+            "correlation_id": cid,
+        })
+    except _FallbackExhausted as fe:
+        # Live bugfix (Round 3, Part G): every configured provider failed
+        # for a reason OTHER than a timeout (rate limit, malformed output,
+        # auth/quota error, etc.) -- this used to fall through to the
+        # generic `except Exception` below and surface as an unexplained,
+        # raw "Internal server error", exactly the live-reported bug. Now
+        # matches the same honest, friendly "NOT COMPUTED" contract
+        # vision/analyze, sentiment/score and market-opportunity/simulate
+        # already use, instead of a dead-end 500.
+        cid = uuid.uuid4().hex[:12]
+        logger.error("[%s] content generation: every provider failed (platform=%s): %s",
+                     cid, req.platform, fe.last_exc)
+        raise HTTPException(status_code=502, detail={
+            "message": "Content could not be generated — no provider returned a usable result. "
+                       "Please retry.",
+            "disclosure": "NOT COMPUTED",
             "correlation_id": cid,
         })
     except Exception as e:
