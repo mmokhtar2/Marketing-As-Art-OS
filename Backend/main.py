@@ -17,7 +17,7 @@ import socket
 import ipaddress
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
-from typing import Optional, Union, List, Dict, Any
+from typing import Optional, Union, List, Dict, Any, Callable
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Request, Query, Depends
 from fastapi.middleware.cors import CORSMiddleware
@@ -996,8 +996,37 @@ class _FallbackExhausted(Exception):
 async def chat_with_fallback(messages: list, max_tokens: int = 2048,
                               temperature: float = 0.3,
                               models: tuple = (),
-                              per_call_timeout: float = 20.0) -> str:
+                              per_call_timeout: float = 20.0,
+                              validate: Optional[Callable[[str], Any]] = None) -> str:
     """
+    Live bugfix (Round 3, Part G -- content generation "Internal server
+    error"): this function raced every candidate in one asyncio.gather, then
+    returned the first non-empty text in provider-list order with NO check
+    that the text was actually usable by its caller. A caller that expects
+    structured output (e.g. generate_content's _gen_content calling
+    parse_json_response(raw) right after) would then crash on a PLAIN
+    ValueError the moment the first-ranked candidate answered with prose
+    instead of JSON (a truncated completion, an apology, markdown the
+    extractor couldn't salvage, etc.) -- even when a LATER candidate in the
+    very same gather() had already come back with perfectly good JSON,
+    sitting unused in `results`. That ValueError is not a _FallbackExhausted,
+    so it skipped the friendly "no provider returned a usable result" 502
+    handler entirely and fell through to the generic except-Exception
+    branch, surfacing as exactly the live-reported bare "Internal server
+    error (ref ...)" with zero diagnostic value -- reproducible any time the
+    highest-priority candidate's completion isn't clean JSON, regardless of
+    whether every provider is actually down.
+
+    `validate`, when given, is called on each candidate's text before it is
+    accepted; a candidate whose text fails validation (raises) is treated
+    exactly like a candidate that raised during the call itself -- skipped,
+    with its exception recorded as `last_exc`, falling through to the next
+    candidate already sitting in `results`. Only when NO candidate's text
+    both arrives and validates does this raise _FallbackExhausted, giving
+    callers like generate_content their existing honest "NOT COMPUTED"
+    contract instead of a dead-end 500. Omitting `validate` (the default)
+    keeps every other call site's existing behavior byte-for-byte unchanged.
+
     Resilience fix (2026-11-08): the NVIDIA hosted endpoint has been timing
     out on every model for this key. /api/brand/analyze already had a
     Groq/OpenRouter fallback, but it ran each alt provider SEQUENTIALLY
@@ -1065,8 +1094,18 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
             logger.warning("chat_with_fallback: provider/model %s failed: %r", label, r)
             continue
         text = r.choices[0].message.content if hasattr(r, "choices") else r
-        if text:
-            return text
+        if not text:
+            continue
+        if validate is not None:
+            try:
+                validate(text)
+            except Exception as ve:
+                last_exc = ve
+                logger.warning(
+                    "chat_with_fallback: provider/model %s returned an unusable "
+                    "response (failed validation): %r", label, ve)
+                continue
+        return text
 
     raise _FallbackExhausted(last_exc)
 
@@ -4638,11 +4677,16 @@ Return:
         # is what lets the friendly `except _FallbackExhausted` handler
         # below actually catch it, instead of losing that signal to a raw
         # 500. See that handler's own comment for the full root cause.
+        #
+        # Live bugfix (Round 3, cont'd): `validate=parse_json_response`
+        # closes the 2nd half of this bug -- see chat_with_fallback's
+        # docstring for why the first fix alone wasn't enough.
         raw = await chat_with_fallback(
             [{"role": "system", "content": system_msg}, {"role": "user", "content": prompt}],
             max_tokens=3000, temperature=0.8,
             models=(model_id,),
             per_call_timeout=30.0,
+            validate=parse_json_response,
         )
         return parse_json_response(raw), raw[:800]
 

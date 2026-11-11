@@ -257,6 +257,215 @@ def test_content_generate_all_providers_down_is_bounded_and_clean_not_a_hang():
     )
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# ROUND 3 (live re-test after the above fix shipped): Content Generator
+# STILL showed "Internal server error (ref 6f7f5c0d5ca9)" against production
+# after PR #21 merged -- the _FallbackExhausted handling above was real but
+# incomplete. Root cause: chat_with_fallback() raced every candidate, then
+# returned the FIRST non-empty text in provider-list order with no check
+# that the text was actually usable -- so the moment the highest-priority
+# candidate answered with prose instead of JSON (not an exception, just a
+# bad completion), _gen_content's own `parse_json_response(raw)` call threw
+# a bare ValueError that is NOT a _FallbackExhausted, skipped the friendly
+# 502 handler entirely, and fell through to the generic except-Exception
+# branch -- the exact live-reported raw 500, reproducible any time the
+# winning candidate's output merely isn't clean JSON, independent of
+# whether every provider is actually down. See chat_with_fallback's updated
+# docstring (main.py) for the full mechanism and the `validate=` fix.
+# ═══════════════════════════════════════════════════════════════════════════
+
+def test_chat_with_fallback_validate_skips_unusable_candidate_and_uses_a_later_one():
+    """Direct proof, isolated from the whole generate_content/pipeline
+    stack: when the highest-priority candidate's text fails `validate`
+    (e.g. it isn't valid JSON) but a DIFFERENT candidate in the same
+    gather() already came back with usable text, chat_with_fallback must
+    return the usable one instead of discarding it and raising."""
+    import asyncio
+    import unittest.mock as mock
+    import main as m
+
+    fake_providers = [
+        ("groq-bad", "https://groq.example", "key-a", "model-a"),
+        ("groq-good", "https://groq.example", "key-b", "model-b"),
+    ]
+
+    def _fake_alt_chat(prov, messages, max_tokens=1024):
+        if prov[0] == "groq-bad":
+            return "Sorry, here are some great ideas but not in JSON form."
+        return '{"content_pieces": [{"caption": "ok"}]}'
+
+    async def _run():
+        with mock.patch.object(m, "_alt_providers", return_value=fake_providers), \
+             mock.patch.object(m, "_alt_chat", side_effect=_fake_alt_chat):
+            return await m.chat_with_fallback(
+                [{"role": "user", "content": "hi"}],
+                models=(),
+                per_call_timeout=5.0,
+                validate=m.parse_json_response,
+            )
+
+    result = asyncio.run(_run())
+    assert result == '{"content_pieces": [{"caption": "ok"}]}'
+
+
+def test_chat_with_fallback_validate_raises_fallback_exhausted_when_every_candidate_fails_validation():
+    """When NO candidate's text validates (every one answered with prose,
+    none raised an exception), chat_with_fallback must raise
+    _FallbackExhausted -- the same clean, typed failure as an
+    all-providers-down outage -- rather than returning unusable text for
+    the caller to crash on."""
+    import asyncio
+    import unittest.mock as mock
+    import main as m
+
+    fake_providers = [("groq-bad", "https://groq.example", "key-a", "model-a")]
+
+    def _fake_alt_chat(prov, messages, max_tokens=1024):
+        return "I'm not able to produce that in JSON right now."
+
+    async def _run():
+        with mock.patch.object(m, "_alt_providers", return_value=fake_providers), \
+             mock.patch.object(m, "_alt_chat", side_effect=_fake_alt_chat):
+            with pytest.raises(m._FallbackExhausted) as exc_info:
+                await m.chat_with_fallback(
+                    [{"role": "user", "content": "hi"}],
+                    models=(),
+                    per_call_timeout=5.0,
+                    validate=m.parse_json_response,
+                )
+            return exc_info.value
+
+    exc = asyncio.run(_run())
+    assert isinstance(exc.last_exc, ValueError)
+
+
+def test_content_generate_wires_parse_json_response_as_the_validator():
+    """Source-level guard against regressing the fix: _gen_content must
+    pass parse_json_response as chat_with_fallback's `validate`, not just
+    call chat_with_fallback and parse separately (which is exactly the
+    code shape that produced the live bug)."""
+    import inspect
+    src = inspect.getsource(main.generate_content)
+    call_src = src[src.index("raw = await chat_with_fallback("):src.index("return parse_json_response(raw)")]
+    assert "validate=parse_json_response" in call_src
+
+
+def test_content_generate_unparseable_candidate_output_is_clean_not_a_raw_500():
+    """THE EXACT LIVE BUG, reproduced end-to-end: the routed model answers
+    successfully (no exception, no timeout) but with text that isn't valid
+    JSON, and no other candidate is configured. Before this fix this
+    reached the generic `except Exception: raise safe_error(e, 500)`
+    branch and surfaced as the live-reported bare "Internal server error"
+    with no diagnostic value. It must now be the same honest "NOT COMPUTED"
+    502 contract as an all-providers-down failure.
+    """
+    import asyncio
+    import unittest.mock as mock
+    from app import pipeline as pipeline_mod
+    from fastapi import HTTPException
+
+    class _FakeChoice:
+        class _Msg:
+            content = "Sure! Here are some great ideas, but not formatted as JSON."
+        message = _Msg()
+
+    class _FakeCompletion:
+        choices = [_FakeChoice()]
+
+    async def _fake_pipeline_run(**kwargs):
+        await kwargs["generate"](kwargs["default_main"])
+        raise AssertionError("generate() should have raised when the output didn't validate")
+
+    async def _fake_call_nvidia_async(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
+        return _FakeCompletion()
+
+    async def _fake_get_or_create_brand_id(owner_id, name_hint=""):
+        return None
+
+    req = main.ContentRequest(platform="Instagram", brand_voice="Energetic",
+                               product_service="Resistance bands", campaign_goal="Awareness")
+
+    async def _run_it():
+        with mock.patch.object(pipeline_mod, "run", _fake_pipeline_run), \
+             mock.patch.object(main, "_alt_providers", return_value=[]), \
+             mock.patch.object(main, "_get_or_create_brand_id", _fake_get_or_create_brand_id), \
+             mock.patch.object(main, "call_nvidia_async", side_effect=_fake_call_nvidia_async):
+            with pytest.raises(HTTPException) as exc_info:
+                await main.generate_content(req, current_user={"id": "user-gymshark"})
+            return exc_info
+
+    exc_info = asyncio.run(_run_it())
+    assert exc_info.value.status_code == 502, (
+        f"got status {exc_info.value.status_code} detail={exc_info.value.detail!r} -- "
+        f"an unparseable-but-non-exception candidate response must still hit the "
+        f"friendly _FallbackExhausted handler, not fall through to a raw 500"
+    )
+    assert exc_info.value.detail["disclosure"] == "NOT COMPUTED"
+    assert "internal server error" not in str(exc_info.value.detail).lower()
+
+
+def test_content_generate_recovers_when_one_candidate_is_bad_json_but_another_is_good():
+    """End-to-end companion to the two chat_with_fallback-level tests above:
+    one alt provider answers with unusable prose, a second answers with
+    good JSON, and NVIDIA is unreachable -- the request must still SUCCEED
+    using the good candidate, not fail just because a higher-priority one
+    answered badly."""
+    import asyncio
+    import unittest.mock as mock
+    from app import pipeline as pipeline_mod
+
+    fake_providers = [
+        ("groq-bad", "https://groq.example", "key-a", "model-a"),
+        ("groq-good", "https://groq.example", "key-b", "model-b"),
+    ]
+    good_json = ('{"content_pieces": [{"type": "post", "caption": "Great content", '
+                 '"caption_ar": "محتوى رائع", "hashtags": ["#Fit"], "cta": "Shop now", '
+                 '"cta_ar": "تسوق الآن", "best_posting_time": "7 PM", '
+                 '"engagement_prediction": "high", "platform_notes": "n/a"}]}')
+
+    def _fake_alt_chat(prov, messages, max_tokens=1024):
+        if prov[0] == "groq-bad":
+            return "Here are some ideas, not in JSON."
+        return good_json
+
+    async def _fake_pipeline_run(**kwargs):
+        output, raw = await kwargs["generate"](kwargs["default_main"])
+
+        class _Gov:
+            blocked = False
+            judge_score = None
+            output_ = output
+            request_id = "req-1"
+
+            def public(self):
+                return {}
+
+        g = _Gov()
+        g.output = output
+        return g
+
+    async def _fake_get_or_create_brand_id(owner_id, name_hint=""):
+        return None
+
+    async def _never_called(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
+        raise AssertionError("NVIDIA should not even be needed when an alt provider succeeds")
+
+    req = main.ContentRequest(platform="Instagram", brand_voice="Energetic",
+                               product_service="Resistance bands", campaign_goal="Awareness")
+
+    async def _run_it():
+        with mock.patch.object(pipeline_mod, "run", _fake_pipeline_run), \
+             mock.patch.object(main, "_alt_providers", return_value=fake_providers), \
+             mock.patch.object(main, "_alt_chat", side_effect=_fake_alt_chat), \
+             mock.patch.object(main, "_get_or_create_brand_id", _fake_get_or_create_brand_id), \
+             mock.patch.object(main, "call_nvidia_async", side_effect=_never_called):
+            return await main.generate_content(req, current_user={"id": "user-gymshark"})
+
+    result = asyncio.run(_run_it())
+    assert result["status"] == "SUCCESS"
+    assert result["content"]["content_pieces"][0]["caption"] == "Great content"
+
+
 def test_market_opportunity_simulate_uses_generation_gateway_not_bare_chat_with_fallback():
     """Round 3 audit (Part B): this endpoint was migrated OFF the bare
     chat_with_fallback() + brittle regex/json.loads parsing (no JSON-repair
