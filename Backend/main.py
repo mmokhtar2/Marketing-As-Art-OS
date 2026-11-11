@@ -340,7 +340,18 @@ MODEL_CONTENT    = _model("MODEL_CONTENT",    "nvidia/nemotron-3-super-120b-a12b
 MODEL_FAST       = _model("MODEL_FAST",       "openai/gpt-oss-20b")  # PROVEN 3/3, median 0.3s (2026-08-28)
 MODEL_COMPETITOR = _model("MODEL_COMPETITOR", "nvidia/nemotron-3-super-120b-a12b")
 MODEL_RESEARCH   = _model("MODEL_RESEARCH", "nvidia/nemotron-3-super-120b-a12b")  # deep research scoring
-MODEL_VISION     = _model("MODEL_VISION", "meta/llama-3.2-11b-vision-instruct")  # PROVEN 3/3, median 0.4s; the 90b variant timed out 0/3
+MODEL_VISION     = _model("MODEL_VISION", "nvidia/nemotron-3.5-super-vl-120b-a12b")
+# Live bugfix (Round 3): the previous default, "meta/llama-3.2-11b-vision-
+# instruct", confirmed RETIRED by live testing against production --
+# GET /api/system/generation-health showed every NVIDIA vision attempt
+# failing with "Error code: 410". Checked build.nvidia.com directly
+# (not assumed from memory): this model is NVIDIA's own current, live,
+# Free-Endpoint vision-capable NIM as of this check -- same base_url
+# (https://integrate.api.nvidia.com/v1) as this codebase's existing
+# nvidia_client, confirmed via the exact code sample NVIDIA's own model
+# page shows (model="nvidia/nemotron-3.5-super-vl-120b-a12b"). It is a
+# reasoning model; NVIDIA's own sample uses max_tokens=16384 -- see the
+# matching max_tokens bump on the vision generation_gateway.run() call.
 
 # Round 3 audit (live-bug fix, found via browser testing against production
 # after this round's own fixes deployed): /health on the live deployment
@@ -5589,7 +5600,28 @@ Return ONLY valid JSON:
         result = await generation_gateway.run(
             messages,
             _gateway_vision_candidates((MODEL_VISION,)),
-            max_tokens=1024, temperature=0.3, total_deadline=45.0,
+            # Live-found bug (Round 3, tested directly against production):
+            # GET /api/system/generation-health showed every OpenRouter
+            # vision candidate (nvidia/nemotron-3.5-super-vl:free,
+            # dots-studio/dots-3-note-preview:free) failing with
+            # "empty_output" on live attempts, not an auth/model-not-found
+            # error. OpenRouter's own model listing for nemotron-3.5-super-vl
+            # states plainly: "Reasoning is on by default and can be turned
+            # off or given a token budget" -- with max_tokens=1024, a
+            # reasoning-channel model can spend its ENTIRE budget on
+            # invisible reasoning tokens before ever emitting the visible
+            # JSON answer, which generation_gateway correctly classifies as
+            # empty_output (see llm_router.py's own identical observation:
+            # "Reasoning-channel models answer 200 with empty content").
+            # Raised to give the visible answer room to exist after
+            # reasoning, confirmed against live /api/system/generation-health
+            # evidence, not guessed. NVIDIA's own sample code for the new
+            # MODEL_VISION default (nemotron-3.5-super-vl-120b-a12b, also a
+            # reasoning model) uses max_tokens=16384; 8192 is a deliberately
+            # smaller but still generous ceiling -- bounded resource use,
+            # the actual wall-clock stays capped by total_deadline regardless
+            # of how large max_tokens is.
+            max_tokens=8192, temperature=0.3, total_deadline=45.0,
             schema_validator=validator,
         )
         if not result.success:
