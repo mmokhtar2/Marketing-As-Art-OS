@@ -341,6 +341,20 @@ MODEL_FAST       = _model("MODEL_FAST",       "openai/gpt-oss-20b")  # PROVEN 3/
 MODEL_COMPETITOR = _model("MODEL_COMPETITOR", "nvidia/nemotron-3-super-120b-a12b")
 MODEL_RESEARCH   = _model("MODEL_RESEARCH", "nvidia/nemotron-3-super-120b-a12b")  # deep research scoring
 MODEL_VISION     = _model("MODEL_VISION", "meta/llama-3.2-11b-vision-instruct")  # PROVEN 3/3, median 0.4s; the 90b variant timed out 0/3
+
+# Round 3 audit (live-bug fix, found via browser testing against production
+# after this round's own fixes deployed): /health on the live deployment
+# showed `retirement.substitutions["meta/llama-3.2-11b-vision-instruct"] ==
+# "openai/gpt-oss-20b"` -- i.e. the SAME _MODEL_SUBSTITUTIONS mechanism
+# below, built for TEXT models and _TEXT_MODEL_CHAIN, had already silently
+# routed every NVIDIA vision call on this running process to a TEXT-ONLY
+# model that cannot read the image_url content block at all. That is a
+# live, currently-active contributor to Visual Lab's "no provider returned
+# a usable result" failures -- a vision request answered by a model that
+# literally cannot see the image is, at best, a guess with no grounding.
+# VISION_MODELS marks which model constants must NEVER be silently
+# substituted with something from the text chain; see call_nvidia() below.
+VISION_MODELS = {MODEL_VISION}
 # Round 2 remediation (live-bug fix, 2026-11-10): was "black-forest-labs/
 # flux.1-kontext-dev", a NIM *image-editing* model that requires an input
 # image and is only reachable via the ai.api.nvidia.com/v1/genai/{model}
@@ -1402,7 +1416,16 @@ def call_nvidia(model: str, messages: list, temperature: float = 0.3,
 
     requested = model
     attempted = []
-    current = resolve_model(model)
+    # Bugfix (live-tested on production after this round's deploy): a
+    # model in VISION_MODELS (e.g. MODEL_VISION) must NEVER be silently
+    # substituted with something from _TEXT_MODEL_CHAIN -- a text-only
+    # model cannot process the image_url content block a vision call
+    # sends it, so "falling back" to one is not a working fallback at
+    # all, just a slower, more confusing way to fail (or silently
+    # hallucinate ungrounded in the image). Skip resolve_model()'s
+    # possibly-already-recorded bad substitution for these, and never
+    # record a new one below.
+    current = model if model in VISION_MODELS else resolve_model(model)
 
     while True:
         attempted.append(current)
@@ -1412,6 +1435,15 @@ def call_nvidia(model: str, messages: list, temperature: float = 0.3,
             if not _is_retired_error(exc):
                 raise
             _DEAD_MODELS.add(current)
+            if requested in VISION_MODELS:
+                logger.error(
+                    "[MODEL] vision model %s is retired upstream. Not substituting a "
+                    "text-only model -- set MODEL_VISION in the environment to a live "
+                    "vision-capable model. This candidate fails; other configured "
+                    "vision candidates (Groq/OpenRouter) may still succeed.",
+                    current,
+                )
+                raise
             nxt = next((m for m in _live_alternatives(current) if m not in attempted), None)
             if nxt is None:
                 logger.error(
