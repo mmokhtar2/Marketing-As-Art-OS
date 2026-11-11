@@ -340,7 +340,18 @@ MODEL_CONTENT    = _model("MODEL_CONTENT",    "nvidia/nemotron-3-super-120b-a12b
 MODEL_FAST       = _model("MODEL_FAST",       "openai/gpt-oss-20b")  # PROVEN 3/3, median 0.3s (2026-08-28)
 MODEL_COMPETITOR = _model("MODEL_COMPETITOR", "nvidia/nemotron-3-super-120b-a12b")
 MODEL_RESEARCH   = _model("MODEL_RESEARCH", "nvidia/nemotron-3-super-120b-a12b")  # deep research scoring
-MODEL_VISION     = _model("MODEL_VISION", "meta/llama-3.2-11b-vision-instruct")  # PROVEN 3/3, median 0.4s; the 90b variant timed out 0/3
+MODEL_VISION     = _model("MODEL_VISION", "nvidia/nemotron-3.5-super-vl-120b-a12b")
+# Live bugfix (Round 3): the previous default, "meta/llama-3.2-11b-vision-
+# instruct", confirmed RETIRED by live testing against production --
+# GET /api/system/generation-health showed every NVIDIA vision attempt
+# failing with "Error code: 410". Checked build.nvidia.com directly
+# (not assumed from memory): this model is NVIDIA's own current, live,
+# Free-Endpoint vision-capable NIM as of this check -- same base_url
+# (https://integrate.api.nvidia.com/v1) as this codebase's existing
+# nvidia_client, confirmed via the exact code sample NVIDIA's own model
+# page shows (model="nvidia/nemotron-3.5-super-vl-120b-a12b"). It is a
+# reasoning model; NVIDIA's own sample uses max_tokens=16384 -- see the
+# matching max_tokens bump on the vision generation_gateway.run() call.
 
 # Round 3 audit (live-bug fix, found via browser testing against production
 # after this round's own fixes deployed): /health on the live deployment
@@ -4614,33 +4625,25 @@ Return:
 """
     system_msg = "You are a bilingual Arabic/English social media content creator for MENA markets. Always generate both English and Arabic versions. Return valid JSON only."
 
-    # PHASE 0 (2026-09-03): routed through the governed pipeline. The model is
-    # now chosen by ModelRouter rather than the MODEL_CONTENT constant, and the
-    # score comes from a judge that is not the generator.
-    #
-    # Resilience fix (2026-11-09): this used to call call_nvidia_with_timeout
-    # directly -- NVIDIA-single-provider, no Groq/OpenRouter backup, unlike
-    # Brand DNA/Audience/SWOT/Intelligence/Market Opportunity, which all race
-    # alt providers alongside NVIDIA via chat_with_fallback (main.py:903-969).
-    # An NVIDIA outage broke this endpoint outright while every sibling
-    # feature kept working. Now raced the same way: the router-selected
-    # model_id is one NVIDIA candidate alongside Groq/OpenRouter, all bounded
-    # by one per_call_timeout via asyncio.gather -- never the sum of
-    # providers. On total failure this raises a real exception (TimeoutError
-    # or the last provider's error) instead of returning nothing, so the
-    # existing try/except below still produces a clean 504/500 -- never a
-    # fabricated result and never a hang.
+    # PHASE 0 (2026-09-03): routed through the governed pipeline; model
+    # chosen by ModelRouter, scored by a judge that is not the generator.
+    # Resilience fix (2026-11-09): races the router-selected NVIDIA model
+    # alongside Groq/OpenRouter via chat_with_fallback (never NVIDIA-only),
+    # bounded by one per_call_timeout -- see the except handlers below for
+    # how total failure is now surfaced.
     async def _gen_content(model_id: str):
-        try:
-            raw = await chat_with_fallback(
-                [{"role": "system", "content": system_msg}, {"role": "user", "content": prompt}],
-                max_tokens=3000, temperature=0.8,
-                models=(model_id,),
-                per_call_timeout=30.0,
-            )
-        except _FallbackExhausted as fe:
-            raise fe.last_exc or RuntimeError(
-                "every chat provider failed to generate content")
+        # Live bugfix (Round 3): no longer catches+unwraps _FallbackExhausted
+        # here -- letting it propagate AS ITSELF (pipeline.py's
+        # model_coroutine preserves the type via `raise e.cause from None`)
+        # is what lets the friendly `except _FallbackExhausted` handler
+        # below actually catch it, instead of losing that signal to a raw
+        # 500. See that handler's own comment for the full root cause.
+        raw = await chat_with_fallback(
+            [{"role": "system", "content": system_msg}, {"role": "user", "content": prompt}],
+            max_tokens=3000, temperature=0.8,
+            models=(model_id,),
+            per_call_timeout=30.0,
+        )
         return parse_json_response(raw), raw[:800]
 
     try:
@@ -4683,6 +4686,24 @@ Return:
         logger.error("[%s] content generation timed out (platform=%s)", cid, req.platform)
         raise HTTPException(status_code=504, detail={
             "message": "Content generation timed out — every available provider was busy or rate-limited.",
+            "correlation_id": cid,
+        })
+    except _FallbackExhausted as fe:
+        # Live bugfix (Round 3, Part G): every configured provider failed
+        # for a reason OTHER than a timeout (rate limit, malformed output,
+        # auth/quota error, etc.) -- this used to fall through to the
+        # generic `except Exception` below and surface as an unexplained,
+        # raw "Internal server error", exactly the live-reported bug. Now
+        # matches the same honest, friendly "NOT COMPUTED" contract
+        # vision/analyze, sentiment/score and market-opportunity/simulate
+        # already use, instead of a dead-end 500.
+        cid = uuid.uuid4().hex[:12]
+        logger.error("[%s] content generation: every provider failed (platform=%s): %s",
+                     cid, req.platform, fe.last_exc)
+        raise HTTPException(status_code=502, detail={
+            "message": "Content could not be generated — no provider returned a usable result. "
+                       "Please retry.",
+            "disclosure": "NOT COMPUTED",
             "correlation_id": cid,
         })
     except Exception as e:
@@ -5589,7 +5610,28 @@ Return ONLY valid JSON:
         result = await generation_gateway.run(
             messages,
             _gateway_vision_candidates((MODEL_VISION,)),
-            max_tokens=1024, temperature=0.3, total_deadline=45.0,
+            # Live-found bug (Round 3, tested directly against production):
+            # GET /api/system/generation-health showed every OpenRouter
+            # vision candidate (nvidia/nemotron-3.5-super-vl:free,
+            # dots-studio/dots-3-note-preview:free) failing with
+            # "empty_output" on live attempts, not an auth/model-not-found
+            # error. OpenRouter's own model listing for nemotron-3.5-super-vl
+            # states plainly: "Reasoning is on by default and can be turned
+            # off or given a token budget" -- with max_tokens=1024, a
+            # reasoning-channel model can spend its ENTIRE budget on
+            # invisible reasoning tokens before ever emitting the visible
+            # JSON answer, which generation_gateway correctly classifies as
+            # empty_output (see llm_router.py's own identical observation:
+            # "Reasoning-channel models answer 200 with empty content").
+            # Raised to give the visible answer room to exist after
+            # reasoning, confirmed against live /api/system/generation-health
+            # evidence, not guessed. NVIDIA's own sample code for the new
+            # MODEL_VISION default (nemotron-3.5-super-vl-120b-a12b, also a
+            # reasoning model) uses max_tokens=16384; 8192 is a deliberately
+            # smaller but still generous ceiling -- bounded resource use,
+            # the actual wall-clock stays capped by total_deadline regardless
+            # of how large max_tokens is.
+            max_tokens=8192, temperature=0.3, total_deadline=45.0,
             schema_validator=validator,
         )
         if not result.success:
