@@ -6147,6 +6147,19 @@ async def generate_image(req: ImageGenerationRequest, current_user: dict = Depen
         # An HTTPException here carries a deliberate upstream status code.
         # Re-raise it rather than flattening every failure into a 500.
         raise
+    except httpx.HTTPError as e:
+        # Live bugfix (Round 3, cont'd): the mode/image/timeout fixes above
+        # each closed one specific failure the user hit live, but the
+        # underlying call can fail in OTHER httpx-transport ways too
+        # (connection reset, DNS, protocol error, pool exhaustion) that are
+        # not `httpx.TimeoutException` and were still falling through to
+        # the generic except-Exception branch below as an unhelpful raw
+        # "Internal server error". `httpx.HTTPError` is the base class for
+        # every httpx request/transport exception, so this now gives any of
+        # them the same honest, retry-able 502 instead.
+        logger.error("[image_generate] httpx transport error: %s: %s", type(e).__name__, e)
+        raise HTTPException(status_code=502, detail=(
+            "Image generation failed — could not reach the image provider. Please retry."))
     except Exception as e:
         raise safe_error(e, 500)
 
