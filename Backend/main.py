@@ -164,6 +164,8 @@ except ImportError as _e:
 # a way that should degrade the server.
 from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block, resolve_budget_source, resolve_channel_source
 from app.engines.plan_validators import quality_gate_from_ledger
+from app.foundations import (brand as fnd_brand, contract as fnd_contract, quality_gate as fnd_gate,
+                             ledger_view as fnd_ledger, sentiment as fnd_sentiment, markets as fnd_markets)
 
 # ── Engine imports — SAFE: server starts even if engine files are missing ──────
 try:
@@ -1857,6 +1859,36 @@ def _format_category_for_prompt(grouped: dict, categories: tuple) -> str:
     """Thin wrapper so generator code doesn't need its own import line."""
     from app.services.brand_profile import format_category_for_prompt
     return format_category_for_prompt(grouped, categories)
+
+
+async def _brand_profile_object(brand_id: Optional[str], owner_id: str, request: Optional[dict] = None) -> tuple:
+    """W1: the one typed Brand Profile every engine reads, plus the raw
+    ai_context it was built from. Tenant-scoped by `_load_brand_profile`
+    (brand_id AND owner_id). Never raises: a miss is an empty profile."""
+    try:
+        ctx = await _load_brand_profile(brand_id, owner_id)
+    except Exception as e:
+        logger.warning("[brand_profile] object load failed: %s", e)
+        ctx = {}
+    return fnd_brand.from_ai_context(ctx, brand_id, request), ctx
+
+
+def _finalize_or_block(engine: str, output: dict, profile_obj, **kw) -> dict:
+    """W1: last step of a generation. Applies the shared output contract and
+    raises the friendly blocked error when a critical check fails."""
+    gate = fnd_contract.finalize(engine, output, profile_obj, **kw)
+    if gate.get("blocked"):
+        raise _gate_blocked_http(fnd_gate.GateBlocked(gate), engine)
+    return gate
+
+
+def _gate_blocked_http(gb: "fnd_gate.GateBlocked", engine: str) -> HTTPException:
+    """W1.6: a generation that still fails a critical Quality Gate check after
+    the retries is blocked with a friendly, retryable error. The technical
+    detail goes to the log with a correlation id."""
+    cid = uuid.uuid4().hex[:12]
+    logger.error("[%s] quality gate blocked %s: %s", cid, engine, gb.gate.get("critical_failures"))
+    return HTTPException(status_code=422, detail={**gb.http_detail(), "correlation_id": cid})
 
 
 def _parse_age_range(text: str) -> Optional[tuple]:
@@ -3663,6 +3695,9 @@ exact JSON shape:
         parsed["validation_warnings"] = list(parsed.get("validation_warnings") or []) + leak_warnings
         logger.warning("[brand_dna] scrubbed public-copy leak(s) for %r: %s", req.brand_name, leak_warnings)
 
+    profile_obj, _ai_ctx = await _brand_profile_object(brand_id, owner_id, req.dict())
+    _finalize_or_block("brand_dna", parsed, profile_obj)
+
     await db_upsert_async("businesses", {
         "user_id": owner_id, "brand_name": req.brand_name,
         "industry": req.industry, "brand_voice": req.tone,
@@ -3993,6 +4028,10 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
         _truncated = True
         _personas = _personas[:MAX_PERSONAS_PER_WORKSPACE]
     parsed["personas"] = _personas
+    profile_obj, _ai_ctx = await _brand_profile_object(
+        brand_id, owner_id, {"industry": req.industry, "product_service": req.product_service,
+                             "target_description": req.target_description})
+    _finalize_or_block("audience", parsed, profile_obj)
     return {"status": "SUCCESS", "personas": parsed, "brand_id": brand_id,
             "persona_cap": MAX_PERSONAS_PER_WORKSPACE, "truncated": _truncated,
             "validation_warnings": validation_warnings, "target_age_range": age_range,
@@ -4281,8 +4320,10 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
         + (f"\nUser-stated profile (from the onboarding interview):\n{_interview_block}" if _interview_block else "")
     )
 
+    _box: dict = {"correction": ""}
+
     async def _generate(model_id: str):
-        if _HAS_STRATEGY_ENGINE and strategy_engine is not None:
+        if _HAS_STRATEGY_ENGINE and strategy_engine is not None and not _box["correction"]:
             try:
                 loop = asyncio.get_event_loop()
                 _engine_req = {**req.dict(), "interview_profile": interview_ctx}
@@ -4294,32 +4335,46 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
                 return result, json.dumps(result)[:800]
             except Exception as e:
                 logger.warning("[strategy] engine failed, falling through to inline: %s", e)
-        result = await _inline_strategy(req, model_id, interview_block=_interview_block, interview_ctx=interview_ctx)
+        result = await _inline_strategy(
+            req, model_id, interview_block=(_interview_block + chr(10) + _box["correction"]).strip(),
+            interview_ctx=interview_ctx)
         return result, json.dumps(result)[:800]
 
-    gov = await run_governed(
-        user_id=owner_id,
-        feature="strategy",
-        task_type="strategy",
-        brief_text=strategy_brief,
-        brief=req.dict(),
-        generate=_generate,
-        industry=req.industry or "",
-        brand_id=brand_id,
-    )
+    async def _produce(correction: str) -> dict:
+        _box["correction"] = correction
+        gov = await run_governed(
+            user_id=owner_id, feature="strategy", task_type="strategy",
+            brief_text=strategy_brief, brief=req.dict(), generate=_generate,
+            industry=req.industry or "", brand_id=brand_id,
+        )
+        if gov.blocked:
+            # Fail closed. The pipeline only blocks on a hard-gate failure, an
+            # outright FAIL composite, or an SKB coverage refusal -- and only when
+            # MAA_GOVERNANCE_MODE=enforce. It never returns the invalid output.
+            raise HTTPException(status_code=422, detail={
+                "error": "Strategy did not pass validation and was not returned.",
+                "validation": gov.validation_action, "reason": gov.escalation_reason,
+                "ikp": gov.ikp, "request_id": gov.request_id,
+            })
+        _box["gov"] = gov
+        return gov.output
 
-    if gov.blocked:
-        # Fail closed. The pipeline only blocks on a hard-gate failure, an
-        # outright FAIL composite, or an SKB coverage refusal -- and only when
-        # MAA_GOVERNANCE_MODE=enforce. It never returns the invalid output.
-        raise HTTPException(status_code=422, detail={
-            "error": "Strategy did not pass validation and was not returned.",
-            "validation": gov.validation_action,
-            "reason": gov.escalation_reason,
-            "ikp": gov.ikp,
-            "request_id": gov.request_id,
-        })
+    # W1: one Brand Profile, one public ledger view, one Quality Gate. A
+    # critical failure regenerates (max 2 retries) and then blocks.
+    profile_obj, ai_ctx = await _brand_profile_object(brand_id, owner_id, req.dict())
 
+    def _finalize(out: dict) -> dict:
+        _ledger = out.get("_ledger") if isinstance(out, dict) else None
+        return fnd_contract.finalize(
+            "strategy", out, profile_obj, request_inputs=("request.budget", "request.goals", "request.timeframe"),
+            ledger=_ledger, ai_context=ai_ctx, require_brand_name=True,
+            ledger_gate=(out.get("_quality_gate") if isinstance(out, dict) else None))
+
+    try:
+        parsed, _gate = await fnd_contract.generate_gated(_produce, _finalize)
+    except fnd_gate.GateBlocked as gb:
+        raise _gate_blocked_http(gb, "strategy")
+    gov = _box["gov"]
     parsed = gov.output
     # Part A1.8: the gateway/governed pipeline (run_governed -> select_model,
     # see app/pipeline.py GovernedResult.selected_model) already knows which
@@ -4345,13 +4400,14 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
     log_event("strategy", f"Generated: {req.brand_name}", "SUCCESS", owner_id)
     return {
         "status": "SUCCESS",
+        "ledger": (parsed.get("ledger") if isinstance(parsed, dict) else None),  # W1.5 public view
         "strategy": parsed,
         "quality_score": round(gov.judge_score, 3) if isinstance(gov.judge_score, float) else None,
         "quality_score_state": "measured" if isinstance(gov.judge_score, float) else "NOT COMPUTED",
         "governance": gov.public(),
-        # Round 2 (Part D2): which interview-derived fields this specific
-        # call actually had available and folded into the prompt/brief.
-        "inputs_used": interview_inputs_used,
+        # W1: Brand Profile + interview + request fields this call used.
+        "inputs_used": (parsed.get("inputs_used") if isinstance(parsed, dict) else None) or interview_inputs_used,
+        "quality_gate": (parsed.get("quality_gate") if isinstance(parsed, dict) else None),
         # Round 2 (Part D2): non-blocking warning when the request body's
         # `budget` and the interview's stated budget both existed and
         # disagreed — never silently dropped. None when there is no
@@ -4622,10 +4678,34 @@ async def get_strategy_latest(req: StrategyLatestRequest, current_user: dict = D
 # ─────────────────────────────────────────────
 # CONTENT GENERATION
 # ─────────────────────────────────────────────
+SUPPORTED_CONTENT_PLATFORMS = ("Instagram", "Facebook", "LinkedIn", "X", "TikTok", "YouTube")
+_PLATFORM_ALIASES = {"twitter": "X", "x (twitter)": "X", "twitter/x": "X", "ig": "Instagram", "fb": "Facebook",
+                     "youtube shorts": "YouTube", "tik tok": "TikTok"}
+
+
+def _canonical_platform(value: Optional[str]) -> Optional[str]:
+    v = (value or "").strip().lower()
+    for name in SUPPORTED_CONTENT_PLATFORMS:
+        if v == name.lower():
+            return name
+    return _PLATFORM_ALIASES.get(v)
+
+
+def _require_supported_platform(value: Optional[str]) -> str:
+    """G3: an unsupported platform is an error, never another platform's posts."""
+    name = _canonical_platform(value)
+    if not name:
+        raise HTTPException(status_code=400, detail={
+            "message": f"'{value}' is not a supported platform.",
+            "supported_platforms": list(SUPPORTED_CONTENT_PLATFORMS)})
+    return name
+
+
 @app.post("/api/content/generate")
 async def generate_content(req: ContentRequest, current_user: dict = Depends(get_current_user)):
     await _enforce_inspection_inference_budget(current_user)
     owner_id = current_user["id"]
+    req.platform = _require_supported_platform(req.platform)  # G3: 400, never other posts
 
     # Round 2 remediation (Part D2): Content Generator used to build its
     # prompt purely from this call's own request body, blind to the
@@ -4709,15 +4789,21 @@ Return:
                 "reason": gov.escalation_reason,
                 "request_id": gov.request_id,
             })
+        _content_out = gov.output if isinstance(gov.output, dict) else {"content_pieces": gov.output}
+        profile_obj, _ai_ctx = await _brand_profile_object(brand_id, owner_id, {"product_service": req.product_service})
+        _finalize_or_block("content", _content_out, profile_obj,
+                           request_inputs=("request.platform", "request.campaign_goal", "request.brand_voice"))
         log_event("content", f"Bilingual content for {req.platform}", "SUCCESS", current_user["id"])
         # quality_score is None when the scorer could not be reached — returned
         # as null so the UI renders NOT COMPUTED, never a number.
-        return {"status": "SUCCESS", "content": gov.output,
+        return {"status": "SUCCESS", "content": _content_out,
                 "quality_score": round(gov.judge_score, 3) if isinstance(gov.judge_score, float) else None,
                 "quality_score_state": "measured" if isinstance(gov.judge_score, float) else "NOT COMPUTED",
-                # Round 2 (Part D2): interview-derived fields folded into this call.
-                "inputs_used": interview_inputs_used,
+                "inputs_used": _content_out.get("inputs_used") or interview_inputs_used,
+                "quality_gate": _content_out.get("quality_gate"),
                 "governance": gov.public()}
+    except HTTPException:
+        raise
     except asyncio.TimeoutError:
         # Round 2 remediation (live-bug fix, 2026-11-10): this used to raise a
         # bare "Content generation timed out." with nothing to diagnose it
@@ -4883,6 +4969,11 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
                 )
             except Exception:
                 pass  # malformed trend entries: leave as-is rather than crash a 200 response
+        if isinstance(parsed, dict):
+            parsed["inputs_used"] = interview_inputs_used
+            profile_obj, _ai_ctx = await _brand_profile_object(brand_id, owner_id, req.dict())
+            _finalize_or_block("intelligence", parsed, profile_obj, require_brand_name=True,
+                               request_inputs=("request.keywords", "request.competitor_urls"), attach_competitors=True)
         await db_insert_async("intelligence", {
             "brand_name":     req.brand_name,
             "summary":        "; ".join(parsed.get("insights", [])[:2]),
@@ -4893,10 +4984,9 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
             "created_at":     datetime.now().isoformat(),
         })
         log_event("intelligence_analyze", f"Analyzed: {req.brand_name}", "SUCCESS", owner_id)
-        # Round 2 (Part D2): which interview-derived fields this call folded in.
-        if isinstance(parsed, dict):
-            parsed["inputs_used"] = interview_inputs_used
         return parsed
+    except HTTPException:
+        raise
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Intelligence analysis timed out.")
     except ValueError as e:
@@ -4942,49 +5032,46 @@ async def _load_latest_strategy_ledger(owner_id: str, brand_name: str) -> Option
 
 @app.post("/api/intelligence/predict")
 async def predict_intelligence(req: IntelligencePredictRequest, current_user: dict = Depends(get_current_user)):
+    """W1.5 / IN2: every predicted number (reach, engagement, leads, revenue)
+    is read from the Plan Ledger. The model writes the qualitative
+    opportunities and threats only; it never types a number. When no ledger
+    can be built (no saved Strategy plan and no budget), the predictions are
+    reported as not computed instead of being invented."""
+    owner_id = current_user["id"]
     context_summary = json.dumps({
         "insights": req.analysis_context.get("insights", [])[:3],
         "trends":   [t.get("name") for t in req.analysis_context.get("trends", [])[:3]],
     }) if req.analysis_context else "{}"
 
-    # Part A1 (c): try to reconcile with a persisted Strategy Engine ledger
-    # for this brand before asking the LLM to invent any numbers at all.
-    ledger = await _load_latest_strategy_ledger(current_user["id"], req.brand_name or "")
+    brand_id = await _get_or_create_brand_id(owner_id, req.brand_name or "")
+    profile_obj, ai_ctx = await _brand_profile_object(brand_id, owner_id, req.dict())
+    ledger = await _load_latest_strategy_ledger(owner_id, req.brand_name or profile_obj.name or "")
+    ledger_source = "saved Strategy Engine plan" if ledger else None
+    if not ledger and (req.budget or "").strip():
+        try:
+            _mix = {re.sub(r"[^a-z0-9]+", "_", c.strip().lower()).strip("_"): 1.0
+                    for c in (req.channels or "").split(",") if c.strip()} or None
+            _built = build_plan_ledger(total_budget_raw=req.budget, requested_markets=profile_obj.markets,
+                                       brand_geography=profile_obj.markets or None, channel_mix_input=_mix)
+            if _built.total_budget > 0:
+                ledger, ledger_source = _built.to_dict(), "built from this request's budget (no saved Strategy plan yet)"
+        except Exception as e:
+            logger.warning("[intelligence.predict] could not build a ledger from the request: %s", e)
 
-    if ledger:
-        prompt = f"""
-Growth prediction — QUALITATIVE opportunities/threats only; numeric predictions
-are already computed from the brand's own Strategy Engine plan and must NOT be
-invented here.
+    prompt = f"""
+Growth outlook, QUALITATIVE only. Do not write any number, percentage or currency amount:
+every numeric prediction is computed separately from the brand's Plan Ledger.
 Brand: {req.brand_name} | Industry: {req.industry}
 Keywords: {req.keywords} | Context: {context_summary}
 Return ONLY valid JSON:
 {{"opportunities": ["...","...","..."], "threats": ["...","...","..."]}}
 """
-    else:
-        prompt = f"""
-Growth prediction. Brand: {req.brand_name} | Industry: {req.industry}
-Keywords: {req.keywords} | Context: {context_summary}
-Return ONLY valid JSON:
-{{
-  "timeframe": "6 months",
-  "predictions": [
-    {{"metric":"Monthly Reach","current":"12,000","predicted":"45,000","confidence":78,"reasoning":"..."}},
-    {{"metric":"Engagement Rate","current":"2.1%","predicted":"4.8%","confidence":72,"reasoning":"..."}},
-    {{"metric":"Lead Generation","current":"45/month","predicted":"180/month","confidence":65,"reasoning":"..."}},
-    {{"metric":"Revenue Impact","current":"AED 50,000","predicted":"AED 180,000","confidence":60,"reasoning":"..."}}
-  ],
-  "opportunities": ["...","...","..."],
-  "threats": ["...","...","..."]
-}}
-"""
     try:
-        # Resilience fix (2026-11-08): same NVIDIA-only gap as analyze_intelligence above.
         try:
             _txt = await chat_with_fallback(
-                [{"role": "system", "content": "Growth prediction AI. Return valid JSON only."},
+                [{"role": "system", "content": "Growth analyst. Return valid JSON only. Never state numbers."},
                  {"role": "user",   "content": prompt}],
-                max_tokens=2048, temperature=0.3,
+                max_tokens=1024, temperature=0.3,
                 models=(MODEL_FAST, MODEL_MAIN, MODEL_DEEPSEEK_FAST),
                 per_call_timeout=25.0,
             )
@@ -4993,44 +5080,43 @@ Return ONLY valid JSON:
                 raise asyncio.TimeoutError()
             raise _fe.last_exc or ValueError("empty model response")
         parsed = parse_json_response(_txt)
+        if not isinstance(parsed, dict):
+            raise ValueError("model did not return a JSON object")
+        parsed = {"opportunities": parsed.get("opportunities") or [], "threats": parsed.get("threats") or []}
 
         if ledger:
-            # Overwrite/attach the numeric predictions from the SAME ledger
-            # Strategy Engine already computed for this brand — these can
-            # never disagree with the Strategy plan's own numbers because
-            # they are read from it, not re-derived.
-            k = ledger["kpis"]
-            currency = ledger["currency"]
-            parsed["timeframe"] = f"{len(ledger.get('weeks', []))} weeks (reconciled with the brand's persisted Strategy Engine plan)"
+            view = fnd_ledger.public_ledger(ledger, ai_ctx) or {}
+            weeks = len(ledger.get("weeks", []))
+            parsed["timeframe"] = f"{weeks} weeks (the Plan Ledger window)"
+            method = "read from the Plan Ledger"
             parsed["predictions"] = [
-                {"metric": "Monthly Reach", "current": req.audience_size or "unknown",
-                 "predicted": f"{k['reach_total'] // 3:,}", "confidence": 90,
-                 "reasoning": "Reconciled with the persisted Strategy Engine ledger (reach_total/3 months).",
-                 "source": "strategy_ledger"},
-                {"metric": "Engagement Rate", "current": "unknown",
-                 "predicted": f"{k['engagement_rate']*100:.2f}%", "confidence": 90,
-                 "reasoning": "Reconciled with the persisted Strategy Engine ledger's engagement_rate.",
-                 "source": "strategy_ledger"},
-                {"metric": "Lead Generation", "current": "unknown",
-                 "predicted": f"{k['leads_total'] // 3:,}/month", "confidence": 90,
-                 "reasoning": "Reconciled with the persisted Strategy Engine ledger (leads_total/3 months).",
-                 "source": "strategy_ledger"},
-                {"metric": "Revenue Impact", "current": req.current_revenue or "0",
-                 "predicted": f"{k['revenue_total']:,.2f} {currency}", "confidence": 90,
-                 "reasoning": "Reconciled with the persisted Strategy Engine ledger's revenue_total.",
-                 "source": "strategy_ledger"},
+                {"metric": "Reach", "predicted": view.get("reach"), "unit": "people over the plan window",
+                 "ledger_field": "reach", "method": method},
+                {"metric": "Engagement Rate", "predicted": view.get("engagement"), "unit": "fraction",
+                 "ledger_field": "engagement", "method": method},
+                {"metric": "Leads", "predicted": view.get("leads"), "unit": "leads over the plan window",
+                 "ledger_field": "leads", "method": method},
+                {"metric": "Revenue", "predicted": view.get("revenue"), "unit": view.get("base_currency"),
+                 "ledger_field": "revenue", "method": method},
             ]
-            parsed["reconciled_with_strategy_ledger"] = True
+            parsed["ledger_id"] = view.get("ledger_id")
+            parsed["ledger_source"] = ledger_source
+            parsed["reconciled_with_strategy_ledger"] = ledger_source == "saved Strategy Engine plan"
         else:
+            parsed["predictions"] = []
+            parsed["predictions_state"] = "not computed"
             parsed["reconciled_with_strategy_ledger"] = False
             parsed["reconciliation_note"] = (
-                "No persisted Strategy Engine plan was found for this brand — these "
-                "predictions are unreconciled LLM estimates and may disagree with a "
-                "Strategy plan generated later for the same brand."
+                "No Strategy plan is saved for this brand and no budget was given, so numeric "
+                "predictions were not computed. Generate a Strategy plan or enter a budget."
             )
 
-        log_event("intelligence_predict", f"Predicted: {req.brand_name}", "SUCCESS", current_user["id"])
+        _finalize_or_block("intelligence_predict", parsed, profile_obj, ledger=ledger, ai_context=ai_ctx,
+                           request_inputs=("request.budget", "request.channels"))
+        log_event("intelligence_predict", f"Predicted: {req.brand_name}", "SUCCESS", owner_id)
         return parsed
+    except HTTPException:
+        raise
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Prediction timed out.")
     except ValueError as e:
@@ -11251,6 +11337,10 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
     ]
 
     # Save to Supabase — identity derived from the verified JWT.
+    profile_obj, _ai_ctx = await _brand_profile_object(brand_id, owner_id, req.dict())
+    _finalize_or_block("swot", swot_data, profile_obj, require_brand_name=True,
+                       request_inputs=("request.competitors",))
+
     try:
         supabase_request("POST", "swot_history", {
             "user_id": owner_id,
@@ -11274,7 +11364,8 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
 class MarketOpportunityRequest(BaseModel):
     brand_name: str = "My Brand"
     industry: str = "General"
-    target_market: str = "UAE/MENA"
+    # W1.2: no regional default. Empty means "use the brand's canonical market list".
+    target_market: str = ""
     competitor_urls: List[str] = []
     data_sources: List[str] = []
     brand_id: Optional[str] = None
@@ -11327,7 +11418,7 @@ async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user
     # backward compatibility — `currency` makes explicit what they actually
     # hold now.
     _gulf_terms = ("uae", "u.a.e", "dubai", "abu dhabi", "saudi", "qatar", "kuwait", "bahrain", "oman", "gcc", "mena")
-    currency = "AED" if any(t in (req.target_market or "").lower() for t in _gulf_terms) else "USD"
+    currency = "USD"  # reassigned below from the brand's canonical market list (W1.2)
 
     # Round 2 remediation (Part D2): Market Opportunity used to build its
     # prompt purely from this call's own request body, blind to the
@@ -11336,12 +11427,19 @@ async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user
     # as Brand DNA/Audience/SWOT.
     owner_id = current_user["id"]
     brand_id = req.brand_id or await _get_or_create_brand_id(owner_id, req.brand_name)
+    # W1.2: markets come from the canonical market list (interview, then signup,
+    # then Brand DNA, then this request). The currency follows the FIRST
+    # canonical market, so a UK/US/UAE/global brand is not framed in AED.
+    profile_obj, _ai_ctx = await _brand_profile_object(brand_id, owner_id, req.dict())
+    _canonical_markets = profile_obj.markets
+    currency = "AED" if (_canonical_markets and _canonical_markets[0].lower()
+                         in {"uae", "saudi arabia", "gcc", "mena"}) else "USD"
     interview_ctx, interview_inputs_used = await _fold_interview_context(brand_id, owner_id)
     if interview_inputs_used:
         logger.info("[market_opportunity] brand_id=%s inputs_used(interview)=%s", brand_id, interview_inputs_used)
     _interview_markets = interview_ctx.get("markets", {}).get("target_markets")
-    target_market = req.target_market if (req.target_market and req.target_market != "UAE/MENA") else (
-        ", ".join(_interview_markets) if _interview_markets else req.target_market)
+    target_market = ", ".join(_canonical_markets) or req.target_market or (
+        ", ".join(_interview_markets) if _interview_markets else "not stated")
     _interview_competitors = interview_ctx.get("competitors", {}).get("competitors")
     competitor_list = req.competitor_urls or _interview_competitors or []
     _interview_block = _format_category_for_prompt(interview_ctx, ("budgets", "goals", "channels"))
@@ -11512,6 +11610,10 @@ populate them with figures in {currency}, never assume a different currency or r
     # invented twice over, then PERSISTED to market_opportunity_analyses and
     # shown to the user as a measured NVIDIA reward-model score. None now
     # means not measured, and null is what gets stored.
+    analysis["inputs_used"] = interview_inputs_used
+    _finalize_or_block("market_opportunity", analysis, profile_obj, require_brand_name=True,
+                       request_inputs=("request.competitor_urls",), attach_competitors=True)
+
     quality_score = None
     try:
         reward_resp = await call_nvidia_with_cache(
@@ -11554,9 +11656,6 @@ populate them with figures in {currency}, never assume a different currency or r
         "model_used": model_used,
         "quality_score": quality_score,
         **analysis,
-        # Round 2 (Part D2): which interview-derived fields this call folded
-        # in — placed after **analysis so a model-produced key never shadows it.
-        "inputs_used": interview_inputs_used,
     }
 
 
@@ -11581,7 +11680,7 @@ populate them with figures in {currency}, never assume a different currency or r
 class OnboardingBuildRequest(BaseModel):
     brand_name: str
     industry: str = "General"
-    target_market: str = "UAE/MENA"
+    target_market: str = ""
     product_service: str = ""
     tone: str = ""
     colors: Optional[Union[str, List[str]]] = ""

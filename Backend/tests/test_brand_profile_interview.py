@@ -303,7 +303,9 @@ def test_intelligence_hub_prompt_changes_when_interview_baseline_changes(monkeyp
     monkeypatch.setattr(main, "_load_brand_profile", _profile_for({}))
     result_without = run(main.analyze_intelligence(req, current_user={"id": "owner-1"}))
     prompt_without = captured["prompt"]
-    assert result_without["inputs_used"] == []
+    # W1 (G9): the trace now also lists Brand Profile and request fields;
+    # what this asserts is unchanged: no interview-derived input was used.
+    assert not [i for i in result_without["inputs_used"] if i.startswith("interview.")]
     assert "UAE" not in prompt_without
 
     # Second call: the user has since answered target_markets="UAE" in the
@@ -317,7 +319,8 @@ def test_intelligence_hub_prompt_changes_when_interview_baseline_changes(monkeyp
 
     assert "UAE" in prompt_with
     assert prompt_with != prompt_without
-    assert result_with["inputs_used"] == ["target_markets"]
+    assert "target_markets" in result_with["inputs_used"]
+    assert "interview.target_markets" in result_with["inputs_used"]
 
 
 def test_intelligence_hub_two_tenant_isolation(monkeypatch):
