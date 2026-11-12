@@ -6114,7 +6114,20 @@ async def generate_image(req: ImageGenerationRequest, current_user: dict = Depen
         # `image` is OPTIONAL and NOT in `required` -- for base mode it
         # must be omitted entirely, not sent as "". `additionalProperties`
         # is false on their schema too, so this body now matches it exactly.
-        async with httpx.AsyncClient(timeout=65.0) as client:
+        # Live bugfix (Round 3, cont'd -- 3rd layer of the same live bug):
+        # once `mode`/`image` were both fixed, live re-testing showed this
+        # still failed, now as a generic "Internal Server Error" with none
+        # of the earlier diagnostic detail -- because a genuinely slow NVIDIA
+        # response (Flux at 30 steps routinely takes well over a minute) hit
+        # the `timeout=65.0` below and raised an httpx.TimeoutException
+        # (ReadTimeout), which is NOT a subclass of asyncio.TimeoutError --
+        # httpx deliberately does not inherit from it. The `except
+        # asyncio.TimeoutError` below therefore never caught it, so it fell
+        # through to the generic `except Exception` branch and produced the
+        # unhelpful "Internal server error" instead of the intended, honest
+        # "Image generation timed out." 504. Also raises the budget itself
+        # (65s -> 90s) since 65s was tight for this model in practice.
+        async with httpx.AsyncClient(timeout=90.0) as client:
             response = await client.post(
                 f"https://ai.api.nvidia.com/v1/genai/{MODEL_IMAGE_GEN}",
                 headers={"Authorization": f"Bearer {NVIDIA_API_KEY}",
@@ -6128,7 +6141,7 @@ async def generate_image(req: ImageGenerationRequest, current_user: dict = Depen
         if not artifacts or not artifacts[0].get("base64"):
             raise HTTPException(status_code=502, detail="Image provider returned no image data.")
         return {"status": "SUCCESS", "image_base64": artifacts[0]["base64"], "prompt": full_prompt}
-    except asyncio.TimeoutError:
+    except (asyncio.TimeoutError, httpx.TimeoutException):
         raise HTTPException(status_code=504, detail="Image generation timed out.")
     except HTTPException:
         # An HTTPException here carries a deliberate upstream status code.

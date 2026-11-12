@@ -126,6 +126,40 @@ def test_image_generate_never_sends_an_image_field_in_base_mode(monkeypatch):
     )
 
 
+def test_image_generate_slow_nvidia_response_is_a_friendly_504_not_a_raw_500(monkeypatch):
+    """Third live bug, found by re-testing after the mode/image fixes
+    shipped: "Creative generation failed: Internal Server Error" with none
+    of the earlier diagnostic detail. Flux at 30 steps routinely took long
+    enough to hit the client's own `timeout=` budget, which makes httpx
+    raise `httpx.TimeoutException` (e.g. ReadTimeout) -- NOT a subclass of
+    `asyncio.TimeoutError` (httpx deliberately does not inherit from it).
+    The `except asyncio.TimeoutError` handler therefore never caught a slow
+    NVIDIA response and it fell through to the generic except-Exception
+    branch, producing a useless raw 500 instead of the intended, honest
+    "Image generation timed out." 504."""
+    import unittest.mock as mock
+
+    def handler(request):
+        raise httpx.ReadTimeout("timed out waiting for NVIDIA", request=request)
+
+    req = main.ImageGenerationRequest(prompt="a tennis racket")
+
+    async def _run():
+        with mock.patch.object(
+            main.httpx, "AsyncClient", _mock_async_client_factory(handler)
+        ):
+            with pytest.raises(Exception) as exc_info:
+                await main.generate_image(req, current_user={"id": "user-1"})
+            return exc_info.value
+
+    exc = asyncio.run(_run())
+    assert getattr(exc, "status_code", None) == 504, (
+        f"got {exc!r} -- a slow NVIDIA response must surface as the friendly "
+        f"504 'Image generation timed out.', not a raw 500"
+    )
+    assert "timed out" in str(getattr(exc, "detail", "")).lower()
+
+
 def test_image_generate_surfaces_a_genuine_upstream_failure_with_its_status_code():
     """Sanity check this fix didn't touch the (already-correct) handling of
     a real upstream failure -- a non-200 from NVIDIA still propagates with
