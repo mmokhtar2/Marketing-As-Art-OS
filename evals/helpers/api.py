@@ -1,0 +1,83 @@
+"""API client for the checks: logs in as the pilot through Supabase password
+auth (the same call the login page makes) and calls the same backend
+endpoints the UI calls. Secrets are read from the environment only and are
+never printed, logged or written to disk."""
+from __future__ import annotations
+import os, re
+from pathlib import Path
+import httpx
+
+ROOT = Path(__file__).resolve().parents[2]
+PILOT_EMAIL = "pilot.gymshark@marketingasart.io"
+PILOT_BRAND_ID = "b84f3c7a-91d2-4e89-b210-6c9a3f5a1101"
+_KEYLIKE = re.compile(r"(gsk_|nvapi-|sk-|ghp_|eyJ)[A-Za-z0-9_\-\.]{8,}")
+
+
+def redact(text: str) -> str:
+    return _KEYLIKE.sub(lambda m: m.group(1) + "[REDACTED]", str(text))
+
+
+def _frontend_env(name: str) -> str | None:
+    """Public NEXT_PUBLIC_* values from Frontend/.env.local (never secrets)."""
+    if os.environ.get(name):
+        return os.environ[name]
+    f = ROOT / "Frontend" / ".env.local"
+    if f.exists():
+        for line in f.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.startswith(name + "="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    return None
+
+
+def backend_url() -> str | None:
+    v = os.environ.get("MAA_BACKEND_URL") or _frontend_env("NEXT_PUBLIC_BACKEND_URL")
+    return v.rstrip("/") if v else None
+
+
+class Blocked(Exception):
+    """A check that cannot run because of a hard external constraint."""
+
+
+class Client:
+    def __init__(self, email: str, password_env: str, brand_id: str | None):
+        self.email, self.password_env, self.brand_id = email, password_env, brand_id
+        self._token: str | None = None
+        self.http = httpx.Client(timeout=httpx.Timeout(180, connect=20))
+
+    def token(self) -> str:
+        if self._token:
+            return self._token
+        pw = os.environ.get(self.password_env)
+        if not pw:
+            raise Blocked(f"env var {self.password_env} is not set")
+        url, anon = _frontend_env("NEXT_PUBLIC_SUPABASE_URL"), _frontend_env("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+        if not (url and anon):
+            raise Blocked("NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY not available")
+        r = self.http.post(f"{url}/auth/v1/token?grant_type=password",
+                           headers={"apikey": anon}, json={"email": self.email, "password": pw})
+        if r.status_code != 200:
+            raise Blocked(f"pilot login failed with HTTP {r.status_code}")
+        self._token = r.json()["access_token"]
+        return self._token
+
+    def request(self, method: str, path: str, auth: bool = True, **kw) -> httpx.Response:
+        base = backend_url()
+        if not base:
+            raise Blocked("backend URL not configured (MAA_BACKEND_URL / NEXT_PUBLIC_BACKEND_URL)")
+        headers = dict(kw.pop("headers", {}) or {})
+        if auth:
+            headers["Authorization"] = f"Bearer {self.token()}"
+        return self.http.request(method, base + path, headers=headers, **kw)
+
+    def get(self, path, **kw):  return self.request("GET", path, **kw)
+    def post(self, path, **kw): return self.request("POST", path, **kw)
+
+
+def pilot() -> Client:
+    return Client(PILOT_EMAIL, "PILOT_GYMSHARK_PASSWORD", PILOT_BRAND_ID)
+
+
+def second_brand() -> Client:
+    """Second synthetic brand in an unrelated industry (isolation, G10)."""
+    return Client(os.environ.get("PILOT_SECOND_EMAIL", "pilot.harbourlaw@marketingasart.io"),
+                  "PILOT_SECOND_PASSWORD", os.environ.get("PILOT_SECOND_BRAND_ID"))
