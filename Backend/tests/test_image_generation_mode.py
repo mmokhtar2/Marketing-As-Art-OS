@@ -100,6 +100,32 @@ def test_image_generate_never_sends_an_empty_mode_string(monkeypatch):
     assert seen["body"]["mode"] in ("base", "canny", "depth")
 
 
+def test_image_generate_never_sends_an_image_field_in_base_mode(monkeypatch):
+    """Second live bug, found by re-testing after the `mode` fix shipped:
+    NVIDIA's schema types `image` as `["string", "null"]`, never
+    documenting "" as valid, and rejects it outright when `mode` is "base"
+    -- {"detail":"Image input is not supported in the base mode"}. Since
+    we never have a control image to send, `image` must be OMITTED from
+    the request body entirely (NVIDIA's schema also sets
+    additionalProperties: false, so stray keys are a real risk, not just a
+    stylistic one)."""
+    seen = {}
+
+    def handler(request):
+        seen["body"] = _json.loads(request.content)
+        return httpx.Response(200, json={"artifacts": [{"base64": "ZmFrZQ=="}]})
+
+    monkeypatch.setattr(main.httpx, "AsyncClient", _mock_async_client_factory(handler))
+
+    req = main.ImageGenerationRequest(prompt="a blue yoga mat")
+    asyncio.run(main.generate_image(req, current_user={"id": "user-1"}))
+
+    assert "image" not in seen["body"], (
+        f"body={seen['body']!r} -- 'image' must be omitted entirely in base "
+        f"mode, not sent as '' or null"
+    )
+
+
 def test_image_generate_surfaces_a_genuine_upstream_failure_with_its_status_code():
     """Sanity check this fix didn't touch the (already-correct) handling of
     a real upstream failure -- a non-200 from NVIDIA still propagates with
