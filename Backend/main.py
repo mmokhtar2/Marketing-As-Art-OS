@@ -6074,9 +6074,27 @@ Return ONLY: {{"is_safe":true,"safety_score":90,"violations":[],"recommendation"
 # ─────────────────────────────────────────────
 # IMAGE GENERATION
 # ─────────────────────────────────────────────
+def _rss_mb() -> float:
+    """Peak resident set size in MB (Linux; `resource` is stdlib, no new
+    dependency). Diagnostic only, for the Round 3 live bug below -- Render's
+    free/starter tier exposes no Metrics tab, so this is the only way to
+    confirm or rule out the single WEB_CONCURRENCY=1 worker OOMing on a
+    multi-MB base64 image payload, which would explain Render's own
+    synthesized {"detail":"Internal Server Error"} (no app traceback at
+    all -- a hard SIGKILL from the OOM killer, not a Python exception,
+    can't be caught by any try/except). ru_maxrss is already in KB on
+    Linux (it's KB on Linux, bytes on macOS -- Render is Linux)."""
+    try:
+        import resource
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    except Exception:
+        return -1.0
+
+
 @app.post("/api/image/generate")
 async def generate_image(req: ImageGenerationRequest, current_user: dict = Depends(get_current_user)):
     await _enforce_inspection_inference_budget(current_user)
+    logger.info("[image_generate] start, rss=%.1fMB", _rss_mb())
     try:
         full_prompt = f"{req.style} for {req.brand_name}: {req.prompt}"
         # Round 2 remediation (live-bug fix, 2026-11-10): the old
@@ -6135,6 +6153,8 @@ async def generate_image(req: ImageGenerationRequest, current_user: dict = Depen
                 json={"prompt": full_prompt, "mode": "base",
                       "width": req.width, "height": req.height, "steps": 30, "cfg_scale": 3.5, "seed": 0},
             )
+        logger.info("[image_generate] nvidia responded status=%s bytes=%s rss=%.1fMB",
+                    response.status_code, len(response.content), _rss_mb())
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail=response.text)
         artifacts = response.json().get("artifacts") or []
