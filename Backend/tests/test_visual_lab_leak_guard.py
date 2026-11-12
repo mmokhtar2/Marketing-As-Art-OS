@@ -70,7 +70,7 @@ def _clean_gymshark_response() -> str:
         '{"design_quality_score": 8, "overall_verdict": "Strong Gymshark branding", '
         '"brand_alignment": "Consistent with Gymshark black/white palette", '
         '"visual_hierarchy": "ok", "color_effectiveness": "ok", "text_readability": "ok", '
-        '"cta_effectiveness": "ok", "improvements": [], '
+        '"cta_effectiveness": "ok", "improvements": [{"text": "Raise the CTA contrast", "location": "CTA button", "sub_score": "cta_effectiveness", "expected_impact": "clearer call to action"}], '
         '"platform_fit": ' + _FULL_PLATFORM_FIT + '}'
     )
 
@@ -83,7 +83,7 @@ def _leaked_agent_core_response() -> str:
         '"brand_alignment": "Strong alignment for AI tech, or cybersecurity brands, '
         'specifically for a product named \\"Agent Core\\" (Flagged as Brand Context Leak)", '
         '"visual_hierarchy": "ok", "color_effectiveness": "ok", "text_readability": "ok", '
-        '"cta_effectiveness": "ok", "improvements": [], '
+        '"cta_effectiveness": "ok", "improvements": [{"text": "Raise the CTA contrast", "location": "CTA button", "sub_score": "cta_effectiveness", "expected_impact": "clearer call to action"}], '
         '"platform_fit": ' + _FULL_PLATFORM_FIT + '}'
     )
 
@@ -140,11 +140,14 @@ def test_no_brand_id_is_honestly_unlinked_not_fabricated(monkeypatch):
     monkeypatch.setattr(main, "_load_brand_profile", _profiles({}))
     _stub_vision_candidates(monkeypatch, _clean_gymshark_response())
 
-    result = run(main.analyze_vision(_vision_req(), current_user={"id": "user-gymshark"}))
-
-    assert result["brand_profile_linked"] is False
-    assert result["brand_name"] == ""
-    assert result["brand_colors_used"] == []
+    # W6 (VL1): with no linked brand the creative is not scored at all. This
+    # is stricter than the old "unlinked, generic" result and still proves the
+    # original point: no brand identity is ever fabricated.
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as exc_info:
+        run(main.analyze_vision(_vision_req(), current_user={"id": "user-gymshark"}))
+    assert exc_info.value.status_code == 409
+    assert "Gymshark" not in str(exc_info.value.detail)
 
 
 # ── 2. Blocking leak guard ───────────────────────────────────────────────────
@@ -209,7 +212,8 @@ def test_missing_platform_fit_platforms_is_blocked(monkeypatch):
     missing x/snapchat/youtube) must be rejected by the guard, not silently
     accepted as "good enough"."""
     from fastapi import HTTPException
-    monkeypatch.setattr(main, "_load_brand_profile", _profiles({}))
+    monkeypatch.setattr(main, "_load_brand_profile", _profiles({
+        "brand-x": {"brand_name": "Gymshark", "colors": ["#000000", "#FFFFFF"]}}))
     monkeypatch.setattr(main, "log_event", lambda *a, **k: None)
     old_shape = (
         '{"design_quality_score": 7, "overall_verdict": "ok", '
@@ -218,7 +222,7 @@ def test_missing_platform_fit_platforms_is_blocked(monkeypatch):
     _stub_vision_candidates(monkeypatch, old_shape)
 
     with pytest.raises(HTTPException) as exc_info:
-        run(main.analyze_vision(_vision_req(), current_user={"id": "user-x"}))
+        run(main.analyze_vision(_vision_req(brand_id="brand-x"), current_user={"id": "user-x"}))
     assert exc_info.value.status_code == 502
 
 
@@ -244,7 +248,7 @@ def test_two_brands_never_see_each_others_colors_or_name(monkeypatch):
                 f'{{"design_quality_score": 8, "overall_verdict": "Matches {name}", '
                 f'"brand_alignment": "{name} palette {colors[0]}", '
                 f'"visual_hierarchy": "ok", "color_effectiveness": "ok", "text_readability": "ok", '
-                f'"cta_effectiveness": "ok", "improvements": [], "platform_fit": {_FULL_PLATFORM_FIT}}}'
+                f'"cta_effectiveness": "ok", "improvements": [{{"text": "Raise the CTA contrast", "location": "CTA button", "sub_score": "cta_effectiveness", "expected_impact": "clearer call to action"}}], "platform_fit": {_FULL_PLATFORM_FIT}}}'
             )
         return _call
 
@@ -282,7 +286,10 @@ def test_unowned_brand_id_resolves_to_no_profile_not_another_tenants(monkeypatch
     monkeypatch.setattr(main, "_load_brand_profile", _profiles({}))  # simulates "not owned" -> {}
     _stub_vision_candidates(monkeypatch, _clean_gymshark_response())
 
-    result = run(main.analyze_vision(_vision_req(brand_id="someone-elses-brand"),
-                                      current_user={"id": "user-attacker"}))
-    assert result["brand_profile_linked"] is False
-    assert result["brand_name"] == ""
+    # W6 (VL1): a brand id the caller does not own resolves to no profile, so
+    # the request is refused (409) instead of being scored generically.
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as exc_info:
+        run(main.analyze_vision(_vision_req(brand_id="someone-elses-brand"),
+                                current_user={"id": "user-attacker"}))
+    assert exc_info.value.status_code == 409

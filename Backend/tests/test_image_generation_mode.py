@@ -17,7 +17,7 @@ user saw live: "Creative generation failed: {...literal_error...}". This
 was a 100% failure rate (every call sent the same hardcoded "", regardless
 of request contents), reported live right after Vision Lab's analysis step
 (already fixed) succeeded, as "Visual Lab generates [an analysis] result
-but then no auto-fix/follow-up creative" -- the follow-up creative
+but then no follow-up creative" -- the follow-up creative
 generation step was the one silently failing every time.
 
 We never send a control image (`"image": ""` is also hardcoded), so this is
@@ -45,6 +45,11 @@ main = pytest.importorskip(
 
 _RealAsyncClient = httpx.AsyncClient  # captured before any test patches it
 
+import base64  # noqa: E402
+
+# A real 8x8 PNG: the route verifies that the provider returned an image.
+_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGM0TpvJgA0wYRUdtBIA804BQrUl5/kAAAAASUVORK5CYII="
+
 
 def _mock_async_client_factory(handler):
     """generate_image constructs `httpx.AsyncClient(timeout=65.0)` itself
@@ -65,7 +70,7 @@ def test_image_generate_sends_mode_base_not_empty_string(monkeypatch):
 
     def handler(request):
         seen["body"] = _json.loads(request.content)
-        return httpx.Response(200, json={"artifacts": [{"base64": "ZmFrZQ=="}]})
+        return httpx.Response(200, json={"artifacts": [{"base64": _PNG_B64}]})
 
     monkeypatch.setattr(main.httpx, "AsyncClient", _mock_async_client_factory(handler))
 
@@ -78,7 +83,9 @@ def test_image_generate_sends_mode_base_not_empty_string(monkeypatch):
         f"control image, so this must be 'base'"
     )
     assert result["status"] == "SUCCESS"
-    assert result["image_base64"] == "ZmFrZQ=="
+    # W6: the route now decodes the provider's bytes (to prove an image came
+    # back) and re-encodes them as PNG, so the payload is an image, not an echo.
+    assert base64.b64decode(result["image_base64"])[1:4] == b"PNG"
 
 
 def test_image_generate_never_sends_an_empty_mode_string(monkeypatch):
@@ -89,7 +96,7 @@ def test_image_generate_never_sends_an_empty_mode_string(monkeypatch):
 
     def handler(request):
         seen["body"] = _json.loads(request.content)
-        return httpx.Response(200, json={"artifacts": [{"base64": "ZmFrZQ=="}]})
+        return httpx.Response(200, json={"artifacts": [{"base64": _PNG_B64}]})
 
     monkeypatch.setattr(main.httpx, "AsyncClient", _mock_async_client_factory(handler))
 
@@ -113,7 +120,7 @@ def test_image_generate_never_sends_an_image_field_in_base_mode(monkeypatch):
 
     def handler(request):
         seen["body"] = _json.loads(request.content)
-        return httpx.Response(200, json={"artifacts": [{"base64": "ZmFrZQ=="}]})
+        return httpx.Response(200, json={"artifacts": [{"base64": _PNG_B64}]})
 
     monkeypatch.setattr(main.httpx, "AsyncClient", _mock_async_client_factory(handler))
 
@@ -209,4 +216,8 @@ def test_image_generate_surfaces_a_genuine_upstream_failure_with_its_status_code
             return exc_info.value
 
     exc = asyncio.run(_run())
-    assert getattr(exc, "status_code", None) == 503
+    # W6: forwarding the upstream status code (and raw body) was the root
+    # cause of the unexplained 500s in production. A genuine upstream failure
+    # is now one friendly, retryable 502 with a correlation id.
+    assert getattr(exc, "status_code", None) == 502
+    assert exc.detail["retry"] is True and "service unavailable" not in str(exc.detail)

@@ -205,17 +205,10 @@ export default function VisionLab() {
 
   const [isAnalyzing,  setIsAnalyzing]  = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isAutoFixing, setIsAutoFixing] = useState(false);
   const [error,        setError]        = useState<string | null>(null);
 
-  // Design handoff shows an Output panel with "Send to campaigns". This app
-  // exposes no vision-lab -> campaign endpoint, so this is an explicitly
-  // named local-only stub: it flips in-page state and nothing else. Do not
-  // wire it to a backend call that does not exist.
-  const [sentToCampaigns, setSentToCampaigns] = useState(false);
-
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const isProcessing = isAnalyzing || isGenerating || isAutoFixing;
+  const isProcessing = isAnalyzing;
   // Lets the in-flight analyze/generate pipeline be cancelled (Part C4).
   const abortRef = useRef<AbortController | null>(null);
 
@@ -233,7 +226,6 @@ export default function VisionLab() {
     : [
         'Upload a creative image to get AI-powered recommendations.',
         'Scores are derived from visual analysis via Llama Vision.',
-        'Auto-Fix will regenerate the creative using the improvements.',
       ];
 
   // ── Recommended platform ─────────────────────────────────────────────────
@@ -263,6 +255,11 @@ export default function VisionLab() {
     try {
       const base64 = await fileToBase64(file);
 
+      // W6 (VL1): scoring needs a linked brand profile; without one nothing is sent.
+      if (!brandId) {
+        setError('Link a brand profile before scoring a creative. Complete Brand DNA first, then upload again.');
+        return null;
+      }
       const res = await fetchWithRetry(`${BACKEND}/api/vision/analyze`, {
         method:  'POST',
         headers: { ...(await getAuthHeaders()),
@@ -319,78 +316,22 @@ export default function VisionLab() {
     }
   }, [brandId]);
 
-  // ── Stage 2: Generate ───────────────────────────────────────────────────
-  const generateCreative = useCallback(async (a: BackendAnalysis, signal: AbortSignal, prompt?: string): Promise<void> => {
-    setIsGenerating(true);
-    try {
-      // Round 3 audit (Part A): the generation prompt used to quote the
-      // model's OWN free-text `brand_alignment` field as "brand tone" — the
-      // exact field that carried the "Agent Core" leak in the reported
-      // defect, so a contaminated analysis propagated straight into the
-      // regenerated image. It now states the REAL, stored brand name and
-      // colors (from the analyze response, never the model's own prose) and
-      // always sends brand_name so this step is never brand-blind.
-      const colorNote = brandColorsUsed.length ? ` Use brand colors ${brandColorsUsed.join(', ')}.` : '';
-      const finalPrompt = prompt
-        ?? `Professional marketing creative${brandNameUsed ? ` for ${brandNameUsed}` : ''}. ` +
-           `Visual style: ${a.visual_hierarchy}.${colorNote} ` +
-           `Improvements: ${(a.improvements ?? []).slice(0, 2).map(i => i.text).join('. ')}.`;
-
-      const res = await fetchWithRetry(`${BACKEND}/api/image/generate`, {
-        method:  'POST',
-        headers: { ...(await getAuthHeaders()),
-          'Content-Type': 'application/json',
-          'x-maa-access-key': MAA_CONSTANTS.MAA_ACCESS_KEY,
-        },
-        body: JSON.stringify({
-          prompt: finalPrompt, brand_name: brandNameUsed,
-          style: 'professional marketing ad', width: 1024, height: 1024,
-        }),
-        signal,
-      });
-
-      const body = await res.json().catch(() => ({})) as Record<string, unknown>;
-      if (!res.ok) {
-        // Honest-failure contract (Part C4): the analysis above may have
-        // succeeded, but if image generation fails the user previously saw
-        // no image and NO indication why (console.warn only) — a blank
-        // result with no disclosure. Surface it instead.
-        setError(`Creative generation failed: ${extractDetail(body, res.status)}`);
-        return;
-      }
-
-      const gen = body as unknown as BackendGeneration;
-      if (gen.image_base64) {
-        const dataUrl = `data:image/png;base64,${gen.image_base64}`;
-        setGeneratedB64(dataUrl);
-        setPreviewUrl(dataUrl);
-      } else {
-        setError('Creative generation failed — no image was returned.');
-      }
-    } catch (err) {
-      if (isAbortError(err)) return; // cancelled by the user — no error to show
-      setError(err instanceof Error ? `Creative generation failed: ${err.message}` : 'Creative generation failed');
-    } finally {
-      setIsGenerating(false);
-    }
-  }, [brandNameUsed, brandColorsUsed]);
-
   // ── Full pipeline ────────────────────────────────────────────────────────
   const runPipeline = useCallback(async (file: File) => {
     if (isProcessing) return; // a pipeline is already running — ignore the extra upload/drop
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    const a = await analyzeImage(file, controller.signal);
-    if (!a || controller.signal.aborted) return;
-    await generateCreative(a, controller.signal);
-  }, [analyzeImage, generateCreative, isProcessing]);
+    // W6: the Visual Lab analyses the uploaded creative. It no longer starts a
+    // follow-up image generation: that call was the source of the error shown
+    // on this page, and creating visuals now belongs to Campaigns.
+    await analyzeImage(file, controller.signal);
+  }, [analyzeImage, isProcessing]);
 
   const cancelPipeline = useCallback(() => {
     abortRef.current?.abort();
     setIsAnalyzing(false);
     setIsGenerating(false);
-    setIsAutoFixing(false);
   }, []);
 
   // ── File handlers ────────────────────────────────────────────────────────
@@ -402,7 +343,6 @@ export default function VisionLab() {
   }, [runPipeline]);
 
   const handleUploadClick = useCallback(() => fileInputRef.current?.click(), []);
-  const handleSendToCampaigns = useCallback(() => setSentToCampaigns(true), []);
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     if (isProcessing) return; // a pipeline is already running — ignore the extra drop
@@ -413,40 +353,9 @@ export default function VisionLab() {
   }, [runPipeline, isProcessing]);
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
 
-  // ── Auto-Fix ─────────────────────────────────────────────────────────────
-  const handleAutoFix = useCallback(async () => {
-    if (!analysis || isProcessing) return;
-    setIsAutoFixing(true);
-    setError(null);
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    try {
-      // Round 3 audit (Part A): Auto-Fix used to quote the model's own
-      // `brand_alignment`/`color_effectiveness` free text verbatim as the
-      // regeneration's "brand tone"/"color direction" — the exact
-      // propagation path that would have carried a leaked analysis (e.g.
-      // "Agent Core") straight into the generated image. It now anchors on
-      // the REAL stored brand name/colors from the analyze response.
-      const fixPrompt = [
-        `Optimized marketing creative${brandNameUsed ? ` for ${brandNameUsed}` : ''}.`,
-        `Apply these specific improvements: ${(analysis.improvements ?? []).slice(0, 3).map(i => i.text).join('. ')}.`,
-        brandColorsUsed.length ? `Use brand colors: ${brandColorsUsed.join(', ')}.` : '',
-      ].filter(Boolean).join(' ');
-      await generateCreative(analysis, controller.signal, fixPrompt);
-    } catch (err) {
-      if (isAbortError(err)) return; // cancelled by the user — no error to show
-      setError(err instanceof Error ? err.message : 'Auto-fix failed');
-    } finally {
-      setIsAutoFixing(false);
-    }
-  }, [analysis, generateCreative, isProcessing, brandNameUsed, brandColorsUsed]);
-
   // ── Status label ─────────────────────────────────────────────────────────
   const statusLabel =
     isAnalyzing  ? 'Llama Vision analyzing...'   :
-    isGenerating ? 'Flux generating creative...'  :
-    isAutoFixing ? 'Auto-fixing...'               :
     analysis     ? 'Analysis complete'            :
     'AI Ready';
 
@@ -564,25 +473,6 @@ export default function VisionLab() {
                   </p>
                 </div>
               ))}
-            </div>
-
-            {/* Output panel */}
-            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-maa pt-5">
-              <MaaButton
-                variant="ghost"
-                size="sm"
-                onClick={handleSendToCampaigns}
-                disabled={!generatedB64}
-                aria-pressed={sentToCampaigns}
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                {sentToCampaigns ? 'Marked for campaigns' : 'Send to campaigns'}
-              </MaaButton>
-              <FigureNote kind="not-connected" prefix="SEND TO CAMPAIGNS" />
-              <p className="basis-full text-[11px] leading-relaxed text-maa-38">
-                &ldquo;Send to campaigns&rdquo; is a local marker only — this app exposes no
-                vision-lab&nbsp;→&nbsp;campaign handoff endpoint, so nothing is transmitted.
-              </p>
             </div>
           </div>
 
@@ -730,7 +620,6 @@ export default function VisionLab() {
                     {
                       label: 'Attention Capture',
                       score: scores[0]?.score ?? 0,
-                      derived: false,
                       actions: [
                         'Add a bold hero element in the top-left quadrant.',
                         'Use contrasting colors to create an instant focal point.',
@@ -740,7 +629,6 @@ export default function VisionLab() {
                     {
                       label: 'Brand Consistency',
                       score: scores[1]?.score ?? 0,
-                      derived: false,
                       actions: [
                         'Ensure brand colors appear in at least 40% of the visual.',
                         'Add a logo watermark at 10–15% opacity as a secondary touchpoint.',
@@ -750,34 +638,18 @@ export default function VisionLab() {
                     {
                       label: 'Text Readability',
                       score: scores[2]?.score ?? 0,
-                      derived: false,
                       actions: [
                         'Minimum font size: 28px for headlines, 16px for body copy.',
                         'Add a semi-transparent overlay behind text on busy backgrounds.',
                         'Use max 7 words in the primary CTA for instant comprehension.',
                       ],
                     },
-                    {
-                      label: 'CTA Effectiveness',
-                      score: analysis.cta_effectiveness?.toLowerCase().includes('strong') ? 85 : analysis.cta_effectiveness?.toLowerCase().includes('moderate') ? 65 : 40,
-                      derived: true,
-                      actions: [
-                        'Place CTA button with at least 48px padding for mobile tap targets.',
-                        'Use action verbs: "Get", "Start", "Unlock" — not "Click here".',
-                        'Surround CTA with negative space to draw the eye.',
-                      ],
-                    },
-                  ].map(({ label, score, derived, actions }) => (
+                  ].map(({ label, score, actions }) => (
                     <div key={label} className="rounded-maa-control border border-maa bg-maa-cell p-3.5">
                       <div className="mb-1.5 flex items-center justify-between gap-2">
                         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-maa-62">{label}</span>
                         <span className={`font-mono text-[10px] ${score >= 80 ? 'text-maa-success' : score >= 60 ? 'text-maa-accent-label' : 'text-maa-warning'}`}>{score}/100</span>
                       </div>
-                      {derived && (
-                        <div className="mb-2">
-                          <FigureNote kind="local-demo" prefix="BANDED IN BROWSER" />
-                        </div>
-                      )}
                       {score < 100 && (
                         <div className="mt-2 space-y-1.5">
                           {actions.slice(0, score < 60 ? 3 : 2).map((a, i) => (
@@ -833,17 +705,6 @@ export default function VisionLab() {
                   </div>
                 )}
               </div>
-
-              {/* Auto-Fix button */}
-              <MaaButton
-                className="mt-4 w-full"
-                variant="ghost"
-                onClick={handleAutoFix}
-                disabled={isAutoFixing || isProcessing || !analysis}
-                aria-label="Auto-fix creative using AI recommendations"
-              >
-                {isAutoFixing ? 'Fixing…' : 'Auto-Fix Creative'}
-              </MaaButton>
             </div>
 
           </div>

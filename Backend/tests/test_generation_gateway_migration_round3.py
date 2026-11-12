@@ -86,7 +86,9 @@ def _nvidia_dispatcher(behavior: dict, calls: dict = None, delay: float = 0.0):
             # guard (_validate_visual_lab_output) -- included here so this
             # shared "ok" fixture still satisfies both old callers (which
             # ignore the extra key) and the vision tests below.
-            return ('{"design_quality_score": 8, "overall_verdict": "great", '
+            return ('{"design_quality_score": 8, "overall_verdict": "A strong Gymshark creative.", '
+                    '"improvements": [{"text": "Raise the CTA contrast", "location": "CTA button", '
+                    '"sub_score": "cta_effectiveness", "expected_impact": "clearer call to action"}], '
                     '"name": "Rule A", "rule_type": "ab_testing", '
                     '"is_safe": true, "safety_score": 95, '
                     '"platform_fit": {'
@@ -106,10 +108,16 @@ def _nvidia_dispatcher(behavior: dict, calls: dict = None, delay: float = 0.0):
 # ═══════════════════════════════════════════════════════════════════════════
 
 def _vision_req():
-    return main.VisionRequest(image_base64="ZmFrZQ==", context="a banner ad")
+    # W6 (VL1): scoring needs a linked brand profile.
+    return main.VisionRequest(image_base64="ZmFrZQ==", context="a banner ad", brand_id="brand-1")
+
+
+async def _linked_profile(brand_id, owner_id):
+    return {"brand_name": "Gymshark", "colors": ["#000000", "#FFFFFF"]}
 
 
 def test_vision_happy_path_succeeds(monkeypatch):
+    monkeypatch.setattr(main, "_load_brand_profile", _linked_profile)
     monkeypatch.setattr(main, "_alt_vision_providers", lambda: [])
     monkeypatch.setattr(main, "call_nvidia_async", _nvidia_dispatcher({main.MODEL_VISION: "ok"}))
 
@@ -122,6 +130,7 @@ def test_vision_happy_path_succeeds(monkeypatch):
 def test_vision_all_providers_down_returns_not_computed(monkeypatch):
     from fastapi import HTTPException
 
+    monkeypatch.setattr(main, "_load_brand_profile", _linked_profile)
     monkeypatch.setattr(main, "_alt_vision_providers", lambda: [])
     monkeypatch.setattr(main, "call_nvidia_async", _nvidia_dispatcher({main.MODEL_VISION: "fail_500"}))
 

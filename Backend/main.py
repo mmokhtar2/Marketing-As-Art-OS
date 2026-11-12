@@ -2,6 +2,7 @@ import os
 from types import SimpleNamespace
 import uuid
 import base64
+import io
 import json
 import asyncio
 import hashlib
@@ -1280,7 +1281,10 @@ class SentimentRequest(BaseModel):
     user_id: Optional[str] = None
 
 class VisionRequest(BaseModel):
-    image_base64: str; context: Optional[str] = "marketing creative"
+    image_base64: Optional[str] = None; context: Optional[str] = "marketing creative"
+    image_b64: Optional[str] = None          # alias of image_base64
+    file_name: Optional[str] = None          # alias of creative_name
+    platform: Optional[str] = None
     media_type: Optional[str] = "image/jpeg"; user_id: Optional[str] = None
     # Round 3 audit (Part A, Visual Lab): the old request carried NO brand
     # identity at all — the model was asked to "analyze this marketing
@@ -1878,6 +1882,19 @@ async def _brand_profile_object(brand_id: Optional[str], owner_id: str, request:
         logger.warning("[brand_profile] object load failed: %s", e)
         ctx = {}
     return fnd_brand.from_ai_context(ctx, brand_id, request), ctx
+
+
+def _eval_fault(request: Optional[Request]) -> Optional[str]:
+    """Fault injection for the resilience checks. Honoured ONLY when the
+    server runs with EVAL_FAULT_INJECTION=1; in production the headers are
+    ignored. X-Eval-Fault: "primary:<kind>" | "all:<kind>" | "none";
+    X-Eval-Disable-Primary: 1 is the same as primary:500."""
+    if request is None or os.getenv("EVAL_FAULT_INJECTION", "").strip() not in ("1", "true", "yes"):
+        return None
+    fault = (request.headers.get("x-eval-fault") or "").strip().lower()
+    if not fault and request.headers.get("x-eval-disable-primary"):
+        fault = "primary:500"
+    return fault if fault and fault != "none" else None
 
 
 def _finalize_or_block(engine: str, output: dict, profile_obj, **kw) -> dict:
@@ -5877,6 +5894,57 @@ async def forecast_scenario(req: ForecastScenarioRequest, current_user: dict = D
 # ─────────────────────────────────────────────
 # VISION LAB
 # ─────────────────────────────────────────────
+VISUAL_LAB_SUB_SCORES = ("design_quality", "brand_alignment", "visual_hierarchy", "color_effectiveness",
+                         "text_readability", "cta_effectiveness")
+VISUAL_LAB_FIT_SCALE = "0 (poor fit) to 100 (ideal fit), one score per platform"
+
+
+def _creative_thumbnail(image_b64: str, edge: int = 160) -> Optional[str]:
+    """Small data-URL preview of the file that was analysed (VL2)."""
+    try:
+        import io as _io
+        from PIL import Image as _Image
+        img = _Image.open(_io.BytesIO(base64.b64decode(image_b64))).convert("RGB")
+        img.thumbnail((edge, edge))
+        buf = _io.BytesIO()
+        img.save(buf, "JPEG", quality=70)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        return None
+
+
+def _visual_lab_platform_fit(analysis: dict) -> Optional[dict]:
+    """VL3: one stated scale, per-platform scores, and a winner that is
+    computed here as the maximum, never taken from the model's prose."""
+    raw = analysis.get("platform_fit") if isinstance(analysis, dict) else None
+    scores, reasons = {}, {}
+    for name, v in (raw or {}).items() if isinstance(raw, dict) else []:
+        val = v.get("score") if isinstance(v, dict) else v
+        if isinstance(val, (int, float)) and not isinstance(val, bool) and 0 <= val <= 100:
+            scores[name] = val
+            if isinstance(v, dict) and v.get("reason"):
+                reasons[name] = str(v["reason"])
+    if not scores:
+        return None
+    return {"scale": VISUAL_LAB_FIT_SCALE, "scores": scores, "reasons": reasons,
+            "winner": max(scores, key=scores.get)}
+
+
+def _visual_lab_recommendations(analysis: dict) -> list:
+    """VL4: only recommendations that name a region of the creative and the
+    sub-score they affect are kept."""
+    out = []
+    for imp in (analysis.get("improvements") or []) if isinstance(analysis, dict) else []:
+        if not isinstance(imp, dict):
+            continue
+        sub = re.sub(r"[^a-z_]", "", str(imp.get("sub_score") or "").strip().lower().replace(" ", "_"))
+        region = str(imp.get("location") or imp.get("region") or "").strip()
+        if imp.get("text") and region and sub in VISUAL_LAB_SUB_SCORES:
+            out.append({"text": str(imp["text"]), "region": region, "sub_score": sub,
+                        "expected_impact": str(imp.get("expected_impact") or "")})
+    return out
+
+
 @app.post("/api/vision/analyze")
 async def analyze_vision(req: VisionRequest, current_user: dict = Depends(get_current_user)):
     """
@@ -5904,29 +5972,36 @@ async def analyze_vision(req: VisionRequest, current_user: dict = Depends(get_cu
     # Tenant-scoped load: _load_brand_profile filters by id AND owner_id, so
     # a brand_id this caller does not own resolves to {} (Round 3, Part A.3
     # isolation requirement), never another tenant's colors/name.
+    req.image_base64 = req.image_base64 or req.image_b64
+    req.creative_name = req.creative_name or req.file_name
+    if not req.image_base64:
+        raise HTTPException(status_code=422, detail={"message": "No image was uploaded."})
+
+    # W6.4 (VL1): scoring needs a linked Brand Profile. Its colours and logo are
+    # the reference the creative is scored against; there is no generic path.
     profile = await _load_brand_profile(req.brand_id, owner_id) if req.brand_id else {}
     brand_name = (profile.get("brand_name") or "").strip()
     brand_colors = list(profile.get("colors") or [])
     primary_platform = (profile.get("primary_platform") or "").strip()
     brand_profile_linked = bool(brand_name)
+    if not brand_profile_linked:
+        raise HTTPException(status_code=409, detail={
+            "message": "Link a brand profile before scoring a creative. Complete Brand DNA first, then upload again.",
+            "action": {"label": "Open Brand DNA", "href": "/brand-dna"}})
+    analysed_file = {"name": req.creative_name or "uploaded creative", "media_type": mime,
+                     "thumbnail": _creative_thumbnail(req.image_base64)}
 
-    if brand_profile_linked:
-        brand_context_block = (
-            f"This creative belongs to the brand \"{brand_name}\". "
-            f"Its brand colors are: {', '.join(brand_colors) if brand_colors else 'not specified'}. "
-            f"Its primary platform is: {primary_platform or 'not specified'}.\n"
-            f"Score and reason about this creative ONLY in terms of \"{brand_name}\" and these colors. "
-            f"Do not mention, name, or compare against any OTHER company, product, or brand "
-            f"(including this platform's own name). If the creative's actual visible branding does "
-            f"not match \"{brand_name}\" at all, say so plainly in overall_verdict as "
-            f"\"does not show {brand_name} branding\" -- never invent a different brand's identity "
-            f"or name a specific unrelated product."
-        )
-    else:
-        brand_context_block = (
-            "No brand profile is linked to this analysis. Describe the creative generically: "
-            "never invent a specific brand, company, or product name for it."
-        )
+    brand_context_block = (
+        f"This creative belongs to the brand \"{brand_name}\". "
+        f"Its brand colors are: {', '.join(brand_colors) if brand_colors else 'not specified'}. "
+        f"Its primary platform is: {primary_platform or 'not specified'}.\n"
+        f"Score and reason about this creative ONLY in terms of \"{brand_name}\" and these colors. "
+        f"Do not mention, name, or compare against any OTHER company, product, or brand "
+        f"(including this platform's own name). If the creative's actual visible branding does "
+        f"not match \"{brand_name}\" at all, say so plainly in overall_verdict as "
+        f"\"does not show {brand_name} branding\" -- never invent a different brand's identity "
+        f"or name a specific unrelated product."
+    )
 
     platform_fit_schema = ", ".join(
         f'"{p}":{{"score":0,"reason":"..."}}' for p in VISUAL_LAB_PLATFORMS
@@ -5938,9 +6013,9 @@ Return ONLY valid JSON:
 {{"design_quality_score":7,"engagement_prediction":"High/Medium/Low","brand_alignment":"...",
 "visual_hierarchy":"...","color_effectiveness":"...","text_readability":"...",
 "cta_effectiveness":"...",
-"improvements":[{{"text":"...", "location":"e.g. top-left logo / CTA button / background", "expected_impact":"which score this should raise and by roughly how much"}}],
+"improvements":[{{"text":"...", "location":"the region of the creative it applies to, e.g. top-left logo / CTA button / background", "sub_score":"exactly one of: {' | '.join(VISUAL_LAB_SUB_SCORES)}", "expected_impact":"what should improve, in words"}}],
 "platform_fit":{{{platform_fit_schema}}},
-"overall_verdict":"..."}}"""
+"overall_verdict":"one complete sentence, never cut off"}}"""
     messages = [{"role": "user", "content": [
         {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{req.image_base64}"}},
         {"type": "text", "text": prompt_text},
@@ -6001,14 +6076,29 @@ Return ONLY valid JSON:
             })
         last_correlation_id = result.correlation_id
         violations = _validate_visual_lab_output(result.parsed, brand_name, owner_id)
+        fit = _visual_lab_platform_fit(result.parsed)
+        recs = _visual_lab_recommendations(result.parsed)
+        verdict = str(result.parsed.get("overall_verdict") or "").rstrip()
+        if not fit:
+            violations = violations + ["platform_fit has no usable per-platform score"]
+        if not recs:
+            violations = violations + ["no recommendation names a region and a sub-score"]
+        if not verdict or verdict.endswith(("...", "\u2026")):
+            violations = violations + ["overall_verdict is missing or truncated"]
         if not violations:
             return {
                 "status": "SUCCESS",
+                "analysed_file": analysed_file,                                   # VL2
+                "brand_reference": {"name": brand_name, "colours": brand_colors,   # VL1
+                                    "logo_url": profile.get("logo_url")},
+                "platform_fit": fit,                                               # VL3
+                "recommendations": recs,                                           # VL4
                 "analysis": result.parsed,
                 "creative_reference": creative_label,
                 "brand_name": brand_name,
                 "brand_colors_used": brand_colors,
                 "brand_profile_linked": brand_profile_linked,
+                "inputs_used": ["brand_profile.name", "brand_profile.colours", "request.creative"],
             }
         last_violations = violations
         logger.warning("[vision_analyze] attempt %d/3 failed validation (correlation_id=%s): %s",
@@ -6405,100 +6495,34 @@ def _rss_mb() -> float:
 
 
 @app.post("/api/image/generate")
-async def generate_image(req: ImageGenerationRequest, current_user: dict = Depends(get_current_user)):
+async def generate_image(req: ImageGenerationRequest, request: Request = None,
+                         current_user: dict = Depends(get_current_user)):
+    """Root cause of the 500 this route returned in production: an upstream
+    image-model error was forwarded with its own status code and raw body, and
+    there was no second provider. It now uses the image provider chain
+    (per-attempt timeout, fallback) and answers a friendly, retryable 502 with
+    a correlation id when every provider fails."""
     await _enforce_inspection_inference_budget(current_user)
-    logger.info("[image_generate] start, rss=%.1fMB", _rss_mb())
+    full_prompt = f"{req.style} for {req.brand_name}: {req.prompt}"
     try:
-        full_prompt = f"{req.style} for {req.brand_name}: {req.prompt}"
-        # Round 2 remediation (live-bug fix, 2026-11-10): the old
-        # "/v1/images/generations" OpenAI-shaped path on
-        # integrate.api.nvidia.com doesn't exist for this NIM model — it
-        # 404'd on every call in production ("Creative generation failed:
-        # 404 page not found"). NVIDIA's build.nvidia.com NIM "genai"
-        # function models are invoked via ai.api.nvidia.com/v1/genai/{model}
-        # with a flat body (prompt/width/height/mode/image/seed/steps), and
-        # return the image under artifacts[0].base64 (confirmed against
-        # NVIDIA's own build.nvidia.com API reference for flux.1-dev).
-        #
-        # Live bugfix (Round 3): that fix shipped with `"mode": ""`, which
-        # this NIM endpoint validates as a Pydantic literal -- an empty
-        # string is not one of its accepted values, so EVERY call 422'd on
-        # NVIDIA's side with {"detail":[{"type":"literal_error",
-        # "loc":["body","mode"],"msg":"Input should be 'base', 'canny' or
-        # 'depth'", ...}]}, which the `response.status_code != 200` branch
-        # below then passed straight through as our own HTTPException
-        # detail -- the exact raw error the user saw as "Creative
-        # generation failed: ...". We never send a control image, so this
-        # is plain text-to-image with no ControlNet guidance -- "base" is
-        # the only mode that matches what we're actually asking for;
-        # "canny"/"depth" are for guiding generation from an edge-map/
-        # depth-map control image we don't have.
-        #
-        # Live bugfix (Round 3, cont'd): fixing `mode` alone wasn't enough
-        # -- the first fix still sent `"image": ""`, and live re-testing
-        # showed that NVIDIA's schema treats a present-but-empty `image`
-        # field as "an image was supplied" (its schema types `image` as
-        # `["string", "null"]`, never documenting `""`), which "base" mode
-        # rejects outright: {"detail":"Image input is not supported in the
-        # base mode"}. Confirmed against NVIDIA's own ImageRequest schema
-        # (docs.api.nvidia.com/nim/reference/black-forest-labs-flux_1-dev-infer):
-        # `image` is OPTIONAL and NOT in `required` -- for base mode it
-        # must be omitted entirely, not sent as "". `additionalProperties`
-        # is false on their schema too, so this body now matches it exactly.
-        # Live bugfix (Round 3, cont'd -- 3rd layer of the same live bug):
-        # once `mode`/`image` were both fixed, live re-testing showed this
-        # still failed, now as a generic "Internal Server Error" with none
-        # of the earlier diagnostic detail -- because a genuinely slow NVIDIA
-        # response (Flux at 30 steps routinely takes well over a minute) hit
-        # the `timeout=65.0` below and raised an httpx.TimeoutException
-        # (ReadTimeout), which is NOT a subclass of asyncio.TimeoutError --
-        # httpx deliberately does not inherit from it. The `except
-        # asyncio.TimeoutError` below therefore never caught it, so it fell
-        # through to the generic `except Exception` branch and produced the
-        # unhelpful "Internal server error" instead of the intended, honest
-        # "Image generation timed out." 504. Also raises the budget itself
-        # (65s -> 90s) since 65s was tight for this model in practice.
-        async with httpx.AsyncClient(timeout=90.0) as client:
-            response = await client.post(
-                f"https://ai.api.nvidia.com/v1/genai/{MODEL_IMAGE_GEN}",
-                headers={"Authorization": f"Bearer {NVIDIA_API_KEY}",
-                         "Accept": "application/json", "Content-Type": "application/json"},
-                json={"prompt": full_prompt, "mode": "base",
-                      "width": req.width, "height": req.height, "steps": 30, "cfg_scale": 3.5, "seed": 0},
-            )
-        logger.info("[image_generate] nvidia responded status=%s bytes=%s rss=%.1fMB",
-                    response.status_code, len(response.content), _rss_mb())
-        if response.status_code != 200:
-            raise HTTPException(status_code=response.status_code, detail=response.text)
-        artifacts = response.json().get("artifacts") or []
-        if not artifacts or not artifacts[0].get("base64"):
-            raise HTTPException(status_code=502, detail="Image provider returned no image data.")
-        return {"status": "SUCCESS", "image_base64": artifacts[0]["base64"], "prompt": full_prompt}
-    except (asyncio.TimeoutError, httpx.TimeoutException):
-        raise HTTPException(status_code=504, detail="Image generation timed out.")
-    except HTTPException:
-        # An HTTPException here carries a deliberate upstream status code.
-        # Re-raise it rather than flattening every failure into a 500.
-        raise
-    except httpx.HTTPError as e:
-        # Live bugfix (Round 3, cont'd): the mode/image/timeout fixes above
-        # each closed one specific failure the user hit live, but the
-        # underlying call can fail in OTHER httpx-transport ways too
-        # (connection reset, DNS, protocol error, pool exhaustion) that are
-        # not `httpx.TimeoutException` and were still falling through to
-        # the generic except-Exception branch below as an unhelpful raw
-        # "Internal server error". `httpx.HTTPError` is the base class for
-        # every httpx request/transport exception, so this now gives any of
-        # them the same honest, retry-able 502 instead.
-        logger.error("[image_generate] httpx transport error: %s: %s", type(e).__name__, e)
-        raise HTTPException(status_code=502, detail=(
-            "Image generation failed — could not reach the image provider. Please retry."))
-    except Exception as e:
-        raise safe_error(e, 500)
+        img, chain = await fnd_visuals.generate_base(
+            full_prompt, req.width or 1024, req.height or 1024, fault=_eval_fault(request))
+    except fnd_visuals.ImageProviderError as e:
+        cid = uuid.uuid4().hex[:12]
+        logger.error("[%s] image generation failed: %s", cid, e)
+        attempts = [part for part in str(e).split("; ") if "failed (" in part]
+        if attempts and all("Timeout" in part for part in attempts):
+            raise HTTPException(status_code=504, detail={
+                "message": "Image generation timed out. Please try again.", "retry": True, "correlation_id": cid})
+        raise HTTPException(status_code=502, detail={
+            "message": "The image could not be generated right now. Please try again.",
+            "retry": True, "correlation_id": cid})
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, "PNG")
+    return {"status": "SUCCESS", "image_base64": base64.b64encode(buf.getvalue()).decode(), "prompt": full_prompt,
+            "provider_chain": chain, "fallback_used": len(chain) > 1,
+            "inputs_used": ["request.prompt", "request.brand_name", "request.style"]}
 
-# ─────────────────────────────────────────────
-# QUICK TASKS + REASONING
-# ─────────────────────────────────────────────
 @app.post("/api/quick/task")
 async def quick_task(req: QuickTaskRequest, current_user: dict = Depends(get_current_user)):
     # Round 2 remediation (Part C2): NVIDIA-single-provider, no cross-provider

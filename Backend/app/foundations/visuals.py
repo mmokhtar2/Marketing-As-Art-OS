@@ -277,7 +277,7 @@ def image_providers() -> list[dict]:
     out = []
     model = os.getenv("IMAGE_MODEL_NVIDIA", "black-forest-labs/flux.1-dev")
     for label, key in (("nvidia", os.getenv("NVIDIA_API_KEY")), ("nvidia-2", os.getenv("NVIDIA_API_KEY_2"))):
-        if key and key != "stub":
+        if key:
             out.append({"name": label, "kind": "nvidia", "model": model, "key": key})
     if os.getenv("HUGGINGFACE_TOKEN"):
         out.append({"name": "huggingface", "kind": "hf", "key": os.getenv("HUGGINGFACE_TOKEN"),
