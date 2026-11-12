@@ -6088,12 +6088,27 @@ async def generate_image(req: ImageGenerationRequest, current_user: dict = Depen
         # with a flat body (prompt/width/height/mode/image/seed/steps), and
         # return the image under artifacts[0].base64 (confirmed against
         # NVIDIA's own build.nvidia.com API reference for flux.1-dev).
+        #
+        # Live bugfix (Round 3): that fix shipped with `"mode": ""`, which
+        # this NIM endpoint validates as a Pydantic literal -- an empty
+        # string is not one of its accepted values, so EVERY call 422'd on
+        # NVIDIA's side with {"detail":[{"type":"literal_error",
+        # "loc":["body","mode"],"msg":"Input should be 'base', 'canny' or
+        # 'depth'", ...}]}, which the `response.status_code != 200` branch
+        # below then passed straight through as our own HTTPException
+        # detail -- the exact raw error the user saw as "Creative
+        # generation failed: ...". We never send a control image
+        # (`"image": ""`, unconditionally, below), so this is plain
+        # text-to-image with no ControlNet guidance -- "base" is the only
+        # mode that matches what we're actually asking for; "canny"/"depth"
+        # are for guiding generation from an edge-map/depth-map control
+        # image we don't have.
         async with httpx.AsyncClient(timeout=65.0) as client:
             response = await client.post(
                 f"https://ai.api.nvidia.com/v1/genai/{MODEL_IMAGE_GEN}",
                 headers={"Authorization": f"Bearer {NVIDIA_API_KEY}",
                          "Accept": "application/json", "Content-Type": "application/json"},
-                json={"prompt": full_prompt, "mode": "", "image": "",
+                json={"prompt": full_prompt, "mode": "base", "image": "",
                       "width": req.width, "height": req.height, "steps": 30, "cfg_scale": 3.5, "seed": 0},
             )
         if response.status_code != 200:
