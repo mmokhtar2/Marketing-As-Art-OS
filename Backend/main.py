@@ -21,7 +21,7 @@ from typing import Optional, Union, List, Dict, Any, Callable
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks, Request, Query, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse, JSONResponse, RedirectResponse
+from fastapi.responses import StreamingResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -171,7 +171,7 @@ from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block, resol
 from app.engines.plan_validators import quality_gate_from_ledger
 from app.foundations import (brand as fnd_brand, contract as fnd_contract, quality_gate as fnd_gate,
                              ledger_view as fnd_ledger, sentiment as fnd_sentiment, markets as fnd_markets,
-                             radar as fnd_radar, campaigns as fnd_campaigns)
+                             radar as fnd_radar, campaigns as fnd_campaigns, visuals as fnd_visuals)
 
 # ── Engine imports — SAFE: server starts even if engine files are missing ──────
 try:
@@ -4740,6 +4740,148 @@ def _require_supported_platform(value: Optional[str]) -> str:
     return name
 
 
+# ─────────────────────────────────────────────
+# W5: VISUALS FOR POSTS (background jobs, per-asset state)
+# ─────────────────────────────────────────────
+_visual_assets: dict[str, dict] = {}
+_visual_tasks: set = set()
+
+
+def _public_backend_url() -> str:
+    return (os.getenv("BACKEND_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").rstrip("/")
+
+
+async def _visual_save(asset: dict) -> None:
+    from app.services import cache as _cache
+    _visual_assets[asset["id"]] = asset
+    await _cache.set_json(f"visual:{asset['id']}", asset, ttl=fnd_visuals.ASSET_TTL)
+
+
+async def _visual_get(asset_id: str) -> Optional[dict]:
+    from app.services import cache as _cache
+    return _visual_assets.get(asset_id) or await _cache.get_json(f"visual:{asset_id}")
+
+
+async def _visual_store_image(asset_id: str, png: bytes) -> Optional[str]:
+    """Stable public URL in Supabase Storage. None when storage is unavailable:
+    the asset is then served by GET /api/visuals/{id}/image instead."""
+    try:
+        from storage_service import StorageService
+        return await StorageService().upload(f"visuals/{asset_id}.png", png, "image/png")
+    except Exception as e:
+        logger.warning("[visuals] storage upload failed, serving from the API instead: %s", type(e).__name__)
+        return None
+
+
+def _visual_logo_loader(profile_obj):
+    async def _load():
+        if not profile_obj.logo_url:
+            return None
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                r = await client.get(profile_obj.logo_url, follow_redirects=True)
+            if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
+                from PIL import Image as _Image
+                import io as _io
+                return _Image.open(_io.BytesIO(r.content))
+        except Exception as e:
+            logger.warning("[visuals] logo could not be loaded: %s", type(e).__name__)
+        return None
+    return _load
+
+
+async def _visual_safety_judge(png: bytes) -> Optional[dict]:
+    """W5.6: independent vision check. safe=False blocks and regenerates.
+    None (no verdict) is reported on the asset as 'not checked', never as a pass."""
+    try:
+        result = await generation_gateway.run(
+            [{"role": "user", "content": [
+                {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(png).decode()}},
+                {"type": "text", "text": 'Answer about the photo only (ignore the text panel). Return JSON only: '
+                                         '{"recognisable_real_person":"yes"|"no","third_party_logo":"yes"|"no",'
+                                         '"copyrighted_character":"yes"|"no","evidence":"short"}'}]}],
+            _gateway_vision_candidates((MODEL_VISION,)),
+            max_tokens=400, temperature=0.0, total_deadline=30.0,
+            schema_validator=generation_gateway.make_json_validator(
+                required_keys=("recognisable_real_person", "third_party_logo"), parse_fn=parse_json_response),
+        )
+        if not result.success or not isinstance(result.parsed, dict):
+            return None
+        v = result.parsed
+        flags = [k for k in ("recognisable_real_person", "third_party_logo", "copyrighted_character")
+                 if str(v.get(k)).lower() == "yes"]
+        return {"status": "checked", "safe": not flags, "flags": flags, "evidence": str(v.get("evidence") or "")[:200]}
+    except Exception as e:
+        logger.warning("[visuals] safety judge unavailable: %s", type(e).__name__)
+        return None
+
+
+def _visual_start_job(asset: dict, profile_obj, fault: Optional[str] = None) -> None:
+    task = asyncio.create_task(fnd_visuals.run_asset_job(
+        asset, profile_obj, save=_visual_save, store_image=_visual_store_image,
+        load_logo=_visual_logo_loader(profile_obj), safety_judge=_visual_safety_judge, fault=fault))
+    _visual_tasks.add(task)
+    task.add_done_callback(_visual_tasks.discard)
+
+
+async def _attach_visuals(posts: list, profile_obj, owner_id: str, brand_id: Optional[str]) -> None:
+    """W5: every post whose format needs a visual gets one asset, created in
+    state `pending` and generated in the background. The text is returned
+    immediately; a failed asset keeps its place with an error and a Retry URL."""
+    base_url = _public_backend_url()
+    for post in posts:
+        spec = fnd_visuals.spec_for(post.get("platform", ""), post.get("format", ""))
+        if not spec:
+            continue
+        kind, size = spec
+        asset = fnd_visuals.new_asset(
+            post, kind, size, owner_id, brand_id,
+            headline=fnd_visuals.headline_for(post, profile_obj),
+            cta=post.get("cta") or f"Discover {profile_obj.name}",
+            prompt=fnd_visuals.image_prompt(post, profile_obj), base_url=base_url)
+        await _visual_save(asset)
+        post["visuals"] = [fnd_visuals.public_asset(asset)]
+        if kind == "story_cover":
+            post["storyboard"] = fnd_visuals.storyboard(post, profile_obj)
+        _visual_start_job(asset, profile_obj)
+
+
+@app.get("/api/visuals/{asset_id}")
+async def visual_status(asset_id: str, current_user: dict = Depends(get_current_user)):
+    asset = await _visual_get(asset_id)
+    if not asset or asset.get("owner_id") != current_user["id"]:
+        return JSONResponse(status_code=404, content={
+            "status": "not_found", "retry": False,
+            "message": "This visual is no longer available. Generate the post again to create a new one."})
+    return fnd_visuals.public_asset(asset)
+
+
+@app.get("/api/visuals/{asset_id}/image")
+async def visual_image(asset_id: str):
+    """Serves the PNG when object storage was unavailable. The id is a random
+    128-bit value, so the image is reachable only by someone given its URL."""
+    asset = await _visual_get(asset_id)
+    if not asset or asset.get("status") != "ready" or not asset.get("image_b64"):
+        raise HTTPException(status_code=404, detail="Image not found")
+    return Response(content=base64.b64decode(asset["image_b64"]), media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.post("/api/visuals/{asset_id}/retry")
+async def visual_retry(asset_id: str, current_user: dict = Depends(get_current_user)):
+    """Retry (failed asset) or Regenerate (any asset): same parameters, new image."""
+    asset = await _visual_get(asset_id)
+    if not asset or asset.get("owner_id") != current_user["id"]:
+        return JSONResponse(status_code=404, content={"status": "not_found", "retry": False,
+                                                       "message": "This visual is no longer available."})
+    profile_obj, _ctx = await _brand_profile_object(asset.get("brand_id"), current_user["id"])
+    asset.update(status="pending", url=None, error=None)
+    asset.pop("image_b64", None)
+    await _visual_save(asset)
+    _visual_start_job(asset, profile_obj)
+    return fnd_visuals.public_asset(asset)
+
+
 async def _verify_arabic_posts(posts: list) -> None:
     """CA8: every Arabic string is back-translated by an independent model and
     compared with the English. A mismatch, or no verdict at all, removes the
@@ -4842,6 +4984,7 @@ async def generate_content(req: ContentRequest, current_user: dict = Depends(get
             raise _gate_blocked_http(gb, "content")
         gov = _box["gov"]
         await _verify_arabic_posts(_content_out["posts"])
+        await _attach_visuals(_content_out["posts"], profile_obj, owner_id, brand_id)
         # the existing UI reads content.content_pieces; same objects as `posts`
         _content_out["content_pieces"] = _content_out["posts"]
         log_event("content", f"Content for {req.platform}", "SUCCESS", current_user["id"])

@@ -30,6 +30,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import PostVisual, { type PostVisualAsset } from '@/components/campaigns/PostVisual';
 import {
   Zap, Copy, RefreshCw, Sparkles, AlertCircle, CheckCircle,
   Plus, Hash, Clock, Calendar, BarChart3, ChevronLeft, ChevronRight,
@@ -140,6 +141,7 @@ interface ContentPiece {
   engagement_prediction: string;
   platform_notes?: string;
   // W4: structured fields returned by /api/content/generate
+  visuals?: PostVisualAsset[];   // W5: generated visuals, one per format that needs one
   format?: string;
   priority?: string;
   text?: string;
@@ -205,6 +207,8 @@ function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
           {piece.priority ? `${piece.priority} priority` : piece.engagement_prediction}
         </span>
       </div>
+      {/* W5: the post's generated visual (pending / ready / failed + Retry). */}
+      {piece.visuals?.map((asset) => <PostVisual key={asset.id} asset={asset} />)}
       {/* Day 2 (Sprint 2.5): 3 A/B/C variants render as a picker; falls back to
           the original single-caption layout for pre-Day-2 content records. */}
       {piece.ab_variants && piece.ab_variants.length > 0 ? (

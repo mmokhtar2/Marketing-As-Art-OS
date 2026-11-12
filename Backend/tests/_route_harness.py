@@ -115,6 +115,13 @@ class Fakes:
         mp.setattr(main, "_fetch_public_page_text", _fetch)
         mp.setattr(main, "supabase_request", lambda *a, **k: {"id": "rec-1"})
         mp.setattr(main, "_HAS_STRATEGY_ENGINE", False)
+        # No network from tests: the shared cache stays in-process, and visual
+        # jobs (W5) are only started by tests that ask for them.
+        from app.services import cache as _cache
+        mp.setattr(_cache, "enabled", lambda: False)
+        self.real_attach_visuals = main._attach_visuals
+        mp.setattr(main, "_attach_visuals", _noop)
+        main._visual_tasks.clear()
 
     def reply(self, *items):
         """Queue model replies (dict or str). The last one repeats."""
