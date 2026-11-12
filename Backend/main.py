@@ -6097,18 +6097,29 @@ async def generate_image(req: ImageGenerationRequest, current_user: dict = Depen
         # 'depth'", ...}]}, which the `response.status_code != 200` branch
         # below then passed straight through as our own HTTPException
         # detail -- the exact raw error the user saw as "Creative
-        # generation failed: ...". We never send a control image
-        # (`"image": ""`, unconditionally, below), so this is plain
-        # text-to-image with no ControlNet guidance -- "base" is the only
-        # mode that matches what we're actually asking for; "canny"/"depth"
-        # are for guiding generation from an edge-map/depth-map control
-        # image we don't have.
+        # generation failed: ...". We never send a control image, so this
+        # is plain text-to-image with no ControlNet guidance -- "base" is
+        # the only mode that matches what we're actually asking for;
+        # "canny"/"depth" are for guiding generation from an edge-map/
+        # depth-map control image we don't have.
+        #
+        # Live bugfix (Round 3, cont'd): fixing `mode` alone wasn't enough
+        # -- the first fix still sent `"image": ""`, and live re-testing
+        # showed that NVIDIA's schema treats a present-but-empty `image`
+        # field as "an image was supplied" (its schema types `image` as
+        # `["string", "null"]`, never documenting `""`), which "base" mode
+        # rejects outright: {"detail":"Image input is not supported in the
+        # base mode"}. Confirmed against NVIDIA's own ImageRequest schema
+        # (docs.api.nvidia.com/nim/reference/black-forest-labs-flux_1-dev-infer):
+        # `image` is OPTIONAL and NOT in `required` -- for base mode it
+        # must be omitted entirely, not sent as "". `additionalProperties`
+        # is false on their schema too, so this body now matches it exactly.
         async with httpx.AsyncClient(timeout=65.0) as client:
             response = await client.post(
                 f"https://ai.api.nvidia.com/v1/genai/{MODEL_IMAGE_GEN}",
                 headers={"Authorization": f"Bearer {NVIDIA_API_KEY}",
                          "Accept": "application/json", "Content-Type": "application/json"},
-                json={"prompt": full_prompt, "mode": "base", "image": "",
+                json={"prompt": full_prompt, "mode": "base",
                       "width": req.width, "height": req.height, "steps": 30, "cfg_scale": 3.5, "seed": 0},
             )
         if response.status_code != 200:
