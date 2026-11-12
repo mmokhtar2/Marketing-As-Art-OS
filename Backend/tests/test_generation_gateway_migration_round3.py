@@ -457,7 +457,11 @@ def test_competitor_analyze_job_happy_path_marks_done(monkeypatch):
     _run(main._run_swot_job(job_id, _competitor_req(), "u"))
 
     assert main._jobs[job_id]["status"] == "done"
-    assert main._jobs[job_id]["result"]["competitors"] == [{"name": "RivalCo"}]
+    # W3: the radar result now carries Fact Sheet fields and six scored axes
+    # per competitor; the competitor set is still exactly the one requested.
+    comps = main._jobs[job_id]["result"]["competitors"]
+    assert [(c["name"], c["origin"]) for c in comps] == [("RivalCo", "user-supplied")]
+    assert len(comps[0]["scores"]) == 6
 
 
 def test_competitor_analyze_job_all_providers_down_marks_error_not_done(monkeypatch):
@@ -474,4 +478,7 @@ def test_competitor_analyze_job_all_providers_down_marks_error_not_done(monkeypa
     _run(main._run_swot_job(job_id, _competitor_req(), "u"))
 
     assert main._jobs[job_id]["status"] == "error"
-    assert "NOT COMPUTED" in main._jobs[job_id]["error"]
+    # W3.5: the user-facing error is one friendly, retryable line; the
+    # technical detail (provider failure, correlation id) goes to the log.
+    assert main._jobs[job_id]["error"] == "We couldn't load the competitor assessment. Try again."
+    assert main._jobs[job_id]["retry"] is True and main._jobs[job_id]["result"] is None

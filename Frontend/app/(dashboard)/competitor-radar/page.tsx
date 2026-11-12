@@ -9,7 +9,6 @@ import {
   FigureNote,
   NotComputed,
 } from '@/components/maa';
-import { MAA_CONSTANTS } from '@/lib/supabase';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { backendPost, describeBackendError } from '@/lib/api/backend';
 import { GenerationGuard, isAbortError } from '@/lib/api/generation';
@@ -298,13 +297,18 @@ export default function CompetitorRadarPage() {
         brand_name: profile.brand_name || 'My Brand',
         industry: profile.industry || 'General',
         competitors: competitorNames.map((name) => ({ name })),
-        brand_id: MAA_CONSTANTS.BRAND_ID,
+        // W3 root cause of "Brand not found": this used to send
+        // MAA_CONSTANTS.BRAND_ID, one UUID baked into the bundle, which no
+        // real user owns, so the ownership lookup answered 404 for everyone.
+        // No id is sent now: the server resolves the caller's own brand.
       }, 1, signal);
       setResult(res.data ?? null);
       setAnalysedAt(new Date());
     } catch (err) {
       if (isAbortError(err)) return; // cancelled by the user — no error to show
-      setError(describeBackendError(err));
+      // Technical detail stays in the console; the panel shows one friendly line.
+      console.error('[competitor-radar] analysis failed:', describeBackendError(err));
+      setError('failed');
       setResult(null);
       setAnalysedAt(null);
     } finally {
@@ -379,8 +383,7 @@ export default function CompetitorRadarPage() {
           <MaaCard as="section" role="alert" aria-live="assertive" className="flex flex-wrap items-center gap-3">
             <FigureNote kind="not-computed" prefix="ANALYSIS FAILED" />
             <p className="flex-1 text-[13px] leading-relaxed text-maa-62">
-              {error} No competitor assessment is shown, because a failed analysis is not
-              an analysis with no findings.
+              We couldn&apos;t load the competitor assessment. Try again.
             </p>
             <MaaButton variant="ghost" size="sm" onClick={() => void run()}>
               Retry
