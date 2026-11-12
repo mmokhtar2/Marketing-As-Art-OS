@@ -139,6 +139,10 @@ interface ContentPiece {
   best_posting_time: string;
   engagement_prediction: string;
   platform_notes?: string;
+  // W4: structured fields returned by /api/content/generate
+  format?: string;
+  priority?: string;
+  text?: string;
   // Day 2 (Sprint 2.4/2.5): /api/content/generate now returns 3 A/B/C variants per piece
   ab_variants?: ABVariantEntry[];
 }
@@ -185,9 +189,9 @@ function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
     setTimeout(() => setCopied(false), 2000);
   };
   const engColor =
-    piece.engagement_prediction === 'high'
+    (piece.priority ?? piece.engagement_prediction) === 'high'
       ? 'text-maa-success bg-emerald-400/10 border-emerald-400/30'
-      : piece.engagement_prediction === 'medium'
+      : (piece.priority ?? piece.engagement_prediction) === 'medium'
       ? 'text-maa-accent-label bg-amber-400/10 border-amber-400/30'
       : 'text-maa-warning bg-red-400/10 border-red-400/30';
 
@@ -195,10 +199,10 @@ function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
     <div className="bg-maa-panel border border-maa rounded-maa-card p-6 flex flex-col gap-4 hover:border-[#f0c574]/30 transition-all">
       <div className="flex items-center justify-between">
         <span className="text-[9px] font-black uppercase tracking-widest text-[#f0c574] bg-[#f0c574]/10 border border-[#f0c574]/20 px-2 py-0.5 rounded-full">
-          {piece.type || `Post ${idx + 1}`}
+          {piece.format || piece.type || `Post ${idx + 1}`}
         </span>
         <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${engColor}`}>
-          {piece.engagement_prediction}
+          {piece.priority ? `${piece.priority} priority` : piece.engagement_prediction}
         </span>
       </div>
       {/* Day 2 (Sprint 2.5): 3 A/B/C variants render as a picker; falls back to
@@ -725,6 +729,8 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
   const [quantity,    setQuantity]    = useState(3);
   const [loading,     setLoading]     = useState(false);
   const [content,     setContent]     = useState<ContentPiece[]>([]);
+  // The platform the posts on screen were actually generated for.
+  const [contentPlatform, setContentPlatform] = useState<string | null>(null);
   const [error,       setError]       = useState<string | null>(null);
 
   // ── Campaign brief (new) ──
@@ -815,6 +821,10 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
     if (!product.trim()) { setError('Describe your product or service first.'); return; }
     if (loading) return; // a generation is already in flight — ignore the extra click
     setLoading(true); setError(null);
+    // W4 (G3/CA1): posts from an earlier platform are cleared before a new
+    // generation starts, so a failure can never be shown under another
+    // platform's heading with the previous platform's copy.
+    setContent([]); setContentPlatform(null);
     abortRef.current?.abort();
     abortRef.current = new AbortController();
     try {
@@ -835,11 +845,13 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
       // message rather than stringifying the detail object.
       if (!res.ok) throw new Error(extractErrorMessage(body, `Error ${res.status}`));
       if (isNotComputedBody(body)) throw new Error(extractErrorMessage(body, 'Content generation failed — no AI provider returned a usable result.'));
-      const pieces: ContentPiece[] = body.content?.content_pieces ?? body.content_pieces ?? [];
+      const pieces: ContentPiece[] = body.content?.posts ?? body.content?.content_pieces ?? body.content_pieces ?? [];
       if (!pieces.length) throw new Error('No content returned — try again');
       setContent(pieces);
+      setContentPlatform(body.platform ?? platform);
     } catch (err: unknown) {
       if (isAbortError(err)) return; // cancelled by the user — no error to show
+      setContent([]); setContentPlatform(null);
       setError(err instanceof Error ? err.message : 'Connection failed');
     } finally { setLoading(false); }
   };
@@ -959,7 +971,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
         />
 
         <p className="-mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-maa-38">
-          AI content generation — bilingual AR+EN · via NVIDIA NIM with automatic provider fallback
+          AI content generation · one platform at a time · Arabic only for Arabic-speaking markets, verified by back-translation
         </p>
 
         {/* Tab navigation — horizontally scrollable on narrow screens so the
@@ -1127,7 +1139,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
                       <img src={activePlatform.logo} alt="" aria-hidden="true" className="h-8 w-8 rounded-maa-chip object-cover" />
                     )}
                     <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
-                      {content.length} {platform} posts generated
+                      {content.length} {contentPlatform ?? platform} posts generated
                     </h2>
                   </div>
                   <button onClick={handleGenerate}

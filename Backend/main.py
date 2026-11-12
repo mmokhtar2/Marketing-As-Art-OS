@@ -171,7 +171,7 @@ from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block, resol
 from app.engines.plan_validators import quality_gate_from_ledger
 from app.foundations import (brand as fnd_brand, contract as fnd_contract, quality_gate as fnd_gate,
                              ledger_view as fnd_ledger, sentiment as fnd_sentiment, markets as fnd_markets,
-                             radar as fnd_radar)
+                             radar as fnd_radar, campaigns as fnd_campaigns)
 
 # ── Engine imports — SAFE: server starts even if engine files are missing ──────
 try:
@@ -4049,6 +4049,13 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
         brand_id, owner_id, {"industry": req.industry, "product_service": req.product_service,
                              "target_description": req.target_description})
     _finalize_or_block("audience", parsed, profile_obj)
+    # W4.6: stable persona ids other engines (Campaigns) link to.
+    for _i, _p in enumerate(parsed["personas"]):
+        if isinstance(_p, dict):
+            _p["id"] = f"A{_i + 1}"
+    await _save_brand_profile(brand_id, owner_id, {"personas_index": [
+        {"id": _p["id"], "name": _p.get("name"), "age": _p.get("age"), "market": _p.get("market") or _p.get("location")}
+        for _p in parsed["personas"] if isinstance(_p, dict)]})
     return {"status": "SUCCESS", "personas": parsed, "brand_id": brand_id,
             "persona_cap": MAX_PERSONAS_PER_WORKSPACE, "truncated": _truncated,
             "validation_warnings": validation_warnings, "target_age_range": age_range,
@@ -4393,6 +4400,7 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
         raise _gate_blocked_http(gb, "strategy")
     gov = _box["gov"]
     parsed = gov.output
+    await _save_content_pillars_index(brand_id, owner_id, parsed)
     # Part A1.8: the gateway/governed pipeline (run_governed -> select_model,
     # see app/pipeline.py GovernedResult.selected_model) already knows which
     # provider/model actually generated this plan -- it was just never
@@ -4437,6 +4445,20 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
         # (app/engines/plan_ledger.py).
         "channel_conflict": (parsed.get("channel_conflict") if isinstance(parsed, dict) else None),
     }
+
+async def _save_content_pillars_index(brand_id: Optional[str], owner_id: str, strategy: Any) -> None:
+    """W4.6: stable content-pillar ids taken from the saved Strategy plan, so
+    Campaigns posts link to the plan's own pillars."""
+    if not isinstance(strategy, dict):
+        return
+    raw = strategy.get("content_pillars") or list((strategy.get("content_mix") or {}).keys())
+    names = [(p.get("pillar") or p.get("name") or p.get("title")) if isinstance(p, dict) else str(p) for p in raw or []]
+    index = [{"id": f"P{i + 1}", "name": str(n).replace("_", " ").strip().capitalize(), "source": "Strategy plan"}
+             for i, n in enumerate(n for n in names if n)]
+    if index:
+        strategy["content_pillars_index"] = index
+        await _save_brand_profile(brand_id, owner_id, {"content_pillars_index": index})
+
 
 async def _inline_strategy_with_raw(req) -> tuple:
     """Returns (parsed_dict, raw_text) for the quality gate."""
@@ -4718,6 +4740,37 @@ def _require_supported_platform(value: Optional[str]) -> str:
     return name
 
 
+async def _verify_arabic_posts(posts: list) -> None:
+    """CA8: every Arabic string is back-translated by an independent model and
+    compared with the English. A mismatch, or no verdict at all, removes the
+    Arabic (flagged on the post): unverified Arabic is never published."""
+    for p in posts:
+        if not p.get("text_ar"):
+            continue
+        verdict = None
+        try:
+            _txt = await chat_with_fallback(
+                [{"role": "system", "content": "You are a professional Arabic-English translator. Return JSON only."},
+                 {"role": "user", "content":
+                     "Translate the ARABIC back to English, then say whether it means the same as the ENGLISH "
+                     f"and reads naturally in {p.get('dialect')} with no literal mistranslation of a marketing term. "
+                     'Reply {"back_translation":"...","same_meaning":"yes"|"no","note":"..."}.\n'
+                     f"ENGLISH: {p.get('text')}\nARABIC: {p.get('text_ar')}"}],
+                max_tokens=600, temperature=0.0, models=(MODEL_JUDGE,), per_call_timeout=20.0,
+            )
+            verdict = parse_json_response(_txt)
+        except Exception as e:
+            logger.warning("[content] Arabic back-translation unavailable: %s", type(e).__name__)
+        if isinstance(verdict, dict) and str(verdict.get("same_meaning")).lower() == "yes":
+            p["arabic_status"] = "verified by back-translation"
+            p["back_translation"] = verdict.get("back_translation")
+            p["caption_ar"] = p["text_ar"]
+        else:
+            p.pop("text_ar", None)
+            p["arabic_status"] = ("removed: back-translation did not match the English"
+                                  if isinstance(verdict, dict) else "removed: could not be verified")
+
+
 @app.post("/api/content/generate")
 async def generate_content(req: ContentRequest, current_user: dict = Depends(get_current_user)):
     await _enforce_inspection_inference_budget(current_user)
@@ -4736,84 +4789,63 @@ async def generate_content(req: ContentRequest, current_user: dict = Depends(get
     if interview_inputs_used:
         logger.info("[content] brand_id=%s inputs_used(interview)=%s", brand_id, interview_inputs_used)
 
-    prompt = f"""
-You are a bilingual (Arabic + English) social media content strategist for MENA markets.
-Generate {req.quantity} {req.platform} content pieces. Return ONLY valid JSON.
-Brand Voice: {req.brand_voice} | Product: {req.product_service}
-Goal: {req.campaign_goal} | Platform: {req.platform}
-{f"User-stated profile (from the onboarding interview):{chr(10)}{_interview_block}" if _interview_block else ""}
+    # W4: one independent generation for THIS platform. The Brand Profile
+    # (name, slogan, markets, hashtags, pillars, personas) drives the prompt;
+    # there is no regional default and no other platform's copy to fall back to.
+    profile_obj, _ai_ctx = await _brand_profile_object(brand_id, owner_id, {"product_service": req.product_service})
+    _pillars, _personas = fnd_campaigns.pillars(_ai_ctx), fnd_campaigns.personas(_ai_ctx, profile_obj)
+    _qty = max(1, min(int(req.quantity or 3), 6))
+    _request_id, _box = uuid.uuid4().hex[:8], {"correction": ""}
+    system_msg = "You write on-brand social posts. Return valid JSON only. Never state statistics."
 
-CRITICAL: Each content piece MUST include BOTH an English version AND an Arabic version.
-Arabic should use Gulf dialect where appropriate. Hashtags should include Arabic hashtags.
-
-Return:
-{{"content_pieces":[{{
-  "type":"post",
-  "caption":"English caption here — compelling, on-brand, platform-optimised",
-  "caption_ar":"النص العربي هنا — مقنع وملائم للمنصة",
-  "hashtags":["#English","#Tag","#هاشتاق_عربي"],
-  "cta":"Clear English CTA",
-  "cta_ar":"دعوة للتصرف بالعربي",
-  "best_posting_time":"7-9 PM GST",
-  "engagement_prediction":"high/medium/low",
-  "platform_notes":"platform-specific tip"
-}}]}}
-"""
-    system_msg = "You are a bilingual Arabic/English social media content creator for MENA markets. Always generate both English and Arabic versions. Return valid JSON only."
-
-    # PHASE 0 (2026-09-03): routed through the governed pipeline; model
-    # chosen by ModelRouter, scored by a judge that is not the generator.
-    # Resilience fix (2026-11-09): races the router-selected NVIDIA model
-    # alongside Groq/OpenRouter via chat_with_fallback (never NVIDIA-only),
-    # bounded by one per_call_timeout -- see the except handlers below for
-    # how total failure is now surfaced.
     async def _gen_content(model_id: str):
-        # Live bugfix (Round 3): no longer catches+unwraps _FallbackExhausted
-        # here -- letting it propagate AS ITSELF (pipeline.py's
-        # model_coroutine preserves the type via `raise e.cause from None`)
-        # is what lets the friendly `except _FallbackExhausted` handler
-        # below actually catch it, instead of losing that signal to a raw
-        # 500. See that handler's own comment for the full root cause.
-        #
-        # Live bugfix (Round 3, cont'd): `validate=parse_json_response`
-        # closes the 2nd half of this bug -- see chat_with_fallback's
-        # docstring for why the first fix alone wasn't enough.
+        prompt = fnd_campaigns.build_prompt(profile_obj, req.platform, _qty, req.campaign_goal, req.brand_voice,
+                                            req.product_service, _pillars, _personas, _interview_block,
+                                            _box["correction"])
         raw = await chat_with_fallback(
             [{"role": "system", "content": system_msg}, {"role": "user", "content": prompt}],
-            max_tokens=3000, temperature=0.8,
-            models=(model_id,),
-            per_call_timeout=30.0,
+            max_tokens=3000, temperature=0.8, models=(model_id,), per_call_timeout=30.0,
             validate=parse_json_response,
         )
         return parse_json_response(raw), raw[:800]
 
-    try:
+    async def _produce(correction: str) -> dict:
+        _box["correction"] = correction
         gov = await run_governed(
-            user_id=current_user["id"],
-            feature="content",
-            task_type="content",
-            brief_text=f"Bilingual {req.platform} content for {req.product_service}. "
+            user_id=current_user["id"], feature="content", task_type="content",
+            brief_text=f"{req.platform} content for {req.product_service}. "
                        f"Goal: {req.campaign_goal}. Voice: {req.brand_voice}.",
-            brief=req.dict(),
-            generate=_gen_content,
-            channel=req.platform or "",
-            brand_id=brand_id,
+            brief=req.dict(), generate=_gen_content, channel=req.platform or "", brand_id=brand_id,
         )
         if gov.blocked:
             raise HTTPException(status_code=422, detail={
                 "error": "Content did not pass validation and was not returned.",
-                "validation": gov.validation_action,
-                "reason": gov.escalation_reason,
+                "validation": gov.validation_action, "reason": gov.escalation_reason,
                 "request_id": gov.request_id,
             })
-        _content_out = gov.output if isinstance(gov.output, dict) else {"content_pieces": gov.output}
-        profile_obj, _ai_ctx = await _brand_profile_object(brand_id, owner_id, {"product_service": req.product_service})
-        _finalize_or_block("content", _content_out, profile_obj,
-                           request_inputs=("request.platform", "request.campaign_goal", "request.brand_voice"))
-        log_event("content", f"Bilingual content for {req.platform}", "SUCCESS", current_user["id"])
-        # quality_score is None when the scorer could not be reached — returned
-        # as null so the UI renders NOT COMPUTED, never a number.
-        return {"status": "SUCCESS", "content": _content_out,
+        _box["gov"] = gov
+        posts = fnd_campaigns.normalise(gov.output, profile_obj, req.platform, _pillars, _personas, _request_id)
+        if req.platform == "X":
+            fnd_campaigns.trim_hashtags_for_x(posts)
+        return {"platform": req.platform, "posts": posts, "pillars": _pillars, "personas": _personas}
+
+    def _finalize(out: dict) -> dict:
+        return fnd_contract.finalize(
+            "content", out, profile_obj,
+            request_inputs=("request.platform", "request.campaign_goal", "request.brand_voice"),
+            extra_checks=fnd_campaigns.validate(out["posts"], profile_obj, req.platform, _qty))
+
+    try:
+        try:
+            _content_out, _gate = await fnd_contract.generate_gated(_produce, _finalize)
+        except fnd_gate.GateBlocked as gb:
+            raise _gate_blocked_http(gb, "content")
+        gov = _box["gov"]
+        await _verify_arabic_posts(_content_out["posts"])
+        # the existing UI reads content.content_pieces; same objects as `posts`
+        _content_out["content_pieces"] = _content_out["posts"]
+        log_event("content", f"Content for {req.platform}", "SUCCESS", current_user["id"])
+        return {"status": "SUCCESS", "platform": req.platform, "content": _content_out,
                 "quality_score": round(gov.judge_score, 3) if isinstance(gov.judge_score, float) else None,
                 "quality_score_state": "measured" if isinstance(gov.judge_score, float) else "NOT COMPUTED",
                 "inputs_used": _content_out.get("inputs_used") or interview_inputs_used,
