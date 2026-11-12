@@ -57,6 +57,31 @@ export async function GET(request: Request) {
         `${requestUrl.origin}/login?error=${encodeURIComponent('Authentication failed. Please try again.')}`
       )
     }
+    // W2: a brand-new account created through Google/Microsoft/LinkedIn/Slack
+    // with a personal address is refused by the server (and removed). An
+    // existing user, and any company-domain account, passes. If the backend
+    // cannot be reached nobody is locked out: the provider-side hook is the
+    // hard guard for new accounts.
+    try {
+      const { data: sessionData } = await supabase.auth.getSession()
+      const token = sessionData.session?.access_token
+      if (token) {
+        const backend = (process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com').replace(/\/$/, '')
+        const check = await fetch(`${backend}/api/auth/social-check`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        })
+        if (check.status === 403) {
+          const body = await check.json().catch(() => null)
+          await supabase.auth.signOut()
+          const message = body?.detail?.message || 'Please use your work email.'
+          return NextResponse.redirect(`${requestUrl.origin}/login?error=${encodeURIComponent(message)}`)
+        }
+      }
+    } catch (e) {
+      console.error('[auth/callback] social-check unavailable')
+    }
     return NextResponse.redirect(`${requestUrl.origin}${safeNext}`)
   }
 

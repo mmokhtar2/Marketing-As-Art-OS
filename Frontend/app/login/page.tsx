@@ -6,6 +6,7 @@ import { Sparkles } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
 import type { Provider } from '@supabase/supabase-js';
 import { MaaButton, MaaField, MaaCard, FigureNote, NotComputed } from '@/components/maa';
+import WorkEmailField from '@/components/auth/WorkEmailField';
 
 // --- OAuth helper ---
 // UNCHANGED functional core: createBrowserClient + supabase.auth.signInWithOAuth.
@@ -264,14 +265,7 @@ export default function LoginPage() {
             <form action={(formData) => startSignupTransition(() => signup(formData))} className="flex flex-col">
               <h2 className="mb-6 text-center font-sora text-lg tracking-wide text-white">Start The Art</h2>
               <div className="flex flex-col gap-4">
-                <MaaField
-                  label="Email"
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  placeholder="you@company.com"
-                />
+                <WorkEmailField entryPoint="signup" />
                 <MaaField
                   label="Password"
                   name="password"
@@ -367,14 +361,7 @@ function EarlyAccessCard({
               action={(formData) => startEarlyAccessTransition(() => signupEarlyAccess(formData))}
               className="flex flex-col gap-4"
             >
-              <MaaField
-                label="Email"
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="you@company.com"
-              />
+              <WorkEmailField entryPoint="signup" />
               <MaaField
                 label="Password"
                 name="password"

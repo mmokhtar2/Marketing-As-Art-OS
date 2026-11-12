@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { createClient } from '../../lib/api/supabase/server';
+import { checkBusinessEmail } from '../../lib/emailPolicy';
 
 const PRODUCTION_URL = 'https://www.marketingasart.art';
 
@@ -49,6 +50,14 @@ export async function signup(formData: FormData) {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
 
+  // W2: business accounts need a work email. This runs on the server, before
+  // any account, user row or confirmation email exists. If the check cannot
+  // be made the signup is refused (fail closed) with a retry message.
+  const policy = await checkBusinessEmail(email, 'signup');
+  if (!policy.allowed) {
+    redirect(`/login?error=${encodeURIComponent(policy.message ?? 'Please use your work email.')}`);
+  }
+
   const url = await getSiteUrl();
 
   const { data, error } = await supabase.auth.signUp({
@@ -85,6 +94,21 @@ export async function signupEarlyAccess(formData: FormData) {
   const supabase = await createClient();
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
+
+  // W2: same server-side rule as signup(). An EXISTING user with a personal
+  // address is never locked out: this form already signs such a user in, so a
+  // refused address first tries a normal sign-in and only then shows the rule.
+  const policy = await checkBusinessEmail(email, 'signup');
+  if (!policy.allowed) {
+    if (!policy.unavailable) {
+      const { data: existing } = await supabase.auth.signInWithPassword({ email, password });
+      if (existing?.session && existing.user) {
+        revalidatePath('/', 'layout');
+        redirect('/dashboard');
+      }
+    }
+    redirect(`/login?earlyAccess=1&error=${encodeURIComponent(policy.message ?? 'Please use your work email.')}`);
+  }
 
   const url = await getSiteUrl();
 

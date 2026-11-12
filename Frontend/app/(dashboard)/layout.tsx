@@ -5,6 +5,7 @@ import Sidebar from "@/components/Sidebar";
 import EntitlementsProvider from "@/components/entitlements/EntitlementsProvider";
 import BrandContextProvider from "@/components/brand/BrandContextProvider";
 import AccessBanner from "@/components/entitlements/AccessBanner";
+import WorkEmailBanner from "@/components/auth/WorkEmailBanner";
 import MfaGate from "@/components/MfaGate";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -36,6 +37,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         */}
         {/* Plan state + plan refusals from the server (see AccessBanner). */}
         <AccessBanner />
+        {/* W2: existing personal-email users keep access; dismissible ask for a work email. */}
+        <WorkEmailBanner />
         <main className="flex-1 min-h-0 overflow-hidden flex flex-col p-0 bg-transparent">
           {children}
         </main>

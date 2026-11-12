@@ -79,6 +79,11 @@ class _CRLFSanitisingFilter(logging.Filter):
         return True
 
 
+# Nothing configured a log handler, so logger.info() (overrides, quality-gate
+# decisions, provider attempts) never reached the host's log stream.
+if not logging.getLogger().handlers:
+    logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(),
+                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
 logger.addFilter(_CRLFSanitisingFilter())
 # Also attach at the root so library and sub-module loggers are covered.
@@ -2533,6 +2538,16 @@ try:
     print("[OK] Profile interview loaded: /api/onboarding/interview")
 except ImportError as _e:
     print(f"[WARN] Profile interview router not loaded: {_e}")
+
+# W2: business-email-only accounts. Server-side rule for every place an email
+# is set (signup, email change, invites, magic link, social login) + the
+# Supabase before-user-created hook. See app/services/email_policy.py.
+try:
+    from app.api.auth_email import router as auth_email_router
+    app.include_router(auth_email_router, tags=["auth"])
+    print("[OK] Business-email policy loaded: /api/auth/signup, /api/auth/email-policy/check")
+except ImportError as _e:
+    print(f"[WARN] Business-email policy router not loaded: {_e}")
 
 WHATSAPP_VERIFY_TOKEN = os.getenv("WHATSAPP_VERIFY_TOKEN", "maa_whatsapp_verify_2026")
 
