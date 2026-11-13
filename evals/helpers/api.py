@@ -47,6 +47,10 @@ class Client:
     def token(self) -> str:
         if self._token:
             return self._token
+        # One login attempt per run. A failed login is remembered, so 500+
+        # checks do not each retry it and trip the auth provider's rate limit.
+        if getattr(self, "_login_failure", None):
+            raise Blocked(self._login_failure)
         pw = os.environ.get(self.password_env)
         if not pw:
             raise Blocked(f"env var {self.password_env} is not set")
@@ -56,7 +60,10 @@ class Client:
         r = self.http.post(f"{url}/auth/v1/token?grant_type=password",
                            headers={"apikey": anon}, json={"email": self.email, "password": pw})
         if r.status_code != 200:
-            raise Blocked(f"pilot login failed with HTTP {r.status_code}")
+            hint = (" (wrong email or password)" if r.status_code == 400
+                    else " (auth rate limit: wait a few minutes)" if r.status_code == 429 else "")
+            self._login_failure = f"pilot login failed with HTTP {r.status_code}{hint}"
+            raise Blocked(self._login_failure)
         self._token = r.json()["access_token"]
         return self._token
 
