@@ -106,6 +106,8 @@ logging.getLogger().addFilter(_CRLFSanitisingFilter())
 # anything. This also supplies the correlation ID the observability plan
 # requires on every P0 workflow.
 def safe_error(exc: Exception, status_code: int = 500, public_message: str = "Internal server error") -> HTTPException:
+    if isinstance(exc, HTTPException):
+        return exc  # W13: a deliberate, already-friendly error keeps its status and message
     correlation_id = uuid.uuid4().hex[:12]
     logger.error("[%s] %s: %s", correlation_id, type(exc).__name__, exc, exc_info=True)
     return HTTPException(
@@ -1003,6 +1005,41 @@ class _FallbackExhausted(Exception):
         self.last_exc = last_exc
         super().__init__(str(last_exc) if last_exc else "no provider available")
 
+# ─────────────────────────────────────────────
+# W13: per-request provider trace and eval-only fault injection
+# ─────────────────────────────────────────────
+import contextvars
+
+_EVAL_FAULT_CTX: contextvars.ContextVar = contextvars.ContextVar("maa_eval_fault", default=None)
+_PROVIDER_CHAIN_CTX: contextvars.ContextVar = contextvars.ContextVar("maa_provider_chain", default=None)
+
+
+def _record_provider_attempt(label: str, outcome: str) -> None:
+    chain = _PROVIDER_CHAIN_CTX.get()
+    if chain is not None:
+        chain.append(f"{label}: {outcome}")
+
+
+def _attach_provider_chain(output: Any) -> None:
+    """Every response says which providers were tried and whether a backup
+    answered (RS1). Nothing is attached when no provider call was recorded."""
+    chain = _PROVIDER_CHAIN_CTX.get()
+    if isinstance(output, dict) and chain:
+        output.setdefault("provider_chain", list(chain))
+        first_ok = next((n for n, c in enumerate(chain) if c.endswith(": ok")), None)
+        output.setdefault("fallback_used", bool(first_ok))
+
+
+def _provider_down_http(fe: BaseException) -> HTTPException:
+    """All providers failed: one friendly, retryable 502 with a correlation id.
+    The provider detail goes to the log, never to the user."""
+    cid = uuid.uuid4().hex[:12]
+    logger.error("[%s] every provider failed: %r", cid, getattr(fe, "last_exc", fe))
+    return HTTPException(status_code=502, detail={
+        "message": "We couldn't generate this right now because no AI provider returned a usable result. "
+                   "Please try again.", "retry": True, "disclosure": "NOT COMPUTED", "correlation_id": cid})
+
+
 async def chat_with_fallback(messages: list, max_tokens: int = 2048,
                               temperature: float = 0.3,
                               models: tuple = (),
@@ -1066,6 +1103,16 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
     function is bounded by per_call_timeout total, never by the sum of
     however many providers/models happen to be configured.
     """
+    # W13: when the prompt asks for JSON and the caller passed no validator, a
+    # reply that is not JSON is treated as a failed candidate, so the next
+    # provider's answer is used instead of crashing the caller's parser.
+    if validate is None and any(k in str(m.get("content")) for m in messages
+                                for k in ("valid JSON", "JSON only", "Return JSON", "Return ONLY valid JSON")):
+        validate = parse_json_response
+    fault = _EVAL_FAULT_CTX.get()
+    if fault and fault.startswith("all:"):
+        _record_provider_attempt("all providers", f"failed (injected {fault.split(':', 1)[1]})")
+        raise _FallbackExhausted(RuntimeError(f"injected fault {fault}"))
     loop = asyncio.get_event_loop()
     tasks: list = []
     labels: list = []
@@ -1097,26 +1144,35 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
         raise _FallbackExhausted(RuntimeError("no chat providers configured"))
 
     results = await asyncio.gather(*tasks, return_exceptions=True)
+    if fault and fault.startswith("primary:"):
+        kind = fault.split(":", 1)[1]
+        results = list(results)
+        results[0] = ('{"this is": not json' if kind == "malformed_json" else "" if kind == "empty"
+                      else asyncio.TimeoutError("injected timeout") if kind == "timeout"
+                      else RuntimeError(f"injected HTTP {kind}"))
     last_exc: Optional[BaseException] = None
     for label, r in zip(labels, results):
         if isinstance(r, Exception):
             last_exc = r
+            _record_provider_attempt(label, f"failed ({type(r).__name__})")
             logger.warning("chat_with_fallback: provider/model %s failed: %r", label, r)
             continue
         text = r.choices[0].message.content if hasattr(r, "choices") else r
         if not text:
+            _record_provider_attempt(label, "failed (empty content)")
             continue
         if validate is not None:
             try:
                 validate(text)
             except Exception as ve:
                 last_exc = ve
+                _record_provider_attempt(label, "failed (malformed output)")
                 logger.warning(
                     "chat_with_fallback: provider/model %s returned an unusable "
                     "response (failed validation): %r", label, ve)
                 continue
+        _record_provider_attempt(label, "ok")
         return text
-
     raise _FallbackExhausted(last_exc)
 
 
@@ -1900,6 +1956,13 @@ def _eval_fault(request: Optional[Request]) -> Optional[str]:
     return fault if fault and fault != "none" else None
 
 
+@app.middleware("http")
+async def _provider_trace_middleware(request: Request, call_next):
+    _PROVIDER_CHAIN_CTX.set([])
+    _EVAL_FAULT_CTX.set(_eval_fault(request))
+    return await call_next(request)
+
+
 def _apply_eval_fault(candidates: list, fault: Optional[str]) -> list:
     """Applies an eval fault (see _eval_fault) to a gateway candidate list:
     "primary:<kind>" breaks the first candidate, "all:<kind>" breaks them all.
@@ -1928,6 +1991,7 @@ def _finalize_or_block(engine: str, output: dict, profile_obj, **kw) -> dict:
     """W1: last step of a generation. Applies the shared output contract and
     raises the friendly blocked error when a critical check fails."""
     gate = fnd_contract.finalize(engine, output, profile_obj, **kw)
+    _attach_provider_chain(output)
     if gate.get("blocked"):
         raise _gate_blocked_http(fnd_gate.GateBlocked(gate), engine)
     return gate
@@ -2554,7 +2618,64 @@ async def generation_gateway_health(limit: int = Query(100, ge=1, le=500)):
         "recent_attempts": recent,
         "outcome_counts": outcomes,
         "circuit_breakers": breaker_state,
+        # W13 (RS2): each configured model id against its provider's live /models list
+        "models": await _configured_models_live(),
     }
+
+
+_MODELS_LIVE_CACHE: dict = {"at": 0.0, "lists": {}}
+
+
+def _configured_models() -> list:
+    """(env var, model id, provider, base url, key) for every model the backend is configured to call."""
+    nvidia = ("nvidia", "https://integrate.api.nvidia.com/v1", os.getenv("NVIDIA_API_KEY"))
+    out = [{"env_var": name, "id": value, "provider": nvidia[0], "_base": nvidia[1], "_key": nvidia[2]}
+           for name, value in (("MODEL_MAIN", MODEL_MAIN), ("MODEL_STRATEGY", MODEL_STRATEGY),
+                               ("MODEL_CONTENT", MODEL_CONTENT), ("MODEL_FAST", MODEL_FAST),
+                               ("MODEL_COMPETITOR", MODEL_COMPETITOR), ("MODEL_RESEARCH", MODEL_RESEARCH),
+                               ("MODEL_VISION", MODEL_VISION), ("MODEL_JUDGE", MODEL_JUDGE),
+                               ("MODEL_REASONING", MODEL_REASONING), ("MODEL_DEEPSEEK", MODEL_DEEPSEEK),
+                               ("MODEL_DEEPSEEK_FAST", MODEL_DEEPSEEK_FAST)) if value]
+    for name, base, key, model in _alt_providers():
+        out.append({"env_var": f"{name} provider model", "id": model, "provider": name, "_base": base, "_key": key})
+    seen, unique = set(), []
+    for m in out:
+        if (m["provider"], m["id"]) not in seen:
+            seen.add((m["provider"], m["id"]))
+            unique.append(m)
+    return unique
+
+
+async def _configured_models_live() -> list:
+    models = _configured_models()
+    now = time.time()
+    if now - _MODELS_LIVE_CACHE["at"] > 600:
+        lists: dict = {}
+        bases = {(m["_base"], m["_key"]) for m in models if m["_key"]}
+
+        async def _fetch(base: str, key: str):
+            try:
+                async with httpx.AsyncClient(timeout=8.0) as client:
+                    r = await client.get(f"{base}/models", headers={"Authorization": f"Bearer {key}"})
+                if r.status_code == 200:
+                    lists[base] = {str(x.get("id")) for x in (r.json().get("data") or []) if isinstance(x, dict)}
+            except Exception as e:
+                logger.warning("[health] live model list unavailable for %s: %s", base, type(e).__name__)
+
+        await asyncio.gather(*[_fetch(b, k) for b, k in bases])
+        _MODELS_LIVE_CACHE.update(at=now, lists=lists)
+    lists = _MODELS_LIVE_CACHE["lists"]
+    out = []
+    for m in models:
+        live_ids = lists.get(m["_base"])
+        row = {"env_var": m["env_var"], "id": m["id"], "provider": m["provider"],
+               "live": (m["id"] in live_ids) if live_ids is not None else None}
+        if live_ids is None:
+            row["live_note"] = "the provider's model list could not be read"
+        elif not row["live"]:
+            row["flag"] = "configured model id is missing from the provider's live model list"
+        out.append(row)
+    return out
 
 # ─────────────────────────────────────────────
 # WEBHOOK HANDLERS (Phase 0 - Closed-Loop Learning)
@@ -3683,7 +3804,7 @@ exact JSON shape:
             except _FallbackExhausted as _fe:
                 if isinstance(_fe.last_exc, asyncio.TimeoutError):
                     raise asyncio.TimeoutError()
-                raise _fe.last_exc or ValueError("empty model response")
+                raise _provider_down_http(_fe)
             parsed = parse_json_response(_txt)
             if not isinstance(parsed, dict):
                 raise ValueError("model did not return a JSON object")
@@ -4014,7 +4135,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
         except _FallbackExhausted as _fe:
             if isinstance(_fe.last_exc, asyncio.TimeoutError):
                 raise asyncio.TimeoutError()
-            raise _fe.last_exc or ValueError("empty model response")
+            raise _provider_down_http(_fe)
         parsed = parse_json_response(_txt)
         if isinstance(parsed, list):
             parsed = {"personas": parsed}
@@ -4399,13 +4520,6 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
     # pipeline -- complexity -> SKB governance -> ModelRouter -> generation ->
     # Phase 2 validation -> independent judge. Before this change it selected
     # MODEL_MAIN by hard-coded constant and, on the engine path, crashed.
-    #
-    # BUG FIXED HERE: `quality_score` was assigned ONLY inside the `else`
-    # branch, but the return statement referenced it unconditionally. With the
-    # strategy engine loaded -- which it is in production, /health reports
-    # engines.strategy = true -- the engine path reached the return with the
-    # name unbound and raised UnboundLocalError, i.e. a 500 on the PRIMARY path
-    # of the flagship endpoint. The inline path was the only one that worked.
     strategy_brief = (
         f"90-day marketing strategy for {req.brand_name} in {req.industry}. "
         f"Goals: {req.goals}. Channels: {req.channels}. Budget: {req.budget}."
@@ -4415,7 +4529,8 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
     _box: dict = {"correction": ""}
 
     async def _generate(model_id: str):
-        if _HAS_STRATEGY_ENGINE and strategy_engine is not None and not _box["correction"]:
+        if (_HAS_STRATEGY_ENGINE and strategy_engine is not None and not _box["correction"]
+                and not _EVAL_FAULT_CTX.get()):
             try:
                 loop = asyncio.get_event_loop()
                 _engine_req = {**req.dict(), "interview_profile": interview_ctx}
@@ -4466,12 +4581,15 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
             if _ledger and out.get("ledger"):
                 fnd_strategy.attach(out, _ledger, out["ledger"])     # calendar, kpis, citations
                 out["channel_source"] = _channel_source
+            _attach_provider_chain(out)
         return gate
 
     try:
         parsed, _gate = await fnd_contract.generate_gated(_produce, _finalize)
     except fnd_gate.GateBlocked as gb:
         raise _gate_blocked_http(gb, "strategy")
+    except _FallbackExhausted as fe:
+        raise _provider_down_http(fe)
     gov = _box["gov"]
     parsed = gov.output
     await _save_content_pillars_index(brand_id, owner_id, parsed)
@@ -4618,6 +4736,7 @@ async def _inline_strategy(
     req: StrategyRequest, model_id: str = None, interview_block: str = "",
     interview_ctx: Optional[dict] = None,
 ) -> dict:
+    _models = tuple(dict.fromkeys((model_id or MODEL_MAIN, MODEL_FAST)))   # routed model first, never a pinned constant
     # Part A1: compute budget/weekly/channel-mix/CPM/CPL/leads/revenue/ROAS
     # numbers deterministically BEFORE calling the LLM — see
     # app/engines/plan_ledger.py. The LLM below is told these are fixed
@@ -4650,13 +4769,17 @@ Return:
 "kpi_targets":{{"reach":"50000","engagement_rate":"3.5%","conversions":"200","revenue_target":"AED 50000","monthly_reach":"15000","leads_per_month":"80","follower_growth":"500"}},
 "quick_wins":["...","..."],"risk_mitigation":["...","..."]}}
 """
-    result = await call_nvidia_with_timeout(
-        model=model_id or MODEL_MAIN,   # model comes from the router, not a constant
-        messages=[{"role": "system", "content": "Expert CMO. Return valid JSON only."},
-                  {"role": "user",   "content": prompt}],
-        temperature=0.4, max_tokens=2048, timeout_secs=60.0,
+    # W13: the inline path used ONE provider with no fallback. It now uses the
+    # shared pool (router-selected model first, then the fast model and the
+    # alternative providers), with JSON validation per candidate.
+    _raw = await chat_with_fallback(
+        [{"role": "system", "content": "Expert CMO. Return valid JSON only."},
+         {"role": "user",   "content": prompt}],
+        max_tokens=2048, temperature=0.4,
+        models=_models,
+        per_call_timeout=60.0, validate=parse_json_response,
     )
-    parsed = parse_json_response(result.choices[0].message.content)
+    parsed = parse_json_response(_raw)
 
     # Overwrite the structured numeric fields with the ledger's computed
     # values — the backstop that holds even if the LLM ignored the
@@ -5093,6 +5216,7 @@ async def generate_content(req: ContentRequest, current_user: dict = Depends(get
         await _attach_visuals(_content_out["posts"], profile_obj, owner_id, brand_id)
         # the existing UI reads content.content_pieces; same objects as `posts`
         _content_out["content_pieces"] = _content_out["posts"]
+        _attach_provider_chain(_content_out)
         log_event("content", f"Content for {req.platform}", "SUCCESS", current_user["id"])
         return {"status": "SUCCESS", "platform": req.platform, "content": _content_out,
                 "quality_score": round(gov.judge_score, 3) if isinstance(gov.judge_score, float) else None,
@@ -5248,7 +5372,7 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
         except _FallbackExhausted as _fe:
             if isinstance(_fe.last_exc, asyncio.TimeoutError):
                 raise asyncio.TimeoutError()
-            raise _fe.last_exc or ValueError("empty model response")
+            raise _provider_down_http(_fe)
         parsed = parse_json_response(_txt)
         # Round 3 audit (Part E4/C.6): the model was asked for 4-6 trends
         # with a 0-100 score each, but nothing enforced the LIST ORDER
@@ -5380,7 +5504,7 @@ Return ONLY valid JSON:
         except _FallbackExhausted as _fe:
             if isinstance(_fe.last_exc, asyncio.TimeoutError):
                 raise asyncio.TimeoutError()
-            raise _fe.last_exc or ValueError("empty model response")
+            raise _provider_down_http(_fe)
         parsed = parse_json_response(_txt)
         if not isinstance(parsed, dict):
             raise ValueError("model did not return a JSON object")
@@ -5463,7 +5587,7 @@ Return ONLY valid JSON:
         except _FallbackExhausted as _fe:
             if isinstance(_fe.last_exc, asyncio.TimeoutError):
                 raise asyncio.TimeoutError()
-            raise _fe.last_exc or ValueError("empty model response")
+            raise _provider_down_http(_fe)
         scored = parse_json_response(_txt)
         s = scored.get("overall_score", 7.0)
         scored.setdefault("grade", "A+" if s >= 9 else "A" if s >= 8 else "B+" if s >= 7 else "B" if s >= 6 else "C")
@@ -11611,7 +11735,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
                 per_call_timeout=timeout,
             )
         except _FallbackExhausted as _fe:
-            raise _fe.last_exc or ValueError("every chat provider failed or returned no usable SWOT JSON")
+            raise _provider_down_http(_fe)
         parsed = parse_json_response(_txt)
         if not isinstance(parsed, dict):
             raise ValueError("model did not return a JSON object")
@@ -11622,6 +11746,8 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
             _once, req.brand_name, owner_id, "swot_analyze", max_attempts=3)
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="SWOT analysis timed out. Please retry.")
+    except HTTPException:
+        raise
     except Exception as e:
         # NO HARDCODED FALLBACK. An honest failure, matching what the
         # frontend already does with a non-2xx response.
@@ -11937,6 +12063,7 @@ Give at least 4 pain_points and 3 to 5 opportunities."""
     except Exception:
         pass
 
+    _attach_provider_chain(analysis)
     return {"success": True, "record_id": record_id, "model_used": model_used, **analysis}
 
 
