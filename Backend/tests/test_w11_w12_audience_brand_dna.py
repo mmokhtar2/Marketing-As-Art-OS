@@ -22,7 +22,7 @@ def _persona(i, age, location, segment="other", **kw):
             "price_tier": "mid-market", "messaging_angle": "a", "inputs_used": CATS[i], "segment": segment, **kw}
 
 
-GOOD = {"personas": [_persona(0, 21, "Manchester, UK"), _persona(1, 28, "New York", "core user", occupation="Lifter"),
+GOOD = {"personas": [_persona(0, 21, "Manchester, UK"), _persona(1, 28, "New York", "core user", occupation="Lifter", core_activity="weightlifting"),
                      _persona(2, 32, "Dubai"), _persona(3, 25, "London")]}
 
 

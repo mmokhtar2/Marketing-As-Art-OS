@@ -4117,7 +4117,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
   "ranked_channels":["most to least important, consistent with the channel inputs"],
   "price_tier":"e.g. budget / mid-market / premium, consistent with the offer/buying-behavior inputs",
   "content_preferences":"...", "messaging_angle":"...", "day_in_the_life":"one sentence",
-  "segment":"core user | other", "market":"one of the brand's markets",
+  "segment":"core user | other", "core_activity":"only on the core user: the main activity", "market":"one of the brand's markets",
   "inputs_used":["which of the 10 category labels above actually shaped this persona, >=3"]
 }}]}}"""
 

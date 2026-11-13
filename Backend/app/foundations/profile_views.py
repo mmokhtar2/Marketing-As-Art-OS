@@ -22,15 +22,18 @@ def _check(cid: str, name: str, evidence: list, critical: bool = True) -> dict:
 
 # ───────────────────────── Audience ─────────────────────────
 def persona_prompt_rules(age_range: Optional[tuple], canonical_markets: list[str]) -> str:
-    rules = ["One persona must be the product's CORE user: set \"segment\": \"core user\" and name the "
-             "activity the product is used for (for gym wear: lifting)."]
+    rules = ["One persona must be the product's CORE user: set \"segment\": \"core user\" and put the main "
+             "activity the product is used for in \"core_activity\" (for gym wear and activewear: weightlifting "
+             "and strength training), and mention it in that persona's motivations."]
     if age_range:
         lo, hi = age_range
         young_hi = min(hi, max(lo + 6, 24) if lo <= 24 else lo + (hi - lo) // 3)
         rules.append(f"At least one persona must be aged {lo}-{young_hi}.")
     if canonical_markets:
+        specific = [m for m in canonical_markets if m.lower() != "global"] or canonical_markets
         rules.append('Each persona has "market": exactly one of ' + ", ".join(canonical_markets)
-                     + ' (a city may go in "location").')
+                     + '. Spread the personas across ' + ", ".join(specific)
+                     + ' (do not give every persona the same market); put the city in "location".')
     return "\n".join(rules)
 
 
@@ -70,8 +73,11 @@ def persona_checks(parsed: dict, age_range: Optional[tuple], canonical_markets: 
         au1 += [f"{p.get('name')}: age {a} outside {lo}-{hi}" for p, a in zip(ps, ages) if a is None or not lo <= a <= hi]
         if lo <= 24 and not any(a is not None and a <= max(lo + 6, 24) for a in ages):
             au1.append("no persona in the youngest age band")
-    if not any(str(p.get("segment", "")).lower() == "core user" for p in ps):
+    core = [p for p in ps if str(p.get("segment", "")).lower() == "core user"]
+    if not core:
         au1.append("no persona is marked as the product's core user")
+    elif not any(str(p.get("core_activity") or "").strip() for p in core):
+        au1.append("the core user persona does not name the product's main activity (core_activity)")
     au2 = [f"{p.get('name')} missing {[f for f in PERSONA_FIELDS if not p.get(f)]}"
            for p in ps if any(not p.get(f) for f in PERSONA_FIELDS)]
     au3 = [f"{p.get('name')}: location '{p.get('location')}' is outside the brand's markets"
