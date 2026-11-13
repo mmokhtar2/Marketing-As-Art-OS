@@ -4879,8 +4879,13 @@ async def strategy_pdf(req: StrategyPdfRequest, current_user: dict = Depends(get
     name = profile_obj.name or req.brand_name or ""
     strategy = None
     try:
-        res = (supabase.table("strategies").select("strategy_data")
-               .eq("brand_name", name).eq("user_id", owner_id).order("created_at", desc=True).limit(1).execute())
+        q = supabase.table("strategies").select("strategy_data").eq("user_id", owner_id)
+        # Prefer the plan saved under this brand's name; if the profile has no name
+        # yet (or the plan was saved under another spelling) use the caller's latest plan.
+        res = (q.eq("brand_name", name) if name else q).order("created_at", desc=True).limit(1).execute()
+        if not res.data and name:
+            res = (supabase.table("strategies").select("strategy_data").eq("user_id", owner_id)
+                   .order("created_at", desc=True).limit(1).execute())
         strategy = (res.data[0].get("strategy_data") if res.data else None)
     except Exception as e:
         logger.warning("[strategy.pdf] lookup failed: %s", type(e).__name__)

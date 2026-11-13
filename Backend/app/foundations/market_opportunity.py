@@ -136,7 +136,7 @@ def shape_analysis(analysis: dict, *, ledger_view_obj: Optional[dict], sources_r
             item["impact"] = {"value": round(plan_revenue * w / sum(weights), 2), "currency": ledger_view_obj.get("base_currency"),
                               "method": IMPACT_METHOD, "ledger_id": ledger_view_obj.get("ledger_id")}
         else:
-            item["impact"] = {"status": "not computed",
+            item["impact"] = {"status": "not computed", "ledger_id": None,
                               "reason": "No Strategy plan is saved for this brand, so there is no Plan Ledger to read."}
         board.append(item)
     analysis["opportunities"] = board
