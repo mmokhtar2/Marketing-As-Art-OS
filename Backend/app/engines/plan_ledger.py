@@ -490,6 +490,19 @@ DEFAULT_BUDGET_LINE_SHARES = {
 PLAN_WEEKS = 12
 
 
+def weeks_from_timeframe(timeframe, default: int = PLAN_WEEKS) -> int:
+    """Plan length in weeks from the user's timeframe, at 4 weeks per month:
+    "30 days" -> 4, "60 days" -> 8, "90 days" -> 12, "6 weeks" -> 6,
+    "3 months" -> 12. Anything unreadable keeps the default."""
+    import re as _re
+    m = _re.search(r"(\d+(?:\.\d+)?)\s*(day|week|month|quarter|year)?", str(timeframe or "").lower())
+    if not m:
+        return default
+    n, unit = float(m.group(1)), m.group(2) or "day"
+    weeks = {"day": n * 4 / 30, "week": n, "month": n * 4, "quarter": n * 12, "year": n * 48}[unit]
+    return max(1, min(52, int(round(weeks))))
+
+
 @dataclass
 class ChannelLine:
     channel: str

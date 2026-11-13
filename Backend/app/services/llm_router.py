@@ -114,7 +114,7 @@ PROVIDERS: List[Dict[str, Any]] = [
         # replaced by mistralai/mistral-nemotron (measured 5/5, ~2s, 2026-09-16).
         "models": _models(
             "NVIDIA_MODELS",
-            "nvidia/nemotron-3-super-120b-a12b,mistralai/mistral-nemotron",
+            "nvidia/nemotron-3-ultra-550b-a55b,mistralai/mistral-nemotron",
         ),
         # Generous enough for NVIDIA to genuinely win, bounded enough that
         # failure is detected while the backup can still run.
@@ -194,7 +194,7 @@ PROVIDERS: List[Dict[str, Any]] = [
         # via the already-materialized PROVIDERS[0] entry, since this list
         # is still being constructed at this point).
         "models": _models("NVIDIA_MODELS_2",
-                           os.getenv("NVIDIA_MODELS", "nvidia/nemotron-3-super-120b-a12b,mistralai/mistral-nemotron")),
+                           os.getenv("NVIDIA_MODELS", "nvidia/nemotron-3-ultra-550b-a55b,mistralai/mistral-nemotron")),
         "max_attempt_secs": float(os.getenv("NVIDIA_ATTEMPT_SECS", "45")),
     },
     {

@@ -114,6 +114,7 @@ def test_build_personas_skips_correction_retry_when_shared_budget_exhausted(monk
     retry must be skipped, and the (clamped) first result shipped with an
     honest warning, rather than risking a second ~25s call."""
     profile = {"brand_name": "Gymshark", "target_market": "18-34"}
+    monkeypatch.setattr(main, "ENGINE_TIME_BUDGET", 25.0)  # this test models a 25s budget; production default is 55s
     _no_op_profile(monkeypatch, profile=profile)
     clock = _frozen_clock(monkeypatch)
 

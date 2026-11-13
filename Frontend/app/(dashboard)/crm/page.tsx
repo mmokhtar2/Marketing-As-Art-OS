@@ -234,15 +234,27 @@ export default function CRMPage() {
       authedFetch(`${BACKEND}/api/zone/revenue/attribution?brand_id=${brandId}`).catch(() => null),
       authedFetch(`${BACKEND}/api/zone/crm/integrations?brand_id=${brandId}`).catch(() => null),
     ]);
-    if (pipelineRes?.ok) setPipeline(await pipelineRes.json());
-    if (attrRes?.ok)     setAttribution(await attrRes.json());
-    if (intRes?.ok)      setIntegrations((await intRes.json()).integrations || []);
+    // The page used to crash on load ("This page couldn't load") when an
+    // endpoint answered 200 with a body that lacked `pipeline` or
+    // `revenue_by_platform`: Object.values(undefined) throws during render.
+    // Every response is normalised to the shape the page renders.
+    const safeJson = async (r: Response | null) => { try { return r?.ok ? await r.json() : null; } catch { return null; } };
+    const pipelineBody = await safeJson(pipelineRes);
+    const attrBody = await safeJson(attrRes);
+    const intBody = await safeJson(intRes);
+    if (pipelineBody) {
+      setPipeline({ ...pipelineBody, pipeline: (pipelineBody.pipeline && typeof pipelineBody.pipeline === 'object') ? pipelineBody.pipeline : {} });
+    }
+    if (attrBody) {
+      setAttribution({ ...attrBody, revenue_by_platform: (attrBody.revenue_by_platform && typeof attrBody.revenue_by_platform === 'object') ? attrBody.revenue_by_platform : {} });
+    }
+    if (intBody) setIntegrations(Array.isArray(intBody.integrations) ? intBody.integrations : []);
     // Audit fix (2026-08-17): previously a failed fetch for any of the 3
     // panels was silently dropped (the panel just stayed empty/stale) with
     // no indication to the user that data failed to load, distinct from
     // there genuinely being no data yet. Surface it via the existing
     // notification system rather than adding a new UI element.
-    if (!pipelineRes?.ok || !attrRes?.ok || !intRes?.ok) {
+    if (!pipelineBody || !attrBody || !intBody) {
       setNotification({ type: 'error', msg: 'Some CRM data failed to load — showing partial results.' });
       setTimeout(() => setNotification(null), 6000);
     }
@@ -350,12 +362,12 @@ export default function CRMPage() {
   }
 
   const stallCount = pipeline
-    ? Object.values(pipeline.pipeline).flat().filter(d => d.is_stalled).length
+    ? Object.values(pipeline.pipeline || {}).flat().filter(d => d.is_stalled).length
     : 0;
 
   // Funnel wall cells — counts + AED totals straight from the live pipeline.
   const funnelCells: MetricCellData[] = FUNNEL_STAGES.map(stage => {
-    const deals = pipeline?.pipeline[stage] || [];
+    const deals = pipeline?.pipeline?.[stage] || [];
     const total = deals.reduce((sum, d) => sum + (d.value_aed || 0), 0);
     return {
       label: STAGE_LABELS[stage],
@@ -368,7 +380,7 @@ export default function CRMPage() {
 
   // Real residual: won revenue that carries no source_platform attribution.
   const attributedTotal = attribution
-    ? Object.values(attribution.revenue_by_platform).reduce((s, v) => s + (v as number), 0)
+    ? Object.values(attribution.revenue_by_platform || {}).reduce((s, v) => s + (v as number), 0)
     : 0;
   const unattributed = attribution
     ? Math.max(0, attribution.total_won_aed - attributedTotal)
@@ -473,7 +485,7 @@ export default function CRMPage() {
 
             <div className="grid grid-cols-6 gap-3 maa-lg:grid-cols-2 maa-md:grid-cols-1">
               {STAGES.map(stage => {
-                const stageDeals = pipeline.pipeline[stage] || [];
+                const stageDeals = pipeline.pipeline?.[stage] || [];
                 const stageTotal = stageDeals.reduce((sum, d) => sum + (d.value_aed || 0), 0);
                 return (
                   <section key={stage} className="min-h-48 rounded-maa-card border border-maa bg-[rgba(255,255,255,0.02)] p-3">
@@ -679,7 +691,7 @@ export default function CRMPage() {
                 Revenue by source platform
               </h2>
               <div className="mt-3 flex flex-col gap-3">
-                {Object.entries(attribution.revenue_by_platform).map(([platform, aed]) => {
+                {Object.entries(attribution.revenue_by_platform || {}).map(([platform, aed]) => {
                   const pct = attribution.total_won_aed > 0 ? (aed / attribution.total_won_aed) * 100 : 0;
                   return (
                     <div key={platform}>
@@ -726,7 +738,7 @@ export default function CRMPage() {
                   </div>
                 )}
 
-                {Object.keys(attribution.revenue_by_platform).length === 0 && (
+                {Object.keys(attribution.revenue_by_platform || {}).length === 0 && (
                   <p className="py-8 text-center text-sm text-maa-45">
                     No won deals yet. Close a deal in the pipeline to see attribution.
                   </p>

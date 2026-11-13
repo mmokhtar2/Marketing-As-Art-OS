@@ -7,7 +7,7 @@ from typing import Optional
 import os as _os
 # meta/llama-3.3-70b-instruct was retired upstream on 2026-08-26 (HTTP 410).
 # Model ids are environment-driven so the next retirement needs no deploy.
-_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-ultra-550b-a55b")
 
 
 # strategy.py  —  MAA Strategy Engine
@@ -32,6 +32,7 @@ except ImportError:
 # 10-600x, etc. — all observed on the Gymshark pilot).
 from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block, resolve_budget_source, resolve_channel_source
 from app.engines.plan_validators import quality_gate_from_ledger
+from app.engines.plan_ledger import weeks_from_timeframe
 
 NVIDIA_API_KEY = os.getenv(
     "NVIDIA_API_KEY",
@@ -162,14 +163,15 @@ def _build_ledger_for_request(data: dict):
         channel_mix_input=channel_mix_input,
         avg_order_value=avg_order_value,
         baseline=baseline,
+        weeks=weeks_from_timeframe(data.get("timeframe")),   # "60 days" is 8 weeks, not a fixed 12
     ), brand_geography, budget_resolution, channel_resolution
 
 
 class StrategyEngine:
 
     MODEL_PRIMARY  = _MODEL_MAIN
-    MODEL_STRATEGY = "openai/gpt-oss-120b"
-    MODEL_SCORE    = "nvidia/nemotron-3-super-120b-a12b"
+    MODEL_STRATEGY = "nvidia/nemotron-3-ultra-550b-a55b"
+    MODEL_SCORE    = "nvidia/nemotron-3-ultra-550b-a55b"
     MODEL_FALLBACK = "meta/llama3-8b-instruct"
 
     def generate_strategy(self, data: dict) -> dict:
@@ -234,7 +236,8 @@ class StrategyEngine:
             f"- Budget:     {data.get('budget', '')}",
             f"- Goals:      {data.get('goals', '')}",
             f"- Channels:   {data.get('channels', 'Instagram, TikTok, LinkedIn')}",
-            f"- Timeframe:  {data.get('timeframe', '90 days')}",
+            f"- Timeframe:  {data.get('timeframe', '90 days')} = exactly "
+            f"{weeks_from_timeframe(data.get('timeframe'))} weeks; week_by_week_actions must have exactly that many entries",
             f"- Market:     {data.get('target_market', '')}",
             f"- Challenges: {data.get('current_challenges', 'Not specified')}",
             "",

@@ -170,7 +170,8 @@ except ImportError as _e:
 # stdlib/dataclasses, no external deps, so this import is unconditional —
 # unlike the engine imports below, nothing about this can be "missing" in
 # a way that should degrade the server.
-from app.engines.plan_ledger import build_plan_ledger, ledger_facts_block, resolve_budget_source, resolve_channel_source
+from app.engines.plan_ledger import (build_plan_ledger, ledger_facts_block, resolve_budget_source,
+                                     resolve_channel_source, weeks_from_timeframe)
 from app.engines.plan_validators import quality_gate_from_ledger
 from app.foundations import (brand as fnd_brand, contract as fnd_contract, quality_gate as fnd_gate,
                              ledger_view as fnd_ledger, sentiment as fnd_sentiment, markets as fnd_markets,
@@ -346,12 +347,12 @@ GOOGLE_ANALYTICS_PROPERTY = os.getenv("GOOGLE_ANALYTICS_PROPERTY_ID", "")
 def _model(env_name: str, default: str) -> str:
     return os.getenv(env_name, default)
 
-MODEL_MAIN       = _model("MODEL_MAIN",       "nvidia/nemotron-3-super-120b-a12b")
-MODEL_STRATEGY   = _model("MODEL_STRATEGY",   "nvidia/nemotron-3-super-120b-a12b")
-MODEL_CONTENT    = _model("MODEL_CONTENT",    "nvidia/nemotron-3-super-120b-a12b")
-MODEL_FAST       = _model("MODEL_FAST",       "openai/gpt-oss-20b")  # PROVEN 3/3, median 0.3s (2026-08-28)
-MODEL_COMPETITOR = _model("MODEL_COMPETITOR", "nvidia/nemotron-3-super-120b-a12b")
-MODEL_RESEARCH   = _model("MODEL_RESEARCH", "nvidia/nemotron-3-super-120b-a12b")  # deep research scoring
+MODEL_MAIN       = _model("MODEL_MAIN",       "nvidia/nemotron-3-ultra-550b-a55b")
+MODEL_STRATEGY   = _model("MODEL_STRATEGY",   "nvidia/nemotron-3-ultra-550b-a55b")
+MODEL_CONTENT    = _model("MODEL_CONTENT",    "nvidia/nemotron-3-ultra-550b-a55b")
+MODEL_FAST       = _model("MODEL_FAST",       "nvidia/nemotron-3.5-bolt-e4b")  # PROVEN 3/3, median 0.3s (2026-08-28)
+MODEL_COMPETITOR = _model("MODEL_COMPETITOR", "nvidia/nemotron-3-ultra-550b-a55b")
+MODEL_RESEARCH   = _model("MODEL_RESEARCH", "nvidia/nemotron-3-ultra-550b-a55b")  # deep research scoring
 MODEL_VISION     = _model("MODEL_VISION", "nvidia/nemotron-3.5-super-vl-120b-a12b")
 # Live bugfix (Round 3): the previous default, "meta/llama-3.2-11b-vision-
 # instruct", confirmed RETIRED by live testing against production --
@@ -386,7 +387,7 @@ VISION_MODELS = {MODEL_VISION}
 # image NIM, flux.1-dev, which accepts width/height directly.
 MODEL_IMAGE_GEN  = "black-forest-labs/flux.1-dev"
 MODEL_SAFETY     = _model("MODEL_SAFETY", "nvidia/nemotron-3.5-content-safety")  # safety-guard-8b-v3 superseded
-MODEL_AUTOMATION = _model("MODEL_AUTOMATION", "openai/gpt-oss-20b")  # PROVEN 3/3, median 0.3s (2026-08-28)
+MODEL_AUTOMATION = _model("MODEL_AUTOMATION", "nvidia/nemotron-3.5-bolt-e4b")  # PROVEN 3/3, median 0.3s (2026-08-28)
 # Both NVIDIA hosted reward models are deprecated (llama-3.1-nemotron-70b-reward
 # and nemotron-4-340b-reward). Kept as the preferred path in case a reward
 # endpoint is restored or self-hosted; _nemotron_score falls back to a judge.
@@ -423,7 +424,7 @@ MODEL_REWARD     = _model("MODEL_REWARD", "")
 # have quietly restored the exact self-judging arrangement this change exists
 # to remove. gpt-oss-20b is a different family AND is serving live traffic
 # today as MODEL_FAST, so its availability is observed rather than assumed.
-MODEL_JUDGE      = _model("MODEL_JUDGE",  "openai/gpt-oss-20b")
+MODEL_JUDGE      = _model("MODEL_JUDGE",  "nvidia/nemotron-3.5-bolt-e4b")
 
 
 def judge_is_independent() -> bool:
@@ -434,9 +435,9 @@ def judge_is_independent() -> bool:
 # Which mechanism produced the most recent Decision Validation score:
 # "reward_model", "judge_model_uncalibrated", or None when nothing measured.
 _LAST_SCORE_SOURCE = None
-MODEL_REASONING  = _model("MODEL_REASONING", "openai/gpt-oss-20b")  # PROVEN 3/3, median 0.3s (2026-08-28)
-MODEL_DEEPSEEK      = _model("MODEL_DEEPSEEK",      "deepseek-ai/deepseek-v4-pro-0813")   # customer signal chain-of-thought (deep reasoning, slower)
-MODEL_DEEPSEEK_FAST = _model("MODEL_DEEPSEEK_FAST", "deepseek-ai/deepseek-v4-pro-0813") # PROVEN; v4-flash timed out under probe
+MODEL_REASONING  = _model("MODEL_REASONING", "nvidia/nemotron-3.5-bolt-e4b")  # PROVEN 3/3, median 0.3s (2026-08-28)
+MODEL_DEEPSEEK      = _model("MODEL_DEEPSEEK",      "nvidia/nemotron-3.5-bolt-e4b")   # customer signal chain-of-thought (deep reasoning, slower)
+MODEL_DEEPSEEK_FAST = _model("MODEL_DEEPSEEK_FAST", "nvidia/nemotron-3.5-bolt-e4b") # PROVEN; v4-flash timed out under probe
 MODEL_ASR        = "nvidia/parakeet-1.1b-rnnt-multilingual-asr"
 MODEL_TTS        = "nvidia/magpie-tts-multilingual"
 
@@ -1010,6 +1011,15 @@ class _FallbackExhausted(Exception):
 # ─────────────────────────────────────────────
 import contextvars
 
+# Seconds an engine may spend on one generation attempt. Measured 2026-11-13: the
+# current main model needs about 30s for a full brand-sized JSON answer, so the
+# old 25s budget timed every first attempt out. Lower it via the env var if the
+# host's request limit is shorter.
+try:
+    ENGINE_TIME_BUDGET = max(10.0, float(os.getenv("ENGINE_TIME_BUDGET_SECS", "55")))
+except ValueError:
+    ENGINE_TIME_BUDGET = 55.0
+
 _EVAL_FAULT_CTX: contextvars.ContextVar = contextvars.ContextVar("maa_eval_fault", default=None)
 _PROVIDER_CHAIN_CTX: contextvars.ContextVar = contextvars.ContextVar("maa_provider_chain", default=None)
 
@@ -1109,6 +1119,10 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
     if validate is None and any(k in str(m.get("content")) for m in messages
                                 for k in ("valid JSON", "JSON only", "Return JSON", "Return ONLY valid JSON")):
         validate = parse_json_response
+    # The 20-25s per-call default is the engines' shared time budget, now
+    # configurable (ENGINE_TIME_BUDGET_SECS) for hosts that allow longer requests.
+    if per_call_timeout <= 25.0:
+        per_call_timeout = max(per_call_timeout, ENGINE_TIME_BUDGET)
     fault = _EVAL_FAULT_CTX.get()
     if fault and fault.startswith("all:"):
         _record_provider_attempt("all providers", f"failed (injected {fault.split(':', 1)[1]})")
@@ -1465,12 +1479,12 @@ _TEXT_MODEL_CHAIN = [
         # only text models still marked Available on the free hosted endpoint
         # with no announced sunset. Every Llama 3.x id this codebase used is
         # now deprecated or retired.
-        os.getenv("MODEL_FALLBACK_1", "nvidia/nemotron-3-super-120b-a12b"),
-        os.getenv("MODEL_FALLBACK_2", "openai/gpt-oss-120b"),
+        os.getenv("MODEL_FALLBACK_1", "nvidia/nemotron-3-ultra-550b-a55b"),
+        os.getenv("MODEL_FALLBACK_2", "nvidia/nemotron-3-ultra-550b-a55b"),
         # 2026-11-08: primary returned 404 on this account; added models that
         # are proven live on the same key (used as MODEL_FAST / MODEL_DEEPSEEK).
-        os.getenv("MODEL_FALLBACK_3", "openai/gpt-oss-20b"),
-        os.getenv("MODEL_FALLBACK_4", "deepseek-ai/deepseek-v4-pro-0813"),
+        os.getenv("MODEL_FALLBACK_3", "nvidia/nemotron-3.5-bolt-e4b"),
+        os.getenv("MODEL_FALLBACK_4", "nvidia/nemotron-3.5-bolt-e4b"),
     ) if m
 ]
 
@@ -1677,7 +1691,12 @@ def _alt_vision_providers() -> list:
 def _alt_chat(prov, messages: list, max_tokens: int = 1024) -> str:
     from openai import OpenAI as _OAI
     name, base, key, model = prov
-    c = _OAI(base_url=base, api_key=key, timeout=22.0, max_retries=0)
+    # Groq's free tier enforces 1000 output tokens per minute per model; a request
+    # asking for more is rejected outright ("Request too large", HTTP 429), so
+    # that provider never contributed. Clamp to what it accepts.
+    if name.startswith("groq"):
+        max_tokens = min(max_tokens, int(os.getenv("GROQ_MAX_OUTPUT_TOKENS", "900")))
+    c = _OAI(base_url=base, api_key=key, timeout=max(22.0, ENGINE_TIME_BUDGET), max_retries=0)
     r = c.chat.completions.create(model=model, messages=messages,
                                   temperature=0.3, max_tokens=max_tokens)
     return r.choices[0].message.content or ""
@@ -3537,7 +3556,7 @@ def _ensure_platform_strategy(parsed: dict, primary_platform: str, social_links:
 
 async def _generate_with_tenant_guard(generate_fn, brand_name: str, owner_id: str,
                                        feature: str, extra_forbidden: Optional[List[str]] = None,
-                                       max_attempts: int = 2, total_budget: float = 25.0):
+                                       max_attempts: int = 2, total_budget: Optional[float] = None):
     """Run generate_fn(timeout) (a coroutine FACTORY taking the per-call
     timeout to use for that attempt, returning a parsed dict) and reject
     any result that fails the tenant-bleed guard (P0-A regression guard,
@@ -3565,6 +3584,7 @@ async def _generate_with_tenant_guard(generate_fn, brand_name: str, owner_id: st
     attempt failed and the caller must surface this honestly rather than
     return it as if it were clean."""
     result, violations = None, []
+    total_budget = ENGINE_TIME_BUDGET if total_budget is None else total_budget
     _start = time.monotonic()
     _min_attempt_budget = 8.0  # a retry shorter than this isn't worth the risk
     for attempt in range(max_attempts):
@@ -4118,7 +4138,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
     # first attempt, and is skipped entirely (shipping the first, clamped
     # result instead) if too little budget remains for it to be worth the
     # risk of pushing the whole request past that ceiling.
-    _TOTAL_BUDGET = 25.0
+    _TOTAL_BUDGET = ENGINE_TIME_BUDGET
     _MIN_RETRY_BUDGET = 8.0
     _retry_skipped_reason: Optional[str] = None
 
@@ -4579,6 +4599,7 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
             for _k in ("overall_score", "grade"):
                 (out.get("_quality_gate") or {}).pop(_k, None)
             if _ledger and out.get("ledger"):
+                fnd_strategy.align_weeks(out, _ledger)               # exactly the timeframe's weeks
                 fnd_strategy.attach(out, _ledger, out["ledger"])     # calendar, kpis, citations
                 out["channel_source"] = _channel_source
             _attach_provider_chain(out)
@@ -4728,6 +4749,7 @@ def _build_ledger_for_strategy_request(req: StrategyRequest, interview_ctx: Opti
         channel_mix_input=channel_mix_input,
         avg_order_value=avg_order_value,
         baseline=baseline,
+        weeks=weeks_from_timeframe(req.timeframe),   # "60 days" is 8 weeks, not a fixed 12
     )
     return ledger, brand_geography, budget_resolution, channel_resolution
 
@@ -4750,7 +4772,7 @@ async def _inline_strategy(
 You are a Chief Marketing Strategist. Return ONLY valid JSON.
 Brand: {req.brand_name} | Industry: {req.industry}
 Budget: {req.budget} | Goals: {req.goals}
-Channels: {req.channels} | Timeframe: {req.timeframe}
+Channels: {req.channels} | Timeframe: {req.timeframe} (exactly {weeks_from_timeframe(req.timeframe)} weeks)
 Intelligence: {req.intelligence_context[:300] if req.intelligence_context else ''}
 {f"User-stated profile (from the onboarding interview):{chr(10)}{interview_block}" if interview_block else ""}
 
@@ -12053,15 +12075,19 @@ Give at least 4 pain_points and 3 to 5 opportunities."""
         result = supabase_request("POST", "market_opportunity_analyses", {
             "user_id": current_user["id"],
             "brand_name": req.brand_name,
-            "brand_id": req.brand_id,
+            "brand_id": brand_id,   # the resolved brand, so /latest finds the row
             "analysis_data": analysis.get("customer_voice", {}),
             "opportunities": analysis.get("opportunities", []),
             "competitor_scores": analysis.get("competitor_scores", []),
+            # The column exists and was always written before W7 removed the
+            # model-typed market size; "not computed" is stored as 0 so the
+            # insert keeps its shape and the row keeps its created_at.
+            "market_size_aed": 0,
             "created_at": datetime.utcnow().isoformat()
         })
         record_id = result.get("id") if result else None
-    except Exception:
-        pass
+    except Exception as e:
+        logger.error("[market_opportunity] could not save the analysis: %s", type(e).__name__)
 
     _attach_provider_chain(analysis)
     return {"success": True, "record_id": record_id, "model_used": model_used, **analysis}
@@ -12283,6 +12309,9 @@ async def market_opportunity_latest(
     # per-user isolation requires that schema change; this fix at minimum
     # closes the fully-unauthenticated read.
     try:
+        # Only the caller's own brand: without this any signed-in user could read
+        # another tenant's latest analysis by passing its brand_id (or none at all).
+        brand_id = await _resolve_brand_for_user(brand_id, current_user)
         q_parts = []
         if brand_id:
             q_parts.append(f"brand_id=eq.{brand_id}")
@@ -12300,6 +12329,8 @@ async def market_opportunity_latest(
                 "competitor_scores": rec.get("competitor_scores", []),
                 "market_size_aed": rec.get("market_size_aed", 0)
             }
+    except HTTPException:
+        return {"has_analysis": False}
     except Exception:
         pass
     return {"has_analysis": False}

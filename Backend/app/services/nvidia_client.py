@@ -10,7 +10,7 @@ from typing import Optional
 import os as _os
 # meta/llama-3.3-70b-instruct was retired upstream on 2026-08-26 (HTTP 410).
 # Model ids are environment-driven so the next retirement needs no deploy.
-_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-ultra-550b-a55b")
 
 
 NVIDIA_API_KEY = os.getenv(
@@ -56,8 +56,8 @@ NVIDIA_BASE = "https://integrate.api.nvidia.com/v1"
 # deepseek-ai/deepseek-v4-flash-0731 IS in the catalogue but timed out at 181s
 # when probed, so it is deliberately NOT used here.
 MODEL_GLM      = _os.getenv("MODEL_GLM",      "z-ai/glm-5.3")                     # Arabic NLU / intent extraction
-MODEL_NEMO     = _os.getenv("MODEL_NEMO",     "nvidia/nemotron-3-super-120b-a12b")  # Scoring, win probability
-MODEL_GPT_OSS  = _os.getenv("MODEL_GPT_OSS",  "openai/gpt-oss-20b")               # Summaries, messages
+MODEL_NEMO     = _os.getenv("MODEL_NEMO",     "nvidia/nemotron-3-ultra-550b-a55b")  # Scoring, win probability
+MODEL_GPT_OSS  = _os.getenv("MODEL_GPT_OSS",  "nvidia/nemotron-3.5-bolt-e4b")               # Summaries, messages
 MODEL_DEEPSEEK = _os.getenv("MODEL_DEEPSEEK", "mistralai/mistral-nemotron")        # B2B company analysis (was deepseek-v3.2 = 404)
 MODEL_MAIN     = _MODEL_MAIN        # General generation
 

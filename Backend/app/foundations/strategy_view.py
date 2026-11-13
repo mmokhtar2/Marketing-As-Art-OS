@@ -104,6 +104,32 @@ def uncited_channels(ledger: dict) -> list[str]:
             if not getattr(CHANNEL_BENCHMARKS.get(str(l.get("channel", "")).lower()), "url", "")]
 
 
+def align_weeks(strategy: dict, ledger: dict) -> None:
+    """The weekly plan has exactly one entry per ledger week (the timeframe the
+    user chose). Extra weeks a model wrote are dropped; a week the model did
+    not write is listed with its ledger spend and an explicit note, never with
+    invented actions. Each week's spend is the ledger's figure."""
+    weeks = ledger.get("weeks") or []
+    cur = ledger.get("currency") or ""
+    written = {}
+    for w in strategy.get("week_by_week_actions") or []:
+        if isinstance(w, dict):
+            try:
+                written.setdefault(int(w.get("week")), w)
+            except (TypeError, ValueError):
+                continue
+    out = []
+    for lw in weeks:
+        n = lw.get("week")
+        w = dict(written.get(n) or {"focus": "No actions were written for this week", "actions": [],
+                                    "actions_state": "not generated"})
+        w.update(week=n, start_date=lw.get("start_date"), end_date=lw.get("end_date"),
+                 budget_this_week=f"{float(lw.get('budget') or 0):,.2f} {cur}")
+        out.append(w)
+    strategy["week_by_week_actions"] = out
+    strategy["plan_weeks"] = len(out)
+
+
 def attach(strategy: dict, ledger: dict, view: dict) -> None:
     strategy["calendar"] = calendar(ledger)
     strategy["kpis"] = kpis(view)

@@ -7,7 +7,7 @@ from datetime import datetime
 import os as _os
 # meta/llama-3.3-70b-instruct was retired upstream on 2026-08-26 (HTTP 410).
 # Model ids are environment-driven so the next retirement needs no deploy.
-_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-ultra-550b-a55b")
 
 
 # ─────────────────────────────────────────────
@@ -82,7 +82,7 @@ def _get_supabase():
 class IntelligenceEngine:
 
     MODEL_PRIMARY  = _MODEL_MAIN
-    MODEL_RESEARCH = "nvidia/nemotron-3-super-120b-a12b"
+    MODEL_RESEARCH = "nvidia/nemotron-3-ultra-550b-a55b"
     MODEL_FAST     = "meta/llama3-8b-instruct"
 
     # ── get_latest_intelligence ───────────────────────────────────────────────

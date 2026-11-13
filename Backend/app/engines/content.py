@@ -14,7 +14,7 @@ from typing import Optional
 import os as _os
 # meta/llama-3.3-70b-instruct was retired upstream on 2026-08-26 (HTTP 410).
 # Model ids are environment-driven so the next retirement needs no deploy.
-_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-ultra-550b-a55b")
 
 
 NVIDIA_API_KEY = os.getenv(
@@ -26,7 +26,7 @@ CHAT_URL  = f"{NIM_BASE}/chat/completions"
 
 MODEL_PRIMARY  = _MODEL_MAIN
 MODEL_FALLBACK = "meta/llama3-8b-instruct"
-MODEL_STRATEGY = "openai/gpt-oss-120b"
+MODEL_STRATEGY = "nvidia/nemotron-3-ultra-550b-a55b"
 
 # ─── Platform specs ────────────────────────────────────────────────────────────
 PLATFORM_SPECS = {
