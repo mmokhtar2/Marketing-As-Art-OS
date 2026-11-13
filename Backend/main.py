@@ -173,7 +173,7 @@ from app.engines.plan_validators import quality_gate_from_ledger
 from app.foundations import (brand as fnd_brand, contract as fnd_contract, quality_gate as fnd_gate,
                              ledger_view as fnd_ledger, sentiment as fnd_sentiment, markets as fnd_markets,
                              radar as fnd_radar, campaigns as fnd_campaigns, visuals as fnd_visuals,
-                             market_opportunity as fnd_mo, strategy_view as fnd_strategy, swot as fnd_swot)
+                             market_opportunity as fnd_mo, strategy_view as fnd_strategy, swot as fnd_swot, profile_views as fnd_views)
 
 # ── Engine imports — SAFE: server starts even if engine files are missing ──────
 try:
@@ -3757,7 +3757,12 @@ exact JSON shape:
         logger.warning("[brand_dna] scrubbed public-copy leak(s) for %r: %s", req.brand_name, leak_warnings)
 
     profile_obj, _ai_ctx = await _brand_profile_object(brand_id, owner_id, req.dict())
-    _finalize_or_block("brand_dna", parsed, profile_obj)
+    # W12: slogan preserved, computed colour pairings, sourced differentiators,
+    # competitor statements tied to the Fact Sheet.
+    fnd_views.shape_brand_dna(parsed, slogan, colors_list, [c.get("name", "") for c in competitors if c.get("name")],
+                              competitor_facts)
+    _finalize_or_block("brand_dna", parsed, profile_obj,
+                       extra_checks=fnd_views.brand_dna_checks(parsed, slogan, colors_list))
 
     await db_upsert_async("businesses", {
         "user_id": owner_id, "brand_name": req.brand_name,
@@ -3907,6 +3912,16 @@ async def build_personas(req: AudienceRequest, current_user: dict = Depends(get_
     product_service = profile.get("product_service") or req.product_service
     target_market_text = profile.get("target_market", "") or req.target_description
     age_range = _parse_age_range(target_market_text) or _parse_age_range(req.target_description)
+    # W11: personas live in the canonical markets and include the core user and the youngest band.
+    _aud_markets = fnd_markets.canonical_markets(
+        {**profile, "audience_geographic": req.geographic or profile.get("audience_geographic")},
+        req.target_description)
+    _persona_rules = fnd_views.persona_prompt_rules(age_range, _aud_markets)
+
+    def _persona_contract_failures(_parsed: dict) -> list:
+        fnd_views.shape_personas(_parsed, _aud_markets, [])
+        return [f"{c['name']}: {'; '.join(c['evidence'][:3])}"
+                for c in fnd_views.persona_checks(_parsed, age_range, _aud_markets) if c["status"] == "fail"]
 
     await _save_brand_profile(brand_id, owner_id, {
         "audience_customer_type": req.customer_type, "audience_business_type": req.business_type,
@@ -3951,6 +3966,7 @@ stated basis for more than about 2 of the {n_personas} personas — spread the w
 10 categories, not just sustainability/subscription/privacy. Use realistic, non-stereotyped
 names. Each persona needs real specificity — avoid generic "eco-conscious shopper" tropes unless
 the inputs actually say sustainability is the dominant driver for THAT persona.
+{_persona_rules}
 {correction}
 Return ONLY valid JSON, no markdown, no preamble, this exact shape:
 {{"personas":[{{
@@ -3960,6 +3976,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
   "ranked_channels":["most to least important, consistent with the channel inputs"],
   "price_tier":"e.g. budget / mid-market / premium, consistent with the offer/buying-behavior inputs",
   "content_preferences":"...", "messaging_angle":"...", "day_in_the_life":"one sentence",
+  "segment":"core user | other", "market":"one of the brand's markets",
   "inputs_used":["which of the 10 category labels above actually shaped this persona, >=3"]
 }}]}}"""
 
@@ -4011,7 +4028,8 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
         personas = parsed.get("personas", [])
         problems = _validate_personas(personas, age_range)
         dist_problems = _validate_input_distribution(personas)
-        if problems or dist_problems:
+        _contract_problems = _persona_contract_failures(parsed)
+        if problems or dist_problems or _contract_problems:
             _remaining = _TOTAL_BUDGET - (time.monotonic() - _budget_start)
             if _remaining < _MIN_RETRY_BUDGET:
                 _retry_skipped_reason = (
@@ -4028,7 +4046,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
                     f"{len(personas)} personas (max allowed ~{d['max_allowed']}) — re-ground some of "
                     f"those personas in a DIFFERENT combination of categories instead"
                     for d in dist_problems
-                ]
+                ] + _contract_problems
                 correction = ("CORRECTION REQUIRED: the previous attempt violated hard rules: "
                               + "; ".join(correction_parts) + ". Fix every one of these in this attempt.")
                 parsed = await _once(correction, timeout=_remaining)
@@ -4092,7 +4110,9 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
     profile_obj, _ai_ctx = await _brand_profile_object(
         brand_id, owner_id, {"industry": req.industry, "product_service": req.product_service,
                              "target_description": req.target_description})
-    _finalize_or_block("audience", parsed, profile_obj)
+    fnd_views.shape_personas(parsed, profile_obj.markets or _aud_markets, signup_conflicts)
+    _finalize_or_block("audience", parsed, profile_obj,
+                       extra_checks=fnd_views.persona_checks(parsed, age_range, profile_obj.markets or _aud_markets))
     # W4.6: stable persona ids other engines (Campaigns) link to.
     for _i, _p in enumerate(parsed["personas"]):
         if isinstance(_p, dict):
