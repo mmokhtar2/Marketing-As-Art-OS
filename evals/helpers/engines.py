@@ -7,6 +7,23 @@ import time
 from .api import Blocked
 
 GYMSHARK = {
+    # PLAN.md 9.1: the ten audience signup inputs (field names of AudienceRequest)
+    "audience_inputs": {
+        "customer_type": ["early adopters", "performance-focused professionals",
+                          "community-driven/influence seekers", "health and wellness motivated",
+                          "experience-hungry"],
+        "business_type": ["consumer goods/retail brand", "subscription-based service model"],
+        "offer": ["sustainability-focused product", "customer experience enhancement service"],
+        "geographic": ["UK", "US", "UAE", "global", "urban/metropolitan"],
+        "customer_drivers": ["status and appearance", "superior quality and perfect fit",
+                             "body positivity and confidence", "authenticity and transparency",
+                             "busy lifestyle/hassle-free"],
+        "pain_points": ["low trust due to privacy/security concerns"],
+        "goals": ["increase conversion and revenue"],
+        "channels": ["social media and visual platforms"],
+        "buying_behavior": ["early adopters"],
+        "technographics": ["mobile-first", "app-first"],
+    },
     "name": "Gymshark", "slogan": "Be a visionary.", "industry": "E-Commerce & Retail",
     "tone": "Energetic & Youthful", "colours": ["#000000", "#FFFFFF", "#4A5568", "#E2E8F0"],
     "product": ("High-performance seamless workout apparel, activewear, gym clothes, athletic "
@@ -44,9 +61,11 @@ def _payload(b, engine, client, extra):
     base = {"brand_name": b["name"], "industry": b["industry"], "brand_id": client.brand_id}
     p = {
         "brand_dna": ("/api/brand/analyze", {**base, "tone": b["tone"], "colors": b["colours"],
-                                             "product_service": b["product"], "target_market": b["target"]}),
+                                             "product_service": b["product"], "target_market": b["target"],
+                                             "slogan": b["slogan"], "known_competitors": comp}),
         "audience": ("/api/audience/personas", {"industry": b["industry"], "product_service": b["product"],
-                                                "target_description": b["target"], "brand_id": client.brand_id}),
+                                                "target_description": b["target"], "brand_id": client.brand_id,
+                                                **b.get("audience_inputs", {})}),
         "swot": ("/api/swot/analyze", {**base, "competitors": comp}),
         "intelligence": ("/api/intelligence/analyze", {**base, "competitor_urls": [c["url"] for c in comp]}),
         "predict": ("/api/intelligence/predict", {**base, "budget": "50000", "channels": "Instagram, TikTok"}),

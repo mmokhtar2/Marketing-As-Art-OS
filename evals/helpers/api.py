@@ -74,7 +74,14 @@ class Client:
         headers = dict(kw.pop("headers", {}) or {})
         if auth:
             headers["Authorization"] = f"Bearer {self.token()}"
-        return self.http.request(method, base + path, headers=headers, **kw)
+        r = self.http.request(method, base + path, headers=headers, **kw)
+        if auth and r.status_code == 401 and self._token:
+            # A full run lasts longer than the access token (about an hour). Log in once
+            # more and repeat the call; a second 401 is then a real failure.
+            self._token = None
+            headers["Authorization"] = f"Bearer {self.token()}"
+            r = self.http.request(method, base + path, headers=headers, **kw)
+        return r
 
     def get(self, path, **kw):  return self.request("GET", path, **kw)
     def post(self, path, **kw): return self.request("POST", path, **kw)

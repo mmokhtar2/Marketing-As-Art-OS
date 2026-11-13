@@ -5918,7 +5918,9 @@ Do not state statistics or follower counts. Return ONLY valid JSON in this shape
 {fnd_radar.prompt_shape()}
 """}],
             _gateway_candidates((MODEL_COMPETITOR,)),
-            max_tokens=1800, temperature=0.2, total_deadline=75.0,
+            # Background job: no request is waiting on it, so it may use a long budget. 75s was
+            # spent on rate-limited free-tier providers before NVIDIA (~40-60s) got its turn.
+            max_tokens=1800, temperature=0.2, total_deadline=170.0,
             schema_validator=generation_gateway.make_json_validator(
                 required_keys=("competitors",), parse_fn=parse_json_response),
         )
@@ -11766,8 +11768,31 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
         parsed = parse_json_response(_txt)
         if not isinstance(parsed, dict):
             raise ValueError("model did not return a JSON object")
+        # W10: 4-6 sourced items per quadrant and scored risks with counter-strategies are
+        # checked HERE, so a weaker backup model's short answer is regenerated (once, with the
+        # failed checks as correction text) instead of being blocked at the end.
+        fnd_swot.shape_swot(parsed, [c.get("name", "") for c in competitors])
+        _failed = [c for c in fnd_swot.swot_checks(parsed) if c["status"] == "fail"]
+        if _failed and not _swot_retry["done"]:
+            _swot_retry["done"] = True
+            _fix = "CORRECTION REQUIRED, the previous answer failed: " + "; ".join(
+                f"{c['name']} ({'; '.join(c['evidence'][:2])})" for c in _failed)
+            try:
+                _txt2 = await chat_with_fallback(
+                    [{"role": "system", "content": "Competitive-intelligence analyst. Return ONLY valid JSON."},
+                     {"role": "user", "content": prompt + chr(10) + _fix}],
+                    max_tokens=4096, temperature=0.2, models=(MODEL_MAIN, MODEL_FAST),
+                    per_call_timeout=timeout)
+                _again = parse_json_response(_txt2)
+                if isinstance(_again, dict):
+                    fnd_swot.shape_swot(_again, [c.get("name", "") for c in competitors])
+                    if not [c for c in fnd_swot.swot_checks(_again) if c["status"] == "fail"]:
+                        parsed = _again
+            except Exception as e:
+                logger.warning("[swot] regeneration failed: %s", type(e).__name__)
         return parsed
 
+    _swot_retry = {"done": False}
     try:
         swot_data, violations = await _generate_with_tenant_guard(
             _once, req.brand_name, owner_id, "swot_analyze", max_attempts=3)

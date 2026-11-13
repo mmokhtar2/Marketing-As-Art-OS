@@ -252,7 +252,8 @@ class StrategyEngine:
             "REQUIREMENTS:",
             "1. Ground every recommendation in institutional evidence - cite >=2 institutions.",
             "2. KPI targets must meet or exceed corpus empirical benchmarks.",
-            "3. Include MENA/Arabic market adaptation (Gulf Arabic context, GCC dynamics).",
+            f"3. Adapt the framework to THIS brand's own markets ({data.get('target_market') or 'as stated by the brand'}): "
+            "language, culture, buying behaviour. Do not mention any other region.",
             "4. Address corpus-identified risk factors with brand-specific mitigations.",
             "5. The FIXED FACTS block above is authoritative: budget_breakdown, "
             "channel_tactics budget_percent, and kpi_targets below MUST use those "
@@ -273,11 +274,11 @@ class StrategyEngine:
             '    "primary_framework": "Name of primary institutional framework",',
             '    "institutions_cited": ["Institution 1", "Institution 2"],',
             '    "key_empirical_standards": ["Standard 1", "Standard 2"],',
-            '    "mena_adaptation": "Specific Arabic/MENA market adaptation of the framework"',
+            '    "market_adaptation": "How the framework is adapted to the own markets of the brand"',
             '  },',
             '  "week_by_week_actions": [{"week": 1, "focus": "...", "actions": ["..."], "budget_this_week": "X AED", "expected_output": "..."}],',
             '  "channel_tactics": [{"channel": "...", "budget_percent": 0, "specific_content_types": ["..."], "posting_frequency": "X/week", "target_metric": "KPI with number", "first_30_day_action": "...", "institutional_basis": "..."}],',
-            '  "content_pillars": [{"pillar": "...", "percentage": 0, "example_content_ideas": ["(Arabic)...", "(English)..."], "reason": "institutional evidence"}],',
+            '  "content_pillars": [{"pillar": "...", "percentage": 0, "example_content_ideas": ["idea 1", "idea 2"], "reason": "institutional evidence"}],',
             '  "budget_breakdown": {"paid_ads": "X AED (X%)", "content_creation": "X AED (X%)", "tools_software": "X AED (X%)", "influencer_collab": "X AED (X%)", "contingency": "X AED (X%)"},',
             '  "kpi_targets": {',
             '    "month_1": {"reach": "X", "engagement_rate": "X%", "leads": "X", "cost_per_lead": "X AED"},',
@@ -471,7 +472,8 @@ class StrategyEngine:
             "institutional_compliance": {
                 "citations_present": bool(strategy_data.get("institutional_citations")),
                 "mena_adaptation_present": bool(
-                    strategy_data.get("institutional_grounding", {}).get("mena_adaptation")
+                    (strategy_data.get("institutional_grounding", {}).get("market_adaptation")
+                    or strategy_data.get("institutional_grounding", {}).get("mena_adaptation"))
                 ),
                 "kpi_vs_benchmarks": "Meets" if gate["passed"] else "Fails arithmetic validation",
             },
@@ -591,7 +593,8 @@ class StrategyEngine:
                 scored.setdefault("institutional_compliance", {
                     "citations_present": bool(strategy_data.get("institutional_citations")),
                     "mena_adaptation_present": bool(
-                        strategy_data.get("institutional_grounding", {}).get("mena_adaptation")
+                        (strategy_data.get("institutional_grounding", {}).get("market_adaptation")
+                    or strategy_data.get("institutional_grounding", {}).get("mena_adaptation"))
                     ),
                     "kpi_vs_benchmarks": "Not evaluated",
                 })
