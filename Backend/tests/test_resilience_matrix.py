@@ -511,6 +511,11 @@ GYMSHARK_SWOT = {
 }
 
 
+from tests._swot_fixture import complete as _complete_swot  # noqa: E402
+
+GYMSHARK_SWOT = _complete_swot(GYMSHARK_SWOT, "Gymshark")  # W10 contract
+
+
 def _swot_no_op(monkeypatch):
     async def _load(*a, **k):
         return {}

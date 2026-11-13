@@ -107,6 +107,12 @@ RIVALCO_SWOT = {
 }
 
 
+from tests._swot_fixture import complete as _complete_swot  # noqa: E402
+
+GYMSHARK_SWOT = _complete_swot(GYMSHARK_SWOT, "Gymshark")  # W10 contract
+RIVALCO_SWOT = _complete_swot(RIVALCO_SWOT, "RivalCo")
+
+
 def _swot_req(brand_name, competitors):
     return main.SWOTRequest(brand_name=brand_name, industry="Testing", competitors=competitors)
 

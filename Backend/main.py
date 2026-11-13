@@ -173,7 +173,7 @@ from app.engines.plan_validators import quality_gate_from_ledger
 from app.foundations import (brand as fnd_brand, contract as fnd_contract, quality_gate as fnd_gate,
                              ledger_view as fnd_ledger, sentiment as fnd_sentiment, markets as fnd_markets,
                              radar as fnd_radar, campaigns as fnd_campaigns, visuals as fnd_visuals,
-                             market_opportunity as fnd_mo, strategy_view as fnd_strategy)
+                             market_opportunity as fnd_mo, strategy_view as fnd_strategy, swot as fnd_swot)
 
 # ── Engine imports — SAFE: server starts even if engine files are missing ──────
 try:
@@ -5250,6 +5250,10 @@ direction: "up"/"down"/"stable". score: 0-100. overall_score: -1 to +1.
         if isinstance(parsed, dict):
             parsed["inputs_used"] = interview_inputs_used
             profile_obj, _ai_ctx = await _brand_profile_object(brand_id, owner_id, req.dict())
+            # W9 (IN3): benchmark metrics with a fetch date and URL, from the
+            # same source table the Plan Ledger uses; nothing typed by the model.
+            parsed["benchmarks"] = fnd_swot.benchmarks(
+                [p for p in [profile_obj.primary_platform] if p])
             _finalize_or_block("intelligence", parsed, profile_obj, require_brand_name=True,
                                request_inputs=("request.keywords", "request.competitor_urls"), attach_competitors=True)
         await db_insert_async("intelligence", {
@@ -11613,6 +11617,8 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
 
     # Deterministic, transparent threat ranking (step 6.3) — never a
     # model-asserted ordering.
+    # W10: pair each threat with ITS counter-strategy before any re-ranking.
+    fnd_swot.pair_counter_strategies(swot_data)
     swot_data["threats"] = _rank_threats(swot_data.get("threats", []))
     swot_data["ranked_threats"] = [
         f"#{i+1}: {t.get('text', '')} (impact={t.get('impact')} x likelihood={t.get('likelihood')} = {t.get('score')})"
@@ -11658,8 +11664,11 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
 
     # Save to Supabase — identity derived from the verified JWT.
     profile_obj, _ai_ctx = await _brand_profile_object(brand_id, owner_id, req.dict())
+    # W10: 4-6 sourced/inferred items per quadrant, risks scored impact x
+    # likelihood in code with their counter-strategy, competitor origin labels.
+    fnd_swot.shape_swot(swot_data, [c.get("name", "") for c in competitors])
     _finalize_or_block("swot", swot_data, profile_obj, require_brand_name=True,
-                       request_inputs=("request.competitors",))
+                       request_inputs=("request.competitors",), extra_checks=fnd_swot.swot_checks(swot_data))
 
     try:
         supabase_request("POST", "swot_history", {

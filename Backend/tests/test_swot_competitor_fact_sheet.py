@@ -69,6 +69,11 @@ GYMSHARK_SWOT_SHAPE = {
 }
 
 
+from tests._swot_fixture import complete as _complete_swot  # noqa: E402
+
+GYMSHARK_SWOT_SHAPE = _complete_swot(GYMSHARK_SWOT_SHAPE, "Gymshark")  # W10 contract
+
+
 def _no_op_profile(monkeypatch, profile=None, captured_saves=None):
     """Same convention as test_tenant_isolation.py's `_no_op_profile`, but
     lets a test supply a pre-populated profile (e.g. with a
