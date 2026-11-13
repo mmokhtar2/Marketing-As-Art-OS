@@ -1011,7 +1011,10 @@ def test_market_opportunity_simulate_happy_path_succeeds(monkeypatch):
 
     result = _run(main.market_opportunity_simulate(main.SimulateRequest(), current_user={"id": "user-gymshark"}))
     assert result["success"] is True
-    assert result["projected_revenue_aed"] == 10000
+    # W7: the simulator's numbers are computed from the Plan Ledger, not typed
+    # by the model, so they no longer echo the stubbed model reply.
+    assert result["projected_revenue_aed"] == result["revenue"] != 10000
+    assert len(result["provider_chain"]) == 2, "the ledger plus the provider that wrote the risk notes"
 
 
 def test_market_opportunity_simulate_some_candidates_failing_still_succeeds(monkeypatch):
@@ -1024,7 +1027,10 @@ def test_market_opportunity_simulate_some_candidates_failing_still_succeeds(monk
 
     result = _run(main.market_opportunity_simulate(main.SimulateRequest(), current_user={"id": "user-gymshark"}))
     assert result["success"] is True
-    assert result["projected_revenue_aed"] == 10000
+    # W7: the simulator's numbers are computed from the Plan Ledger, not typed
+    # by the model, so they no longer echo the stubbed model reply.
+    assert result["projected_revenue_aed"] == result["revenue"] != 10000
+    assert len(result["provider_chain"]) == 2, "the ledger plus the provider that wrote the risk notes"
 
 
 def test_market_opportunity_simulate_oversized_opportunity_title_is_embedded_unmodified(monkeypatch):

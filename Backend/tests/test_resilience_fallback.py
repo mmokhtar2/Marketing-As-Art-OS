@@ -66,7 +66,10 @@ def test_market_opportunity_analyze_tries_the_fallback_chain_first():
     # The old NVIDIA-only loop is kept as a second-chance safety net, which
     # is fine -- the requirement is that chat_with_fallback is tried BEFORE
     # it, not that the loop is gone.
-    assert src.index("chat_with_fallback") < src.index("for model in [MODEL_DEEPSEEK, MODEL_MAIN, MODEL_FAST]")
+    # W7: the NVIDIA-only second-chance loop is gone (chat_with_fallback already
+    # races every provider); total failure is now an explicit 502, not a 200.
+    assert "for model in [MODEL_DEEPSEEK, MODEL_MAIN, MODEL_FAST]" not in src
+    assert "status_code=502" in src
 
 
 def test_market_opportunity_prompt_no_longer_self_references_maa():
@@ -500,10 +503,15 @@ def test_market_opportunity_simulate_all_providers_down_returns_not_computed(mon
     result = _run(main.market_opportunity_simulate(
         main.SimulateRequest(), current_user={"id": "user-gymshark"}))
 
-    assert result["success"] is False
-    assert result["disclosure"] == "NOT COMPUTED"
-    assert "roi_percentage" not in result
-    assert "projected_revenue_aed" not in result
+    # W7: nothing is fabricated because nothing numeric comes from a model any
+    # more. With every provider down the ledger arithmetic still answers; only
+    # the model's qualitative risk notes are reported as not computed.
+    assert result["success"] is True
+    assert result["risk_factors"] == [] and result["risk_factors_state"] == "not computed"
+    assert result["provider_chain"] == ["plan_ledger:deterministic"]
+    assert result["roi"] == pytest.approx(
+        (result["revenue"] * (1 - result["cogs_rate"]) - result["investment"]) / result["investment"], abs=1e-3)
+    assert "cac_impact" not in result and "ltv_impact" not in result
     lowered = str(result).lower()
     assert "-15%" not in lowered
     assert "mena" not in lowered
@@ -530,8 +538,7 @@ def test_market_opportunity_simulate_all_providers_failing_stays_bounded(monkeyp
         return result, time.monotonic() - start
 
     result, elapsed = asyncio.run(_run_it())
-    assert result["success"] is False
-    assert result["disclosure"] == "NOT COMPUTED"
+    assert result["success"] is True and result["risk_factors_state"] == "not computed"
     assert elapsed < 45.0, (
         f"took {elapsed:.2f}s -- exceeded the endpoint's own total_deadline=45.0"
     )
@@ -565,6 +572,9 @@ def test_market_opportunity_simulate_two_tenants_get_independent_results(monkeyp
         current_user={"id": "tenant-b"}))
 
     assert r1["success"] is True and r2["success"] is True
-    assert r1["projected_revenue_aed"] == 10000
-    assert r2["projected_revenue_aed"] == 99999
+    # W7: the simulator's numbers are computed from the Plan Ledger, not typed
+    # by the model, so they no longer echo the stubbed model reply.
+    assert r1["projected_revenue_aed"] not in (10000, 99999) and r2["projected_revenue_aed"] not in (10000, 99999)
+    assert r1["investment"] == 1000 and r2["investment"] == 2000
+    assert r1["ledger_id"] != r2["ledger_id"]
     assert r1 != r2

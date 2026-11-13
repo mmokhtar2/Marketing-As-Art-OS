@@ -43,6 +43,24 @@ def _reset_default_breaker():
     gw.default_breaker.reset()
 
 
+@pytest.fixture(autouse=True)
+def _owns_the_pilot_brand(monkeypatch):
+    """W7: the simulator resolves the brand through the one brand resolver;
+    these tests run without a database, so ownership and the profile are stubbed."""
+    async def _owned(user):
+        return ["b84f3c7a-91d2-4e89-b210-6c9a3f5a1101"]
+
+    async def _profile(brand_id, owner_id):
+        return {"brand_name": "Gymshark", "industry": "Apparel", "audience_geographic": ["UK", "US", "UAE"]}
+
+    async def _no_ledger(owner_id, brand_name):
+        return None
+
+    monkeypatch.setattr(main, "_owned_brand_ids", _owned)
+    monkeypatch.setattr(main, "_load_brand_profile", _profile)
+    monkeypatch.setattr(main, "_load_latest_strategy_ledger", _no_ledger)
+
+
 def _gymshark_simulate_req():
     return main.SimulateRequest(
         opportunity_title="Gymshark UAE Flagship Launch",
@@ -90,7 +108,11 @@ def test_20_consecutive_runs_all_succeed_with_a_healthy_pool(monkeypatch):
         result = run(main.market_opportunity_simulate(
             _gymshark_simulate_req(), current_user={"id": "pilot-gymshark"}))
         assert result["success"] is True, f"run {i + 1}/20 failed: {result}"
-        assert result["projected_revenue_aed"] == 185000
+        # W7: the simulator's numbers are computed from the Plan Ledger, not typed
+        # by the model, so they no longer echo the stubbed model reply.
+        assert result["projected_revenue_aed"] == result["revenue"] > 0
+        assert result["roi"] == pytest.approx(
+            (result["revenue"] * (1 - result["cogs_rate"]) - result["investment"]) / result["investment"], abs=1e-3)
         successes += 1
     assert successes == 20
 

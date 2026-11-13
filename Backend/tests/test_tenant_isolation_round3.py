@@ -75,11 +75,15 @@ def test_market_opportunity_analyze_two_brands_never_cross_contaminate_fact_shee
         brand = "brand-a" if "Gymshark" in prompt else "brand-b"
         captured_prompts[brand] = prompt
         return json.dumps({
-            "customer_voice": {"top_themes": [], "pain_points": [], "sentiment_score": 50, "satisfaction_rate": 50},
+            "customer_voice": {"top_themes": [], "sentiment_score": 50, "satisfaction_rate": 50},
+            # W7 (MO3/MO4): an analysis needs at least 4 pain points and one opportunity.
+            "pain_points": [{"text": "Sizing is inconsistent"}, {"text": "Restocks sell out"},
+                            {"text": "Returns are slow"}, {"text": "Delivery costs are unclear"}],
             "competitor_scores": [{"name": "SomeCompetitor", "score": 50, "threat_level": "LOW",
                                     "strengths": [], "weaknesses": []}],
             "gap_analysis": {"unmet_needs": [], "market_gap": "x", "urgency": 50},
-            "opportunities": [], "market_size_aed": 1000, "key_insights": [],
+            "opportunities": [{"id": "opp_1", "title": "Launch a fit guide", "timeline_months": 2}],
+            "market_size_aed": 1000, "key_insights": [],
         })
     monkeypatch.setattr(main, "chat_with_fallback", _fake_chat)
     monkeypatch.setattr(main, "call_nvidia_with_cache",
@@ -138,11 +142,15 @@ def test_market_opportunity_analyze_end_to_end_does_not_mislabel_a_user_named_do
 
     async def _fake_chat(messages, **kwargs):
         return json.dumps({
-            "customer_voice": {"top_themes": [], "pain_points": [], "sentiment_score": 50, "satisfaction_rate": 50},
+            "customer_voice": {"top_themes": [], "sentiment_score": 50, "satisfaction_rate": 50},
+            # W7 (MO3/MO4): an analysis needs at least 4 pain points and one opportunity.
+            "pain_points": [{"text": "Sizing is inconsistent"}, {"text": "Restocks sell out"},
+                            {"text": "Returns are slow"}, {"text": "Delivery costs are unclear"}],
             "competitor_scores": [{"name": "Alphalete Athletics", "score": 60, "threat_level": "MEDIUM",
                                     "strengths": [], "weaknesses": []}],
             "gap_analysis": {"unmet_needs": [], "market_gap": "x", "urgency": 50},
-            "opportunities": [], "market_size_aed": 1000, "key_insights": [],
+            "opportunities": [{"id": "opp_1", "title": "Launch a fit guide", "timeline_months": 2}],
+            "market_size_aed": 1000, "key_insights": [],
         })
     monkeypatch.setattr(main, "chat_with_fallback", _fake_chat)
     monkeypatch.setattr(main, "call_nvidia_with_cache",
