@@ -465,7 +465,7 @@ MODEL_TTS        = "nvidia/magpie-tts-multilingual"
 # logical call -- call_nvidia()'s own retry loop already handles
 # model-retirement fallback, so the SDK's blind retry only works against the
 # per-call deadline here.
-NVIDIA_CLIENT_TIMEOUT_SECS = float(os.getenv("NVIDIA_CLIENT_TIMEOUT_SECS", "30.0"))
+NVIDIA_CLIENT_TIMEOUT_SECS = float(os.getenv("NVIDIA_CLIENT_TIMEOUT_SECS", "55.0"))  # main model answers in ~30s; 30 timed out
 
 try:
     nvidia_client = OpenAI(
@@ -1909,7 +1909,7 @@ async def _save_brand_profile(brand_id: Optional[str], owner_id: str, patch: dic
     def _write():
         try:
             (supabase.table(BRAND_TABLE)
-             .update({"ai_context": merged, "updated_at": datetime.utcnow().isoformat()})
+             .update({"ai_context": merged})  # `brands` has no updated_at column: sending one made every save fail (PGRST204)
              .eq("id", brand_id).eq("user_id", owner_id).execute())
         except Exception as e:
             logger.warning(f"[brand_profile] save failed: {e}")

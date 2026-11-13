@@ -283,7 +283,7 @@ async def sync_interview_to_brand_profile(
         await sb_rest(
             "PATCH", "brands",
             params={"id": f"eq.{brand_id}", "user_id": f"eq.{user_id}"},
-            json={"ai_context": merged_ctx, "updated_at": datetime.now(timezone.utc).isoformat()},
+            json={"ai_context": merged_ctx},  # `brands` has no updated_at column
             prefer="return=minimal",
         )
     except Exception as e:  # noqa: BLE001
