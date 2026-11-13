@@ -173,7 +173,7 @@ from app.engines.plan_validators import quality_gate_from_ledger
 from app.foundations import (brand as fnd_brand, contract as fnd_contract, quality_gate as fnd_gate,
                              ledger_view as fnd_ledger, sentiment as fnd_sentiment, markets as fnd_markets,
                              radar as fnd_radar, campaigns as fnd_campaigns, visuals as fnd_visuals,
-                             market_opportunity as fnd_mo)
+                             market_opportunity as fnd_mo, strategy_view as fnd_strategy)
 
 # ── Engine imports — SAFE: server starts even if engine files are missing ──────
 try:
@@ -1202,7 +1202,9 @@ def _gateway_vision_candidates(models: tuple) -> list:
 
 class StrategyRequest(BaseModel):
     brand_name: str; industry: str; budget: str; goals: str
-    channels: Optional[str] = "Instagram, TikTok, LinkedIn"
+    # W8 (ST4): no placeholder default. Empty means "derive the channels from
+    # the Audience personas / Brand Profile" (see fnd_strategy.derive_channels).
+    channels: Optional[str] = ""
     timeframe: Optional[str] = "90 days"
     target_market: Optional[str] = ""
     current_challenges: Optional[str] = ""
@@ -4096,7 +4098,8 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
         if isinstance(_p, dict):
             _p["id"] = f"A{_i + 1}"
     await _save_brand_profile(brand_id, owner_id, {"personas_index": [
-        {"id": _p["id"], "name": _p.get("name"), "age": _p.get("age"), "market": _p.get("market") or _p.get("location")}
+        {"id": _p["id"], "name": _p.get("name"), "age": _p.get("age"), "market": _p.get("market") or _p.get("location"),
+         "ranked_channels": _p.get("ranked_channels") or []}
         for _p in parsed["personas"] if isinstance(_p, dict)]})
     return {"status": "SUCCESS", "personas": parsed, "brand_id": brand_id,
             "persona_cap": MAX_PERSONAS_PER_WORKSPACE, "truncated": _truncated,
@@ -4363,6 +4366,9 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
     # categories in below. A brand_id miss or empty profile degrades to
     # "no interview context available", never an error.
     brand_id = await _get_or_create_brand_id(owner_id, req.brand_name)
+    profile_obj, ai_ctx = await _brand_profile_object(brand_id, owner_id, req.dict())
+    _derived, _channel_source = fnd_strategy.derive_channels(profile_obj, ai_ctx, req.channels or "")
+    req.channels = ", ".join(_derived)   # ST4: one mix, from Audience ranked channels
     interview_ctx, interview_inputs_used = await _fold_interview_context(brand_id, owner_id)
     _interview_block = _format_category_for_prompt(
         interview_ctx, ("goals", "baselines", "budgets", "markets", "channels", "constraints"))
@@ -4425,16 +4431,22 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
         _box["gov"] = gov
         return gov.output
 
-    # W1: one Brand Profile, one public ledger view, one Quality Gate. A
-    # critical failure regenerates (max 2 retries) and then blocks.
-    profile_obj, ai_ctx = await _brand_profile_object(brand_id, owner_id, req.dict())
-
+    # W1: one public ledger view, one Quality Gate; regenerate (max 2) then block.
     def _finalize(out: dict) -> dict:
         _ledger = out.get("_ledger") if isinstance(out, dict) else None
-        return fnd_contract.finalize(
+        gate = fnd_contract.finalize(
             "strategy", out, profile_obj, request_inputs=("request.budget", "request.goals", "request.timeframe"),
             ledger=_ledger, ai_context=ai_ctx, require_brand_name=True,
+            channel_reasons=fnd_strategy.channel_reasons(_ledger or {}, _channel_source),
             ledger_gate=(out.get("_quality_gate") if isinstance(out, dict) else None))
+        if isinstance(out, dict):
+            # ST8: pass/fail only. The 0-10 score and letter grade are gone.
+            for _k in ("overall_score", "grade"):
+                (out.get("_quality_gate") or {}).pop(_k, None)
+            if _ledger and out.get("ledger"):
+                fnd_strategy.attach(out, _ledger, out["ledger"])     # calendar, kpis, citations
+                out["channel_source"] = _channel_source
+        return gate
 
     try:
         parsed, _gate = await fnd_contract.generate_gated(_produce, _finalize)
@@ -4685,6 +4697,38 @@ Return:
     if channel_resolution.get("conflict"):
         parsed["channel_conflict"] = channel_resolution["conflict"]
     return parsed
+
+class StrategyPdfRequest(BaseModel):
+    brand_id: Optional[str] = None
+    brand_name: Optional[str] = None
+
+
+@app.post("/api/strategy/pdf")
+async def strategy_pdf(req: StrategyPdfRequest, current_user: dict = Depends(get_current_user)):
+    """W8.6 (ST1, ST7): the PDF is rendered on the server from the saved
+    plan's Plan Ledger, the same object the UI shows, so the two totals are
+    one number. Latin text only, no model prose, no 'Engine: not reported'."""
+    owner_id = current_user["id"]
+    brand_id = await _resolve_brand_for_user(req.brand_id, current_user, req.brand_name or "")
+    profile_obj, ai_ctx = await _brand_profile_object(brand_id, owner_id)
+    name = profile_obj.name or req.brand_name or ""
+    strategy = None
+    try:
+        res = (supabase.table("strategies").select("strategy_data")
+               .eq("brand_name", name).eq("user_id", owner_id).order("created_at", desc=True).limit(1).execute())
+        strategy = (res.data[0].get("strategy_data") if res.data else None)
+    except Exception as e:
+        logger.warning("[strategy.pdf] lookup failed: %s", type(e).__name__)
+    if not isinstance(strategy, dict) or not strategy.get("_ledger"):
+        raise HTTPException(status_code=404, detail={
+            "message": "No saved Strategy plan was found for this brand. Generate a plan first, then export it."})
+    view = fnd_ledger.public_ledger(strategy["_ledger"], ai_ctx,
+                                    fnd_strategy.channel_reasons(strategy["_ledger"], strategy.get("channel_source") or "the plan"))
+    fnd_strategy.attach(strategy, strategy["_ledger"], view)
+    pdf = fnd_strategy.render_pdf(name, strategy, view, strategy.get("_model_used"))
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="strategy-plan.pdf"'})
+
 
 @app.post("/api/strategy/score")
 async def score_strategy(req: StrategyScoreRequest, current_user: dict = Depends(get_current_user)):

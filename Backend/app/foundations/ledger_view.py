@@ -86,7 +86,8 @@ def public_ledger(ledger: Optional[dict], ai_context: Optional[dict] = None,
                                "spend": w.get("spend", w.get("budget", w.get("amount")))}
                               for w in (ledger.get("weeks") or [])],
         "channel_mix": channel_mix_view(ledger, channel_reasons),
-        "benchmarks": [{"channel": c.get("channel"), "cpm": c.get("cpm"), "ctr": c.get("ctr"),
+        # cost assumptions per channel; their sources are listed under the plan's `citations`
+        "benchmark_assumptions": [{"channel": c.get("channel"), "cpm": c.get("cpm"), "ctr": c.get("ctr"),
                         "cpl": c.get("cost_per_lead"), "source": c.get("benchmark_source"),
                         "verified": bool(c.get("benchmark_verified"))}
                        for c in (ledger.get("channel_lines") or [])],

@@ -54,6 +54,8 @@ export type MenaSpecific = {
   dialect_strategy?: string;
 };
 export type StrategyData = {
+  // W8: pass/fail Quality Gate attached by the backend
+  quality_gate?: { blocked: boolean; checks?: { id: string; name: string; status: string }[] };
   strategy_title?: string; executive_summary?: string;
   week_by_week_actions?: WeekAction[]; channel_tactics?: ChannelTactic[];
   content_pillars?: ContentPillar[];
@@ -382,7 +384,7 @@ body{font-family:${fontFamily};direction:${dir};color:#1a1a1a;background:#fff;fo
 <div class="orange-stripe"></div>
 <div class="meta-strip">
   <div class="meta-cell"><div class="meta-key">${isArabic?'العلامة التجارية':'Brand'}</div><div class="meta-val">${brandName}</div></div>
-  <div class="meta-cell"><div class="meta-key">${isArabic?'النموذج':'Engine'}</div><div class="meta-val">${strategy._model_used?.split('/').pop()||'not reported'}</div></div>
+  <div class="meta-cell"><div class="meta-key">${isArabic?'النموذج':'Engine'}</div><div class="meta-val">${strategy._model_used?.split('/').pop()||'deterministic ledger'}</div></div>
   <div class="meta-cell"><div class="meta-key">${isArabic?'اللغة':'Language'}</div><div class="meta-val">${isArabic?'عربي أصلي':'English'}</div></div>
   ${score?`<div class="meta-cell"><div class="meta-key">${isArabic?'التقييم':'Score'}</div><div class="meta-val" style="color:${MAA_COLOR}">${score.grade} · ${score.overall_score.toFixed(1)}/10</div></div>`:''}
   <div class="meta-cell"><div class="meta-key">${isArabic?'التاريخ':'Generated'}</div><div class="meta-val">${date}</div></div>

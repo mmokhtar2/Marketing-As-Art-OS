@@ -813,12 +813,6 @@ export default function StrategyEngine() {
               {/* AI action bar */}
               <div className={`${cardCls} p-4 flex items-center gap-3 flex-wrap`}>
                 <span className="text-[9px] text-maa-38 uppercase tracking-widest font-medium">AI Actions:</span>
-                <button onClick={handleScore} disabled={loadingScore}
-                  className="flex items-center gap-2 px-5 py-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-medium uppercase tracking-widest rounded-maa-control hover:bg-amber-500/20 transition-all disabled:opacity-50">
-                  {loadingScore?<><Sparkles size={12} className="animate-spin"/>Scoring...</>
-                   :strategyScore?<><Star size={12}/>{strategyScore.grade} · {strategyScore.overall_score.toFixed(1)}/10</>
-                   :<><Target size={12}/>Score (Nemotron)</>}
-                </button>
                 <button onClick={handleCompetitor} disabled={loadingCompetitor}
                   className="flex items-center gap-2 px-5 py-2 bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[10px] font-medium uppercase tracking-widest rounded-maa-control hover:bg-blue-500/20 transition-all disabled:opacity-50">
                   {loadingCompetitor?<><Sparkles size={12} className="animate-spin"/>Analyzing...</>:<><Shield size={12}/>Competitor Intel</>}
@@ -844,39 +838,20 @@ export default function StrategyEngine() {
                 </div>
               )}
 
-              {/* Score card */}
-              {strategyScore && (
-                <div className="bg-amber-500/8 border border-amber-500/20 rounded-maa-card p-5">
-                  <div className="flex items-center gap-3 mb-4">
-                    <Award size={16} className="text-amber-400" />
-                    <h4 className="text-[11px] font-medium text-amber-400 uppercase tracking-widest flex-1">
-                      Nemotron Strategy Score — {strategyScore.grade} · {strategyScore.overall_score.toFixed(1)}/10
-                    </h4>
-                    <span className="text-[9px] text-maa-38 font-mono">{strategyScore.confidence}% confidence</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-5">
-                    <div className="space-y-3">
-                      {(strategyScore.dimensions??[]).map((dim,i)=>(
-                        <div key={i}>
-                          <div className="flex justify-between mb-1">
-                            <p className="text-[10px] text-maa-55 uppercase tracking-widest">{dim.label}</p>
-                            <p className="text-[10px] font-mono font-medium" style={{color:scoreColor(dim.score)}}>{dim.score.toFixed(1)}</p>
-                          </div>
-                          <div className="h-1.5 bg-white/10 rounded-full">
-                            <div className="h-full rounded-full" style={{width:`${dim.score*10}%`,background:scoreColor(dim.score)}} />
-                          </div>
-                          {dim.comment&&<p className="text-[9px] text-maa-38 mt-0.5 italic">{dim.comment}</p>}
-                        </div>
-                      ))}
-                    </div>
-                    <div className="space-y-2">
-                      {(strategyScore.recommendations??[]).map((rec,i)=>(
-                        <div key={i} className="flex items-start gap-2 text-xs text-maa-62 bg-maa-glass-soft rounded-maa-control p-2.5">
-                          <span className="text-amber-400 font-medium text-[9px] shrink-0">{i+1}.</span>{rec}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+              {/* W8 (ST8): the model self-score is replaced by the Quality Gate: pass/fail checks only. */}
+              {strategy?.quality_gate && (
+                <div className="bg-emerald-500/8 border border-emerald-500/20 rounded-maa-card p-5" data-testid="quality-gate">
+                  <h4 className="text-[11px] font-medium text-emerald-400 uppercase tracking-widest mb-3">
+                    Quality gate: {strategy.quality_gate.blocked ? 'blocked' : 'passed'}
+                  </h4>
+                  <ul className="grid grid-cols-2 gap-1.5 maa-md:grid-cols-1">
+                    {(strategy.quality_gate.checks ?? []).map((c: { id: string; name: string; status: string }) => (
+                      <li key={c.id} className="text-[11px] text-maa-62">
+                        <span className={c.status === 'pass' ? 'text-emerald-400' : 'text-red-400'}>{c.status === 'pass' ? 'PASS' : 'FAIL'}</span>{' '}
+                        {c.name}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
 

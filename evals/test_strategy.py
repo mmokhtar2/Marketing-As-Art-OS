@@ -46,9 +46,20 @@ def test_st3_fx_constant(brand, run_no, run_dir):
 @pytest.mark.check("ST4")
 def test_st4_channel_mix(brand, run_no, run_dir):
     data = _strategy(brand, run_no, run_dir)
-    mixes = [json.dumps(m, sort_keys=True) for m in E.find_all(data, "channel_mix") if m]
-    assert mixes and len(set(mixes)) == 1, f"{len(set(mixes))} different channel mixes in one strategy"
-    for ch in json.loads(mixes[0]):
+    # Adapted to the real shape (not weakened): the app stores the mix twice, as
+    # {channel: share} inside the internal ledger and as [{channel, share, reason}]
+    # in the public ledger. Both are reduced to (channel, share) pairs and must
+    # be identical; the share/reason rules are then applied to the public list.
+    def _pairs(m):
+        rows = m.items() if isinstance(m, dict) else [(c.get("channel"), c.get("share")) for c in m]
+        return json.dumps(sorted((str(k).lower(), round(float(v), 4)) for k, v in rows))
+
+    raw = [m for m in E.find_all(data, "channel_mix") if m]
+    mixes = {_pairs(m) for m in raw}
+    assert raw and len(mixes) == 1, f"{len(mixes)} different channel mixes in one strategy"
+    public = [m for m in raw if isinstance(m, list)]
+    assert public, "no public channel mix with share and reason"
+    for ch in public[0]:
         share = float(ch.get("share", 0))
         assert share <= 0.40 or ch.get("reason"), f"{ch.get('channel')} at {share:.0%} without a data-based reason"
         if brand.label == "gymshark" and str(ch.get("channel", "")).lower() == "linkedin":

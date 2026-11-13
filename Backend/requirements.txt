@@ -36,3 +36,6 @@ groq>=0.11
 
 # W5: code compositing of post visuals (headline, CTA, logo, palette)
 Pillow>=10.1,<13
+
+# W8: server-side Strategy PDF rendered from the Plan Ledger
+reportlab>=4.0,<5
