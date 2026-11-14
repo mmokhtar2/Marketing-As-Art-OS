@@ -30,9 +30,9 @@ if not KEY or KEY.startswith("<") or KEY.lower() in ("your key", "your_key", "xx
 
 # role -> (model id, critical?)  — critical means a user-facing feature breaks.
 MODELS = {
-    "main / strategy / content": (os.getenv("MODEL_MAIN",      "nvidia/nemotron-3-super-120b-a12b"), True),
+    "main / strategy / content": (os.getenv("MODEL_MAIN", "nvidia/nemotron-3-ultra-550b-a55b"), True),
     "fast / reasoning / automation": (os.getenv("MODEL_FAST",  "nvidia/nemotron-3.5-lightning-30b-a3b"), True),
-    "judge (SKB 0.35 gate)":     (os.getenv("MODEL_JUDGE",     "nvidia/nemotron-3-super-120b-a12b"), True),
+    "judge (SKB 0.35 gate)":     (os.getenv("MODEL_JUDGE", "nvidia/nemotron-3-ultra-550b-a55b"), True),
     "fallback #2":               (os.getenv("MODEL_FALLBACK_2","openai/gpt-oss-120b"), True),
     "vision":                    (os.getenv("MODEL_VISION",    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"), False),
     "safety":                    (os.getenv("MODEL_SAFETY",    "nvidia/nemotron-3.5-content-safety"), False),

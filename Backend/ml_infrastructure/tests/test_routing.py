@@ -13,7 +13,7 @@ from ml_infrastructure.config import ml_config
 import os as _os
 # The routed model id is environment-driven since llama-3.3-70b was retired
 # upstream on 2026-08-26; assert against the same source the router reads.
-_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-super-120b-a12b")
+_MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-ultra-550b-a55b")
 
 
 

@@ -1740,7 +1740,45 @@ def parse_json_response(text: str) -> dict:
                 return json.loads(m.group())
             except Exception:
                 pass
+    repaired = _repair_truncated_json(clean)
+    if repaired is not None:
+        return repaired
     raise ValueError(f"Model returned non-JSON: {text[:200]}")
+
+
+def _repair_truncated_json(text: str):
+    """A provider that hit its output-token cap returns JSON cut off mid-way. Keep every
+    complete element and close the open brackets; returns None when nothing usable."""
+    start = min([i for i in (text.find("{"), text.find("[")) if i >= 0], default=-1)
+    if start < 0:
+        return None
+    body = text[start:]
+    cuts = [i for i, ch in enumerate(body) if ch in ",}]"]
+    for cut in reversed(cuts[-60:]):
+        piece = body[:cut] if body[cut] == "," else body[:cut + 1]
+        stack, in_str, esc = [], False, False
+        for ch in piece:
+            if in_str:
+                if esc:
+                    esc = False
+                elif ch == "\\":
+                    esc = True
+                elif ch == '"':
+                    in_str = False
+            elif ch == '"':
+                in_str = True
+            elif ch in "{[":
+                stack.append("}" if ch == "{" else "]")
+            elif ch in "}]" and stack:
+                stack.pop()
+        if in_str or not stack:
+            continue
+        try:
+            return json.loads(piece + "".join(reversed(stack)))
+        except Exception:
+            continue
+    return None
+
 
 async def db_insert_async(table: str, data: dict):
     loop = asyncio.get_event_loop()
