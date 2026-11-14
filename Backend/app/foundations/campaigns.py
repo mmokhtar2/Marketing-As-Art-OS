@@ -189,7 +189,7 @@ def validate(posts: list[dict], profile: BrandProfile, platform: str, quantity: 
     for p, t in zip(posts, texts):
         if platform not in LINK_IN_BIO_PLATFORMS and "link in bio" in t.lower():
             ca3.append(f"'link in bio' on {platform}: {t[:80]}")
-        if platform == "LinkedIn" and (len(EMOJI.findall(t)) > 2 or re.search(r"drop a\s*\W", t, re.I)):
+        if platform == "LinkedIn" and (len(EMOJI.findall(p["text"])) > 2 or re.search(r"drop a\s*\W", t, re.I)):
             ca3.append(f"LinkedIn emoji bait: {t[:80]}")
         if platform == "X" and len(p["text"]) > X_LIMIT:
             ca3.append(f"X post is {len(p['text'])} characters")

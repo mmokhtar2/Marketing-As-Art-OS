@@ -194,7 +194,7 @@ async def archive_search(body: ArchiveSearch, user: dict = Depends(get_current_u
     uid = user["id"]
     results = []
     sources = (
-        ("strategies", "id,strategy_title,brand_name,strategy_data,created_at"),
+        ("strategies", "id,strategy_title,brand_id,strategy_data,created_at"),
         ("campaigns", "id,name,platform,campaign_data,created_at"),
     )
     searched = []

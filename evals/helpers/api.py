@@ -42,7 +42,7 @@ class Client:
     def __init__(self, email: str, password_env: str, brand_id: str | None):
         self.email, self.password_env, self.brand_id = email, password_env, brand_id
         self._token: str | None = None
-        self.http = httpx.Client(timeout=httpx.Timeout(180, connect=20))
+        self.http = httpx.Client(timeout=httpx.Timeout(420, connect=20))
 
     def token(self) -> str:
         if self._token:

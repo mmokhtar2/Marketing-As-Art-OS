@@ -15,8 +15,9 @@ def test_in1_trends_sorted(brand, run_no, run_dir):
 
 @pytest.mark.check("IN2")
 def test_in2_predictions_from_ledger(brand, run_no, run_dir):
-    pred = E.ok(brand, "predict", run_no, run_dir)
+    # the plan must exist before predictions are read from its ledger
     strat = E.ok(brand, "strategy", run_no, run_dir)
+    pred = E.ok(brand, "predict", run_no, run_dir)
     ledger = E.find_all(pred, "ledger_id", "ledger")
     assert ledger, "predictions carry no Plan Ledger reference"
     for k in ("reach", "engagement", "leads", "revenue"):

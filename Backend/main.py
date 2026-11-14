@@ -1161,7 +1161,10 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
     if fault and fault.startswith("primary:"):
         kind = fault.split(":", 1)[1]
         results = list(results)
-        results[0] = ('{"this is": not json' if kind == "malformed_json" else "" if kind == "empty"
+        # knock out the first provider that actually answered (breaking an entry that had
+        # already failed on its own would make the injected fault a no-op)
+        _idx = next((i for i, r in enumerate(results) if not isinstance(r, BaseException)), 0)
+        results[_idx] = ('{"this is": not json' if kind == "malformed_json" else "" if kind == "empty"
                       else asyncio.TimeoutError("injected timeout") if kind == "timeout"
                       else RuntimeError(f"injected HTTP {kind}"))
     last_exc: Optional[BaseException] = None
@@ -4614,16 +4617,8 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
     gov = _box["gov"]
     parsed = gov.output
     await _save_content_pillars_index(brand_id, owner_id, parsed)
-    # Part A1.8: the gateway/governed pipeline (run_governed -> select_model,
-    # see app/pipeline.py GovernedResult.selected_model) already knows which
-    # provider/model actually generated this plan -- it was just never
-    # threaded onto the strategy object itself. Frontend/.../strategy-engine/
-    # page.tsx's PDF export and header badge read `strategy._model_used` and
-    # fell back to the literal string "not reported" because this field was
-    # always absent. Attached here (like `_ledger`/`_quality_gate` already
-    # are) so it is both returned in this response's `strategy` and persisted
-    # in `strategy_data`, i.e. available even when a saved strategy is
-    # reloaded later, not just in the response of the call that generated it.
+    # Part A1.8: attach the engine that really generated this plan (like `_ledger` and
+    # `_quality_gate`) so the PDF/UI Engine field and any reloaded strategy carry it.
     if isinstance(parsed, dict):
         # getattr, not gov.selected_model/.complexity directly: run_governed's
         # "fails OPEN" _Degraded stand-in (used when app.pipeline itself can't
@@ -4631,10 +4626,11 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
         # must never turn that graceful degradation into a hard 500.
         parsed["_model_used"] = getattr(gov, "selected_model", None) or None
         parsed["_complexity"] = getattr(gov, "complexity", None) or None
+    # `strategies` has no brand_name column; it is keyed by brand_id.
     await db_insert_async("strategies", {
-        "user_id": owner_id, "brand_name": req.brand_name,
-        "strategy_data": parsed, "created_at": datetime.now().isoformat(),
-    })
+        "user_id": owner_id, "brand_id": brand_id, "strategy_title": req.brand_name,
+        "industry": req.industry, "budget": req.budget, "target_market": req.target_market,
+        "strategy_data": parsed, "created_at": datetime.now().isoformat()})
     log_event("strategy", f"Generated: {req.brand_name}", "SUCCESS", owner_id)
     return {
         "status": "SUCCESS",
@@ -4879,13 +4875,8 @@ async def strategy_pdf(req: StrategyPdfRequest, current_user: dict = Depends(get
     name = profile_obj.name or req.brand_name or ""
     strategy = None
     try:
-        q = supabase.table("strategies").select("strategy_data").eq("user_id", owner_id)
-        # Prefer the plan saved under this brand's name; if the profile has no name
-        # yet (or the plan was saved under another spelling) use the caller's latest plan.
-        res = (q.eq("brand_name", name) if name else q).order("created_at", desc=True).limit(1).execute()
-        if not res.data and name:
-            res = (supabase.table("strategies").select("strategy_data").eq("user_id", owner_id)
-                   .order("created_at", desc=True).limit(1).execute())
+        res = (supabase.table("strategies").select("strategy_data").eq("user_id", owner_id)
+               .order("created_at", desc=True).limit(1).execute())
         strategy = (res.data[0].get("strategy_data") if res.data else None)
     except Exception as e:
         logger.warning("[strategy.pdf] lookup failed: %s", type(e).__name__)
@@ -4958,7 +4949,7 @@ async def get_strategy_latest(req: StrategyLatestRequest, current_user: dict = D
     try:
         result = (
             supabase.table("strategies").select("strategy_data, created_at")
-            .eq("brand_name", req.brand_name).eq("user_id", owner_id)
+            .eq("user_id", owner_id)
             .order("created_at", desc=True).limit(1).execute()
         )
         if result.data:
@@ -5469,9 +5460,10 @@ async def _load_latest_strategy_ledger(owner_id: str, brand_name: str) -> Option
     and has no `_ledger`.
     """
     try:
+        # one brand per user (unique index), so the caller's latest plan is the brand's latest plan
         result = (
             supabase.table("strategies").select("strategy_data")
-            .eq("brand_name", brand_name).eq("user_id", owner_id)
+            .eq("user_id", owner_id)
             .order("created_at", desc=True).limit(1).execute()
         )
         if result.data:

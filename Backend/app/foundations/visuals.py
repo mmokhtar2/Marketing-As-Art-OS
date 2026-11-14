@@ -233,7 +233,8 @@ def to_png(img: Image.Image) -> bytes:
 
 # ───────────────────────── brief and storyboard ─────────────────────────
 def image_prompt(post: dict, profile) -> str:
-    theme = re.sub(r"[#@]\w+", "", str(post.get("title") or post.get("text") or ""))[:220].strip()
+    theme = re.sub(r"[#@]\w+", "", str(post.get("title") or post.get("text") or ""))
+    theme = re.sub("[🌀-🫿☀-➿]", "", theme)[:220].strip()  # no emoji in the image brief
     return (f"Photograph for a {profile.industry or 'brand'} social post. Theme: {theme}. "
             f"Subject matter: {profile.product[:160]}. Mood: {profile.tone or 'clean and modern'}. "
             f"Colour direction: {', '.join(profile.colours) or 'neutral'}; minimalist composition with clear space "
