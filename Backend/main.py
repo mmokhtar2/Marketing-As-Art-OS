@@ -4276,7 +4276,8 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
 
     try:
         _budget_start = time.monotonic()
-        parsed = await _once(timeout=_TOTAL_BUDGET)
+        # leave ~40% of the budget for the correction / top-up call; the race otherwise waits for the slowest provider
+        parsed = await _once(timeout=_TOTAL_BUDGET * 0.6)
         personas = parsed.get("personas", [])
         problems = _validate_personas(personas, age_range)
         dist_problems = _validate_input_distribution(personas)
