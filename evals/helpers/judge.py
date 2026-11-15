@@ -23,7 +23,7 @@ def ask(question: str, material: str, generator_family: str = "") -> dict:
     last = None
     for _ in range(2):
         try:
-            r = httpx.post(base.rstrip("/") + "/chat/completions", timeout=150,
+            r = httpx.post(base.rstrip("/") + "/chat/completions", timeout=90,
                            headers={"Authorization": f"Bearer {key}"},
                            json={"model": model, "temperature": 0, "max_tokens": 800,
                                  "messages": [{"role": "user", "content": prompt}]})
