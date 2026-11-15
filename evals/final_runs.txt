@@ -1,3 +1,4 @@
 # stage run-dir [run-dir ...]; a later line for the same stage replaces the earlier one
 strategy-runs1 20261116-002429
 campaigns-runs1 20261116-003632 20261116-005651 20261116-010810
+auth-email-runs1 20261116-011150
