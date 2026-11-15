@@ -1710,7 +1710,7 @@ def _alt_chat(prov, messages: list, max_tokens: int = 1024) -> str:
     # asking for more is rejected outright ("Request too large", HTTP 429), so
     # that provider never contributed. Clamp to what it accepts.
     if name.startswith("groq"):
-        max_tokens = min(max_tokens, int(os.getenv("GROQ_MAX_OUTPUT_TOKENS", "900")))
+        max_tokens = min(max_tokens, int(os.getenv("GROQ_MAX_OUTPUT_TOKENS", "2500")))
     c = _OAI(base_url=base, api_key=key, timeout=max(22.0, ENGINE_TIME_BUDGET), max_retries=0)
     r = c.chat.completions.create(model=model, messages=messages,
                                   temperature=0.3, max_tokens=max_tokens)
