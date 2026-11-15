@@ -6049,8 +6049,8 @@ price_tier, community_strength, product_technology, brand_awareness, digital_soc
 Do not state statistics or follower counts. Return ONLY valid JSON in this shape:
 {fnd_radar.prompt_shape()}
 """}],
-            # the 550B model alone timed out twice at 55s; the fast model is the in-budget second choice
-            _gateway_candidates((MODEL_COMPETITOR, MODEL_FAST)),
+            # the 550B model timed out at 55s and used the whole budget; the fast model goes first
+            _gateway_candidates((MODEL_FAST, MODEL_COMPETITOR)),
             # Background job: no request is waiting on it, so it may use a long budget. 75s was
             # spent on rate-limited free-tier providers before NVIDIA (~40-60s) got its turn.
             max_tokens=1800, temperature=0.2, total_deadline=170.0,
