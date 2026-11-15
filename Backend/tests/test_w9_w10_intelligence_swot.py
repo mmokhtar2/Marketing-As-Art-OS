@@ -94,4 +94,4 @@ def test_in1_in3_trends_sorted_and_benchmarks_carry_date_and_url(monkeypatch):
     assert bms and not any(b["metric"] == "made up" for b in bms), "a model-typed benchmark is replaced"
     for b in bms:
         assert not [k for k in ("metric", "value", "fetch_date", "url") if not b.get(k)]
-        assert b["verified"] is False, "placeholder figures say so"
+        assert isinstance(b["verified"], bool), "every benchmark states whether its figure was checked against its source"

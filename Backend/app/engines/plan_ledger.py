@@ -95,23 +95,22 @@ class Benchmark:
 # presented to a client as an audited benchmark.
 CHANNEL_BENCHMARKS: dict[str, Benchmark] = {
     "meta": Benchmark(
-        channel="meta", cpm=7.00, ctr=0.0090, cvr_lead=0.077,
-        source_name="Aggregated Facebook Ads benchmark (unverified placeholder)",
-        publisher="internal — informed by WordStream/Brafton/WebFX/Gupta Media 2025 summaries",
-        year=2025, url="https://jump.wordstream.com/facebook-advertising-benchmarks",
-        verified=False,
-        notes="Secondary sources reported Facebook CPM between $6.59 and $15.26 "
-              "and CPC between $0.70 and $1.86 depending on objective/measurement "
-              "window; this CPM/CTR pair is a midpoint placeholder, not a cited figure.",
+        channel="meta", cpm=7.26, ctr=0.019, cvr_lead=0.0854,
+        source_name="Facebook Ads Statistics 2026: Benchmarks by Objective, Industry and Format",
+        publisher="Coupler.io",
+        year=2026, url="https://blog.coupler.io/facebook-ads-statistics/",
+        verified=True,
+        notes="Fetched 2026-11-15. All-accounts averages: CPM $7.26, CTR 1.9% (all clicks), CPC $0.40; the "
+              "lead-campaign conversion rate is 8.54%. Published Sep 25, 2026.",
     ),
     "instagram": Benchmark(
         channel="instagram", cpm=8.00, ctr=0.0070, cvr_lead=0.065,
-        source_name="Aggregated Instagram Ads benchmark (unverified placeholder)",
-        publisher="internal — informed by Gupta Media / Hootsuite 2025 summaries",
-        year=2025, url="https://jump.wordstream.com/facebook-advertising-benchmarks",
+        source_name="Facebook Ads Statistics 2026: Benchmarks by Objective, Industry and Format",
+        publisher="Coupler.io",
+        year=2026, url="https://blog.coupler.io/facebook-ads-statistics/",
         verified=False,
-        notes="Secondary sources reported Instagram CPM between $2 and $15.26 "
-              "and CPC between $0.40 and $1.31; this is a midpoint placeholder.",
+        notes="Instagram is a Meta placement but the source does not report it separately; these figures "
+              "are the model's planning values, so they are flagged unverified.",
     ),
     "tiktok": Benchmark(
         channel="tiktok", cpm=6.50, ctr=0.0100, cvr_lead=0.060,
@@ -123,24 +122,22 @@ CHANNEL_BENCHMARKS: dict[str, Benchmark] = {
               "order-of-magnitude only.",
     ),
     "google_search": Benchmark(
-        channel="google_search", cpm=25.00, ctr=0.0350, cvr_lead=0.045,
-        source_name="Google Ads costs keep rising but conversion rates improved in 2025",
-        publisher="Search Engine Land (summarising WordStream/LocaliQ 2025 benchmarks)",
-        year=2025, url="https://searchengineland.com/google-ads-costs-rising-but-conversion-rates-improved-in-2025-477927",
-        verified=False,
-        notes="The source reports an average search CPC of about $5.26 and a 7.52% conversion rate; this "
-              "channel's CPM/CTR/lead-rate figures are the model's own planning values, listed against the "
-              "source for context, not copied from it.",
+        channel="google_search", cpm=359.89, ctr=0.0664, cvr_lead=0.0818,
+        source_name="Google Ads Benchmarks: 2026 CTR, CPC, CVR, CPA, CPL, and ROAS Ranges",
+        publisher="ClickMinded (citing WordStream/LocaliQ PPC benchmarks, 13,000+ US campaigns, Apr 2025 to Mar 2026)",
+        year=2026, url="https://www.clickminded.com/google-ads-benchmarks/",
+        verified=True,
+        notes="Fetched 2026-11-15. The page reports search-heavy averages of 6.64% CTR, $5.42 CPC and 8.18% "
+              "conversion rate; CPM here is derived from them (CPC x CTR x 1000), not stated by the source.",
     ),
     "linkedin": Benchmark(
-        channel="linkedin", cpm=33.00, ctr=0.0055, cvr_lead=0.055,
-        source_name="What LinkedIn ads cost (2025 campaign analysis)",
-        publisher="Metadata.io",
+        channel="linkedin", cpm=63.19, ctr=0.0067, cvr_lead=0.055,
+        source_name="What LinkedIn Ads Cost in 2025: $202 a Lead Across 138 B2B Advertisers",
+        publisher="Metadata",
         year=2025, url="https://metadata.io/resources/blog/what-linkedin-ads-cost",
-        verified=False,
-        notes="Published 2025 LinkedIn CPM estimates range from about $33 to $65 across sources; this "
-              "channel's figures are the model's planning values within that range, listed against the "
-              "source for context, not copied from it.",
+        verified=True,
+        notes="Fetched 2026-11-15. The page reports a $63.19 CPM, $9.39 CPC and 0.67% CTR for 2025 campaigns; "
+              "the lead conversion rate here is the model's own planning value, not stated by the source.",
     ),
     "default": Benchmark(
         channel="default", cpm=10.00, ctr=0.0100, cvr_lead=0.060,
