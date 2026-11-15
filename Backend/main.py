@@ -5302,6 +5302,26 @@ async def _verify_arabic_posts(posts: list) -> None:
     compared with the English. A mismatch, or no verdict at all, removes the
     Arabic (flagged on the post): unverified Arabic is never published."""
     for p in posts:
+        if fnd_campaigns.ARABIC.search(p.get("text") or ""):
+            # The model wrote Arabic where the English reference belongs, so there is nothing to check the Arabic
+            # against (comparing Arabic with itself always "matches"). Ship English, drop the unverifiable Arabic.
+            english = None
+            try:
+                _txt = await chat_with_fallback(
+                    [{"role": "system", "content": "You are a professional Arabic-English translator. Return JSON only."},
+                     {"role": "user", "content": 'Translate this social post to natural English, keeping hashtags. '
+                                                 'Reply {"english":"..."}.\n' + str(p.get("text"))}],
+                    max_tokens=600, temperature=0.0, models=(MODEL_JUDGE,), per_call_timeout=20.0)
+                _v = parse_json_response(_txt)
+                english = str(_v.get("english") or "").strip() if isinstance(_v, dict) else None
+            except Exception as e:
+                logger.warning("[content] Arabic-to-English repair unavailable: %s", type(e).__name__)
+            p.pop("text_ar", None)
+            p.pop("caption_ar", None)
+            p["arabic_status"] = "removed: no English source to verify against"
+            if english and not fnd_campaigns.ARABIC.search(english):
+                p["text"] = p["caption"] = english
+            continue
         if not p.get("text_ar"):
             continue
         verdict = None

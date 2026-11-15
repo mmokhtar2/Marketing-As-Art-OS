@@ -151,6 +151,17 @@ def test_ca8_arabic_only_for_arabic_markets_and_only_when_back_translation_match
     assert "text_ar" not in p and p["arabic_status"].startswith("removed")
 
 
+def test_ca8_arabic_in_the_english_field_is_not_verified_against_itself(monkeypatch):
+    """Live finding: the model wrote the same Arabic in `text` and `text_ar`; comparing Arabic with itself always
+    'matches'. With no English reference the Arabic is dropped and the post ships as English."""
+    ar = "جيم شارك سيملس وصل #Gymshark"
+    data = _gen(Fakes(monkeypatch), reply=({"posts": [_post(ar, market="UAE", text_ar=ar)]},
+                                           {"english": "Gymshark seamless has arrived #Gymshark"}), quantity=1)
+    p = _posts(data)[0]
+    assert "text_ar" not in p and p["arabic_status"] == "removed: no English source to verify against"
+    assert not re.search(r"[؀-ۿ]{3,}", p["text"]) and p["caption"] == p["text"]
+
+
 def test_personas_and_pillars_come_from_saved_audience_and_strategy(monkeypatch):
     fakes = Fakes(monkeypatch)
     fakes.contexts["brand-gym"]["personas_index"] = [{"id": "A1", "name": "Core lifter"}, {"id": "A2", "name": "Student"}]

@@ -70,7 +70,13 @@ def write_final():
     stages = manifest()
     rows = []
     for dirs in stages.values():
-        rows += load(dirs)
+        latest = {}  # a later run dir re-running a check id (after a fix) replaces the earlier rows for that id
+        for d in dirs:
+            fresh = {}
+            for r in load([d]):
+                fresh.setdefault(r["check"], []).append(r)
+            latest.update(fresh)
+        rows += [r for rs in latest.values() for r in rs]
     s = summarise(rows)
     n = {k: sum(1 for x in s if x[2] == k) for k in ("PASS", "FAIL", "BLOCKED")}
     block = [START,

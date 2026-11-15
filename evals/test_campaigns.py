@@ -82,9 +82,12 @@ def test_ca6_structured_links(brand, run_no, run_dir, platform):
 
 @pytest.mark.check("CA7")
 def test_ca7_gender_framing(brand, run_no, run_dir):
-    if brand.label != "gymshark":
-        pytest.skip("gender range rule is specific to the Gymshark profile")
     blob = json.dumps([_posts(brand, run_no, run_dir, p) for p in ("Instagram", "Facebook")]).lower()
+    if brand.label != "gymshark":
+        # a brand whose range is not apparel must carry no gendered apparel framing at all
+        leaked = re.findall(r"#menswear|#womenswear|mens gym wear|men's gym wear|womens gym wear|women's gym wear|gym wear", blob)
+        assert not leaked, f"apparel gender framing on a non-apparel brand: {leaked[:4]}"
+        return
     mens = len(re.findall(r"#menswear|mens gym wear|men's gym wear", blob))
     womens = len(re.findall(r"women|her\b|#womens", blob))
     assert not (mens and not womens), f"menswear-only framing ({mens} mentions, no women's framing)"
@@ -93,10 +96,22 @@ def test_ca7_gender_framing(brand, run_no, run_dir):
 @pytest.mark.check("CA8")
 def test_ca8_arabic_back_translation(brand, run_no, run_dir):
     posts = _posts(brand, run_no, run_dir, "Instagram")
-    arabic = [s for _, s in T.strings(posts) if re.search(r"[؀-ۿ]{3,}", s)]
+    arabic = [(path, s) for path, s in T.strings(posts) if re.search(r"[؀-ۿ]{3,}", s)]
     if not arabic:
-        pytest.skip("no Arabic strings generated for this brand's markets")
-    for s in arabic[:5]:
-        out = judge.ask("Does this Arabic text read as natural marketing copy in ONE consistent dialect, with "
-                        "no literal mistranslation of an English marketing term?", s)
-        assert out["answer"] == "yes", f"{s[:80]} -> {out['evidence']}"
+        if {m.lower() for m in E.profile(brand)["markets"]} & T.GULF_MARKETS:
+            pytest.skip("brand targets an Arabic-speaking market but no Arabic strings were generated")
+        return  # no Arabic-speaking market and none generated: nothing to back-translate, and none leaked in
+    # Arabic is only allowed where the engine back-translated it against the English of the same post
+    stray = [path for path, _ in arabic if not re.search(r"\.(text_ar|caption_ar)$", path)]
+    assert not stray, f"Arabic outside the verified text_ar field: {stray[:3]}"
+    pairs = sorted({(p.get("text", ""), p["text_ar"]) for p in posts if p.get("text_ar")})
+    assert pairs and all(en and not re.search(r"[؀-ۿ]{3,}", en) for en, _ in pairs), "Arabic without an English source"
+    meaning = ("Does the ARABIC convey the same meaning as the ENGLISH, with no marketing term translated word for "
+               "word into a different meaning (for example 'Athleisure' must not become 'air waves')?")
+    dialect = "Is the ARABIC written in ONE consistent dialect (Gulf Arabic or Modern Standard Arabic), not a mix?"
+    jobs = [(en, ar, q) for en, ar in pairs[:3] for q in (meaning, dialect)]  # one anchored question per criterion
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=3) as ex:  # each judge call takes about a minute
+        results = list(ex.map(lambda j: (j, judge.ask(j[2], f"ENGLISH: {j[0]}\nARABIC: {j[1]}")), jobs))
+    for (en, ar, q), out in results:
+        assert out["answer"] == "yes", f"{q[:40]}... {ar[:60]} -> {out['evidence']}"

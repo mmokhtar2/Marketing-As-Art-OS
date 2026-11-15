@@ -83,7 +83,9 @@ def build_prompt(profile: BrandProfile, platform: str, quantity: int, goal: str,
     arabic_rule = ("Do not write any Arabic." if not arabic else
                    "For posts whose market is " + " or ".join(f"{m} (use {d} only)" for m, d in arabic) +
                    ', add "text_ar": a natural Arabic version in that ONE dialect. Translate meaning, not words; '
-                   "keep product-line names in English. Other markets get no Arabic.")
+                   "keep product-line names in English. Other markets get no Arabic. "
+                   'The "text" field is ALWAYS English (it is the reference the Arabic is checked against): '
+                   'never write Arabic in "text", the hashtags or the CTA.')
     gender = ("The range is for men AND women: never frame it as menswear only."
               if re.search(r"\bwomen\b", product + " " + profile.product, re.I) else "")
     yt_shape = (',"title":"video title","hook":"first 5 seconds","script_outline":["beat 1","beat 2","beat 3"],'
