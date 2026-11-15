@@ -59,7 +59,6 @@ _to_delete/
 node_modules/
 __pycache__/
 evals/runs/
-evals/final/
 .claude/worktrees/
 TERMINAL.txt
 

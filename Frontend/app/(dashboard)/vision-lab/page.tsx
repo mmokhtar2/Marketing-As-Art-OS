@@ -197,7 +197,7 @@ export default function VisionLab() {
 
   // Round 3 audit (Part A): the brand actually used as reference, and which
   // creative was analysed — stated explicitly rather than left implicit.
-  const { brandId } = useOwnedBrand();
+  const { brandId, loading: brandLoading, error: brandError } = useOwnedBrand();
   const [creativeReference,  setCreativeReference]  = useState<string>('');
   const [brandNameUsed,      setBrandNameUsed]      = useState<string>('');
   const [brandColorsUsed,    setBrandColorsUsed]    = useState<string[]>([]);
@@ -225,7 +225,7 @@ export default function VisionLab() {
     ? recommendations
     : [
         'Upload a creative image to get AI-powered recommendations.',
-        'Scores are derived from visual analysis via Llama Vision.',
+        'Scores are derived from visual analysis by the vision model.',
       ];
 
   // ── Recommended platform ─────────────────────────────────────────────────
@@ -257,7 +257,11 @@ export default function VisionLab() {
 
       // W6 (VL1): scoring needs a linked brand profile; without one nothing is sent.
       if (!brandId) {
-        setError('Link a brand profile before scoring a creative. Complete Brand DNA first, then upload again.');
+        setError(
+          brandLoading ? 'Your brand profile is still loading. Try again in a moment.'
+          : brandError ? `${brandError} Try again in a moment.`
+          : 'Link a brand profile before scoring a creative. Complete Brand DNA first, then upload again.',
+        );
         return null;
       }
       const res = await fetchWithRetry(`${BACKEND}/api/vision/analyze`, {
@@ -314,7 +318,7 @@ export default function VisionLab() {
     } finally {
       setIsAnalyzing(false);
     }
-  }, [brandId]);
+  }, [brandId, brandLoading, brandError]);
 
   // ── Full pipeline ────────────────────────────────────────────────────────
   const runPipeline = useCallback(async (file: File) => {
@@ -355,7 +359,7 @@ export default function VisionLab() {
 
   // ── Status label ─────────────────────────────────────────────────────────
   const statusLabel =
-    isAnalyzing  ? 'Llama Vision analyzing...'   :
+    isAnalyzing  ? 'Vision model analyzing...'   :
     analysis     ? 'Analysis complete'            :
     'AI Ready';
 
@@ -387,14 +391,14 @@ export default function VisionLab() {
           <div className="flex items-center gap-3">
             <Eye className="h-4 w-4 text-maa-accent-label" aria-hidden="true" />
             <p className="text-[12px] leading-relaxed text-maa-62">
-              Upload a creative and it is scored by the vision model, then re-rendered by the image model.
+              Upload a creative and the vision model scores it against your brand profile.
             </p>
           </div>
           <div className="flex items-center gap-3">
             <MaaButton href="/market-opportunity" variant="ghost" size="sm">Back to opportunity</MaaButton>
-            <MaaButton onClick={handleUploadClick} disabled={isProcessing} size="sm">
+            <MaaButton onClick={handleUploadClick} disabled={isProcessing || brandLoading} size="sm">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              {isProcessing ? 'Processing…' : 'Upload Creative'}
+              {isProcessing ? 'Processing…' : brandLoading ? 'Loading brand…' : 'Upload Creative'}
             </MaaButton>
             {isProcessing && (
               <MaaButton variant="ghost" size="sm" onClick={cancelPipeline}>
@@ -692,7 +696,7 @@ export default function VisionLab() {
                   <div className="maa-pulse flex gap-3 rounded-maa-control border border-maa bg-maa-cell p-3.5">
                     <Sparkles size={14} className="mt-0.5 shrink-0 text-maa-accent-label" aria-hidden="true" />
                     <p className="text-[11px] leading-relaxed text-maa-38">
-                      Llama Vision is analyzing your creative…
+                      The vision model is analyzing your creative…
                     </p>
                   </div>
                 )}

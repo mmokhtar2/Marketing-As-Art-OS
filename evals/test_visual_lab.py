@@ -56,20 +56,34 @@ def test_af2_no_autofix_code_anywhere():
 
 @pytest.mark.check("AF3")
 def test_af3_page_has_no_errors(brand):
-    base = os.environ.get("MAA_FRONTEND_URL")
-    if not base:
-        raise api.Blocked("MAA_FRONTEND_URL not set for the real-browser check")
-    token = brand.token()
-    with E.browser_page() as pw:
-        page = pw.chromium.launch().new_page()
-        errors = []
-        page.on("console", lambda m: errors.append(f"console: {m.text[:120]}") if m.type == "error" else None)
-        page.on("response", lambda r: errors.append(f"{r.status} {r.url[:100]}") if r.status >= 400 else None)
-        page.goto(base.rstrip("/") + "/login")
-        page.evaluate("t => window.localStorage.setItem('maa_eval_token', t)", token)
-        page.goto(base.rstrip("/") + "/vision-lab", wait_until="networkidle")
-        banners = page.locator("[role=alert], .error-banner").all_inner_texts()
-        assert not errors and not banners, (errors + banners)[:6]
+    from evals.helpers import browser as B
+    B.frontend_url()  # BLOCKED, never a pass, when no frontend is configured
+    with B.logged_in(brand) as s:
+        page = s.page
+        page.goto(B.frontend_url() + "/vision-lab/", wait_until="networkidle", timeout=180000)
+        s.dismiss_cookies()
+        s.shot(f"visual-lab-load-{brand.label}")
+        assert not s.errors, f"errors on load: {s.errors[:14]}"
+        # every remaining action: upload a creative, let the analysis finish
+        png = api.ROOT / "evals" / "runs" / "_eval-creative.png"
+        png.parent.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (1080, 1080), "#000000").save(png)
+        # a user cannot click Upload until the brand profile has loaded
+        page.get_by_role("button", name="Upload Creative").wait_for(state="visible", timeout=120000)
+        expect_enabled = page.get_by_role("button", name="Upload Creative")
+        expect_enabled.wait_for(state="visible")
+        page.wait_for_function("() => { const b=[...document.querySelectorAll('button')].find(x=>/Upload Creative/.test(x.textContent)); return b && !b.disabled; }", timeout=120000)
+        page.locator("input[type=file]").first.set_input_files(str(png))
+        page.wait_for_timeout(2000)
+        # wait for the analysis to finish (the vision model needs 15-70s), not for a fixed delay
+        page.get_by_text(re.compile(r"analy[sz]ing", re.I)).first.wait_for(state="hidden", timeout=240000)
+        page.wait_for_timeout(1500)
+        s.dismiss_cookies()
+        s.shot(f"visual-lab-analysed-{brand.label}")
+        # Next's own route announcer is an empty role=alert element; only a banner with text is an error banner
+        banners = [t.strip() for t in
+                   page.locator("[role=alert]:not(next-route-announcer *), .error-banner").all_inner_texts() if t.strip()]
+        assert not s.errors and not banners, (s.errors + banners)[:6]
 
 
 @pytest.mark.check("VL1")

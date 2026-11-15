@@ -2823,6 +2823,16 @@ try:
 except ImportError as _e:
     print(f"[WARN] DodoPay webhook handler not loaded: {_e}")
 
+# Account, plan catalogue and entitlements. The frontend calls GET /api/entitlements/me on every page;
+# commit ef87e2c dropped this mount, so every page logged a 404 (AF3).
+try:
+    from app.api.account import router as account_router
+    app.include_router(account_router, tags=["account"])
+    print("[OK] Account/Plans loaded: /api/plans, /api/account/bootstrap, "
+          "/api/entitlements/me, /api/payments/checkout")
+except ImportError as _e:
+    print(f"[WARN] Account/Plans router not loaded: {_e}")
+
 # Payments + Entitlements router (Day 1, steps 1.5/1.6 — WS1)
 try:
     from app.api.payments import router as payments_router
