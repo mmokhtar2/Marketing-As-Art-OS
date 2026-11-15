@@ -2,47 +2,103 @@
 
 Branch `plan/maa-os-checks-and-fixes`, PR https://github.com/mmokhtar2/Marketing-As-Art-OS/pull/27 (draft, not merged).
 
-**Status: in progress.** The earlier version of this file (2026-11-13: 12 pass, 72 blocked, no live logins) is replaced.
-Everything below comes from live runs: a local backend built from this branch on port 8830
-(`MAA_BACKEND_URL=http://127.0.0.1:8830`), real Supabase logins for the two eval accounts (Gymshark and the second
-synthetic brand, Harbour & Finch Legal), the configured NVIDIA/Groq/OpenRouter providers and the configured judge model.
-The suite is run one test file at a time (`pytest evals/<file> --runs=N`), never as one process. The stop condition in
-PLAN.md section 8 is not yet met: stages not listed under "Live results" have not run, and each stage still needs
-`--runs=3`.
+**Status: in progress.** The 2026-11-13 version of this file (12 pass, 72 blocked, no live logins) is replaced. Every
+result below comes from live runs listed in `evals/final_runs.txt`:
+
+- backend: this branch, run locally on port 8830 (`MAA_BACKEND_URL=http://127.0.0.1:8830`);
+- logins: the Gymshark pilot account and the second eval account (`second` in the harness, brand id
+  `d19e52b0-4f38-4c12-a72e-8e4d29b1099f`; its saved profile is the synthetic legal-services brand "Harbour & Finch
+  Legal", Canada), signed in through Supabase;
+- judge: `mistralai/mistral-large-4-1t-a52b`;
+- one test file at a time (`pytest evals/<file> --runs=N`), never the whole suite in one process.
 
 A check is `PASS` only when every row (brand x run) passed. `BLOCKED` means it could not run and is **not** a pass.
+The PLAN.md section 8 stop condition is not yet met: the stages below marked "not run yet" still have to run, and every
+stage still needs `--runs=3`.
 
 ## Stage order and state
 
 | Stage | State |
 |---|---|
 | test_strategy | run 1 green (16/16 rows) |
-| test_campaigns | run 1 green after three fixes (CA7, CA8 and the Arabic bug below); CA8 is also a [JUDGE] check and passed with the configured judge |
+| test_campaigns | run 1 green after three fixes (CA7, CA8 and the Arabic bug below); CA8 is also a [JUDGE] check and passed with the judge |
 | test_auth_email | run 1 green (60/60 rows) |
-| test_global | run 1 green (94/94 rows, G1-G10 and the isolation checks for both brands) |
+| test_global | run 1 green (94/94 rows, G1-G10 for both brands) |
 | test_resilience, test_visual_lab, test_visual_generation | not run yet in this pass |
 | [JUDGE] checks (SW4, VG7, VG8, ST7 render) | not run yet in this pass |
 | Real-browser flow (`python -m evals.browser_flow`) and `evals/final/` | signup rejection and Visual Lab (both brands) captured; engines, radar, Instagram visuals and PDF pages not yet |
 
-## Decisions and actions only the owner can take
+## Remaining blockers
 
-1. **Enable the Supabase "Before User Created" hook** (Authentication > Hooks) pointing at
-   `POST /api/auth/hooks/before-user-created`, with the secret in `SUPABASE_AUTH_HOOK_SECRET`. Until then a caller who
-   skips the app and posts straight to Supabase can still create a personal-email account. See
-   `audit/email-flow-map.md`.
-2. **`MODEL_DEEPSEEK` is not live.** The health check reports `deepseek-ai/deepseek-v4-pro-0813` missing from NVIDIA's
-   live model list. Market Opportunity lists it first; it falls back, but the id should be replaced.
-3. **COGS rate.** ROI is margin based with a 40% COGS assumption (shown wherever ROI is shown) until a real rate is
-   saved on the Brand Profile (`cogs_rate`) or set in `DEFAULT_COGS_RATE`.
-4. **Channel benchmarks** are flagged as unverified in the ledger, the citations and Intelligence, except where a
-   dated source is on file.
-5. **Production database.** `brands.ai_context` is missing in production (migration 021). Everything in this branch
-   reads and writes that column. No migration was applied; it needs the owner's go-ahead and a backup first.
-6. **Visual Lab "Send to campaigns"** is hidden, not built (PLAN.md allows either).
-7. **Pilot early access.** Production shows "Your 3-day early access has ended" for both pilot accounts unless they are
-   added to `MAA_ADMIN_EMAILS` on Render. The local runs set it on the local backend process only; nothing was changed in
-   production and the value is not committed.
-8. **`MAA_CONNECTOR_SECRET` must be set on Render.** `process-prompt` is open when it is unset.
+Only these. Each is outside the code in this branch.
+
+### 1. Image generation (VG3-VG8, VG11 and every check or screenshot that needs a generated image)
+
+Every image provider failed on its last probe:
+
+| Provider | Evidence |
+|---|---|
+| NVIDIA `black-forest-labs/flux.1-dev` | HTTP 500 after 63 s |
+| Hugging Face (`HUGGINGFACE_TOKEN`) | HTTP 401, token rejected |
+| Google Gemini (`GEMINI_API_KEY`) | key reported invalid |
+| OpenRouter (`OPENROUTER_API_KEY`) | free quota used up; image models need credit |
+
+The harness reports "all assets failed at the image provider" as BLOCKED with the provider error, never as a pass.
+`test_visual_generation.py` is re-run in its stage and this table is updated from that run.
+Alternative: put credit on OpenRouter, or supply a valid Hugging Face token or Gemini key, or wait for NVIDIA flux to
+recover, then `pytest evals/test_visual_generation.py --runs=3`.
+
+### 2. Supabase "Before User Created" hook is not enabled
+
+The app's own signup route and the sign-up form reject personal addresses (EM1-EM8 pass, 60/60 rows), but a caller who
+posts straight to Supabase skips the app. Enabling the hook (Authentication > Hooks) pointed at
+`POST /api/auth/hooks/before-user-created`, with the secret in `SUPABASE_AUTH_HOOK_SECRET`, closes that. Not testable
+without creating an account in the shared auth project, so it was not exercised. See `audit/email-flow-map.md`.
+
+### 3. EM1 against production
+
+On production (`https://marketing-as-art-backend.onrender.com`, checked 2026-11-16) `GET /api/auth/signup` and
+`GET /api/auth/email-policy/check` both return HTTP 404 (a route that only accepts POST would answer 405). The routes
+exist only on this branch, so EM1 can only run against a local or preview backend; it passes there.
+Alternative: deploy this branch to a preview service and run
+`MAA_BACKEND_URL=<preview url> pytest evals/test_auth_email.py --runs=3`.
+
+## Owner decisions
+
+1. **Commit `ef87e2c` on `main` removed the access middleware and five router groups; this branch restores only the
+   account router.** The commit is titled "purge legacy day-based integration tests" but cut about 3,400 lines from
+   `Backend/main.py`. It is on `origin/main` and four other remote branches. Compared against its parent:
+
+   | Removed | Routes it served | On this branch |
+   |---|---|---|
+   | `AccessControlMiddleware` (`app/api/access_middleware.py`) | server-side plan/access gate (402/403/429 with CORS headers) | not restored |
+   | account router (`app/api/account.py`) | `GET /api/plans`, `POST /api/account/bootstrap`, `GET /api/entitlements/me`, `GET /api/entitlements/config`, `POST /api/payments/checkout`, `GET/PUT /api/user/notification-prefs` | **restored** |
+   | ops router (`app/api/ops.py`) | `GET /api/admin/metrics`, `/api/admin/errors`, `/api/admin/users`, `/api/admin/orphans`; `POST /api/admin/orphans/{event_id}/resolve`; `POST /api/archive/search` | not restored |
+   | founder_notify router (`app/api/founder_notify.py`) | `POST /internal/founder-notify`, `/api/account/onboarding-complete`, `/api/admin/notify-test`, `/api/admin/accounts/{user_id}/approve` | not restored |
+   | api_keys router (`app/api/api_keys.py`) | `GET/POST /api/api-keys`, `DELETE /api/api-keys/{key_id}` | not restored |
+   | commerce router (`app/api/commerce.py`) | `POST /api/integrations/commerce/connect`, `GET /api/integrations/commerce/summary`, `DELETE /api/integrations/commerce/{provider}` | not restored |
+   | posts router (`app/api/posts.py`) and the due-post scheduler (`run_due_posts`) | `GET /api/posts/platforms`, `POST /api/posts/schedule`, `GET /api/posts`, `PATCH/DELETE /api/posts/{post_id}`, `POST /api/posts/{post_id}/publish` | not restored |
+   | Snowflake router (`app/api/v1/snowflake.py`) | `/api/integrations/snowflake/status`, `/connect`, `/query`, `/schema`, `/verify-attribution` | not restored |
+   | 18 inline `@app` routes in `main.py` | see below | 5 back, 13 absent |
+
+   Inline routes the commit removed that are **still absent** here: `GET /api/analytics/funnel`,
+   `/api/analytics/ga4/properties`, `/api/analytics/roi-cards`, `/api/changes`, `/api/chat/history`,
+   `/api/forecast/accuracy-trend`, `/api/models/available`, `/api/models/probe`, `/api/models/probe-vision`,
+   `/api/providers/probe`; `POST /api/brands`, `PATCH /api/brands/{brand_id}`, `POST /api/changes/snapshot`.
+   Back on `main.py` already: `GET /api/brands`, `/api/evolution/corpus-stats`, `POST /api/onboarding/build`,
+   `GET /api/onboarding/build/latest`, `/api/onboarding/build/{job_id}` (the comparison is by `@app.<method>("...")`
+   decorator). Production currently returns 404 for `/api/plans` and `/api/entitlements/me`.
+2. **Migration 021 on the `brands` table** (`brands.ai_context` is missing in production). Everything in this branch
+   reads and writes that column. No migration was applied; it needs a production backup and your go-ahead before
+   merge.
+3. **Set `MAA_CONNECTOR_SECRET` on Render.** `process-prompt` is open when it is unset.
+4. **Add the two pilot accounts to `MAA_ADMIN_EMAILS` on Render.** Without it production shows "Your 3-day early access
+   has ended" for both. The local runs set it on the local backend process only; nothing was changed on production and
+   the value is not committed.
+5. **Replace `MODEL_DEEPSEEK`.** `deepseek-ai/deepseek-v4-pro-0813` is not in NVIDIA's live model list (the health
+   check reports it). Market Opportunity lists it first and falls back, but the id should be replaced.
+6. **Save a COGS rate on each Brand Profile** (`cogs_rate`). Until then ROI uses a 40% COGS assumption
+   (`DEFAULT_COGS_RATE`), shown wherever ROI is shown.
 
 ## Deviations and known gaps
 
@@ -63,17 +119,15 @@ A check is `PASS` only when every row (brand x run) passed. `BLOCKED` means it c
   English `text` and in `text_ar`, so the engine's back-translation compared Arabic with itself and always matched. The
   prompt now says `text` is always English; if Arabic still appears there, the post is translated to English and the
   Arabic is dropped and flagged (`removed: no English source to verify against`).
-- **The judge helper uses `reasoning_effort: low`, 4000 tokens and a 240 s timeout.** The configured judge model
-  (Mistral Large 4 on NVIDIA) is a reasoning model: with 800 tokens it returned no JSON and one call took 30-160 s.
-- Production `/api/entitlements/me` returns HTTP 404 (checked 2026-11-16): the account router was removed by ef87e2c on
-  `main`. This branch re-mounts it; production needs this branch (or the same re-mount) deployed.
+- **The judge helper uses `reasoning_effort: low`, 4000 tokens and a 240 s timeout.** The judge is a reasoning model:
+  with 800 tokens it returned no JSON and one call took 30-160 s.
+- Channel benchmarks are flagged as unverified in the ledger, the citations and Intelligence, except where a dated
+  source is on file.
+- Visual Lab "Send to campaigns" is hidden, not built (PLAN.md allows either).
 - The Competitor Radar page still draws its map from `/api/swot/analyze`; it does not render the new six-axis polygons.
 - The Strategy page's Export button still builds its PDF in the browser; `POST /api/strategy/pdf` is not wired to it.
 - Reel/Story storyboards are a shot list in words; no key-frame images or video are generated.
 - Sentiment is "not computed" everywhere: no engine reads customer mentions yet.
-- Commit ef87e2c (also on `main`) removed the `AccessControlMiddleware` and the ops, founder_notify, api_keys, commerce
-  and posts routers from `Backend/main.py`. This branch re-mounts only the account router (`/api/plans`,
-  `/api/entitlements/me`); the rest is an owner decision.
 - The login page makes unauthenticated `/api/brand/memory` calls (401) before sign-in.
 
 ## Live results
