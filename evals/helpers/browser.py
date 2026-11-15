@@ -38,7 +38,7 @@ class Session:
 
     def dismiss_cookies(self):
         try:
-            self.page.get_by_role("button", name="Essential only").click(timeout=2500)
+            self.page.get_by_role("button", name="Essential only").click(timeout=4000)
         except Exception:
             pass
 
