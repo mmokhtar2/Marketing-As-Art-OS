@@ -30,6 +30,8 @@ def _assets(brand, run_no, run_dir, platform="Instagram", wait=240):
 def _ready(pairs):
     ready = [(p, a, I.fetch(a["url"])) for p, a in pairs if a.get("status") == "ready"]
     assert ready, f"no asset reached 'ready': {[a.get('status') for _, a in pairs]}"
+    for _, a, (status, ctype, img) in ready:
+        assert img is not None, f"asset image could not be fetched: {a['url']}: HTTP {status} {ctype}"
     return ready
 
 
@@ -83,16 +85,16 @@ def test_vg6_logo_in_safe_zone(brand, run_no, run_dir):
 @pytest.mark.check("VG7")
 def test_vg7_visual_matches_theme(brand, run_no, run_dir):
     for p, a, _ in _ready(_assets(brand, run_no, run_dir))[:2]:
-        out = judge.ask("Does the image at this URL match the theme of this post?",
-                        json.dumps({"image_url": a["url"], "post": p}, ensure_ascii=False))
+        out = judge.ask_image("Does this image match the theme of the following post? "
+                              + json.dumps({"post": p}, ensure_ascii=False)[:1500], a["url"])
         assert out["answer"] == "yes", out["evidence"]
 
 
 @pytest.mark.check("VG8")
 def test_vg8_no_real_people_or_third_party_marks(brand, run_no, run_dir):
     for _, a, _ in _ready(_assets(brand, run_no, run_dir))[:2]:
-        out = judge.ask("Is the image at this URL free of recognisable real people, third-party logos and "
-                        "copyrighted characters?", a["url"])
+        out = judge.ask_image("Is this image free of recognisable real people, third-party logos and "
+                              "copyrighted characters?", a["url"])
         assert out["answer"] == "yes", out["evidence"]
 
 

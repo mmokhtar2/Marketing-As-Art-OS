@@ -2033,9 +2033,15 @@ def _eval_fault(request: Optional[Request]) -> Optional[str]:
     return fault if fault and fault != "none" else None
 
 
+_REQUEST_ORIGIN: contextvars.ContextVar = contextvars.ContextVar("request_origin", default="")
+
+
 @app.middleware("http")
 async def _provider_trace_middleware(request: Request, call_next):
     _PROVIDER_CHAIN_CTX.set([])
+    _host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip()
+    _proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "https").split(",")[0].strip()
+    _REQUEST_ORIGIN.set(f"{_proto}://{_host}" if _host else "")
     _EVAL_FAULT_CTX.set(_eval_fault(request))
     return await call_next(request)
 
@@ -5135,7 +5141,9 @@ _visual_tasks: set = set()
 
 
 def _public_backend_url() -> str:
-    return (os.getenv("BACKEND_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").rstrip("/")
+    """Asset URLs must resolve on the host that served the request (local, staging or production),
+    never a hardcoded production host; the env value is only the fallback outside a request."""
+    return (_REQUEST_ORIGIN.get() or os.getenv("BACKEND_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").rstrip("/")
 
 
 async def _visual_save(asset: dict) -> None:
