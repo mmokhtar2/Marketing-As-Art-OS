@@ -4292,6 +4292,33 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
                 personas = parsed.get("personas", [])
                 problems = _validate_personas(personas, age_range)
                 dist_problems = _validate_input_distribution(personas)
+
+        # A provider that hit its output-token cap returns fewer (or cut-off) personas. Keep the complete
+        # ones and ask for just the missing personas, up to two top-up rounds.
+        _REQ = ("motivations", "objections", "purchase_triggers", "price_tier", "messaging_angle", "ranked_channels", "inputs_used")
+
+        def _complete(p):
+            return isinstance(p, dict) and all(p.get(f) for f in _REQ) and bool(p.get("device_behavior") or p.get("device_behaviour"))
+        _all = [p for p in (parsed.get("personas") or []) if isinstance(p, dict)]
+        for _round in range(2):
+            if sum(1 for p in _all if _complete(p)) >= 4:
+                break
+            _left = _TOTAL_BUDGET - (time.monotonic() - _budget_start)
+            if _left < _MIN_RETRY_BUDGET:
+                break
+            _need = 4 - sum(1 for p in _all if _complete(p))
+            _names = ", ".join(str(p.get("name")) for p in _all if p.get("name")) or "none yet"
+            _extra = await _once(
+                f"TOP-UP: return a personas array with exactly {_need} NEW personas only, each with every "
+                f"required field, different from these existing personas: {_names}. Keep every field concise.",
+                timeout=_left)
+            _seen = {str(p.get("name")) for p in _all}
+            _all += [p for p in (_extra.get("personas") or []) if isinstance(p, dict) and str(p.get("name")) not in _seen]
+        # complete personas first; incomplete ones only fill the remaining slots (the gate reports them)
+        personas = ([p for p in _all if _complete(p)] + [p for p in _all if not _complete(p)])[:5]
+        parsed["personas"] = personas
+        problems = _validate_personas(personas, age_range)
+        dist_problems = _validate_input_distribution(personas)
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Persona generation timed out. Please retry.")
     except ValueError as e:
