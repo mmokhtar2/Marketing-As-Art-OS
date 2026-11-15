@@ -1745,7 +1745,9 @@ def parse_json_response(text: str, allow_repair: bool = False) -> dict:
     except Exception:
         pass
     # 3. Extract first {...} or [...] block from the text
-    for pat in (r'\{[\s\S]*\}', r'\[[\s\S]*\]'):
+    # a [...] block is only a candidate when the reply itself is an array; otherwise the
+    # greedy match returns an inner list of a cut-off object and callers get the wrong shape
+    for pat in ((r'\{[\s\S]*\}', r'\[[\s\S]*\]') if clean.lstrip().startswith('[') else (r'\{[\s\S]*\}',)):
         m = _re.search(pat, clean)
         if m:
             try:
