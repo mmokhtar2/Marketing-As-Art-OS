@@ -1168,6 +1168,7 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
                       else asyncio.TimeoutError("injected timeout") if kind == "timeout"
                       else RuntimeError(f"injected HTTP {kind}"))
     last_exc: Optional[BaseException] = None
+    _cut_off: list = []
     for label, r in zip(labels, results):
         if isinstance(r, Exception):
             last_exc = r
@@ -1187,9 +1188,20 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
                 logger.warning(
                     "chat_with_fallback: provider/model %s returned an unusable "
                     "response (failed validation): %r", label, ve)
+                _cut_off.append(text)
                 continue
         _record_provider_attempt(label, "ok")
         return text
+    # Last resort: no provider returned complete JSON. A reply cut off by a provider's output cap is
+    # repaired (complete elements kept) ONLY now, so a truncated reply never beats a complete one.
+    for _t in _cut_off:
+        try:
+            _fixed = json.dumps(parse_json_response(_t, allow_repair=True))
+            validate(_fixed)
+            _record_provider_attempt("repaired-truncated-json", "ok")
+            return _fixed
+        except Exception:
+            continue
     raise _FallbackExhausted(last_exc)
 
 
@@ -1719,7 +1731,7 @@ async def call_nvidia_with_timeout(model, messages, temperature=0.3,
         timeout=timeout_secs,
     )
 
-def parse_json_response(text: str) -> dict:
+def parse_json_response(text: str, allow_repair: bool = False) -> dict:
     import re as _re
     clean = text.strip()
     # 1. Strip markdown code fences
@@ -1740,9 +1752,10 @@ def parse_json_response(text: str) -> dict:
                 return json.loads(m.group())
             except Exception:
                 pass
-    repaired = _repair_truncated_json(clean)
-    if repaired is not None:
-        return repaired
+    if allow_repair:
+        repaired = _repair_truncated_json(clean)
+        if repaired is not None:
+            return repaired
     raise ValueError(f"Model returned non-JSON: {text[:200]}")
 
 
