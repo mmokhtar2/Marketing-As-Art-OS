@@ -86,6 +86,8 @@ def build_prompt(profile: BrandProfile, platform: str, quantity: int, goal: str,
                    "keep product-line names in English. Other markets get no Arabic.")
     gender = ("The range is for men AND women: never frame it as menswear only."
               if re.search(r"\bwomen\b", product + " " + profile.product, re.I) else "")
+    yt_shape = (',"title":"video title","hook":"first 5 seconds","script_outline":["beat 1","beat 2","beat 3"],'
+                '"length":"e.g. 6-8 min","thumbnail_idea":"one line"') if platform == "YouTube" else ""
     return f"""You write social posts for ONE brand. Return ONLY valid JSON.
 BRAND: {profile.name} | SLOGAN: "{profile.slogan}" | VOICE: {voice or profile.tone}
 PRODUCT: {product or profile.product}
@@ -104,7 +106,7 @@ RULES
 Write {quantity} DIFFERENT posts. Shape:
 {{"posts":[{{"text":"the post copy","hashtags":["#..."],"cta":"...","format":"one of: {", ".join(FORMATS[platform])}",
 "objective":"awareness|engagement|conversion","kpi":"one measurable KPI name, no number","pillar_id":"P..","persona_id":"A..",
-"market":"one of the markets above","priority":"high|medium|low"}}]}}"""
+"market":"one of the markets above","priority":"high|medium|low"{yt_shape}}}]}}"""
 
 
 def _text_of(post: dict) -> str:
