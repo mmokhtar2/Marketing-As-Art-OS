@@ -16,7 +16,7 @@ def test_stripped_captions_are_regenerated_and_not_quoted(monkeypatch):
 
     async def fake(req, slogan, parsed):
         calls.append(1)
-        return ["Gymshark one", "Gymshark two", "Gymshark three"]
+        return {"sample_captions": ["Gymshark one", "Gymshark two", "Gymshark three"], "dos": [], "donts": []}
     monkeypatch.setattr(main, "_regenerate_brand_captions", fake)
     body = dict(brand_name="Gymshark", industry="E-Commerce & Retail", tone="Energetic",
                 colors=["#000000", "#FFFFFF", "#4A5568", "#E2E8F0"], product_service="gym wear",
