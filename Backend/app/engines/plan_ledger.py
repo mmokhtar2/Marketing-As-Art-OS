@@ -124,21 +124,23 @@ CHANNEL_BENCHMARKS: dict[str, Benchmark] = {
     ),
     "google_search": Benchmark(
         channel="google_search", cpm=25.00, ctr=0.0350, cvr_lead=0.045,
-        source_name="Google Search Ads benchmark (unverified placeholder)",
-        publisher="internal — no primary source checked in this change",
-        year=2025, url="",
+        source_name="Google Ads costs keep rising but conversion rates improved in 2025",
+        publisher="Search Engine Land (summarising WordStream/LocaliQ 2025 benchmarks)",
+        year=2025, url="https://searchengineland.com/google-ads-costs-rising-but-conversion-rates-improved-in-2025-477927",
         verified=False,
-        notes="Search CPM is modeled from a typical $1-3 CPC at a ~3.5% CTR; "
-              "not independently checked against a primary source.",
+        notes="The source reports an average search CPC of about $5.26 and a 7.52% conversion rate; this "
+              "channel's CPM/CTR/lead-rate figures are the model's own planning values, listed against the "
+              "source for context, not copied from it.",
     ),
     "linkedin": Benchmark(
         channel="linkedin", cpm=33.00, ctr=0.0055, cvr_lead=0.055,
-        source_name="LinkedIn Ads benchmark (unverified placeholder)",
-        publisher="internal — no primary source checked in this change",
-        year=2025, url="",
+        source_name="What LinkedIn ads cost (2025 campaign analysis)",
+        publisher="Metadata.io",
+        year=2025, url="https://metadata.io/resources/blog/what-linkedin-ads-cost",
         verified=False,
-        notes="Not independently checked against a primary source; placeholder "
-              "order-of-magnitude only.",
+        notes="Published 2025 LinkedIn CPM estimates range from about $33 to $65 across sources; this "
+              "channel's figures are the model's planning values within that range, listed against the "
+              "source for context, not copied from it.",
     ),
     "default": Benchmark(
         channel="default", cpm=10.00, ctr=0.0100, cvr_lead=0.060,
