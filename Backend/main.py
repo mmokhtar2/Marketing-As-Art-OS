@@ -1710,7 +1710,9 @@ def _alt_chat(prov, messages: list, max_tokens: int = 1024) -> str:
     # asking for more is rejected outright ("Request too large", HTTP 429), so
     # that provider never contributed. Clamp to what it accepts.
     if name.startswith("groq"):
-        max_tokens = min(max_tokens, int(os.getenv("GROQ_MAX_OUTPUT_TOKENS", "2500")))
+        # per-model: qwen/qwen3.8-27b enforces 1000 output tokens/minute (OTPM); the gpt-oss models take far more
+        _cap = int(os.getenv("GROQ_QWEN_MAX_OUTPUT_TOKENS", "900")) if "qwen" in str(model).lower()             else int(os.getenv("GROQ_MAX_OUTPUT_TOKENS", "2500"))
+        max_tokens = min(max_tokens, _cap)
     c = _OAI(base_url=base, api_key=key, timeout=max(22.0, ENGINE_TIME_BUDGET), max_retries=0)
     r = c.chat.completions.create(model=model, messages=messages,
                                   temperature=0.3, max_tokens=max_tokens)
@@ -6047,7 +6049,8 @@ price_tier, community_strength, product_technology, brand_awareness, digital_soc
 Do not state statistics or follower counts. Return ONLY valid JSON in this shape:
 {fnd_radar.prompt_shape()}
 """}],
-            _gateway_candidates((MODEL_COMPETITOR,)),
+            # the 550B model alone timed out twice at 55s; the fast model is the in-budget second choice
+            _gateway_candidates((MODEL_COMPETITOR, MODEL_FAST)),
             # Background job: no request is waiting on it, so it may use a long budget. 75s was
             # spent on rate-limited free-tier providers before NVIDIA (~40-60s) got its turn.
             max_tokens=1800, temperature=0.2, total_deadline=170.0,

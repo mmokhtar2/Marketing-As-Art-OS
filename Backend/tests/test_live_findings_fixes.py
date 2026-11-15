@@ -60,7 +60,9 @@ def test_groq_requests_are_clamped_to_the_providers_output_limit(monkeypatch):
 
     import openai
     monkeypatch.setattr(openai, "OpenAI", _OAI)
-    main._alt_chat(("groq", "https://x", "k", "m"), [{"role": "user", "content": "hi"}], 3000)
+    main._alt_chat(("groq", "https://x", "k", "qwen/qwen3.8-27b"), [{"role": "user", "content": "hi"}], 3000)
+    assert seen["max_tokens"] == 900
+    main._alt_chat(("groq", "https://x", "k", "openai/gpt-oss-120b"), [{"role": "user", "content": "hi"}], 3000)
     assert seen["max_tokens"] == 2500
     main._alt_chat(("openrouter", "https://x", "k", "m"), [{"role": "user", "content": "hi"}], 3000)
     assert seen["max_tokens"] == 3000
