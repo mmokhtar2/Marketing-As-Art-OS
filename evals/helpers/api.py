@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).resolve().parents[2]
-PILOT_EMAIL = "pilot.gymshark@marketingasart.io"
+PILOT_EMAIL = os.environ.get("PILOT_GYMSHARK_EMAIL", "pilot.gymshark@marketingasart.io")
 PILOT_BRAND_ID = "b84f3c7a-91d2-4e89-b210-6c9a3f5a1101"
 _KEYLIKE = re.compile(r"(gsk_|nvapi-|sk-|ghp_|eyJ)[A-Za-z0-9_\-\.]{8,}")
 

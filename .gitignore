@@ -54,3 +54,14 @@ _to_delete/
 *.tgz
 *.zip
 ~$*
+
+.venv/
+node_modules/
+__pycache__/
+evals/runs/
+evals/final/
+.claude/worktrees/
+TERMINAL.txt
+
+# Generated analysis cache
+.enola/
