@@ -11942,6 +11942,8 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
                     max_tokens=1500, temperature=0.2, models=(MODEL_MAIN, MODEL_FAST, MODEL_DEEPSEEK_FAST),
                     per_call_timeout=max(timeout, 25.0))
                 _more = parse_json_response(_tt)
+                logger.info("[swot] quadrant top-up round %s: asked %s, got %s", _round, _short,
+                            {q: len((_more or {}).get(q) or []) for q in _short} if isinstance(_more, dict) else type(_more).__name__)
                 if isinstance(_more, dict):
                     for q in _short:
                         parsed[q] = list(parsed.get(q) or []) + [i for i in (_more.get(q) or []) if isinstance(i, dict)]
