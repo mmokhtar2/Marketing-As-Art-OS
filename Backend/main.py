@@ -2188,7 +2188,7 @@ def _scrub_brand_dna_public_copy_leaks(parsed: dict) -> list[str]:
     note = parsed.get("competitor_context_note")
     if _looks_like_internal_leak(note):
         warnings.append(
-            f"competitor_context_note contained internal/system-sounding language and was replaced: {note!r}")
+            "competitor_context_note contained internal/system-sounding language and was replaced")
         parsed["competitor_context_note"] = (
             "This positioning does not currently reference a named competitor."
         )
@@ -2198,12 +2198,33 @@ def _scrub_brand_dna_public_copy_leaks(parsed: dict) -> list[str]:
         clean_captions = []
         for cap in voice_guide["sample_captions"]:
             if _looks_like_internal_leak(cap):
-                warnings.append(f"a sample caption leaked internal targeting language and was removed: {cap!r}")
+                warnings.append("a sample caption contained internal targeting language and was removed")
                 continue
             clean_captions.append(cap)
         voice_guide["sample_captions"] = clean_captions
 
     return warnings
+
+
+
+async def _regenerate_brand_captions(req, slogan: str, parsed: dict) -> list[str]:
+    """Brand DNA captions that were stripped for targeting language are regenerated once,
+    from a prompt that never contains the age range, segment or target-market text."""
+    voice = str(req.tone or "").strip()
+    prompt = (
+        f"Write exactly 3 ready-to-post Instagram captions for the brand {req.brand_name}.\n"
+        f"Brand voice: {voice}. Slogan: {slogan}. Product: {req.product_service}.\n"
+        "Rules: public-facing ad copy only. Mention the brand name or the slogan. Speak TO the reader. "
+        "Never mention any age, age range, generation, demographic, segment, audience, target or targeting.\n"
+        'Return JSON only: {"sample_captions": ["...", "...", "..."]}')
+    txt = await chat_with_fallback(
+        [{"role": "system", "content": "Brand copywriter. Return valid JSON only."},
+         {"role": "user", "content": prompt}],
+        max_tokens=600, temperature=0.5, models=(MODEL_FAST, MODEL_MAIN, MODEL_DEEPSEEK_FAST),
+        per_call_timeout=25.0)
+    caps = parse_json_response(txt).get("sample_captions") or []
+    return [c for c in caps if isinstance(c, str) and c.strip() and not _looks_like_internal_leak(c)
+            and not _AGE_BRACKET_PATTERN.search(c.lower())]
 
 
 # Round 3 audit (Part A, Visual Lab): the 7 platforms this product's own
@@ -3938,6 +3959,18 @@ exact JSON shape:
         parsed["validation_warnings"] = list(parsed.get("validation_warnings") or []) + leak_warnings
         logger.warning("[brand_dna] scrubbed public-copy leak(s) for %r: %s", req.brand_name, leak_warnings)
 
+    _vg = parsed.get("voice_guide") if isinstance(parsed.get("voice_guide"), dict) else None
+    if _vg is not None and len(_vg.get("sample_captions") or []) < 3 and any(
+            "sample caption" in w for w in leak_warnings):
+        try:
+            _fresh = await _regenerate_brand_captions(req, slogan, parsed)
+        except Exception as _ce:
+            logger.warning("[brand_dna] caption retry failed: %s", _ce)
+            _fresh = []
+        if len(_fresh) < 3:
+            raise HTTPException(status_code=502, detail="Brand DNA captions could not be generated without "
+                                "internal targeting language. Please retry.")
+        _vg["sample_captions"] = _fresh[:3]
     profile_obj, _ai_ctx = await _brand_profile_object(brand_id, owner_id, req.dict())
     # W12: slogan preserved, computed colour pairings, sourced differentiators,
     # competitor statements tied to the Fact Sheet.
