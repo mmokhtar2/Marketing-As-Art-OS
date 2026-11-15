@@ -11920,6 +11920,31 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
                         parsed = _again
             except Exception as e:
                 logger.warning("[swot] regeneration failed: %s", type(e).__name__)
+        # A provider that hit its output cap returns 1-2 items per quadrant. Ask once for just the
+        # SWOT quadrants (a much shorter reply), merge, and let the quality gate judge the result.
+        _quads = ("strengths", "weaknesses", "opportunities", "threats")
+        _short = [q for q in _quads if len(parsed.get(q) or []) < 4]
+        if _short:
+            try:
+                _have = {q: [(i.get("text") if isinstance(i, dict) else str(i)) for i in (parsed.get(q) or [])] for q in _short}
+                _tp = (f"Brand: {req.brand_name} | Industry: {req.industry}. Competitors: "
+                       f"{', '.join(c.get('name', '') for c in competitors if c.get('name')) or 'none named'}.\n"
+                       f"Existing items (do not repeat): {json.dumps(_have)}\n"
+                       f"Return ONLY JSON with the keys {list(_short)}: each an array of enough NEW items to reach 5 in total. "
+                       'Item shape: {"text":"specific to the brand","source":"inferred or cite","reasoning":"one line"}; '
+                       'threat items also have "impact":1-5 and "likelihood":1-5. Keep every field short.')
+                _tt = await chat_with_fallback(
+                    [{"role": "system", "content": "Competitive-intelligence analyst. Return ONLY valid JSON."},
+                     {"role": "user", "content": _tp}],
+                    max_tokens=1500, temperature=0.2, models=(MODEL_MAIN, MODEL_FAST, MODEL_DEEPSEEK_FAST),
+                    per_call_timeout=max(timeout, 25.0))
+                _more = parse_json_response(_tt)
+                if isinstance(_more, dict):
+                    for q in _short:
+                        parsed[q] = list(parsed.get(q) or []) + [i for i in (_more.get(q) or []) if isinstance(i, dict)]
+                    fnd_swot.shape_swot(parsed, [c.get("name", "") for c in competitors])
+            except Exception as e:
+                logger.warning("[swot] quadrant top-up failed: %s", type(e).__name__)
         return parsed
 
     _swot_retry = {"done": False}
