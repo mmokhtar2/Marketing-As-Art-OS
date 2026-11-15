@@ -5,6 +5,7 @@ import time
 import pytest
 
 from evals.helpers import engines as E, image_checks as I, judge
+from evals.helpers.api import Blocked
 
 SIZES = {(1080, 1350), (1080, 1080), (1080, 1920)}
 REQUIRED = {"YouTube": (1280, 720), "Facebook": None}
@@ -29,6 +30,11 @@ def _assets(brand, run_no, run_dir, platform="Instagram", wait=240):
 
 def _ready(pairs):
     ready = [(p, a, I.fetch(a["url"])) for p, a in pairs if a.get("status") == "ready"]
+    if not ready:
+        errs = [a.get("provider_error") for _, a in pairs if a.get("provider_error")]
+        if errs and len(errs) == len([1 for _, a in pairs if a.get("status") == "failed"]):
+            # every asset failed at the image provider: an external outage, reported with its evidence, never a pass
+            raise Blocked("image provider unavailable: " + "; ".join(sorted(set(errs)))[:300])
     assert ready, f"no asset reached 'ready': {[a.get('status') for _, a in pairs]}"
     for _, a, (status, ctype, img) in ready:
         assert img is not None, f"asset image could not be fetched: {a['url']}: HTTP {status} {ctype}"
