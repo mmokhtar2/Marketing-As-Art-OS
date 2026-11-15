@@ -6450,7 +6450,7 @@ Return ONLY valid JSON:
             # smaller but still generous ceiling -- bounded resource use,
             # the actual wall-clock stays capped by total_deadline regardless
             # of how large max_tokens is.
-            max_tokens=8192, temperature=0.3, total_deadline=45.0,
+            max_tokens=8192, temperature=0.3, total_deadline=85.0,  # the NVIDIA reasoning vision model takes 14-50s
             schema_validator=validator,
         )
         if not result.success:
