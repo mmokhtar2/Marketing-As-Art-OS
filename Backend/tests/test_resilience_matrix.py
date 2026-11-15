@@ -106,7 +106,7 @@ def _nvidia_dispatcher(behavior: dict, calls: dict = None, delay: float = 0.0):
     model name -> one of "ok" / "fail_500" / "fail_429" / "fail_auth" /
     "fail_timeout" / "fail_malformed" / "fail_empty" / "fail_network", or a
     literal string to return as the "success" text."""
-    async def _call(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
+    async def _call(model, messages, temperature=0.3, max_tokens=1024, extra_body=None, client=None):
         if calls is not None:
             calls[model] = calls.get(model, 0) + 1
         if delay:

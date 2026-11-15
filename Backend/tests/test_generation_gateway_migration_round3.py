@@ -69,7 +69,7 @@ def _nvidia_dispatcher(behavior: dict, calls: dict = None, delay: float = 0.0):
     """Builds a `call_nvidia_async`-compatible async function. `behavior` maps
     model name -> "ok" (returns a generic JSON-ish success string) / a
     failure kind / a literal success string."""
-    async def _call(model, messages, temperature=0.3, max_tokens=1024, extra_body=None):
+    async def _call(model, messages, temperature=0.3, max_tokens=1024, extra_body=None, client=None):
         if calls is not None:
             calls[model] = calls.get(model, 0) + 1
         if delay:

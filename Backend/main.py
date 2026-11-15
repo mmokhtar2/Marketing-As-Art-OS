@@ -465,6 +465,7 @@ MODEL_TTS        = "nvidia/magpie-tts-multilingual"
 # logical call -- call_nvidia()'s own retry loop already handles
 # model-retirement fallback, so the SDK's blind retry only works against the
 # per-call deadline here.
+VISION_CLIENT_TIMEOUT_SECS = float(os.getenv("VISION_CLIENT_TIMEOUT_SECS", "75.0"))  # reasoning vision model: 14-70s
 NVIDIA_CLIENT_TIMEOUT_SECS = float(os.getenv("NVIDIA_CLIENT_TIMEOUT_SECS", "55.0"))  # main model answers in ~30s; 30 timed out
 
 try:
@@ -1229,11 +1230,19 @@ def _gateway_alt_candidate(prov) -> generation_gateway.Candidate:
     return generation_gateway.Candidate(provider=name, model=model, call=_call)
 
 
-def _gateway_nvidia_candidate(model: str, client=None, provider_name: str = "nvidia") -> generation_gateway.Candidate:
+def _gateway_nvidia_candidate(model: str, client=None, provider_name: str = "nvidia",
+                              timeout: Optional[float] = None) -> generation_gateway.Candidate:
     """`client`/`provider_name` let Round 3's optional second NVIDIA key
     (`nvidia_client_2`) reuse this same adapter as a distinct, separately-
     labeled candidate -- see `_gateway_candidates` below."""
     async def _call(messages, max_tokens, temperature):
+        nonlocal client
+        if timeout is not None:
+            # Per-candidate client timeout (vision: a reasoning model answers in 14-70s, longer than the
+            # 55s default). Only applied when the SDK client supports it.
+            base = client if client is not None else nvidia_client
+            if base is not None and hasattr(base, "with_options"):
+                client = base.with_options(timeout=timeout)
         # `client=` is only passed when a non-default client was given (the
         # second-NVIDIA-key path). Omitting the kwarg entirely in the common
         # (primary-key) case keeps this call byte-for-byte identical to the
@@ -1275,11 +1284,12 @@ def _gateway_vision_candidates(models: tuple) -> list:
     accept image_url content blocks, per that function's own docstring)
     instead of the text-only `_alt_providers()`, so a vision request is
     never raced against a provider/model that cannot read images at all."""
+    vt = VISION_CLIENT_TIMEOUT_SECS
     candidates = [_gateway_alt_candidate(p) for p in _alt_vision_providers()]
-    candidates.extend(_gateway_nvidia_candidate(m) for m in models)
+    candidates.extend(_gateway_nvidia_candidate(m, timeout=vt) for m in models)
     if nvidia_client_2 is not None:
         candidates.extend(
-            _gateway_nvidia_candidate(m, client=nvidia_client_2, provider_name="nvidia-2")
+            _gateway_nvidia_candidate(m, client=nvidia_client_2, provider_name="nvidia-2", timeout=vt)
             for m in models
         )
     return candidates
@@ -6450,7 +6460,7 @@ Return ONLY valid JSON:
             # smaller but still generous ceiling -- bounded resource use,
             # the actual wall-clock stays capped by total_deadline regardless
             # of how large max_tokens is.
-            max_tokens=8192, temperature=0.3, total_deadline=85.0,  # the NVIDIA reasoning vision model takes 14-50s
+            max_tokens=8192, temperature=0.3, total_deadline=120.0,  # first NVIDIA key up to 75s, second key gets the rest; the reasoning vision model takes 14-70s
             schema_validator=validator,
         )
         if not result.success:
