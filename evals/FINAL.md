@@ -24,7 +24,7 @@ stage still needs `--runs=3`.
 | test_campaigns | run 1 green after three fixes (CA7, CA8 and the Arabic bug below); CA8 is also a [JUDGE] check and passed with the judge |
 | test_auth_email | run 1 green (60/60 rows) |
 | test_global | run 1 green (94/94 rows, G1-G10 for both brands) |
-| test_resilience | in progress, split: RS2 green (2/2); RS1 one engine at a time, done so far: brand_dna (12/12) |
+| test_resilience | in progress, split: RS2 green (2/2); RS1 one engine at a time, done so far: brand_dna, audience (12/12 each) |
 | test_visual_lab, test_visual_generation | not run yet in this pass |
 | [JUDGE] checks (SW4, VG7, VG8, ST7 render) | not run yet in this pass |
 | Real-browser flow (`python -m evals.browser_flow`) and `evals/final/` | signup rejection and Visual Lab (both brands) captured; engines, radar, Instagram visuals and PDF pages not yet |
@@ -144,6 +144,7 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 - global-runs1: 20261116-011209
 - resilience-rs2: 20261116-040451
 - resilience-rs1-brand_dna: 20261116-040532
+- resilience-rs1-audience: 20261116-041748
 
 | Check | File | Status | Rows passed | Brands | Evidence |
 |---|---|---|---|---|---|
@@ -182,5 +183,5 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 | G9 | global | PASS | 14/14 | gymshark,second | 14/14 rows passed |
 | G10 | global | PASS | 14/14 | gymshark,second | 14/14 rows passed |
 | RS2 | resilience | PASS | 2/2 | - | 2/2 rows passed |
-| RS1 | resilience | PASS | 12/12 | gymshark,second | 12/12 rows passed |
+| RS1 | resilience | PASS | 24/24 | gymshark,second | 24/24 rows passed |
 <!-- LIVE-RESULTS-END -->
