@@ -4124,6 +4124,9 @@ def _validate_personas(personas: list, age_range: Optional[tuple]) -> list:
     return problems
 
 
+_CORE_INPUT_LABELS = {"industry", "product or service", "target customers", "markets"}
+
+
 def _validate_input_distribution(personas: list) -> list:
     """Weighted-synthesis guard (B2.2): counts how many personas cite each
     input category in their `inputs_used`, and flags any category that is
@@ -4142,6 +4145,8 @@ def _validate_input_distribution(personas: list) -> list:
         if not isinstance(p, dict):
             continue
         for cat in (p.get("inputs_used") or []):
+            if str(cat).strip().lower() in _CORE_INPUT_LABELS:
+                continue  # the brand's own core inputs describe every persona's context; they cannot "dominate"
             counts[cat] = counts.get(cat, 0) + 1
     return [
         {"category": cat, "count": cnt, "max_allowed": max_allowed}
@@ -4258,6 +4263,14 @@ async def build_personas(req: AudienceRequest, current_user: dict = Depends(get_
     categories_block = "\n".join(
         f"- {label}: {', '.join(vals) if vals else '(not provided)'}" for label, vals in categories.items()
     )
+    # A brand that gave few or none of the structured categories (e.g. only its product and target) would otherwise leave
+    # the model nothing to cite, so `inputs_used` came back empty (AU2/AU4). Its core inputs are then citable too.
+    if sum(1 for vals in categories.values() if vals) < 6:
+        _core = {"Industry": [industry] if industry else [], "Product or service": [product_service] if product_service else [],
+                 "Target customers": [target_market_text] if target_market_text else [], "Markets": list(_aud_markets or [])}
+        categories_block += ("\nCORE BRAND INPUTS (cite these in `inputs_used` too; they stand in for the structured "
+                             "categories that were not provided):\n" + "\n".join(
+                                 f"- {label}: {', '.join(vals)}" for label, vals in _core.items() if vals))
     age_note = f"Target age range: {age_range[0]}-{age_range[1]} (every persona's age MUST fall inside this range)." \
         if age_range else "No explicit target age range was given."
     brand_note = f"Brand: {brand_name} | " if brand_name else ""
@@ -4272,9 +4285,9 @@ WEIGHTED INPUTS — synthesize ALL of these; no single category should dominate:
 {age_note}
 
 Build {n_personas} DISTINCT personas, each grounded in a different combination of at least 3 of
-the 10 categories above (list exactly which ones in `inputs_used`). No single category may be the
-stated basis for more than about 2 of the {n_personas} personas — spread the weighting across ALL
-10 categories, not just sustainability/subscription/privacy. Use realistic, non-stereotyped
+the labelled inputs above (list exactly which ones in `inputs_used`, using the labels as written). No single
+category may be the stated basis for more than about 2 of the {n_personas} personas — spread the weighting
+across ALL the inputs, not just sustainability/subscription/privacy. Use realistic, non-stereotyped
 names. Each persona needs real specificity — avoid generic "eco-conscious shopper" tropes unless
 the inputs actually say sustainability is the dominant driver for THAT persona.
 {_persona_rules}
@@ -4290,7 +4303,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
   "price_tier":"e.g. budget / mid-market / premium, consistent with the offer/buying-behavior inputs",
   "content_preferences":"...", "messaging_angle":"...", "day_in_the_life":"one sentence",
   "segment":"core user | other", "core_activity":"only on the core user: the main activity", "market":"one of the brand's markets",
-  "inputs_used":["which of the 10 category labels above actually shaped this persona, >=3"]
+  "inputs_used":["which of the input labels above actually shaped this persona, >=3"]
 }}]}}"""
 
     # Shared-budget fix (2026-11-09, live-testing 504 on /api/audience/

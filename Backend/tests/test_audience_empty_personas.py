@@ -23,6 +23,37 @@ def test_no_personas_is_a_502_with_retry_never_a_success(monkeypatch):
     assert e.value.detail["retry"] is True and "try again" in e.value.detail["message"].lower()
 
 
+def _first_prompt(monkeypatch, req):
+    fakes = Fakes(monkeypatch)
+    fakes.reply({"personas": []})
+    with pytest.raises(HTTPException):
+        run(main.build_personas(req, current_user=USERS["gymshark"]))
+    return fakes.prompts[0]
+
+
+def test_a_brand_with_no_structured_inputs_can_cite_its_core_inputs(monkeypatch):
+    # Live finding (second brand): all ten categories read "(not provided)", so inputs_used came back empty (AU2/AU4).
+    p = _first_prompt(monkeypatch, _req())
+    assert "CORE BRAND INPUTS" in p
+    # the saved Brand Profile wins over the request (as for the other prompt fields)
+    assert "- Product or service: High-performance seamless workout apparel" in p and "- Target customers:" in p
+
+
+def test_a_brand_with_most_structured_inputs_is_not_given_the_core_block(monkeypatch):
+    full = main.AudienceRequest(
+        industry="E-Commerce & Retail", product_service="Seamless workout apparel", target_description="18-34 who train",
+        customer_type=["a"], business_type=["b"], offer=["c"], geographic=["UK"], customer_drivers=["d"],
+        pain_points=["e"], goals=["f"])
+    assert "CORE BRAND INPUTS" not in _first_prompt(monkeypatch, full)
+
+
+def test_core_inputs_cannot_dominate_the_distribution_rule():
+    ps = [{"inputs_used": ["Industry", "Product or service", f"Goals {i}"]} for i in range(4)]
+    assert main._validate_input_distribution(ps) == []
+    ps = [{"inputs_used": ["Goals", "Offer", f"x{i}"]} for i in range(4)]
+    assert [d["category"] for d in main._validate_input_distribution(ps)] == ["Goals", "Offer"]
+
+
 def test_the_prompt_asks_for_a_reply_that_fits_and_the_budget_is_larger(monkeypatch):
     fakes = Fakes(monkeypatch)
     seen = {}
