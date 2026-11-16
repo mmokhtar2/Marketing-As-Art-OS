@@ -242,8 +242,9 @@ keys and every model on each call, so one generation spent quota on every key an
   30 s. A cooling key is skipped without being called, and the skip is shown in `provider_chain`.
 - Injected eval faults call no provider and never touch the real cooldown state; `provider_chain`, `fallback_used` and
   the truncated-JSON repair keep their contract. Eval-only `GET /api/system/provider-state` lists the keys cooling down.
-- 41 new unit tests with stubbed providers (no network) and one old test updated (it documented the race's "first
-  listed candidate wins" gap). The whole backend suite passed.
+- 24 new unit tests with stubbed providers (no network: 12 for the cooldown logic, 12 for the ordering, skipping,
+  timeouts, shared budget and fault injection) and one old test updated (it documented the race's "first listed
+  candidate wins" gap). The whole backend suite passed (880 before the 5 judge-parser tests were added).
 
 **Live runs on this code: none yet.** Per the owner, no live test and no provider call before 04:00 Dubai time on
 2026-11-17, when the final-code pass restarts from the top (`MAA_EVAL_PACE_SECS=20`, one job at a time, memory check
