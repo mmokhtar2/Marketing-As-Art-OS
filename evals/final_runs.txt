@@ -14,3 +14,4 @@ resilience-rs1-content 20261116-104639
 visual-lab-runs1 20261116-110949
 visual-generation-runs1 20261116-111518
 resilience-rs1-image 20261116-111605
+swot-runs1 20261116-114449 20261116-120829
