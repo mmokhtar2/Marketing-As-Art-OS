@@ -33,8 +33,28 @@ stage still needs `--runs=3`.
 | test_audience | run 1 (`20261116-191152`) 4 of 8 failed, then 2 of 8 (`20261116-193028`), both on real defects fixed in `e08ceff` and `241a4f0`: every provider's reply was cut off at the token cap and the repair left `personas: []`, which the route returned as SUCCESS (now an honest 502 with retry; bigger budget, shorter fields); a brand with none of the 10 structured inputs left the model nothing to cite, so `inputs_used` was empty (its core inputs are now citable). Re-run (`20261116-194917`): **8/8 pass** |
 | test_visual_lab | run 1 green (15/15 rows: VL1-VL6, AF1-AF3 for both brands; AF3 in a real browser) |
 | test_visual_generation | run 1: 24/24 rows BLOCKED, "feature disabled because no image provider is available" with the provider errors (blocker 1); never a pass |
-| [JUDGE] checks (SW4, CA8, VG7, VG8, ST7 render) | SW4 and CA8 passed with the judge (both brands); VG7 and VG8 BLOCKED (feature disabled, blocker 1); ST7 render: on the server PDF there is no Arabic to judge (above), so the Arabic render of the report the Export button builds in the browser is judged in the browser flow (`strategy_pdf` step, English and Arabic/RTL), not yet run |
-| Real-browser flow (`python -m evals.browser_flow`) and `evals/final/` | signup rejection and Visual Lab (both brands) captured; engines, radar, Instagram visuals and PDF pages not yet |
+| [JUDGE] checks (SW4, CA8, VG7, VG8, ST7 render) | SW4 and CA8 passed with the judge (both brands); VG7 and VG8 BLOCKED (feature disabled, blocker 1); ST7 render: on the server PDF there is no Arabic to judge (above), so the Arabic render of the report the Export button builds in the browser is judged in the browser flow (`strategy_pdf` step, English and Arabic/RTL): **PASS**, the Arabic export has 6 pages, all with Arabic, and the vision judge ruled every page correct (see the real-browser section) |
+| Real-browser flow (`python -m evals.browser_flow`) and `evals/final/` | all four steps passed once each (signup, pages, campaigns, strategy_pdf; details below). A final-code run of the whole flow with its log is still to do in the last pass |
+
+## Real-browser flow (Chromium, logged in through the real login form as the Gymshark pilot)
+
+Frontend `next dev` with a capped heap (`--max-old-space-size=1536`) against the local backend; both stopped afterwards.
+Image generation off in both. Screenshots are in `evals/final/`; the page table is `evals/final/pages.md`.
+
+| Step | Result | Evidence |
+|---|---|---|
+| `signup` | PASS: a personal address is rejected in the form (message shown) and by the server (HTTP 4xx); a business address is accepted by the form. No account was created | `signup-personal-email-rejected.png`, `signup-business-email-accepted-by-form.png` |
+| `pages` (every engine page) | PASS: 10 of 10 pages load with **0 console errors and 0 4xx/5xx calls**: dashboard, brand-dna, audience, swot, intelligence, strategy-engine, market-opportunity, campaigns, competitor-radar, vision-lab | `evals/final/page-<name>.png`, `evals/final/pages.md` |
+| `campaigns` (Content Generator, Instagram and Facebook) | PASS: posts generated through the UI for both platforms; no visual slot, no Generate visual / Regenerate / Download control, no failed-asset message; no console error, no 4xx/5xx call | `page-campaigns-instagram-no-visual.png`, `page-campaigns-facebook-no-visual.png` |
+| `strategy_pdf` (the Export PDF button, English and Arabic/RTL) | PASS after a fix: English 6 pages (no Arabic); Arabic 6 pages, 6 with Arabic, text clean, vision judge `nvidia/nemotron-3.5-super-vl-120b-a12b` ruled Arabic correct on every page | `strategy-browser-pdf-en-p1..6.png`, `strategy-browser-pdf-ar-p1..6.png` |
+
+Findings in this flow, both fixed: (1) the Arabic (RTL) report put the full stop of English sentences on the wrong side
+(".90-day effort ...", ".SCIENCE LEADS ..."), the same class of bug as the bracket mismatch; every block that carries
+text now takes its direction from its own first strong character (`unicode-bidi:plaintext`), with a unit test; (2) the
+vision judge returned no JSON on the first Arabic page with a 600-token budget (BLOCKED, not a result), so it now gets
+4000 tokens, low reasoning effort and three attempts. The first run of the flow was stopped by the system for low
+memory after the first three steps had run; its log was lost to buffering, so only its screenshots and `pages.md`
+remain and the final-code pass runs the whole flow again with unbuffered output.
 
 ## Remaining blockers
 
