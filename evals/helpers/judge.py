@@ -5,10 +5,31 @@ Never a 0-10 score. Configure with JUDGE_BASE_URL / JUDGE_API_KEY / JUDGE_MODEL
 from __future__ import annotations
 import json
 import os
+import re
 
 import httpx
 
 from .api import Blocked
+
+
+def verdict(txt: str) -> dict:
+    """The judge's {"answer", "evidence"}. The evidence often quotes the material, and a quote of Arabic or of a
+    quoted phrase can leave unescaped double quotes that break json.loads (seen in a CA8 run). The answer itself is
+    then read by an anchored match on "answer": "yes"|"no", and the rest of the text is kept as the evidence; a
+    reply with no recognisable answer is BLOCKED (a re-run), never a pass and never a crash."""
+    blob = txt[txt.index("{"): txt.rindex("}") + 1] if "{" in txt and "}" in txt else ""
+    if blob:
+        try:
+            out = json.loads(blob)
+            if isinstance(out, dict):
+                return out
+        except ValueError:
+            pass
+        m = re.search(r'"answer"\s*:\s*"(yes|no)"', blob, re.I)
+        if m:
+            ev = re.search(r'"evidence"\s*:\s*"(.*)"\s*\}?\s*$', blob, re.S)
+            return {"answer": m.group(1).lower(), "evidence": (ev.group(1) if ev else blob)[:300]}
+    raise Blocked(f"judge returned no usable verdict: {txt[:120]!r}")
 
 
 def ask(question: str, material: str, generator_family: str = "") -> dict:
@@ -43,7 +64,7 @@ def ask(question: str, material: str, generator_family: str = "") -> dict:
     txt = msg.get("content") or msg.get("reasoning_content") or ""
     if "{" not in txt:
         raise Blocked(f"judge returned no JSON (empty reply): {txt[:120]!r}")
-    out = json.loads(txt[txt.index("{"): txt.rindex("}") + 1])
+    out = verdict(txt)
     assert out.get("answer") in ("yes", "no"), f"judge gave no yes/no: {txt[:120]}"
     return out
 
@@ -95,6 +116,6 @@ def ask_image_bytes(question: str, data: bytes, content_type: str = "image/png")
         if last is not None:
             raise Blocked(f"vision judge did not answer ({type(last).__name__}); check is not passed")
         raise Blocked(f"vision judge returned no JSON after 3 attempts: {txt[:120]!r}")
-    out = json.loads(txt[txt.index("{"): txt.rindex("}") + 1])
+    out = verdict(txt)
     assert out.get("answer") in ("yes", "no"), f"judge gave no yes/no: {txt[:120]}"
     return out

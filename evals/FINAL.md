@@ -220,6 +220,36 @@ because this machine has `NVIDIA_API_KEY_2` set, which adds a provider candidate
 blank that variable, so they no longer depend on the keys of whoever runs them). There are no known failing backend
 tests left to explain.
 
+## Text-provider fallback: ordered, with per-key cooldowns (2026-11-17)
+
+**Why.** In the final-code `test_campaigns --runs=3` run (2026-11-16 22:21-22:44, backend log) OpenRouter returned 280
+HTTP 429 (`free-models-per-day`, both keys, reset header `X-RateLimit-Reset` = 2026-11-17 00:00:00 UTC, limit 50 a
+day, 0 left), Groq 44 (the per-minute output cap of 1000 tokens, and a daily cap of 200,000 tokens with about
+199,300-199,900 used; its own messages said "try again in 1m52s to 9m31s"), and NVIDIA none but 7 timeouts and one
+connection error on `nemotron-3-ultra`. Twelve YouTube rows (CA2-CA5) failed because every provider was unavailable at
+once (HTTP 502 "no provider returned a usable result", the product's honest answer). `chat_with_fallback` raced all six
+keys and every model on each call, so one generation spent quota on every key and left nothing for the next.
+
+**What changed** (`Backend/main.py` `chat_with_fallback`, `Backend/app/services/provider_cooldown.py`):
+
+- Candidates are tried in order: the primary model on NVIDIA key 1, then key 2, then Groq 1 and 2, OpenRouter 1 and 2,
+  then the other NVIDIA models, then OpenRouter's backup model. The next one is tried only after a 429, a timeout, an
+  empty reply or a reply that fails validation. All attempts share one time budget. One generation now makes one
+  provider call in the normal case instead of about ten.
+- A 429 puts that key on a cooldown for the wait the provider sends (Retry-After, OpenRouter's reset epoch, Groq's "try
+  again in 5m29s"; 60 s when nothing is sent, until 00:00 UTC for a per-day limit). A per-day limit cools the whole key
+  (its backup model too); any other 429 cools only the model that was called. Three timeouts within 60 s cool a key for
+  30 s. A cooling key is skipped without being called, and the skip is shown in `provider_chain`.
+- Injected eval faults call no provider and never touch the real cooldown state; `provider_chain`, `fallback_used` and
+  the truncated-JSON repair keep their contract. Eval-only `GET /api/system/provider-state` lists the keys cooling down.
+- 41 new unit tests with stubbed providers (no network) and one old test updated (it documented the race's "first
+  listed candidate wins" gap). The whole backend suite passed.
+
+**Live runs on this code: none yet.** Per the owner, no live test and no provider call before 04:00 Dubai time on
+2026-11-17, when the final-code pass restarts from the top (`MAA_EVAL_PACE_SECS=20`, one job at a time, memory check
+first). The earlier strategy `--runs=3` (54/54, folder `20261116-212014`) and the 22:21 and 23:02 campaigns runs were on
+the old code and do not count: the final-pass tag is now `final2`.
+
 ## Deviations and known gaps
 
 - **ST7 Arabic render check draws the PDF pages with pypdfium2, not Playwright.** A headless Chromium has no PDF
@@ -291,7 +321,7 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 
 ### Audit: every check id of PLAN.md section 5
 
-**84 check ids in PLAN.md section 5: 8 PASS (3 consecutive live passes for both brands on the final code), 0 incomplete (fewer than 3), 0 FAIL, 0 BLOCKED, 76 not run on the final code.** Final-code pass tag: `final`.
+**84 check ids in PLAN.md section 5: 0 PASS (3 consecutive live passes for both brands on the final code), 0 incomplete (fewer than 3), 0 FAIL, 0 BLOCKED, 84 not run on the final code.** Final-code pass tag: `final2`.
 
 | Check | Gymshark | Second brand | Consecutive live passes (need 3) | Evidence folder | Status |
 |---|---|---|---|---|---|
@@ -336,14 +366,14 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 | IN1 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-175018 | NOT RUN |
 | IN2 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-175018 | NOT RUN |
 | IN3 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-175018 | NOT RUN |
-| ST1 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
-| ST2 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
-| ST3 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
-| ST4 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
-| ST5 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
-| ST6 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
-| ST7 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
-| ST8 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
+| ST1 | not run on final code (earlier code: PASS x4) | not run on final code (earlier code: PASS x4) | 0 | 20261116-002429, 20261116-212014 | NOT RUN |
+| ST2 | not run on final code (earlier code: PASS x4) | not run on final code (earlier code: PASS x4) | 0 | 20261116-002429, 20261116-212014 | NOT RUN |
+| ST3 | not run on final code (earlier code: PASS x4) | not run on final code (earlier code: PASS x4) | 0 | 20261116-002429, 20261116-212014 | NOT RUN |
+| ST4 | not run on final code (earlier code: PASS x4) | not run on final code (earlier code: PASS x4) | 0 | 20261116-002429, 20261116-212014 | NOT RUN |
+| ST5 | not run on final code (earlier code: PASS x4) | not run on final code (earlier code: PASS x4) | 0 | 20261116-002429, 20261116-212014 | NOT RUN |
+| ST6 | not run on final code (earlier code: PASS x4) | not run on final code (earlier code: PASS x4) | 0 | 20261116-002429, 20261116-212014 | NOT RUN |
+| ST7 | not run on final code (earlier code: PASS x4) | not run on final code (earlier code: PASS x4) | 0 | 20261116-200803, 20261116-212014 | NOT RUN |
+| ST8 | not run on final code (earlier code: PASS x4) | not run on final code (earlier code: PASS x4) | 0 | 20261116-002429, 20261116-212014 | NOT RUN |
 | MO1 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-181238 | NOT RUN |
 | MO2 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-181238 | NOT RUN |
 | MO3 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-181238 | NOT RUN |
@@ -382,9 +412,7 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 
 ### Final-code pass (`--runs=3`, one file or engine at a time)
 
-| Stage | Folders (one per invocation) | PASS | FAIL | BLOCKED |
-|---|---|---|---|---|
-| strategy | 20261116-212014 | 54 | 0 | 0 |
+No final-code run is recorded yet.
 
 ### Per-stage rows (first pass, earlier code)
 
