@@ -2,12 +2,13 @@
 
     MAA_FRONTEND_URL=http://localhost:3000 python -m evals.browser_flow [step ...]
 
-Steps: signup, pages. Credentials come from the same env vars as the pytest harness; nothing is printed or saved.
+Steps: signup, pages, campaigns. Credentials come from the same env vars as the pytest harness; nothing is printed or saved.
 The signup step NEVER submits a business-email signup: that would create a real account in the shared auth project.
 Each step prints `STEP name: PASS|FAIL|BLOCKED <evidence>` and writes screenshots next to the other evidence.
 """
 from __future__ import annotations
 
+import re
 import sys
 
 from evals.helpers import api, browser as B
@@ -75,10 +76,11 @@ PAGES = [  # (screenshot name, route) - every engine page the plan names, as the
 
 
 def pages():
-    """Load every engine page as the pilot: screenshot, and list the console errors / failed calls seen."""
+    """Load every engine page as the pilot: screenshot, and list the console errors / failed calls seen.
+    Writes evals/final/pages.md (route, console errors, 4xx/5xx calls, screenshot)."""
     c = api.pilot()
     c.label = "gymshark"
-    report, bad = [], 0
+    report, rows, bad = [], [], 0
     with B.logged_in(c) as s:
         base = B.frontend_url()
         for name, route in PAGES:
@@ -86,17 +88,61 @@ def pages():
             s.page.goto(base + route, wait_until="networkidle", timeout=180000)
             s.page.wait_for_timeout(5000)
             s.dismiss_cookies()
-            s.shot(f"page-{name}")
+            shot = s.shot(f"page-{name}")
             errs = [e for e in s.errors if "Permissions-Policy" not in e]
+            console = [e for e in errs if e.startswith("console:")]
+            http = [e for e in errs if not e.startswith("console:")]
             bad += bool(errs)
             report.append(f"{route} errors={len(errs)}" + (f" first={errs[0][:110]}" if errs else ""))
+            rows.append(f"| {route} | {len(console)} | {len(http)} | {shot.relative_to(B.FINAL_DIR.parent.parent).as_posix()} |"
+                        + (f" {errs[0][:100]} |" if errs else " |"))
     for line in report:
         print("   ", line)
+    (B.FINAL_DIR / "pages.md").write_text(
+        "# Page sweep (real browser, logged in as the Gymshark pilot)\n\n"
+        "| page | console errors | 4xx/5xx calls | screenshot | first error |\n|---|---|---|---|---|\n"
+        + "\n".join(rows) + "\n", encoding="utf-8")
     assert not bad, f"{bad} of {len(PAGES)} pages logged errors"
     return f"({len(PAGES)} pages, no console errors or failed calls)"
 
 
-STEPS = {"signup": signup, "pages": pages}
+VISUAL_WORDS = re.compile(r"generate visual|generating visual|regenerat\w* visual|retry|download|could not be generated|"
+                          r"image could not|visual could not|no longer available", re.I)
+
+
+def campaigns():
+    """Content Generator with the image feature off: generate Instagram and Facebook posts through the UI and check
+    the post cards carry no visual slot, no Generate visual / Regenerate / Download control and no failed-asset
+    message, with no console error and no 4xx/5xx call on the way."""
+    c = api.pilot()
+    c.label = "gymshark"
+    from evals.helpers import engines as E
+    seen = []
+    with B.logged_in(c) as s:
+        base = B.frontend_url()
+        s.page.goto(base + "/campaigns/", wait_until="networkidle", timeout=180000)
+        s.page.wait_for_timeout(3000)
+        s.dismiss_cookies()
+        s.errors.clear()
+        for platform in ("Instagram", "Facebook"):
+            s.page.get_by_role("button", name=platform, exact=False).first.click()
+            s.page.get_by_placeholder("What are you promoting?").fill(E.GYMSHARK["product"])
+            s.page.get_by_role("button", name="Generate Content").click()
+            s.page.get_by_text(re.compile(r"\d+ \w+ posts generated")).wait_for(timeout=300000)
+            s.page.wait_for_timeout(8000)          # long enough for a background visual to appear if one were created
+            cards = s.page.locator("[data-testid=post-visual], img[alt='Generated visual for this post']")
+            assert cards.count() == 0, f"{platform}: a visual slot is on the page"
+            body = s.page.locator("main").inner_text() if s.page.locator("main").count() else s.page.locator("body").inner_text()
+            hits = sorted({m.group(0).lower() for m in VISUAL_WORDS.finditer(body)})
+            assert not hits, f"{platform}: visual-related text on the page: {hits}"
+            s.shot(f"page-campaigns-{platform.lower()}-no-visual", full_page=True)
+            seen.append(platform)
+        errs = [e for e in s.errors if "Permissions-Policy" not in e]
+        assert not errs, f"{len(errs)} console errors or failed calls: {errs[0][:140]}"
+    return f"({', '.join(seen)}: posts generated, no visual slot or control, no console error, no 4xx/5xx call)"
+
+
+STEPS = {"signup": signup, "pages": pages, "campaigns": campaigns}
 
 if __name__ == "__main__":
     wanted = sys.argv[1:] or list(STEPS)

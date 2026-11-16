@@ -109,6 +109,48 @@ def test_st7_pdf_text_clean(brand, run_no, run_dir):
     assert text.count("(") == text.count(")") and text.count("[") == text.count("]"), "mismatched brackets in PDF"
 
 
+ARABIC_RANGES = ((0x0600, 0x06FF), (0x0750, 0x077F), (0xFB50, 0xFDFF), (0xFE70, 0xFEFF))
+
+
+@pytest.mark.check("ST7")
+def test_st7_pdf_arabic_renders(brand, run_no, run_dir):
+    """[JUDGE] Every page of the exported PDF is rendered to an image (evals/final/, run 1) and a vision judge says
+    whether the Arabic on it is shaped, joined, right-to-left and free of empty boxes. A page whose text layer has no
+    Arabic cannot show any and is recorded as such without a judge call. (PDF pages are drawn with pypdfium2: a
+    headless Chromium has no PDF viewer for Playwright to screenshot.)"""
+    import io
+    from evals.helpers import judge
+    r = brand.post("/api/strategy/pdf", json={"brand_id": brand.brand_id})
+    assert r.status_code == 200 and "pdf" in r.headers.get("content-type", ""), f"PDF endpoint HTTP {r.status_code}"
+    try:
+        import pypdfium2 as pdfium
+        from pypdf import PdfReader
+    except ImportError as e:
+        raise api.Blocked(f"{e.name} not installed: pip install pypdfium2 pypdf") from e
+    pages_text = [p.extract_text() or "" for p in PdfReader(io.BytesIO(r.content)).pages]
+    pdf = pdfium.PdfDocument(r.content)
+    assert len(pdf) == len(pages_text) and len(pdf) > 0, "PDF has no pages"
+    out = api.ROOT / "evals" / "final"
+    out.mkdir(parents=True, exist_ok=True)
+    broken, with_arabic = [], 0
+    for i in range(len(pdf)):
+        img = pdf[i].render(scale=1.3).to_pil().convert("RGB")
+        buf = io.BytesIO()
+        img.save(buf, "PNG")
+        if run_no == 1:
+            (out / f"strategy-pdf-{brand.label}-p{i + 1}.png").write_bytes(buf.getvalue())
+        if not any(lo <= ord(ch) <= hi for ch in pages_text[i] for lo, hi in ARABIC_RANGES):
+            continue
+        with_arabic += 1
+        ans = judge.ask_image_bytes(
+            "This is one page of a PDF report. Is every piece of Arabic text on it rendered correctly: letters joined "
+            "into words, written right to left, readable, with no empty boxes, question marks or mirrored words? "
+            "Answer no if any Arabic on the page is broken.", buf.getvalue())
+        if ans["answer"] != "yes":
+            broken.append(f"page {i + 1}: {ans.get('evidence', '')[:120]}")
+    assert not broken, "Arabic does not render correctly: " + "; ".join(broken)
+
+
 @pytest.mark.check("ST8")
 def test_st8_quality_gate_replaces_self_score(brand, run_no, run_dir):
     data = _strategy(brand, run_no, run_dir)
