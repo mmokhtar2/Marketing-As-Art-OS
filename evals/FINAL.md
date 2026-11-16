@@ -287,10 +287,11 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 - competitor-radar-runs1: 20261116-183427
 - brand-dna-runs1: 20261116-185422
 - audience-runs1: 20261116-191152, 20261116-193028, 20261116-194917
+- final.strategy: 20261116-212014
 
 ### Audit: every check id of PLAN.md section 5
 
-**84 check ids in PLAN.md section 5: 0 PASS (3 consecutive live passes for both brands on the final code), 0 incomplete (fewer than 3), 0 FAIL, 0 BLOCKED, 84 not run on the final code.** Final-code pass tag: `final`.
+**84 check ids in PLAN.md section 5: 8 PASS (3 consecutive live passes for both brands on the final code), 0 incomplete (fewer than 3), 0 FAIL, 0 BLOCKED, 76 not run on the final code.** Final-code pass tag: `final`.
 
 | Check | Gymshark | Second brand | Consecutive live passes (need 3) | Evidence folder | Status |
 |---|---|---|---|---|---|
@@ -335,14 +336,14 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 | IN1 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-175018 | NOT RUN |
 | IN2 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-175018 | NOT RUN |
 | IN3 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-175018 | NOT RUN |
-| ST1 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
-| ST2 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
-| ST3 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
-| ST4 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
-| ST5 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
-| ST6 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
-| ST7 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-200803 | NOT RUN |
-| ST8 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
+| ST1 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
+| ST2 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
+| ST3 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
+| ST4 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
+| ST5 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
+| ST6 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
+| ST7 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
+| ST8 | PASS x3 | PASS x3 | 3 | 20261116-212014 | PASS |
 | MO1 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-181238 | NOT RUN |
 | MO2 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-181238 | NOT RUN |
 | MO3 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-181238 | NOT RUN |
@@ -381,20 +382,22 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 
 ### Final-code pass (`--runs=3`, one file or engine at a time)
 
-No final-code run is recorded yet.
+| Stage | Folders (one per invocation) | PASS | FAIL | BLOCKED |
+|---|---|---|---|---|
+| strategy | 20261116-212014 | 54 | 0 | 0 |
 
 ### Per-stage rows (first pass, earlier code)
 
 | Check | File | Status | Rows passed | Brands | Evidence |
 |---|---|---|---|---|---|
-| ST1 | strategy | PASS | 2/2 | gymshark,second | 2/2 rows passed |
-| ST2 | strategy | PASS | 2/2 | gymshark,second | 2/2 rows passed |
-| ST3 | strategy | PASS | 2/2 | gymshark,second | 2/2 rows passed |
-| ST4 | strategy | PASS | 2/2 | gymshark,second | 2/2 rows passed |
-| ST5 | strategy | PASS | 2/2 | gymshark,second | 2/2 rows passed |
-| ST6 | strategy | PASS | 2/2 | gymshark,second | 2/2 rows passed |
-| ST7 | strategy | PASS | 4/4 | gymshark,second | 4/4 rows passed |
-| ST8 | strategy | PASS | 2/2 | gymshark,second | 2/2 rows passed |
+| ST1 | strategy | PASS | 8/8 | gymshark,second | 8/8 rows passed |
+| ST2 | strategy | PASS | 8/8 | gymshark,second | 8/8 rows passed |
+| ST3 | strategy | PASS | 8/8 | gymshark,second | 8/8 rows passed |
+| ST4 | strategy | PASS | 8/8 | gymshark,second | 8/8 rows passed |
+| ST5 | strategy | PASS | 8/8 | gymshark,second | 8/8 rows passed |
+| ST6 | strategy | PASS | 8/8 | gymshark,second | 8/8 rows passed |
+| ST7 | strategy | PASS | 16/16 | gymshark,second | 16/16 rows passed |
+| ST8 | strategy | PASS | 8/8 | gymshark,second | 8/8 rows passed |
 | CA1 | campaigns | PASS | 2/2 | gymshark,second | 2/2 rows passed |
 | CA2 | campaigns | PASS | 12/12 | gymshark,second | 12/12 rows passed |
 | CA3 | campaigns | PASS | 12/12 | gymshark,second | 12/12 rows passed |
