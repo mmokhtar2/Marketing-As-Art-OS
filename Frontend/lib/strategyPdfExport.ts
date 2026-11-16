@@ -263,6 +263,10 @@ export function buildStrategyReportHtml(
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:${fontFamily};direction:${dir};color:#1a1a1a;background:#fff;font-size:12px;line-height:1.65}
+/* Each block takes its direction from its own first strong character. Without this an English sentence inside the
+   Arabic (RTL) report has its full stop on the wrong side (".90-day effort ...") and an Arabic line inside the English
+   report is laid out left to right. Same class of bug as the bracket mismatch fixed by rtlSafeParens. */
+p,li,td,th,.lh-tagline,.cover-title,.cover-brand,.cover-exec,.meta-val,.week-focus,.pillar-name,.pillar-reason,.pillar-ideas,.risk-name,.risk-mitigation,.mena-body,.framework-item,.qw-item,.channel-detail,.cal-caption,.section-title{unicode-bidi:plaintext}
 .letterhead{background:#0D1117;padding:28px 48px;display:flex;align-items:center;justify-content:space-between;page-break-after:avoid}
 .lh-left{display:flex;align-items:center;gap:16px}
 .lh-logo{width:54px;height:54px;border-radius:10px;object-fit:contain;background:#fff}

@@ -85,10 +85,11 @@ describe('the PDF Engine field shows the real model, never the placeholder, once
     expect(html).not.toContain('not reported');
   });
 
-  it('still discloses "not reported" (never fabricates a model) only when truly absent', () => {
-    const strategy: StrategyData = {}; // no _model_used at all
+  it('never fabricates a model, and never prints "not reported" (ST7), when none is known', () => {
+    const strategy: StrategyData = {}; // no _model_used at all: the plan came from the deterministic Plan Ledger
     const html = buildStrategyReportHtml(strategy, 'Acme', null, 'en');
-    expect(html).toContain('not reported');
+    expect(html).toContain('deterministic ledger');
+    expect(html).not.toContain('not reported');
   });
 });
 
@@ -130,6 +131,20 @@ describe('rtlSafeParens keeps parentheses correctly ordered inside RTL text', ()
     };
     const html = buildStrategyReportHtml(strategy, 'Acme', null, 'ar');
     expect(html).toContain(`${LRM}(40.0%)${LRM}`);
+  });
+});
+
+describe('each text block takes its own direction (found in the live Arabic export, 2026-11-16)', () => {
+  // In the Arabic (RTL) report an English sentence had its full stop on the wrong side (".90-day effort ...") and so
+  // did the English slogan. unicode-bidi:plaintext resolves each block from its first strong character.
+  it.each(['ar', 'en'] as const)('the %s report sets unicode-bidi:plaintext on the blocks that carry model text', (lang) => {
+    const html = buildStrategyReportHtml({ strategy_title: 'T', executive_summary: 'Reach 2.27M. Grow.' }, 'Acme', null, lang);
+    const rule = html.match(/([^{}]+)\{unicode-bidi:plaintext\}/);
+    expect(rule).not.toBeNull();
+    const selectors = rule![1].split(',').map((s) => s.trim());
+    for (const sel of ['.cover-exec', '.lh-tagline', '.cover-title', 'li', 'td']) {
+      expect(selectors).toContain(sel);
+    }
   });
 });
 
