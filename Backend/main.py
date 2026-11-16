@@ -35,6 +35,7 @@ from app.core.auth import get_current_user
 # covers supabase-py and direct httpx calls), plus an eval-only call/row meter. See app/core/db_guard.py.
 from app.core import db_guard
 db_guard.install()
+from app.services import provider_cooldown
 
 # Round 2 audit (Part C2) — shared resilient generation gateway (deadline
 # budget, circuit breaker, retries, JSON repair, structured logging). See
@@ -1061,6 +1062,55 @@ def _provider_down_http(fe: BaseException) -> HTTPException:
                    "Please try again.", "retry": True, "disclosure": "NOT COMPUTED", "correlation_id": cid})
 
 
+_MIN_ATTEMPT_SECS = 8.0          # no attempt is started (or given less than this) when the shared budget is nearly spent
+_FAMILY_RANK = {"groq": 0, "openrouter": 1}
+
+
+def _ordered_text_candidates(models: tuple, messages: list, max_tokens: int, temperature: float) -> list:
+    """The text providers in the order they are tried: the primary model on NVIDIA key 1 then key 2, Groq key 1 then
+    2, OpenRouter key 1 then 2, then the remaining NVIDIA models, then OpenRouter's backup model. Each entry has a
+    label (as in provider_chain), an account (one key at one provider, the unit of a cooldown), its family, its model
+    and a zero-argument call() that returns an awaitable."""
+    from types import SimpleNamespace
+    loop = asyncio.get_event_loop()
+
+    def nvidia(model, client, account, label):
+        if client is None:
+            call = lambda m=model: call_nvidia_async(m, messages, temperature, max_tokens)
+        else:
+            call = lambda m=model, cl=client: call_nvidia_async(m, messages, temperature, max_tokens, client=cl)
+        return SimpleNamespace(label=label, account=account, family="nvidia", model=model, call=call)
+
+    def nvidia_pair(model):
+        pair = [nvidia(model, None, "nvidia", model)]
+        if nvidia_client_2 is not None:
+            pair.append(nvidia(model, nvidia_client_2, "nvidia-2", f"{model}(key2)"))
+        return pair
+
+    def alt(prov):
+        name = prov[0]
+        account = name[:-len("-backup")] if name.endswith("-backup") else name
+        return SimpleNamespace(
+            label=name, account=account, family=name.split("-")[0], model=prov[3],
+            call=lambda p=prov: loop.run_in_executor(_executor, lambda: _alt_chat(p, messages, max_tokens)))
+
+    def rank(p):   # provider family, then key 1 before key 2
+        return (_FAMILY_RANK.get(p[0].split("-")[0], 9), 2 if "-2" in p[0] else 1, p[0])
+
+    alts = _alt_providers()
+    primary_alts = sorted([p for p in alts if not p[0].endswith("-backup")], key=rank)
+    backup_alts = sorted([p for p in alts if p[0].endswith("-backup")], key=rank)
+    ordered: list = []
+    models = tuple(models or ())
+    if models:
+        ordered += nvidia_pair(models[0])
+    ordered += [alt(p) for p in primary_alts]
+    for m in models[1:]:
+        ordered += nvidia_pair(m)
+    ordered += [alt(p) for p in backup_alts]
+    return ordered
+
+
 async def chat_with_fallback(messages: list, max_tokens: int = 2048,
                               temperature: float = 0.3,
                               models: tuple = (),
@@ -1118,11 +1168,16 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
     reproducible cause of the reported "Brand analysis timed out" 504, not
     an occasional fluke.
 
-    Every candidate -- every alt provider AND every NVIDIA model -- is now
-    raced together in ONE asyncio.gather, each bounded by per_call_timeout.
-    The first to return a usable response wins, so one call to this
-    function is bounded by per_call_timeout total, never by the sum of
-    however many providers/models happen to be configured.
+    Ordered fallback (2026-11-17): the candidates are no longer raced all at
+    once. Racing spent quota on every key for every generation; during the
+    2026-11-16 final-pass run Groq's daily token cap and OpenRouter's daily
+    free-request cap were both used up, and every request then failed. The
+    candidates are now tried in order (see _ordered_text_candidates), moving
+    on only after a 429, a timeout, an empty reply or a reply that fails
+    `validate`; a key that returned a 429 is skipped, without being called,
+    until its cooldown ends (app/services/provider_cooldown.py). All attempts
+    share ONE time budget (per_call_timeout), so one call to this function is
+    still bounded by per_call_timeout in total.
     """
     # W13: when the prompt asks for JSON and the caller passed no validator, a
     # reply that is not JSON is treated as a failed candidate, so the next
@@ -1138,70 +1193,83 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
     if fault and fault.startswith("all:"):
         _record_provider_attempt("all providers", f"failed (injected {fault.split(':', 1)[1]})")
         raise _FallbackExhausted(RuntimeError(f"injected fault {fault}"))
-    loop = asyncio.get_event_loop()
-    tasks: list = []
-    labels: list = []
-
-    for prov in _alt_providers():
-        tasks.append(asyncio.wait_for(
-            loop.run_in_executor(_executor, lambda p=prov: _alt_chat(p, messages, max_tokens)),
-            timeout=per_call_timeout,
-        ))
-        labels.append(prov[0])
-
-    for model in models:
-        tasks.append(asyncio.wait_for(
-            call_nvidia_async(model, messages, temperature, max_tokens),
-            timeout=per_call_timeout,
-        ))
-        labels.append(model)
-        # Round 3 audit (Part G.4): race the same model again on the optional
-        # second NVIDIA key/account, when configured, as a genuinely separate
-        # rate-limit bucket -- not a duplicate call against the same quota.
-        if nvidia_client_2 is not None:
-            tasks.append(asyncio.wait_for(
-                call_nvidia_async(model, messages, temperature, max_tokens, client=nvidia_client_2),
-                timeout=per_call_timeout,
-            ))
-            labels.append(f"{model}(key2)")
-
-    if not tasks:
-        raise _FallbackExhausted(RuntimeError("no chat providers configured"))
-
-    results = await asyncio.gather(*tasks, return_exceptions=True)
-    if fault and fault.startswith("primary:"):
-        kind = fault.split(":", 1)[1]
-        results = list(results)
-        # knock out the first provider that actually answered (breaking an entry that had
-        # already failed on its own would make the injected fault a no-op)
-        _idx = next((i for i, r in enumerate(results) if not isinstance(r, BaseException)), 0)
-        results[_idx] = ('{"this is": not json' if kind == "malformed_json" else "" if kind == "empty"
-                      else asyncio.TimeoutError("injected timeout") if kind == "timeout"
-                      else RuntimeError(f"injected HTTP {kind}"))
+    # Ordered fallback (replaces the old race of every key and model at once, which spent quota on all six keys for
+    # every generation and left nothing for the next request). Candidates are tried one after another: the primary
+    # first, the next key or provider only when the one before it failed with a 429, a timeout, an empty reply or a
+    # reply that fails validation. A key that returned a 429 is on a cooldown (app/services/provider_cooldown.py) and
+    # is skipped without being called. All attempts share ONE time budget (per_call_timeout).
+    deadline = time.monotonic() + per_call_timeout
+    candidates = _ordered_text_candidates(models, messages, max_tokens, temperature)
+    inject = fault.split(":", 1)[1] if fault and fault.startswith("primary:") else None
     last_exc: Optional[BaseException] = None
     _cut_off: list = []
-    for label, r in zip(labels, results):
-        if isinstance(r, Exception):
-            last_exc = r
-            _record_provider_attempt(label, f"failed ({type(r).__name__})")
-            logger.warning("chat_with_fallback: provider/model %s failed: %r", label, r)
+    slow_models: set = set()
+    skipped: list = []
+    attempts = 0
+    budget_spent = False
+    for c in candidates:
+        remaining = deadline - time.monotonic()
+        if remaining < _MIN_ATTEMPT_SECS:
+            budget_spent = True
+            break
+        cooling = provider_cooldown.STATE.cooling(c.account, c.model)
+        if cooling > 0:
+            wait = provider_cooldown.fmt_wait(cooling)
+            skipped.append(f"{c.account} ({wait})")
+            _record_provider_attempt(c.label, f"skipped (cooling down {wait})")
+            continue
+        if (c.family, c.model) in slow_models:
+            _record_provider_attempt(c.label, "skipped (this model timed out on the other key)")
+            continue
+        attempt_timeout = min(remaining, max(_MIN_ATTEMPT_SECS, remaining * (0.6 if attempts == 0 else 0.5)))
+        attempts += 1
+        injected = inject is not None and attempts == 1
+        try:
+            if injected:
+                # eval-only fault on the first candidate actually called: no provider is called for it, and it
+                # never touches the real cooldown state
+                if inject == "timeout":
+                    raise asyncio.TimeoutError("injected timeout")
+                if inject == "malformed_json":
+                    r = '{"this is": not json'
+                elif inject == "empty":
+                    r = ""
+                else:
+                    raise RuntimeError(f"injected HTTP {inject}")
+            else:
+                r = await asyncio.wait_for(c.call(), timeout=attempt_timeout)
+        except Exception as e:
+            last_exc = e
+            _record_provider_attempt(c.label, f"failed ({type(e).__name__})")
+            logger.warning("chat_with_fallback: provider/model %s failed: %r", c.label, e)
+            if not injected:
+                if provider_cooldown.is_rate_limit(e):
+                    wait = provider_cooldown.STATE.rate_limited(c.account, c.model, e)
+                    logger.warning("[providers] %s cooling down for %s after HTTP 429",
+                                   c.account, provider_cooldown.fmt_wait(wait))
+                elif provider_cooldown.is_slow(e):
+                    if provider_cooldown.STATE.timed_out(c.account):
+                        logger.warning("[providers] %s cooling down for %s after repeated timeouts", c.account,
+                                       provider_cooldown.fmt_wait(provider_cooldown.TIMEOUT_COOLDOWN_SECS))
+                    slow_models.add((c.family, c.model))
             continue
         text = r.choices[0].message.content if hasattr(r, "choices") else r
         if not text:
-            _record_provider_attempt(label, "failed (empty content)")
+            _record_provider_attempt(c.label, "failed (empty content)")
             continue
         if validate is not None:
             try:
                 validate(text)
             except Exception as ve:
                 last_exc = ve
-                _record_provider_attempt(label, "failed (malformed output)")
+                _record_provider_attempt(c.label, "failed (malformed output)")
                 logger.warning(
                     "chat_with_fallback: provider/model %s returned an unusable "
-                    "response (failed validation): %r", label, ve)
+                    "response (failed validation): %r", c.label, ve)
                 _cut_off.append(text)
                 continue
-        _record_provider_attempt(label, "ok")
+        _record_provider_attempt(c.label, "ok")
+        provider_cooldown.STATE.succeeded(c.account)
         return text
     # Last resort: no provider returned complete JSON. A reply cut off by a provider's output cap is
     # repaired (complete elements kept) ONLY now, so a truncated reply never beats a complete one.
@@ -1213,6 +1281,13 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
             return _fixed
         except Exception:
             continue
+    if last_exc is None:
+        if attempts == 0 and skipped:
+            last_exc = RuntimeError("every provider account is cooling down: " + ", ".join(skipped))
+        elif budget_spent:
+            last_exc = asyncio.TimeoutError("the shared time budget was spent")
+        elif not candidates:
+            last_exc = RuntimeError("no chat providers configured")
     raise _FallbackExhausted(last_exc)
 
 
@@ -2080,6 +2155,12 @@ if os.getenv("EVAL_FAULT_INJECTION", "").strip() in ("1", "true", "yes"):
         if reset:
             db_guard.reset()
         return snap
+
+    @app.get("/api/system/provider-state", include_in_schema=False)
+    async def _eval_provider_state():
+        """Eval-only: which text-provider keys are cooling down and for how long. Account names and
+        seconds only, no keys and no data; no provider is called."""
+        return {"cooling": provider_cooldown.STATE.snapshot()}
 
 
 def _apply_eval_fault(candidates: list, fault: Optional[str]) -> list:

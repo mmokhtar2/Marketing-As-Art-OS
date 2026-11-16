@@ -32,3 +32,15 @@ for _k, _v in {
 # test_resilience_matrix and test_tenant_isolation are written for the single-key configuration. Tests that need
 # a second key set `main.nvidia_client_2` themselves.
 os.environ["NVIDIA_API_KEY_2"] = ""
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _fresh_provider_cooldowns():
+    """Cooldowns are per process and survive between requests (that is their purpose), so every test starts and
+    ends with none: one test's 429 must never skip a provider in the next."""
+    from app.services import provider_cooldown
+    provider_cooldown.STATE.reset()
+    yield
+    provider_cooldown.STATE.reset()

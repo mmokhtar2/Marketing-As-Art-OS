@@ -459,20 +459,18 @@ def _alt_provider_tuple(name, model="fake-alt-model"):
     return (name, f"https://{name}.example", "fake-key", model)
 
 
-def test_chat_with_fallback_accepts_first_listed_malformed_success_over_a_later_valid_one(monkeypatch):
-    """Architectural finding, proven directly against chat_with_fallback
-    (used by SWOT/Brand DNA/Content/Market-Opportunity-Simulate): a
-    malformed-but-non-empty response from the FIRST-LISTED candidate wins
-    even though a LATER candidate in the very same race would have
-    returned valid JSON. This is why 'malformed JSON' does not get the same
-    failover treatment on these four endpoints that it gets on
-    generation_gateway-backed endpoints (sentiment/automation) -- there is
-    no schema awareness in chat_with_fallback at all. Documented as a gap
-    in matrix-results.md, not silently treated as "equivalent" resilience."""
+def test_chat_with_fallback_uses_the_primary_and_does_not_call_the_rest(monkeypatch):
+    """History: while chat_with_fallback raced every candidate at once, a malformed-but-non-empty reply from the
+    FIRST-LISTED candidate won over a later candidate's valid JSON (a documented gap, matrix-results.md). With the
+    ordered fallback (2026-11-17) the primary (NVIDIA main model) is asked first, its answer is used and no other
+    provider is called at all, which is also what stops one generation from spending quota on every key."""
+    alt_calls = []
+
     def _fake_alt_chat_executor(prov, messages, max_tokens=1024):
         # NOTE: _alt_chat is a SYNC function run via loop.run_in_executor by
         # chat_with_fallback -- it must not be a coroutine function, or the
         # executor just hands back an un-awaited coroutine object.
+        alt_calls.append(prov[0])
         return "not valid json, just prose"
 
     monkeypatch.setattr(main, "_alt_providers", lambda: [_alt_provider_tuple("alt1")])
@@ -482,11 +480,8 @@ def test_chat_with_fallback_accepts_first_listed_malformed_success_over_a_later_
     text = _run(main.chat_with_fallback(
         [{"role": "user", "content": "hi"}], models=(main.MODEL_MAIN,), per_call_timeout=5.0,
     ))
-    assert text == "not valid json, just prose", (
-        "chat_with_fallback picked the first-listed candidate's malformed "
-        "text instead of the later, well-formed NVIDIA response -- proving "
-        "it has no JSON/schema awareness"
-    )
+    assert text == '{"ok": true}'
+    assert alt_calls == [], "the backup provider must not be called while the primary answers"
 
 
 # ═══════════════════════════════════════════════════════════════════════════
