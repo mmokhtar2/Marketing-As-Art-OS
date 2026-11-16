@@ -20,6 +20,8 @@ def _call(brand, engine, fault):
 @pytest.mark.parametrize("fault", FAULTS)
 @pytest.mark.parametrize("engine", ENGINES)
 def test_rs1_primary_down_falls_back(brand, engine, fault):
+    if engine == "image":
+        api.require_image_generation()          # BLOCKED while the image feature is off, never a pass
     r = _call(brand, engine, f"primary:{fault}")
     assert r.status_code == 200, f"{engine} with primary {fault}: HTTP {r.status_code} {r.text[:120]}"
     assert E.find_all(r.json(), "provider_chain", "fallback_used"), f"{engine}: no trace that a backup answered"
@@ -28,6 +30,8 @@ def test_rs1_primary_down_falls_back(brand, engine, fault):
 @pytest.mark.check("RS1")
 @pytest.mark.parametrize("engine", ENGINES)
 def test_rs1_all_down_is_friendly_and_recovers(brand, engine):
+    if engine == "image":
+        api.require_image_generation()
     r = _call(brand, engine, "all:500")
     assert r.status_code in (502, 503), f"{engine} with all providers down: HTTP {r.status_code}"
     detail = json.dumps(r.json()) if "json" in r.headers.get("content-type", "") else r.text

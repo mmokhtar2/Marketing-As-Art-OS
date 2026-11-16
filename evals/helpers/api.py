@@ -136,6 +136,43 @@ class Client:
     def post(self, path, **kw): return self.request("POST", path, **kw)
 
 
+PROBE_FILE = ROOT / "evals" / "final" / "image_providers.md"
+_image_flag: dict[str, bool] = {}
+
+
+def image_generation_enabled() -> bool:
+    """The backend's IMAGE_GENERATION_ENABLED flag (public GET /api/system/features). A backend without that
+    endpoint predates the flag and has the feature, so it counts as enabled."""
+    if "v" not in _image_flag:
+        base = backend_url()
+        if not base:
+            raise Blocked("backend URL not configured (MAA_BACKEND_URL / NEXT_PUBLIC_BACKEND_URL)")
+        try:
+            r = httpx.get(base + "/api/system/features", timeout=15)
+            _image_flag["v"] = True if r.status_code != 200 else bool(r.json().get("image_generation"))
+        except httpx.HTTPError as e:
+            raise Blocked(f"backend not reachable for the image feature check: {type(e).__name__}") from e
+    return _image_flag["v"]
+
+
+def image_disabled_reason() -> str:
+    """The exact provider errors from the last `python -m evals.image_probe`, in one line."""
+    errs = []
+    if PROBE_FILE.exists():
+        for line in PROBE_FILE.read_text(encoding="utf-8", errors="ignore").splitlines():
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) == 5 and "(configured)" in cells[0] and cells[1] == "no":
+                errs.append(f"{cells[0].replace(' (configured)', '')}: {cells[2]} {cells[3][:80]} ({cells[4]} s)")
+    return ("feature disabled because no image provider is available"
+            + (": " + "; ".join(errs) if errs else " (no probe on file: run python -m evals.image_probe)"))
+
+
+def require_image_generation() -> None:
+    """BLOCKED (never a pass) for every check that needs a generated image while the feature is off."""
+    if not image_generation_enabled():
+        raise Blocked(image_disabled_reason())
+
+
 _shared: dict[str, Client] = {}
 
 

@@ -4,8 +4,16 @@ import time
 
 import pytest
 
-from evals.helpers import engines as E, image_checks as I, judge
+from evals.helpers import api, engines as E, image_checks as I, judge
 from evals.helpers.api import Blocked
+
+
+@pytest.fixture(autouse=True)
+def _image_generation_available():
+    """While IMAGE_GENERATION_ENABLED is off (no working image provider) every VG check is BLOCKED with the
+    provider errors, never a pass. The checks below run unchanged once the feature is on."""
+    api.require_image_generation()
+
 
 SIZES = {(1080, 1350), (1080, 1080), (1080, 1920)}
 REQUIRED = {"YouTube": (1280, 720), "Facebook": None}

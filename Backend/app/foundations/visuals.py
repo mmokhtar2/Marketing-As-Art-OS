@@ -261,6 +261,15 @@ def storyboard(post: dict, profile) -> list[dict]:
 
 
 # ───────────────────────── image providers ─────────────────────────
+def image_generation_enabled() -> bool:
+    """IMAGE_GENERATION_ENABLED, default OFF.
+
+    Off means the product offers no generated visuals at all: posts carry no visual slot, no asset is
+    created, no background job runs and no image provider is called, so no failed-asset error can appear.
+    The pipeline below stays in place; set IMAGE_GENERATION_ENABLED=1 once an image provider works."""
+    return os.getenv("IMAGE_GENERATION_ENABLED", "").strip().lower() in ("1", "true", "yes", "on")
+
+
 class ImageProviderError(Exception):
     pass
 

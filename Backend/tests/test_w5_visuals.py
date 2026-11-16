@@ -86,6 +86,7 @@ def visuals(monkeypatch):
     monkeypatch.setattr(main, "_visual_store_image", _store)
     monkeypatch.setattr(main, "_visual_safety_judge", _judge)
     monkeypatch.setenv("BACKEND_URL", "https://api.test")
+    monkeypatch.setenv("IMAGE_GENERATION_ENABLED", "1")  # the pipeline is kept; these tests prove it with the flag on
     main._visual_assets.clear()
     return fakes, state
 

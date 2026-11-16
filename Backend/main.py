@@ -5270,11 +5270,18 @@ async def _attach_visuals(posts: list, profile_obj, owner_id: str, brand_id: Opt
     state `pending` and generated in the background. The text is returned
     immediately; a failed asset keeps its place with an error and a Retry URL."""
     base_url = _public_backend_url()
+    enabled = fnd_visuals.image_generation_enabled()
     for post in posts:
         spec = fnd_visuals.spec_for(post.get("platform", ""), post.get("format", ""))
         if not spec:
             continue
         kind, size = spec
+        if not enabled:
+            # IMAGE_GENERATION_ENABLED is off: no asset, no job, no provider call, no "visuals" key. The
+            # Reel/Story shot list is text, not an image, so it is still produced.
+            if kind == "story_cover":
+                post["storyboard"] = fnd_visuals.storyboard(post, profile_obj)
+            continue
         asset = fnd_visuals.new_asset(
             post, kind, size, owner_id, brand_id,
             headline=fnd_visuals.headline_for(post, profile_obj),
@@ -5285,6 +5292,18 @@ async def _attach_visuals(posts: list, profile_obj, owner_id: str, brand_id: Opt
         if kind == "story_cover":
             post["storyboard"] = fnd_visuals.storyboard(post, profile_obj)
         _visual_start_job(asset, profile_obj)
+
+
+def _image_generation_off() -> JSONResponse:
+    return JSONResponse(status_code=503, content={
+        "status": "disabled", "feature": "image_generation", "enabled": False, "retry": False,
+        "message": "Image generation is switched off (IMAGE_GENERATION_ENABLED)."})
+
+
+@app.get("/api/system/features")
+async def system_features():
+    """Which optional features this server offers. Public: flags only, no data."""
+    return {"image_generation": fnd_visuals.image_generation_enabled()}
 
 
 @app.get("/api/visuals/{asset_id}")
@@ -5311,6 +5330,8 @@ async def visual_image(asset_id: str):
 @app.post("/api/visuals/{asset_id}/retry")
 async def visual_retry(asset_id: str, current_user: dict = Depends(get_current_user)):
     """Retry (failed asset) or Regenerate (any asset): same parameters, new image."""
+    if not fnd_visuals.image_generation_enabled():
+        return _image_generation_off()
     asset = await _visual_get(asset_id)
     if not asset or asset.get("owner_id") != current_user["id"]:
         return JSONResponse(status_code=404, content={"status": "not_found", "retry": False,
@@ -6955,6 +6976,8 @@ async def generate_image(req: ImageGenerationRequest, request: Request = None,
     there was no second provider. It now uses the image provider chain
     (per-attempt timeout, fallback) and answers a friendly, retryable 502 with
     a correlation id when every provider fails."""
+    if not fnd_visuals.image_generation_enabled():
+        return _image_generation_off()
     await _enforce_inspection_inference_budget(current_user)
     full_prompt = f"{req.style} for {req.brand_name}: {req.prompt}"
     try:

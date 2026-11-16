@@ -31,6 +31,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import PostVisual, { type PostVisualAsset } from '@/components/campaigns/PostVisual';
+import { IMAGE_GENERATION_ENABLED } from '@/lib/features';
 import {
   Zap, Copy, RefreshCw, Sparkles, AlertCircle, CheckCircle,
   Plus, Hash, Clock, Calendar, BarChart3, ChevronLeft, ChevronRight,
@@ -208,7 +209,7 @@ function ContentCard({ piece, idx }: { piece: ContentPiece; idx: number }) {
         </span>
       </div>
       {/* W5: the post's generated visual (pending / ready / failed + Retry). */}
-      {piece.visuals?.map((asset) => <PostVisual key={asset.id} asset={asset} />)}
+      {IMAGE_GENERATION_ENABLED && piece.visuals?.map((asset) => <PostVisual key={asset.id} asset={asset} />)}
       {/* Day 2 (Sprint 2.5): 3 A/B/C variants render as a picker; falls back to
           the original single-caption layout for pre-Day-2 content records. */}
       {piece.ab_variants && piece.ab_variants.length > 0 ? (
