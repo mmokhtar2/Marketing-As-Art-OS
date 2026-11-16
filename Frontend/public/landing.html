@@ -6,18 +6,20 @@
 <meta name="description" content="BIAA AI OS is an Enterprise Neural Intelligence System engineered to serve as the core intelligence brain of the business—connecting data, science, AI, and execution within one continuous decision system. It transforms signals into intelligence, intelligence into high-confidence decisions, and decisions into measurable outcomes. Science Leads. Intelligence Decides. Technology Executes.">
 <link rel="canonical" href="https://www.biaaai.com/">
 <link rel="alternate" hreflang="en" href="https://www.biaaai.com/"><link rel="alternate" hreflang="ar" href="https://www.biaaai.com/#ar">
-<!-- Google Analytics 4. "/" is served this static file via a beforeFiles rewrite in next.config.ts, so the snippet lives here.
-     Consent Mode: analytics storage is denied until the visitor allows it in the banner at the end of this file.
-     The key (maa_cookie_consent) is shared with the app (components/CookieConsent.tsx) so the question is asked once. -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-SHKJ7H01K6"></script>
+<!-- Google Tag Manager. This loader is Frontend/lib/analytics.ts ANALYTICS_LOADER, verbatim (__tests__/analytics-gtm.test.ts
+     fails if they differ). "/" is served this static file via a beforeFiles rewrite in next.config.ts, so it lives here.
+     The container loads only after the visitor allows analytics: at once if they already did (key maa_cookie_consent,
+     shared with the app), otherwise when they press "Allow analytics" in the banner at the end of this file. -->
 <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  var __maaConsent = 'denied';
-  try { if (localStorage.getItem('maa_cookie_consent') === 'granted') __maaConsent = 'granted'; } catch (e) {}
-  gtag('consent', 'default', { analytics_storage: __maaConsent, ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
-  gtag('js', new Date());
-  gtag('config', 'G-SHKJ7H01K6');
+(function(){
+function load(){
+if(window.__maaGtm)return;window.__maaGtm=true;
+var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id=GTM-NGL2Q87S';document.head.appendChild(s);
+var i=document.createElement('script');i.text="\n  window.dataLayer = window.dataLayer || [];\n  function gtag(){dataLayer.push(arguments);}\n  gtag('js', new Date());\n";document.head.appendChild(i);
+}
+window.maaLoadAnalytics=load;
+try{if(localStorage.getItem('maa_cookie_consent')==='granted')load();}catch(e){}
+})();
 </script>
 <link rel="icon" type="image/png" sizes="192x192" href="/maa/icon-192.png">
 <link rel="apple-touch-icon" href="/maa/icon-192.png">
@@ -795,7 +797,7 @@ var mb=D.getElementById('mb'),lk=D.querySelector('.links');mb.onclick=function()
 /* cookie consent (unchanged behaviour) */
 var box=D.getElementById('maa-consent');if(box){var st=null;try{st=localStorage.getItem('maa_cookie_consent')}catch(e){}
  if(st!=='granted'&&st!=='denied')box.style.display='flex';
- box.addEventListener('click',function(ev){var c=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-consent');if(!c)return;try{localStorage.setItem('maa_cookie_consent',c)}catch(e){}if(typeof gtag==='function')gtag('consent','update',{analytics_storage:c});box.style.display='none'})}
+ box.addEventListener('click',function(ev){var c=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-consent');if(!c)return;try{localStorage.setItem('maa_cookie_consent',c)}catch(e){}if(c==='granted'&&typeof window.maaLoadAnalytics==='function')window.maaLoadAnalytics();box.style.display='none'})}
 })();
 </script>
 </body></html>

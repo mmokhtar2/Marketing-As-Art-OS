@@ -3,27 +3,31 @@
 /**
  * Cookie consent for analytics (launch review P1, 2026-10-02).
  *
- * Google Analytics used to start on every page with no choice offered. It now
- * loads in Consent Mode with analytics storage DENIED by default (set in
- * app/layout.tsx and public/landing.html); this banner is what grants it.
+ * Google Analytics used to start on every page with no choice offered. Google Tag Manager (lib/analytics.ts)
+ * now loads only after analytics has been allowed: the loader first in <head> (app/layout.tsx and
+ * public/landing.html) loads it at once for a visitor who allowed it earlier, and this banner calls it when the
+ * visitor presses "Allow analytics". "Essential only" loads nothing from Google.
  *
  * The choice is stored in localStorage under one key shared with the static
  * landing page, so a visitor who answers there is not asked again in the app.
  * Essential cookies (the sign-in session) are not affected by this choice.
  */
 import React, { useEffect, useState } from 'react';
+import { CONSENT_KEY } from '@/lib/analytics';
 
-export const CONSENT_KEY = 'maa_cookie_consent';
+export { CONSENT_KEY };
 type Choice = 'granted' | 'denied';
 
 declare global {
   interface Window {
-    gtag?: (...args: unknown[]) => void;
+    /** Set by the loader in <head> (lib/analytics.ts): appends the Tag Manager snippet, once. */
+    maaLoadAnalytics?: () => void;
   }
 }
 
 function apply(choice: Choice) {
-  window.gtag?.('consent', 'update', { analytics_storage: choice });
+  // A snippet already loaded cannot be unloaded: a later "Essential only" takes effect from the next page load.
+  if (choice === 'granted') window.maaLoadAnalytics?.();
 }
 
 export default function CookieConsent() {

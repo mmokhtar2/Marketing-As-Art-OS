@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import Script from 'next/script';
 import './globals.css';
 // Side-effect import: registers the self-hosted @font-face rules for Sora,
 // IBM Plex Mono and IBM Plex Sans Arabic. See app/fonts.ts.
 import './fonts';
 import { BrandContextProvider } from '@/components/brand/BrandContextProvider';
 import CookieConsent from '@/components/CookieConsent';
+import { ANALYTICS_LOADER } from '@/lib/analytics';
 
 const SITE_URL = 'https://www.marketingasart.art';
 const LOGO_URL =
@@ -22,9 +22,6 @@ const ORGANIZATION_JSONLD = {
   logo: LOGO_URL,
   email: 'contact@marketingasart.art',
 };
-
-const GA_MEASUREMENT_ID =
-  process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? 'G-SHKJ7H01K6';
 
 export default function RootLayout({
   children,
@@ -65,6 +62,8 @@ export default function RootLayout({
   return (
     <html lang="en" dir="ltr" className="dark bg-transparent">
       <head>
+        {/* Google Tag Manager (lib/analytics.ts): first in <head>; loads the container only once analytics is allowed. */}
+        <script dangerouslySetInnerHTML={{ __html: ANALYTICS_LOADER }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_JSONLD) }}
@@ -88,24 +87,7 @@ export default function RootLayout({
           </div>
         </BrandContextProvider>
 
-        {GA_MEASUREMENT_ID ? <CookieConsent /> : null}
-        {GA_MEASUREMENT_ID ? (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-              strategy="afterInteractive"
-            />
-            <Script id="ga4-init" strategy="afterInteractive">
-              {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-var __maaConsent = 'denied';
-try { if (localStorage.getItem('maa_cookie_consent') === 'granted') __maaConsent = 'granted'; } catch (e) {}
-gtag('consent', 'default', { analytics_storage: __maaConsent, ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
-gtag('js', new Date());
-gtag('config', '${GA_MEASUREMENT_ID}');`}
-            </Script>
-          </>
-        ) : null}
+        <CookieConsent />
       </body>
     </html>
   );
