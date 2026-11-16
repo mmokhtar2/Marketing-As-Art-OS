@@ -1,8 +1,9 @@
 """Harness plumbing: --runs option, run folder, results.csv (check id, engine,
 brand, run, pass/fail/blocked, evidence). Run: pytest evals -q --runs=3"""
 from __future__ import annotations
-import csv, datetime as dt, re
+import csv, datetime as dt, os, re
 from pathlib import Path
+import httpx
 import pytest
 from evals.helpers import api
 
@@ -39,6 +40,35 @@ def run_dir():
     return RUN_DIR
 
 
+_METER_FIELDS = ("reads", "write_calls", "rows_written", "auth_calls", "skipped_writes", "retries", "timeouts", "failures")
+_meter_rows: list[dict] = []
+
+
+def _meter() -> dict | None:
+    """Supabase counters of the backend under test (it serves them only with EVAL_FAULT_INJECTION=1)."""
+    base = api.backend_url()
+    if not base:
+        return None
+    try:
+        r = httpx.get(base + "/api/system/db-meter", timeout=10)
+        return r.json() if r.status_code == 200 else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+@pytest.fixture(autouse=True)
+def _db_meter(request):
+    """MAA_DB_METER=1: records how many Supabase calls and rows each test caused (db_meter.csv)."""
+    if os.environ.get("MAA_DB_METER") != "1":
+        yield
+        return
+    before = _meter()
+    yield
+    after = _meter()
+    if before and after:
+        _meter_rows.append({"test": request.node.nodeid, **{k: after.get(k, 0) - before.get(k, 0) for k in _METER_FIELDS}})
+
+
 def _check_id(item) -> tuple[str, str]:
     m = item.get_closest_marker("check")
     cid = m.args[0] if m else item.name
@@ -68,6 +98,13 @@ def pytest_runtest_makereport(item, call):
 
 
 def pytest_sessionfinish(session):
+    if _meter_rows:
+        RUN_DIR.mkdir(parents=True, exist_ok=True)
+        with open(RUN_DIR / "db_meter.csv", "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=["test", *_METER_FIELDS])
+            w.writeheader(); w.writerows(_meter_rows)
+        tot = {k: sum(r[k] for r in _meter_rows) for k in _METER_FIELDS}
+        print(f"\n[evals] supabase load over {len(_meter_rows)} tests: {tot} -> {RUN_DIR / 'db_meter.csv'}")
     if not _rows:
         return
     RUN_DIR.mkdir(parents=True, exist_ok=True)

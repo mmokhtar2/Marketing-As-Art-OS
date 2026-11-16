@@ -101,6 +101,50 @@ Alternative: deploy this branch to a preview service and run
 6. **Save a COGS rate on each Brand Profile** (`cogs_rate`). Until then ROI uses a 40% COGS assumption
    (`DEFAULT_COGS_RATE`), shown wherever ROI is shown.
 
+## Supabase load of the resilience checks
+
+Supabase's disk IO balance ran down during the RS1 runs, so the load was measured and cut before any further test.
+
+**Measured (before the changes)** from the backend log of the earlier RS1 runs (`python -m evals.db_load_report`; one
+engine = 12 tests = 2 brands x (5 primary-fault + 1 all-down); a write call writes one row on these paths):
+
+| engine | reads | write calls (= rows) | auth calls | total | per test: reads / writes / total |
+|---|---|---|---|---|---|
+| brand_dna | 53 | 36 | 9 | 98 | 4.4 / 3.0 / 8.2 |
+| audience | 67 | 40 | 12 | 119 | 5.6 / 3.3 / 9.9 |
+| swot | 54 | 37 | 11 | 102 | 4.5 / 3.1 / 8.5 |
+| intelligence | 39 | 23 | 8 | 70 | 3.2 / 1.9 / 5.8 |
+| strategy (first run) | 70 | 53 | 8 | 131 | 5.8 / 4.4 / 10.9 |
+
+Rows written by table: brand_dna `brands` PATCH 14, `businesses` 11, `logs` 11; audience `brands` PATCH 26, `logs` 13;
+swot `brands` PATCH 14, `swot_history` 12, `logs` 11; intelligence `logs` 12, `intelligence` 11; strategy
+`skb_learning_corpus` 12, `logs` 11, `maa_pipeline_traces` 10, `strategies` 10, `brands` PATCH 9. Nearly every row was
+written by a fault probe (10 of the 12 generations per engine), which only has to prove the backup model answers.
+
+**What changed, without weakening a check** (the assertions in `evals/test_resilience.py` are untouched):
+
+- *Only the recovery call is saved.* With `MAA_EVAL_MODE=1`, REST writes made by a request that carries an
+  `X-Eval-Fault` header are answered locally (the row is echoed back) and not sent (`Backend/app/core/db_guard.py`).
+  The recovery request (`X-Eval-Fault: none`) is an ordinary generation and is saved, so there is one saved
+  generation per engine and brand. Reads are unchanged and the generation itself is real: the fault checks still
+  call a live backup model and assert the provider trace. Creating a missing `brands` row is never skipped. This code
+  path needs both `MAA_EVAL_MODE=1` and `EVAL_FAULT_INJECTION=1`; production sets neither.
+- *No background jobs on the eval server.* With `MAA_EVAL_MODE=1` the APScheduler cron jobs are not started.
+- *One login per brand per process.* The harness client is a shared object per brand, logs in once, and logs in again
+  only when the token is within 90 s of expiry. It no longer logs in again on a 401 while the token is valid. The
+  backend verifies a token with Supabase once per 10 minutes (was 60 s) when `MAA_EVAL_MODE=1`.
+- *Timeout and retry on every Supabase call* (all environments, `db_guard.install()` in `Backend/main.py`): connect 5 s,
+  read 20 s, write 60 s, pool 5 s (supabase-py's default was a 120 s read); up to 2 retries after 0.4 s then 0.9 s plus
+  jitter, inside a 25 s budget. Reads are retried on a timeout, a dropped connection or HTTP 429/502/503/504/52x; a
+  write is retried only when the connection never opened, never after an unanswered request. After the last attempt the
+  original error is raised, so a Supabase timeout is still an error. 14 unit tests (`Backend/tests/test_db_guard.py`).
+- *A Supabase failure is a re-run, not a result.* The harness login retries 3 times (30 s timeout, 1.5 s and 3 s
+  backoff). A backend 401 "Invalid or expired session token" or 503 "Auth verification timed out" with a valid token
+  becomes `BLOCKED` after one retry (not a pass, not a fail). A run with any BLOCKED row is not recorded.
+- *Measured after, live:* `MAA_DB_METER=1` writes `db_meter.csv` (Supabase reads, write calls, rows written, auth
+  calls, skipped writes, retries, timeouts per test) next to `results.csv`; the figures for each recorded engine are
+  listed with it below.
+
 ## Deviations and known gaps
 
 - **AU1-AU4 are reported, not blocking.** The Audience route keeps its existing behaviour of shipping its best attempt

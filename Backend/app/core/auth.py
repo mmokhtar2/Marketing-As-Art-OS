@@ -65,6 +65,11 @@ else:
 # token -> (expires_at_epoch, user_dict)
 _TOKEN_CACHE: Dict[str, tuple[float, Dict[str, Any]]] = {}
 _CACHE_TTL_SECS = 60.0
+# Evaluation server only (MAA_EVAL_MODE=1): the harness reuses one login for a whole run, so
+# verify a token with Supabase once per 10 minutes instead of once per minute. Production
+# keeps 60 s so a revoked session stops working within a minute.
+if os.getenv("MAA_EVAL_MODE", "").strip().lower() in ("1", "true", "yes"):
+    _CACHE_TTL_SECS = 600.0
 
 
 def _extract_bearer_token(authorization: Optional[str]) -> str:

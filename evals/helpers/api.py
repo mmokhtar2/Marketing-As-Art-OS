@@ -3,7 +3,7 @@ auth (the same call the login page makes) and calls the same backend
 endpoints the UI calls. Secrets are read from the environment only and are
 never printed, logged or written to disk."""
 from __future__ import annotations
-import os, re
+import base64, json, os, re, time
 from pathlib import Path
 import httpx
 
@@ -38,16 +38,38 @@ class Blocked(Exception):
     """A check that cannot run because of a hard external constraint."""
 
 
+def _jwt_exp(token: str) -> float | None:
+    """The `exp` claim of an access token (read, not verified: only used to decide when to log in again)."""
+    try:
+        seg = token.split(".")[1]
+        return float(json.loads(base64.urlsafe_b64decode(seg + "=" * (-len(seg) % 4)))["exp"])
+    except Exception:  # noqa: BLE001
+        return None
+
+
+# The backend answers these when ITS call to Supabase to verify the session failed or timed out.
+# That says nothing about the check being run, so it is a re-run (BLOCKED), never a pass or a fail.
+def _supabase_verification_failed(r: httpx.Response) -> bool:
+    text = r.text[:400]
+    return (r.status_code == 401 and "Invalid or expired session token" in text) or \
+           (r.status_code == 503 and "Auth verification timed out" in text)
+
+
+LOGIN_ATTEMPTS = 3                       # one login per brand per run; retried only if Supabase did not answer
+LOGIN_RETRY_STATUS = (502, 503, 504, 520, 521, 522, 523, 524)
+
+
 class Client:
     def __init__(self, email: str, password_env: str, brand_id: str | None):
         self.email, self.password_env, self.brand_id = email, password_env, brand_id
         self._token: str | None = None
+        self.logins = 0                  # password logins made by this client (for the load report)
         self.http = httpx.Client(timeout=httpx.Timeout(420, connect=20))
 
     def token(self) -> str:
         if self._token:
             return self._token
-        # One login attempt per run. A failed login is remembered, so 500+
+        # One login per run. A failed login is remembered, so 500+
         # checks do not each retry it and trip the auth provider's rate limit.
         if getattr(self, "_login_failure", None):
             raise Blocked(self._login_failure)
@@ -57,15 +79,32 @@ class Client:
         url, anon = _frontend_env("NEXT_PUBLIC_SUPABASE_URL"), _frontend_env("NEXT_PUBLIC_SUPABASE_ANON_KEY")
         if not (url and anon):
             raise Blocked("NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY not available")
-        r = self.http.post(f"{url}/auth/v1/token?grant_type=password",
-                           headers={"apikey": anon}, json={"email": self.email, "password": pw})
-        if r.status_code != 200:
-            hint = (" (wrong email or password)" if r.status_code == 400
-                    else " (auth rate limit: wait a few minutes)" if r.status_code == 429 else "")
-            self._login_failure = f"pilot login failed with HTTP {r.status_code}{hint}"
+        r, why = None, ""
+        for attempt in range(LOGIN_ATTEMPTS):
+            self.logins += 1
+            try:
+                r = self.http.post(f"{url}/auth/v1/token?grant_type=password", headers={"apikey": anon},
+                                   json={"email": self.email, "password": pw},
+                                   timeout=httpx.Timeout(30, connect=10))
+            except httpx.TransportError as e:                     # Supabase did not answer: try again, briefly
+                r, why = None, type(e).__name__
+            else:
+                why = f"HTTP {r.status_code}"
+                if r.status_code not in LOGIN_RETRY_STATUS:
+                    break
+            if attempt < LOGIN_ATTEMPTS - 1:
+                time.sleep(1.5 * 2 ** attempt)                    # 1.5 s, 3 s
+        if r is None or r.status_code != 200:
+            hint = (" (wrong email or password)" if r is not None and r.status_code == 400
+                    else " (auth rate limit: wait a few minutes)" if r is not None and r.status_code == 429 else "")
+            self._login_failure = f"pilot login failed with {why}{hint}"
             raise Blocked(self._login_failure)
         self._token = r.json()["access_token"]
         return self._token
+
+    def _token_near_expiry(self) -> bool:
+        exp = _jwt_exp(self._token) if self._token else None
+        return exp is None or exp - time.time() < 90
 
     def request(self, method: str, path: str, auth: bool = True, **kw) -> httpx.Response:
         base = backend_url()
@@ -75,23 +114,41 @@ class Client:
         if auth:
             headers["Authorization"] = f"Bearer {self.token()}"
         r = self.http.request(method, base + path, headers=headers, **kw)
-        if auth and r.status_code == 401 and self._token:
-            # A full run lasts longer than the access token (about an hour). Log in once
-            # more and repeat the call; a second 401 is then a real failure.
-            self._token = None
-            headers["Authorization"] = f"Bearer {self.token()}"
-            r = self.http.request(method, base + path, headers=headers, **kw)
+        if auth and r.status_code in (401, 503) and self._token:
+            if r.status_code == 401 and self._token_near_expiry():
+                # A full run lasts longer than the access token (about an hour). Log in once
+                # more and repeat the call; a second 401 is then a real failure.
+                self._token = None
+                headers["Authorization"] = f"Bearer {self.token()}"
+                r = self.http.request(method, base + path, headers=headers, **kw)
+            elif _supabase_verification_failed(r):
+                # The token is still valid, so the backend's own call to Supabase failed. Do NOT
+                # log in again (that is one more auth call against the service that just failed):
+                # wait briefly, repeat with the same token once, then report a re-run.
+                time.sleep(3)
+                r = self.http.request(method, base + path, headers=headers, **kw)
+                if _supabase_verification_failed(r):
+                    raise Blocked(f"backend could not verify the session with Supabase (HTTP {r.status_code}); "
+                                  "re-run, this is not a result")
         return r
 
     def get(self, path, **kw):  return self.request("GET", path, **kw)
     def post(self, path, **kw): return self.request("POST", path, **kw)
 
 
+_shared: dict[str, Client] = {}
+
+
 def pilot() -> Client:
-    return Client(PILOT_EMAIL, "PILOT_GYMSHARK_PASSWORD", PILOT_BRAND_ID)
+    """The Gymshark pilot client. One per process, so every check shares one login."""
+    if "pilot" not in _shared:
+        _shared["pilot"] = Client(PILOT_EMAIL, "PILOT_GYMSHARK_PASSWORD", PILOT_BRAND_ID)
+    return _shared["pilot"]
 
 
 def second_brand() -> Client:
-    """Second synthetic brand in an unrelated industry (isolation, G10)."""
-    return Client(os.environ.get("PILOT_SECOND_EMAIL", "pilot.harbourlaw@marketingasart.io"),
-                  "PILOT_SECOND_PASSWORD", os.environ.get("PILOT_SECOND_BRAND_ID"))
+    """Second synthetic brand in an unrelated industry (isolation, G10). One per process."""
+    if "second" not in _shared:
+        _shared["second"] = Client(os.environ.get("PILOT_SECOND_EMAIL", "pilot.harbourlaw@marketingasart.io"),
+                                   "PILOT_SECOND_PASSWORD", os.environ.get("PILOT_SECOND_BRAND_ID"))
+    return _shared["second"]

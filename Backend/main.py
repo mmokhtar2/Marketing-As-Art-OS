@@ -31,6 +31,11 @@ from supabase import create_client, Client
 # Phase 2 — inbound Supabase JWT verification dependency (see app/core/auth.py)
 from app.core.auth import get_current_user
 
+# Bounded Supabase timeouts + short retry with backoff for every Supabase HTTP call (one patch
+# covers supabase-py and direct httpx calls), plus an eval-only call/row meter. See app/core/db_guard.py.
+from app.core import db_guard
+db_guard.install()
+
 # Round 2 audit (Part C2) — shared resilient generation gateway (deadline
 # budget, circuit breaker, retries, JSON repair, structured logging). See
 # _gateway_candidates() below for how main.py's own provider primitives
@@ -627,6 +632,11 @@ def _start_scheduler():
     global _scheduler
     if not _HAS_APSCHEDULER:
         print("[WARN] APScheduler not available — skipping cron jobs setup")
+        return
+    if db_guard.eval_mode():
+        # MAA_EVAL_MODE=1 (evaluation server only): no background jobs, so the only Supabase
+        # traffic is what the checks send. Production never sets this.
+        print("[eval] MAA_EVAL_MODE=1 — APScheduler cron jobs not started")
         return
     if _scheduler and _scheduler.running:
         return
@@ -2052,8 +2062,24 @@ async def _provider_trace_middleware(request: Request, call_next):
     _host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip()
     _proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "https").split(",")[0].strip()
     _REQUEST_ORIGIN.set(f"{_proto}://{_host}" if _host else "")
-    _EVAL_FAULT_CTX.set(_eval_fault(request))
+    _fault = _eval_fault(request)
+    _EVAL_FAULT_CTX.set(_fault)
+    if _fault and db_guard.eval_mode():
+        # MAA_EVAL_MODE=1 and a fault probe: its Supabase writes are answered locally (db_guard).
+        with db_guard.probe_scope():
+            return await call_next(request)
     return await call_next(request)
+
+
+if os.getenv("EVAL_FAULT_INJECTION", "").strip() in ("1", "true", "yes"):
+    @app.get("/api/system/db-meter", include_in_schema=False)
+    async def _eval_db_meter(reset: bool = False):
+        """Eval-only (exists only when EVAL_FAULT_INJECTION=1): Supabase calls and rows
+        written since the last reset. Counts only, no data."""
+        snap = {**db_guard.snapshot(), "config": db_guard.config()}
+        if reset:
+            db_guard.reset()
+        return snap
 
 
 def _apply_eval_fault(candidates: list, fault: Optional[str]) -> list:
