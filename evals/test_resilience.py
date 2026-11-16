@@ -19,7 +19,7 @@ def _call(brand, engine, fault):
 @pytest.mark.check("RS1")
 @pytest.mark.parametrize("fault", FAULTS)
 @pytest.mark.parametrize("engine", ENGINES)
-def test_rs1_primary_down_falls_back(brand, engine, fault):
+def test_rs1_primary_down_falls_back(brand, run_no, engine, fault):
     if engine == "image":
         api.require_image_generation()          # BLOCKED while the image feature is off, never a pass
     r = _call(brand, engine, f"primary:{fault}")
@@ -29,7 +29,7 @@ def test_rs1_primary_down_falls_back(brand, engine, fault):
 
 @pytest.mark.check("RS1")
 @pytest.mark.parametrize("engine", ENGINES)
-def test_rs1_all_down_is_friendly_and_recovers(brand, engine):
+def test_rs1_all_down_is_friendly_and_recovers(brand, run_no, engine):
     if engine == "image":
         api.require_image_generation()
     r = _call(brand, engine, "all:500")

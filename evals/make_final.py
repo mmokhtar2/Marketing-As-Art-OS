@@ -55,6 +55,117 @@ MANIFEST = Path(__file__).parent / "final_runs.txt"
 FINAL = Path(__file__).parent / "FINAL.md"
 START, END = "<!-- LIVE-RESULTS-START -->", "<!-- LIVE-RESULTS-END -->"
 
+# Every check id of PLAN.md section 5, in catalogue order.
+ALL_IDS = ([f"G{i}" for i in range(1, 11)] + [f"EM{i}" for i in range(1, 9)] + [f"CR{i}" for i in range(1, 8)]
+           + [f"BD{i}" for i in range(1, 6)] + [f"AU{i}" for i in range(1, 5)] + [f"SW{i}" for i in range(1, 5)]
+           + [f"IN{i}" for i in range(1, 4)] + [f"ST{i}" for i in range(1, 9)] + [f"MO{i}" for i in range(1, 6)]
+           + [f"CA{i}" for i in range(1, 9)] + [f"VG{i}" for i in range(1, 12)] + [f"VL{i}" for i in range(1, 7)]
+           + [f"AF{i}" for i in range(1, 4)] + ["RS1", "RS2"])
+NEED = 3
+
+
+def final_tag():
+    """`#final-pass <tag>` in final_runs.txt: only runs of that pass ran on the final code and count toward the 3."""
+    for line in MANIFEST.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#final-pass "):
+            return line.split(None, 1)[1].strip()
+    return ""
+
+
+def pass_tag(stage_key):
+    """Stage key `final.strategy` belongs to pass `final`; a key with no dot (the first pass) belongs to `p1`."""
+    return stage_key.split(".", 1)[0] if "." in stage_key else "p1"
+
+
+def _outcome(statuses):
+    return "FAIL" if "FAIL" in statuses else ("BLOCKED" if "BLOCKED" in statuses else "PASS")
+
+
+def audit(stages):
+    """runs[(check, brand)] = [(pass index, pass tag, run no, outcome, [folders])] in time order. Within a pass the stage
+    keys (one per file, or per engine for RS1) are combined by (check, brand, run no) and the worst outcome counts, so
+    run 2 of RS1 is a pass only when every engine passed its run 2."""
+    passes = OrderedDict()
+    for key, dirs in stages.items():
+        latest = {}
+        for d in dirs:
+            fresh = {}
+            for r in load([d]):
+                fresh.setdefault(r["check"], []).append(dict(r, _dir=d))
+            latest.update(fresh)
+        passes.setdefault(pass_tag(key), []).extend(r for rs in latest.values() for r in rs)
+    runs = {}
+    for idx, (tag, rows) in enumerate(passes.items()):
+        grouped = OrderedDict()
+        for r in rows:
+            run_no = int(r["run"]) if str(r["run"]).isdigit() else 1
+            grouped.setdefault((r["check"], r["brand"] or "-", run_no), []).append(r)
+        for (cid, brand, run_no), rs in grouped.items():
+            runs.setdefault((cid, brand), []).append(
+                (idx, tag, run_no, _outcome([r["status"] for r in rs]), sorted({r["_dir"] for r in rs})))
+    for v in runs.values():
+        v.sort(key=lambda x: (x[0], x[2]))
+    return runs
+
+
+def _trail(seq):
+    n = 0
+    for entry in reversed(seq):
+        if entry[3] != "PASS":
+            break
+        n += 1
+    return n
+
+
+def _brand_cell(seq, final):
+    """(text, trailing consecutive passes on the final code, latest outcome on the final code or None)"""
+    if not seq:
+        return "not run", 0, None
+    counted = [x for x in seq if x[1] == final]
+    if not counted:                              # only runs on earlier code: shown, not counted, no verdict
+        earlier = f"PASS x{_trail(seq)}" if seq[-1][3] == "PASS" else seq[-1][3]
+        return f"not run on final code (earlier code: {earlier})", 0, None
+    n, last = _trail(counted), counted[-1][3]
+    return (f"PASS x{n}" if last == "PASS" else last), n, last
+
+
+def audit_table(stages):
+    final, runs = final_tag(), audit(stages)
+    lines = ["| Check | Gymshark | Second brand | Consecutive live passes (need 3) | Evidence folder | Status |",
+             "|---|---|---|---|---|---|"]
+    tally = {"PASS": 0, "FAIL": 0, "BLOCKED": 0, "INCOMPLETE": 0, "NOT RUN": 0}
+    for cid in ALL_IDS:
+        brandless = bool(runs.get((cid, "-")))
+        if brandless:
+            g = _brand_cell(runs[(cid, "-")], final)
+            cells = [g, ("n/a (no brand)", g[1], g[2])]
+        else:
+            cells = [_brand_cell(runs.get((cid, b), []), final) for b in ("gymshark", "second")]
+        (g_txt, g_n, g_last), (s_txt, s_n, s_last) = cells
+        lasts = [x for x in (g_last, s_last) if x]
+        n = min(g_n, s_n)
+        entries = [e for k, v in runs.items() if k[0] == cid for e in v]
+        use = [e for e in entries if e[1] == final] or entries
+        folders = sorted({d for e in use for d in e[4]})
+        if not lasts:
+            status = "NOT RUN"
+        elif "FAIL" in lasts:
+            status = "FAIL"
+        elif n >= NEED and len(lasts) == 2 and all(x == "PASS" for x in lasts):
+            status = "PASS"
+        elif "BLOCKED" in lasts:
+            status = "BLOCKED"
+        else:
+            status = "INCOMPLETE"
+        tally[status] += 1
+        shown = status if status != "INCOMPLETE" else f"PASS x{n}, needs {NEED - n} more"
+        lines.append(f"| {cid} | {g_txt} | {s_txt} | {n} | {', '.join(folders[-3:]) or '-'} | {shown} |")
+    summary = (f"**{len(ALL_IDS)} check ids in PLAN.md section 5: {tally['PASS']} PASS (3 consecutive live passes for both "
+               f"brands on the final code), {tally['INCOMPLETE']} incomplete (fewer than 3), {tally['FAIL']} FAIL, "
+               f"{tally['BLOCKED']} BLOCKED, {tally['NOT RUN']} not run on the final code.** "
+               f"Final-code pass tag: `{final or 'not set yet'}`.")
+    return summary + "\n\n" + "\n".join(lines)
+
 
 def manifest():
     """final_runs.txt: `<stage> <run-dir> [<run-dir> ...]` per line; a later line for the same stage replaces the earlier."""
@@ -84,7 +195,8 @@ def write_final():
              f"(Generated by `python -m evals.make_final --write` from `evals/final_runs.txt`; a check not listed has not run yet.)",
              "", "Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:", ""]
     block += [f"- {k}: {', '.join(v)}" for k, v in stages.items()]
-    block += ["", table(rows), END]
+    block += ["", "### Audit: every check id of PLAN.md section 5", "", audit_table(stages),
+              "", "### Per-stage rows", "", table(rows), END]
     text = FINAL.read_text(encoding="utf-8")
     new = "\n".join(block)
     if START in text:

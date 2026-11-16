@@ -10,3 +10,4 @@ resilience-rs1-swot 20261116-043656
 resilience-rs1-intelligence 20261116-050551
 resilience-rs1-strategy 20261116-094745
 resilience-rs1-market_opportunity 20261116-102131
+resilience-rs1-content 20261116-104639

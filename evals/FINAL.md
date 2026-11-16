@@ -24,7 +24,7 @@ stage still needs `--runs=3`.
 | test_campaigns | run 1 green after three fixes (CA7, CA8 and the Arabic bug below); CA8 is also a [JUDGE] check and passed with the judge |
 | test_auth_email | run 1 green (60/60 rows) |
 | test_global | run 1 green (94/94 rows, G1-G10 for both brands) |
-| test_resilience | in progress, split: RS2 green (2/2); RS1 one engine at a time, done so far: brand_dna, audience, swot, intelligence, strategy, market_opportunity (12/12 each); content, image still to run |
+| test_resilience | in progress, split: RS2 green (2/2); RS1 one engine at a time, done so far: brand_dna, audience, swot, intelligence, strategy, market_opportunity, content (12/12 each); image BLOCKED (feature disabled, below) |
 | test_visual_lab, test_visual_generation | not run yet in this pass |
 | [JUDGE] checks (SW4, VG7, VG8, ST7 render) | not run yet in this pass |
 | Real-browser flow (`python -m evals.browser_flow`) and `evals/final/` | signup rejection and Visual Lab (both brands) captured; engines, radar, Instagram visuals and PDF pages not yet |
@@ -33,21 +33,35 @@ stage still needs `--runs=3`.
 
 Only these. Each is outside the code in this branch.
 
-### 1. Image generation (VG3-VG8, VG11 and every check or screenshot that needs a generated image)
+### 1. Image generation (VG1-VG11 and the image rows of RS1): feature disabled because no image provider is available
 
-Every image provider failed on its last probe:
+Probe of 2026-11-16 10:49 (`python -m evals.image_probe`, full table in `evals/final/image_providers.md`):
 
 | Provider | Evidence |
 |---|---|
-| NVIDIA `black-forest-labs/flux.1-dev` | HTTP 500 after 63 s |
-| Hugging Face (`HUGGINGFACE_TOKEN`) | HTTP 401, token rejected |
-| Google Gemini (`GEMINI_API_KEY`) | key reported invalid |
-| OpenRouter (`OPENROUTER_API_KEY`) | free quota used up; image models need credit |
+| NVIDIA `black-forest-labs/flux.1-dev`, key 1 (configured) | ReadTimeout after 46.3 s, and again after 83.4 s at the product's own 75 s per-attempt timeout (the 2026-11-15 probe: HTTP 500 after 63 s) |
+| NVIDIA `black-forest-labs/flux.1-dev`, key 2 (configured) | ReadTimeout after 49.1 s |
+| NVIDIA `black-forest-labs/flux.1-schnell` (not configured) | ReadTimeout after 45.9 s |
+| Hugging Face (configured; token valid, whoami HTTP 200) | `api-inference.huggingface.co` does not resolve (`getaddrinfo failed`): the host the code calls no longer exists |
+| Google Gemini key (not an image provider here) | HTTP 400 `API_KEY_INVALID` |
+| OpenRouter key (not an image provider here) | key valid (free tier, 99.99 of 100 left) but it is not wired as an image provider |
 
-The harness reports "all assets failed at the image provider" as BLOCKED with the provider error, never as a pass.
-`test_visual_generation.py` is re-run in its stage and this table is updated from that run.
-Alternative: put credit on OpenRouter, or supply a valid Hugging Face token or Gemini key, or wait for NVIDIA flux to
-recover, then `pytest evals/test_visual_generation.py --runs=3`.
+No provider returned an image, so the feature is switched off rather than left broken:
+
+- **Backend** `IMAGE_GENERATION_ENABLED` (default OFF): posts get no asset, no background job, no provider call and no
+  `visuals` key; `/api/image/generate` and `/api/visuals/{id}/retry` answer 503 "switched off"; `GET /api/system/features`
+  reports it. **Frontend** `NEXT_PUBLIC_IMAGE_GENERATION_ENABLED` (default OFF) hides the visual slot and its
+  Generate/Regenerate/Download/failed-asset controls. The pipeline code, routes and W5 unit tests are kept; turning both
+  flags on is the only change needed. Neither is set in any committed Render or Vercel config.
+- **VG1-VG11 and the image rows of RS1 are BLOCKED, not passed**, each with the probe's provider errors and the line
+  "feature disabled because no image provider is available". Removing the option does not make them pass.
+- **Licensing, if a provider is restored:** `flux.1-dev` on NVIDIA is trial-only (not production-ready); `flux.1-schnell`
+  is Apache-2.0. Hugging Face's old serverless host is gone; its replacement (Inference Providers) is billed per
+  request, so switching the code to it is a spend decision for the owner, not something to do silently.
+
+Alternative: pick and fund a provider (NVIDIA production licence, Hugging Face Inference Providers, or Gemini/OpenRouter
+image credit), set `IMAGE_GENERATION_ENABLED=1` and `NEXT_PUBLIC_IMAGE_GENERATION_ENABLED=true`, then
+`pytest evals/test_visual_generation.py --runs=3`.
 
 ### 2. Supabase "Before User Created" hook is not enabled
 
@@ -152,6 +166,7 @@ written by a fault probe (10 of the 12 generations per engine), which only has t
 | strategy, before (first run) | 70 | 53 | 8 | 131 | n/a | n/a |
 | strategy, after | 82 | 10 | 2 | 94 | 52 | 0 / 0 / 0 |
 | market_opportunity, after (no earlier run to compare) | 56 | 2 | 2 | 60 | 10 | 0 / 0 / 0 |
+| content, after (no earlier run to compare; run `20261116-104639`) | 98 | 8 | 2 | 108 | 42 | 0 / 0 / 0 |
 
 Rows written fell from 53 to 10 (-81%); a fault probe writes nothing, the two recovery calls write 5 rows each. Reads did
 not fall (about 6 per request). The "before" row is not like-for-like: in that run the second brand's all-down test
@@ -208,6 +223,100 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 - resilience-rs1-intelligence: 20261116-050551
 - resilience-rs1-strategy: 20261116-094745
 - resilience-rs1-market_opportunity: 20261116-102131
+- resilience-rs1-content: 20261116-104639
+
+### Audit: every check id of PLAN.md section 5
+
+**84 check ids in PLAN.md section 5: 0 PASS (3 consecutive live passes for both brands on the final code), 0 incomplete (fewer than 3), 0 FAIL, 0 BLOCKED, 84 not run on the final code.** Final-code pass tag: `not set yet`.
+
+| Check | Gymshark | Second brand | Consecutive live passes (need 3) | Evidence folder | Status |
+|---|---|---|---|---|---|
+| G1 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-011209 | NOT RUN |
+| G2 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-011209 | NOT RUN |
+| G3 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-011209 | NOT RUN |
+| G4 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-011209 | NOT RUN |
+| G5 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-011209 | NOT RUN |
+| G6 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-011209 | NOT RUN |
+| G7 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-011209 | NOT RUN |
+| G8 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-011209 | NOT RUN |
+| G9 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-011209 | NOT RUN |
+| G10 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-011209 | NOT RUN |
+| EM1 | not run on final code (earlier code: PASS x1) | n/a (no brand) | 0 | 20261116-011150 | NOT RUN |
+| EM2 | not run on final code (earlier code: PASS x1) | n/a (no brand) | 0 | 20261116-011150 | NOT RUN |
+| EM3 | not run on final code (earlier code: PASS x1) | n/a (no brand) | 0 | 20261116-011150 | NOT RUN |
+| EM4 | not run on final code (earlier code: PASS x1) | n/a (no brand) | 0 | 20261116-011150 | NOT RUN |
+| EM5 | not run on final code (earlier code: PASS x1) | n/a (no brand) | 0 | 20261116-011150 | NOT RUN |
+| EM6 | not run on final code (earlier code: PASS x1) | n/a (no brand) | 0 | 20261116-011150 | NOT RUN |
+| EM7 | not run on final code (earlier code: PASS x1) | n/a (no brand) | 0 | 20261116-011150 | NOT RUN |
+| EM8 | not run on final code (earlier code: PASS x1) | n/a (no brand) | 0 | 20261116-011150 | NOT RUN |
+| CR1 | not run | not run | 0 | - | NOT RUN |
+| CR2 | not run | not run | 0 | - | NOT RUN |
+| CR3 | not run | not run | 0 | - | NOT RUN |
+| CR4 | not run | not run | 0 | - | NOT RUN |
+| CR5 | not run | not run | 0 | - | NOT RUN |
+| CR6 | not run | not run | 0 | - | NOT RUN |
+| CR7 | not run | not run | 0 | - | NOT RUN |
+| BD1 | not run | not run | 0 | - | NOT RUN |
+| BD2 | not run | not run | 0 | - | NOT RUN |
+| BD3 | not run | not run | 0 | - | NOT RUN |
+| BD4 | not run | not run | 0 | - | NOT RUN |
+| BD5 | not run | not run | 0 | - | NOT RUN |
+| AU1 | not run | not run | 0 | - | NOT RUN |
+| AU2 | not run | not run | 0 | - | NOT RUN |
+| AU3 | not run | not run | 0 | - | NOT RUN |
+| AU4 | not run | not run | 0 | - | NOT RUN |
+| SW1 | not run | not run | 0 | - | NOT RUN |
+| SW2 | not run | not run | 0 | - | NOT RUN |
+| SW3 | not run | not run | 0 | - | NOT RUN |
+| SW4 | not run | not run | 0 | - | NOT RUN |
+| IN1 | not run | not run | 0 | - | NOT RUN |
+| IN2 | not run | not run | 0 | - | NOT RUN |
+| IN3 | not run | not run | 0 | - | NOT RUN |
+| ST1 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
+| ST2 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
+| ST3 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
+| ST4 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
+| ST5 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
+| ST6 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
+| ST7 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
+| ST8 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
+| MO1 | not run | not run | 0 | - | NOT RUN |
+| MO2 | not run | not run | 0 | - | NOT RUN |
+| MO3 | not run | not run | 0 | - | NOT RUN |
+| MO4 | not run | not run | 0 | - | NOT RUN |
+| MO5 | not run | not run | 0 | - | NOT RUN |
+| CA1 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-003632 | NOT RUN |
+| CA2 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-003632 | NOT RUN |
+| CA3 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-003632 | NOT RUN |
+| CA4 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-003632 | NOT RUN |
+| CA5 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-003632 | NOT RUN |
+| CA6 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-003632 | NOT RUN |
+| CA7 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-005651 | NOT RUN |
+| CA8 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-010810 | NOT RUN |
+| VG1 | not run | not run | 0 | - | NOT RUN |
+| VG2 | not run | not run | 0 | - | NOT RUN |
+| VG3 | not run | not run | 0 | - | NOT RUN |
+| VG4 | not run | not run | 0 | - | NOT RUN |
+| VG5 | not run | not run | 0 | - | NOT RUN |
+| VG6 | not run | not run | 0 | - | NOT RUN |
+| VG7 | not run | not run | 0 | - | NOT RUN |
+| VG8 | not run | not run | 0 | - | NOT RUN |
+| VG9 | not run | not run | 0 | - | NOT RUN |
+| VG10 | not run | not run | 0 | - | NOT RUN |
+| VG11 | not run | not run | 0 | - | NOT RUN |
+| VL1 | not run | not run | 0 | - | NOT RUN |
+| VL2 | not run | not run | 0 | - | NOT RUN |
+| VL3 | not run | not run | 0 | - | NOT RUN |
+| VL4 | not run | not run | 0 | - | NOT RUN |
+| VL5 | not run | not run | 0 | - | NOT RUN |
+| VL6 | not run | not run | 0 | - | NOT RUN |
+| AF1 | not run | not run | 0 | - | NOT RUN |
+| AF2 | not run | not run | 0 | - | NOT RUN |
+| AF3 | not run | not run | 0 | - | NOT RUN |
+| RS1 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-094745, 20261116-102131, 20261116-104639 | NOT RUN |
+| RS2 | not run on final code (earlier code: PASS x1) | n/a (no brand) | 0 | 20261116-040451 | NOT RUN |
+
+### Per-stage rows
 
 | Check | File | Status | Rows passed | Brands | Evidence |
 |---|---|---|---|---|---|
@@ -246,5 +355,5 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 | G9 | global | PASS | 14/14 | gymshark,second | 14/14 rows passed |
 | G10 | global | PASS | 14/14 | gymshark,second | 14/14 rows passed |
 | RS2 | resilience | PASS | 2/2 | - | 2/2 rows passed |
-| RS1 | resilience | PASS | 72/72 | gymshark,second | 72/72 rows passed |
+| RS1 | resilience | PASS | 84/84 | gymshark,second | 84/84 rows passed |
 <!-- LIVE-RESULTS-END -->
