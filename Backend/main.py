@@ -2146,7 +2146,10 @@ FORBIDDEN_OTHER_TENANT_TERMS = [
     "mena market", "mena digital marketing", "blue ocean",
     "ai-powered marketing automation", "ai marketing operating system",
     "3x faster than", "limited ai integration", "uae government",
-    "sme segment", "gcc/mena",
+    "gcc/mena",
+    # "sme segment" was here. It is ordinary B2B language ("small and medium-sized businesses"), so it blocked the
+    # SWOT of a legal-services brand that serves small businesses (live check SW1-SW3, second brand, 2026-11-16).
+    # Only phrases that are specific to this product's own copy belong on this list.
 ]
 
 
@@ -11961,6 +11964,13 @@ other company. Each item must carry a "source" tag: a real title+url when it cit
 statistic, or "inferred": true plus a one-line "reasoning" when it does not — drop any claim you
 cannot source or honestly label inferred and reasoned. Each of strengths/weaknesses/opportunities/
 threats MUST have between 4 and 6 items — no fewer, no more, and never duplicates or padding.
+
+An OPPORTUNITY must be something {req.brand_name} does NOT do, own or offer today: a new market, channel,
+product line, partnership or capability. Never list as an opportunity something the brand already does or has:
+its core customer segment, a product range it already sells, collaborations or stores it already runs, or
+channels it already uses (for example do not list opening flagship stores if it already has them, and do not list
+"targeting" its own core customers). Name the specific new initiative. If you are not sure the brand lacks it,
+leave it out. Anything already true belongs under strengths, not opportunities.
 
 Return ONLY valid JSON, no markdown, no preamble, this exact shape:
 {{
