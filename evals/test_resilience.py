@@ -41,14 +41,14 @@ def test_rs1_all_down_is_friendly_and_recovers(brand, run_no, engine):
 
 
 @pytest.mark.check("RS2")
-def test_rs2_model_ids_from_env():
+def test_rs2_model_ids_from_env(run_no):
     src = (api.ROOT / "Backend" / "main.py").read_text(encoding="utf-8", errors="ignore")
     hard = [m for m in re.findall(r'"model"\s*:\s*"([a-z0-9\-_.]+/[a-z0-9\-_.]+)"', src)]
     assert not hard, f"hardcoded model ids in request bodies: {sorted(set(hard))[:6]}"
 
 
 @pytest.mark.check("RS2")
-def test_rs2_health_checks_live_models():
+def test_rs2_health_checks_live_models(run_no):
     c = api.pilot()
     r = c.get("/api/system/generation-health", auth=False)
     if r.status_code in (401, 403):

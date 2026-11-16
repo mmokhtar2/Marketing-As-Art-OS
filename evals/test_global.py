@@ -32,7 +32,7 @@ def test_g2_no_forbidden_terms(brand, run_no, run_dir, engine):
 
 
 @pytest.mark.check("G3")
-def test_g3_failure_is_not_success(brand, run_dir):
+def test_g3_failure_is_not_success(run_no, brand, run_dir):
     status, data = E.generate(brand, "content", 1, run_dir, platform="NotARealPlatform")
     posts = E.find_all(data, "posts", "content", "items") if isinstance(data, (dict, list)) else []
     assert status >= 400 or not any(posts), f"unsupported platform returned HTTP {status} with posts"

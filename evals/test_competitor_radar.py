@@ -27,7 +27,7 @@ def test_cr2_valid_brand_never_not_found(brand, run_no, run_dir):
 
 
 @pytest.mark.check("CR3")
-def test_cr3_invalid_brand_is_404(brand, run_dir):
+def test_cr3_invalid_brand_is_404(run_no, brand, run_dir):
     status, data = E.generate(brand, "competitor", 1, run_dir, brand_id=str(uuid.uuid4()))
     blob = json.dumps(data).lower()
     assert status == 404, f"unknown brand id returned HTTP {status}"
@@ -71,7 +71,7 @@ def test_cr6_not_hardcoded(brand, run_no, run_dir):
 
 @pytest.mark.check("CR7")
 @pytest.mark.parametrize("job_id", ["does-not-exist", str(uuid.uuid4())])
-def test_cr7_unknown_job_has_clear_state(brand, job_id):
+def test_cr7_unknown_job_has_clear_state(run_no, brand, job_id):
     r = brand.get(f"/api/competitor/status/{job_id}")
     body = r.json() if "json" in r.headers.get("content-type", "") else {}
     assert r.status_code in (200, 404, 410), f"HTTP {r.status_code}"

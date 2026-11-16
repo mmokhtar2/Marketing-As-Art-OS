@@ -290,7 +290,7 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 
 ### Audit: every check id of PLAN.md section 5
 
-**84 check ids in PLAN.md section 5: 0 PASS (3 consecutive live passes for both brands on the final code), 0 incomplete (fewer than 3), 0 FAIL, 0 BLOCKED, 84 not run on the final code.** Final-code pass tag: `not set yet`.
+**84 check ids in PLAN.md section 5: 0 PASS (3 consecutive live passes for both brands on the final code), 0 incomplete (fewer than 3), 0 FAIL, 0 BLOCKED, 84 not run on the final code.** Final-code pass tag: `final`.
 
 | Check | Gymshark | Second brand | Consecutive live passes (need 3) | Evidence folder | Status |
 |---|---|---|---|---|---|
@@ -379,7 +379,11 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 | RS1 | not run on final code (earlier code: BLOCKED) | not run on final code (earlier code: BLOCKED) | 0 | 20261116-102131, 20261116-104639, 20261116-111605 | NOT RUN |
 | RS2 | not run on final code (earlier code: PASS x1) | n/a (no brand) | 0 | 20261116-040451 | NOT RUN |
 
-### Per-stage rows
+### Final-code pass (`--runs=3`, one file or engine at a time)
+
+No final-code run is recorded yet.
+
+### Per-stage rows (first pass, earlier code)
 
 | Check | File | Status | Rows passed | Brands | Evidence |
 |---|---|---|---|---|---|

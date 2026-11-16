@@ -43,19 +43,19 @@ def _analyze(brand, linked=True):
 
 
 @pytest.mark.check("AF1")
-def test_af1_no_autofix_control_in_ui():
+def test_af1_no_autofix_control_in_ui(run_no):
     hits = _scan_source("Frontend/app") + _scan_source("Frontend/components")
     assert not hits, hits[:6]
 
 
 @pytest.mark.check("AF2")
-def test_af2_no_autofix_code_anywhere():
+def test_af2_no_autofix_code_anywhere(run_no):
     hits = _scan_source("Backend") + _scan_source("Frontend")
     assert not hits, f"{len(hits)} references, e.g. {hits[:6]}"
 
 
 @pytest.mark.check("AF3")
-def test_af3_page_has_no_errors(brand):
+def test_af3_page_has_no_errors(run_no, brand):
     from evals.helpers import browser as B
     B.frontend_url()  # BLOCKED, never a pass, when no frontend is configured
     with B.logged_in(brand) as s:
@@ -87,7 +87,7 @@ def test_af3_page_has_no_errors(brand):
 
 
 @pytest.mark.check("VL1")
-def test_vl1_scoring_needs_linked_brand(brand):
+def test_vl1_scoring_needs_linked_brand(run_no, brand):
     r = _analyze(brand, linked=False)
     assert r.status_code in (400, 409, 422), f"unlinked scoring returned HTTP {r.status_code}"
     data = _analyze(brand).json()
@@ -96,14 +96,14 @@ def test_vl1_scoring_needs_linked_brand(brand):
 
 
 @pytest.mark.check("VL2")
-def test_vl2_states_analysed_file(brand):
+def test_vl2_states_analysed_file(run_no, brand):
     data = _analyze(brand).json()
     assert "eval-creative.png" in json.dumps(data) and E.find_all(data, "thumbnail", "thumbnail_url"), \
         "response does not state the analysed file and thumbnail"
 
 
 @pytest.mark.check("VL3")
-def test_vl3_platform_fit(brand):
+def test_vl3_platform_fit(run_no, brand):
     data = _analyze(brand).json()
     fit = [f for f in E.find_all(data, "platform_fit") if isinstance(f, dict)]
     assert fit and fit[0].get("scale") and isinstance(fit[0].get("scores"), dict), "no platform fit with a stated scale"
@@ -113,7 +113,7 @@ def test_vl3_platform_fit(brand):
 
 
 @pytest.mark.check("VL4")
-def test_vl4_recommendations_reference_region(brand):
+def test_vl4_recommendations_reference_region(run_no, brand):
     recs = [r for v in E.find_all(_analyze(brand).json(), "recommendations") if isinstance(v, list) for r in v]
     assert recs, "no recommendations"
     for r in recs:
@@ -121,7 +121,7 @@ def test_vl4_recommendations_reference_region(brand):
 
 
 @pytest.mark.check("VL5")
-def test_vl5_no_not_connected_text():
+def test_vl5_no_not_connected_text(run_no):
     page = (api.ROOT / "Frontend/app/(dashboard)/vision-lab/page.tsx").read_text(encoding="utf-8", errors="ignore")
     assert "NOT CONNECTED" not in page.upper().replace("_", " "), "NOT CONNECTED text on the Visual Lab page"
     for label in ("LOCAL DEMO", "BANDED IN BROWSER"):
@@ -129,7 +129,7 @@ def test_vl5_no_not_connected_text():
 
 
 @pytest.mark.check("VL6")
-def test_vl6_no_other_tenant_content(brand):
+def test_vl6_no_other_tenant_content(run_no, brand):
     blob = json.dumps(_analyze(brand).json())
     assert "Agent Core" not in blob, "default-context content ('Agent Core') in the response"
     hits = T.cross_brand_terms(json.loads(blob), E.other(brand)["terms"][:3])

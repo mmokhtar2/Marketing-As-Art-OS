@@ -86,19 +86,27 @@ def audit(stages):
     keys (one per file, or per engine for RS1) are combined by (check, brand, run no) and the worst outcome counts, so
     run 2 of RS1 is a pass only when every engine passed its run 2."""
     passes = OrderedDict()
+    final = final_tag()
     for key, dirs in stages.items():
-        latest = {}
-        for d in dirs:
-            fresh = {}
-            for r in load([d]):
-                fresh.setdefault(r["check"], []).append(dict(r, _dir=d))
-            latest.update(fresh)
-        passes.setdefault(pass_tag(key), []).extend(r for rs in latest.values() for r in rs)
+        tag = pass_tag(key)
+        if tag == final:
+            # final-code pass: every folder listed for a stage is its own invocation, so its run numbers are offset
+            # (three invocations of a file that has no run number are three runs, not one)
+            rows = [dict(r, _dir=d, _off=100 * k) for k, d in enumerate(dirs) for r in load([d])]
+        else:
+            latest = {}
+            for d in dirs:
+                fresh = {}
+                for r in load([d]):
+                    fresh.setdefault(r["check"], []).append(dict(r, _dir=d, _off=0))
+                latest.update(fresh)
+            rows = [r for rs in latest.values() for r in rs]
+        passes.setdefault(tag, []).extend(rows)
     runs = {}
     for idx, (tag, rows) in enumerate(passes.items()):
         grouped = OrderedDict()
         for r in rows:
-            run_no = int(r["run"]) if str(r["run"]).isdigit() else 1
+            run_no = (int(r["run"]) if str(r["run"]).isdigit() else 1) + r["_off"]
             grouped.setdefault((r["check"], r["brand"] or "-", run_no), []).append(r)
         for (cid, brand, run_no), rs in grouped.items():
             runs.setdefault((cid, brand), []).append(
@@ -167,6 +175,23 @@ def audit_table(stages):
     return summary + "\n\n" + "\n".join(lines)
 
 
+def final_pass_table(stages):
+    """The final-code pass, stage by stage: folders and how many rows passed / failed / were blocked."""
+    final = final_tag()
+    lines = ["### Final-code pass (`--runs=3`, one file or engine at a time)", ""]
+    mine = [(k, d) for k, d in stages.items() if pass_tag(k) == final and final]
+    if not mine:
+        return "\n".join(lines + ["No final-code run is recorded yet."])
+    lines += ["| Stage | Folders (one per invocation) | PASS | FAIL | BLOCKED |", "|---|---|---|---|---|"]
+    for key, dirs in mine:
+        c = {"PASS": 0, "FAIL": 0, "BLOCKED": 0}
+        for d in dirs:
+            for r in load([d]):
+                c[r["status"]] = c.get(r["status"], 0) + 1
+        lines.append(f"| {key.split('.', 1)[1]} | {', '.join(dirs)} | {c['PASS']} | {c['FAIL']} | {c['BLOCKED']} |")
+    return "\n".join(lines)
+
+
 def manifest():
     """final_runs.txt: `<stage> <run-dir> [<run-dir> ...]` per line; a later line for the same stage replaces the earlier."""
     stages = OrderedDict()
@@ -196,7 +221,8 @@ def write_final():
              "", "Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:", ""]
     block += [f"- {k}: {', '.join(v)}" for k, v in stages.items()]
     block += ["", "### Audit: every check id of PLAN.md section 5", "", audit_table(stages),
-              "", "### Per-stage rows", "", table(rows), END]
+              "", final_pass_table(stages),
+              "", "### Per-stage rows (first pass, earlier code)", "", table(rows), END]
     text = FINAL.read_text(encoding="utf-8")
     new = "\n".join(block)
     if START in text:

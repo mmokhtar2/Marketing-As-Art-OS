@@ -12,7 +12,7 @@ def _mo(brand, run_no, run_dir):
 
 
 @pytest.mark.check("MO1")
-def test_mo1_simulator_20_consecutive(brand):
+def test_mo1_simulator_20_consecutive(run_no, brand):
     fails = []
     for i in range(20):
         r = brand.post("/api/market-opportunity/simulate",
