@@ -2,7 +2,7 @@
 
     MAA_FRONTEND_URL=http://localhost:3000 python -m evals.browser_flow [step ...]
 
-Steps: signup, pages, campaigns. Credentials come from the same env vars as the pytest harness; nothing is printed or saved.
+Steps: signup, pages, campaigns, strategy_pdf. Credentials come from the same env vars as the pytest harness; nothing is printed or saved.
 The signup step NEVER submits a business-email signup: that would create a real account in the shared auth project.
 Each step prints `STEP name: PASS|FAIL|BLOCKED <evidence>` and writes screenshots next to the other evidence.
 """
@@ -142,7 +142,42 @@ def campaigns():
     return f"({', '.join(seen)}: posts generated, no visual slot or control, no console error, no 4xx/5xx call)"
 
 
-STEPS = {"signup": signup, "pages": pages, "campaigns": campaigns}
+def strategy_pdf():
+    """The Strategy page's Export PDF button builds its report in the browser (a popup that calls print()). Capture
+    that popup in English and in Arabic (RTL) mode, print it to a PDF with Chromium and run the ST7 checks on it: clean
+    text, every page drawn to evals/final/ and, for every page with Arabic, a vision-judge ruling. The Arabic export
+    must actually contain Arabic, otherwise the check would pass on nothing."""
+    from evals.helpers import pdf_checks
+    c = api.pilot()
+    c.label = "gymshark"
+    out, problems = [], []
+    with B.logged_in(c) as s:
+        base = B.frontend_url()
+        s.page.goto(base + "/strategy-engine/", wait_until="networkidle", timeout=180000)
+        s.dismiss_cookies()
+        export = s.page.get_by_role("button", name=re.compile(r"^(Export PDF|تصدير PDF)$")).first
+        export.wait_for(timeout=180000)        # the saved strategy loads by itself once the brand is known
+        for lang, toggle in (("en", "EN"), ("ar", "AR")):
+            s.page.get_by_role("button", name=re.compile(toggle)).first.click()
+            s.page.wait_for_timeout(1500)
+            with s.ctx.expect_page(timeout=60000) as popup:
+                s.page.get_by_role("button", name=re.compile(r"^(Export PDF|تصدير PDF)$")).first.click()
+            w = popup.value
+            w.wait_for_load_state("load")
+            w.wait_for_timeout(2000)
+            pdf = w.pdf(format="A4", print_background=True)
+            w.close()
+            res = pdf_checks.analyse(pdf, f"strategy-browser-pdf-{lang}")
+            problems += [f"{lang}: {p}" for p in pdf_checks.text_problems(res["text"])]
+            problems += [f"{lang}: Arabic does not render: {b}" for b in res["broken"]]
+            if lang == "ar" and not res["arabic_pages"]:
+                problems.append("ar: the Arabic export contains no Arabic, so nothing was judged")
+            out.append(f"{lang}: {res['pages']} pages, {res['arabic_pages']} with Arabic")
+    assert not problems, "; ".join(problems)
+    return "(" + "; ".join(out) + ", text clean, judge: Arabic renders correctly)"
+
+
+STEPS = {"signup": signup, "pages": pages, "campaigns": campaigns, "strategy_pdf": strategy_pdf}
 
 if __name__ == "__main__":
     wanted = sys.argv[1:] or list(STEPS)

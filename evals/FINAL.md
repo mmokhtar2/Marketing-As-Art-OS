@@ -20,7 +20,7 @@ stage still needs `--runs=3`.
 
 | Stage | State |
 |---|---|
-| test_strategy | run 1 green (16/16 rows) |
+| test_strategy | run 1 green (16/16 rows); ST7 re-run with the render check (`20261116-200803`, 4/4): the server's PDF is Latin-only by design, so no page had Arabic and the judge was not called (the check proves nothing is broken, not that Arabic renders) |
 | test_campaigns | run 1 green after three fixes (CA7, CA8 and the Arabic bug below); CA8 is also a [JUDGE] check and passed with the judge |
 | test_auth_email | run 1 green (60/60 rows) |
 | test_global | run 1 green (94/94 rows, G1-G10 for both brands) |
@@ -33,7 +33,7 @@ stage still needs `--runs=3`.
 | test_audience | run 1 (`20261116-191152`) 4 of 8 failed, then 2 of 8 (`20261116-193028`), both on real defects fixed in `e08ceff` and `241a4f0`: every provider's reply was cut off at the token cap and the repair left `personas: []`, which the route returned as SUCCESS (now an honest 502 with retry; bigger budget, shorter fields); a brand with none of the 10 structured inputs left the model nothing to cite, so `inputs_used` was empty (its core inputs are now citable). Re-run (`20261116-194917`): **8/8 pass** |
 | test_visual_lab | run 1 green (15/15 rows: VL1-VL6, AF1-AF3 for both brands; AF3 in a real browser) |
 | test_visual_generation | run 1: 24/24 rows BLOCKED, "feature disabled because no image provider is available" with the provider errors (blocker 1); never a pass |
-| [JUDGE] checks (SW4, VG7, VG8, ST7 render) | not run yet in this pass |
+| [JUDGE] checks (SW4, CA8, VG7, VG8, ST7 render) | SW4 and CA8 passed with the judge (both brands); VG7 and VG8 BLOCKED (feature disabled, blocker 1); ST7 render: on the server PDF there is no Arabic to judge (above), so the Arabic render of the report the Export button builds in the browser is judged in the browser flow (`strategy_pdf` step, English and Arabic/RTL), not yet run |
 | Real-browser flow (`python -m evals.browser_flow`) and `evals/final/` | signup rejection and Visual Lab (both brands) captured; engines, radar, Instagram visuals and PDF pages not yet |
 
 ## Remaining blockers
@@ -246,7 +246,7 @@ tests left to explain.
 
 Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 
-- strategy-runs1: 20261116-002429
+- strategy-runs1: 20261116-002429, 20261116-200803
 - campaigns-runs1: 20261116-003632, 20261116-005651, 20261116-010810
 - auth-email-runs1: 20261116-011150
 - global-runs1: 20261116-011209
@@ -321,7 +321,7 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 | ST4 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
 | ST5 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
 | ST6 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
-| ST7 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
+| ST7 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-200803 | NOT RUN |
 | ST8 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-002429 | NOT RUN |
 | MO1 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-181238 | NOT RUN |
 | MO2 | not run on final code (earlier code: PASS x1) | not run on final code (earlier code: PASS x1) | 0 | 20261116-181238 | NOT RUN |
@@ -369,7 +369,7 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 | ST4 | strategy | PASS | 2/2 | gymshark,second | 2/2 rows passed |
 | ST5 | strategy | PASS | 2/2 | gymshark,second | 2/2 rows passed |
 | ST6 | strategy | PASS | 2/2 | gymshark,second | 2/2 rows passed |
-| ST7 | strategy | PASS | 2/2 | gymshark,second | 2/2 rows passed |
+| ST7 | strategy | PASS | 4/4 | gymshark,second | 4/4 rows passed |
 | ST8 | strategy | PASS | 2/2 | gymshark,second | 2/2 rows passed |
 | CA1 | campaigns | PASS | 2/2 | gymshark,second | 2/2 rows passed |
 | CA2 | campaigns | PASS | 12/12 | gymshark,second | 12/12 rows passed |
