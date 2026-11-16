@@ -24,7 +24,7 @@ stage still needs `--runs=3`.
 | test_campaigns | run 1 green after three fixes (CA7, CA8 and the Arabic bug below); CA8 is also a [JUDGE] check and passed with the judge |
 | test_auth_email | run 1 green (60/60 rows) |
 | test_global | run 1 green (94/94 rows, G1-G10 for both brands) |
-| test_resilience | in progress, split: RS2 green (2/2); RS1 one engine at a time, done so far: brand_dna, audience, swot, intelligence (12/12 each) |
+| test_resilience | in progress, split: RS2 green (2/2); RS1 one engine at a time, done so far: brand_dna, audience, swot, intelligence, strategy (12/12 each); market_opportunity, content, image still to run |
 | test_visual_lab, test_visual_generation | not run yet in this pass |
 | [JUDGE] checks (SW4, VG7, VG8, ST7 render) | not run yet in this pass |
 | Real-browser flow (`python -m evals.browser_flow`) and `evals/final/` | signup rejection and Visual Lab (both brands) captured; engines, radar, Instagram visuals and PDF pages not yet |
@@ -142,8 +142,20 @@ written by a fault probe (10 of the 12 generations per engine), which only has t
   backoff). A backend 401 "Invalid or expired session token" or 503 "Auth verification timed out" with a valid token
   becomes `BLOCKED` after one retry (not a pass, not a fail). A run with any BLOCKED row is not recorded.
 - *Measured after, live:* `MAA_DB_METER=1` writes `db_meter.csv` (Supabase reads, write calls, rows written, auth
-  calls, skipped writes, retries, timeouts per test) next to `results.csv`; the figures for each recorded engine are
-  listed with it below.
+  calls, skipped writes, retries, timeouts per test) next to `results.csv`.
+
+**Measured after** (strategy RS1, run `20261116-094745`, 12 tests, 12/12 pass, none blocked, backend started with
+`MAA_EVAL_MODE=1`):
+
+| | reads | write calls (= rows) | auth calls | total | writes skipped (fault probes) | retries / timeouts / failures |
+|---|---|---|---|---|---|---|
+| strategy, before (first run) | 70 | 53 | 8 | 131 | n/a | n/a |
+| strategy, after | 82 | 10 | 2 | 94 | 52 | 0 / 0 / 0 |
+
+Rows written fell from 53 to 10 (-81%); a fault probe writes nothing, the two recovery calls write 5 rows each. Reads did
+not fall (about 6 per request). The "before" row is not like-for-like: in that run the second brand's all-down test
+never reached the backend (login HTTP 522) and the Gymshark recovery call timed out. All 94 Supabase calls answered 2xx. The timeouts in that backend log are NVIDIA provider timeouts from
+the fault tests, not Supabase. Other engines will be recorded here as they are re-run under the same settings.
 
 ## Deviations and known gaps
 
@@ -191,6 +203,7 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 - resilience-rs1-audience: 20261116-041748
 - resilience-rs1-swot: 20261116-043656
 - resilience-rs1-intelligence: 20261116-050551
+- resilience-rs1-strategy: 20261116-094745
 
 | Check | File | Status | Rows passed | Brands | Evidence |
 |---|---|---|---|---|---|
@@ -229,5 +242,5 @@ Stages and the run folders (`evals/runs/<folder>/results.csv`) behind them:
 | G9 | global | PASS | 14/14 | gymshark,second | 14/14 rows passed |
 | G10 | global | PASS | 14/14 | gymshark,second | 14/14 rows passed |
 | RS2 | resilience | PASS | 2/2 | - | 2/2 rows passed |
-| RS1 | resilience | PASS | 48/48 | gymshark,second | 48/48 rows passed |
+| RS1 | resilience | PASS | 60/60 | gymshark,second | 60/60 rows passed |
 <!-- LIVE-RESULTS-END -->

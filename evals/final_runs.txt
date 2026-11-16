@@ -8,3 +8,4 @@ resilience-rs1-brand_dna 20261116-040532
 resilience-rs1-audience 20261116-041748
 resilience-rs1-swot 20261116-043656
 resilience-rs1-intelligence 20261116-050551
+resilience-rs1-strategy 20261116-094745
