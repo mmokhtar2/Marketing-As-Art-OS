@@ -5374,6 +5374,16 @@ async def _verify_arabic_posts(posts: list) -> None:
     compared with the English. A mismatch, or no verdict at all, removes the
     Arabic (flagged on the post): unverified Arabic is never published."""
     for p in posts:
+        # The CTA and the hashtags are English by rule (the Arabic lives in text_ar, where it is back-translated).
+        # Arabic written there is never verified, so it is removed rather than shipped: the English part of the CTA
+        # is kept, and a CTA that was Arabic only becomes a neutral English one.
+        _cta = str(p.get("cta") or "")
+        if fnd_campaigns.ARABIC.search(_cta):
+            _en = re.sub(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]+", " ", _cta)
+            _en = re.sub(r"\s+", " ", _en).strip(" -|/:·،,.؟")
+            p["cta"] = _en if len(re.findall(r"[A-Za-z]", _en)) >= 3 else "Discover more"
+        if isinstance(p.get("hashtags"), list) and any(fnd_campaigns.ARABIC.search(str(h)) for h in p["hashtags"]):
+            p["hashtags"] = [h for h in p["hashtags"] if not fnd_campaigns.ARABIC.search(str(h))]
         if fnd_campaigns.ARABIC.search(p.get("text") or ""):
             # The model wrote Arabic where the English reference belongs, so there is nothing to check the Arabic
             # against (comparing Arabic with itself always "matches"). Ship English, drop the unverifiable Arabic.

@@ -162,6 +162,18 @@ def test_ca8_arabic_in_the_english_field_is_not_verified_against_itself(monkeypa
     assert not re.search(r"[؀-ۿ]{3,}", p["text"]) and p["caption"] == p["text"]
 
 
+def test_ca8_arabic_in_the_cta_or_hashtags_is_removed_not_shipped_unverified(monkeypatch):
+    """Live finding (final pass): Arabic in the CTA, where only English is allowed and nothing back-translates it."""
+    a_post = _post("Gymshark seamless is here.", cta="تسوق الآن Shop the range", hashtags=["#Gymshark", "#رياضة"])
+    b_post = _post("New week, new goals with Gymshark.", cta="تسوقي الآن")
+    data = _gen(Fakes(monkeypatch), reply={"posts": [a_post, b_post]}, quantity=2)
+    by_text = {p["text"]: p for p in _posts(data)}
+    a, b = by_text["Gymshark seamless is here."], by_text["New week, new goals with Gymshark."]
+    assert a["cta"] == "Shop the range" and a["hashtags"] == ["#Gymshark"]
+    assert b["cta"] == "Discover more"
+    assert not re.search(r"[؀-ۿ]", json.dumps(_posts(data), ensure_ascii=False))
+
+
 def test_personas_and_pillars_come_from_saved_audience_and_strategy(monkeypatch):
     fakes = Fakes(monkeypatch)
     fakes.contexts["brand-gym"]["personas_index"] = [{"id": "A1", "name": "Core lifter"}, {"id": "A2", "name": "Student"}]

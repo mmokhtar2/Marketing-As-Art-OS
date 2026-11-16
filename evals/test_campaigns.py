@@ -108,7 +108,12 @@ def test_ca8_arabic_back_translation(brand, run_no, run_dir):
     assert pairs and all(en and not re.search(r"[؀-ۿ]{3,}", en) for en, _ in pairs), "Arabic without an English source"
     meaning = ("Does the ARABIC convey the same meaning as the ENGLISH, with no marketing term translated word for "
                "word into a different meaning (for example 'Athleisure' must not become 'air waves')?")
-    dialect = "Is the ARABIC written in ONE consistent dialect (Gulf Arabic or Modern Standard Arabic), not a mix?"
+    dialect = ("Is the ARABIC written in ONE consistent register (Gulf Arabic or Modern Standard Arabic), not a mix? "
+               "Answer no only if it clearly mixes forms that belong to different dialects, or dialect forms next to "
+               "formal Modern Standard Arabic grammar (for example Egyptian 'ده', Levantine 'هلق', or Gulf 'شلون', "
+               "'وايد', 'ابغى' together with formal MSA constructions). The ordinary possessive suffix ك ('your', as in "
+               "'روتينك'), common loanwords and brand names are standard Arabic, not dialect markers. If you answer no, "
+               "quote the mixed words.")
     jobs = [(en, ar, q) for en, ar in pairs[:3] for q in (meaning, dialect)]  # one anchored question per criterion
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=3) as ex:  # each judge call takes about a minute

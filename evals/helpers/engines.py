@@ -2,9 +2,26 @@
 through the same endpoints the UI calls. Raw outputs are saved to the run folder."""
 from __future__ import annotations
 import json
+import os
+import re
 import time
 
 from .api import Blocked
+
+_last_llm_call = [0.0]
+_PROVIDER_OUTAGE = re.compile(r"no (AI )?provider returned a usable result", re.I)
+
+
+def pace() -> None:
+    """MAA_EVAL_PACE_SECS: at least this many seconds between two live generations. A run of 3 x 2 brands x 6
+    platforms asks the text providers for dozens of generations in minutes and trips their per-minute rate limits
+    (HTTP 429), which says nothing about the product; spacing the harness's own calls avoids that."""
+    secs = float(os.environ.get("MAA_EVAL_PACE_SECS", "0") or 0)
+    if secs > 0:
+        wait = secs - (time.time() - _last_llm_call[0])
+        if wait > 0:
+            time.sleep(wait)
+    _last_llm_call[0] = time.time()
 
 GYMSHARK = {
     # PLAN.md 9.1: the ten audience signup inputs (field names of AudienceRequest)
@@ -91,6 +108,7 @@ def generate(client, engine, run_no=1, run_dir=None, **extra):
     key = (client.label, engine, run_no, json.dumps(extra, sort_keys=True))
     if key not in _cache:
         path, body = _payload(profile(client), engine, client, extra)
+        pace()
         r = client.post(path, json=body)
         try:
             data = r.json()
@@ -109,6 +127,11 @@ def generate(client, engine, run_no=1, run_dir=None, **extra):
 def ok(client, engine, run_no=1, run_dir=None, **extra):
     """Generation that must have succeeded; otherwise the calling check fails with the evidence."""
     status, data = generate(client, engine, run_no, run_dir, **extra)
+    if status == 502 and _PROVIDER_OUTAGE.search(json.dumps(data) if not isinstance(data, str) else data):
+        # The product's own honest answer when every text provider failed (rate limits, quota, timeouts). The
+        # generation this check needs did not happen, so it is a re-run, never a pass and never a product failure.
+        raise Blocked(f"{engine}: no text provider returned a usable result (HTTP 502, NOT COMPUTED); re-run: "
+                      f"{str(data)[:160]}")
     assert status == 200, f"{engine} returned HTTP {status}: {str(data)[:300]}"
     return data
 
