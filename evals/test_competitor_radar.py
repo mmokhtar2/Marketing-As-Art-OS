@@ -59,10 +59,14 @@ def test_cr5_competitor_set_equals_fact_sheet(brand, run_no, run_dir):
 
 @pytest.mark.check("CR6")
 def test_cr6_not_hardcoded(brand, run_no, run_dir):
-    if brand.label == "gymshark":
-        pytest.skip("covered by CR1 for Gymshark")
+    """Nothing is hardcoded to Gymshark, and nothing leaks the other way: each brand's radar carries its own
+    fact-sheet competitors and none of the other brand's names (a skip here would be counted as BLOCKED)."""
     blob = json.dumps(E.ok(brand, "competitor", run_no, run_dir)).lower()
-    assert "gymshark" not in blob and "lululemon" not in blob, "Gymshark data in the second brand's radar"
+    own, other = E.profile(brand), E.other(brand)
+    own_names = {own["name"].lower()} | {c["name"].lower() for c in own["competitors"]}
+    leaked = [n for n in [other["name"]] + [c["name"] for c in other["competitors"]]
+              if n.lower() in blob and n.lower() not in own_names]
+    assert not leaked, f"{other['name']} data in {own['name']}'s radar: {leaked}"
 
 
 @pytest.mark.check("CR7")

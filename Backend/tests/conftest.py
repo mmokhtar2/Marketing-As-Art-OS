@@ -26,3 +26,9 @@ for _k, _v in {
     "MAA_ENV_STRICT": "0",
 }.items():
     os.environ.setdefault(_k, _v)
+
+# The tests must not depend on the keys of whoever runs them. A second NVIDIA key in the environment adds a
+# provider candidate (`nvidia_client_2`) at import time, and the stubs in test_provider_pool_second_keys,
+# test_resilience_matrix and test_tenant_isolation are written for the single-key configuration. Tests that need
+# a second key set `main.nvidia_client_2` themselves.
+os.environ["NVIDIA_API_KEY_2"] = ""

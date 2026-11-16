@@ -176,7 +176,34 @@ never reached the backend (login HTTP 522) and the Gymshark recovery call timed 
 not Supabase. Market Opportunity writes one row per saved generation, so its load is almost all reads (4 per fault
 probe, 8 per recovery). Other engines will be recorded here as they are run under the same settings.
 
+## Backend unit tests (no network, no Supabase)
+
+Run on 2026-11-16 as three separate invocations from `Backend/` (they cannot be collected in one: the webhook test
+module name clashes with `tests/`):
+
+| Invocation | Result |
+|---|---|
+| `pytest tests` | **847 passed, 0 failed** (140 s) |
+| `pytest app/api/webhooks/tests` | **17 passed, 0 failed** |
+| `pytest ml_infrastructure/tests` | **30 passed, 0 failed** |
+
+The first run of `tests` had 11 failures, none of them in product code: 6 in `test_image_generation_mode.py` were caused
+by this branch (`/api/image/generate` answers 503 while `IMAGE_GENERATION_ENABLED` is off; those tests now run with it on),
+and 5 in `test_provider_pool_second_keys.py`, `test_resilience_matrix.py` and `test_tenant_isolation.py` only failed
+because this machine has `NVIDIA_API_KEY_2` set, which adds a provider candidate their stubs do not accept (the tests now
+blank that variable, so they no longer depend on the keys of whoever runs them). There are no known failing backend
+tests left to explain.
+
 ## Deviations and known gaps
+
+- **ST7 Arabic render check draws the PDF pages with pypdfium2, not Playwright.** A headless Chromium has no PDF
+  viewer to screenshot. Every page is saved to `evals/final/strategy-pdf-<brand>-p<N>.png`; a vision judge rules on each
+  page whose text layer contains Arabic. `pip install pypdfium2` is needed to run it (BLOCKED without it).
+- **The Supabase timeout/retry guard (`db_guard.install()`) is active in production, not only in evaluation** (read
+  timeout 120 s -> 20 s, up to 2 retries for reads). It is an owner decision whether it ships to `main` as is.
+- **RS1 tests take a run number**, so `--runs=3` repeats the provider-down matrix; each engine is run on its own.
+- **CR6 is now a real check for Gymshark too** (it was a skip, which counts as BLOCKED): each brand's radar must carry
+  none of the other brand's name or competitors.
 
 - **AU1-AU4 are reported, not blocking.** The Audience route keeps its existing behaviour of shipping its best attempt
   with warnings when its time budget is used up; failures feed one correction retry and then appear as `fail` on the

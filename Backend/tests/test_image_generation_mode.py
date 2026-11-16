@@ -51,6 +51,13 @@ import base64  # noqa: E402
 _PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGM0TpvJgA0wYRUdtBIA804BQrUl5/kAAAAASUVORK5CYII="
 
 
+@pytest.fixture(autouse=True)
+def _image_generation_on(monkeypatch):
+    """These tests exercise the /api/image/generate route itself. The route answers 503 while IMAGE_GENERATION_ENABLED
+    is off (its default, see tests/test_image_generation_flag.py), so they run with it on."""
+    monkeypatch.setenv("IMAGE_GENERATION_ENABLED", "1")
+
+
 def _mock_async_client_factory(handler):
     """generate_image constructs `httpx.AsyncClient(timeout=65.0)` itself
     (no injectable client param) -- patch the class so that construction
