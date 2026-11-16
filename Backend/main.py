@@ -4279,6 +4279,8 @@ names. Each persona needs real specificity — avoid generic "eco-conscious shop
 the inputs actually say sustainability is the dominant driver for THAT persona.
 {_persona_rules}
 {correction}
+Keep every field short: each list has 2 to 3 items of under 12 words, every other field is one short sentence.
+The whole reply must stay under about 2500 tokens so that it is never cut off before the last persona.
 Return ONLY valid JSON, no markdown, no preamble, this exact shape:
 {{"personas":[{{
   "name":"...", "age": 27, "occupation":"...", "location":"specific city/country consistent with the geographic inputs",
@@ -4318,7 +4320,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
             _txt = await chat_with_fallback(
                 [{"role": "system", "content": "Audience research analyst. Return ONLY valid JSON. No explanations, no markdown, no preamble."},
                  {"role": "user",   "content": prompt}],
-                max_tokens=3072, temperature=0.35,
+                max_tokens=4500, temperature=0.35,
                 models=(MODEL_MAIN, MODEL_FAST, MODEL_DEEPSEEK_FAST),
                 per_call_timeout=timeout,
             )
@@ -4398,6 +4400,13 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
         raise safe_error(e, 502, "Upstream service error")
     except Exception as e:
         raise safe_error(e, 500)
+
+    if not personas:
+        # Every provider's reply was cut off before one complete persona (the last-resort repair then keeps nothing),
+        # or none contained any. Nothing was produced, so say so: a failure is never shown as success (G3).
+        raise HTTPException(status_code=502, detail={
+            "message": "We couldn't build personas this time. Please try again.", "retry": True,
+            "correlation_id": uuid.uuid4().hex[:12]})
 
     # Bugfix: the validation-failure raise below previously lived INSIDE the
     # try/except above, so its HTTPException was immediately re-caught by
