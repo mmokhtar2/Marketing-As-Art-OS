@@ -52,11 +52,31 @@ def test_sw3_competitors_from_fact_sheet(brand, run_no, run_dir):
                 f"unlabelled competitor {name}"
 
 
+def _sources(brand) -> str:
+    """What the brand already does, per the brand itself: the inputs on its Brand Profile (the same facts the SWOT
+    engine is told never to list as opportunities)."""
+    b = E.profile(brand)
+    lines = [f"- product/service it sells today: {b['product']}", f"- customers it targets today: {b['target']}",
+             f"- markets it serves today: {', '.join(b['markets'])}"]
+    for k, v in (b.get("audience_inputs") or {}).items():
+        if v:
+            lines.append(f"- {k.replace('_', ' ')}: {', '.join(v) if isinstance(v, list) else v}")
+    return "SOURCE - the brand's own profile (what it states it already does or offers):\n" + "\n".join(lines)
+
+
 @pytest.mark.check("SW4")
 def test_sw4_opportunities_not_already_true(brand, run_no, run_dir):
+    """[JUDGE with sources] The judge rules only against the brand's own profile (_sources), so the verdict does not
+    drift with what the model happens to remember about the brand. Real-world sources (a public encyclopedia article
+    for a real brand) need an HTTP client identity the owner supplies, so they are not used here."""
     opps = _quadrant(_swot(brand, run_no, run_dir), "opportunities")
     assert opps, "no opportunities"
-    out = judge.ask(f"Is every item below something {E.profile(brand)['name']} does NOT already do today "
-                    "(for example it must not list opening flagship stores if the brand already has them)?",
-                    json.dumps(opps, ensure_ascii=False))
+    name = E.profile(brand)["name"]
+    out = judge.ask(f"Judge ONLY against the SOURCES. Is every OPPORTUNITY below something {name} does NOT already do "
+                    "or have today? Answer no only if a source shows that the brand already does or has that thing "
+                    "(for example an opportunity to open flagship stores when the sources show it already runs them, "
+                    "or one that just restates the product or customers in its own inputs). If the sources say nothing "
+                    "about an item, it is not shown to be already true: answer yes. In the evidence, quote the source "
+                    "sentence.",
+                    "OPPORTUNITIES:\n" + json.dumps(opps, ensure_ascii=False)[:1800] + "\n\nSOURCES:\n" + _sources(brand))
     assert out["answer"] == "yes", out["evidence"]

@@ -23,6 +23,10 @@ def test_swot_prompt_says_an_opportunity_is_something_the_brand_does_not_already
     async def _noop(*a, **k):
         return {}
 
+    async def _profile(brand_id, owner_id):
+        return {"product_service": "Seamless workout apparel", "audience_offer": ["sustainability-focused product"],
+                "audience_geographic": ["UK", "US"]}
+
     async def _brand(owner_id, name_hint=""):
         return f"brand-{owner_id}"
 
@@ -33,7 +37,7 @@ def test_swot_prompt_says_an_opportunity_is_something_the_brand_does_not_already
         prompts.append(messages[-1]["content"])
         return json.dumps(_complete_swot({}, "Gymshark"))
 
-    monkeypatch.setattr(main, "_load_brand_profile", _noop)
+    monkeypatch.setattr(main, "_load_brand_profile", _profile)
     monkeypatch.setattr(main, "_save_brand_profile", _noop)
     monkeypatch.setattr(main, "_get_or_create_brand_id", _brand)
     monkeypatch.setattr(main, "_verify_brand_owner", _noop)
@@ -51,3 +55,7 @@ def test_swot_prompt_says_an_opportunity_is_something_the_brand_does_not_already
     p = prompts[0]
     assert "An OPPORTUNITY must be something Gymshark does NOT do, own or offer today" in p
     assert "belongs under strengths, not opportunities" in p
+    # the brand's own profile is listed as already true, so the model cannot offer it back as an opportunity
+    assert "ALREADY TRUE FOR THIS BRAND" in p
+    assert "- What it sells: Seamless workout apparel" in p
+    assert "- Offer: sustainability-focused product" in p and "- Geographic: UK, US" in p
