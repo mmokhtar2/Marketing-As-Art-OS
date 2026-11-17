@@ -8016,7 +8016,7 @@ async def salesforce_oauth_auth_url(current_user: dict = Depends(get_current_use
     return {"status": "ok", "auth_url": auth_url}
 
 
-@app.get("https://marketing-as-art-backend.onrender.com/api/auth/salesforce/callback")
+@app.get("/api/auth/salesforce/callback")
 async def salesforce_oauth_callback(code: Optional[str] = Query(None),
                                      state: Optional[str] = Query(None),
                                      error: Optional[str] = Query(None)):
