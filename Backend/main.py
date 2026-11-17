@@ -4413,6 +4413,7 @@ async def google_oauth_auth_url(
     }
 
 
+@app.get("/api/auth/google/callback")
 @app.get("/api/oauth/google/callback")
 async def google_oauth_callback(
     code: Optional[str] = Query(None),
@@ -6227,7 +6228,9 @@ def _provider_redirect(provider: str) -> str:
     configured = (os.getenv(env_name) or "").strip()
     if configured:
         return configured
-    return f"{_BACKEND_BASE}/api/oauth/{provider}/callback"
+    # Salesforce is registered in its console as /api/auth/salesforce/callback.
+    seg = "auth" if provider == "salesforce" else "oauth"
+    return f"{_BACKEND_BASE}/api/{seg}/{provider}/callback"
 
 
 def _oauth_state(user_id: str, provider: str) -> str:
@@ -6564,6 +6567,7 @@ async def tiktok_ads_auth_url(current_user: dict = Depends(get_current_user)):
     return {"status": "ok", "auth_url": auth_url, "redirect_uri": redirect}
 
 
+@app.get("/api/auth/tiktok_ads/callback")
 @app.get("/api/oauth/tiktok_ads/callback")
 async def tiktok_ads_callback(auth_code: Optional[str] = Query(None),
                               code: Optional[str] = Query(None),
@@ -6733,6 +6737,7 @@ async def twitter_oauth_auth_url(current_user: dict = Depends(get_current_user))
     return {"status": "ok", "auth_url": auth_url}
 
 
+@app.get("/api/auth/twitter/callback")
 @app.get("/api/oauth/twitter/callback")
 async def twitter_oauth_callback(code: Optional[str] = Query(None),
                                   state: Optional[str] = Query(None),
@@ -6800,6 +6805,7 @@ async def pinterest_oauth_auth_url(current_user: dict = Depends(get_current_user
     return {"status": "ok", "auth_url": auth_url}
 
 
+@app.get("/api/auth/pinterest/callback")
 @app.get("/api/oauth/pinterest/callback")
 async def pinterest_oauth_callback(code: Optional[str] = Query(None),
                                     state: Optional[str] = Query(None),
@@ -6894,6 +6900,7 @@ async def linkedin_oauth_auth_url(current_user: dict = Depends(get_current_user)
     }
 
 
+@app.get("/api/auth/linkedin/callback")
 @app.get("/api/oauth/linkedin/callback")
 async def linkedin_oauth_callback(code: Optional[str] = Query(None),
                                    state: Optional[str] = Query(None),
@@ -7193,6 +7200,7 @@ async def _meta_fetch_assets(access_token: str) -> Dict:
     return assets
 
 
+@app.get("/api/auth/meta/callback")
 @app.get("/api/oauth/meta/callback")
 async def meta_oauth_callback(code: Optional[str] = Query(None),
                               state: Optional[str] = Query(None),
@@ -7896,6 +7904,7 @@ async def hubspot_oauth_auth_url(current_user: dict = Depends(get_current_user))
     return {"status": "ok", "auth_url": auth_url}
 
 
+@app.get("/api/auth/hubspot/callback")
 @app.get("/api/oauth/hubspot/callback")
 async def hubspot_oauth_callback(code: Optional[str] = Query(None),
                                   state: Optional[str] = Query(None),
@@ -7957,6 +7966,7 @@ async def zoho_oauth_auth_url(current_user: dict = Depends(get_current_user)):
     return {"status": "ok", "auth_url": auth_url}
 
 
+@app.get("/api/auth/zoho/callback")
 @app.get("/api/oauth/zoho/callback")
 async def zoho_oauth_callback(code: Optional[str] = Query(None),
                                state: Optional[str] = Query(None),
@@ -8017,6 +8027,7 @@ async def salesforce_oauth_auth_url(current_user: dict = Depends(get_current_use
 
 
 @app.get("/api/auth/salesforce/callback")
+@app.get("/api/oauth/salesforce/callback")
 async def salesforce_oauth_callback(code: Optional[str] = Query(None),
                                      state: Optional[str] = Query(None),
                                      error: Optional[str] = Query(None)):
@@ -8681,6 +8692,7 @@ async def shopline_oauth_auth_url(handle: str = Query(..., description="Merchant
     return {"status": "ok", "auth_url": auth_url, "handle": h, "scopes": SHOPLINE_SCOPES.split(",")}
 
 
+@app.get("/api/auth/shopline/callback")
 @app.get("/api/oauth/shopline/callback")
 async def shopline_oauth_callback(code: Optional[str] = Query(None),
                                   state: Optional[str] = Query(None),
