@@ -6,7 +6,7 @@
 <meta name="description" content="BIAA AI OS is an Enterprise Neural Intelligence System engineered to serve as the core intelligence brain of the business—connecting data, science, AI, and execution within one continuous decision system. It transforms signals into intelligence, intelligence into high-confidence decisions, and decisions into measurable outcomes. Science Leads. Intelligence Decides. Technology Executes.">
 <link rel="canonical" href="https://www.biaaai.com/">
 <link rel="alternate" hreflang="en" href="https://www.biaaai.com/"><link rel="alternate" hreflang="ar" href="https://www.biaaai.com/#ar">
-<!-- Google Tag Manager. This loader is Frontend/lib/analytics.ts ANALYTICS_LOADER, verbatim (__tests__/analytics-gtm.test.ts
+<!-- Google Tag Manager + Meta Pixel. This loader is Frontend/lib/analytics.ts ANALYTICS_LOADER, verbatim (__tests__/analytics-gtm.test.ts
      fails if they differ). "/" is served this static file via a beforeFiles rewrite in next.config.ts, so it lives here.
      The container loads only after the visitor allows analytics: at once if they already did (key maa_cookie_consent,
      shared with the app), otherwise when they press "Allow analytics" in the banner at the end of this file. -->
@@ -16,6 +16,7 @@ function load(){
 if(window.__maaGtm)return;window.__maaGtm=true;
 var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id=GTM-NGL2Q87S';document.head.appendChild(s);
 var i=document.createElement('script');i.text="\n  window.dataLayer = window.dataLayer || [];\n  function gtag(){dataLayer.push(arguments);}\n  gtag('js', new Date());\n";document.head.appendChild(i);
+var p=document.createElement('script');p.text="\n  !function(f,b,e,v,n,t,s)\n  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?\n  n.callMethod.apply(n,arguments):n.queue.push(arguments)};\n  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';\n  n.queue=[];t=b.createElement(e);t.async=!0;\n  t.src=v;s=b.getElementsByTagName(e)[0];\n  s.parentNode.insertBefore(t,s)}(window, document,'script',\n  'https://connect.facebook.net/en_US/fbevents.js');\n  fbq('init', '2532191020599966');\n  fbq('track', 'PageView');\n";document.head.appendChild(p);
 }
 window.maaLoadAnalytics=load;
 try{if(localStorage.getItem('maa_cookie_consent')==='granted')load();}catch(e){}
