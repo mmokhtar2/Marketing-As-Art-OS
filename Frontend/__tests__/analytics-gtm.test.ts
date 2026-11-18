@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ANALYTICS_LOADER, CONSENT_KEY, GTM_CONTAINER_ID, GTM_SRC } from '@/lib/analytics';
+import { ANALYTICS_LOADER, CONSENT_KEY, GTM_CONTAINER_ID, GTM_SRC, META_PIXEL_ID, META_PIXEL_SRC } from '@/lib/analytics';
 
 vi.mock('@/components/brand/BrandContextProvider', () => ({
   BrandContextProvider: ({ children }: { children: unknown }) => children,
@@ -50,15 +50,18 @@ describe('Google Tag Manager container', () => {
     expect(typeof none.win.maaLoadAnalytics).toBe('function'); // the banner can load it on "Allow analytics"
     none.win.maaLoadAnalytics!();
     none.win.maaLoadAnalytics!();
-    expect(none.appended).toHaveLength(2); // once, however many times it is called
-    const [loader, inline] = none.appended;
+    expect(none.appended).toHaveLength(3); // GTM loader + GTM inline + Meta Pixel inline, once, however many times called
+    const [loader, inline, pixel] = none.appended;
     expect(loader).toMatchObject({ async: true, src: `https://www.googletagmanager.com/gtm.js?id=${ID}` });
     expect(loader.src).toBe(GTM_SRC);
     expect(inline.text).toContain('window.dataLayer = window.dataLayer || [];');
     expect(inline.text).toContain('function gtag(){dataLayer.push(arguments);}');
     expect(inline.text).toContain("gtag('js', new Date());");
     expect(inline.text).not.toContain('gtm.start'); // the snippet as specified; see the note in lib/analytics.ts
-    expect(runLoader('granted').appended).toHaveLength(2); // a visitor who already allowed it: loaded at page start
+    expect(pixel.text).toContain(META_PIXEL_SRC);
+    expect(pixel.text).toContain(`fbq('init', '${META_PIXEL_ID}')`);
+    expect(pixel.text).toContain("fbq('track', 'PageView')");
+    expect(runLoader('granted').appended).toHaveLength(3); // a visitor who already allowed it: loaded at page start
   });
 
   it('the static landing page carries the same loader verbatim, with the id once and no old tag', () => {
