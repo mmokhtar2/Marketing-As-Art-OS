@@ -26,7 +26,7 @@ const nextConfig: NextConfig = {
   // loudly instead of silently serving the wrong page.
   //
   // This is a rewrite, not a redirect: the URL stays
-  // https://www.marketingasart.art/ with no visible /landing.html.
+  // https://www.biaaai.com/ with no visible /landing.html.
   async rewrites() {
     return {
       beforeFiles: [
@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
   /**
   * Security response headers (2026-09-13).
   *
-  * MEASURED, not assumed: a live fetch of https://www.marketingasart.art/
+  * MEASURED, not assumed: a live fetch of https://www.biaaai.com/
   * returned only `strict-transport-security` and `server`. These five were
   * absent, and they are the ones an automated domain-security scan looks
   * for. Adding them does not tell us why TikTok rejected the developer

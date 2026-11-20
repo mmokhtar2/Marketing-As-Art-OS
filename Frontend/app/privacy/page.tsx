@@ -6,9 +6,9 @@ import { useEffect, useState } from "react";
 const LAST_UPDATED = "June 7, 2026";
 const COMPANY_NAME = "Marketing As Art OS";
 const COMPANY_SHORT = "MAA OS";
-const COMPANY_EMAIL = "contact@marketingasart.online";
+const COMPANY_EMAIL = "contact@biaaai.com";
 const COMPANY_PHONE = "+971 58 585 5297";
-const COMPANY_WEBSITE = "https://www.marketingasart.art";
+const COMPANY_WEBSITE = "https://www.biaaai.com";
 const JURISDICTION = "Dubai, United Arab Emirates";
 
 const sections = [

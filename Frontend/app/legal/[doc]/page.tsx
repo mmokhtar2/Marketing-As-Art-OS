@@ -30,8 +30,8 @@ import { MaaButton, MaaCard } from '@/components/maa';
  */
 
 const COMPANY = 'Marketing As Art AI LLC';
-const CONTACT = 'contact@marketingasart.art';
-const EFFECTIVE = '31 August 2026';
+const CONTACT = 'contact@biaaai.com';
+const EFFECTIVE = '20 November 2026';
 
 type Section = {
   heading: string;
@@ -46,7 +46,7 @@ const PRIVACY: Section[] = [
   {
     heading: 'Who we are',
     paragraphs: [
-      `${COMPANY} ("Marketing As Art", "we", "us") operates the Marketing As Art marketing intelligence platform at marketingasart.art. We are the data controller for the personal data described in this policy. You can reach us at ${CONTACT}.`,
+      `${COMPANY} ("Marketing As Art", "As Art AI", "we", "us") operates the Marketing As Art / As Art AI marketing intelligence platform at https://www.biaaai.com/. We are the data controller for the personal data described in this policy. You can reach us at ${CONTACT}.`,
       `This policy explains what we collect, why, who we share it with, and how to get it deleted. It applies to the web application, our API, and the integrations you choose to connect.`,
     ],
   },
@@ -63,12 +63,14 @@ const PRIVACY: Section[] = [
   {
     heading: 'Google user data — what we access and why',
     paragraphs: [
-      'When you connect a Google account, we request only the scopes listed below. Each one maps to a specific feature; we do not request a scope we do not use.',
+      "When you connect a Google account, we request only the scopes listed below, and we only receive access after you have granted explicit OAuth 2.0 consent on Google's own consent screen. Each scope maps to a specific feature; we do not request a scope we do not use.",
     ],
     bullets: [
-      'Google Analytics (analytics.readonly) — read-only. We read the GA4 property you select to show traffic, conversions and channel performance in your dashboard.',
+      'Google Ads (adwords) — full read and write. We view your advertising accounts and, for the campaign management features you use, create and update campaigns, ad groups, ads and keywords, set budgets, and pull performance reporting. We request full access rather than read-only because managing campaigns on your behalf — not just reporting on them — is a core feature of the product.',
+      'Google Analytics (analytics, analytics.edit) — read and manage. We read GA4 reporting metrics (traffic, conversions, channel performance) for the property you select, and we configure GA4 properties, data streams and conversion events needed to track the campaigns we help you run.',
+      'Google Merchant Center (content) — full read and write. We read and update your product feeds, inventory and merchant account settings so your product catalog stays accurate across the platforms you sell on.',
+      'Google Search Console (webmasters) — full read and write. We read search performance and indexing data for sites you have verified, and we manage properties, sitemaps and URL inspection on your behalf.',
       'YouTube (youtube.readonly) — read-only. We read your own channel and video metrics for the YouTube section of your reporting.',
-      'Search Console (webmasters.readonly) — read-only. We read search performance for sites you have already verified in Search Console.',
       'Google Sheets (spreadsheets) — we read a spreadsheet you nominate as a data source, and write campaign or lead exports to a spreadsheet you choose. We do not read or modify any other file in your Drive.',
       'Google Calendar (calendar.events) — we create content-calendar and campaign-launch events that you schedule inside our product. We deliberately request calendar.events rather than full calendar access, so we cannot delete or share your calendars.',
     ],
@@ -77,8 +79,8 @@ const PRIVACY: Section[] = [
     heading: 'Limited Use disclosure',
     paragraphs: [
       "Marketing As Art's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
-      'Specifically: we use Google user data only to provide and improve the features you have enabled; we do not transfer it to others except as necessary to provide those features, to comply with applicable law, or as part of a merger or acquisition; we do not use it for advertising; and we do not allow humans to read it, except where you have given explicit consent for specific messages, where it is necessary for security purposes or to comply with applicable law, or where the data has been aggregated and de-identified.',
-      'We do not use Google user data to train generalised artificial intelligence or machine-learning models.',
+      'Specifically: we use Google user data only to provide and improve the features you have enabled; we never sell Google user data; we do not use it, or transfer it to others, for advertising purposes of any kind; we do not transfer it to others except as necessary to provide the features you have enabled, to comply with applicable law, or as part of a merger or acquisition; and we do not allow humans to read it, except where you have given explicit consent for specific messages, where it is necessary for security purposes or to comply with applicable law, or where the data has been aggregated and de-identified.',
+      'We do not use Google user data to train generalised artificial intelligence or machine-learning models, including any model that serves customers other than you.',
     ],
   },
   {
@@ -138,7 +140,8 @@ const PRIVACY: Section[] = [
   {
     heading: 'Disconnecting and deleting',
     paragraphs: [
-      'You can disconnect any platform at any time from the Ecosystem Connect screen. Disconnecting deletes the stored access token and the cached asset data for that platform, and our access is revoked. You can also revoke our access directly from the platform — in your Google Account permissions, or in Meta Business Settings.',
+      'You can disconnect any platform at any time from the in-app Ecosystem Connect screen. Disconnecting a platform there immediately revokes our access and deletes the stored OAuth tokens and cached asset data we held for that connection.',
+      'For Google specifically, you can also revoke our access at any time directly from your Google Account, at https://myaccount.google.com/permissions, without needing to use our product. For Meta, you can do the same from Meta Business Settings. Revoking access on the provider\'s side immediately invalidates the connection; we still recommend also disconnecting from the Ecosystem Connect screen so the corresponding stored tokens and cached data are removed from our systems straight away rather than on their normal refresh cycle.',
       `To delete your entire account and all associated data, email ${CONTACT} from your account address. We will confirm and complete the deletion within 30 days.`,
     ],
   },
@@ -159,7 +162,7 @@ const PRIVACY: Section[] = [
   {
     heading: 'Security',
     paragraphs: [
-      'We protect data in transit with TLS, store access tokens encrypted at rest, restrict internal access to those who need it, and never store API keys in plain text — keys entered in the product are stored as a hash with a short display preview only. No system is perfectly secure; if a breach affects your personal data we will notify you and the relevant authority as required by law.',
+      'We protect data in transit with TLS, and store OAuth access and refresh tokens — including the tokens for a connected Google account — encrypted at rest. We restrict internal access to those who need it, and never store API keys in plain text — keys entered in the product are stored as a hash with a short display preview only. No system is perfectly secure; if a breach affects your personal data we will notify you and the relevant authority as required by law.',
     ],
   },
   {
@@ -180,7 +183,7 @@ const TERMS: Section[] = [
   {
     heading: 'Agreement',
     paragraphs: [
-      `These Terms of Service are an agreement between you and ${COMPANY} ("Marketing As Art", "we", "us"). They govern your use of the Marketing As Art platform at marketingasart.art, our API, and related services.`,
+      `These Terms of Service are an agreement between you and ${COMPANY} ("Marketing As Art", "As Art AI", "we", "us"). They govern your use of the Marketing As Art / As Art AI platform at https://www.biaaai.com/, our API, and related services.`,
       'By creating an account or using the service you accept these terms. If you are accepting on behalf of a company, you confirm you have authority to bind it.',
     ],
   },

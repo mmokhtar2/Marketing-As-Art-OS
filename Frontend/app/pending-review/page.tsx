@@ -525,10 +525,10 @@ export default function PendingReviewPage() {
             <p className="text-white/25 text-[10px] font-mono tracking-wider">
               Questions?{' '}
               <a
-                href="mailto:hello@marketing-as-art.com"
+                href="mailto:contact@biaaai.com"
                 className="text-[#8B5CF6]/70 hover:text-[#C4B5FD] transition-colors underline underline-offset-2"
               >
-                onboarding@marketingasart.art
+                contact@biaaai.com
               </a>
             </p>
             <p className="text-white/10 text-[8px] font-mono mt-4 tracking-[3px] uppercase">

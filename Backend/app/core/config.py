@@ -125,7 +125,7 @@ class Settings:
 
     # URLs
     BACKEND_URL: str = os.getenv("BACKEND_URL", "https://marketing-as-art-backend.onrender.com")
-    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "https://www.marketingasart.art")
+    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "https://www.biaaai.com")
 
     # Legacy compatibility (app/api/endpoints.py, app/api/v1/strategy.py)
     MAA_BRAND_ID: str = os.getenv("BRAND_ID", "")

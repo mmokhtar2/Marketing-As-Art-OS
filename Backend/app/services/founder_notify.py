@@ -73,11 +73,11 @@ def configured_channels() -> dict[str, list[str]]:
 
 
 def _from_address() -> str:
-    return (os.getenv("MAA_NOTIFY_FROM") or "MAA OS <onboarding@marketingasart.art>").strip()
+    return (os.getenv("MAA_NOTIFY_FROM") or "MAA OS <onboarding@biaaai.com>").strip()
 
 
 def _admin_url() -> str:
-    base = (os.getenv("FRONTEND_URL") or "https://www.marketingasart.art").rstrip("/")
+    base = (os.getenv("FRONTEND_URL") or "https://www.biaaai.com").rstrip("/")
     return f"{base}/admin"
 
 

@@ -18,7 +18,7 @@ export type PlanId = 'early_access' | PaidPlanId | 'enterprise';
 
 export const EARLY_ACCESS_DAYS = 3;
 export const TRIAL_DAYS = 7;
-export const ENTERPRISE_EMAIL = 'enterprise@marketingasart.art';
+export const ENTERPRISE_EMAIL = 'enterprise@biaaai.com';
 
 export interface PlanCard {
   id: PlanId;

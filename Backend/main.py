@@ -4283,8 +4283,12 @@ GOOGLE_OAUTH_CLIENT_SECRET = os.getenv("GOOGLE_OAUTH_CLIENT_SECRET", os.getenv("
 _oauth_tokens: Dict[str, Dict] = {}
 
 # These MUST stay in sync with the scopes registered on the Google Auth
-# Platform consent screen for project `marketing-as-art-ai`. Requesting a scope
-# that is not registered there makes Google reject the whole authorization.
+# Platform consent screen for project `marketing-as-art-ai`, and with the
+# disclosures in Frontend/app/legal/[doc]/page.tsx's "Google user data — what
+# we access and why" section. Requesting a scope that is not registered on
+# the consent screen makes Google reject the whole authorization; disclosing
+# a scope here that the privacy policy doesn't describe (or vice versa) is
+# what failed branding verification for https://www.biaaai.com/privacy.
 #
 # CHANGED 2026-08-29, after auditing the consent screen:
 #
@@ -4302,16 +4306,33 @@ _oauth_tokens: Dict[str, Dict] = {}
 #     Asking for more than the code uses is both a harder review and a worse
 #     deal for the customer.
 #
-# Registered on the consent screen as of 2026-08-29:
-#   sensitive     - analytics.readonly, calendar.events, youtube.readonly,
-#                   spreadsheets   (approval required)
-#   non-sensitive - webmasters.readonly, openid, email, profile
+# CHANGED 2026-11-20, for full Google OAuth app verification covering Ads,
+# Analytics, Merchant Center and Search Console read/write management (not
+# just reporting):
+#
+#   * analytics.readonly -> analytics + analytics.edit. The product now
+#     configures GA4 properties, data streams and conversion events (not
+#     just reads reporting metrics), which needs the write-capable scopes.
+#   * webmasters.readonly -> webmasters. The product manages Search Console
+#     properties, sitemaps and URL inspection, not just performance reports.
+#   * adwords ADDED (full read/write — the Ads API has no readonly variant).
+#     Needed for campaign/ad group/ad/keyword/budget management.
+#   * content ADDED (full read/write) for Google Merchant Center product
+#     feed, inventory and merchant account management.
+#
+# Registered on the consent screen as of 2026-11-20:
+#   sensitive     - analytics, analytics.edit, calendar.events,
+#                   youtube.readonly, spreadsheets   (approval required)
+#   restricted    - adwords, content, webmasters     (full verification + CASA)
 GOOGLE_OAUTH_SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/calendar.events",
-    "https://www.googleapis.com/auth/analytics.readonly",
+    "https://www.googleapis.com/auth/analytics",
+    "https://www.googleapis.com/auth/analytics.edit",
+    "https://www.googleapis.com/auth/adwords",
+    "https://www.googleapis.com/auth/content",
+    "https://www.googleapis.com/auth/webmasters",
     "https://www.googleapis.com/auth/youtube.readonly",
-    "https://www.googleapis.com/auth/webmasters.readonly",
     "openid",
     "email",
     "profile",

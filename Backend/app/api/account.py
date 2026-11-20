@@ -71,7 +71,7 @@ async def create_checkout(req: CheckoutRequest, user: dict = Depends(get_current
     """
     plan = (req.plan or "").strip().lower()
     if plan == "enterprise":
-        return {"contact_sales": True, "email": "enterprise@marketingasart.art"}
+        return {"contact_sales": True, "email": "enterprise@biaaai.com"}
     if plan not in ("growth", "pro"):
         raise HTTPException(400, detail={"error": "unknown_plan", "valid": ["growth", "pro", "enterprise"]})
     if not user.get("email"):
