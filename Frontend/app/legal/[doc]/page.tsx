@@ -46,7 +46,7 @@ const PRIVACY: Section[] = [
   {
     heading: 'Who we are',
     paragraphs: [
-      `${COMPANY} ("Marketing As Art", "As Art AI", "we", "us") operates the Marketing As Art / As Art AI marketing intelligence platform at https://www.biaaai.com/. We are the data controller for the personal data described in this policy. You can reach us at ${CONTACT}.`,
+      `We, As Art AI (${COMPANY}), developed and operate BIAA AI OS (Business Intelligence OS) at https://www.biaaai.com/. We are the data controller for the personal data described in this policy. You can reach us at ${CONTACT}.`,
       `This policy explains what we collect, why, who we share it with, and how to get it deleted. It applies to the web application, our API, and the integrations you choose to connect.`,
     ],
   },
@@ -183,7 +183,7 @@ const TERMS: Section[] = [
   {
     heading: 'Agreement',
     paragraphs: [
-      `These Terms of Service are an agreement between you and ${COMPANY} ("Marketing As Art", "As Art AI", "we", "us"). They govern your use of the Marketing As Art / As Art AI platform at https://www.biaaai.com/, our API, and related services.`,
+      `We, As Art AI (${COMPANY}), developed and operate BIAA AI OS (Business Intelligence OS) at https://www.biaaai.com/. These Terms of Service are an agreement between you and us ("we", "us") governing your use of BIAA AI OS, our API, and related services.`,
       'By creating an account or using the service you accept these terms. If you are accepting on behalf of a company, you confirm you have authority to bind it.',
     ],
   },
