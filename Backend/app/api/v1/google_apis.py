@@ -254,6 +254,13 @@ SUPABASE_SECRET = os.getenv("SUPABASE_SECRET_KEY", "")
 
 # Every scope any endpoint in this module needs, requested up front at
 # connect time so a brand only has to go through Google consent once.
+#
+# CHANGED 2026-11-20: analytics.readonly -> analytics + analytics.edit, to
+# match the full read/write Google Analytics disclosure in
+# Frontend/app/legal/[doc]/page.tsx and the GOOGLE_OAUTH_SCOPES list in
+# main.py — this module is what actually configures GA4 properties, data
+# streams and conversion events for a connected brand, which readonly access
+# cannot do.
 GOOGLE_WORKSPACE_SCOPES = [
     "https://www.googleapis.com/auth/gmail.send",
     "https://www.googleapis.com/auth/gmail.readonly",
@@ -262,7 +269,8 @@ GOOGLE_WORKSPACE_SCOPES = [
     "https://www.googleapis.com/auth/forms.responses.readonly",
     "https://www.googleapis.com/auth/contacts.readonly",
     "https://www.googleapis.com/auth/adwords",
-    "https://www.googleapis.com/auth/analytics.readonly",
+    "https://www.googleapis.com/auth/analytics",
+    "https://www.googleapis.com/auth/analytics.edit",
     "https://www.googleapis.com/auth/content",
     "https://www.googleapis.com/auth/webmasters",
     "https://www.googleapis.com/auth/indexing",

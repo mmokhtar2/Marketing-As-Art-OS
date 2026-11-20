@@ -9,7 +9,7 @@ import { BrandContextProvider } from '@/components/brand/BrandContextProvider';
 import CookieConsent from '@/components/CookieConsent';
 import { ANALYTICS_LOADER } from '@/lib/analytics';
 
-const SITE_URL = 'https://www.marketingasart.art';
+const SITE_URL = 'https://www.biaaai.com';
 const LOGO_URL =
   'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo-mark.jpg';
 
@@ -20,7 +20,7 @@ const ORGANIZATION_JSONLD = {
   legalName: 'Marketing As Art AI LLC',
   url: `${SITE_URL}/`,
   logo: LOGO_URL,
-  email: 'contact@marketingasart.art',
+  email: 'contact@biaaai.com',
 };
 
 export default function RootLayout({

@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 import { createClient } from '../../lib/api/supabase/server';
 import { checkBusinessEmail } from '../../lib/emailPolicy';
 
-const PRODUCTION_URL = 'https://www.marketingasart.art';
+const PRODUCTION_URL = 'https://www.biaaai.com';
 
 async function getSiteUrl(): Promise<string> {
   try {

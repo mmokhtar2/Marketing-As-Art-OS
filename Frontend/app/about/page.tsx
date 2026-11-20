@@ -244,7 +244,7 @@ export default function AboutPage() {
           <h3 className="text-white font-black text-lg mb-2">Get in touch</h3>
           <p className="text-white/55 text-sm mb-5">
             For partnership, press or programme enquiries, contact us at{' '}
-            <a href="mailto:contact@marketingasart.art" className="text-[#A855F7] hover:underline">contact@marketingasart.art</a>.
+            <a href="mailto:contact@biaaai.com" className="text-[#A855F7] hover:underline">contact@biaaai.com</a>.
           </p>
           <Link
             href="/auth/signup/plan-selection"
