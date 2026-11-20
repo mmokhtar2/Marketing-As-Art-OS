@@ -4374,7 +4374,7 @@ async def google_oauth_auth_url(
 
     base_redirect = redirect_uri or os.getenv(
         "GOOGLE_OAUTH_REDIRECT_URI",
-        "https://marketing-as-art-backend.onrender.com/api/oauth/google/callback"
+        "https://marketing-as-art-backend.onrender.com/api/auth/google/callback"
     )
 
     scopes = " ".join(GOOGLE_OAUTH_SCOPES)
@@ -4443,7 +4443,7 @@ async def google_oauth_callback(
 
     redirect_uri = os.getenv(
         "GOOGLE_OAUTH_REDIRECT_URI",
-        "https://marketing-as-art-backend.onrender.com/api/oauth/google/callback"
+        "https://marketing-as-art-backend.onrender.com/api/auth/google/callback"
     )
 
     try:
@@ -6051,8 +6051,8 @@ HUBSPOT_OAUTH_CLIENT_SECRET = os.getenv("HUBSPOT_CLIENT_SECRET", "")
 ZOHO_CLIENT_ID        = os.getenv("ZOHO_CLIENT_ID", "")
 ZOHO_CLIENT_SECRET    = os.getenv("ZOHO_CLIENT_SECRET", "")
 
-SALESFORCE_CLIENT_ID     = os.getenv("SALESFORCE_CLIENT_ID", "")
-SALESFORCE_CLIENT_SECRET = os.getenv("SALESFORCE_CLIENT_SECRET", "")
+SALESFORCE_CLIENT_ID     = os.getenv("SALESFORCE_CLIENT_ID") or os.getenv("SALESFORCE_CONSUMER_KEY", "")
+SALESFORCE_CLIENT_SECRET = os.getenv("SALESFORCE_CLIENT_SECRET") or os.getenv("SALESFORCE_CONSUMER_SECRET", "")
 
 _BACKEND_BASE = os.getenv("BACKEND_URL", "https://marketing-as-art-backend.onrender.com")
 _FRONTEND_BASE = os.getenv("FRONTEND_URL", "https://www.biaaai.com")
@@ -6202,6 +6202,24 @@ def _oauth_redirect(**params) -> RedirectResponse:
     return RedirectResponse(f"{base}?{query}" if query else base)
 
 
+# ── Canonical /api/auth/{provider}/* ──────────────────────────────────────────
+# Every provider console and Render env var uses /api/auth/<provider>/callback.
+# The route handlers below are still declared under /api/oauth/..., so map the
+# canonical /api/auth/<provider>/<action> onto them. Both prefixes keep working.
+_AUTH_PROVIDERS = {"google", "tiktok", "tiktok_ads", "twitter", "pinterest", "linkedin",
+                   "meta", "hubspot", "zoho", "salesforce", "shopline", "snapchat"}
+
+@app.middleware("http")
+async def _auth_prefix_alias(request, call_next):
+    parts = request.scope.get("path", "").split("/")
+    # ['', 'api', 'auth', '<provider>', '<action>', ...]
+    if len(parts) >= 5 and parts[1] == "api" and parts[2] == "auth" and parts[3] in _AUTH_PROVIDERS:
+        parts[2] = "oauth"
+        new_path = "/".join(parts)
+        request.scope["path"] = new_path
+        request.scope["raw_path"] = new_path.encode()
+    return await call_next(request)
+
 # ── Generic OAuth helpers ─────────────────────────────────────────────────────
 
 # ── Per-provider redirect URI ─────────────────────────────────────────────────
@@ -6228,9 +6246,9 @@ def _provider_redirect(provider: str) -> str:
     configured = (os.getenv(env_name) or "").strip()
     if configured:
         return configured
-    # Salesforce is registered in its console as /api/auth/salesforce/callback.
-    seg = "auth" if provider == "salesforce" else "oauth"
-    return f"{_BACKEND_BASE}/api/{seg}/{provider}/callback"
+    # Canonical callback path is /api/auth/{provider}/callback for EVERY provider
+    # (matches what is registered in the provider consoles and on Render).
+    return f"{_BACKEND_BASE}/api/auth/{provider}/callback"
 
 
 def _oauth_state(user_id: str, provider: str) -> str:
@@ -7043,7 +7061,7 @@ META_SCOPES_FACEBOOK = [
 META_GRAPH_VERSION = os.getenv("META_GRAPH_VERSION", "v19.0")
 META_REDIRECT_URI = os.getenv(
     "META_REDIRECT_URI",
-    f"{_BACKEND_BASE}/api/oauth/meta/callback",
+    f"{_BACKEND_BASE}/api/auth/meta/callback",
 )
 
 

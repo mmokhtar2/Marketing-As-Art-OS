@@ -31,7 +31,7 @@ const PLATFORMS = [
     category: 'Advertising',
     items: [
       {
-        // Routed through the backend OAuth flow (/api/oauth/meta/*), same as
+        // Routed through the backend OAuth flow (/api/auth/meta/*), same as
         // every other provider. The previous client-side dialog URL pointed at
         // /auth/callback/meta, a route that does not exist in this app, so the
         // authorization code was always discarded.
@@ -46,7 +46,7 @@ const PLATFORMS = [
         // Built 2026-08-31. TikTok's Marketing API is a SEPARATE platform from
         // the Login Kit behind the TikTok social tile -- different app,
         // different credentials, different auth host. Backed by
-        // /api/oauth/tiktok_ads/* and /api/tiktok-ads/*. If
+        // /api/auth/tiktok_ads/* and /api/tiktok-ads/*. If
         // TIKTOK_ADS_APP_ID / TIKTOK_ADS_SECRET are not set on the server the
         // endpoints answer 501 with that exact message, so the tile degrades to
         // an honest error rather than a silent failure.
@@ -59,7 +59,7 @@ const PLATFORMS = [
         // client-side whose redirect_uri was `<origin>/auth/callback/linkedin`, a
         // route that does not exist in this app -- the authorization code always
         // landed on a 404 and was discarded, so LinkedIn Ads could never connect.
-        // Now routed through the backend flow (/api/oauth/linkedin/*), same as
+        // Now routed through the backend flow (/api/auth/linkedin/*), same as
         // every other provider. The ads scopes (r_ads, rw_ads) are requested only
         // when LINKEDIN_SCOPES is set server-side, which requires LinkedIn's
         // Marketing Developer Platform to be approved on the app first.
@@ -93,7 +93,7 @@ const PLATFORMS = [
       // duplicate React key against the real Facebook tile above, and (b) a
       // fabricated connected state -- there is no per-user Facebook token behind
       // it. The real Facebook Pages connect is the tile above, which goes through
-      // /api/oauth/meta/auth-url?surface=facebook.
+      // /api/auth/meta/auth-url?surface=facebook.
       {
         id: 'youtube', name: 'YouTube', sub: 'Video & Shorts', icon: '▶️',
         color: '#FF0000', authType: 'oauth', backendProvider: 'google',
@@ -101,7 +101,7 @@ const PLATFORMS = [
       {
         // Fixed 2026-08-29: was hardcoded authType 'connected' / "Connected via
         // access token" with no per-user token behind it. Now a real OAuth tile
-        // backed by /api/oauth/linkedin/*.
+        // backed by /api/auth/linkedin/*.
         id: 'linkedin', name: 'LinkedIn', sub: 'Professional Network', icon: '💼',
         color: '#0A66C2', authType: 'oauth', backendProvider: 'linkedin',
       },
@@ -161,7 +161,7 @@ const PLATFORMS = [
       {
         // Fixed 2026-08-29: this tile was authType 'api_key', so clicking it
         // opened a paste-your-key box -- while a full HubSpot OAuth flow
-        // (/api/oauth/hubspot/*) existed in the backend and was unreachable
+        // (/api/auth/hubspot/*) existed in the backend and was unreachable
         // from the UI. OAuth is the better path: no key handling, and the
         // token can be revoked from HubSpot's side.
         id: 'hubspot', name: 'HubSpot', sub: 'CRM & Marketing Hub', icon: '🧲',
@@ -233,7 +233,7 @@ function EcosystemConnectContent() {
   // OAuth grant) — so "connected" reflects genuine server config rather than a
   // fabricated per-user state. Facebook and LinkedIn used to be pre-connected
   // here too; both were removed once their real backend OAuth flows landed
-  // (/api/oauth/meta/* on 2026-08-29, /api/oauth/linkedin/* on 2026-08-29), so
+  // (/api/auth/meta/* on 2026-08-29, /api/auth/linkedin/* on 2026-08-29), so
   // their connected state is now established by an actual token exchange.
   const [connected, setConnected]           = useState<Set<string>>(new Set(['whatsapp'])); // pre-connected from server-side static token only
   const [activeCategory, setActiveCategory] = useState('Advertising');
@@ -280,7 +280,7 @@ function EcosystemConnectContent() {
   const loadGoogleOAuthStatus = useCallback(async (uid: string | null) => {
     if (!uid) { setGoogleOAuthStatus('disconnected'); return; }
     try {
-      const res = await authedFetch(`${BACKEND_URL}/api/oauth/google/status?user_id=${uid}`);
+      const res = await authedFetch(`${BACKEND_URL}/api/auth/google/status?user_id=${uid}`);
       if (res.ok) {
         const data = await res.json();
         if (data.connected) {
@@ -300,7 +300,7 @@ function EcosystemConnectContent() {
   // ?oauth_success= query parameter, so a real, persisted connection rendered
   // as disconnected the moment the user reloaded or navigated back — the page
   // was reporting the presence of a URL parameter, not the state of the
-  // account. The backend has served GET /api/oauth/{provider}/status the whole
+  // account. The backend has served GET /api/auth/{provider}/status the whole
   // time; this asks it.
   //
   // Each provider is queried independently and failures are swallowed per
@@ -326,7 +326,7 @@ function EcosystemConnectContent() {
     await Promise.all(
       Object.entries(providerTiles).map(async ([provider, tiles]) => {
         try {
-          const res = await authedFetch(`${BACKEND_URL}/api/oauth/${provider}/status`);
+          const res = await authedFetch(`${BACKEND_URL}/api/auth/${provider}/status`);
           if (!res.ok) return;
           const data = await res.json();
           if (data.connected) {
@@ -678,8 +678,8 @@ function EcosystemConnectContent() {
     if (!userId) { setOauthMessage('⚠ Your session has expired. Please sign in again.'); return; }
 
     if (platform.authType === 'oauth') {
-      // Platforms that use a backend /api/oauth/{provider}/auth-url endpoint.
-      // Audit fix (2026-08-17): every /api/oauth/{provider}/auth-url route
+      // Platforms that use a backend /api/auth/{provider}/auth-url endpoint.
+      // Audit fix (2026-08-17): every /api/auth/{provider}/auth-url route
       // requires Depends(get_current_user) (a verified Supabase bearer
       // token) — the client-supplied ?user_id= query param was removed
       // from all of them during the Phase 15 route-identity fixes. This
@@ -726,7 +726,7 @@ function EcosystemConnectContent() {
           }
           const surfaceQuery = handleQuery
             || (platform.oauthSurface ? `?surface=${encodeURIComponent(platform.oauthSurface)}` : '');
-          const target = `${BACKEND_URL}/api/oauth/${backendProvider}/auth-url${surfaceQuery}`;
+          const target = `${BACKEND_URL}/api/auth/${backendProvider}/auth-url${surfaceQuery}`;
           const authHeaders = { Authorization: `Bearer ${accessToken}` };
 
           // The backend runs on a Render instance that sleeps when idle, and a
@@ -768,8 +768,8 @@ function EcosystemConnectContent() {
 
       // Legacy client-side OAuth escape hatch. As of 2026-08-29 NO tile uses
       // `authUrl` any more: Meta Ads, Instagram and Facebook route through
-      // /api/oauth/meta/*, and LinkedIn / LinkedIn Ads through
-      // /api/oauth/linkedin/*. Both of those used to build a provider URL here
+      // /api/auth/meta/*, and LinkedIn / LinkedIn Ads through
+      // /api/auth/linkedin/*. Both of those used to build a provider URL here
       // pointing at /auth/callback/meta and /auth/callback/linkedin — routes
       // that do not exist in this app — so the authorization code was always
       // discarded. The branch is kept so that adding an `authUrl` tile in
@@ -867,7 +867,7 @@ function EcosystemConnectContent() {
       id === 'shopify' || id === 'woocommerce'
         ? `${BACKEND_URL}/api/integrations/commerce/${id}`
         : platform?.backendProvider
-          ? `${BACKEND_URL}/api/oauth/${platform.backendProvider}/disconnect`
+          ? `${BACKEND_URL}/api/auth/${platform.backendProvider}/disconnect`
           : null;
     if (url) {
       try {
