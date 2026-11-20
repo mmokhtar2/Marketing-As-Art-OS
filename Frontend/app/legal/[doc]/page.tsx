@@ -21,7 +21,7 @@ import { MaaButton, MaaCard } from '@/components/maa';
  * The copy below describes what this codebase ACTUALLY does — the specific
  * scopes requested in GOOGLE_OAUTH_SCOPES, the Meta permissions in
  * META_SCOPES_*, the real sub-processors, and the real deletion behaviour of
- * DELETE /api/oauth/{provider}/disconnect. It is written to be accurate rather
+ * DELETE /api/auth/{provider}/disconnect. It is written to be accurate rather
  * than boilerplate, because an inaccurate policy is worse than none.
  *
  * NOT LEGAL ADVICE: this is a factual description of the product's data

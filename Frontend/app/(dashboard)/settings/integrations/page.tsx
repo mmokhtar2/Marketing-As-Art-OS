@@ -95,7 +95,7 @@ export default function IntegrationsPage() {
 
     // Check Google OAuth
     try {
-      const r = await authedFetch(`${BACKEND_URL}/api/oauth/google/status?user_id=${userId}`);
+      const r = await authedFetch(`${BACKEND_URL}/api/auth/google/status?user_id=${userId}`);
       if (r.ok) {
         const d = await r.json();
         if (d.connected) {
@@ -104,7 +104,7 @@ export default function IntegrationsPage() {
       }
     } catch { /* silent */ }
 
-    // OAuth providers — check via /api/oauth/{provider}/status
+    // OAuth providers — check via /api/auth/{provider}/status
     const oauthProviders: Record<string, string> = {
       tiktok: 'tiktok', twitter: 'twitter', pinterest: 'pinterest',
       salesforce: 'salesforce', zoho: 'zoho', hubspot: 'hubspot',
@@ -115,7 +115,7 @@ export default function IntegrationsPage() {
     await Promise.allSettled(Object.entries(oauthProviders).map(async ([id, provider]) => {
       if (results[id] === 'connected') return;
       try {
-        const r = await authedFetch(`${BACKEND_URL}/api/oauth/${provider}/status?user_id=${userId}`);
+        const r = await authedFetch(`${BACKEND_URL}/api/auth/${provider}/status?user_id=${userId}`);
         if (r.ok) {
           const d = await r.json();
           results[id] = d.connected ? 'connected' : 'disconnected';
