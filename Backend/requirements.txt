@@ -1,6 +1,6 @@
 # Generated from actual `import`/`from` statements across:
 #   main.py, app/services/crm_adapters.py, app/api/payments.py,
-#   app/api/webhooks/dodo.py, app/api/endpoints.py, app/models/schema.py,
+#   app/api/endpoints.py, app/models/schema.py,
 #   app/core/config.py
 # Only third-party packages are listed — stdlib modules (os, json, hashlib,
 # uuid, base64, logging, datetime, typing, concurrent.futures, urllib, etc.)

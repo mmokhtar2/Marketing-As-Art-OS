@@ -26,6 +26,29 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as
 // unenforced source of truth for OAuth routing is exactly how the Meta tiles
 // ended up pointing at callback routes that did not exist.
 
+
+// What each tile asks for, written from the scopes the backend really requests
+// (Backend/main.py: GOOGLE_OAUTH_SCOPES, META_SCOPES_*, the per-provider auth-url routes).
+// Read = data we fetch; Write = changes we can make. "none" means the grant carries no write scope.
+// Google is one consent covering every Google tile at once; the tile shows its own part.
+const ACCESS: Record<string, { read: string; write: string }> = {
+  meta_ads:      { read: 'ad accounts & insights (ads_read), pages', write: 'manage ads (ads_management)' },
+  instagram:     { read: 'profile (instagram_basic)', write: 'publish posts (instagram_content_publish)' },
+  facebook:      { read: 'pages & engagement (pages_read_engagement)', write: 'manage page ads (pages_manage_ads)' },
+  google_ads:    { read: 'campaigns & reports (adwords)', write: 'manage campaigns (adwords)' },
+  youtube:       { read: 'channel & videos (youtube.readonly)', write: 'none' },
+  ga4:           { read: 'reports (analytics)', write: 'properties & conversions (analytics.edit)' },
+  google_search: { read: 'performance & sitemaps (webmasters)', write: 'sitemaps & properties (webmasters)' },
+  tiktok:        { read: 'profile, stats, videos (user.info.*, video.list)', write: 'none' },
+  linkedin:      { read: 'profile (openid, profile, email)', write: 'post as member (w_member_social)' },
+  twitter:       { read: 'tweets & profile (tweet.read, users.read)', write: 'post tweets (tweet.write)' },
+  pinterest:     { read: 'boards, pins, profile, ads (…:read)', write: 'boards & pins (…:write)' },
+  hubspot:       { read: 'contacts & deals (…read)', write: 'contacts & deals (…write)' },
+  salesforce:    { read: 'records via the Salesforce API (api)', write: 'records via the Salesforce API (api)' },
+  zoho:          { read: 'contacts, deals, leads (READ)', write: 'none' },
+  snapchat_ads:  { read: 'ad accounts & reports (snapchat-marketing-api)', write: 'manage campaigns (snapchat-marketing-api)' },
+};
+
 const PLATFORMS = [
   {
     category: 'Advertising',
@@ -43,30 +66,10 @@ const PLATFORMS = [
         color: '#4285F4', authType: 'oauth', backendProvider: 'google',
       },
       {
-        // Built 2026-08-31. TikTok's Marketing API is a SEPARATE platform from
-        // the Login Kit behind the TikTok social tile -- different app,
-        // different credentials, different auth host. Backed by
-        // /api/auth/tiktok_ads/* and /api/tiktok-ads/*. If
-        // TIKTOK_ADS_APP_ID / TIKTOK_ADS_SECRET are not set on the server the
-        // endpoints answer 501 with that exact message, so the tile degrades to
-        // an honest error rather than a silent failure.
-        id: 'tiktok_ads', name: 'TikTok Ads', sub: 'Short-form Video Ads', icon: '🎵',
-        color: '#010101', authType: 'oauth', backendProvider: 'tiktok_ads',
+        // Snapchat Marketing API via /api/auth/snapchat/* (SNAP_CLIENT_ID, SNAP_CLIENT_SECRET_KEY).
+        id: 'snapchat_ads', name: 'Snapchat Ads', sub: 'Story & Discover Ads', icon: '👻',
+        color: '#FFFC00', authType: 'oauth', backendProvider: 'snapchat',
       },
-      { id: 'snapchat_ads', name: 'Snapchat Ads',  sub: 'Story & Discover Ads', icon: '👻', color: '#FFFC00', authType: 'coming_soon' },
-      {
-        // Fixed 2026-08-29: this tile used to build a LinkedIn authorization URL
-        // client-side whose redirect_uri was `<origin>/auth/callback/linkedin`, a
-        // route that does not exist in this app -- the authorization code always
-        // landed on a 404 and was discarded, so LinkedIn Ads could never connect.
-        // Now routed through the backend flow (/api/auth/linkedin/*), same as
-        // every other provider. The ads scopes (r_ads, rw_ads) are requested only
-        // when LINKEDIN_SCOPES is set server-side, which requires LinkedIn's
-        // Marketing Developer Platform to be approved on the app first.
-        id: 'linkedin_ads', name: 'LinkedIn Ads', sub: 'B2B Sponsored Content', icon: '💼',
-        color: '#0A66C2', authType: 'oauth', backendProvider: 'linkedin',
-      },
-      { id: 'twitter_ads', name: 'X / Twitter Ads', sub: 'Promoted Tweets', icon: '🐦', color: '#1D9BF0', authType: 'coming_soon' },
     ]
   },
   {
@@ -135,8 +138,6 @@ const PLATFORMS = [
         color: '#000000', authType: 'oauth', backendProvider: 'shopline', needsHandle: true,
       },
       { id: 'woocommerce', name: 'WooCommerce',      sub: 'WordPress Store',  icon: '🛒', color: '#7F54B3', authType: 'api_key' },
-      { id: 'amazon',      name: 'Amazon',           sub: 'Marketplace',      icon: '📦', color: '#FF9900', authType: 'coming_soon' },
-      { id: 'noon',        name: 'Noon',             sub: 'MENA Marketplace', icon: '🟡', color: '#F5DF4D', authType: 'coming_soon' },
     ]
   },
   {
@@ -187,8 +188,6 @@ const PLATFORMS = [
         color: '#25D366', authType: 'connected',
         note: 'Connected via WABA token · WABA 1883731068950523',
       },
-      { id: 'sms',     name: 'SMS',             sub: 'Text Marketing',  icon: '📱', color: '#6366F1', authType: 'coming_soon' },
-      { id: 'telegram', name: 'Telegram',        sub: 'Bot & Broadcasts', icon: '✈️', color: '#2AABEE', authType: 'coming_soon' },
     ]
   },
 ];
@@ -315,7 +314,7 @@ function EcosystemConnectContent() {
       meta: ['meta_ads', 'instagram', 'facebook'],
       linkedin: ['linkedin'],
       tiktok: ['tiktok'],
-      tiktok_ads: ['tiktok_ads'],
+      snapchat: ['snapchat_ads'],
       shopline: ['shopline'],
       twitter: ['twitter'],
       pinterest: ['pinterest'],
@@ -348,9 +347,9 @@ function EcosystemConnectContent() {
       setGoogleOAuthStatus('connected');
       setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'google_search']));
       setOauthMessage('✓ Google account connected — Analytics, Ads, YouTube & Search Console active');
-    } else if (oauthSuccess === 'tiktok_ads') {
-      setConnected(prev => new Set([...prev, 'tiktok_ads']));
-      setOauthMessage('✓ TikTok Ads connected successfully');
+    } else if (oauthSuccess === 'snapchat') {
+      setConnected(prev => new Set([...prev, 'snapchat_ads']));
+      setOauthMessage('✓ Snapchat Ads connected successfully');
     } else if (oauthSuccess === 'shopline') {
       setConnected(prev => new Set([...prev, 'shopline']));
       setOauthMessage('✓ SHOPLINE store connected successfully');
@@ -524,27 +523,6 @@ function EcosystemConnectContent() {
     // POST /api/analytics/ga4/report the whole time. The stub stays for every
     // other platform, because per-platform analytics genuinely is not built;
     // only the Google-backed tiles now call a route that actually exists.
-    if (platform.backendProvider === 'tiktok_ads') {
-      try {
-        const advRes = await authedFetch(`${BACKEND_URL}/api/tiktok-ads/advertisers`);
-        const advData = await advRes.json().catch(() => ({}));
-        const first = (advData.advertisers || [])[0];
-        if (!advRes.ok || !first) {
-          setActionMessage(`✗ ${advData.detail || 'No TikTok ad account is connected yet.'}`);
-          setActionLoading(false);
-          return;
-        }
-        const id = first.advertiser_id || first.id;
-        const res = await authedFetch(`${BACKEND_URL}/api/tiktok-ads/${id}/insights?days=30`);
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) setActionMessage(`✗ ${data.detail || res.statusText}`);
-        else { setAnalyticsData(data as Record<string, unknown>); setActionMessage('✓ TikTok Ads — last 30 days'); }
-      } catch {
-        setActionMessage('✗ Could not reach the backend for TikTok Ads.');
-      }
-      setActionLoading(false);
-      return;
-    }
 
     // Meta insights. Page-level for the Facebook/Instagram tiles, ad-account
     // level for Meta Ads -- these are the calls that evidence
@@ -1008,6 +986,11 @@ function EcosystemConnectContent() {
                             <span className="block font-sora text-[13px] text-white">{platform.name}</span>
                             <span className="mt-0.5 block font-mono text-[10px] text-maa-45">{platform.sub}</span>
                             <span className="mt-2 block"><AuthBadge type={platform.authType} /></span>
+                            {ACCESS[platform.id] && (
+                              <span className="mt-1.5 block font-mono text-[9px] leading-snug text-maa-45">
+                                Read: {ACCESS[platform.id].read}<br />Write: {ACCESS[platform.id].write}
+                              </span>
+                            )}
                           </span>
                         </span>
                         <span

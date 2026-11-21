@@ -66,8 +66,6 @@ REQUIRED_VARS = [
     "NEXT_PUBLIC_SUPABASE_URL",
     "NEXT_PUBLIC_SUPABASE_ANON_KEY",
     "SUPABASE_SECRET_KEY",
-    "DODO_PAYMENTS_API_KEY",
-    "DODO_PAYMENTS_WEBHOOK_SECRET",
 ]
 
 # RECOMMENDED: features degrade without them; startup lists any that are missing.
@@ -119,9 +117,6 @@ class Settings:
     SUPABASE_SECRET_KEY: str = os.getenv("SUPABASE_SECRET_KEY", "")
 
     # Payments
-    DODO_PAYMENTS_API_KEY: str = os.getenv("DODO_PAYMENTS_API_KEY", "")
-    DODO_PAYMENTS_WEBHOOK_SECRET: str = os.getenv("DODO_PAYMENTS_WEBHOOK_SECRET", "")
-    DODO_PAYMENTS_ENVIRONMENT: str = os.getenv("DODO_PAYMENTS_ENVIRONMENT", "test_mode")
 
     # URLs
     BACKEND_URL: str = os.getenv("BACKEND_URL", "https://marketing-as-art-backend.onrender.com")

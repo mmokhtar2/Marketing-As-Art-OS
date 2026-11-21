@@ -126,6 +126,10 @@ export interface CheckoutResult {
  *  to go to. Carried as an Error so existing callers surface the message. */
 export class PlanChangeNotice extends Error {}
 
+/** No payment provider is connected yet. Not a crash: the caller shows the message and the
+ *  customer continues with Early Access. */
+export class PaymentsNotConfiguredNotice extends Error {}
+
 /**
  * Change the plan of an account that is already subscribed. Upgrades charge
  * the prorated difference to the card on file; downgrades take effect at the
@@ -141,7 +145,7 @@ export async function changePlan(plan: PaidPlanId): Promise<string> {
   let res = await call(false);
   let body = (await res.json().catch(() => ({}))) as {
     status?: string; checkout_url?: string; effective_at?: string; features_lost?: string[];
-    detail?: { message?: string };
+    detail?: { message?: string; error?: string };
   };
   if (res.ok && body.status === 'resource_selection_required') {
     const lost = body.features_lost?.length
@@ -152,6 +156,9 @@ export async function changePlan(plan: PaidPlanId): Promise<string> {
     }
     res = await call(true);
     body = await res.json().catch(() => ({}));
+  }
+  if (res.status === 503 && (body.detail as { error?: string } | undefined)?.error === 'payments_not_configured') {
+    throw new PaymentsNotConfiguredNotice('Online payment is being set up and is not open yet. Your plan was not changed.');
   }
   if (!res.ok) throw new Error(body.detail?.message ?? 'Your plan could not be changed. Nothing was charged.');
   if (body.status === 'checkout_required' && body.checkout_url) {
@@ -185,6 +192,11 @@ export async function startCheckout(plan: PaidPlanId, trial: boolean): Promise<v
     // Already a paying account: move the existing subscription to this plan.
     const outcome = await changePlan(plan);
     throw new PlanChangeNotice(outcome);
+  }
+  if (res.status === 503 && body.detail?.error === 'payments_not_configured') {
+    throw new PaymentsNotConfiguredNotice(
+      'Online payment is being set up and is not open yet. Continue with Early Access now; you can pick a paid plan here as soon as payment opens.',
+    );
   }
   if (!res.ok || !body.url) {
     throw new Error('Checkout is unavailable right now. Please try again in a moment.');

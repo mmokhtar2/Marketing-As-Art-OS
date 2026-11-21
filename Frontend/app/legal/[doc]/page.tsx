@@ -118,7 +118,7 @@ const PRIVACY: Section[] = [
       'Supabase — database, authentication and file storage.',
       'Render and Vercel — application hosting.',
       'NVIDIA, OpenRouter and Anthropic — AI model inference.',
-      'Dodo Payments — subscription billing. Card details are handled by the payment processor; we never see or store full card numbers.',
+      'Payment processor — subscription billing. Card details are handled by the payment processor; we never see or store full card numbers.',
       'Resend and SendGrid — transactional email delivery.',
       'Google Analytics — analytics on our own website.',
     ],

@@ -316,7 +316,7 @@ async def cmd_account(email: str, now: datetime) -> str:
 
 async def cmd_payments(now: datetime) -> str:
     async def last_five() -> str:
-        rows = await _read("webhook_events", {"provider": "eq.dodo", "select": "event_type,created_at",
+        rows = await _read("webhook_events", {"select": "event_type,created_at",
                                               "order": "created_at.desc", "limit": "5"})
         if not rows:
             return "none yet"

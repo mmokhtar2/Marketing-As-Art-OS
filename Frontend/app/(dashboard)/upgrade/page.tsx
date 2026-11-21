@@ -31,7 +31,7 @@ import {
   type MetricCellData,
 } from '@/components/maa';
 
-// Plans, prices and checkout come from lib/plans.ts. The static Dodo links
+// Plans, prices and checkout come from lib/plans.ts. The old static payment links
 // that used to live here carried no user id, so a payment could not be matched
 // to the account that made it; checkout URLs are now built by the backend.
 const ACCENTS: Record<string, string> = { growth: '#00D1FF', pro: '#E8B04B' };
@@ -310,7 +310,7 @@ export default function Upgrade() {
         </MaaCard>
 
         <p className="text-center font-mono text-[10px] uppercase tracking-[0.14em] text-maa-38">
-          All plans include AI Safety Guard · Payments processed securely via DodoPay · Cancel anytime
+          All plans include AI Safety Guard · Payments are processed by a secure payment provider · Cancel anytime
         </p>
 
       </div>
