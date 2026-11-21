@@ -48,7 +48,8 @@ TEMPLATES: dict[str, dict[str, Any]] = {
         "paragraphs": [
             "Hello {greeting_name},",
             "We have reviewed your account and built your workspace. It is open now.",
-            "Sign in to start: {login_url}",
+            "Sign in: {login_url}",
+            "Your workspace: {workspace_url}",
             "If anything looks wrong, reply to this email and we will help.",
         ],
     },
@@ -118,6 +119,7 @@ def placeholders(kind: str) -> set[str]:
 
 def _defaults(data: dict) -> dict:
     out = {"login_url": f"{app_url()}/login",
+           "workspace_url": f"{app_url()}/dashboard",
            "waiting_url": f"{app_url()}/pending-review",
            "billing_url": f"{app_url()}/settings",
            "pricing_url": f"{app_url()}/upgrade",
