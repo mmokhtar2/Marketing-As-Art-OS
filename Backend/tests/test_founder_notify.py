@@ -16,7 +16,12 @@ NOW = datetime(2026, 10, 4, 12, 0, tzinfo=timezone.utc)
 
 
 def run(coro):
-    return asyncio.run(coro)
+    # A fresh loop each call: other test modules close the thread's default loop.
+    loop = asyncio.new_event_loop()
+    try:
+        return loop.run_until_complete(coro)
+    finally:
+        loop.close()
 
 
 class Store:
@@ -90,6 +95,13 @@ def env(monkeypatch):
 
     monkeypatch.setattr(fn, "_post", post)
     monkeypatch.setattr(access, "connected_providers", no_providers)
+
+    async def customer_post(url, *, json, headers, timeout=15.0):
+        sent.append(("customer_email", json))     # T03: approval emails the customer
+        return 200, "ok"
+
+    from app.services import customer_emails
+    monkeypatch.setattr(customer_emails, "_post", customer_post)
     for name in ("MAA_NOTIFY_EMAILS", "MAA_ADMIN_EMAILS", "RESEND_API_KEY", "TELEGRAM_BOT_TOKEN",
                  "TELEGRAM_CHAT_ID", "ALERT_WEBHOOK_URL", "MAA_INTERNAL_WEBHOOK_SECRET"):
         monkeypatch.delenv(name, raising=False)
@@ -355,6 +367,105 @@ def test_approve_opens_a_waiting_account_and_only_a_waiting_one(client, monkeypa
     assert client.post("/api/admin/accounts/u2/approve").status_code == 409
 
 
+# ── WhatsApp and SMS: optional, off until fully configured ─────────────────
+def test_whatsapp_and_sms_are_absent_without_their_variables(env):
+    channels = fn.configured_channels()
+    assert "whatsapp" not in channels and "sms" not in channels
+
+
+def test_nothing_raises_and_only_email_runs_with_no_telegram_whatsapp_or_sms(env, monkeypatch):
+    for name in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"):
+        monkeypatch.delenv(name)
+    # WhatsApp/SMS variables were never set by the `env` fixture.
+    results = run(fn.process_profile(profile()))
+    assert channels(env.sent) == ["email", "email"]
+    assert {r["status"] for r in results} == {"sent"}
+
+
+def test_whatsapp_sends_a_template_only_never_free_text(env, monkeypatch):
+    monkeypatch.setenv("WHATSAPP_TOKEN", "wa-token")
+    monkeypatch.setenv("WHATSAPP_PHONE_ID", "1234567890")
+    monkeypatch.setenv("MAA_NOTIFY_WHATSAPP_TEMPLATE", "founder_alert")
+    monkeypatch.setenv("MAA_NOTIFY_WHATSAPP", "+15551234567")
+
+    async def post(url, *, json, headers=None, timeout=10.0):
+        assert "graph.facebook.com" in url
+        assert json["type"] == "template"
+        assert json["template"]["name"] == "founder_alert"
+        assert "text" not in json and "body" not in json  # never free-form
+        env.sent.append(("whatsapp", json))
+        return 200, "ok"
+
+    monkeypatch.setattr(fn, "_post", post)
+    results = run(fn.process_profile(profile()))
+    assert any(r["channel"] == "whatsapp" and r["status"] == "sent" for r in results)
+
+
+def test_whatsapp_needs_every_variable(env, monkeypatch):
+    monkeypatch.setenv("WHATSAPP_TOKEN", "wa-token")
+    monkeypatch.setenv("WHATSAPP_PHONE_ID", "1234567890")
+    monkeypatch.setenv("MAA_NOTIFY_WHATSAPP", "+15551234567")
+    # MAA_NOTIFY_WHATSAPP_TEMPLATE intentionally left unset.
+    assert "whatsapp" not in fn.configured_channels()
+
+
+def test_sms_sends_via_twilio_when_fully_configured(env, monkeypatch):
+    monkeypatch.setenv("TWILIO_ACCOUNT_SID", "ACxxx")
+    monkeypatch.setenv("TWILIO_AUTH_TOKEN", "secret-token")
+    monkeypatch.setenv("TWILIO_FROM_NUMBER", "+15550000000")
+    monkeypatch.setenv("MAA_NOTIFY_SMS", "+15559998888")
+    posted = []
+
+    async def post_form(url, *, data, auth, timeout=10.0):
+        assert "api.twilio.com" in url
+        assert auth == ("ACxxx", "secret-token")
+        posted.append(data)
+        return 201, "ok"
+
+    monkeypatch.setattr(fn, "_post_form", post_form)
+    results = run(fn.process_profile(profile()))
+    assert any(r["channel"] == "sms" and r["status"] == "sent" for r in results)
+    assert posted and posted[0]["To"] == "+15559998888"
+
+
+def test_sms_skipped_silently_without_full_twilio_config(env, monkeypatch):
+    monkeypatch.setenv("MAA_NOTIFY_SMS", "+15559998888")
+    # Twilio credentials intentionally left unset.
+    assert "sms" not in fn.configured_channels()
+    results = run(fn.process_profile(profile()))
+    assert {r["channel"] for r in results} == {"email", "telegram"}
+
+
+# ── webhook reuses alerts.send_alert ────────────────────────────────────────
+def test_webhook_channel_reuses_alerts_send_alert(env, monkeypatch):
+    from app.services import alerts
+    calls = []
+
+    async def fake_send_alert(text, *, dedupe_key=None):
+        calls.append((text, dedupe_key))
+        return True
+
+    monkeypatch.setenv("ALERT_WEBHOOK_URL", "https://hooks.example.com/incoming")
+    monkeypatch.setattr(alerts, "send_alert", fake_send_alert)
+    results = run(fn.process_profile(profile()))
+    assert any(r["channel"] == "webhook" and r["status"] == "sent" for r in results)
+    assert calls, "alerts.send_alert was not called"
+
+
+def test_webhook_failure_does_not_stop_other_channels(env, monkeypatch):
+    from app.services import alerts
+
+    async def failing_send_alert(text, *, dedupe_key=None):
+        return False
+
+    monkeypatch.setenv("ALERT_WEBHOOK_URL", "https://hooks.example.com/incoming")
+    monkeypatch.setattr(alerts, "send_alert", failing_send_alert)
+    results = run(fn.process_profile(profile()))
+    assert channels(env.sent) == ["email", "email", "telegram"]
+    webhook_result = next(r for r in results if r["channel"] == "webhook")
+    assert webhook_result["status"] == "failed"
+
+
 def test_telegram_candidates_lists_private_chats_only(env, monkeypatch):
     async def get(url, *, timeout=10.0):
         return 200, {"result": [
@@ -363,3 +474,33 @@ def test_telegram_candidates_lists_private_chats_only(env, monkeypatch):
     monkeypatch.setattr(fn, "_get", get)
     assert run(fn.telegram_chat_candidates()) == [
         {"chat_id": "7", "username": "founder", "first_name": None}]
+
+
+# ── onboarding message: customer name and a link to that account ──────────
+def test_onboarding_message_links_to_that_account_in_admin(env):
+    run(fn.process_profile(profile(account_status="pending_review")))
+    body = next(j["text"] for c, j in env.sent
+                if c == "telegram" and "finished onboarding" in j["text"])
+    assert "/admin?account=u1" in body
+
+
+def test_onboarding_message_carries_the_name_given_at_sign_up(env, monkeypatch):
+    async def auth_get(path):
+        assert path == "admin/users/0b6e1f9a-0000-4000-8000-000000000001"
+        return {"user_metadata": {"full_name": "Test Customer"}}
+    monkeypatch.setattr(fn, "_auth_get", auth_get, raising=False)
+    run(fn.process_profile(profile(user_id="0b6e1f9a-0000-4000-8000-000000000001",
+                                   account_status="pending_review")))
+    body = next(j["text"] for c, j in env.sent
+                if c == "telegram" and "finished onboarding" in j["text"])
+    assert "Name: Test Customer" in body
+
+
+def test_name_is_not_available_when_auth_cannot_be_read(env, monkeypatch):
+    async def auth_get(_path):
+        raise RuntimeError("auth down")
+    monkeypatch.setattr(fn, "_auth_get", auth_get, raising=False)
+    run(fn.process_profile(profile(account_status="pending_review")))
+    body = next(j["text"] for c, j in env.sent
+                if c == "telegram" and "finished onboarding" in j["text"])
+    assert "Name: not available" in body

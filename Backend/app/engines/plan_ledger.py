@@ -232,8 +232,10 @@ def commercial_moments_in_window(start: date, end: date) -> list[dict]:
             moments.append({
                 "date": ramadan.isoformat(), "name": "Ramadan (estimated start)", "verified": False,
                 "notes": "Lunar date, confirmed only by moon sighting; +/-1 day. "
-                         "Sourced from Gulf News / calendardate.com / truecalendar.com, "
-                         "not computed.",
+                         # No region names here: this note is part of the plan output,
+                         # and the quality gate (G2) rejects places outside the brand's markets.
+                         "Sourced from published lunar-calendar tables "
+                         "(calendardate.com, truecalendar.com), not computed.",
             })
     moments.sort(key=lambda m: m["date"])
     return moments

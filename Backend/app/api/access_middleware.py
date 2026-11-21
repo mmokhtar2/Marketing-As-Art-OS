@@ -79,6 +79,20 @@ class AccessControlMiddleware(BaseHTTPMiddleware):
                                         "message": "Too many requests. Please retry shortly."}},
                     headers={"Retry-After": str(retry_after)})
 
+        # Review mode (T03): an account that is still onboarding or waiting for
+        # approval may call only its account, onboarding and connection routes.
+        if request.headers.get("authorization") and not access.review_route_allowed(path):
+            try:
+                from app.core.auth import _extract_bearer_token, _verify_token
+                who = await run_in_threadpool(
+                    _verify_token, _extract_bearer_token(request.headers["authorization"]))
+            except HTTPException:
+                who = None                 # the endpoint reports auth failures itself
+            if who:
+                refusal = await access.review_refusal(who, path)
+                if refusal is not None:
+                    return JSONResponse(status_code=refusal.status, content=refusal.body)
+
         # Connecting a new integration counts against the plan's limit.
         provider = access.connect_provider_for_route(request.method, path)
         if provider is not None and request.headers.get("authorization"):

@@ -113,7 +113,9 @@ export type DenialCode =
   | "atu_budget_exceeded"
   | "rate_limited"
   | "resource_limit"
-  | "metering_unavailable";
+  | "metering_unavailable"
+  // T03: the account is still onboarding or waiting for the founder's approval.
+  | "account_in_review";
 
 export interface EntitlementDenial {
   error: DenialCode | "unauthenticated";
@@ -131,7 +133,7 @@ export interface EntitlementDenial {
 const DENIAL_CODES: ReadonlySet<string> = new Set<DenialCode>([
   "feature_not_in_plan", "quota_exceeded", "early_access_limit",
   "early_access_expired", "early_access_closed", "atu_budget_exceeded",
-  "rate_limited", "resource_limit", "metering_unavailable",
+  "rate_limited", "resource_limit", "metering_unavailable", "account_in_review",
 ]);
 
 export function parseEntitlementDenial(body: unknown): EntitlementDenial | null {

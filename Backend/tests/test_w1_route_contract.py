@@ -139,3 +139,14 @@ def test_content_unsupported_platform_is_an_error_with_no_posts(monkeypatch):
                                                       product_service="x", campaign_goal="x"),
                                   current_user=USERS["gymshark"]))
     assert e.value.status_code == 400 and "posts" not in json.dumps(e.value.detail)            # G3
+
+
+def test_ramadan_moment_note_names_no_region_so_the_plan_does_not_depend_on_todays_date():
+    """The 12-week window reaches Ramadan 2027 from mid-November 2026. A region name in that note
+    (it used to cite a Gulf newspaper) made the quality gate (G2) reject plans for non-Gulf brands."""
+    from datetime import date
+    from app.engines.plan_ledger import commercial_moments_in_window
+    moments = commercial_moments_in_window(date(2027, 2, 1), date(2027, 2, 28))
+    ramadan = [m for m in moments if m["name"].startswith("Ramadan")]
+    assert ramadan, "Ramadan 2027 should be in the window"
+    assert not T.forbidden_terms(ramadan, ["Canada"])

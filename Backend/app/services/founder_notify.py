@@ -27,6 +27,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
@@ -39,6 +40,7 @@ EVENT_CONFIRMED = "email_confirmed"
 EVENT_ONBOARDED = "onboarding_finished"
 EVENT_REMINDER = "pending_reminder"
 EVENT_TEST = "test"
+EVENT_REPLY = "review_reply"       # T03: the customer answered a founder question
 
 SWEEP_WINDOW_HOURS = 48
 REMINDER_AFTER_HOURS = 12
@@ -60,8 +62,19 @@ def email_recipients() -> list[str]:
     return [a.lower() for a in (_csv("MAA_NOTIFY_EMAILS") or _csv("MAA_ADMIN_EMAILS"))]
 
 
+def _whatsapp_recipients() -> list[str]:
+    return _csv("MAA_NOTIFY_WHATSAPP")
+
+
+def _sms_recipients() -> list[str]:
+    return _csv("MAA_NOTIFY_SMS")
+
+
 def configured_channels() -> dict[str, list[str]]:
-    """channel -> recipients. A channel that is not fully configured is absent."""
+    """channel -> recipients. A channel that is not fully configured is absent.
+
+    WhatsApp and SMS are optional adapters that stay off until every one of
+    their variables is set (launch channels are email and Telegram only)."""
     out: dict[str, list[str]] = {}
     if (os.getenv("RESEND_API_KEY") or "").strip() and email_recipients():
         out["email"] = email_recipients()
@@ -69,6 +82,16 @@ def configured_channels() -> dict[str, list[str]]:
         out["telegram"] = _csv("TELEGRAM_CHAT_ID")
     if (os.getenv("ALERT_WEBHOOK_URL") or "").strip():
         out["webhook"] = ["webhook"]
+    if ((os.getenv("WHATSAPP_TOKEN") or "").strip()
+            and (os.getenv("WHATSAPP_PHONE_ID") or "").strip()
+            and (os.getenv("MAA_NOTIFY_WHATSAPP_TEMPLATE") or "").strip()
+            and _whatsapp_recipients()):
+        out["whatsapp"] = _whatsapp_recipients()
+    if ((os.getenv("TWILIO_ACCOUNT_SID") or "").strip()
+            and (os.getenv("TWILIO_AUTH_TOKEN") or "").strip()
+            and (os.getenv("TWILIO_FROM_NUMBER") or "").strip()
+            and _sms_recipients()):
+        out["sms"] = _sms_recipients()
     return out
 
 
@@ -76,9 +99,10 @@ def _from_address() -> str:
     return (os.getenv("MAA_NOTIFY_FROM") or "MAA OS <onboarding@biaaai.com>").strip()
 
 
-def _admin_url() -> str:
+def _admin_url(user_id: str = "") -> str:
+    """The admin page, opened on one account when a user id is given."""
     base = (os.getenv("FRONTEND_URL") or "https://www.biaaai.com").rstrip("/")
-    return f"{base}/admin"
+    return f"{base}/admin?account={user_id}" if user_id else f"{base}/admin"
 
 
 def _mask(recipient: str) -> str:
@@ -110,6 +134,13 @@ async def _get(url: str, *, timeout: float = 10.0) -> tuple[int, Any]:
             return resp.status_code, None
 
 
+async def _post_form(url: str, *, data: dict, auth: tuple[str, str],
+                     timeout: float = 10.0) -> tuple[int, str]:
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        resp = await client.post(url, data=data, auth=auth)
+        return resp.status_code, (resp.text or "")[:200]
+
+
 async def _send_email(to: str, subject: str, text: str) -> tuple[bool, str]:
     status, body = await _post(
         "https://api.resend.com/emails",
@@ -131,14 +162,48 @@ async def _send_telegram(chat_id: str, subject: str, text: str) -> tuple[bool, s
 
 
 async def _send_webhook(_: str, subject: str, text: str) -> tuple[bool, str]:
-    url = os.getenv("ALERT_WEBHOOK_URL", "").strip()
-    body = f"{subject}\n{text}"
-    payload = {"content": body[:1900]} if "discord" in url else {"text": body[:2900]}
-    status, _ = await _post(url, json=payload)
-    return status < 300, "" if status < 300 else f"webhook {status}"
+    # Reuses the existing Slack/Discord alert channel rather than posting to
+    # ALERT_WEBHOOK_URL a second way.
+    from app.services import alerts
+    ok = await alerts.send_alert(f"{subject}\n{text}", dedupe_key=f"founder_notify:{subject}"[:80])
+    return ok, "" if ok else "alerts.send_alert returned false"
 
 
-_SENDERS = {"email": _send_email, "telegram": _send_telegram, "webhook": _send_webhook}
+async def _send_whatsapp(to: str, _subject: str, _text: str) -> tuple[bool, str]:
+    # Template message only: WhatsApp Business API refuses free-form text
+    # outside the 24-hour customer service window, and the spec forbids it
+    # anyway. The template itself (its copy and parameters) is created and
+    # approved by the founder in Meta Business Manager; this call only
+    # supplies its name and language code.
+    token = os.getenv("WHATSAPP_TOKEN", "").strip()
+    phone_id = os.getenv("WHATSAPP_PHONE_ID", "").strip()
+    template = os.getenv("MAA_NOTIFY_WHATSAPP_TEMPLATE", "").strip()
+    lang = (os.getenv("MAA_NOTIFY_WHATSAPP_LANG") or "en_US").strip()
+    to_number = to.strip().replace(" ", "").replace("-", "")
+    if not to_number.startswith("+"):
+        to_number = f"+{to_number}"
+    status, body = await _post(
+        f"https://graph.facebook.com/v20.0/{phone_id}/messages",
+        json={"messaging_product": "whatsapp", "to": to_number, "type": "template",
+              "template": {"name": template, "language": {"code": lang}}},
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    return status < 300, "" if status < 300 else f"whatsapp {status}: {body}"
+
+
+async def _send_sms(to: str, subject: str, text: str) -> tuple[bool, str]:
+    sid = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
+    token = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+    from_number = os.getenv("TWILIO_FROM_NUMBER", "").strip()
+    status, body = await _post_form(
+        f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
+        data={"To": to, "From": from_number, "Body": f"{subject}\n{text}"[:300]},
+        auth=(sid, token))
+    # The response body can echo the account SID back; never keep it.
+    return status < 300, "" if status < 300 else f"sms {status}"
+
+
+_SENDERS = {"email": _send_email, "telegram": _send_telegram, "webhook": _send_webhook,
+           "whatsapp": _send_whatsapp, "sms": _send_sms}
 
 
 # ── delivery log / idempotency store ─────────────────────────────────────────
@@ -185,7 +250,7 @@ async def _finish(key: str, ok: bool, error: str) -> None:
 
 async def _deliver(event: str, user_id: str, channel: str, recipient: str,
                    subject: str, text: str, *, bucket: str = "",
-                   known: Optional[dict] = None) -> dict:
+                   known: Optional[dict] = None, muted: bool = False) -> dict:
     key = dedupe_key(event, user_id, channel, recipient, bucket)
     result = {"channel": channel, "recipient": _mask(recipient), "event": event}
     prior = (known or {}).get(key)
@@ -204,6 +269,15 @@ async def _deliver(event: str, user_id: str, channel: str, recipient: str,
             if key in _local_seen:
                 return {**result, "status": "duplicate"}
             _local_seen.add(key)
+    if muted:
+        # T38: the founder muted this channel. The event is claimed (so it is
+        # not sent later in a burst) and recorded as muted, not sent.
+        try:
+            await _sb("PATCH", TABLE, json={"status": "muted"}, params={"dedupe_key": f"eq.{key}"},
+                      prefer="return=minimal")
+        except Exception:  # noqa: BLE001
+            pass
+        return {**result, "status": "muted"}
     try:
         ok, error = await _SENDERS[channel](recipient, subject, text)
     except Exception as e:  # noqa: BLE001
@@ -216,14 +290,27 @@ async def _deliver(event: str, user_id: str, channel: str, recipient: str,
 
 
 async def notify(event: str, user_id: str, subject: str, text: str, *, bucket: str = "",
-                 known: Optional[dict] = None) -> list[dict]:
-    """Send one event on every configured channel. Never raises."""
+                 known: Optional[dict] = None, channels: Optional[set] = None,
+                 critical: bool = False) -> list[dict]:
+    """Send one event on every configured channel (or only `channels`). Never raises.
+
+    T38: while the founder has muted Telegram (/mute), non-critical events are
+    not sent there. `critical=True` (critical errors) is never muted."""
     results: list[dict] = []
-    for channel, recipients in configured_channels().items():
+    configured = {c: r for c, r in configured_channels().items() if channels is None or c in channels}
+    telegram_muted = False
+    if "telegram" in configured and not critical:
+        try:
+            from app.services import telegram_bot
+            telegram_muted = await telegram_bot.muted_now()
+        except Exception:  # noqa: BLE001
+            telegram_muted = False
+    for channel, recipients in configured.items():
         for recipient in recipients:
             try:
                 results.append(await _deliver(event, user_id, channel, recipient, subject, text,
-                                              bucket=bucket, known=known))
+                                              bucket=bucket, known=known,
+                                              muted=(channel == "telegram" and telegram_muted)))
             except Exception as e:  # noqa: BLE001
                 logger.error("[founder_notify] %s/%s crashed: %s", event, channel, type(e).__name__)
                 results.append({"channel": channel, "recipient": _mask(recipient),
@@ -262,19 +349,58 @@ def build_message(event: str, profile: dict, details: Optional[dict] = None) -> 
                   _line("Website", details.get("website")),
                   _line("Connected", ", ".join(details.get("connected") or [])),
                   "This account is waiting for you to build and approve its workspace."]
+    elif event == EVENT_REPLY:
+        subject = f"MAA OS: {email} answered your question"
+        lines += [_line("Question", details.get("question")), _line("Answer", details.get("answer"))]
     elif event == EVENT_REMINDER:
         subject = f"MAA OS: REMINDER — {email} waiting {details.get('hours', '?')}h for approval"
         lines.append(_line("Waiting since", profile.get("review_requested_at")))
     else:
         subject = "MAA OS: test notification"
         lines = ["This is a test of the founder notification channels."]
-    lines.append(f"Admin: {_admin_url()}")
+    lines.append(f"Admin: {_admin_url(str(profile.get('user_id') or ''))}")
     return subject, "\n".join(lines)
+
+
+_USER_ID = re.compile(r"^[0-9A-Fa-f-]{8,64}$")
+
+
+async def _auth_get(path: str) -> Any:
+    """GET on the Supabase Auth admin API with the service key (test seam)."""
+    from app.services import supabase_rest as sr
+    url = getattr(sr, "SUPABASE_URL", "") or ""
+    key = getattr(sr, "_SERVICE_KEY", "") or ""
+    if not url or not key:
+        raise RuntimeError("Supabase auth admin API not configured")
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.get(f"{url}/auth/v1/{path}",
+                                headers={"apikey": key, "Authorization": f"Bearer {key}"})
+        resp.raise_for_status()
+        return resp.json()
+
+
+async def _customer_name(user_id: str) -> Optional[str]:
+    """The name the customer gave at sign-up (Google and LinkedIn provide one;
+    the email form does not). None when it is not known."""
+    if not _USER_ID.match(user_id or ""):
+        return None
+    try:
+        user = await _auth_get(f"admin/users/{user_id}")
+    except Exception as e:  # noqa: BLE001
+        logger.info("[founder_notify] customer name unavailable (%s)", type(e).__name__)
+        return None
+    meta = (user or {}).get("user_metadata") or {}
+    name = meta.get("full_name") or meta.get("name")
+    name = str(name or "").strip()
+    return name or None
 
 
 async def _onboarding_details(user_id: str) -> dict:
     """Best effort. Anything that cannot be read is reported as not available."""
     details: dict[str, Any] = {}
+    name = await _customer_name(user_id)
+    if name:
+        details["name"] = name
     try:
         rows = await _sb("GET", "brands", params={"user_id": f"eq.{user_id}", "select": "*",
                                                   "order": "created_at.asc", "limit": "1"})
