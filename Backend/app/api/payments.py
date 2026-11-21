@@ -2,7 +2,7 @@
 MAA OS — Payments + Entitlements API (Day 1, steps 1.5/1.6 | WS1).
 
 Routes (absolute paths — include with no prefix):
-  POST /api/payments/webhook        alias of /api/webhooks/dodo (plan 1.2 URL)
+  (the payment-provider webhook is added with the provider; see app/services/payment_provider.py)
   GET  /api/entitlements/config     full (tier x feature) matrix for gated UI
   GET  /api/entitlements/me         caller tier + allowed features (+ ATU usage)
   POST /api/payments/change-plan    prorated immediate upgrade /
@@ -23,10 +23,10 @@ import os
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Request, HTTPException, Header, Depends
+from fastapi import APIRouter, Request, HTTPException, Depends
 from pydantic import BaseModel
 
-from app.api.webhooks.dodo import process_dodo_event, TIER_PRICES_USD
+from app.services import payment_provider
 from app.services.entitlements import (
     TIER_ORDER,
     get_entitlements_config,
@@ -52,24 +52,6 @@ router = APIRouter()
 # fast path for deployments that do set the secret and otherwise verifies via
 # the same Supabase call the rest of the API already uses.
 from app.core.auth import get_authenticated_user_id  # noqa: F401
-
-
-# ── Webhook alias (plan 1.2: DODO dashboard URL = /api/payments/webhook) ──────
-@router.post("/api/payments/webhook")
-async def payments_webhook(
-    request: Request,
-    webhook_signature: Optional[str] = Header(None, alias="webhook-signature"),
-    webhook_id: Optional[str] = Header(None, alias="webhook-id"),
-    webhook_timestamp: Optional[str] = Header(None, alias="webhook-timestamp"),
-):
-    # NOTE: signature verification itself happens inside process_dodo_event().
-    # That function must reject the request (not silently accept it) when
-    # DODO_WEBHOOK_SECRET is unset — see app/api/webhooks/dodo.py. This
-    # route intentionally does not duplicate that logic; it forwards the
-    # raw body and signature header unchanged so a single verification
-    # path stays authoritative.
-    body = await request.body()
-    return await process_dodo_event(body, webhook_signature, webhook_id, webhook_timestamp)
 
 
 # ── Entitlements read APIs ────────────────────────────────────────────────────
@@ -101,7 +83,7 @@ async def change_plan(
 ):
     """
     Upgrade  -> immediate: tier written now; prorated charge computed + returned
-                (checkout/collection happens on the DODO-hosted page).
+                (checkout/collection happens on the provider-hosted page).
     Downgrade-> scheduled at current_period_end with resource-selection dialog
                 payload; access continues until cycle end.
     """
@@ -139,11 +121,12 @@ async def change_plan(
             return {"status": "contact_sales", "to_tier": "enterprise",
                     "email": "enterprise@biaaai.com"}
         from app.core.auth import _extract_bearer_token, _verify_token
-        from app.services import billing
         if live_sub_id:
             try:
-                await billing.change_subscription_plan(live_sub_id, req.target_tier, at_period_end=False)
-            except billing.PlanChangeError as e:
+                await payment_provider.get_provider().change_plan(live_sub_id, req.target_tier, at_period_end=False)
+            except payment_provider.PaymentsNotConfigured as e:
+                raise HTTPException(503, detail={"error": "payments_not_configured", "message": str(e)})
+            except payment_provider.PlanChangeError as e:
                 raise HTTPException(502, detail={"error": "plan_change_failed", "message": str(e)})
             logger.info(f"[payments] UPGRADE requested {current_tier}->{req.target_tier} user={uid}")
             return {"status": "upgrade_requested", "effective": "on_payment",
@@ -152,10 +135,10 @@ async def change_plan(
                             "The new plan activates when that payment is confirmed."}
         user = _verify_token(_extract_bearer_token(request.headers.get("authorization")))
         try:
-            url = billing.build_checkout_url(plan=req.target_tier, trial=False,
-                                             user_id=uid, email=user.get("email") or "")
-        except ValueError as e:
-            raise HTTPException(503, detail={"error": "checkout_unavailable", "reason": str(e)})
+            url = payment_provider.get_provider().create_checkout_url(
+                plan=req.target_tier, trial=False, user_id=uid, email=user.get("email") or "")
+        except payment_provider.PaymentsNotConfigured as e:
+            raise HTTPException(503, detail={"error": "payments_not_configured", "message": str(e)})
         logger.info(f"[payments] UPGRADE checkout {current_tier}->{req.target_tier} user={uid}")
         return {"status": "checkout_required", "effective": "on_payment",
                 "from_tier": current_tier, "to_tier": req.target_tier,
@@ -180,10 +163,11 @@ async def change_plan(
     if live_sub_id:
         # Billing first: if the provider does not accept the lower plan, nothing
         # is scheduled here, so access and price can never disagree.
-        from app.services import billing
         try:
-            await billing.change_subscription_plan(live_sub_id, req.target_tier, at_period_end=True)
-        except billing.PlanChangeError as e:
+            await payment_provider.get_provider().change_plan(live_sub_id, req.target_tier, at_period_end=True)
+        except payment_provider.PaymentsNotConfigured as e:
+            raise HTTPException(503, detail={"error": "payments_not_configured", "message": str(e)})
+        except payment_provider.PlanChangeError as e:
             raise HTTPException(502, detail={"error": "plan_change_failed", "message": str(e)})
 
     await sb_rest("POST", "scheduled_plan_changes", json={

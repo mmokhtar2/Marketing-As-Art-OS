@@ -71,7 +71,7 @@ const GROUPS: Group[] = [
     items: [
       { q: "What are the plans?", a: "Growth at $799 per month, Pro at $1,899 per month, and Enterprise from $5,000 to $15,000+ per month depending on scope. Each paid plan includes a 7-day free trial with card details." },
       { q: "What is included in the free early access?", a: "A 3-day limited trial with no card, where each output type can be generated once, so you can judge quality before committing." },
-      { q: "How do I pay?", a: "Payments are handled by our payment provider, Dodo Payments. We do not store your card details." },
+      { q: "How do I pay?", a: "Payments are handled by a third-party payment provider. We do not store your card details." },
       { q: "Can I cancel anytime?", a: "Yes. Cancel from your account, or email " + SUPPORT + ". Your plan stays active until the end of the paid period." },
       { q: "Do you offer pilots for larger companies?", a: "Yes. Design-partner pilots are offered at 50% of list price, and a Liability Index audit is free for the first five accounts, with a 10-working-day turnaround. Contact us to discuss scope." },
     ],

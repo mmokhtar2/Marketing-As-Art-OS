@@ -17,7 +17,7 @@ import {
 // Prices, plan copy and checkout all come from lib/plans.ts (prices and limits
 // themselves are decided on the server — Backend/app/services/plans.py).
 // Checkout URLs are built by the backend so they carry the signed-in user's id;
-// the static Dodo links that used to live here identified nobody, which is why
+// the old static payment links that used to live here identified nobody, which is why
 // a payment could not be matched to an account.
 type PlanIcon = Record<PaidPlanId, React.ReactNode>;
 

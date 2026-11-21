@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # check_environment() at module load time, which raises RuntimeError if any
 # of the 6 REQUIRED_VARS are unset. Only test_judge_budget.py set 3 of the
 # NVIDIA/Supabase stubs; NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
-# DODO_PAYMENTS_API_KEY and DODO_PAYMENTS_WEBHOOK_SECRET were never set by any
+# (payment-provider keys are not required; none is connected yet)
 # test, so `pytest tests/` failed at COLLECTION (not just in one test file),
 # which aborted the entire suite before a single test ran. Stubs are set
 # with setdefault so a real local/.env value is never overridden, and
@@ -21,8 +21,6 @@ for _k, _v in {
     "NVIDIA_API_KEY": "stub",
     "NEXT_PUBLIC_SUPABASE_URL": "https://stub.supabase.co",
     "NEXT_PUBLIC_SUPABASE_ANON_KEY": "stub",
-    "DODO_PAYMENTS_API_KEY": "stub",
-    "DODO_PAYMENTS_WEBHOOK_SECRET": "stub",
     "MAA_ENV_STRICT": "0",
 }.items():
     os.environ.setdefault(_k, _v)

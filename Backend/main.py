@@ -2971,13 +2971,9 @@ async def _configured_models_live() -> list:
 # WEBHOOK HANDLERS (Phase 0 - Closed-Loop Learning)
 # ─────────────────────────────────────────────
 
-# DodoPay webhook router (Task 6)
-try:
-    from app.api.webhooks.dodo import router as dodo_webhook_router
-    app.include_router(dodo_webhook_router, prefix="/api/webhooks", tags=["webhooks"])
-    print("[OK] DodoPay webhook handler loaded at /api/webhooks/dodo")
-except ImportError as _e:
-    print(f"[WARN] DodoPay webhook handler not loaded: {_e}")
+# Payment-provider webhook: none connected yet (Dodo Payments was removed; Stripe is next).
+# The seam is app/services/payment_provider.py; register the provider and mount its
+# signature-verified webhook router here when it is added.
 
 # Account, plan catalogue and entitlements. The frontend calls GET /api/entitlements/me on every page;
 # commit ef87e2c dropped this mount, so every page logged a 404 (AF3).
@@ -10062,7 +10058,7 @@ def _oauth_redirect(**params) -> RedirectResponse:
 # Every provider console and Render env var uses /api/auth/<provider>/callback.
 # The route handlers below are still declared under /api/oauth/..., so map the
 # canonical /api/auth/<provider>/<action> onto them. Both prefixes keep working.
-_AUTH_PROVIDERS = {"google", "tiktok", "tiktok_ads", "twitter", "pinterest", "linkedin",
+_AUTH_PROVIDERS = {"google", "tiktok", "twitter", "pinterest", "linkedin",
                    "meta", "hubspot", "zoho", "salesforce", "shopline", "snapchat"}
 
 @app.middleware("http")
@@ -10100,8 +10096,12 @@ def _provider_redirect(provider: str) -> str:
     """Registered callback URL for one provider: env var first, else derived."""
     env_name = f"{provider.upper()}_REDIRECT_URI"
     configured = (os.getenv(env_name) or "").strip()
-    if configured:
+    # Only the canonical /api/auth/{provider}/callback form is accepted. A legacy value
+    # (/api/oauth/... or /api/zone/...) is ignored so no redirect ever leaves with the old path.
+    if configured and configured.rstrip("/").endswith(f"/api/auth/{provider}/callback"):
         return configured
+    if configured:
+        logger.warning("[OAuth] %s is not /api/auth/%s/callback; using the canonical URL", env_name, provider)
     # Canonical callback path is /api/auth/{provider}/callback for EVERY provider
     # (matches what is registered in the provider consoles and on Render).
     return f"{_BACKEND_BASE}/api/auth/{provider}/callback"
@@ -10708,6 +10708,70 @@ async def pinterest_oauth_callback(code: Optional[str] = Query(None),
     except Exception as e:
         logger.error(f"[OAuth] Pinterest token exchange failed: {e}")
         return _oauth_redirect(oauth_error="pinterest_token_failed")
+
+
+# ── Snapchat (Marketing API) OAuth ─────────────────────────────────────────────
+# Env names are the ones already on Render: SNAP_CLIENT_ID, SNAP_CLIENT_SECRET_KEY,
+# SNAP_REDIRECT_URL (must be /api/auth/snapchat/callback; anything else is ignored).
+# One scope, snapchat-marketing-api, covers reading AND managing ads (accounts, campaigns,
+# ad squads, creatives, reporting). Snapchat has no organic-post API, so no publish here.
+SNAP_CLIENT_ID     = os.getenv("SNAP_CLIENT_ID", "")
+SNAP_CLIENT_SECRET = os.getenv("SNAP_CLIENT_SECRET_KEY", "")
+SNAP_SCOPES        = "snapchat-marketing-api"
+
+
+def _snap_redirect() -> str:
+    configured = (os.getenv("SNAP_REDIRECT_URL") or "").strip()
+    if configured.rstrip("/").endswith("/api/auth/snapchat/callback"):
+        return configured
+    return _provider_redirect("snapchat")
+
+
+@app.get("/api/oauth/snapchat/auth-url")
+async def snapchat_oauth_auth_url(current_user: dict = Depends(get_current_user)):
+    """Snapchat Marketing API authorization URL (identity from the verified session)."""
+    if not SNAP_CLIENT_ID or not SNAP_CLIENT_SECRET:
+        raise HTTPException(501, "Snapchat is not enabled: SNAP_CLIENT_ID and SNAP_CLIENT_SECRET_KEY are required")
+    state = _oauth_state(current_user["id"], "snapchat")
+    auth_url = (
+        "https://accounts.snapchat.com/login/oauth2/authorize"
+        f"?client_id={urllib.parse.quote(SNAP_CLIENT_ID)}"
+        f"&redirect_uri={urllib.parse.quote(_snap_redirect())}"
+        f"&response_type=code"
+        f"&scope={urllib.parse.quote(SNAP_SCOPES)}"
+        f"&state={state}"
+    )
+    return {"status": "ok", "auth_url": auth_url}
+
+
+@app.get("/api/oauth/snapchat/callback")
+async def snapchat_oauth_callback(code: Optional[str] = Query(None),
+                                  state: Optional[str] = Query(None),
+                                  error: Optional[str] = Query(None)):
+    """Snapchat OAuth callback: exchange the code and store the token."""
+    ctx = _parse_oauth_state(state or "")
+    uid = ctx.get("user_id", "anonymous")
+    if error:
+        return _oauth_redirect(oauth_error=f"snapchat_{error}")
+    if not code:
+        return _oauth_redirect(oauth_error="snapchat_no_code")
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            resp = await client.post(
+                "https://accounts.snapchat.com/login/oauth2/access_token",
+                data={"grant_type": "authorization_code", "code": code,
+                      "redirect_uri": _snap_redirect(),
+                      "client_id": SNAP_CLIENT_ID, "client_secret": SNAP_CLIENT_SECRET},
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+        token_data = resp.json()
+        if "access_token" in token_data:
+            await _store_oauth_token("snapchat", uid, token_data)
+            return _oauth_redirect(oauth_success="snapchat")
+        raise ValueError("no access_token in response")
+    except Exception as e:
+        logger.error(f"[OAuth] Snapchat token exchange failed: {type(e).__name__}")
+        return _oauth_redirect(oauth_error="snapchat_token_failed")
 
 
 # -- LinkedIn OAuth ------------------------------------------------------------

@@ -1,7 +1,7 @@
 """
 MAA OS — minimal async Supabase PostgREST helper (service-role).
 Single seam for DB writes/reads used by Day-1 services (ATU ledger,
-entitlements, DODO webhook). Tests monkeypatch `sb_rest`.
+entitlements, payment-provider webhook). Tests monkeypatch `sb_rest`.
 """
 from __future__ import annotations
 

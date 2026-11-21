@@ -152,7 +152,7 @@ def env(monkeypatch, caplog):
          "correlation_id": "ref123abc456", "message": "LinkedIn answered 500"},
     ]
     store.t["webhook_events"] += [
-        {"provider": "dodo", "event_type": "payment.succeeded", "created_at": (NOW - timedelta(hours=5)).isoformat()},
+        {"provider": "stripe", "event_type": "payment.succeeded", "created_at": (NOW - timedelta(hours=5)).isoformat()},
     ]
     store.t["payment_orphans"] += [{"event_id": "evt_1", "resolved_at": None}]
     store.t["scheduler_locks"] += [{"job_id": "founder_notify_sweep",

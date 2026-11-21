@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.core.auth import get_current_user
-from app.services import access, billing, plans
+from app.services import access, payment_provider, plans
 
 logger = logging.getLogger("maa.account")
 router = APIRouter()
@@ -97,10 +97,11 @@ async def create_checkout(req: CheckoutRequest, user: dict = Depends(get_current
             "error": "already_subscribed",
             "message": "This account already has a subscription. Change its plan instead."})
     try:
-        url = billing.build_checkout_url(plan=plan, trial=req.trial,
-                                         user_id=str(user["id"]), email=user["email"])
-    except ValueError as e:
-        raise HTTPException(503, detail={"error": "checkout_unavailable", "reason": str(e)})
+        url = payment_provider.get_provider().create_checkout_url(
+            plan=plan, trial=req.trial, user_id=str(user["id"]), email=user["email"])
+    except payment_provider.PaymentsNotConfigured as e:
+        # No provider connected yet: a clear 503 the pages show as "payments are being set up".
+        raise HTTPException(503, detail={"error": "payments_not_configured", "message": str(e)})
     return {"url": url, "plan": plan, "trial": req.trial,
             "trial_days": plans.TRIAL_DAYS if req.trial else 0, "card_required": True}
 

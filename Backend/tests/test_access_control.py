@@ -327,5 +327,5 @@ def test_route_mapping(path, feature):
 
 def test_reads_and_webhooks_are_not_gated():
     assert access.feature_for_route("GET", "/api/strategy/generate") is None
-    assert access.feature_for_route("POST", "/api/webhooks/dodo") is None
+    assert access.feature_for_route("POST", "/api/webhooks/payments") is None
     assert access.feature_for_route("GET", "/health") is None

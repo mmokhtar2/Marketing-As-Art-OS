@@ -2,7 +2,7 @@
 MAA OS — plan catalogue. THE single source of truth for tiers, prices and limits.
 
 Everything that needs to know what a plan costs or allows reads this module:
-the access gate (app/services/access.py), the Dodo webhook, checkout creation,
+the access gate (app/services/access.py), the payment-provider webhook, checkout creation,
 and GET /api/entitlements/me, which the frontend renders from. Nothing else may
 hard-code a price or a limit — three surfaces disagreeing on pricing is exactly
 the defect this file replaces (launch review, 2026-10-02).
@@ -16,7 +16,7 @@ PLANS (decided 2026-10-02)
     enterprise     $5,000 – $15,000+ / month, quoted by sales
 
 A 7-day free trial exists on Growth and Pro and REQUIRES card details: it is a
-Dodo trial product, so the tier is only ever granted by the payment webhook.
+provider trial product, so the tier is only ever granted by the payment webhook.
 
 DB VALUES. `user_profiles.plan_tier` stores `free_trial` for early access (the
 value the existing CHECK constraint already allows) and `growth` / `pro` /
