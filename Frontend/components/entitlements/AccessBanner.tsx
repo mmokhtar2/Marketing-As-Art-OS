@@ -52,7 +52,8 @@ export default function AccessBanner() {
   if (denial) {
     tone = "warn";
     text = denial.message ?? "This action is not available on your plan.";
-    if (denial.error === "rate_limited") cta = "";
+    // Rate limits and review mode (T03) are not fixed by changing plan.
+    if (denial.error === "rate_limited" || denial.error === "account_in_review") cta = "";
     else if (denial.required_plan) cta = `Upgrade to ${denial.required_plan === "pro" ? "Pro" : denial.required_plan === "enterprise" ? "Enterprise" : "Growth"}`;
   } else if (ended) {
     tone = "warn";

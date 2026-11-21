@@ -70,3 +70,6 @@ Frontend/tsconfig.tsbuildinfo
 Frontend/AGENTS.md
 Frontend/CLAUDE.md
 .claude/settings.local.json.bak
+
+# Local backend secrets - never commit
+marketing-as-art-backend.env

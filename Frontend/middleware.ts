@@ -20,8 +20,8 @@ const supabaseAnonKey =
 // bookmarks/links; the actual auth logic lives at /login. /auth/verify-email,
 // /auth/callback, and /pending-review are real supporting states in that
 // same flow and must stay reachable pre-authentication. (Note:
-// /pending-review is the post-onboarding welcome step, not an
-// approval-gate — this product does not have an admin-approval feature.)
+// /pending-review is where every account that is not yet "active" is sent;
+// the founder approves it via Telegram or POST /api/admin/accounts/{id}/approve.)
 //
 // RECONCILED 2026-08-17 against the authoritative MAA OS architecture map:
 // /plan-selection, /payment-confirm, /brand-dna, /audience,
@@ -185,6 +185,26 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (user) {
+    // Review gate: an account whose user_profiles.account_status is anything
+    // other than "active" (onboarding, pending_review, suspended, ...) cannot
+    // reach a dashboard route. It is sent to the "we're preparing your
+    // dashboard" page until the founder approves it. A profile without the
+    // column/value is a legacy account and counts as active. The backend
+    // enforces the same rule on every API call (AccessControlMiddleware), so
+    // a failed lookup here is not an open door.
+    try {
+      const { data: profile } = await supabase
+        .from('user_profiles')
+        .select('account_status')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      const status = String(profile?.account_status ?? 'active').trim().toLowerCase();
+      if (status !== 'active') {
+        return NextResponse.redirect(new URL('/pending-review', request.url));
+      }
+    } catch {
+      /* backend gate still applies */
+    }
     // Already-authenticated visitor (e.g. our own team) browsing an
     // inspection link keeps their own real session — normal behaviour.
     return response;

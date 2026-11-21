@@ -65,7 +65,7 @@ describe('Google Tag Manager container', () => {
   });
 
   it('the static landing page carries the same loader verbatim, with the id once and no old tag', () => {
-    const html = readFileSync(path.resolve(__dirname, '../public/landing.html'), 'utf8');
+    const html = readFileSync(path.resolve(__dirname, '../public/landing.html'), 'utf8').replace(/\r\n/g, '\n'); // CRLF checkouts
     expect(count(html, ID)).toBe(1);
     expect(html).toContain(ANALYTICS_LOADER);
     expect(html).not.toMatch(/gtag\/js|G-[A-Z0-9]{8,}|UA-\d{4,}/);

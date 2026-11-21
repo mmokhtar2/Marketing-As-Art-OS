@@ -111,17 +111,10 @@ async def notify_test(_: dict = Depends(require_admin)):
 
 @router.post("/api/admin/accounts/{user_id}/approve")
 async def approve_account(user_id: str, admin: dict = Depends(require_admin)):
-    now = datetime.now(timezone.utc).isoformat()
+    """Open a waiting account: sets `active`, records who approved and when,
+    and emails the customer once (T03). Shared with the Telegram bot (T38)."""
+    from app.services import review
     try:
-        rows = await _sb("PATCH", "user_profiles",
-                         json={"account_status": "active", "approved_at": now,
-                               "approved_by": (admin.get("email") or "").lower()},
-                         params={"user_id": f"eq.{user_id}", "account_status": "eq.pending_review"},
-                         prefer="return=representation")
-    except Exception as e:  # noqa: BLE001
-        logger.error("[approve] update failed (%s)", type(e).__name__)
-        raise HTTPException(status_code=502, detail="Could not update the account")
-    if not rows:
-        raise HTTPException(status_code=409, detail="Account is not waiting for approval")
-    access.invalidate_profile(user_id)
-    return {"user_id": user_id, "account_status": "active", "approved_at": now}
+        return await review.approve(user_id, admin.get("email") or "")
+    except review.ReviewError as e:
+        raise HTTPException(status_code=e.status, detail=e.detail())

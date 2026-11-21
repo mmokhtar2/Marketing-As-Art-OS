@@ -4,10 +4,10 @@
  * /admin — operator view.
  *
  * WIRED 2026-10-02 to GET /api/admin/{metrics,users,errors,orphans}. Until then
- * this screen had no backend and rendered every figure as "not computed".
+ * this screen had no backend and rendered every figure as "not available".
  *
  * Truthfulness rules that still hold:
- *  - a field the backend returns as null is shown as not computed, with the
+ *  - a field the backend returns as null is shown as not available, with the
  *    name of the source that was unavailable; it is never replaced by 0;
  *  - the screen is for operators (MAA_ADMIN_EMAILS). The backend answers 404
  *    to anyone else, and this page says so rather than showing empty tables.
@@ -23,6 +23,7 @@ import {
 } from '@/components/maa';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { authedFetch } from '@/lib/api/authedFetch';
+import ReviewQueue from '@/components/admin/ReviewQueue';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -163,6 +164,9 @@ export default function AdminPanel() {
             The admin metrics could not be loaded. Nothing below is shown rather than showing stale or estimated figures.
           </p>
         ) : null}
+
+        {/* T03: accounts waiting for approval come first: they are the founder's queue. */}
+        {load === 'ready' ? <ReviewQueue /> : null}
 
         {load === 'ready' || load === 'loading' ? <MetricWall cells={cells} columns={3} /> : null}
 
