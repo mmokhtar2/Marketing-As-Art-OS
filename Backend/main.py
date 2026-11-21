@@ -2971,9 +2971,17 @@ async def _configured_models_live() -> list:
 # WEBHOOK HANDLERS (Phase 0 - Closed-Loop Learning)
 # ─────────────────────────────────────────────
 
-# Payment-provider webhook: none connected yet (Dodo Payments was removed; Stripe is next).
-# The seam is app/services/payment_provider.py; register the provider and mount its
-# signature-verified webhook router here when it is added.
+# Payments: Stripe plugs into the seam (app/services/payment_provider.py). The provider
+# registers only when STRIPE_SECRET_KEY is set; otherwise checkout answers 503.
+# POST /webhooks/stripe is signature-verified and never changes account_status.
+try:
+    from app.services.stripe_provider import register_if_configured as _register_stripe
+    _register_stripe()
+    from app.api.stripe_webhook import router as stripe_webhook_router
+    app.include_router(stripe_webhook_router, tags=["payments"])
+    print("[OK] Stripe loaded: /webhooks/stripe")
+except ImportError as _e:
+    print(f"[WARN] Stripe not loaded: {_e}")
 
 # Account, plan catalogue and entitlements. The frontend calls GET /api/entitlements/me on every page;
 # commit ef87e2c dropped this mount, so every page logged a 404 (AF3).

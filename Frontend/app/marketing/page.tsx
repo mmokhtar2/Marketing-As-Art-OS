@@ -102,7 +102,7 @@ export default function LandingPage() {
 
         <div className="mt-10 flex items-center gap-3 text-white/25">
           <Shield size={12} />
-          <span className="text-[9px] font-mono uppercase tracking-[0.4em]">7-Day Free Trial &middot; No credit card required to start &middot; Cancel anytime</span>
+          <span className="text-[9px] font-mono uppercase tracking-[0.4em]">3-Day Free Trial &middot; No credit card required to start &middot; Cancel anytime</span>
         </div>
 
         <div className="mt-4 flex items-center gap-4 text-white/20 text-[9px] uppercase tracking-[0.3em]">

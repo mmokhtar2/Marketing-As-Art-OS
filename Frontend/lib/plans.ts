@@ -17,7 +17,7 @@ export type PaidPlanId = 'growth' | 'pro';
 export type PlanId = 'early_access' | PaidPlanId | 'enterprise';
 
 export const EARLY_ACCESS_DAYS = 3;
-export const TRIAL_DAYS = 7;
+export const TRIAL_DAYS = 3;
 export const ENTERPRISE_EMAIL = 'enterprise@biaaai.com';
 
 export interface PlanCard {
@@ -117,7 +117,7 @@ export interface CheckoutResult {
  * Ask the backend for a hosted-checkout URL and go there.
  *
  * The URL is built on the server so it always carries the signed-in user's id;
- * that is how the payment webhook knows whose plan to activate. A 7-day trial
+ * that is how the payment webhook knows whose plan to activate. A 3-day trial
  * collects card details on the checkout page — there is no card-less trial.
  *
  * Throws with a readable message on failure; callers show it to the user.

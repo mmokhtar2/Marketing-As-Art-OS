@@ -18,7 +18,7 @@ const GROUPS: Group[] = [
       { q: "What is BIAAAIOS?", a: "BIAAAIOS (Business Intelligence As Art OS), built by As Art AI, is an AI operating system for marketing and business intelligence. It connects to your real accounts, learns your brand, and turns that knowledge into governed research, strategy, content and publishing. Its loop is: Understand, Discover, Decide, Create, Learn, Succeed." },
       { q: "Who is it for?", a: "SMEs and mid-market companies, agencies and enterprise marketing teams, with a focus on the UAE, Saudi Arabia and the wider MENA region. It also supports global teams working in 12 native languages." },
       { q: "How do I get started?", a: "Create an account, connect the platforms you use in Ecosystem Connect, and tell us about your brand. We build your workspace and brand profile, then send your login and dedicated workspace link, usually within 12 to 24 hours, so you never open an empty dashboard." },
-      { q: "Do I need a credit card to try it?", a: "No. Requesting early access needs no card. It lasts 3 days, each output type can be generated once, and it is a limited-time offer. Choosing a paid plan's 7-day free trial does require card details." },
+      { q: "Do I need a credit card to try it?", a: "No. Requesting early access needs no card. It lasts 3 days, each output type can be generated once, and it is a limited-time offer. Choosing a paid plan's 3-day free trial does require card details." },
       { q: "Is the platform live?", a: "Yes. BIAAAIOS has been in public beta since 1 July 2026. Features are shipped continuously, and we say plainly in the product when something is still in review or rolling out." },
       { q: "Which languages are supported?", a: "12 native languages with global localization, including Arabic and English. Content is generated natively in the target language, not machine-translated afterwards." },
     ],
@@ -69,7 +69,7 @@ const GROUPS: Group[] = [
     label: "Plans & billing",
     blurb: "What it costs and how billing works.",
     items: [
-      { q: "What are the plans?", a: "Growth at $799 per month, Pro at $1,899 per month, and Enterprise from $5,000 to $15,000+ per month depending on scope. Each paid plan includes a 7-day free trial with card details." },
+      { q: "What are the plans?", a: "Growth at $799 per month, Pro at $1,899 per month, and Enterprise from $5,000 to $15,000+ per month depending on scope. Each paid plan includes a 3-day free trial with card details." },
       { q: "What is included in the free early access?", a: "A 3-day limited trial with no card, where each output type can be generated once, so you can judge quality before committing." },
       { q: "How do I pay?", a: "Payments are handled by a third-party payment provider. We do not store your card details." },
       { q: "Can I cancel anytime?", a: "Yes. Cancel from your account, or email " + SUPPORT + ". Your plan stays active until the end of the paid period." },
