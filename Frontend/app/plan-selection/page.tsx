@@ -96,7 +96,7 @@ export default function PlanSelectionPage() {
   const [error, setError] = React.useState<string | null>(null);
 
   // ── PAID + TRIAL — both go through hosted checkout ──────────────────
-  // A 7-day trial REQUIRES card details: it is a trial product on the
+  // A 3-day trial REQUIRES card details: it is a trial product on the
   // checkout page, and the plan is only granted when the payment provider
   // confirms it. There is no card-less trial of a paid plan.
   const goToCheckout = async (planId: PaidPlanId, planName: string, trial: boolean) => {
@@ -265,10 +265,10 @@ export default function PlanSelectionPage() {
 
             <div>
               <p className="font-sora text-2xl font-semibold leading-tight tracking-tight text-white">
-                ${enterprise.price}
+                Contact us
               </p>
               <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-45">
-                {enterprise.priceNote}
+                Custom pricing · no online checkout
               </p>
               <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-accent-label">
                 Dedicated Infrastructure
@@ -282,7 +282,7 @@ export default function PlanSelectionPage() {
                 href={enterpriseMailto('Enterprise Quote Request')}
                 className="maa-cta inline-flex w-full cursor-pointer select-none items-center justify-center gap-2 px-5 py-3 font-mono text-xs font-medium uppercase tracking-[0.14em]"
               >
-                Request a Quote →
+                Contact us →
               </a>
             </div>
           </MaaCard>

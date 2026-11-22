@@ -56,7 +56,7 @@ export default function Upgrade() {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [checkoutError, setCheckoutError] = React.useState<string | null>(null);
 
-  // A 7-day trial requires card details on the checkout page; the plan is
+  // A 3-day trial requires card details on the checkout page; the plan is
   // granted only when the payment provider confirms it.
   const checkout = async (plan: PaidPlanId, trial: boolean) => {
     setCheckoutError(null);

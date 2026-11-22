@@ -15,7 +15,7 @@ PLANS (decided 2026-10-02)
     pro            $1,899 / month
     enterprise     $5,000 – $15,000+ / month, quoted by sales
 
-A 7-day free trial exists on Growth and Pro and REQUIRES card details: it is a
+A 3-day free trial exists on Growth and Pro and REQUIRES card details: it is a
 provider trial product, so the tier is only ever granted by the payment webhook.
 
 DB VALUES. `user_profiles.plan_tier` stores `free_trial` for early access (the
@@ -28,7 +28,7 @@ import os
 from typing import Optional
 
 EARLY_ACCESS_DAYS = 3
-TRIAL_DAYS = 7
+TRIAL_DAYS = 3
 
 PLAN_ORDER = ["early_access", "growth", "pro", "enterprise"]
 PAID_PLANS = ("growth", "pro", "enterprise")
