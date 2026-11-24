@@ -1,4 +1,5 @@
 'use client';
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Cpu, Zap, Target, BrainCircuit, BarChart3, ChevronRight,
@@ -383,7 +384,7 @@ export default function StrategyEngine() {
       } catch (_) {}
     } catch (err) {
       if (!isAbortError(err)) {
-        setError(err instanceof Error ? err.message : 'Neural connection failed. Please retry.');
+        setError(friendlyMessage(err));
       }
     } finally {
       generateGuardRef.current.finish();

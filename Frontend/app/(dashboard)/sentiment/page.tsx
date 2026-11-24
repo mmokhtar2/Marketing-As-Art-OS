@@ -1,4 +1,5 @@
 'use client';
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useRef, useState } from 'react';
 import { Heart, Globe, Zap, TrendingUp, ShieldAlert, Target, Menu, Sparkles, AlertCircle, RefreshCw, XCircle } from 'lucide-react';
 import { getAuthHeaders } from '@/lib/api/authedFetch';
@@ -56,7 +57,7 @@ export default function SentimentPage() {
       setData(sentiment);
     } catch (err: unknown) {
       if (isAbortError(err)) return; // cancelled by the user — no error to show
-      setError(err instanceof Error ? err.message : 'Connection failed. Please try again.');
+      setError(friendlyMessage(err));
     } finally {
       guardRef.current.finish();
       setLoading(false);

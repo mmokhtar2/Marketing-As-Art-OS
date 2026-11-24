@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useRef, useState } from 'react';
 import { ShieldCheck, Fingerprint, Zap, UploadCloud, ChevronRight, Sparkles, ArrowLeft, Menu, CheckCircle, AlertCircle, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -129,7 +130,7 @@ export default function UpdateBrandDNAPage() {
       if (d.logo_url) setLogoUrl(d.logo_url);
       setUploadMsg('Logo saved to your profile.');
     } catch (err) {
-      setUploadErr(err instanceof Error ? err.message : 'Upload failed.');
+      setUploadErr(friendlyMessage(err));
     } finally {
       setUploading(false);
       input.value = '';
@@ -178,7 +179,7 @@ export default function UpdateBrandDNAPage() {
       setTimeout(() => router.push('/dashboard'), 2500);
     } catch (err) {
       if (isAbortError(err)) return; // cancelled by the user — no error to show
-      setError(err instanceof Error ? err.message : 'Backend connection failed. Please try again.');
+      setError(friendlyMessage(err));
     } finally {
       guardRef.current.finish();
       setLoading(false);

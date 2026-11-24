@@ -90,7 +90,6 @@ class LetterheadRequest(BaseModel):
 class CompetitorEntry(BaseModel):
     name: str
     url: Optional[str] = None
-    screenshot_b64: Optional[str] = None
 
 # FIX: IntelligenceRequest now accepts full competitor objects
 #      (old single competitor_url kept as optional for legacy callers)

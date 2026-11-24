@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useRef, useCallback } from 'react';
 import { Eye, Image as ImageIcon, Sparkles, SlidersHorizontal, CheckCircle2, Star, TrendingUp, AlertTriangle, ChevronRight, XCircle } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
@@ -313,7 +314,7 @@ export default function VisionLab() {
       return a;
     } catch (err) {
       if (isAbortError(err)) return null; // cancelled by the user — no error to show
-      setError(err instanceof Error ? err.message : 'Vision analysis failed');
+      setError(friendlyMessage(err));
       return null;
     } finally {
       setIsAnalyzing(false);

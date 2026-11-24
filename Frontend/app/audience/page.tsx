@@ -1,4 +1,5 @@
 'use client';
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { MaaButton, MaaCard, ScreenHeader, FigureNote } from '@/components/maa';
@@ -445,7 +446,7 @@ export default function AudiencePage() {
       if (err instanceof DOMException && err.name === 'AbortError') {
         setError('Persona generation took too long and was cancelled. Please retry.');
       } else {
-        setError(err instanceof Error ? err.message : 'Connection failed');
+        setError(friendlyMessage(err));
       }
     } finally { setLoading(false); }
   };
