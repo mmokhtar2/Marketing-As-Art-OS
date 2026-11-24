@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { isInspectionToken } from '@/lib/inspectionRoutes';
+import { gateRedirect } from '@/lib/onboarding';
 
 // PROJECT_IDENTITY: ftqbsvzwcwnvonyobgmn — matches Frontend/lib/supabase.ts
 const supabaseUrl =
@@ -198,9 +199,11 @@ export async function middleware(request: NextRequest) {
         .select('account_status')
         .eq('user_id', user.id)
         .maybeSingle();
-      const status = String(profile?.account_status ?? 'active').trim().toLowerCase();
-      if (status !== 'active') {
-        return NextResponse.redirect(new URL('/pending-review', request.url));
+      // `onboarding` accounts may use the onboarding steps (otherwise Brand DNA
+      // -> Audience bounced them to /pending-review and they looped).
+      const target = gateRedirect(profile?.account_status, pathname);
+      if (target) {
+        return NextResponse.redirect(new URL(target, request.url));
       }
     } catch {
       /* backend gate still applies */

@@ -15,6 +15,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MaaButton, MaaCard, ScreenHeader } from '@/components/maa';
 import { supabase } from '@/lib/supabase';
+import { fetchResumePath } from '@/lib/onboarding';
 import {
   CONTINUE_ONBOARDING_PATH,
   fetchReviewState,
@@ -88,6 +89,11 @@ export default function PendingReviewPage() {
   const router = useRouter();
   const [load, setLoad] = useState<Load>('loading');
   const [state, setState] = useState<ReviewState | null>(null);
+  // "Continue setup" resumes at the first incomplete step, never a finished one.
+  const [resume, setResume] = useState<string>(CONTINUE_ONBOARDING_PATH);
+  useEffect(() => {
+    fetchResumePath().then(setResume).catch(() => undefined);
+  }, []);
 
   const apply = useCallback(({ status, body }: { status: number; body: ReviewState | null }) => {
     if (status === 401) {
@@ -189,7 +195,7 @@ export default function PendingReviewPage() {
               A few onboarding steps are still open. When you finish them, we build your workspace and email you within 24 hours.
             </p>
             <div>
-              <MaaButton href={CONTINUE_ONBOARDING_PATH} variant="cta" size="sm">Continue setup</MaaButton>
+              <MaaButton href={resume} variant="cta" size="sm">Continue setup</MaaButton>
             </div>
           </MaaCard>
         ) : null}
