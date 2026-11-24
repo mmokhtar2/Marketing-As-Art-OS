@@ -1,5 +1,6 @@
 'use client';
 import { friendlyMessage } from '@/lib/friendlyError';
+import RetryButton from '@/components/RetryButton';
 import React, { useState, useEffect } from 'react';
 import { Archive, Search, ChevronDown, ChevronUp, RefreshCw, Zap } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
@@ -243,6 +244,7 @@ export default function ArchivePage() {
                 Search unavailable
               </p>
               <p className="mt-1 text-[13px] leading-relaxed text-maa-72">{semError}</p>
+              <RetryButton onRetry={runSemanticSearch} busy={semLoading} />
             </div>
           )}
 

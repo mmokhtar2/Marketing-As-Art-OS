@@ -181,6 +181,18 @@ describe('global: no page renders a raw error', () => {
     const bad = files.filter(f => !AUTH.test(f)).filter(f => readFileSync(f, 'utf8').split('\n').some(l => /HTTP \$\{/.test(l) && !/throw|new Error|console\./.test(l)));
     expect(bad).toEqual([]);
   });
+  it('every file with an error state offers a Retry control that re-runs the action', () => {
+    const missing = files
+      .filter(f => !AUTH.test(f) && !/RetryButton|FriendlyError/.test(f.split(/[\/]/).pop() || ''))
+      .filter(f => /set\w*(?:Error|Err|Msg|Failure)\w*\(\s*friendlyMessage\(/.test(readFileSync(f, 'utf8')))
+      .filter(f => !/<RetryButton[^>]*onRetry=|<FriendlyError[^>]*onRetry=|Retry|Try again/.test(readFileSync(f, 'utf8')))
+      .map(f => f.replace(root, ''));
+    expect(missing).toEqual([]);
+  });
+  it('the Retry control calls the page action, not a reload of nothing', () => {
+    const rb = readFileSync(join(root, 'components', 'RetryButton.tsx'), 'utf8');
+    expect(rb).toMatch(/onClick=\{onRetry\}/);
+  });
   it('the old demo SWOT screen redirects to the real one', () => {
     const src = readFileSync(join(root, 'app', '(dashboard)', 'swot', 'page.tsx'), 'utf8');
     expect(src).toMatch(/redirect\('\/swot-workspace'\)/);

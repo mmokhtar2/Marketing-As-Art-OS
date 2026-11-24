@@ -1,5 +1,6 @@
 'use client';
 import { friendlyMessage } from '@/lib/friendlyError';
+import RetryButton from '@/components/RetryButton';
 /**
  * WhatsApp Inbox — Meta WhatsApp Business API
  * Phone Number ID : 1130281840172135
@@ -308,7 +309,7 @@ export default function WhatsAppInbox() {
                 <div className="flex h-32 items-center justify-center text-xs text-maa-38">Loading…</div>
               ) : filteredContacts.length === 0 ? (
                 <div className="flex h-32 items-center justify-center px-4 text-center text-xs text-maa-38">
-                  {loadError ? `NOT CONNECTED · ${loadError}` : 'No conversations yet'}
+                  {loadError ? <span className="flex flex-col items-center">{`NOT CONNECTED · ${loadError}`}<RetryButton onRetry={() => void fetchConversations()} /></span> : 'No conversations yet'}
                 </div>
               ) : (
                 <ul>

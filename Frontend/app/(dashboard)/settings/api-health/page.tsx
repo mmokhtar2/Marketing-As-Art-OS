@@ -1,6 +1,7 @@
 'use client';
 
 import { friendlyMessage } from '@/lib/friendlyError';
+import RetryButton from '@/components/RetryButton';
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, AlertCircle, XCircle, RefreshCw, Menu } from 'lucide-react';
 import { authedFetch } from '@/lib/api/authedFetch';
@@ -141,7 +142,8 @@ export default function ApiHealthSettings() {
             {error && (
               <div className="flex items-center gap-3 p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-300 text-sm">
                 <XCircle size={16} />
-                <span>Backend unreachable: {error}. Check Render deployment.</span>
+                <span>Backend unreachable: {error}.</span>
+                <RetryButton onRetry={() => void fetchStatus()} />
               </div>
             )}
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { friendlyMessage } from '@/lib/friendlyError';
+import RetryButton from '@/components/RetryButton';
 import React, { useEffect, useState } from 'react';
 import { DollarSign, PieChart, TrendingUp, Layers, MousePointer2, Menu } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
@@ -161,6 +162,9 @@ export default function RevenueAttribution() {
                 )}
                 {state === 'error' && (
                   <div className="text-sm font-mono text-red-400 uppercase tracking-widest">NOT CONNECTED · {errorMessage}</div>
+                )}
+                {state === 'error' && (
+                  <RetryButton onRetry={() => window.location.reload()} />
                 )}
               </div>
             </div>

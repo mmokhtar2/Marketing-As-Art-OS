@@ -1,5 +1,6 @@
 'use client';
 import { friendlyMessage } from '@/lib/friendlyError';
+import RetryButton from '@/components/RetryButton';
 
 /**
  * /settings/security — two-factor authentication, sessions, API keys.
@@ -230,7 +231,7 @@ export default function SecurityPage() {
               </div>
             </>
           )}
-          {mfaError ? <p role="alert" className="text-[12px] text-maa-warning">{mfaError}</p> : null}
+          {mfaError ? <div><p role="alert" className="text-[12px] text-maa-warning">{mfaError}</p><RetryButton onRetry={() => void loadMfa()} /></div> : null}
         </MaaCard>
 
         <MaaCard as="section" className="flex flex-col gap-4">
@@ -293,7 +294,7 @@ export default function SecurityPage() {
                 />
                 <MaaButton type="submit" size="sm" disabled={!keyName.trim()}>Create key</MaaButton>
               </form>
-              {keyError ? <p role="alert" className="text-[12px] text-maa-warning">{keyError}</p> : null}
+              {keyError ? <div><p role="alert" className="text-[12px] text-maa-warning">{keyError}</p><RetryButton onRetry={() => void loadKeys()} /></div> : null}
             </>
           )}
         </MaaCard>

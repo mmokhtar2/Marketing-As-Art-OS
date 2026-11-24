@@ -1,5 +1,6 @@
 'use client';
 import { friendlyMessage } from '@/lib/friendlyError';
+import RetryButton from '@/components/RetryButton';
 /**
  * Zone 10 — Lead Inbox
  * Real-time lead feed with Hot/Warm/Cold scoring badges.
@@ -240,6 +241,7 @@ export default function LeadsPage() {
                 <p className="mt-1 text-[13px] leading-relaxed text-maa-72">
                   {brandError || loadError}
                 </p>
+                <RetryButton onRetry={() => void fetchLeads()} />
               </div>
             ) : !brandId ? (
               <div className="py-12 text-center text-sm text-maa-45">

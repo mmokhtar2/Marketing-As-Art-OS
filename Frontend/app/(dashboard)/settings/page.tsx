@@ -1,6 +1,7 @@
 'use client';
 
 import { friendlyMessage } from '@/lib/friendlyError';
+import RetryButton from '@/components/RetryButton';
 import React, { useState, useEffect } from 'react';
 import { Shield, Globe, Fingerprint, Share2, Download, Trash2, LogOut } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
@@ -433,6 +434,9 @@ export default function SettingsOverviewPage() {
                   >
                     {pdplMsg}
                   </p>
+                ) : null}
+                {pdplMsg && pdplStatus === 'error' ? (
+                  <RetryButton onRetry={() => void handleExportData()} />
                 ) : null}
               </div>
             </MaaCard>

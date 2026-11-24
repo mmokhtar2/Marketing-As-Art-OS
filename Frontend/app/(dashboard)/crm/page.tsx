@@ -1,5 +1,6 @@
 'use client';
 import { friendlyMessage } from '@/lib/friendlyError';
+import RetryButton from '@/components/RetryButton';
 /**
  * Zone 11 — CRM Lite (Phase 5/6)
  * Kanban pipeline · AI win probability · AED revenue attribution · stall detection
@@ -441,6 +442,7 @@ export default function CRMPage() {
             }`}
           >
             {notification.type === 'success' ? '✓' : '✗'} {notification.msg}
+            {notification.type === 'error' && <RetryButton onRetry={() => void fetchData()} />}
           </div>
         )}
 
