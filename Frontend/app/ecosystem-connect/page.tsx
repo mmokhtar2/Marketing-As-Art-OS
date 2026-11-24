@@ -3,6 +3,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { CheckCircle, ArrowRight, Activity, Lock, Unlock, Info, Send, Calendar as CalendarIcon, BarChart2, X, Loader } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { markStepComplete } from '@/lib/onboarding';
+import { WAITING_PATH, afterOnboarding } from '@/lib/review';
 import {
   MaaButton,
   MaaCard,
@@ -219,12 +221,16 @@ function EcosystemConnectContent() {
   // account moves to review. A no-op for accounts that are already active, and
   // it must never stand between the customer and the next screen.
   const finishOnboarding = async () => {
+    let next: string = WAITING_PATH;
     try {
-      await authedFetch(`${BACKEND_URL}/api/account/onboarding-complete`, { method: 'POST' });
+      await markStepComplete('ecosystem-connect');
+      const res = await authedFetch(`${BACKEND_URL}/api/account/onboarding-complete`, { method: 'POST' });
+      const body = res.ok ? ((await res.json()) as { account_status?: string | null }) : null;
+      next = afterOnboarding(body?.account_status);
     } catch {
-      /* non-blocking: the customer continues even if this call fails */
+      /* non-blocking: the waiting screen reads the real state */
     }
-    router.push('/initialize');
+    router.push(next);
   };
   const searchParams = useSearchParams();
   // Only 'whatsapp' is pre-connected here, and only because it is a real

@@ -11,6 +11,7 @@ import {
   NotComputed,
 } from '@/components/maa';
 import { MAA_CONSTANTS } from '@/lib/supabase';
+import { markStepComplete } from '@/lib/onboarding';
 import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
@@ -265,6 +266,7 @@ export default function SWOTWorkspace() {
   };
 
   const handleSave = () => {
+    void markStepComplete('swot-workspace');
     sessionStorage.setItem('maa_swot_data', JSON.stringify({ swot: swotData, brand: brandName, industry, accuracy: swotData?.accuracy ?? null }));
     // Reconciled 2026-08-17: Ecosystem Connect is a required Onboarding
     // Engine step per the MAA OS architecture map, not an optional/orphaned

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
+import { markStepComplete } from '@/lib/onboarding';
 import { MaaButton, MaaCard, MaaField, ScreenHeader, FigureNote } from '@/components/maa';
 
 /**
@@ -886,7 +887,7 @@ export default function BrandDNAPage() {
               }
             </MaaButton>
             {aiResult && (
-              <MaaButton variant="ghost" size="md" onClick={() => router.push('/audience')}>
+              <MaaButton variant="ghost" size="md" onClick={() => { void markStepComplete('brand-dna'); router.push('/audience'); }}>
                 Next: Audience <ChevronRight size={16} aria-hidden="true" />
               </MaaButton>
             )}

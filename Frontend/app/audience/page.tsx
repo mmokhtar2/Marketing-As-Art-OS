@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { MaaButton, MaaCard, ScreenHeader, FigureNote } from '@/components/maa';
 import { getAuthHeaders } from '@/lib/api/authedFetch';
+import { markStepComplete } from '@/lib/onboarding';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -594,7 +595,7 @@ export default function AudiencePage() {
               </MaaButton>
 
               {personas && (
-                <MaaButton variant="cta" onClick={() => router.push('/swot-workspace')}>
+                <MaaButton variant="cta" onClick={() => { void markStepComplete('audience'); router.push('/swot-workspace'); }}>
                   Save personas and continue
                 </MaaButton>
               )}
