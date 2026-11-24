@@ -119,7 +119,7 @@ def test_build_personas_actually_rejects_and_clamps_an_out_of_range_persona(monk
     result = run(main.build_personas(req, current_user={"id": "user-gymshark"}))
     persona = result["personas"]["personas"][0]
     assert 18 <= persona["age"] <= 34, "age=41 must never reach the client unclamped"
-    assert any("clamped" in w for w in result["validation_warnings"])
+    assert result["validation_warnings"] == [], "validation notes are internal and never returned for display"
 
 
 # ═════════════════════════════════════════════════════════════════════════

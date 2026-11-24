@@ -1,5 +1,7 @@
 'use client';
 import { friendlyMessage } from '@/lib/friendlyError';
+import FriendlyError from '@/components/FriendlyError';
+import { stripBullet } from '@/lib/copy';
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   Fingerprint, UploadCloud, ChevronRight, Target, Camera, Sparkles,
@@ -104,7 +106,8 @@ function BrandDNAResult({ data }: { data: Record<string, unknown> }) {
   const taglineAlts = Array.isArray(data.tagline_alternatives) ? data.tagline_alternatives as Record<string, string>[] : [];
   const diffs = Array.isArray(data.key_differentiators) ? data.key_differentiators as (string | Record<string, string>)[] : [];
   const voiceGuide = data.voice_guide as Record<string, unknown> | undefined;
-  const colorRules = Array.isArray(data.color_usage_rules) ? data.color_usage_rules as Record<string, unknown>[] : [];
+  const differentiators = Array.isArray(data.differentiators) ? data.differentiators as Record<string, string>[] : [];
+  const roleMap = data.colour_role_map as { roles?: Record<string, string>[]; summary?: string[]; text_on_background?: Record<string, string>[]; never_for_text?: Record<string, string>[] } | undefined;
   const platformStrategy = data.platform_strategy as Record<string, unknown> | undefined;
   const inputsUsed = data.inputs_used as Record<string, boolean> | undefined;
 
@@ -126,7 +129,7 @@ function BrandDNAResult({ data }: { data: Record<string, unknown> }) {
         </DnaBlock>
       )}
       {typeof data.positioning_statement === 'string' && (
-        <DnaBlock label="Positioning"><p className="text-xs leading-relaxed text-maa-72">{data.positioning_statement as string}</p></DnaBlock>
+        <DnaBlock label="Positioning"><p className="text-xs leading-relaxed text-maa-72">{stripBullet(data.positioning_statement as string)}</p></DnaBlock>
       )}
       {typeof data.competitor_context_note === 'string' && (
         <p className="text-[10px] italic text-maa-45">{data.competitor_context_note as string}</p>
@@ -151,12 +154,25 @@ function BrandDNAResult({ data }: { data: Record<string, unknown> }) {
       {typeof data.competitive_advantage === 'string' && (
         <DnaBlock label="Advantage"><p className="text-xs leading-relaxed text-maa-72">{data.competitive_advantage as string}</p></DnaBlock>
       )}
-      {diffs.length > 0 && (
+      {differentiators.length > 0 ? (
+        <DnaBlock label="Key Differentiators">
+          {/* one template for every item: the claim, then its source link or "Inferred: reason" */}
+          <div className="space-y-2">
+            {differentiators.map((d, i) => (
+              <div key={i} className="text-xs text-maa-72">
+                <p>{stripBullet(d.text)}</p>
+                <p className="text-[10px] italic text-maa-45 break-words">{d.source_label || (d.source_url ? d.source_url : `Inferred: ${d.reasoning || 'judged from your brand inputs'}`)}</p>
+              </div>
+            ))}
+          </div>
+        </DnaBlock>
+      ) : diffs.length > 0 && (
         <DnaBlock label="Key Differentiators">
           <div className="space-y-2">
             {diffs.map((d, i) => (
               <div key={i} className="text-xs text-maa-72">
-                {typeof d === 'string' ? d : <>{d.text} <span className="text-[10px] italic text-maa-45">({d.evidence})</span></>}
+                <p>{stripBullet(typeof d === 'string' ? d : d.text)}</p>
+                <p className="text-[10px] italic text-maa-45">Inferred: judged from your brand inputs</p>
               </div>
             ))}
           </div>
@@ -175,9 +191,9 @@ function BrandDNAResult({ data }: { data: Record<string, unknown> }) {
         <DnaBlock label="Voice Guide">
           <div className="grid grid-cols-2 gap-3 text-xs text-maa-72 maa-sm:grid-cols-1">
             <div><p className="mb-1 text-maa-accent-label">Do</p>
-              <ul className="list-disc pl-4 space-y-0.5">{(voiceGuide.dos as string[] || []).map((d, i) => <li key={i}>{d}</li>)}</ul></div>
+              <ul className="list-disc pl-4 space-y-0.5">{(voiceGuide.dos as string[] || []).map((d, i) => <li key={i}>{stripBullet(d)}</li>)}</ul></div>
             <div><p className="mb-1 text-maa-accent-label">Don&apos;t</p>
-              <ul className="list-disc pl-4 space-y-0.5">{(voiceGuide.donts as string[] || []).map((d, i) => <li key={i}>{d}</li>)}</ul></div>
+              <ul className="list-disc pl-4 space-y-0.5">{(voiceGuide.donts as string[] || []).map((d, i) => <li key={i}>{stripBullet(d)}</li>)}</ul></div>
           </div>
           {Array.isArray(voiceGuide.sample_captions) && (
             <div className="mt-2"><p className="mb-1 text-[10px] text-maa-accent-label">Sample Captions</p>
@@ -188,23 +204,32 @@ function BrandDNAResult({ data }: { data: Record<string, unknown> }) {
           )}
         </DnaBlock>
       )}
-      {colorRules.length > 0 && (
-        <DnaBlock label="Colour Usage Rules (WCAG 2.1, computed)">
-          <div className="space-y-1 text-xs text-maa-72">
-            {colorRules.map((r, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <span className="inline-block h-3 w-3 rounded-full border border-maa" style={{ background: r.foreground as string }} />
-                <span className="inline-block h-3 w-3 rounded-full border border-maa" style={{ background: r.background as string }} />
-                <span>{r.foreground as string} on {r.background as string}: ratio {String(r.contrast_ratio)} ({r.wcag_level as string})</span>
-              </div>
-            ))}
+      {roleMap && Array.isArray(roleMap.roles) && roleMap.roles.length > 0 && (
+        <DnaBlock label="Colour roles">
+          <div className="space-y-2 text-xs text-maa-72">
+            <ul className="space-y-1">
+              {roleMap.roles.map((r, i) => (
+                <li key={i} className="flex items-center gap-2">
+                  <span className="inline-block h-3 w-3 rounded-full border border-maa" style={{ background: r.colour }} />
+                  <span><span className="capitalize">{r.role}</span>: {r.name} ({r.colour})</span>
+                </li>
+              ))}
+            </ul>
+            {(roleMap.summary || []).map((line, i) => <p key={i} className="text-maa-55">{line}</p>)}
+            {(roleMap.never_for_text || []).length > 0 && (
+              <details>
+                <summary className="cursor-pointer text-[10px] text-maa-45">Pairings to keep out of text</summary>
+                <ul className="mt-1 space-y-0.5 text-maa-55">
+                  {(roleMap.never_for_text || []).map((n, i) => <li key={i}>{n.plain}</li>)}
+                </ul>
+              </details>
+            )}
           </div>
         </DnaBlock>
       )}
       {platformStrategy && (
         <DnaBlock label={`Platform Strategy — ${platformStrategy.platform as string || ''}`}>
           <p className="text-xs leading-relaxed text-maa-72">{platformStrategy.strategy as string}</p>
-          {typeof platformStrategy.note === 'string' && <p className="mt-1 text-[10px] italic text-maa-45">{platformStrategy.note as string}</p>}
         </DnaBlock>
       )}
       {inputsUsed && (
@@ -252,8 +277,8 @@ export default function BrandDNAPage() {
   const router = useRouter();
 
   // Form
-  const [brandName, setBrandName]           = useState('Marketing As Art');
-  const [slogan, setSlogan]                 = useState("We don't spray and pray. We paint with precision.");
+  const [brandName, setBrandName]           = useState('');
+  const [slogan, setSlogan]                 = useState('');
   const [industry, setIndustry]             = useState('Luxury & Lifestyle');
   const [tone, setTone]                     = useState('Bold & Disruptive');
   const [productService, setProductService] = useState('');
@@ -467,6 +492,10 @@ export default function BrandDNAPage() {
 
   // ── Generate Brand DNA ──
   const handleGenerate = async () => {
+    if (!brandName.trim()) {
+      setError('Please enter your brand name.');
+      return;
+    }
     if (!productService.trim()) {
       setError('Please describe your product or service in Card 03.');
       return;
@@ -758,12 +787,7 @@ export default function BrandDNAPage() {
               {aiResult ? '04. AI Brand Profile' : '04. Colour Calibration'}
             </h2>
 
-            {error && (
-              <div role="alert" className="mb-4 flex items-start gap-3 rounded-maa-card border border-[color:var(--maa-warning)] bg-[rgba(248,113,113,0.08)] p-4">
-                <AlertCircle size={16} className="mt-0.5 shrink-0 text-maa-warning" aria-hidden="true" />
-                <p className="text-xs leading-relaxed text-maa-warning">{error}</p>
-              </div>
-            )}
+            {error && <div className="mb-4"><FriendlyError message={error} onRetry={handleGenerate} busy={loading} /></div>}
 
             {aiResult ? (
               <div>

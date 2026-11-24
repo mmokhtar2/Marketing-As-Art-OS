@@ -135,8 +135,7 @@ def test_build_personas_skips_correction_retry_when_shared_budget_exhausted(monk
     result = run(main.build_personas(req, current_user={"id": "user-gymshark"}))
 
     assert call_count["n"] == 1, "no correction retry should start once the shared budget is exhausted"
-    assert any("budget" in w.lower() for w in result["validation_warnings"]), (
-        f"expected a budget-skip warning, got: {result['validation_warnings']}")
+    assert result["validation_warnings"] == [], "the budget-skip note is internal now, never shown to the user"
 
 
 def test_build_personas_still_retries_once_when_budget_is_healthy(monkeypatch):

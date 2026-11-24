@@ -329,7 +329,7 @@ def test_swot_uses_fallback_chain_not_nvidia_only():
     (The function's docstring legitimately discusses NVIDIA history, so this
     checks for the removed direct-call pattern, not the word "nvidia".)"""
     import inspect
-    src = inspect.getsource(main.swot_analyze)
+    src = inspect.getsource(main._swot_analyze_core)   # swot_analyze itself is the keep-previous wrapper
     assert "chat_with_fallback" in src
     assert "call_nvidia_with_cache" not in src
     assert "for model in [MODEL_MAIN, MODEL_FAST]" not in src
@@ -395,7 +395,7 @@ def test_audience_personas_are_clamped_into_the_target_age_range(monkeypatch):
     result = run(main.build_personas(req, current_user={"id": "user-gymshark"}))
     persona = result["personas"]["personas"][0]
     assert 18 <= persona["age"] <= 34, "age must be clamped into the target range"
-    assert any("clamped" in w for w in result["validation_warnings"])
+    assert result["validation_warnings"] == []   # clamp notes are internal, never shown
 
 
 # ═══════════════════════════════════════════════════════════════════════════

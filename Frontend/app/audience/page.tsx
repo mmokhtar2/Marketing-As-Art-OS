@@ -1,5 +1,8 @@
 'use client';
 import { friendlyMessage } from '@/lib/friendlyError';
+import FriendlyError from '@/components/FriendlyError';
+import { buildDriverOptions } from '@/lib/audienceLabels';
+import { stripBullet } from '@/lib/copy';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { MaaButton, MaaCard, ScreenHeader, FigureNote } from '@/components/maa';
@@ -84,7 +87,7 @@ const GEO_OPTIONS = [
   'Emerging Markets with Growing Middle Class',
   'Online / Digital-First (No Geographic Limit)',
   'In-Store + Hybrid (Physical Retail + App)',
-  'Premium Fashion Capitals (Paris, Milan, New York, Dubai)',
+  'Major Global Cities (Paris, Milan, New York, Dubai)',
   // ── Regions ──
   'North America (USA & Canada)',
   'Latin America & Caribbean',
@@ -111,22 +114,6 @@ const GEO_OPTIONS = [
   'Vietnam', 'Philippines', 'China', 'Japan', 'South Korea', 'Hong Kong', 'Australia', 'New Zealand',
 ];
 
-const DRIVER_OPTIONS = [
-  'Desire for Status & Impressive Appearance',
-  'Demand for Superior Quality & Perfect Fit',
-  'Passion for Sustainability & Zero-Waste / Ethical Brands',
-  'Value for Time-Saving & Convenience Solutions',
-  'Interest in Cutting-Edge Technology & Innovation',
-  'Preference for Privacy-Protected & Secure Experiences',
-  'Appreciation for Personalization & Individuality',
-  'Seeking Exclusivity & Bespoke / Luxury Experiences',
-  'Focus on Inclusivity Across Body Types & Cultures',
-  'Driven by ROI / Efficiency (for B2B buyers)',
-  'Motivated by Body Positivity & Confidence',
-  'Early Adopter of New Tech Tools',
-  'Busy Lifestyle Seeking Hassle-Free Solutions',
-  'Values Authenticity & Transparency',
-];
 
 // ── Dropdown options (questions 6‑10) ──
 const PAIN_POINTS_OPTIONS = [
@@ -195,6 +182,17 @@ type Persona = {
   buying_behavior?: string; content_preferences?: string;
   messaging_angle?: string; day_in_the_life?: string;
   inputs_used?: string[];
+};
+
+// A persona missing pain points, channels, motivations, objections or inputs is never shown (the backend drops
+// them too; this is the last line of defence for an older cached result).
+const isCompletePersona = (p: Persona) =>
+  Boolean(p?.name) && [p.motivations, p.objections, p.pain_points, p.ranked_channels, p.inputs_used]
+    .every(v => Array.isArray(v) && v.some(x => String(x).trim()));
+const cleanPersona = (p: Persona): Persona => {
+  const clean = (v?: string[]) => (Array.isArray(v) ? v.map(stripBullet).filter(Boolean) : v);
+  return { ...p, motivations: clean(p.motivations), objections: clean(p.objections), pain_points: clean(p.pain_points),
+    purchase_triggers: clean(p.purchase_triggers), ranked_channels: clean(p.ranked_channels) };
 };
 
 /** Chip multi-select group — same toggle semantics and max-limit behaviour as before. */
@@ -357,7 +355,8 @@ export default function AudiencePage() {
   const [loading, setLoading] = useState(false);
   const [personas, setPersonas] = useState<Persona[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [validationWarnings, setValidationWarnings] = useState<string[]>([]);
+  const [audienceNote, setAudienceNote] = useState<string | null>(null);
+  const [driverOptions, setDriverOptions] = useState<string[]>(buildDriverOptions());
 
   // Shared BrandProfile (P0-B fix): resolve this user's brand_id so the
   // backend can pull the REAL industry/product_service/target-age-range
@@ -368,8 +367,13 @@ export default function AudiencePage() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch(`${BACKEND}/api/brand/ensure`, { headers: await getAuthHeaders() });
-        if (res.ok) setBrandId((await res.json()).brand_id);
+        // The brand's own profile gives both the brand id and the words the driver labels are built from.
+        const res = await fetch(`${BACKEND}/api/brand/profile`, { headers: await getAuthHeaders() });
+        if (res.ok) {
+          const body = await res.json();
+          setBrandId(body.brand_id);
+          setDriverOptions(buildDriverOptions({ product: body.profile?.product_service, industry: body.profile?.industry }));
+        }
       } catch { /* non-fatal */ }
     })();
   }, []);
@@ -439,8 +443,9 @@ export default function AudiencePage() {
       if (!res.ok) throw new Error(`Server error ${res.status}`);
       const data = await res.json();
       const p = data.personas?.personas || data.personas;
-      setValidationWarnings(Array.isArray(data.validation_warnings) ? data.validation_warnings : []);
-      if (Array.isArray(p)) setPersonas(p);
+      // Internal checks are never shown; only an honest, calm note when fewer personas could be built.
+      setAudienceNote(typeof data.audience_note === 'string' && data.audience_note ? data.audience_note : null);
+      if (Array.isArray(p)) setPersonas(p.filter(isCompletePersona).map(cleanPersona));
       else throw new Error('Unexpected response format');
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === 'AbortError') {
@@ -504,7 +509,7 @@ export default function AudiencePage() {
             <ChipGroup
               legend="5. What drives your customer?"
               hint="Most important. Choose up to 5."
-              options={DRIVER_OPTIONS}
+              options={driverOptions}
               selected={selectedDrivers}
               onToggle={toggleDriver}
               max={5}
@@ -557,23 +562,14 @@ export default function AudiencePage() {
           {/* RIGHT — personas outcome */}
           <section className="flex flex-col gap-4" aria-label="Generated personas">
 
-            {error && (
-              <div role="alert" className="rounded-maa-card border border-[rgba(220,80,80,0.45)] bg-[rgba(220,80,80,0.08)] p-4">
-                <p className="text-xs leading-relaxed text-[#ffb4b4]">{error}</p>
-              </div>
-            )}
+            {error && <FriendlyError message={error} onRetry={handleGenerate} busy={loading} />}
 
             {personas ? (
               <div className="flex flex-col gap-4">
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-maa-success">
                   {personas.length} audience {personas.length === 1 ? 'type' : 'types'} generated
                 </p>
-                {validationWarnings.length > 0 && (
-                  <div className="rounded-maa-card border border-[rgba(220,170,60,0.4)] bg-[rgba(220,170,60,0.08)] p-3">
-                    <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[#e8c05a]">Validation notes</p>
-                    {validationWarnings.map((w, i) => <p key={i} className="text-[10px] text-maa-55">{w}</p>)}
-                  </div>
-                )}
+                {audienceNote && <p className="text-[11px] leading-relaxed text-maa-55">{audienceNote}</p>}
                 {personas.map((p, i) => <PersonaCard key={i} persona={p} />)}
               </div>
             ) : (

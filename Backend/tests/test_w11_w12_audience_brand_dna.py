@@ -11,14 +11,14 @@ from tests._route_harness import E, Fakes, M, T, USERS, main, run
 from app.foundations import profile_views as PV  # noqa: E402
 
 FIELDS = ["motivations", "objections", "purchase_triggers", "price_tier", "messaging_angle", "ranked_channels",
-          "device_behaviour", "inputs_used"]
+          "device_behaviour", "inputs_used", "pain_points"]
 CATS = [["Customer type", "Geographic markets", "Channels"], ["Business type", "Offer", "Goals"],
         ["Customer drivers", "Pain points", "Technographics"], ["Buying behavior", "Goals", "Customer type"]]
 
 
 def _persona(i, age, location, segment="other", **kw):
     return {"name": f"P{i}", "age": age, "occupation": "x", "location": location, "device_behavior": "mobile-first",
-            "motivations": ["m"], "objections": ["o"], "purchase_triggers": ["t"], "ranked_channels": ["Instagram"],
+            "motivations": ["m"], "objections": ["o"], "purchase_triggers": ["t"], "pain_points": ["p"], "ranked_channels": ["Instagram"],
             "price_tier": "mid-market", "messaging_angle": "a", "inputs_used": CATS[i], "segment": segment, **kw}
 
 
