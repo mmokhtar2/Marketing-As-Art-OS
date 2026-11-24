@@ -1,4 +1,5 @@
 'use client';
+import { friendlyMessage } from '@/lib/friendlyError';
 /**
  * Zone 10 — Lead Inbox
  * Real-time lead feed with Hot/Warm/Cold scoring badges.
@@ -119,7 +120,7 @@ export default function LeadsPage() {
       setLoadError(null);
     } catch (e) {
       setLeads([]);
-      setLoadError(e instanceof Error ? e.message : 'Could not load leads.');
+      setLoadError(friendlyMessage(e));
     } finally {
       setLoading(false);
     }

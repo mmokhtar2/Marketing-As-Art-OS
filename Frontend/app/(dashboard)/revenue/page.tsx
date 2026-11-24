@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useEffect, useState } from 'react';
 import { DollarSign, PieChart, TrendingUp, Layers, MousePointer2, Menu } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
@@ -69,13 +70,13 @@ export default function RevenueAttribution() {
           setAttribution({});
           setState('no_data');
         } else {
-          setErrorMessage(data.error || data.detail || 'Revenue attribution unavailable');
+          setErrorMessage(friendlyMessage(null));
           setState('error');
         }
       })
       .catch((err) => {
         if (cancelled) return;
-        setErrorMessage(err instanceof Error ? err.message : 'Failed to reach revenue endpoint');
+        setErrorMessage(friendlyMessage(err));
         setState('error');
       });
     return () => { cancelled = true; };

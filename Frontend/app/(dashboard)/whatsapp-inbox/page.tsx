@@ -1,4 +1,5 @@
 'use client';
+import { friendlyMessage } from '@/lib/friendlyError';
 /**
  * WhatsApp Inbox — Meta WhatsApp Business API
  * Phone Number ID : 1130281840172135
@@ -106,7 +107,7 @@ export default function WhatsAppInbox() {
         setLoading(false);
         return;
       }
-      setLoadError(`Unable to load conversations (HTTP ${res.status})`);
+      setLoadError(friendlyMessage(null));
     } catch {
       setLoadError('Unable to reach WhatsApp backend');
     }

@@ -571,3 +571,62 @@ def test_live_audience_four_complete_personas(monkeypatch, key):
     ps = shown(out)
     assert len(ps) >= 3 and all(PV.persona_complete(p) for p in ps)
     assert out["validation_warnings"] == []
+
+
+# ═════════════ D1: one regeneration with a different model order before the cached result ═════════════
+def _blocked():
+    return HTTPException(status_code=422, detail={"message": "x", "retry": True, "quality_gate": {"blocked": True}})
+
+
+def test_d1_gate_block_regenerates_once_with_a_different_model_order_then_succeeds():
+    seen = []
+
+    async def core(req, user):
+        seen.append((main._REGEN_ORDER_CTX.get(), main._ALLOW_CACHED_CTX.get()))
+        if len(seen) == 1:
+            raise _blocked()
+        return {"ok": True}
+    assert run(main._regenerate_once_on_gate_block(core, None, None)) == {"ok": True}
+    assert seen == [(False, False), (True, True)]      # 2nd attempt: other order, cached fallback now allowed
+
+
+def test_d1_second_block_is_the_only_point_where_the_cached_result_applies_and_other_errors_are_not_retried():
+    calls = []
+
+    async def always(req, user):
+        calls.append(main._ALLOW_CACHED_CTX.get())
+        raise _blocked()
+    with pytest.raises(HTTPException):
+        run(main._regenerate_once_on_gate_block(always, None, None))
+    assert calls == [False, True]
+
+    n = []
+
+    async def other(req, user):
+        n.append(1)
+        raise HTTPException(status_code=502, detail={"retry": True})
+    with pytest.raises(HTTPException):
+        run(main._regenerate_once_on_gate_block(other, None, None))
+    assert n == [1]
+
+
+def test_d1_regen_order_reverses_models_and_demotes_the_first_provider(monkeypatch):
+    captured = {}
+
+    def fake(models, messages, max_tokens, temperature):
+        captured["models"] = models
+        return []
+    monkeypatch.setattr(main, "_ordered_text_candidates", fake)
+    t = main._REGEN_ORDER_CTX.set(True)
+    try:
+        with pytest.raises(Exception):
+            run(REAL_CHAT([{"role": "user", "content": "x"}], models=("a", "b", "c")))
+    finally:
+        main._REGEN_ORDER_CTX.reset(t)
+    assert captured["models"] == ("c", "b", "a")
+
+
+def test_d1_audience_and_brand_dna_routes_go_through_the_regeneration_wrapper():
+    import inspect
+    assert "_regenerate_once_on_gate_block" in inspect.getsource(main.build_personas)
+    assert "_regenerate_once_on_gate_block" in inspect.getsource(main.analyze_brand)

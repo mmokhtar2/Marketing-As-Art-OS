@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Zap, Rocket, Crown, ShieldCheck, Building2 } from 'lucide-react';
@@ -110,7 +111,7 @@ export default function PlanSelectionPage() {
     try {
       await startCheckout(planId, trial);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Checkout is unavailable right now.');
+      setError(friendlyMessage(e));
       setBusy(null);
     }
   };

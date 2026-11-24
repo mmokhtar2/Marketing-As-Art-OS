@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
 /**
  * Growth Forecast — Day 4.2.
  * Two things added this sprint:
@@ -146,7 +147,7 @@ export default function GrowthForecast() {
         setAiContext({ opportunities: data.opportunities || [], threats: data.threats || [] });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to recalibrate engine');
+      setError(friendlyMessage(err));
     } finally {
       setLoading(false);
     }

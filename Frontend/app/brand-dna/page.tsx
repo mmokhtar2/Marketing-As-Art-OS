@@ -435,7 +435,7 @@ export default function BrandDNAPage() {
             setLogoUrl(logo_url);
           } else {
             const t = await uploadRes.text().catch(() => '');
-            setLogoError(`Logo could not be saved (${uploadRes.status}). ${t.slice(0, 160)}`);
+            setLogoError(friendlyMessage(t));
           }
         } else {
           setLogoError('Your session has expired. Please sign in again to save the logo.');

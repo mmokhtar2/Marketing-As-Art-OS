@@ -1,4 +1,5 @@
 'use client';
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useEffect } from 'react';
 import { Archive, Search, ChevronDown, ChevronUp, RefreshCw, Zap } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
@@ -67,7 +68,7 @@ export default function ArchivePage() {
       setSemError(null);
     } catch (e) {
       setSemResults([]);
-      setSemError(e instanceof Error ? e.message : 'Could not reach the backend.');
+      setSemError(friendlyMessage(e));
     }
     setSemLoading(false);
   };

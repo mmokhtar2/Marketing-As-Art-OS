@@ -1,4 +1,5 @@
 'use client';
+import { friendlyMessage } from '@/lib/friendlyError';
 
 /**
  * /settings/security — two-factor authentication, sessions, API keys.
@@ -88,7 +89,7 @@ export default function SecurityPage() {
     const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator app' });
     setBusy(false);
     if (error || !data) {
-      setMfaError(error?.message ?? 'Two-factor setup could not be started.');
+      setMfaError(friendlyMessage(error));
       return;
     }
     setEnrolment({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
@@ -101,7 +102,7 @@ export default function SecurityPage() {
     setMfaError(null);
     const challenge = await supabase.auth.mfa.challenge({ factorId: enrolment.factorId });
     if (challenge.error) {
-      setMfaError(challenge.error.message);
+      setMfaError(friendlyMessage(challenge.error));
       setBusy(false);
       return;
     }
@@ -126,7 +127,7 @@ export default function SecurityPage() {
     const { error } = await supabase.auth.mfa.unenroll({ factorId });
     setBusy(false);
     if (error) {
-      setMfaError(error.message);
+      setMfaError(friendlyMessage(error));
       return;
     }
     await loadMfa();
@@ -148,7 +149,7 @@ export default function SecurityPage() {
     });
     const body = (await res.json().catch(() => ({}))) as { key?: string; detail?: { message?: string } };
     if (!res.ok || !body.key) {
-      setKeyError(body.detail?.message ?? `The key could not be created (${res.status}).`);
+      setKeyError(friendlyMessage(null));
       return;
     }
     setNewKey(body.key);

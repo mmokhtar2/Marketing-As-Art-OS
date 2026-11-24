@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
 /**
  * /settings/account — plan, usage, brand workspaces, personal data.
  *
@@ -56,7 +57,7 @@ export default function AccountPage() {
     setBusy(false);
     if (!res.ok) {
       const detail = body.detail;
-      setBrandMsg(typeof detail === 'string' ? detail : detail?.message ?? `The brand could not be added (${res.status}).`);
+      setBrandMsg(friendlyMessage(null));
       return;
     }
     setBrandName('');
@@ -67,7 +68,7 @@ export default function AccountPage() {
     setExportMsg(null);
     const res = await authedFetch(`${BACKEND}/api/user/export-data`);
     if (!res.ok) {
-      setExportMsg(`Your data could not be exported (${res.status}).`);
+      setExportMsg(friendlyMessage(null));
       return;
     }
     const blob = new Blob([JSON.stringify(await res.json(), null, 2)], { type: 'application/json' });

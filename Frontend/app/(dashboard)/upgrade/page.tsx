@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
 /**
  * /upgrade — plan comparison + checkout hand-off.
  *
@@ -64,7 +65,7 @@ export default function Upgrade() {
     try {
       await startCheckout(plan, trial);
     } catch (e) {
-      setCheckoutError(e instanceof Error ? e.message : 'Checkout is unavailable right now.');
+      setCheckoutError(friendlyMessage(e));
       setBusy(null);
     }
   };

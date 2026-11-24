@@ -1081,6 +1081,10 @@ except ValueError:
 
 _EVAL_FAULT_CTX: contextvars.ContextVar = contextvars.ContextVar("maa_eval_fault", default=None)
 _PROVIDER_CHAIN_CTX: contextvars.ContextVar = contextvars.ContextVar("maa_provider_chain", default=None)
+# Quality Gate regeneration (Audience, Brand DNA): the second attempt tries the models in the other order and puts
+# the provider that produced the blocked result last. Only after that does the cached last-valid result apply.
+_REGEN_ORDER_CTX: contextvars.ContextVar = contextvars.ContextVar("maa_regen_order", default=False)
+_ALLOW_CACHED_CTX: contextvars.ContextVar = contextvars.ContextVar("maa_allow_cached", default=True)
 
 
 def _record_provider_attempt(label: str, outcome: str) -> None:
@@ -1256,6 +1260,10 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
     # reply that fails validation. A key that returned a 429 is on a cooldown (app/services/provider_cooldown.py) and
     # is skipped without being called. All attempts share ONE time budget (per_call_timeout).
     deadline = time.monotonic() + per_call_timeout
+    if _REGEN_ORDER_CTX.get():
+        models = tuple(reversed(tuple(models or ())))
+        _first = next((c[:-4].split("(")[0].strip() for c in (_PROVIDER_CHAIN_CTX.get() or []) if c.endswith(": ok")), "")
+        avoid_labels = tuple(avoid_labels or ()) + ((_first,) if _first else ())
     candidates = _ordered_text_candidates(models, messages, max_tokens, temperature)
     if avoid_labels:
         # A different strategy on purpose (SWOT rerun): the provider/model that produced the previous result is
@@ -4002,8 +4010,32 @@ async def list_brands(current_user: dict = Depends(get_current_user)):
     return {"brands": [{"id": r["id"], "name": r.get("name") or "My brand"} for r in rows]}
 
 
+async def _regenerate_once_on_gate_block(core, *args):
+    """Run `core`; when the Quality Gate blocks the result, run it once more with a different model order. Only the
+    second attempt may fall back to the cached last-valid result (see _ALLOW_CACHED_CTX)."""
+    t1 = _ALLOW_CACHED_CTX.set(False)
+    try:
+        return await core(*args)
+    except HTTPException as he:
+        if not (he.status_code == 422 and isinstance(he.detail, dict) and he.detail.get("quality_gate")):
+            raise
+        logger.warning("[gate] blocked; regenerating once with a different model order")
+    finally:
+        _ALLOW_CACHED_CTX.reset(t1)
+    t2, t3 = _REGEN_ORDER_CTX.set(True), _ALLOW_CACHED_CTX.set(True)
+    try:
+        return await core(*args)
+    finally:
+        _REGEN_ORDER_CTX.reset(t2)
+        _ALLOW_CACHED_CTX.reset(t3)
+
+
 @app.post("/api/brand/analyze")
 async def analyze_brand(req: BrandDNARequest, current_user: dict = Depends(get_current_user)):
+    return await _regenerate_once_on_gate_block(_analyze_brand_core, req, current_user)
+
+
+async def _analyze_brand_core(req: BrandDNARequest, current_user: dict):
     # Identity audit fix (2026-08-17): previously unauthenticated and trusted
     # req.user_id from the client body to upsert into `businesses` — any
     # caller could overwrite any user's brand record. user_id is now derived
@@ -4260,7 +4292,7 @@ exact JSON shape:
     except HTTPException:
         # D1: a result that fails the Quality Gate is never shown; the last one that passed stays.
         _cached = _ai_ctx.get("last_valid_brand_dna") if isinstance(_ai_ctx, dict) else None
-        if not isinstance(_cached, dict) or not _cached:
+        if not _ALLOW_CACHED_CTX.get() or not isinstance(_cached, dict) or not _cached:
             raise
         return {"status": "SUCCESS", "brand_dna": _cached, "brand_id": brand_id, "kept_previous": True,
                 "notice": "We kept your previous Brand DNA; a fresh one is not available right now. Try again later."}
@@ -4402,6 +4434,10 @@ def _detect_signup_conflicts(profile: dict) -> list:
 
 @app.post("/api/audience/personas")
 async def build_personas(req: AudienceRequest, current_user: dict = Depends(get_current_user)):
+    return await _regenerate_once_on_gate_block(_build_personas_core, req, current_user)
+
+
+async def _build_personas_core(req: AudienceRequest, current_user: dict):
     owner_id = current_user["id"]
     brand_id = req.brand_id or await _get_or_create_brand_id(owner_id, "")
     if req.brand_id:
@@ -4696,7 +4732,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
         # D1: a result that fails the Quality Gate is never shown. The last one that passed stays; with none, the
         # friendly retry state (the original error) stands.
         _cached = _ai_ctx.get("last_valid_audience") if isinstance(_ai_ctx, dict) else None
-        if not (isinstance(_cached, dict) and _cached.get("personas")):
+        if not _ALLOW_CACHED_CTX.get() or not (isinstance(_cached, dict) and _cached.get("personas")):
             raise
         return {"status": "SUCCESS", "personas": _cached, "brand_id": brand_id, "persona_cap": MAX_PERSONAS_PER_WORKSPACE,
                 "truncated": False, "validation_warnings": [], "target_age_range": age_range,

@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, AlertCircle, XCircle, RefreshCw, Menu } from 'lucide-react';
 import { authedFetch } from '@/lib/api/authedFetch';
@@ -64,7 +65,7 @@ export default function ApiHealthSettings() {
       setData(json);
       setLastFetched(new Date().toLocaleTimeString());
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Failed to reach backend');
+      setError(friendlyMessage(e));
     } finally {
       setLoading(false);
     }

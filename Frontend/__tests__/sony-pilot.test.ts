@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripBullet, sourceLine, KEPT_PREVIOUS_NOTE } from '@/lib/copy';
 import { buildDriverOptions } from '@/lib/audienceLabels';
@@ -151,5 +151,39 @@ describe('global: raw errors never reach the UI; the correlation id stays in the
       expect(spy.mock.calls.flat().join(' ')).toContain('abc123def456'); // technical detail went to the console
     }
     spy.mockRestore();
+  });
+});
+
+describe('global: no page renders a raw error', () => {
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap(d =>
+      d.isDirectory() ? (d.name === 'node_modules' || d.name === '.next' ? [] : walk(join(dir, d.name))) : /\.tsx$/.test(d.name) ? [join(dir, d.name)] : []);
+  const root = join(__dirname, '..');
+  const files = [...walk(join(root, 'app')), ...walk(join(root, 'components'))];
+  // Sign-in, MFA and field-validation messages are written for the user by the auth provider / form, not API errors.
+  const AUTH = /reset-password|MfaGate|WorkEmailField|pending-review|[\\/]auth[\\/]|[\\/]admin[\\/]/;
+  it('scans every page and component file', () => expect(files.length).toBeGreaterThan(60));
+  it('no error setter is given a status code, .message, detail or an interpolated value', () => {
+    const bad: string[] = [];
+    for (const f of files.filter(f => !AUTH.test(f))) {
+      const src = readFileSync(f, 'utf8');
+      for (const m of src.matchAll(/\bset\w*(?:Error|Err|Msg|Failure)\w*\(([^;\n]*)\)/g)) {
+        const arg = m[1];
+        if (/\.message|\bdetail\b|\.status|\bstatus\b|HTTP|extractErrorMessage/.test(arg) || /^`.*\$\{/.test(arg.trim()))
+          bad.push(`${f.replace(root, '')}: ${m[0].slice(0, 100)}`);
+      }
+      for (const m of src.matchAll(/\{[^{}\n]*(?:HTTP \$\{|\b(?:e|err|error)\.message)[^{}\n]*\}/g))
+        if (!/console\.|throw |logger/.test(m[0])) bad.push(`${f.replace(root, '')}: ${m[0].slice(0, 100)}`);
+    }
+    expect(bad).toEqual([]);
+  });
+  it('no page renders the raw "HTTP ${" text', () => {
+    const bad = files.filter(f => !AUTH.test(f)).filter(f => readFileSync(f, 'utf8').split('\n').some(l => /HTTP \$\{/.test(l) && !/throw|new Error|console\./.test(l)));
+    expect(bad).toEqual([]);
+  });
+  it('the old demo SWOT screen redirects to the real one', () => {
+    const src = readFileSync(join(root, 'app', '(dashboard)', 'swot', 'page.tsx'), 'utf8');
+    expect(src).toMatch(/redirect\('\/swot-workspace'\)/);
+    expect(src).not.toMatch(/DEMO_SWOT_DATA|\$500M|ARR/);
   });
 });

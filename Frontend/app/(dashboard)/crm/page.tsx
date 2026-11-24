@@ -1,4 +1,5 @@
 'use client';
+import { friendlyMessage } from '@/lib/friendlyError';
 /**
  * Zone 11 — CRM Lite (Phase 5/6)
  * Kanban pipeline · AI win probability · AED revenue attribution · stall detection
@@ -221,7 +222,7 @@ export default function CRMPage() {
       setActiveTab('integrations');
       window.history.replaceState({}, '', '/crm');
     } else if (error) {
-      setNotification({ type: 'error', msg: `Connection failed: ${error}` });
+      setNotification({ type: 'error', msg: friendlyMessage(error) });
       setActiveTab('integrations');
       window.history.replaceState({}, '', '/crm');
     }

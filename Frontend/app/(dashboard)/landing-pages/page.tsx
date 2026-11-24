@@ -1,4 +1,5 @@
 'use client';
+import { friendlyMessage } from '@/lib/friendlyError';
 /**
  * Zone 10 — AI Landing Page Builder
  * Generates bilingual (AR/EN) landing pages with a WhatsApp CTA and lead capture form.
@@ -194,7 +195,7 @@ export default function LandingPagesPage() {
       if (list.length > 0) setBrandId((prev: string) => prev || list[0].id);
       return list;
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Could not load your brands.');
+      setLoadError(friendlyMessage(e));
       return [];
     }
   };
@@ -233,7 +234,7 @@ export default function LandingPagesPage() {
       setPages(Array.isArray(data.pages) ? data.pages : []);
     } catch (e) {
       setPages([]);
-      setLoadError(e instanceof Error ? e.message : 'Could not load landing pages.');
+      setLoadError(friendlyMessage(e));
     } finally {
       setLoading(false);
     }
@@ -294,13 +295,8 @@ export default function LandingPagesPage() {
       }
 
       if (!res.ok) {
-        const detail =
-          typeof data?.detail === 'string'
-            ? data.detail
-            : data?.detail
-              ? JSON.stringify(data.detail)
-              : `The server returned ${res.status}.`;
-        setBuildError(detail);
+        console.error('[landing-pages] build failed:', res.status, data?.detail);
+        setBuildError(friendlyMessage(null));
         return;
       }
       if (!data.html_content || !data.page_id) {
@@ -314,7 +310,7 @@ export default function LandingPagesPage() {
       setBuildResult(data as BuildResult);
       fetchPages();
     } catch (e) {
-      setBuildError(e instanceof Error ? e.message : 'Could not reach the backend.');
+      setBuildError(friendlyMessage(e));
     } finally {
       setBuilding(false);
     }

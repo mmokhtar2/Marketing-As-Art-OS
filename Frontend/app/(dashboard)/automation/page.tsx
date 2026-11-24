@@ -1,4 +1,5 @@
 'use client';
+import { friendlyMessage } from '@/lib/friendlyError';
 /**
  * /automation — Autonomous Engine
  *
@@ -127,7 +128,7 @@ export default function AutomationEngine() {
         setFetchError(null);
       } else {
         setEngineOnline(false);
-        setFetchError(`Engine health check failed (HTTP ${res.status})`);
+        setFetchError(friendlyMessage(null));
       }
     } catch {
       setEngineOnline(false);
@@ -163,12 +164,12 @@ export default function AutomationEngine() {
       });
       if (!res.ok) {
         setRules(prev => prev.map(r => r.id === rule.id ? { ...r, status: prevStatus } : r));
-        setFetchError(`Failed to ${next === 'active' ? 'activate' : 'pause'} rule — reverted.`);
+        setFetchError(next === 'active' ? 'Failed to activate rule — reverted.' : 'Failed to pause rule — reverted.');
         setTimeout(() => setFetchError(null), 5000);
       }
     } catch {
       setRules(prev => prev.map(r => r.id === rule.id ? { ...r, status: prevStatus } : r));
-      setFetchError(`Failed to ${next === 'active' ? 'activate' : 'pause'} rule — reverted.`);
+      setFetchError(next === 'active' ? 'Failed to activate rule — reverted.' : 'Failed to pause rule — reverted.');
       setTimeout(() => setFetchError(null), 5000);
     }
   };
@@ -216,7 +217,7 @@ export default function AutomationEngine() {
       setNewRulePrompt('');
     } catch (e) {
       if (isAbortError(e)) return; // cancelled by the user — no error to show
-      setGenError(e instanceof Error ? e.message : 'Generation failed — try again.');
+      setGenError(friendlyMessage(e));
     } finally {
       genGuardRef.current.finish();
       setGenerating(false);
