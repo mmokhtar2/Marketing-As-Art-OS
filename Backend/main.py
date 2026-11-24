@@ -4506,7 +4506,7 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
     try:
         _budget_start = time.monotonic()
         # leave ~40% of the budget for the correction / top-up call; the race otherwise waits for the slowest provider
-        parsed = await _once(timeout=_TOTAL_BUDGET * 0.6)
+        parsed = await asyncio.wait_for(_once(timeout=_TOTAL_BUDGET * 0.6), timeout=_TOTAL_BUDGET + 5)
         personas = parsed.get("personas", [])
         problems = _validate_personas(personas, age_range)
         dist_problems = _validate_input_distribution(personas)
@@ -4531,7 +4531,12 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
                 ] + _contract_problems
                 correction = ("CORRECTION REQUIRED: the previous attempt violated hard rules: "
                               + "; ".join(correction_parts) + ". Fix every one of these in this attempt.")
-                parsed = await _once(correction, timeout=_remaining)
+                try:
+                    # hard cap: chat_with_fallback may wait the full engine budget per call, which
+                    # pushed the whole request past the browser's 90s limit
+                    parsed = await asyncio.wait_for(_once(correction, timeout=_remaining), timeout=_remaining)
+                except asyncio.TimeoutError:
+                    pass  # keep the first attempt; the quality gate reports what is still short
                 personas = parsed.get("personas", [])
                 problems = _validate_personas(personas, age_range)
                 dist_problems = _validate_input_distribution(personas)
@@ -4551,10 +4556,13 @@ Return ONLY valid JSON, no markdown, no preamble, this exact shape:
                 break
             _need = 4 - sum(1 for p in _all if _complete(p))
             _names = ", ".join(str(p.get("name")) for p in _all if p.get("name")) or "none yet"
-            _extra = await _once(
-                f"TOP-UP: return a personas array with exactly {_need} NEW personas only, each with every "
-                f"required field, different from these existing personas: {_names}. Keep every field concise.",
-                timeout=_left)
+            try:
+                _extra = await asyncio.wait_for(_once(
+                    f"TOP-UP: return a personas array with exactly {_need} NEW personas only, each with every "
+                    f"required field, different from these existing personas: {_names}. Keep every field concise.",
+                    timeout=_left), timeout=_left)
+            except asyncio.TimeoutError:
+                break
             _seen = {str(p.get("name")) for p in _all}
             _all += [p for p in (_extra.get("personas") or []) if isinstance(p, dict) and str(p.get("name")) not in _seen]
         # complete personas first; incomplete ones only fill the remaining slots (the gate reports them)
