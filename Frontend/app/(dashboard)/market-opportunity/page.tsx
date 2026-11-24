@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   TrendingUp, Target, DollarSign, Users, Zap, Star, CheckCircle, AlertCircle,
@@ -535,7 +536,7 @@ export default function MarketOpportunityPage() {
       if (rest.opportunities?.length) setSelectedOppId(rest.opportunities[0].id);
     } catch (err) {
       if (isAbortError(err)) return; // cancelled by the user — no error to show
-      setAnalyzeError(err instanceof Error ? err.message : 'Market analysis failed. Please retry.');
+      setAnalyzeError(friendlyMessage(err));
     } finally {
       analyzeGuardRef.current.finish();
       setAnalyzing(false);
@@ -579,7 +580,7 @@ export default function MarketOpportunityPage() {
       setSimResult(rest);
     } catch (err) {
       if (isAbortError(err)) return; // cancelled by the user — no error to show
-      setSimError(err instanceof Error ? err.message : 'Revenue simulation failed. Please retry.');
+      setSimError(friendlyMessage(err));
     } finally {
       simGuardRef.current.finish();
       setSimLoading(false);
