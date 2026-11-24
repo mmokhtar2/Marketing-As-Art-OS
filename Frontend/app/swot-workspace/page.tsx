@@ -14,18 +14,19 @@ import { MAA_CONSTANTS } from '@/lib/supabase';
 import { markStepComplete } from '@/lib/onboarding';
 import { authedFetch } from '@/lib/api/authedFetch';
 import FriendlyError from '@/components/FriendlyError';
-import { errorFromResponse, withSilentRetry, friendlyMessage } from '@/lib/friendlyError';
+import { errorFromResponse, withSilentRetry, friendlyMessage, FRIENDLY_MESSAGE } from '@/lib/friendlyError';
+import { stripBullet, sourceLine, KEPT_PREVIOUS_NOTE } from '@/lib/copy';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
-const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[], brandId: string | null) => {
+const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[], brandId: string | null, rerun = false) => {
   // Routes through FastAPI backend — NVIDIA key is never exposed to the browser
   const res = await authedFetch(`${BACKEND}/api/swot/analyze`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     // Shared-BrandProfile fix (P0-B): brand_id lets the backend scope this
     // to the same brands.ai_context row Brand DNA and Audience wrote to.
-    body: JSON.stringify({ brand_name: brand, industry, competitors: competitors.filter((c: any) => (c.name || '').trim()).map((c: any) => ({ name: c.name.trim(), url: (c.url || '').trim() })), brand_id: brandId || undefined }),
+    body: JSON.stringify({ brand_name: brand, industry, competitors: competitors.filter((c: any) => (c.name || '').trim()).map((c: any) => ({ name: c.name.trim(), url: (c.url || '').trim() })), brand_id: brandId || undefined, rerun }),
   });
   // ROOT CAUSE (2026-09-12): this returned null on a failed response instead
   // of throwing. The caller's catch never ran, `usedFallback` stayed false,
@@ -37,10 +38,10 @@ const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[
   const data = await res.json();
   const payload = data?.data ?? null;
   if (!payload) throw new Error('SWOT analysis returned no data.');
-  return payload;
+  return { payload, keptPrevious: Boolean(data?.kept_previous || payload?.kept_previous) };
 };
 
-type VerifiedItem = { text: string; confidence: number | null; sources: number | null };
+type VerifiedItem = { text: string; source: string; inferred: boolean; confidence: number | null; sources: number | null };
 
 // TRUTHFULNESS FIX (2026-09-12): confidence and source counts were derived
 // from the item's POSITION IN THE ARRAY (0.89 + idx*0.015, 2 + idx/2) and
@@ -54,13 +55,9 @@ const scoreItems = (primary: any[]): VerifiedItem[] =>
     const text = typeof item === 'string' ? item : (item?.text ?? String(item));
     const confidence = typeof item?.confidence === 'number' ? item.confidence : null;
     const sources = typeof item?.sources === 'number' ? item.sources : null;
-    return { text: String(text).trim(), confidence, sources };
+    // no leading dash or bullet, and always a source URL or an explicit Inferred line
+    return { text: stripBullet(text), source: sourceLine(typeof item === 'object' ? item : null), inferred: !(item && typeof item === 'object' && item.source_url), confidence, sources };
   }).slice(0, 8);
-
-function saveMemory(brand: string, industry: string, data: any, acc: number) {
-  // History saving is handled server-side by POST /api/swot/analyze
-  // No client-side Supabase key needed
-}
 
 /**
  * resultSource — additive provenance flag (migration, 2026-08-19).
@@ -129,11 +126,16 @@ export default function SWOTWorkspace() {
   const [resultSource, setResultSource] = useState<ResultSource>('none');
 
 
-  const handleAnalyze = async () => {
+  // A calm inline note shown when a fresh analysis was not available and the previous one stays on screen.
+  const [keptNote, setKeptNote] = useState<string | null>(null);
+
+  const handleAnalyze = async (rerun = false) => {
     if (!brandName.trim()) { setError('Please enter your brand name.'); return; }
     if (!industry.trim()) { setError('Please enter your industry.'); return; }
+    const hadResult = Boolean(swotData);
     setLoading(true);
     setError(null);
+    setKeptNote(null);
     setDetail('Running SWOT analysis…');   // was: named LLaMA-3.3-70b, retired upstream; the route now uses MODEL_MAIN server-side
 
     setPipeline({ wake: 'running', intel: 'idle', analyze: 'idle', verify: 'idle', synthesize: 'idle' });
@@ -143,34 +145,29 @@ export default function SWOTWorkspace() {
     setPipeline(p => ({ ...p, intel: 'done', analyze: 'running' }));
 
     let raw: any = null;
+    let kept = false;
     let failure: string | null = null;
     try {
-      raw = await withSilentRetry(() => callNvidiaSWOT(brandName, industry, competitors, brandId));
+      const out = await withSilentRetry(() => callNvidiaSWOT(brandName, industry, competitors, brandId, rerun && hadResult));
+      raw = out.payload;
+      kept = out.keptPrevious;
     } catch (e: any) {
-      failure = friendlyMessage(e);
+      failure = friendlyMessage(e);   // technical detail goes to the console only
     }
 
-    // TRUTHFULNESS FIX (2026-09-12). A hardcoded SWOT used to live here:
-    // six bullets of marketing copy about MAA OS itself ("Fully autonomous
-    // closed-loop AI marketing OS", "NVIDIA LLaMA-3.3-70b stack" — a model
-    // retired weeks ago). It was shown for ANY brand the user analysed, and
-    // because callNvidiaSWOT returned null rather than throwing, it was
-    // labelled as a live analysis. The 2026-08-17 audit added a banner for
-    // the throw path but left this object in place and the null path
-    // unguarded, so the banner never appeared.
-    //
-    // Fabricated competitive intelligence must never reach the UI
-    // (architecture-facts §9). The object is DELETED rather than left
-    // unreferenced so no future edit can reintroduce it by looking for
-    // "the fallback". On failure the screen renders NOT COMPUTED and says
-    // what went wrong.
+    // Never fabricate, never blank, never error over a result the user already has. If a fresh analysis is not
+    // available and a previous one is on screen, it stays, with one calm inline note (no error banner).
     if (!raw) {
-      setSwotData(null);
-      setResultSource('none');
-      setPipeline({ wake: 'done', intel: 'done', analyze: 'error', verify: 'idle', synthesize: 'idle' });
-      setError(failure || friendlyMessage(null));
+      setPipeline({ wake: 'done', intel: 'done', analyze: hadResult ? 'done' : 'error', verify: hadResult ? 'done' : 'idle', synthesize: hadResult ? 'done' : 'idle' });
       setDetail('');
       setLoading(false);
+      if (hadResult) {
+        setKeptNote(KEPT_PREVIOUS_NOTE);
+      } else {
+        setSwotData(null);
+        setResultSource('none');
+        setError(FRIENDLY_MESSAGE);
+      }
       return;
     }
 
@@ -183,34 +180,29 @@ export default function SWOTWorkspace() {
       insights: raw.insights || [],
       counter_strategies: raw.counter_strategies || [],
       ranked_threats: raw.ranked_threats || [],
+      research_provenance: raw.research_provenance || [],
       // These defaulted to MAA-OS marketing copy whenever the model omitted
       // the field, injecting our own positioning into another brand's report.
-      // null => the UI renders NOT COMPUTED.
       recommended_positioning: typeof raw.recommended_positioning === 'string' && raw.recommended_positioning.trim()
-        ? raw.recommended_positioning : null,
+        ? stripBullet(raw.recommended_positioning) : null,
       market_gap: typeof raw.market_gap === 'string' && raw.market_gap.trim()
-        ? raw.market_gap : null,
-      // DATA-TRUTHFULNESS FIX: these were hardcoded literals (96 / 29) that
-      // were rendered as "Analysis accuracy" and "Signals analysed" even on
-      // the live path — a number NVIDIA never returned, presented as measured.
-      // They now read whatever the model actually returned, and stay null
-      // when it returned nothing, so the UI renders NOT COMPUTED instead of
-      // inventing a confident-looking score.
-      accuracy: typeof raw.accuracy === 'number' ? raw.accuracy : null,
-      signals: typeof raw.signals === 'number' ? raw.signals : null,
+        ? stripBullet(raw.market_gap) : null,
+      // Real counts computed by the backend from the items themselves. Nothing here is a model claim, and a
+      // value that is not available is simply not shown (no dashes, no placeholders).
+      metrics: raw.metrics && typeof raw.metrics === 'object' ? raw.metrics : null,
     };
 
     setSwotData(finalSwot);
     setPipeline({ wake: 'done', intel: 'done', analyze: 'done', verify: 'done', synthesize: 'done' });
-    setDetail('Strategic SWOT generated from live analysis');
+    setDetail(kept ? '' : 'Strategic SWOT generated from live analysis');
+    setKeptNote(kept ? KEPT_PREVIOUS_NOTE : null);
     setResultSource('live');
     setLoading(false);
-    saveMemory(brandName, industry, finalSwot, finalSwot.accuracy ?? 0);
   };
 
   const handleSave = () => {
     void markStepComplete('swot-workspace');
-    sessionStorage.setItem('maa_swot_data', JSON.stringify({ swot: swotData, brand: brandName, industry, accuracy: swotData?.accuracy ?? null }));
+    sessionStorage.setItem('maa_swot_data', JSON.stringify({ swot: swotData, brand: brandName, industry }));
     // Reconciled 2026-08-17: Ecosystem Connect is a required Onboarding
     // Engine step per the MAA OS architecture map, not an optional/orphaned
     // page. Route through it as the next onboarding step.
@@ -237,9 +229,8 @@ export default function SWOTWorkspace() {
   };
 
   const isReal = resultSource === 'live';
-  // null => render NOT COMPUTED. Never fall back to a plausible number.
-  const displayedAccuracy: number | null =
-    isReal && typeof swotData?.accuracy === 'number' ? swotData.accuracy : null;
+  const metrics = isReal ? swotData?.metrics : null;
+  const signalsCount: number | null = typeof metrics?.signals === 'number' && metrics.signals > 0 ? metrics.signals : null;
 
   const TABS: { id: 'swot' | 'comparison' | 'insights'; label: string }[] = [
     { id: 'swot', label: 'SWOT matrix' },
@@ -258,7 +249,7 @@ export default function SWOTWorkspace() {
           status={{ text: 'ONBOARDING STAGE 04', tone: 'neutral' }}
         />
 
-        {error && <FriendlyError message={error} onRetry={handleAnalyze} busy={loading} />}
+        {error && <FriendlyError message={error} onRetry={() => handleAnalyze(false)} busy={loading} />}
 
 
         <div className="grid grid-cols-[minmax(0,440px)_minmax(0,1fr)] gap-8 maa-lg:grid-cols-1">
@@ -334,7 +325,7 @@ export default function SWOTWorkspace() {
               </div>
 
               <div className="mt-5 flex flex-wrap gap-3">
-                <MaaButton variant="cta" onClick={handleAnalyze} disabled={loading}>
+                <MaaButton variant="cta" onClick={() => handleAnalyze(false)} disabled={loading}>
                   {loading ? 'Running analysis…' : 'Run SWOT analysis'}
                 </MaaButton>
               </div>
@@ -376,29 +367,29 @@ export default function SWOTWorkspace() {
               ))}
             </div>
 
-            {/* Accuracy readout — 0% unless the analysis genuinely succeeded. */}
-            {swotData && (
+            {keptNote && (
+              <p role="status" data-testid="kept-previous-note" className="text-[12px] leading-relaxed text-maa-55">{keptNote}</p>
+            )}
+
+            {/* Real counts only. A value that is not available is not shown: no dashes, no placeholders. */}
+            {swotData && metrics && (
               <MaaCard className="flex flex-wrap items-center gap-x-6 gap-y-3 bg-maa-panel">
                 <div>
-                  <p
-                    className={`font-sora text-[28px] leading-none ${
-                      isReal ? 'text-maa-success' : 'text-maa-warning'
-                    }`}
-                  >
-                    {displayedAccuracy === null ? <NotComputed /> : `${displayedAccuracy}%`}
-                  </p>
-                  <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
-                    Analysis accuracy
-                  </p>
+                  <p className="font-sora text-[28px] leading-none text-white">{metrics.strategic_points}</p>
+                  <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">Strategic points</p>
                 </div>
-                <div>
-                  <p className="font-sora text-[28px] leading-none text-white">
-                    {isReal && typeof swotData.signals === 'number' ? swotData.signals : <NotComputed />}
-                  </p>
-                  <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
-                    Signals analysed
-                  </p>
-                </div>
+                {typeof metrics.sourced_points === 'number' && (
+                  <div>
+                    <p className="font-sora text-[28px] leading-none text-maa-success">{metrics.sourced_points}</p>
+                    <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">With a source link</p>
+                  </div>
+                )}
+                {signalsCount !== null && (
+                  <div>
+                    <p className="font-sora text-[28px] leading-none text-white">{signalsCount}</p>
+                    <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">Signals analysed</p>
+                  </div>
+                )}
               </MaaCard>
             )}
 
@@ -426,7 +417,12 @@ export default function SWOTWorkspace() {
                                   className="flex gap-2 text-[12px] leading-relaxed text-maa-72"
                                 >
                                   <span aria-hidden="true" className="shrink-0 text-maa-accent-label">·</span>
-                                  <span>{item.text}</span>
+                                  <span className="flex flex-col gap-0.5">
+                                    <span>{item.text}</span>
+                                    <span className="text-[10px] italic leading-snug text-maa-45 break-words">
+                                      {item.inferred ? item.source : <a href={item.source} target="_blank" rel="noopener noreferrer" className="underline">{item.source}</a>}
+                                    </span>
+                                  </span>
                                 </li>
                               ))}
                             </ul>
@@ -468,18 +464,18 @@ export default function SWOTWorkspace() {
                       <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
                         Recommended positioning
                       </h3>
-                      <p className="mt-2 text-[13px] leading-relaxed text-maa-72">
-                        {swotData.recommended_positioning}
-                      </p>
+                      {swotData.recommended_positioning && (
+                        <p className="mt-2 text-[13px] leading-relaxed text-maa-72">{swotData.recommended_positioning}</p>
+                      )}
                     </MaaCard>
 
                     <MaaCard className="bg-maa-panel">
                       <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
                         Market gap identified
                       </h3>
-                      <p className="mt-2 text-[13px] leading-relaxed text-maa-72">
-                        {swotData.market_gap}
-                      </p>
+                      {swotData.market_gap && (
+                        <p className="mt-2 text-[13px] leading-relaxed text-maa-72">{swotData.market_gap}</p>
+                      )}
                     </MaaCard>
 
                     <div className="grid grid-cols-2 gap-4 maa-md:grid-cols-1">
@@ -508,7 +504,7 @@ export default function SWOTWorkspace() {
                           <ul className="mt-2 flex flex-col gap-1">
                             {(Array.isArray(comp.strengths) ? comp.strengths : [comp.strengths]).filter(Boolean).map((s: string, si: number) => (
                               <li key={si} className="flex gap-2 text-[12px] leading-relaxed text-maa-72">
-                                <span aria-hidden="true" className="text-maa-success">+</span>{s}
+                                <span aria-hidden="true" className="text-maa-success">+</span>{stripBullet(s)}
                               </li>
                             ))}
                           </ul>
@@ -519,7 +515,7 @@ export default function SWOTWorkspace() {
                           <ul className="mt-2 flex flex-col gap-1">
                             {(Array.isArray(comp.weaknesses) ? comp.weaknesses : [comp.weaknesses]).filter(Boolean).map((w: string, wi: number) => (
                               <li key={wi} className="flex gap-2 text-[12px] leading-relaxed text-maa-72">
-                                <span aria-hidden="true" className="text-maa-warning">−</span>{w}
+                                <span aria-hidden="true" className="text-maa-warning">−</span>{stripBullet(w)}
                               </li>
                             ))}
                           </ul>
@@ -567,7 +563,7 @@ export default function SWOTWorkspace() {
                           {swotData.ranked_threats.map((threat: string, ti: number) => (
                             <li key={ti} className="flex gap-3 text-[12px] leading-relaxed text-maa-72">
                               <span className="w-6 shrink-0 font-mono text-maa-38">#{ti + 1}</span>
-                              <span>{threat}</span>
+                              <span>{stripBullet(threat)}</span>
                             </li>
                           ))}
                         </ol>
@@ -587,7 +583,7 @@ export default function SWOTWorkspace() {
                             <li key={si} className="flex flex-col gap-1 text-[12px] leading-relaxed text-maa-72">
                               <span className="flex gap-3">
                                 <span aria-hidden="true" className="shrink-0 text-maa-accent-label">▸</span>
-                                <span>{typeof strat === 'string' ? strat : strat.text}</span>
+                                <span>{stripBullet(typeof strat === 'string' ? strat : strat.text)}</span>
                               </span>
                               {typeof strat === 'object' && (strat.owner_role || strat.kpi || strat.timeframe) && (
                                 <span className="ml-6 font-mono text-[9px] uppercase tracking-[0.1em] text-maa-45">
@@ -625,12 +621,8 @@ export default function SWOTWorkspace() {
                         <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
                           Key strategic insights
                         </h3>
-                        {isReal ? (
-                          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
-                            {typeof swotData.signals === 'number' ? `${swotData.signals} signals analysed` : 'Signal count not computed'}
-                          </span>
-                        ) : (
-                          <FigureNote kind="not-computed" />
+                        {signalsCount !== null && (
+                          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">{signalsCount} signals analysed</span>
                         )}
                       </div>
                       <ol className="mt-4 flex flex-col gap-3">
@@ -646,63 +638,31 @@ export default function SWOTWorkspace() {
                             <span className="font-mono text-[10px] text-maa-accent-label">{ii + 1}</span>
                             <div>
                               <p className="text-[12px] leading-relaxed text-maa-72">
-                                {typeof insight === 'string' ? insight : insight.text}
+                                {stripBullet(typeof insight === 'string' ? insight : insight.text)}
                               </p>
-                              {typeof insight === 'object' && insight.source && (
-                                <p className="mt-1 text-[10px] italic text-maa-45">Source: {insight.source}</p>
-                              )}
+                              <p className="mt-1 text-[10px] italic text-maa-45 break-words">{sourceLine(typeof insight === 'object' ? insight : null)}</p>
                             </div>
                           </li>
                         ))}
                       </ol>
                     </MaaCard>
 
-                    <div className="grid grid-cols-3 gap-4 maa-md:grid-cols-1">
-                      <MaaCard className="bg-maa-panel">
-                        <p className={`font-sora text-[26px] leading-none ${isReal ? 'text-maa-success' : 'text-maa-warning'}`}>
-                          {displayedAccuracy === null ? <NotComputed /> : `${displayedAccuracy}%`}
-                        </p>
-                        <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
-                          Analysis accuracy
-                        </p>
-                      </MaaCard>
-                      <MaaCard className="bg-maa-panel">
-                        <p className="font-sora text-[26px] leading-none text-white">
-                          {isReal && typeof swotData.signals === 'number' ? swotData.signals : <NotComputed />}
-                        </p>
-                        <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
-                          Signals analysed
-                        </p>
-                      </MaaCard>
-                      <MaaCard className="bg-maa-panel">
-                        <p className="font-sora text-[26px] leading-none text-white">
-                          {(swotData.strengthItems?.length || 0) +
-                            (swotData.weaknessItems?.length || 0) +
-                            (swotData.opportunityItems?.length || 0) +
-                            (swotData.threatItems?.length || 0)}
-                        </p>
-                        <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-maa-45">
-                          Strategic points
-                        </p>
-                      </MaaCard>
-                    </div>
-
                     <MaaCard className="bg-maa-panel">
                       <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
                         Recommended market positioning
                       </h3>
-                      <p className="mt-2 text-[13px] leading-relaxed text-maa-72">
-                        {swotData.recommended_positioning}
-                      </p>
+                      {swotData.recommended_positioning && (
+                        <p className="mt-2 text-[13px] leading-relaxed text-maa-72">{swotData.recommended_positioning}</p>
+                      )}
                     </MaaCard>
 
                     <MaaCard className="bg-maa-panel">
                       <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
                         Exploitable market gap
                       </h3>
-                      <p className="mt-2 text-[13px] leading-relaxed text-maa-72">
-                        {swotData.market_gap}
-                      </p>
+                      {swotData.market_gap && (
+                        <p className="mt-2 text-[13px] leading-relaxed text-maa-72">{swotData.market_gap}</p>
+                      )}
                     </MaaCard>
                   </>
                 )}
@@ -711,7 +671,7 @@ export default function SWOTWorkspace() {
 
             {/* ── ACTION BAR ── */}
             <div className="mt-2 flex flex-wrap gap-3">
-              <MaaButton variant="cta" onClick={handleAnalyze} disabled={loading}>
+              <MaaButton variant="cta" onClick={() => handleAnalyze(true)} disabled={loading}>
                 {loading ? 'Running analysis…' : 'Re-run analysis'}
               </MaaButton>
               {swotData && (

@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Trophy, Filter } from 'lucide-react';
 import {
@@ -124,7 +125,7 @@ export default function KPIMatrix() {
       if (data.cards?.length) setCards(data.cards);
       if (data.matrix?.length) setMatrixData(data.matrix);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch KPI matrix');
+      setError(friendlyMessage(err));
     } finally {
       setLoading(false);
     }

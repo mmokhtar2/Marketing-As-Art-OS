@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MaaButton, MaaCard, ScreenHeader } from '@/components/maa';
 import { authedFetch } from '@/lib/api/authedFetch';
@@ -137,7 +138,7 @@ export default function InterviewPage() {
       setLoadError(null);
       setState((await call('/api/onboarding/interview')) as InterviewState);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Could not load the interview.');
+      setLoadError(friendlyMessage(e));
     }
   }, []);
 
@@ -178,7 +179,7 @@ export default function InterviewPage() {
       setEditing(null);
       setNote(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save that answer.');
+      setError(friendlyMessage(e));
     } finally {
       setBusy(false);
     }
@@ -197,7 +198,7 @@ export default function InterviewPage() {
       setEditing(null);
       setNote('Skipped. You can come back to it any time from the list below.');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not skip that question.');
+      setError(friendlyMessage(e));
     } finally {
       setBusy(false);
     }

@@ -29,7 +29,10 @@ _GULF_MARKETS = {"uae", "united arab emirates", "saudi arabia", "ksa", "gcc", "m
                  "bahrain", "oman"}
 _INTERNAL = [r"\+ inferred", r"- inferred", r"known at generation time", r"LOCAL DEMO", r"BANDED IN BROWSER",
              r"\(Flagged as", r"NOT COMPUTED[^\n]{0,12}\d", r"\d[^\n]{0,12}NOT COMPUTED", r"6 Months: 6m",
-             r"POST\s*·\s*POST", r"NOT CONNECTED", r"Engine: not reported"]
+             r"POST\s*·\s*POST", r"NOT CONNECTED", r"Engine: not reported",
+             # Sony pilot: system notes that reached user copy in Brand DNA, Audience, SWOT, Insights, Competitor Map
+             r"live profile was (?:not )?fetched", r"validation notes?\b", r"still failed validation",
+             r"after regeneration", r"signal count not computed", r"correlation[_ ]id", r"\bage clamped\b"]
 _UNSOURCED = [r"\b\d{1,3}(?:,\d{3})+\+", r"\b\d+(?:\.\d+)?[KkMm]\+", r"\b\d+(?:\.\d+)?% of\b"]
 # Subtrees whose numbers are computed or cited, never model prose.
 _TRUSTED_KEYS = {"ledger", "plan_ledger", "_ledger", "sources", "benchmarks", "citations", "quality_gate",

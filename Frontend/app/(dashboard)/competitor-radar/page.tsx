@@ -1,5 +1,6 @@
 'use client';
 
+import { stripBullet } from '@/lib/copy';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   MaaButton,
@@ -309,8 +310,7 @@ export default function CompetitorRadarPage() {
       // Technical detail stays in the console; the panel shows one friendly line.
       console.error('[competitor-radar] analysis failed:', describeBackendError(err));
       setError('failed');
-      setResult(null);
-      setAnalysedAt(null);
+      // a result already on screen stays (never blank); the backend also keeps the last valid analysis
     } finally {
       guardRef.current.finish();
       setRunning(false);
@@ -528,7 +528,7 @@ export default function CompetitorRadarPage() {
                         </p>
                         <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-[12px] leading-relaxed text-maa-72">
                           {c.strengths.map((s, i) => (
-                            <li key={i}>{s}</li>
+                            <li key={i}>{stripBullet(s)}</li>
                           ))}
                         </ul>
                       </div>
@@ -541,7 +541,7 @@ export default function CompetitorRadarPage() {
                         </p>
                         <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-[12px] leading-relaxed text-maa-72">
                           {c.weaknesses.map((w, i) => (
-                            <li key={i}>{w}</li>
+                            <li key={i}>{stripBullet(w)}</li>
                           ))}
                         </ul>
                       </div>

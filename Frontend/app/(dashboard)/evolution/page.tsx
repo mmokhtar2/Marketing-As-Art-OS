@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Zap, History, ChevronRight, Sparkles, TrendingUp, AlertCircle, RefreshCw, Database, Gauge } from 'lucide-react';
 import { MAA_CONSTANTS } from '@/lib/supabase';
@@ -120,7 +121,7 @@ export default function BrandEvolution() {
         { headers: { apikey: SUPABASE_ANON, ...auth } }
       );
       if (!res.ok) {
-        setError(`Strategy history unavailable (HTTP ${res.status}).`);
+        setError(friendlyMessage(null));
         setStrategies([]);
         return;
       }
@@ -147,7 +148,7 @@ export default function BrandEvolution() {
       const data = await res.json();
       setScore({ reward_score: data.reward_score || '0', comparison: `${strategies[1].brand_name} vs ${strategies[0].brand_name}` });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Scoring failed');
+      setError(friendlyMessage(err));
     } finally { setScoring(false); }
   };
 

@@ -69,15 +69,15 @@ def chain():
     return c
 
 
-def test_the_order_is_primary_keys_then_groq_then_openrouter_then_the_other_models_then_backups(monkeypatch):
+def test_the_order_is_nvidia_then_openrouter_then_the_other_models_then_backups_and_groq_last(monkeypatch):
     World(monkeypatch, alts=("openrouter-2-backup", "groq-2", "openrouter", "groq", "openrouter-backup",
                              "openrouter-2"), key2=True)
 
     async def labels():
         return [c.label for c in main._ordered_text_candidates((M, F), [], 100, 0.3)]
 
-    assert run(labels()) == [M, f"{M}(key2)", "groq", "groq-2", "openrouter", "openrouter-2",
-                             F, f"{F}(key2)", "openrouter-backup", "openrouter-2-backup"]
+    assert run(labels()) == [M, f"{M}(key2)", "openrouter", "openrouter-2",
+                             F, f"{F}(key2)", "openrouter-backup", "openrouter-2-backup", "groq", "groq-2"]
 
 
 def test_only_the_primary_is_called_when_it_answers(monkeypatch):
@@ -116,10 +116,10 @@ def test_a_daily_quota_cools_the_whole_key_including_its_backup_model(monkeypatc
 
 def test_a_per_minute_429_cools_only_that_model(monkeypatch):
     w = World(monkeypatch, alts=("groq", "openrouter")).say(M, RuntimeError("down")).say(
-        "groq", Quota("Error code: 429 - tokens per minute (OTPM): Limit 1000, Used 590. Please try again in 9s."))
-    assert json.loads(ask())["from"] == "openrouter"
-    assert w.calls == [M, "groq", "openrouter"]
-    assert pc.STATE.cooling("groq", "groq-model") > 0 and pc.STATE.cooling("groq", "another-model") == 0
+        "openrouter", Quota("Error code: 429 - tokens per minute (OTPM): Limit 1000, Used 590. Please try again in 9s."))
+    assert json.loads(ask())["from"] == "groq"
+    assert w.calls == [M, "openrouter", "groq"]
+    assert pc.STATE.cooling("openrouter", "openrouter-model") > 0 and pc.STATE.cooling("openrouter", "another-model") == 0
 
 
 def test_a_timeout_moves_on_and_the_same_model_on_the_other_key_is_not_tried(monkeypatch):
@@ -135,11 +135,11 @@ def test_a_timeout_moves_on_and_the_same_model_on_the_other_key_is_not_tried(mon
 
 
 def test_empty_and_malformed_replies_move_on_without_a_cooldown(monkeypatch):
-    w = World(monkeypatch, alts=("groq", "openrouter")).say(M, "").say("groq", "not json, just prose")
+    w = World(monkeypatch, alts=("groq", "openrouter")).say(M, "").say("openrouter", "not json, just prose")
     out = run(main.chat_with_fallback([{"role": "user", "content": "Return JSON only"}], models=(M,),
                                       per_call_timeout=1.0))      # a JSON prompt validates every reply as JSON
-    assert json.loads(out)["from"] == "openrouter"
-    assert w.calls == [M, "groq", "openrouter"]
+    assert json.loads(out)["from"] == "groq"
+    assert w.calls == [M, "openrouter", "groq"]
     assert pc.STATE.snapshot() == []
 
 

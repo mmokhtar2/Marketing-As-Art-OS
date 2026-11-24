@@ -135,41 +135,35 @@ def test_build_personas_skips_correction_retry_when_shared_budget_exhausted(monk
     result = run(main.build_personas(req, current_user={"id": "user-gymshark"}))
 
     assert call_count["n"] == 1, "no correction retry should start once the shared budget is exhausted"
-    assert any("budget" in w.lower() for w in result["validation_warnings"]), (
-        f"expected a budget-skip warning, got: {result['validation_warnings']}")
+    assert result["validation_warnings"] == [], "the budget-skip note is internal now, never shown to the user"
 
 
-def test_build_personas_still_retries_once_when_budget_is_healthy(monkeypatch):
-    """Regression guard: when the first attempt is fast (plenty of shared
-    budget left), a validation failure must still trigger exactly one
-    correction retry, same as before this fix."""
+def test_build_personas_makes_one_call_per_persona_when_budget_is_healthy(monkeypatch):
+    """Regression guard: when each call is fast (plenty of shared budget left), personas are built one call at a time
+    until four complete ones exist, every call at most 600 output tokens."""
     profile = {"brand_name": "Gymshark", "target_market": "18-34"}
     _no_op_profile(monkeypatch, profile=profile)
     clock = _frozen_clock(monkeypatch)
 
     call_count = {"n": 0}
+    cats = [
+        ["Customer type", "Geographic markets", "Channels"],
+        ["Business type", "Offer", "Goals"],
+        ["Customer drivers", "Pain points", "Technographics"],
+        ["Buying behavior", "Geographic markets", "Goals"],
+    ]
 
-    def _balanced_batch():
-        cats = [
-            ["Customer type", "Geographic markets", "Channels"],
-            ["Business type", "Offer", "Goals"],
-            ["Customer drivers", "Pain points", "Technographics"],
-            ["Buying behavior", "Geographic markets", "Goals"],
-            ["Offer", "Pain points", "Customer type"],
-        ]
-        return {"personas": [
+    async def _fake_chat(messages, **kwargs):
+        i = call_count["n"]
+        call_count["n"] += 1
+        assert kwargs["max_tokens"] <= 600
+        clock["t"] += 0.01  # fast provider response -- budget barely touched
+        return _json.dumps({"personas": [
             {"name": f"Persona{i}", "age": 25, "occupation": "x", "location": "UK",
              "device_behavior": "mobile", "motivations": ["m"], "objections": ["o"],
              "purchase_triggers": ["t"], "pain_points": ["sizing"], "ranked_channels": ["Instagram"],
              "price_tier": "mid-market", "content_preferences": "video", "messaging_angle": "x",
-             "day_in_the_life": "y", "inputs_used": cats[i]}
-            for i in range(5)
-        ]}
-
-    async def _fake_chat(messages, **kwargs):
-        call_count["n"] += 1
-        clock["t"] += 0.01  # fast provider response -- budget barely touched
-        return _json.dumps(_dominating_persona_batch() if call_count["n"] == 1 else _balanced_batch())
+             "day_in_the_life": "y", "inputs_used": cats[i]}]})
     monkeypatch.setattr(main, "chat_with_fallback", _fake_chat)
 
     req = main.AudienceRequest(
@@ -180,7 +174,7 @@ def test_build_personas_still_retries_once_when_budget_is_healthy(monkeypatch):
     )
     result = run(main.build_personas(req, current_user={"id": "user-gymshark"}))
 
-    assert call_count["n"] == 2, "a dominating category on the first attempt must still trigger one retry"
+    assert call_count["n"] == 4, "four complete personas, one call each"
     assert result["input_distribution_warnings"] == []
 
 

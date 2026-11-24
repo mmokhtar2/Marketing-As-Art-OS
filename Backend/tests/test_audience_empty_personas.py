@@ -14,13 +14,14 @@ def _req():
                                 target_description="Men and women 18-34 who train")
 
 
-def test_no_personas_is_a_502_with_retry_never_a_success(monkeypatch):
+def test_no_personas_is_a_friendly_retryable_error_never_a_success(monkeypatch):
     fakes = Fakes(monkeypatch)
     fakes.reply({"personas": []})
     with pytest.raises(HTTPException) as e:
         run(main.build_personas(_req(), current_user=USERS["gymshark"]))
-    assert e.value.status_code == 502
+    assert e.value.status_code in (502, 503) and e.value.status_code != 504
     assert e.value.detail["retry"] is True and "try again" in e.value.detail["message"].lower()
+    assert len(fakes.prompts) <= 3          # empty replies stop the loop; they do not burn the whole budget
 
 
 def _first_prompt(monkeypatch, req):
@@ -54,7 +55,7 @@ def test_core_inputs_cannot_dominate_the_distribution_rule():
     assert [d["category"] for d in main._validate_input_distribution(ps)] == ["Goals", "Offer"]
 
 
-def test_the_prompt_asks_for_a_reply_that_fits_and_the_budget_is_larger(monkeypatch):
+def test_each_call_asks_for_one_persona_that_fits_in_600_tokens(monkeypatch):
     fakes = Fakes(monkeypatch)
     seen = {}
 
@@ -66,6 +67,6 @@ def test_the_prompt_asks_for_a_reply_that_fits_and_the_budget_is_larger(monkeypa
     monkeypatch.setattr(main, "chat_with_fallback", _chat)
     with pytest.raises(HTTPException):
         run(main.build_personas(_req(), current_user=USERS["gymshark"]))
-    assert seen["max_tokens"] >= 4096
-    assert "never cut off before the last persona" in seen["prompt"]
-    assert "2 to 3 items of under 12 words" in seen["prompt"]
+    assert seen["max_tokens"] <= 600
+    assert "Build ONE persona" in seen["prompt"] and "under about 450 tokens" in seen["prompt"]
+    assert "2 items of under 8 words" in seen["prompt"]

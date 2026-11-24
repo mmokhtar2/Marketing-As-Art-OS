@@ -1,5 +1,7 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
+import RetryButton from '@/components/RetryButton';
 import React, { useState, useEffect } from 'react';
 import { Shield, Globe, Fingerprint, Share2, Download, Trash2, LogOut } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
@@ -64,7 +66,7 @@ export default function SettingsOverviewPage() {
       setPdplMsg('Data exported. Check your downloads folder.');
     } catch (e: unknown) {
       setPdplStatus('error');
-      setPdplMsg(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
+      setPdplMsg(friendlyMessage(e));
     }
   };
 
@@ -112,7 +114,7 @@ export default function SettingsOverviewPage() {
       }, 3000);
     } catch (e: unknown) {
       setPdplStatus('error');
-      setPdplMsg(`Delete failed: ${e instanceof Error ? e.message : String(e)}`);
+      setPdplMsg(friendlyMessage(e));
     }
   };
 
@@ -432,6 +434,9 @@ export default function SettingsOverviewPage() {
                   >
                     {pdplMsg}
                   </p>
+                ) : null}
+                {pdplMsg && pdplStatus === 'error' ? (
+                  <RetryButton onRetry={() => void handleExportData()} />
                 ) : null}
               </div>
             </MaaCard>

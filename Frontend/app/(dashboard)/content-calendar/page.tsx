@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
 /**
  * /content-calendar — schedule posts and see what is queued, sent or failed.
  *
@@ -101,7 +102,7 @@ export default function ContentCalendar() {
       if (pl.ok) setPlatforms(((await pl.json()) as { platforms: Record<string, PlatformInfo> }).platforms ?? {});
     } catch (e) {
       setPosts([]);
-      setLoadError(e instanceof Error ? e.message : 'The calendar could not be loaded.');
+      setLoadError(friendlyMessage(e));
     } finally {
       setLoading(false);
     }
@@ -153,11 +154,11 @@ export default function ContentCalendar() {
         if (d?.error === 'cannot_publish' && d.platforms && !Array.isArray(d.platforms)) {
           setFormError(Object.values(d.platforms).join(' '));
         } else if (d?.error === 'platform_not_connected' && Array.isArray(d.platforms)) {
-          setFormError(`Connect ${d.platforms.join(', ')} in Settings → Integrations first.`);
+          setFormError('Connect ' + d.platforms.join(', ') + ' in Settings → Integrations first.');
         } else if (d?.error === 'scheduled_in_the_past') {
           setFormError('Choose a time in the future.');
         } else {
-          setFormError(`The post could not be scheduled (${res.status}).`);
+          setFormError(friendlyMessage(null));
         }
         return;
       }

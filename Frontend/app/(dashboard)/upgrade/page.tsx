@@ -1,5 +1,7 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
+import RetryButton from '@/components/RetryButton';
 /**
  * /upgrade — plan comparison + checkout hand-off.
  *
@@ -58,13 +60,15 @@ export default function Upgrade() {
 
   // A 3-day trial requires card details on the checkout page; the plan is
   // granted only when the payment provider confirms it.
+  const lastCheckout = React.useRef<[PaidPlanId, boolean] | null>(null);
   const checkout = async (plan: PaidPlanId, trial: boolean) => {
+    lastCheckout.current = [plan, trial];
     setCheckoutError(null);
     setBusy(`${plan}:${trial}`);
     try {
       await startCheckout(plan, trial);
     } catch (e) {
-      setCheckoutError(e instanceof Error ? e.message : 'Checkout is unavailable right now.');
+      setCheckoutError(friendlyMessage(e));
       setBusy(null);
     }
   };
@@ -220,7 +224,10 @@ export default function Upgrade() {
 
         {/* ── Plans ── */}
         {checkoutError ? (
-          <p role="alert" className="font-mono text-[11px] text-maa-accent-label">{checkoutError}</p>
+          <div>
+            <p role="alert" className="font-mono text-[11px] text-maa-accent-label">{checkoutError}</p>
+            <RetryButton onRetry={() => { const a = lastCheckout.current; if (a) void checkout(a[0], a[1]); }} />
+          </div>
         ) : null}
         <ul className="grid grid-cols-2 gap-3.5 maa-lg:grid-cols-1">
           {PLANS.map(plan => (

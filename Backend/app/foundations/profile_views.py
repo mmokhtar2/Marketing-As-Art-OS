@@ -7,10 +7,13 @@ from __future__ import annotations
 import re
 from typing import Any, Optional
 
+import colorsys
+
 from . import markets as _markets
+from . import pilot_guards as _pg
 
 PERSONA_FIELDS = ("motivations", "objections", "purchase_triggers", "price_tier", "messaging_angle",
-                  "ranked_channels", "device_behaviour", "inputs_used")
+                  "ranked_channels", "device_behaviour", "inputs_used", "pain_points")
 MAX_INPUT_SHARE = 0.40
 INTERNAL_TARGETING = re.compile(r"\b\d{2}\s*-\s*\d{2}\s+(generation|demographic|demo|bracket|cohort|segment)\b", re.I)
 
@@ -23,8 +26,8 @@ def _check(cid: str, name: str, evidence: list, critical: bool = True) -> dict:
 # ───────────────────────── Audience ─────────────────────────
 def persona_prompt_rules(age_range: Optional[tuple], canonical_markets: list[str]) -> str:
     rules = ["One persona must be the product's CORE user: set \"segment\": \"core user\" and put the main "
-             "activity the product is used for in \"core_activity\" (for gym wear and activewear: weightlifting "
-             "and strength training), and mention it in that persona's motivations."]
+             "activity the product is used for in \"core_activity\" (the main thing customers use THIS brand's "
+             "product for, taken from the inputs above), and mention it in that persona's motivations."]
     if age_range:
         lo, hi = age_range
         young_hi = min(hi, max(lo + 6, 24) if lo <= 24 else lo + (hi - lo) // 3)
@@ -129,14 +132,102 @@ def colour_pairings(colours: list[str]) -> tuple[list[dict], list[dict]]:
     return allowed, banned
 
 
+def colour_name(h: str) -> str:
+    """A plain word for a hex colour (black, white, grey, red, blue ...), so the role map reads as sentences."""
+    try:
+        r, g, b = (v / 255 for v in _rgb(h))
+    except Exception:
+        return str(h)
+    hue, light, sat = colorsys.rgb_to_hls(r, g, b)
+    if light < 0.12:
+        return "black"
+    if light > 0.92:
+        return "white"
+    if sat < 0.12:
+        return "light grey" if light > 0.6 else ("mid grey" if light > 0.35 else "dark grey")
+    deg = hue * 360
+    word = ("red" if deg < 15 or deg >= 345 else "orange" if deg < 45 else "yellow" if deg < 70 else "green" if deg < 160
+            else "teal" if deg < 190 else "blue" if deg < 255 else "purple" if deg < 295 else "pink")
+    return ("dark " if light < 0.3 else "light " if light > 0.7 else "") + word
+
+
+def colour_role_map(colours: list[str]) -> dict:
+    """The colour rules in plain language: which colour plays which role, which text-on-background pairs are
+    safe to use, and which pairs to avoid. Contrast is computed (WCAG), never guessed by the model."""
+    valid = list(dict.fromkeys(str(c).strip() for c in colours
+                               if re.fullmatch(r"#?[0-9a-fA-F]{3}([0-9a-fA-F]{3})?", str(c).strip())))
+    if not valid:
+        return {}
+    order = sorted(valid, key=_lum)
+    roles = []
+    for i, c in enumerate(order):
+        role = ("primary" if i == 0 else "secondary" if i == len(order) - 1 else "accent" if i == 1 else "neutral")
+        if len(order) == 1:
+            role = "primary"
+        roles.append({"colour": c, "name": colour_name(c), "role": role})
+    allowed, banned = colour_pairings(valid)
+    use = [{"text": a["foreground"], "on": a["background"], "ratio": a["contrast_ratio"],
+            "plain": f"{colour_name(a['foreground']).capitalize()} text on {colour_name(a['background'])} is easy to read."}
+           for a in allowed]
+    avoid = [{"text": b["foreground"], "on": b["background"],
+              "plain": f"Do not put {colour_name(b['foreground'])} text on {colour_name(b['background'])}: it is hard to read."}
+             for b in banned]
+    summary = []
+    if use:
+        best = sorted(use, key=lambda u: -u["ratio"])[:3]
+        summary.append("Use for text: " + "; ".join(f"{u['text']} on {u['on']}" for u in best) + ".")
+    if avoid:
+        summary.append(f"Keep {len(avoid)} pairing{'s' if len(avoid) != 1 else ''} out of text (they are hard to read); "
+                       "use those colours for shapes, borders and backgrounds only.")
+    return {"roles": roles, "text_on_background": use, "never_for_text": avoid, "summary": summary}
+
+
+_DISPARAGE = re.compile(r"\b(inferior|worse|weak\w*|fails?|failing|poor\w*|overpriced|lack\w*|outdated|cheap\w*|"
+                        r"unlike|better\s+than|alternative\s+to|instead\s+of|rather\s+than|versus|vs\.?|"
+                        r"lagging|behind|struggl\w+|stuck|mediocre|bland|generic)\b", re.I)
+_SENT_SPLIT = re.compile(r"(?<=[.!?])\s+")
+
+
+def enforce_positioning(dna: dict, brand_name: str, competitor_names: list[str], supported: set,
+                        fallback_text: str) -> list[str]:
+    """Positioning never contrasts with, or disparages, a competitor unless the Fact Sheet supports what is said,
+    and is always phrased as the brand's own strength. Sentences that fail are removed; if nothing is left the
+    brand's own strength statement (`fallback_text`) is used. Returns internal flags."""
+    flags: list[str] = []
+    names = [n for n in competitor_names if n]
+    pat = _pg._name_pattern(names)
+    key = lambda n: re.sub(r"[^a-z0-9]", "", str(n).lower())
+    ok_names = {key(n) for n in supported}
+    for field in ("positioning_statement", "competitive_advantage"):
+        text = dna.get(field)
+        if not isinstance(text, str) or not text.strip() or not pat:
+            continue
+        kept = []
+        for sent in _SENT_SPLIT.split(text.strip()):
+            m = pat.search(sent)
+            if not m:
+                kept.append(sent)
+                continue
+            if key(m.group(1)) in ok_names and not _DISPARAGE.search(sent):
+                kept.append(sent)
+            else:
+                flags.append(f"removed competitor contrast from {field}: {sent[:80]}")
+        new = " ".join(kept).strip()
+        if not new:
+            new = fallback_text
+        dna[field] = new
+    return flags
+
+
 def shape_brand_dna(dna: dict, slogan: str, colours: list[str], competitor_names: list[str],
-                    competitor_facts: dict) -> dict:
+                    competitor_facts: dict, brand_name: str = "", product: str = "") -> dict:
     dna["slogan"] = slogan or dna.get("slogan") or ""
     dna["primary_slogan"] = dna["slogan"]
     dna["tagline_alternatives"] = [t for t in (dna.get("tagline_alternatives") or [])
                                    if isinstance(t, dict) and t.get("text") and t.get("rationale")]
     allowed, banned = colour_pairings(colours)
     dna["allowed_pairings"], dna["banned_pairings"] = allowed, banned
+    dna["colour_role_map"] = colour_role_map(colours)
 
     diffs = []
     for d in dna.get("key_differentiators") or []:
@@ -150,7 +241,18 @@ def shape_brand_dna(dna: dict, slogan: str, colours: list[str], competitor_names
             why = next((p.get("reasoning") for p in proofs if p.get("reasoning")), None)
             diffs.append({"text": d["text"], "inferred": True,
                           "reasoning": why or "Inferred from the brand's own inputs; no external source was read."})
+    for d in diffs:
+        d["text"] = _pg.strip_bullet(d["text"])
+        # one template everywhere: claim + (source link | Inferred + one-line reason)
+        d["source_label"] = d["source_url"] if d.get("source_url") else f"Inferred: {d['reasoning']}"
     dna["differentiators"] = diffs
+
+    supported = {e.get("name") or "" for e in (competitor_facts or {}).values()
+                 if isinstance(e, dict) and e.get("fetch_status") == "sourced" and e.get("positioning_claim")}
+    own = (brand_name or "This brand")
+    strength = (f"{own} stands for {slogan}" if slogan else
+                f"{own} is built around {product}" if product else f"{own} has a clear point of view in its category")
+    dna["positioning_flags"] = enforce_positioning(dna, brand_name, competitor_names, supported, strength.rstrip(".") + ".")
 
     # BD5: anything said about a competitor points at the Fact Sheet field it comes from
     statements = []
@@ -191,3 +293,82 @@ def brand_dna_checks(dna: dict, slogan: str, colours: list[str]) -> list[dict]:
             _check("BD2", "voice guide: 5 do, 5 don't, 3 captions, no internal targeting phrases", bd2),
             _check("BD3", "all brand colours in the role map with computed pairings", bd3),
             _check("BD4", "every differentiator has a source or an inferred label with reasoning", bd4)]
+
+
+# ───────────────────── verified-complete fallback personas ─────────────────────
+REQUIRED_PERSONA_FIELDS = ("name", "motivations", "objections", "pain_points", "purchase_triggers", "price_tier",
+                           "messaging_angle", "ranked_channels", "device_behavior", "inputs_used")
+
+
+def persona_complete(p: Any) -> bool:
+    """A persona is shown only when every required field is present and non-empty."""
+    if not isinstance(p, dict):
+        return False
+    for f in REQUIRED_PERSONA_FIELDS:
+        v = p.get(f)
+        if f == "device_behavior":
+            v = v or p.get("device_behaviour")
+        if not v or (isinstance(v, (list, tuple)) and not [x for x in v if str(x).strip()]):
+            return False
+        if isinstance(v, str) and not v.strip():
+            return False
+    return True
+
+
+def _pick(vals: list, i: int, n: int = 2) -> list:
+    vals = [str(v).strip() for v in vals if str(v).strip()]
+    if not vals:
+        return []
+    return [vals[(i + k) % len(vals)] for k in range(min(n, len(vals)))]
+
+
+def fallback_personas(*, industry: str, product: str, markets: list, age_range: Optional[tuple],
+                      categories: dict, need: int, existing: list, has_core_user: bool) -> list[dict]:
+    """Complete personas built only from the Brand Profile and the audience inputs, used when generation could not
+    produce enough complete ones. Nothing is invented about people: each persona is a labelled segment whose
+    motivations, objections and channels are the brand's own stated inputs, rotated so the segments differ.
+    Returns fewer than `need` when the inputs are too thin to build a complete one."""
+    def vals(label: str) -> list:
+        return [str(v).strip() for v in (categories.get(label) or []) if str(v).strip()]
+
+    segments = vals("Customer type") or vals("Business type")
+    taken = {str(p.get("name", "")).lower() for p in existing if isinstance(p, dict)}
+    segments = [s for s in segments if s.lower() not in taken]
+    generic = ["Core customer", "Considered buyer", "New-to-brand buyer", "Loyal repeat buyer"]
+    segments += [g for g in generic if g.lower() not in taken and g not in segments]
+    drivers, pains, goals = vals("Customer drivers"), vals("Pain points"), vals("Goals")
+    channels, buying, tech = vals("Channels"), vals("Buying behavior"), vals("Technographics")
+    product = product or industry or "the product"
+    out: list[dict] = []
+    for i, seg in enumerate(segments):
+        if len(out) >= need:
+            break
+        motivations = _pick(drivers or goals, i) or [f"Wants {product} that fits the {industry or 'category'}"]
+        pain = _pick(pains, i) or [f"Finding the right {product} without wasting time or money"]
+        objections = _pick(pains[::-1] or buying, i) or [f"Not sure {product} is worth the price"]
+        triggers = _pick(goals or drivers, i + 1) or [f"A clear reason to choose {product} now"]
+        used = [lbl for lbl, v in (("Customer type", vals("Customer type")), ("Customer drivers", drivers),
+                                   ("Pain points", pains), ("Goals", goals), ("Channels", channels),
+                                   ("Buying behavior", buying), ("Technographics", tech)) if v]
+        for core in ("Industry", "Product or service", "Target customers"):
+            if len(used) >= 3:
+                break
+            used.append(core)
+        p = {"name": seg, "occupation": "Segment from your audience inputs", "motivations": motivations,
+             "objections": objections, "pain_points": pain, "purchase_triggers": triggers,
+             "price_tier": (_pick(buying, i, 1) or ["Matches the price position of your offer"])[0],
+             "messaging_angle": f"Speak to {seg.lower()} about what {product} does for them",
+             "ranked_channels": _pick(channels, i, 3) or ["Your primary platform"],
+             "device_behavior": (_pick(tech, i, 1) or ["Not specified in your inputs"])[0],
+             "content_preferences": f"Clear, specific content about {product}",
+             "day_in_the_life": f"{seg} comparing options for {product} before choosing.",
+             "inputs_used": used, "built_from": "brand profile"}
+        if age_range:
+            p["age"] = (age_range[0] + age_range[1]) // 2
+        if markets:
+            p["market"] = markets[i % len(markets)]
+            p["location"] = markets[i % len(markets)]
+        if not has_core_user and not out:
+            p["segment"], p["core_activity"] = "core user", product
+        out.append(p)
+    return [p for p in out if persona_complete(p)]

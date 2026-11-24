@@ -648,7 +648,8 @@ def test_swot_duplicate_rapid_calls_each_regenerate_known_gap(monkeypatch):
             main.swot_analyze(req, current_user={"id": "user-gymshark"}),
         )
     r1, r2 = _run(_run_both())
-    assert calls["n"] == 2, "GAP: SWOT has no idempotency key / dedup, each call regenerates"
+    # one SWOT is now several small calls (one per quadrant, plus the extras); both requests make the same number
+    assert calls["n"] >= 2 and calls["n"] % 2 == 0, "GAP: SWOT has no idempotency key / dedup, each call regenerates"
 
 
 # ═══════════════════════════════════════════════════════════════════════════

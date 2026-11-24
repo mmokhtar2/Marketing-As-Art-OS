@@ -1,4 +1,6 @@
 'use client';
+import { friendlyMessage } from '@/lib/friendlyError';
+import RetryButton from '@/components/RetryButton';
 
 /**
  * /settings/security — two-factor authentication, sessions, API keys.
@@ -88,7 +90,7 @@ export default function SecurityPage() {
     const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator app' });
     setBusy(false);
     if (error || !data) {
-      setMfaError(error?.message ?? 'Two-factor setup could not be started.');
+      setMfaError(friendlyMessage(error));
       return;
     }
     setEnrolment({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
@@ -101,7 +103,7 @@ export default function SecurityPage() {
     setMfaError(null);
     const challenge = await supabase.auth.mfa.challenge({ factorId: enrolment.factorId });
     if (challenge.error) {
-      setMfaError(challenge.error.message);
+      setMfaError(friendlyMessage(challenge.error));
       setBusy(false);
       return;
     }
@@ -126,7 +128,7 @@ export default function SecurityPage() {
     const { error } = await supabase.auth.mfa.unenroll({ factorId });
     setBusy(false);
     if (error) {
-      setMfaError(error.message);
+      setMfaError(friendlyMessage(error));
       return;
     }
     await loadMfa();
@@ -148,7 +150,7 @@ export default function SecurityPage() {
     });
     const body = (await res.json().catch(() => ({}))) as { key?: string; detail?: { message?: string } };
     if (!res.ok || !body.key) {
-      setKeyError(body.detail?.message ?? `The key could not be created (${res.status}).`);
+      setKeyError(friendlyMessage(null));
       return;
     }
     setNewKey(body.key);
@@ -229,7 +231,7 @@ export default function SecurityPage() {
               </div>
             </>
           )}
-          {mfaError ? <p role="alert" className="text-[12px] text-maa-warning">{mfaError}</p> : null}
+          {mfaError ? <div><p role="alert" className="text-[12px] text-maa-warning">{mfaError}</p><RetryButton onRetry={() => void loadMfa()} /></div> : null}
         </MaaCard>
 
         <MaaCard as="section" className="flex flex-col gap-4">
@@ -292,7 +294,7 @@ export default function SecurityPage() {
                 />
                 <MaaButton type="submit" size="sm" disabled={!keyName.trim()}>Create key</MaaButton>
               </form>
-              {keyError ? <p role="alert" className="text-[12px] text-maa-warning">{keyError}</p> : null}
+              {keyError ? <div><p role="alert" className="text-[12px] text-maa-warning">{keyError}</p><RetryButton onRetry={() => void loadKeys()} /></div> : null}
             </>
           )}
         </MaaCard>

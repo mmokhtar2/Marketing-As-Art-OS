@@ -119,7 +119,7 @@ def test_build_personas_actually_rejects_and_clamps_an_out_of_range_persona(monk
     result = run(main.build_personas(req, current_user={"id": "user-gymshark"}))
     persona = result["personas"]["personas"][0]
     assert 18 <= persona["age"] <= 34, "age=41 must never reach the client unclamped"
-    assert any("clamped" in w for w in result["validation_warnings"])
+    assert result["validation_warnings"] == [], "validation notes are internal and never returned for display"
 
 
 # ═════════════════════════════════════════════════════════════════════════
@@ -171,37 +171,28 @@ def test_build_personas_regenerates_when_one_category_dominates(monkeypatch):
     import json as _json
     call_count = {"n": 0}
 
-    def _dominating_batch():
-        return {"personas": [
-            {"name": f"Persona{i}", "age": 25, "occupation": "x", "location": "UK",
-             "device_behavior": "mobile", "motivations": ["m"], "objections": ["o"],
-             "purchase_triggers": ["t"], "pain_points": ["sizing"], "ranked_channels": ["Instagram"],
-             "price_tier": "mid-market", "content_preferences": "video", "messaging_angle": "x",
-             "day_in_the_life": "y",
-             "inputs_used": ["Pain points", "Channels", "Geographic markets"]}
-            for i in range(5)
-        ]}
+    cats = [
+        ["Customer type", "Geographic markets", "Channels"],
+        ["Business type", "Offer", "Goals"],
+        ["Customer drivers", "Pain points", "Technographics"],
+        ["Buying behavior", "Geographic markets", "Goals"],
+    ]
+    prompts = []
 
-    def _balanced_batch():
-        cats = [
-            ["Customer type", "Geographic markets", "Channels"],
-            ["Business type", "Offer", "Goals"],
-            ["Customer drivers", "Pain points", "Technographics"],
-            ["Buying behavior", "Geographic markets", "Goals"],
-            ["Offer", "Pain points", "Customer type"],
-        ]
+    def _one_persona(i):
         return {"personas": [
             {"name": f"Persona{i}", "age": 25, "occupation": "x", "location": "UK",
              "device_behavior": "mobile", "motivations": ["m"], "objections": ["o"],
              "purchase_triggers": ["t"], "pain_points": ["sizing"], "ranked_channels": ["Instagram"],
              "price_tier": "mid-market", "content_preferences": "video", "messaging_angle": "x",
-             "day_in_the_life": "y", "inputs_used": cats[i]}
-            for i in range(5)
-        ]}
+             "day_in_the_life": "y", "inputs_used": cats[i]}]}
 
     async def _fake_chat(messages, **kwargs):
+        # every call is ONE persona within 600 output tokens; the next call is told which inputs are already used
+        assert kwargs["max_tokens"] <= 600
+        prompts.append(messages[-1]["content"])
         call_count["n"] += 1
-        return _json.dumps(_dominating_batch() if call_count["n"] == 1 else _balanced_batch())
+        return _json.dumps(_one_persona(call_count["n"] - 1))
     monkeypatch.setattr(main, "chat_with_fallback", _fake_chat)
 
     req = main.AudienceRequest(
@@ -209,7 +200,9 @@ def test_build_personas_regenerates_when_one_category_dominates(monkeypatch):
         customer_drivers=["Desire for status"], geographic=["United Kingdom"], channels=["Social media"],
     )
     result = run(main.build_personas(req, current_user={"id": "user-gymshark"}))
-    assert call_count["n"] == 2, "a dominating category on the first attempt must trigger exactly one regeneration"
+    assert call_count["n"] == 4, "personas are generated one at a time until four complete ones exist"
+    assert "already used" not in prompts[0] and "already used" in prompts[1] and "Persona0" in prompts[1]
+    assert len(result["personas"]["personas"]) == 4
     assert result["input_distribution_warnings"] == []
 
 

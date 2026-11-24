@@ -1,5 +1,7 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
+import RetryButton from '@/components/RetryButton';
 /**
  * /settings/account — plan, usage, brand workspaces, personal data.
  *
@@ -56,7 +58,7 @@ export default function AccountPage() {
     setBusy(false);
     if (!res.ok) {
       const detail = body.detail;
-      setBrandMsg(typeof detail === 'string' ? detail : detail?.message ?? `The brand could not be added (${res.status}).`);
+      setBrandMsg(friendlyMessage(null));
       return;
     }
     setBrandName('');
@@ -67,7 +69,7 @@ export default function AccountPage() {
     setExportMsg(null);
     const res = await authedFetch(`${BACKEND}/api/user/export-data`);
     if (!res.ok) {
-      setExportMsg(`Your data could not be exported (${res.status}).`);
+      setExportMsg(friendlyMessage(null));
       return;
     }
     const blob = new Blob([JSON.stringify(await res.json(), null, 2)], { type: 'application/json' });
@@ -149,7 +151,7 @@ export default function AccountPage() {
             />
             <MaaButton type="submit" size="sm" disabled={busy || !brandName.trim()}>Add brand</MaaButton>
           </form>
-          {brandMsg ? <p role="alert" className="text-[12px] text-maa-warning">{brandMsg}</p> : null}
+          {brandMsg ? <div><p role="alert" className="text-[12px] text-maa-warning">{brandMsg}</p><RetryButton onRetry={() => void addBrand({ preventDefault() {} } as React.FormEvent)} /></div> : null}
         </MaaCard>
 
         <MaaCard as="section" className="flex flex-col gap-4">
@@ -162,7 +164,7 @@ export default function AccountPage() {
           <div>
             <MaaButton variant="ghost" size="sm" onClick={exportData}>Export my data</MaaButton>
           </div>
-          {exportMsg ? <p role="status" className="text-[12px] text-maa-55">{exportMsg}</p> : null}
+          {exportMsg ? <div><p role="status" className="text-[12px] text-maa-55">{exportMsg}</p><RetryButton onRetry={() => void exportData()} /></div> : null}
         </MaaCard>
       </div>
     </div>

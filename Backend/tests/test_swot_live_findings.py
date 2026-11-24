@@ -52,9 +52,10 @@ def test_swot_prompt_says_an_opportunity_is_something_the_brand_does_not_already
     except Exception:  # the answer is not what is under test; the prompt is
         pass
     assert prompts, "the model was never asked"
-    p = prompts[0]
-    assert "An OPPORTUNITY must be something Gymshark does NOT do, own or offer today" in p
-    assert "belongs under strengths, not opportunities" in p
+    # each quadrant is its own small call; the opportunities call carries the rule
+    p = next(x for x in prompts if 'Return ONLY valid JSON: {"opportunities"' in x)
+    assert "An opportunity is something Gymshark does NOT do or own today" in p
+    assert "never something it already has" in p
     # the brand's own profile is listed as already true, so the model cannot offer it back as an opportunity
     assert "ALREADY TRUE FOR THIS BRAND" in p
     assert "- What it sells: Seamless workout apparel" in p

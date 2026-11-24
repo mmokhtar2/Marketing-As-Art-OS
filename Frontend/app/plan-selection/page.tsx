@@ -1,5 +1,7 @@
 'use client';
 
+import { friendlyMessage } from '@/lib/friendlyError';
+import RetryButton from '@/components/RetryButton';
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Zap, Rocket, Crown, ShieldCheck, Building2 } from 'lucide-react';
@@ -99,7 +101,9 @@ export default function PlanSelectionPage() {
   // A 3-day trial REQUIRES card details: it is a trial product on the
   // checkout page, and the plan is only granted when the payment provider
   // confirms it. There is no card-less trial of a paid plan.
+  const lastCheckout = React.useRef<[PaidPlanId, string, boolean] | null>(null);
   const goToCheckout = async (planId: PaidPlanId, planName: string, trial: boolean) => {
+    lastCheckout.current = [planId, planName, trial];
     setError(null);
     setBusy(`${planId}:${trial ? 'trial' : 'paid'}`);
     try {
@@ -110,7 +114,7 @@ export default function PlanSelectionPage() {
     try {
       await startCheckout(planId, trial);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Checkout is unavailable right now.');
+      setError(friendlyMessage(e));
       setBusy(null);
     }
   };
@@ -171,9 +175,12 @@ export default function PlanSelectionPage() {
 
           <WizardTracker />
           {error ? (
-            <p role="alert" className="font-mono text-[11px] text-[var(--maa-danger,#ff6b6b)]">
-              {error}
-            </p>
+            <div>
+              <p role="alert" className="font-mono text-[11px] text-[var(--maa-danger,#ff6b6b)]">
+                {error}
+              </p>
+              <RetryButton onRetry={() => { const a = lastCheckout.current; if (a) void goToCheckout(a[0], a[1], a[2]); }} />
+            </div>
           ) : null}
         </header>
 
