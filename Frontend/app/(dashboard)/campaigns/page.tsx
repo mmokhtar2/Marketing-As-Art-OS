@@ -29,6 +29,7 @@
  *  - Spend-impacting actions (launch) require explicit checkbox confirmation
  */
 
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import PostVisual, { type PostVisualAsset } from '@/components/campaigns/PostVisual';
 import { IMAGE_GENERATION_ENABLED } from '@/lib/features';
@@ -768,7 +769,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
       const data = await apiFetch<{ campaigns: Campaign[] }>('/api/campaigns', { method: 'GET' });
       setCampaigns(data.campaigns ?? []);
     } catch (err) {
-      setCalendarError(err instanceof Error ? err.message : 'Failed to load campaigns');
+      setCalendarError(friendlyMessage(err));
     }
   }, []);
 
@@ -857,7 +858,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
     } catch (err: unknown) {
       if (isAbortError(err)) return; // cancelled by the user — no error to show
       setContent([]); setContentPlatform(null);
-      setError(err instanceof Error ? err.message : 'Connection failed');
+      setError(friendlyMessage(err));
     } finally { setLoading(false); }
   };
 
@@ -889,7 +890,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
       setTimeout(() => setSaveSuccess(false), 3000);
       fetchCampaigns();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save campaign');
+      setError(friendlyMessage(err));
     } finally { setSavingCampaign(false); }
   };
 
@@ -904,7 +905,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
         body: JSON.stringify({ start_date: newDate }),
       });
     } catch (err) {
-      setCalendarError(err instanceof Error ? err.message : 'Failed to reschedule');
+      setCalendarError(friendlyMessage(err));
       fetchCampaigns(); // revert on failure
     }
   };
@@ -918,7 +919,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
       setCampaigns(prev => prev.map(c => c.id === id ? { ...c, status: 'active' } : c));
       if (selectedCampaign?.id === id) setSelectedCampaign(prev => prev ? { ...prev, status: 'active' } : prev);
     } catch (err) {
-      setCalendarError(err instanceof Error ? err.message : 'Launch failed');
+      setCalendarError(friendlyMessage(err));
     } finally { setLaunchLoading(false); }
   };
 

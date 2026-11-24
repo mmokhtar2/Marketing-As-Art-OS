@@ -13,6 +13,8 @@ import {
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { markStepComplete } from '@/lib/onboarding';
 import { authedFetch } from '@/lib/api/authedFetch';
+import FriendlyError from '@/components/FriendlyError';
+import { errorFromResponse, withSilentRetry, friendlyMessage } from '@/lib/friendlyError';
 
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
@@ -23,7 +25,7 @@ const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[
     headers: { 'Content-Type': 'application/json' },
     // Shared-BrandProfile fix (P0-B): brand_id lets the backend scope this
     // to the same brands.ai_context row Brand DNA and Audience wrote to.
-    body: JSON.stringify({ brand_name: brand, industry, competitors, brand_id: brandId || undefined }),
+    body: JSON.stringify({ brand_name: brand, industry, competitors: competitors.filter((c: any) => (c.name || '').trim()).map((c: any) => ({ name: c.name.trim(), url: (c.url || '').trim() })), brand_id: brandId || undefined }),
   });
   // ROOT CAUSE (2026-09-12): this returned null on a failed response instead
   // of throwing. The caller's catch never ran, `usedFallback` stayed false,
@@ -31,16 +33,7 @@ const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[
   // "generated from live analysis" for whatever brand the user typed.
   // Observed live against a real estate brand: every bullet described MAA OS.
   // A non-OK response must fail loudly.
-  if (!res.ok) {
-    let detail = '';
-    try {
-      const body = await res.json();
-      detail = typeof body?.detail === 'string' ? body.detail : JSON.stringify(body?.detail ?? '');
-    } catch {
-      detail = await res.text().catch(() => '');
-    }
-    throw new Error(`SWOT analysis failed: ${res.status}${detail ? ` — ${detail}` : ''}`);
-  }
+  if (!res.ok) throw await errorFromResponse(res, "SWOT analysis");
   const data = await res.json();
   const payload = data?.data ?? null;
   if (!payload) throw new Error('SWOT analysis returned no data.');
@@ -78,7 +71,7 @@ function saveMemory(brand: string, industry: string, data: any, acc: number) {
  * ACCURACY" headline. This flag drives the visible provenance banner. It adds
  * disclosure only — it does not gate or alter any existing behaviour.
  */
-type ResultSource = 'none' | 'live' | 'fallback' | 'demo';
+type ResultSource = 'none' | 'live';
 
 const QUADRANTS = [
   { key: 'S', label: 'Strengths', bucket: 'strengthItems' },
@@ -97,7 +90,7 @@ export default function SWOTWorkspace() {
   // BrandProfile (set during the Brand DNA step) below.
   const [brandName, setBrandName] = useState('');
   const [industry, setIndustry] = useState('');
-  const [competitors, setCompetitors] = useState<{ name: string; url: string; screenshot: null; screenshotPreview: null }[]>([]);
+  const [competitors, setCompetitors] = useState<{ name: string; url: string }[]>([]);
   const [brandId, setBrandId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -111,7 +104,7 @@ export default function SWOTWorkspace() {
         if (profile?.industry) setIndustry(profile.industry);
         if (Array.isArray(profile?.competitors) && profile.competitors.length > 0) {
           setCompetitors(profile.competitors.map((c: any) => ({
-            name: c.name || '', url: c.url || '', screenshot: null, screenshotPreview: null,
+            name: c.name || '', url: c.url || '',
           })));
         }
       } catch { /* non-fatal — the form still works empty */ }
@@ -135,56 +128,6 @@ export default function SWOTWorkspace() {
   const [activeTab, setActiveTab] = useState<'swot' | 'comparison' | 'insights'>('swot');
   const [resultSource, setResultSource] = useState<ResultSource>('none');
 
-  const runRichDemo = () => {
-    const richData = {
-      competitors: [
-        { name: "Lucidya", strengths: ["Strong Arabic focus", "Established MENA presence"], weaknesses: ["Limited AI depth", "No full-loop automation"], threat_level: "HIGH" },
-        { name: "Jasper", strengths: ["Excellent UX", "Large content library"], weaknesses: ["High price", "No MENA optimization"], threat_level: "MEDIUM" },
-      ],
-      strengthItems: [
-        { text: "Fully autonomous closed-loop AI marketing operating system — no competitor offers end-to-end execution", confidence: 0.97, sources: 3 },
-        { text: "Native bilingual (Arabic + English) content + strategy generation with cultural intelligence", confidence: 0.96, sources: 3 },
-        { text: "Direct NVIDIA LLaMA-3.3-70b + Picasso + Riva stack for unmatched creative + voice capability", confidence: 0.95, sources: 2 },
-        { text: "Built-in self-improving evolution engine that learns from every campaign", confidence: 0.94, sources: 2 },
-      ],
-      weaknessItems: [
-        { text: "Still in launch phase — brand awareness lower than established players", confidence: 0.91, sources: 2 },
-        { text: "Requires initial user input for perfect personalization", confidence: 0.89, sources: 2 },
-      ],
-      opportunityItems: [
-        { text: "Massive untapped demand in GCC/MENA for Arabic-first AI marketing platforms", confidence: 0.97, sources: 3 },
-        { text: "Competitors lack full automation + real-time KPI loop", confidence: 0.96, sources: 3 },
-        { text: "Opportunity to dominate visual + voice-first marketing with NVIDIA Picasso & Magpie TTS", confidence: 0.95, sources: 3 },
-        { text: "Partnership potential with agencies looking for white-label AI OS", confidence: 0.93, sources: 2 },
-      ],
-      threatItems: [
-        { text: "Rapidly growing AI marketing tools from big tech (Google, Meta, OpenAI)", confidence: 0.92, sources: 2 },
-        { text: "Price competition from cheaper generic tools", confidence: 0.90, sources: 2 },
-        { text: "Potential platform policy changes affecting automation", confidence: 0.89, sources: 2 },
-      ],
-      insights: [
-        "Huge first-mover advantage in bilingual autonomous marketing",
-        "NVIDIA stack is the strongest technical moat",
-        "Market is shifting toward full AI OS — we are perfectly positioned",
-      ],
-      counter_strategies: [
-        "Aggressive content + influencer push in Arabic markets",
-        "Offer agency partnership program",
-        "Launch public benchmark comparisons showing superiority",
-      ],
-      ranked_threats: ["Big Tech entering the space", "Budget constraints for early adopters", "Regulatory changes in AI"],
-      recommended_positioning: "The only closed-loop, bilingual, NVIDIA-powered AI Marketing Operating System purpose-built for the Middle East and global growth",
-      market_gap: "No platform offers complete autonomous strategy → creative → execution → optimization in one seamless OS with Arabic excellence",
-      // Demo content: no accuracy/signal count is asserted — this path never
-      // ran an analysis, so both stay null and render NOT COMPUTED.
-      accuracy: null,
-      signals: null,
-    };
-    setSwotData(richData);
-    setDetail('Example SWOT loaded — local demo content, not an analysis of your brand');
-    setResultSource('demo');
-    saveMemory(brandName, industry, richData, 0);
-  };
 
   const handleAnalyze = async () => {
     if (!brandName.trim()) { setError('Please enter your brand name.'); return; }
@@ -202,9 +145,9 @@ export default function SWOTWorkspace() {
     let raw: any = null;
     let failure: string | null = null;
     try {
-      raw = await callNvidiaSWOT(brandName, industry, competitors, brandId);
+      raw = await withSilentRetry(() => callNvidiaSWOT(brandName, industry, competitors, brandId));
     } catch (e: any) {
-      failure = e?.message || 'Live SWOT analysis failed.';
+      failure = friendlyMessage(e);
     }
 
     // TRUTHFULNESS FIX (2026-09-12). A hardcoded SWOT used to live here:
@@ -225,8 +168,8 @@ export default function SWOTWorkspace() {
       setSwotData(null);
       setResultSource('none');
       setPipeline({ wake: 'done', intel: 'done', analyze: 'error', verify: 'idle', synthesize: 'idle' });
-      setError(failure || 'Live SWOT analysis failed. No analysis was generated.');
-      setDetail('Analysis failed — nothing computed');
+      setError(failure || friendlyMessage(null));
+      setDetail('');
       setLoading(false);
       return;
     }
@@ -281,7 +224,7 @@ export default function SWOTWorkspace() {
   };
 
   const addCompetitor = () =>
-    setCompetitors(p => [...p, { name: '', url: '', screenshot: null, screenshotPreview: null }]);
+    setCompetitors(p => [...p, { name: '', url: '' }]);
 
   const removeCompetitor = (i: number) =>
     setCompetitors(p => p.filter((_, idx) => idx !== i));
@@ -315,34 +258,8 @@ export default function SWOTWorkspace() {
           status={{ text: 'ONBOARDING STAGE 04', tone: 'neutral' }}
         />
 
-        {/* Audit fix (2026-08-17): render the live-analysis-failed banner
-            instead of leaving it computed-but-invisible. Restyled only —
-            it must never read as a success state. */}
-        {error && (
-          <div
-            role="alert"
-            className="rounded-maa-card border border-maa-warning bg-[rgba(224,138,74,0.10)] px-4 py-3"
-          >
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-warning">
-              Live analysis unavailable · 0% accuracy
-            </p>
-            <p className="mt-1.5 text-[12px] leading-relaxed text-maa-72">{error}</p>
-            <div className="mt-2">
-              <FigureNote kind="local-demo" prefix="EXAMPLE OUTPUT" />
-            </div>
-          </div>
-        )}
+        {error && <FriendlyError message={error} onRetry={handleAnalyze} busy={loading} />}
 
-        {resultSource === 'demo' && (
-          <div className="rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-accent-label">
-              Demo output loaded — not an analysis of your brand
-            </p>
-            <div className="mt-2">
-              <FigureNote kind="local-demo" />
-            </div>
-          </div>
-        )}
 
         <div className="grid grid-cols-[minmax(0,440px)_minmax(0,1fr)] gap-8 maa-lg:grid-cols-1">
 
@@ -352,8 +269,7 @@ export default function SWOTWorkspace() {
             <MaaCard as="section" className="bg-maa-panel">
               <h2 className="font-sora text-[17px] text-white">Competitors</h2>
               <p className="mt-1.5 text-[12px] leading-relaxed text-maa-55">
-                Rows below are inputs to the analysis request. Screenshot capture has no
-                connected vision model.
+                Add each competitor with its name and website. Both are used in the analysis.
               </p>
 
               <ul className="mt-5 flex flex-col gap-4">
@@ -363,7 +279,7 @@ export default function SWOTWorkspace() {
                     className="rounded-maa-control border border-maa bg-[rgba(255,255,255,0.02)] p-4"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <FigureNote kind="not-connected" prefix="VISION MODEL" />
+                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-maa-45">Competitor {i + 1}</span>
                       <button
                         type="button"
                         onClick={() => removeCompetitor(i)}
@@ -389,37 +305,15 @@ export default function SWOTWorkspace() {
                         placeholder="https://"
                       />
                     </div>
-
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <MaaButton variant="ghost" size="sm" disabled>
-                        Screenshot
-                      </MaaButton>
-                      <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">
-                        Analysis requires a connected source
-                      </span>
-                    </div>
                   </li>
                 ))}
               </ul>
-
-              <div className="mt-5 border-t border-maa pt-5">
-                <MaaField
-                  label="Add competitor domain"
-                  hint="Press Add to append an empty competitor row, then fill in the name and URL."
-                  placeholder="competitor.com"
-                  onKeyDown={e => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      addCompetitor();
-                    }
-                  }}
-                />
-                <div className="mt-3">
-                  <MaaButton variant="ghost" size="sm" onClick={addCompetitor}>
-                    Add competitor
-                  </MaaButton>
-                </div>
+              <div className="mt-4">
+                <MaaButton variant="ghost" size="sm" onClick={addCompetitor}>
+                  Add competitor
+                </MaaButton>
               </div>
+
             </MaaCard>
 
             <MaaCard as="section" className="bg-maa-panel">
@@ -442,9 +336,6 @@ export default function SWOTWorkspace() {
               <div className="mt-5 flex flex-wrap gap-3">
                 <MaaButton variant="cta" onClick={handleAnalyze} disabled={loading}>
                   {loading ? 'Running analysis…' : 'Run SWOT analysis'}
-                </MaaButton>
-                <MaaButton variant="ghost" onClick={runRichDemo}>
-                  Load demo output
                 </MaaButton>
               </div>
 
@@ -508,12 +399,6 @@ export default function SWOTWorkspace() {
                     Signals analysed
                   </p>
                 </div>
-                {!isReal && (
-                  <FigureNote
-                    kind={resultSource === 'demo' ? 'local-demo' : 'not-computed'}
-                    prefix={resultSource === 'demo' ? 'DEMO' : 'NO LIVE ANALYSIS'}
-                  />
-                )}
               </MaaCard>
             )}
 
@@ -545,14 +430,6 @@ export default function SWOTWorkspace() {
                                 </li>
                               ))}
                             </ul>
-                            {!isReal && (
-                              <div className="mt-4">
-                                <FigureNote
-                                  kind="local-demo"
-                                  prefix={resultSource === 'demo' ? 'DEMO OUTPUT' : 'EXAMPLE OUTPUT'}
-                                />
-                              </div>
-                            )}
                           </>
                         ) : (
                           <div className="mt-4 flex flex-1 flex-col items-start justify-center gap-3">
@@ -594,7 +471,6 @@ export default function SWOTWorkspace() {
                       <p className="mt-2 text-[13px] leading-relaxed text-maa-72">
                         {swotData.recommended_positioning}
                       </p>
-                      {!isReal && <div className="mt-3"><FigureNote kind="local-demo" /></div>}
                     </MaaCard>
 
                     <MaaCard className="bg-maa-panel">
@@ -604,7 +480,6 @@ export default function SWOTWorkspace() {
                       <p className="mt-2 text-[13px] leading-relaxed text-maa-72">
                         {swotData.market_gap}
                       </p>
-                      {!isReal && <div className="mt-3"><FigureNote kind="local-demo" /></div>}
                     </MaaCard>
 
                     <div className="grid grid-cols-2 gap-4 maa-md:grid-cols-1">
@@ -696,7 +571,6 @@ export default function SWOTWorkspace() {
                             </li>
                           ))}
                         </ol>
-                        {!isReal && <div className="mt-3"><FigureNote kind="local-demo" /></div>}
                       </MaaCard>
                     )}
 
@@ -724,7 +598,6 @@ export default function SWOTWorkspace() {
                             </li>
                           ))}
                         </ul>
-                        {!isReal && <div className="mt-3"><FigureNote kind="local-demo" /></div>}
                       </MaaCard>
                     )}
                   </>
@@ -757,7 +630,7 @@ export default function SWOTWorkspace() {
                             {typeof swotData.signals === 'number' ? `${swotData.signals} signals analysed` : 'Signal count not computed'}
                           </span>
                         ) : (
-                          <FigureNote kind={resultSource === 'demo' ? 'local-demo' : 'not-computed'} />
+                          <FigureNote kind="not-computed" />
                         )}
                       </div>
                       <ol className="mt-4 flex flex-col gap-3">
@@ -821,7 +694,6 @@ export default function SWOTWorkspace() {
                       <p className="mt-2 text-[13px] leading-relaxed text-maa-72">
                         {swotData.recommended_positioning}
                       </p>
-                      {!isReal && <div className="mt-3"><FigureNote kind="local-demo" /></div>}
                     </MaaCard>
 
                     <MaaCard className="bg-maa-panel">
@@ -831,7 +703,6 @@ export default function SWOTWorkspace() {
                       <p className="mt-2 text-[13px] leading-relaxed text-maa-72">
                         {swotData.market_gap}
                       </p>
-                      {!isReal && <div className="mt-3"><FigureNote kind="local-demo" /></div>}
                     </MaaCard>
                   </>
                 )}

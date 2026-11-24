@@ -1,4 +1,5 @@
 'use client';
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   Fingerprint, UploadCloud, ChevronRight, Target, Camera, Sparkles,
@@ -416,7 +417,7 @@ export default function BrandDNAPage() {
         }
       } catch (upErr) {
         // Non-fatal for the vision scan, but the user must see that the logo was not saved.
-        setLogoError(upErr instanceof Error ? `Logo could not be saved: ${upErr.message}` : 'Logo could not be saved.');
+        setLogoError('Logo could not be saved.');
       }
 
       // ── Call backend /api/brand/vision — retry up to 3 times on transient failures ──
@@ -454,7 +455,7 @@ export default function BrandDNAPage() {
     } catch (err) {
       const msg = err instanceof DOMException && err.name === 'AbortError'
         ? 'Visual scan took too long and was cancelled.'
-        : err instanceof Error ? err.message : 'Vision scan failed';
+        : friendlyMessage(err);
       setVisionError(msg);
       // Don't block — user can still generate without vision
     } finally {
@@ -573,7 +574,7 @@ export default function BrandDNAPage() {
       if (err instanceof DOMException && err.name === 'AbortError') {
         setError('Brand DNA generation took too long and was cancelled. Please retry.');
       } else {
-        setError(err instanceof Error ? err.message : 'Connection failed');
+        setError(friendlyMessage(err));
       }
     } finally { setLoading(false); }
   };

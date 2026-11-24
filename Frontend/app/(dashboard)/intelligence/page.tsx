@@ -1,4 +1,5 @@
 'use client';
+import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   TrendingUp, Activity, Zap, Sparkles,
@@ -220,7 +221,7 @@ export default function IntelligencePage() {
       setActiveTab('trends');
     } catch (err) {
       if (isAbortError(err)) return; // cancelled by the user — no error to show
-      setErrorAnalysis(err instanceof Error ? err.message : 'Analysis failed');
+      setErrorAnalysis(friendlyMessage(err));
     } finally {
       analyzeGuardRef.current.finish();
       setLoadingAnalysis(false);
@@ -254,7 +255,7 @@ export default function IntelligencePage() {
       setActiveTab('prediction');
     } catch (err) {
       if (isAbortError(err)) return; // cancelled by the user — no error to show
-      setErrorPrediction(err instanceof Error ? err.message : 'Prediction failed');
+      setErrorPrediction(friendlyMessage(err));
     } finally {
       predictGuardRef.current.finish();
       setLoadingPrediction(false);
@@ -288,7 +289,7 @@ export default function IntelligencePage() {
       setActiveTab('scoring');
     } catch (err) {
       if (isAbortError(err)) return; // cancelled by the user — no error to show
-      setErrorScoring(err instanceof Error ? err.message : 'Scoring failed');
+      setErrorScoring(friendlyMessage(err));
     } finally {
       scoreGuardRef.current.finish();
       setLoadingScoring(false);
