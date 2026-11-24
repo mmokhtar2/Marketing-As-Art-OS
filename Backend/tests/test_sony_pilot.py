@@ -205,15 +205,17 @@ def test_a2_opportunity_never_uses_a_competitors_ip_or_anything_unlawful(monkeyp
     rival = BRANDS[key]["rival"]
     bad = [f"Target {rival} IP for a crossover bundle", f"License {rival}'s trademarks to launch co-branded products",
            f"Copy {rival}'s product designs and undercut them", f"Build on {rival} characters to attract families"]
-    chat = ChatStub(reply(key, "a", extra_opps=bad[:2]), reply(key, "b"))
+    chat = ChatStub(reply(key, "a", extra_opps=bad))
     out, _ = swot(monkeypatch, key, chat)
     text = " ".join(i["text"] for i in out["data"]["opportunities"])
     for b in bad:
         assert b not in text
-    assert not re.search(rf"(IP|trademark|characters|designs)", text, re.I) or not re.search(rival, text, re.I)
+    assert not re.search(r"\b(IP|trademarks?|characters?|designs?)\b", text, re.I) or not re.search(rival, text, re.I)
     assert all(not PG.competitor_item_problems(i["text"], [rival]) for i in out["data"]["opportunities"])
-    # the first reply was refused and the model was asked again once (with the reasons), not shown
-    assert len(chat.calls) >= 2 and "CORRECTION REQUIRED" in chat.prompts[1]
+    # each quadrant is its own call and none asks for more than 500 output tokens; an offending item is refused as
+    # it arrives (never shown), and the quadrant still holds 4 to 6 good ones
+    assert len(chat.calls) >= 4 and all(c["max_tokens"] <= 500 for c in chat.calls)
+    assert 4 <= len(out["data"]["opportunities"]) <= 6
 
 
 @KEYS
@@ -297,10 +299,12 @@ def test_a6_rerun_is_a_different_strategy_and_the_result_differs(monkeypatch, ke
     chat = ChatStub(reply(key, "b"))
     out, _ = swot(monkeypatch, key, chat, rerun=True, prev=prev)
     call = chat.calls[0]
-    assert call["models"][0] == main.MODEL_MAIN and call["models"][0] != main.MODEL_FAST      # other model first
-    assert call["avoid_labels"] == ("nvidia/nemotron-3.5-bolt-e4b",)                          # previous provider last
+    # the different strategy is the provider order: the provider/model that made the previous result goes last, so
+    # another one answers first (the large reasoning model cannot answer a 500-token call, so it is not the lever)
+    assert call["avoid_labels"] == ("nvidia/nemotron-3.5-bolt-e4b",)
     assert call["temperature"] > 0.2
-    assert "DEEPER SECOND PASS" in chat.prompts[0] and "competitor deep-dive" in chat.prompts[0].lower()
+    assert "DEEPER SECOND PASS" in chat.prompts[0] and "concrete competitor product lines" in chat.prompts[0]
+    assert all(c["max_tokens"] <= 500 for c in chat.calls)
     assert not out.get("kept_previous")
     assert PG.overlap(prev, out["data"]) < 0.70 and PG.differs_materially(prev, out["data"])
     assert out["data"]["run_strategy"]["variant"] == "deeper second pass"
@@ -553,6 +557,8 @@ def test_live_swot_and_rerun(monkeypatch, key):
         assert PG.leading_bullets(data) == [] and PG.cross_brand_leaks(quadrants(data), vocab) == []
         assert all(i.get("source_url") or i.get("inferred") for v in quadrants(data).values() for i in v)
     prev = json.loads(json.dumps(first))
+    print(f"\nLIVE swot[{key}] first: counts={ {q: len(v) for q, v in quadrants(first).items()} } "
+          f"chain={[c for c in (first.get('provider_chain') or []) if c.endswith(': ok')][:3]}")
 
     async def _prev(*a, **k):
         return json.loads(json.dumps(prev))
@@ -560,7 +566,10 @@ def test_live_swot_and_rerun(monkeypatch, key):
     again = run(main.swot_analyze(main.SWOTRequest(brand_name=b["brand"], industry=b["industry"],
                                                    competitors=b["competitors"], rerun=True), current_user=b["user"]))
     assert again["success"] is True
-    if not again.get("kept_previous"):
+    kept = bool(again.get("kept_previous"))
+    print(f"LIVE swot[{key}] rerun: kept_previous={kept} "
+          f"overlap={None if kept else round(PG.overlap(prev, again['data']), 2)}")
+    if not kept:
         assert PG.differs_materially(prev, again["data"])
 
 
@@ -569,6 +578,8 @@ def test_live_swot_and_rerun(monkeypatch, key):
 def test_live_audience_four_complete_personas(monkeypatch, key):
     out, _ = audience(monkeypatch, key, {})
     ps = shown(out)
+    print(f"\nLIVE audience[{key}]: personas={len(ps)} kept_previous={bool(out.get('kept_previous'))} "
+          f"chain={[c for c in (out['personas'].get('provider_chain') or []) if c.endswith(': ok')][:4]}")
     assert len(ps) >= 3 and all(PV.persona_complete(p) for p in ps)
     assert out["validation_warnings"] == []
 

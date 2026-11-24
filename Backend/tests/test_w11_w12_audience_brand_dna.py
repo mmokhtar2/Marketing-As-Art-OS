@@ -59,11 +59,13 @@ def test_au4_input_weights_capped_and_conflicting_inputs_warned(monkeypatch):
     assert any(E.find_all(data, "input_conflicts", "warnings")), "subscription + sustainability apparel is flagged"
 
 
-def test_failures_are_retried_once_and_then_reported_on_the_gate(monkeypatch):
+def test_failures_are_reported_on_the_gate_not_retried_in_a_correction_loop(monkeypatch):
+    # personas are built one call at a time (the next call is steered by a directive), so there is no whole-set
+    # correction retry any more: four complete personas end the loop and the gate reports what is still wrong
     fakes = Fakes(monkeypatch)
     bad = {"personas": [_persona(i, 27, "Paris") for i in range(4)]}
     data = _audience(fakes, bad)
-    assert len(fakes.prompts) == 2 and "CORRECTION REQUIRED" in fakes.prompts[1]
+    assert len(fakes.prompts) == 1 and "CORRECTION REQUIRED" not in fakes.prompts[0]
     gate = {c["id"]: c for c in data["personas"]["quality_gate"]["checks"]}
     assert gate["AU1"]["status"] == "fail" and gate["AU3"]["status"] == "fail"
     assert all(p["market"] is None for p in data["personas"]["personas"]), "an outside location is never relabelled"

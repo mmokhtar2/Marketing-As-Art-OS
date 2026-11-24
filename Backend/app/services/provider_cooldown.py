@@ -26,6 +26,9 @@ DEFAULT_RATE_LIMIT_SECS = 60.0
 TIMEOUT_THRESHOLD = 3                 # timeouts within TIMEOUT_WINDOW_SECS that trigger a cooldown
 TIMEOUT_WINDOW_SECS = 60.0
 TIMEOUT_COOLDOWN_SECS = 30.0
+MODEL_TIMEOUT_THRESHOLD = 2           # a single model that timed out this many times within the window is cooled down
+MODEL_TIMEOUT_WINDOW_SECS = 180.0
+MODEL_TIMEOUT_COOLDOWN_SECS = 180.0
 MIN_COOLDOWN_SECS = 5.0
 MAX_COOLDOWN_SECS = 86400.0
 
@@ -136,9 +139,27 @@ class ProviderState:
                 return TIMEOUT_COOLDOWN_SECS
         return 0.0
 
-    def succeeded(self, account: str) -> None:
+    def timed_out_model(self, account: str, model: str, threshold: int = MODEL_TIMEOUT_THRESHOLD,
+                        cooldown: float = MODEL_TIMEOUT_COOLDOWN_SECS) -> float:
+        """A timeout of ONE model (OpenRouter's free models time out far more often than the key itself fails): after
+        `threshold` timeouts within MODEL_TIMEOUT_WINDOW_SECS that model alone is skipped for `cooldown` seconds.
+        Returns the cooldown it triggered (0 below the threshold)."""
+        now = self._clock()
+        slot = f"{account}|{model}"
+        with self._lock:
+            recent = [t for t in self._slow.get(slot, []) if now - t < MODEL_TIMEOUT_WINDOW_SECS] + [now]
+            self._slow[slot] = recent
+            if len(recent) >= threshold:
+                self._until[(account, model)] = (now + cooldown, "timeouts")
+                self._slow[slot] = []
+                return cooldown
+        return 0.0
+
+    def succeeded(self, account: str, model: str = "") -> None:
         with self._lock:
             self._slow.pop(account, None)
+            if model:
+                self._slow.pop(f"{account}|{model}", None)
 
     def reset(self) -> None:
         with self._lock:
