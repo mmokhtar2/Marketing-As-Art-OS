@@ -1,0 +1,31 @@
+# OR/DI PREVIEW stack only. Not the production blueprint (that is Backend/render.yaml).
+# Apply by hand: Render dashboard > New > Blueprint > this repo, branch feat/ordi-phase0 or main,
+# Blueprint path "ordi/render.preview.yaml". It is not read automatically, so merging it changes nothing live.
+# Every value is sync:false: enter them in the dashboard. Use ONLY the preview Supabase project
+# (maa-ordi-preview). Never copy production keys, and never add email/WhatsApp/Telegram/payment/social keys.
+services:
+  - type: worker
+    name: maa-ordi-worker-preview
+    runtime: docker
+    plan: standard            # 2 GB
+    dockerfilePath: ordi/worker/Dockerfile
+    dockerContext: .
+    envVars:
+      - {key: NEXT_PUBLIC_SUPABASE_URL, sync: false}
+      - {key: SUPABASE_SECRET_KEY, sync: false}
+      - {key: ORDI_ENABLED, value: "true"}
+  - type: web
+    name: maa-ordi-preview
+    runtime: python
+    plan: starter
+    rootDir: Backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - {key: NEXT_PUBLIC_SUPABASE_URL, sync: false}
+      - {key: NEXT_PUBLIC_SUPABASE_ANON_KEY, sync: false}
+      - {key: SUPABASE_SECRET_KEY, sync: false}
+      - {key: NVIDIA_API_KEY, sync: false}   # any placeholder; preview runs no AI jobs
+      - {key: ORDI_ENABLED, value: "true"}
+      - {key: MAA_ADMIN_EMAILS, sync: false}  # your test admin email only
