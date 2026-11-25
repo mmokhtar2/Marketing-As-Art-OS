@@ -240,7 +240,7 @@ function EcosystemConnectContent() {
   // here too; both were removed once their real backend OAuth flows landed
   // (/api/auth/meta/* on 2026-08-29, /api/auth/linkedin/* on 2026-08-29), so
   // their connected state is now established by an actual token exchange.
-  const [connected, setConnected]           = useState<Set<string>>(new Set(['whatsapp'])); // pre-connected from server-side static token only
+  const [connected, setConnected]           = useState<Set<string>>(new Set<string>());
   const [activeCategory, setActiveCategory] = useState('Advertising');
   const [apiKeys, setApiKeys]               = useState<Record<string, string>>({});
   // Shopify / WooCommerce need the store address (and, for WooCommerce, a
