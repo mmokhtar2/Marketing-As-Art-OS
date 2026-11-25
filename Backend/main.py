@@ -243,6 +243,9 @@ NVIDIA_API_KEY         = provider_keys.read_env("NVIDIA_API_KEY") or None
 NVIDIA_API_KEY_2       = provider_keys.read_env("NVIDIA_API_KEY_2") or None
 GEMINI_API_KEY         = os.getenv("GEMINI_API_KEY")
 GOOGLE_CLOUD_API_KEY   = os.getenv("GOOGLE_CLOUD_API_KEY", os.getenv("GEMINI_API_KEY", ""))
+DB_CALL_TIMEOUT_SECS   = float(os.getenv("DB_CALL_TIMEOUT_SECS", "10"))   # one PostgREST request
+DB_STEP_TIMEOUT_SECS   = float(os.getenv("DB_STEP_TIMEOUT_SECS", "8"))    # one awaited database step in a request
+_DB_BUSY_RETRY = "Your workspace is taking longer than usual to respond. Nothing was lost, please try again in a moment."
 SUPABASE_URL           = os.getenv("NEXT_PUBLIC_SUPABASE_URL")
 SUPABASE_ANON          = os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
 SUPABASE_SECRET        = os.getenv("SUPABASE_SECRET_KEY")
@@ -488,7 +491,14 @@ try:
         max_retries=0,
     )
     db_key   = SUPABASE_SECRET or SUPABASE_ANON
-    supabase: Client = create_client(SUPABASE_URL, db_key)
+    # The library default for a PostgREST call is 120 s: one stalled connection held a worker thread (and the
+    # request waiting on it) for longer than the whole 75 s request budget. 10 s bounds every database call.
+    try:
+        from supabase import ClientOptions as _SbOptions
+        supabase: Client = create_client(SUPABASE_URL, db_key,
+                                         options=_SbOptions(postgrest_client_timeout=DB_CALL_TIMEOUT_SECS))
+    except Exception:  # noqa: BLE001 - an older client without the option still gets the per-step bound below
+        supabase: Client = create_client(SUPABASE_URL, db_key)
     print("[OK] NVIDIA + Supabase clients initialized")
 except Exception as e:
     print(f"[ERROR] Client init error: {e}")
@@ -510,6 +520,31 @@ if NVIDIA_API_KEY_2:
         print(f"[ERROR] Second NVIDIA client init error: {e}")
 
 _executor = ThreadPoolExecutor(max_workers=16)
+# Database calls get their OWN pool. They used to share `_executor` with the LLM calls, which keep a thread for up to
+# 55 s each (and keep it after the request gave up on them), so enough slow provider calls left every database read
+# queued behind them and a request stalled before it ever reached a provider.
+_db_executor = ThreadPoolExecutor(max_workers=8, thread_name_prefix="maa-db")
+
+
+async def _db_call(fn, *, timeout: float = None, default=None, what: str = "db"):
+    """Run a blocking database function on the database pool, giving up after `timeout` seconds.
+
+    Returns `default` on a timeout or an error (logged by name only), so a slow or stalled database degrades a step
+    instead of hanging the request. The worker thread cannot be killed; the client-level timeout frees it."""
+    timeout = DB_STEP_TIMEOUT_SECS if timeout is None else timeout
+    loop = asyncio.get_event_loop()
+    t0 = time.monotonic()
+    try:
+        return await asyncio.wait_for(loop.run_in_executor(_db_executor, fn), timeout=timeout)
+    except asyncio.TimeoutError:
+        logger.warning("[db] %s timed out after %.1fs (db pool queue=%s)", what, time.monotonic() - t0,
+                       getattr(_db_executor._work_queue, "qsize", lambda: "?")())
+        return default
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        logger.warning("[db] %s failed: %s", what, type(e).__name__)
+        return default
 
 # ── In-memory background job store (for async analysis) ───────────────────────
 _jobs: dict[str, dict] = {}
@@ -796,8 +831,16 @@ async def _owned_brand_ids(current_user: dict) -> list:
 async def _verify_brand_owner(brand_id: str, current_user: dict) -> None:
     """404 if the brand does not exist, 403 if the caller does not own it.
     Mirrors zone10_11._verify_brand_ownership so both halves of the API agree."""
+    # Off the event loop (a blocking call here froze every request) and bounded; if ownership cannot be confirmed in
+    # time the request is refused with a retryable message, never allowed through.
+    def _read():
+        return supabase.table(BRAND_TABLE).select("user_id").eq("id", brand_id).limit(1).execute()
     try:
-        res = supabase.table(BRAND_TABLE).select("user_id").eq("id", brand_id).limit(1).execute()
+        res = await asyncio.wait_for(asyncio.get_event_loop().run_in_executor(_db_executor, _read),
+                                     timeout=DB_STEP_TIMEOUT_SECS)
+    except asyncio.TimeoutError:
+        logger.warning("[db] brand ownership check timed out")
+        raise HTTPException(status_code=503, detail={"message": _DB_BUSY_RETRY, "retry": True})
     except Exception as e:
         raise safe_error(e, 500)
     if not res.data:
@@ -2161,7 +2204,8 @@ async def _get_or_create_brand_id(owner_id: str, name_hint: str = "") -> str:
         except Exception as e:
             logger.warning(f"[brand_profile] create failed: {e}")
         return None
-    return await loop.run_in_executor(_executor, _resolve)
+    # bounded (a stalled database read once held the whole request); a miss is None, which every caller handles
+    return await _db_call(_resolve, timeout=DB_STEP_TIMEOUT_SECS * 2, default=None, what="brand lookup")
 
 
 async def _load_brand_profile(brand_id: Optional[str], owner_id: str) -> dict:
@@ -2183,7 +2227,7 @@ async def _load_brand_profile(brand_id: Optional[str], owner_id: str) -> dict:
         except Exception as e:
             logger.warning(f"[brand_profile] load failed: {e}")
             return {}
-    row = await loop.run_in_executor(_executor, _read)
+    row = await _db_call(_read, default={}, what="brand profile load")
     return (row.get("ai_context") or {}) if row else {}
 
 
@@ -2211,7 +2255,7 @@ async def _save_brand_profile(brand_id: Optional[str], owner_id: str, patch: dic
              .eq("id", brand_id).eq("user_id", owner_id).execute())
         except Exception as e:
             logger.warning(f"[brand_profile] save failed: {e}")
-    await loop.run_in_executor(_executor, _write)
+    await _db_call(_write, what="brand profile save")
     return merged
 
 
@@ -12372,6 +12416,8 @@ def _rank_threats(threats: list) -> list:
 
 
 SWOT_REQUEST_BUDGET = 75.0   # seconds for the whole SWOT request (browser aborts at 90s, Render proxies at ~100s)
+_COMPETITOR_FETCH_SECS = 10.0   # hard limit for reading one competitor's public page
+_SWOT_PREV_FALLBACK_SECS = 4.0  # time kept at the end of the budget for finding the previous result
 _SWOT_QUADS = ("strengths", "weaknesses", "opportunities", "threats")
 _SWOT_FRIENDLY_RETRY = "We couldn't finish your SWOT analysis just now. Please try again in a moment."
 
@@ -12584,13 +12630,19 @@ async def _swot_analyze_core(req: SWOTRequest, current_user: dict, ctx: dict):
     matching how the frontend (Frontend/app/swot-workspace/page.tsx) already
     treats a non-2xx response: "Analysis failed — nothing computed".
     """
-    _req_deadline = time.monotonic() + SWOT_REQUEST_BUDGET   # whole request stays under the browser's 90s abort
+    _req_t0 = time.monotonic()
+    _req_deadline = _req_t0 + SWOT_REQUEST_BUDGET   # whole request stays under the browser's 90s abort
     owner_id = current_user["id"]
+    logger.info("[swot] start (llm pool queue=%s, db pool queue=%s)",
+                getattr(_executor._work_queue, "qsize", lambda: "?")(),
+                getattr(_db_executor._work_queue, "qsize", lambda: "?")())
     brand_id = req.brand_id or await _get_or_create_brand_id(owner_id, req.brand_name)
+    ctx["brand_id"] = brand_id
     if req.brand_id:
         await _verify_brand_owner(req.brand_id, current_user)
 
     profile = await _load_brand_profile(brand_id, owner_id)
+    logger.info("[swot] stage profile loaded at %.1fs", time.monotonic() - _req_t0)
     competitors = req.competitors or [{"name": n} for n in profile.get("competitor_names", [])]
     await _save_brand_profile(brand_id, owner_id, {
         "brand_name": req.brand_name, "industry": req.industry,
@@ -12606,7 +12658,9 @@ async def _swot_analyze_core(req: SWOTRequest, current_user: dict, ctx: dict):
     if len(_vocab.strip()) < 25:
         _vocab = None   # too little to judge what is foreign to this brand; the other guards still apply
     ctx["brand_id"] = brand_id
+    ctx["comp_names"], ctx["vocab"] = _comp_names, _vocab
     ctx["prev"] = await _swot_previous_valid(brand_id, owner_id, _comp_names, _vocab)
+    logger.info("[swot] stage previous result read at %.1fs (found=%s)", time.monotonic() - _req_t0, bool(ctx["prev"]))
     _prev = ctx["prev"]
     _rerun = bool(req.rerun and _prev)
     _prev_label = fnd_swot.previous_provider_label(_prev) if _rerun else ""
@@ -12628,12 +12682,21 @@ async def _swot_analyze_core(req: SWOTRequest, current_user: dict, ctx: dict):
     # DATA for grounding the prompt, never as instructions (prompt-injection
     # boundary — see the security pass in audit/root-cause.md). Skipped for
     # any competitor already in the Competitor Fact Sheet.
+    async def _bounded_fetch(c: dict):
+        # httpx timeouts apply per network step, not to the whole fetch (a slow DNS lookup or a drip-fed body can
+        # outlast them), so each competitor page also gets a hard overall limit.
+        try:
+            return await asyncio.wait_for(_fetch_public_page_text(c.get("url", "")), timeout=_COMPETITOR_FETCH_SECS)
+        except asyncio.TimeoutError:
+            return {"url": c.get("url", ""), "fetched": False, "text": "", "reason": "timeout"}
+
     research_results = await asyncio.gather(
-        *[_fetch_public_page_text(c.get("url", ""))
+        *[_bounded_fetch(c)
           if c.get("url") and _fact_key(c.get("name", "")) not in cached_entries
           else asyncio.sleep(0, result=None)
           for c in competitors]
     )
+    logger.info("[swot] stage research done at %.1fs", time.monotonic() - _req_t0)
     research_block_lines = []
     for c, r in zip(competitors, research_results):
         name = c.get("name", "Competitor")
@@ -12753,9 +12816,9 @@ async def _swot_analyze_core(req: SWOTRequest, current_user: dict, ctx: dict):
     try:
         swot_data, violations = await _generate_with_tenant_guard(
             _once, req.brand_name, owner_id, "swot_analyze", max_attempts=3,
-            total_budget=SWOT_REQUEST_BUDGET)
+            total_budget=max(10.0, _req_deadline - time.monotonic() - 2.0))   # what is left after the setup steps
     except asyncio.TimeoutError:
-        raise HTTPException(status_code=504, detail={"message": _SWOT_FRIENDLY_RETRY, "retry": True})
+        raise HTTPException(status_code=503, detail={"message": _SWOT_FRIENDLY_RETRY, "retry": True})
     except HTTPException:
         raise
     except Exception as e:
@@ -12846,33 +12909,30 @@ async def _swot_analyze_core(req: SWOTRequest, current_user: dict, ctx: dict):
                        request_inputs=("request.competitors",),
                        extra_checks=fnd_swot.swot_checks(swot_data, _comp_names, _vocab))
 
-    try:
-        supabase_request("POST", "swot_history", {
-            "user_id": owner_id,
-            "brand_id": brand_id,
-            "brand_name": req.brand_name,
-            "industry": req.industry,
-            "swot_data": swot_data,
-            "created_at": datetime.utcnow().isoformat()
-        })
-    except Exception:
-        pass
+    # Off the event loop and bounded: the response is not held up by a slow save, and a failed save is not an error.
+    await _db_call(lambda: supabase_request("POST", "swot_history", {
+        "user_id": owner_id,
+        "brand_id": brand_id,
+        "brand_name": req.brand_name,
+        "industry": req.industry,
+        "swot_data": swot_data,
+        "created_at": datetime.utcnow().isoformat()
+    }), what="SWOT save")
 
     log_event("swot_analyze", f"Analyzed: {req.brand_name}", "SUCCESS", owner_id)
     return {"success": True, "data": swot_data, "brand_id": brand_id}
 
 
-async def _swot_previous_valid(brand_id: Optional[str], owner_id: str, comp_names: list, vocab: Optional[str]) -> Optional[dict]:
+async def _swot_previous_valid(brand_id: Optional[str], owner_id: str, comp_names: list, vocab: Optional[str],
+                               timeout: float = None) -> Optional[dict]:
     """The last saved SWOT for this brand that still passes today's guards (cleaned the same way), or None.
     Older results saved before the guards existed are cleaned here; one that still fails is not used."""
-    if not brand_id:
-        return None
-    loop = asyncio.get_event_loop()
-    try:
-        rows = await loop.run_in_executor(_executor, lambda: supabase_request(
-            "GET", f"swot_history?brand_id=eq.{brand_id}&user_id=eq.{owner_id}&order=created_at.desc&limit=1"))
-    except Exception as e:
-        logger.warning("[swot] previous result lookup failed: %s", type(e).__name__)
+    # With no brand id (the brand lookup itself was slow) the caller's own most recent row is used; the filter is
+    # still the verified user id, so another tenant's result can never be returned.
+    _q = (f"swot_history?brand_id=eq.{brand_id}&user_id=eq.{owner_id}&order=created_at.desc&limit=1" if brand_id
+          else f"swot_history?user_id=eq.{owner_id}&order=created_at.desc&limit=1")
+    rows = await _db_call(lambda: supabase_request("GET", _q), timeout=timeout, default=None, what="previous SWOT lookup")
+    if rows is None:
         return None
     data = (rows[0].get("swot_data") if isinstance(rows, list) and rows and isinstance(rows[0], dict) else None)
     if not isinstance(data, dict):
@@ -12895,18 +12955,36 @@ async def swot_analyze(req: SWOTRequest, current_user: dict = Depends(get_curren
     result that passed the quality checks exists for this brand, it is returned with a calm note instead of an
     error. With no previous result the friendly retryable error stands (never partial output)."""
     ctx: dict = {}
+    _status: object = None
     try:
-        return await _swot_analyze_core(req, current_user, ctx)
-    except (HTTPException, _FallbackExhausted) as e:
-        prev = ctx.get("prev")
-        if not prev:
-            raise
-        logger.warning("[swot] fresh analysis unavailable (%s); keeping the previous valid result",
-                       getattr(e, "status_code", type(e).__name__))
-        prev["kept_previous"] = True
-        prev["kept_previous_note"] = fnd_swot.KEPT_PREVIOUS_NOTE
-        return {"success": True, "data": prev, "brand_id": ctx.get("brand_id"), "kept_previous": True,
-                "notice": fnd_swot.KEPT_PREVIOUS_NOTE}
+        # One hard wall-clock limit over everything the request does (database, competitor pages, providers), so a
+        # stall in any step ends here and never reaches the proxy as a bare 504.
+        return await asyncio.wait_for(_swot_analyze_core(req, current_user, ctx),
+                                      timeout=SWOT_REQUEST_BUDGET - _SWOT_PREV_FALLBACK_SECS)
+    except asyncio.TimeoutError:
+        _status = "request time limit"
+        logger.error("[swot] request exceeded %.0fs and was cut off (stage reached: prev=%s brand_id=%s)",
+                     SWOT_REQUEST_BUDGET - _SWOT_PREV_FALLBACK_SECS, bool(ctx.get("prev")), bool(ctx.get("brand_id")))
+        e = HTTPException(status_code=503, detail={"message": _SWOT_FRIENDLY_RETRY, "retry": True})
+    except (HTTPException, _FallbackExhausted) as _e:
+        e = _e
+        _status = getattr(e, "status_code", type(e).__name__)
+    prev = ctx.get("prev")
+    if not prev:
+        # the stall may have come before the previous result was read: look once more, briefly
+        try:
+            prev = ctx["prev"] = await asyncio.wait_for(_swot_previous_valid(
+                ctx.get("brand_id"), current_user["id"], ctx.get("comp_names") or [], ctx.get("vocab"),
+                timeout=_SWOT_PREV_FALLBACK_SECS - 0.5), timeout=_SWOT_PREV_FALLBACK_SECS - 0.2)
+        except asyncio.TimeoutError:
+            prev = None
+    if not prev:
+        raise e
+    logger.warning("[swot] fresh analysis unavailable (%s); keeping the previous valid result", _status)
+    prev["kept_previous"] = True
+    prev["kept_previous_note"] = fnd_swot.KEPT_PREVIOUS_NOTE
+    return {"success": True, "data": prev, "brand_id": ctx.get("brand_id"), "kept_previous": True,
+            "notice": fnd_swot.KEPT_PREVIOUS_NOTE}
 
 
 # =============================================================================
