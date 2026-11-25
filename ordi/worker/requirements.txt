@@ -1,0 +1,4 @@
+# maa-ordi-worker. Exact pins; versions and licenses are recorded in ordi/LICENSES.md.
+pydantic==2.14.4
+httpx==0.28.1
+psutil==7.2.2

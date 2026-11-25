@@ -1,0 +1,6 @@
+# Tests only; never deployed. pgserver (a local PostgreSQL) has wheels for Python 3.9-3.12.
+-r ../../Backend/requirements.txt
+-r ../worker/requirements.txt
+pytest==9.2.0
+pgserver==0.1.4
+psycopg[binary]==3.3.9
