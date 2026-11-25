@@ -3187,6 +3187,16 @@ app.include_router(telegram_router, tags=["telegram"])
 _telegram_bot_api.configure(status=lambda: {"version": "8.1.0"})
 print("[OK] Telegram loaded: /webhooks/telegram")
 
+# BIAA OR/DI (docs/ORDI_CLAUDE_CODE_PLAN.md). Off unless ORDI_ENABLED=true, and a
+# failure here must never stop the platform booting.
+if os.getenv("ORDI_ENABLED", "false").strip().lower() == "true":
+    try:
+        from app.api.ordi import router as ordi_router
+        app.include_router(ordi_router, tags=["ordi"])
+        print("[OK] ORDI loaded: /api/ordi/*")
+    except Exception as _e:  # noqa: BLE001
+        print(f"[WARN] ORDI router not loaded: {_e}")
+
 WHATSAPP_VERIFY_TOKEN = os.getenv("WHATSAPP_VERIFY_TOKEN", "maa_whatsapp_verify_2026")
 
 @app.get("/webhooks/meta")

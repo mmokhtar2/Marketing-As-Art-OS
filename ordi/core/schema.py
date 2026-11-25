@@ -1,0 +1,116 @@
+"""The result contract every capability returns (plan section 4), and what a capability is given."""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Any, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+ResultStatus = Literal["succeeded", "failed", "infeasible", "insufficient_data", "cancelled"]
+Provenance = Literal["model_generated", "measured"]
+SufficiencyLevel = Literal["sufficient", "limited", "insufficient"]
+
+# Their output is a projection, never a measurement.
+ALWAYS_MODEL_GENERATED = frozenset({"forecast", "simulate"})
+
+
+@dataclass(frozen=True)
+class JobContext:
+    job_id: str
+    capability: str
+    industry: str
+    params: dict[str, Any] = field(default_factory=dict)
+    dataset: list[dict[str, Any]] = field(default_factory=list)
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class DataWindow(_Strict):
+    start: Optional[str] = None
+    end: Optional[str] = None
+
+
+class Inputs(_Strict):
+    data_window: Optional[DataWindow]
+    row_count: int = Field(ge=0)
+    dataset_hash: str = Field(min_length=1)
+
+
+class Method(_Strict):
+    name: str = Field(min_length=1)
+    version: str = Field(min_length=1)
+    solver_status: Optional[str]
+
+
+class Uncertainty(_Strict):
+    intervals: Optional[list[dict[str, Any]]] = None
+    scenarios: Optional[list[dict[str, Any]]] = None
+    n_samples: Optional[int] = Field(default=None, ge=0)
+    seed: Optional[int] = None
+
+    @property
+    def is_stated(self) -> bool:
+        return bool(self.intervals) or bool(self.scenarios) or self.n_samples is not None or self.seed is not None
+
+
+class Check(_Strict):
+    name: str
+    passed: bool
+    detail: str = ""
+
+
+class DataSufficiency(_Strict):
+    level: SufficiencyLevel
+    checks: list[Check]
+
+
+def _all_finite(value: Any) -> bool:
+    if isinstance(value, float):
+        return math.isfinite(value)
+    if isinstance(value, dict):
+        return all(_all_finite(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return all(_all_finite(v) for v in value)
+    return True
+
+
+class ResultContract(_Strict):
+    """No field has a default: a capability must say each thing, even when the answer is "none"."""
+
+    job_id: str = Field(min_length=1)
+    capability: str = Field(min_length=1)
+    industry: str = Field(min_length=1)
+    status: ResultStatus
+    inputs: Inputs
+    assumptions: list[str]
+    constraints: list[str]
+    method: Method
+    outputs: dict[str, Any]
+    uncertainty: Uncertainty
+    data_sufficiency: DataSufficiency
+    fallback_used: bool
+    unknowns: list[str]
+    provenance: Provenance
+    explanation: Optional[str]
+
+    @model_validator(mode="after")
+    def _rules(self) -> "ResultContract":
+        if self.status == "succeeded" and not self.outputs:
+            raise ValueError("a succeeded result must have outputs")
+        if self.status == "insufficient_data" and (self.outputs or self.data_sufficiency.level != "insufficient"):
+            raise ValueError("insufficient_data carries no outputs and a data_sufficiency level of 'insufficient'")
+        if self.outputs:
+            if not (self.method.solver_status or "").strip():
+                raise ValueError("outputs without method.solver_status are not allowed")
+            if not self.uncertainty.is_stated:
+                raise ValueError("outputs without uncertainty are not allowed")
+        projected = self.capability in ALWAYS_MODEL_GENERATED or bool(self.uncertainty.scenarios)
+        if projected and self.provenance != "model_generated":
+            raise ValueError("forecasts and scenarios must have provenance 'model_generated'")
+        # NaN and infinity cannot be stored as JSON, and are never a result.
+        if not _all_finite([self.outputs, self.uncertainty.intervals, self.uncertainty.scenarios]):
+            raise ValueError("every number in a result must be finite")
+        return self
