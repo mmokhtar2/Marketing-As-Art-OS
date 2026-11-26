@@ -333,12 +333,24 @@ META_APP_SECRET        = os.getenv("META_APP_SECRET", "")
 # TikTok's developer portal calls these "Client Key" and "Client Secret", so
 # that is what they get named in Render nine times out of ten. Accept either
 # spelling rather than silently disabling the integration on a naming mismatch.
+def _canonical_auth_redirect(configured, provider: str, default: str) -> str:
+    """Use an env redirect only if it is /api/auth/<provider>/callback; else the default.
+
+    Legacy values (/api/oauth/..., /api/zone/...) are ignored so every authorize and
+    token-exchange call sends the same canonical redirect_uri.
+    """
+    value = (configured or "").strip()
+    if value and value.rstrip("/").endswith(f"/api/auth/{provider}/callback"):
+        return value
+    return default
+
+
 TIKTOK_APP_ID          = os.getenv("TIKTOK_APP_ID")     or os.getenv("TIKTOK_CLIENT_KEY", "")
 TIKTOK_APP_SECRET      = os.getenv("TIKTOK_APP_SECRET") or os.getenv("TIKTOK_CLIENT_SECRET", "")
 # The redirect URI registered with TikTok. Overridable so a change in the
 # portal does not require a code change, but defaulting to the approved value.
-TIKTOK_REDIRECT_URI    = os.getenv(
-    "TIKTOK_REDIRECT_URI",
+TIKTOK_REDIRECT_URI    = _canonical_auth_redirect(
+    os.getenv("TIKTOK_REDIRECT_URI"), "tiktok",
     "https://marketing-as-art-backend.onrender.com/api/auth/tiktok/callback",
 )
 GOOGLE_ADS_CUSTOMER_ID = os.getenv("GOOGLE_ADS_CUSTOMER_ID", "")
@@ -8509,8 +8521,8 @@ async def google_oauth_auth_url(
     if not GOOGLE_OAUTH_CLIENT_ID:
         raise HTTPException(503, "GOOGLE_OAUTH_CLIENT_ID not configured in .env")
 
-    base_redirect = redirect_uri or os.getenv(
-        "GOOGLE_OAUTH_REDIRECT_URI",
+    base_redirect = redirect_uri or _canonical_auth_redirect(
+        os.getenv("GOOGLE_OAUTH_REDIRECT_URI"), "google",
         "https://marketing-as-art-backend.onrender.com/api/auth/google/callback"
     )
 
@@ -8577,8 +8589,8 @@ async def google_oauth_callback(
     if not code:
         raise HTTPException(400, "Missing authorization code from Google")
 
-    redirect_uri = os.getenv(
-        "GOOGLE_OAUTH_REDIRECT_URI",
+    redirect_uri = _canonical_auth_redirect(
+        os.getenv("GOOGLE_OAUTH_REDIRECT_URI"), "google",
         "https://marketing-as-art-backend.onrender.com/api/auth/google/callback"
     )
 
@@ -10342,7 +10354,7 @@ def _oauth_redirect(**params) -> RedirectResponse:
 # Every provider console and Render env var uses /api/auth/<provider>/callback.
 # The route handlers below are still declared under /api/oauth/..., so map the
 # canonical /api/auth/<provider>/<action> onto them. Both prefixes keep working.
-_AUTH_PROVIDERS = {"google", "tiktok", "twitter", "pinterest", "linkedin",
+_AUTH_PROVIDERS = {"google", "tiktok", "tiktok_ads", "twitter", "pinterest", "linkedin",
                    "meta", "hubspot", "zoho", "salesforce", "shopline", "snapchat"}
 
 @app.middleware("http")
@@ -11259,8 +11271,8 @@ META_SCOPES_FACEBOOK = [
 ] + (["pages_manage_posts"] if META_ENABLE_PAGE_PUBLISHING else [])
 
 META_GRAPH_VERSION = os.getenv("META_GRAPH_VERSION", "v19.0")
-META_REDIRECT_URI = os.getenv(
-    "META_REDIRECT_URI",
+META_REDIRECT_URI = _canonical_auth_redirect(
+    os.getenv("META_REDIRECT_URI"), "meta",
     f"{_BACKEND_BASE}/api/auth/meta/callback",
 )
 

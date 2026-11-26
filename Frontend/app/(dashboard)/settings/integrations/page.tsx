@@ -70,7 +70,7 @@ const INTEGRATIONS = [
 ];
 
 // IDs that are always considered connected (server-side tokens in .env)
-const SERVER_CONNECTED = new Set(['facebook', 'linkedin', 'whatsapp']);
+const SERVER_CONNECTED = new Set<string>(); // nothing is connected by default
 
 type StatusMap = Record<string, 'connected' | 'disconnected' | 'loading'>;
 
