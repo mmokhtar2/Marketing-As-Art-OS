@@ -4,10 +4,10 @@ Plan: [`docs/ORDI_CLAUDE_CODE_PLAN.md`](../docs/ORDI_CLAUDE_CODE_PLAN.md). Secti
 everything else. **Status: Phase 4, causal.** `allocate`, `schedule`, `forecast`, `simulate`, `route`, `predict`,
 `causal` and `hello`.
 
-> **Chronos-2 is unverified.** The adapter is tested against a stand-in. An optional image
-> (`ordi/worker/Dockerfile.chronos`) got as far as installing the packages and downloading the model, but the model
-> has never been loaded or run, and the default worker image does not contain it. Every forecast today returns a
-> statistical baseline and says why. See
+> **Chronos-2 is optional and not in the default worker image**, so forecasts from that image return a statistical
+> baseline and say why. The optional image (`ordi/worker/Dockerfile.chronos`) was run on a development laptop, not on
+> Render. It **needs `ORDI_MAX_MEMORY_MB=1536`** (the default stops every Chronos-2 job) and, on a 2 GB worker,
+> `ORDI_MAX_CONCURRENT=1`. See
 > [`docs/ordi/phase2_chronos_verified.md`](../docs/ordi/phase2_chronos_verified.md). Worker size:
 > [`docs/ordi/worker_sizing.md`](../docs/ordi/worker_sizing.md).
 

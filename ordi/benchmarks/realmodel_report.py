@@ -166,6 +166,10 @@ SCENARIOS = {
     "chronos_two_at_once_2gb": (lambda: [(f"{MAIN} #{n}", sampled(*MAIN.split("/"))) for n in (1, 2)],
                                 {**RAISED, "ORDI_MAX_CONCURRENT": "2"}, "2g"),
     "chronos_long_series": (lambda: [("hourly 20000 periods, horizon 168", long_series(20_000, 168))], RAISED, "4g"),
+    # The setting recommended for a 2 GB worker: one job at a time with room for the model, default timeout.
+    "chronos_samples_one_job_2gb": (forecasts, {"ORDI_MAX_MEMORY_MB": "1536", "ORDI_MAX_CONCURRENT": "1"}, "2g"),
+    "forecast_long_series_without_chronos_fixed": (
+        lambda: [("hourly 20000 periods, horizon 168", long_series(20_000, 168))], RAISED, "4g"),
     "causal_samples_default_limits": (lambda: by_capability("causal"), {}, "2g"),
     "causal_largest_default_limits": (lambda: [("50000 rows x 12 covariates", big_causal(50_000, 12))], {}, "2g"),
     "causal_largest_raised_limits": (lambda: [("50000 rows x 12 covariates", big_causal(50_000, 12)),

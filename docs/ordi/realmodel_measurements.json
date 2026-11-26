@@ -1405,5 +1405,1109 @@
    "max_memory_mb": 768,
    "max_concurrent": 2
   }
+ },
+ "chronos_one_default_limits": {
+  "when": "2026-11-27 00:18",
+  "image": "ordi-worker:chronos",
+  "container_memory": "2g",
+  "cpus": 1,
+  "environment": {},
+  "exit": 0,
+  "wall_seconds": 16.5,
+  "jobs": [
+   {
+    "job": "ecommerce_retail/demand_forecast",
+    "rows": 140,
+    "status": "failed",
+    "error": "memory_limit_exceeded",
+    "attempts": 1,
+    "seconds": 14.5,
+    "supervisor_peak_mb": 1051.4,
+    "job_peak_mb": 1051.4
+   }
+  ],
+  "worker_parent_mb": 38.6,
+  "container_peak_mb": 1747.90234375,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 120.0,
+   "max_memory_mb": 768,
+   "max_concurrent": 2
+  }
+ },
+ "chronos_one_raised_limits": {
+  "when": "2026-11-27 00:18",
+  "image": "ordi-worker:chronos",
+  "container_memory": "4g",
+  "cpus": 1,
+  "environment": {
+   "ORDI_MAX_MEMORY_MB": "3500",
+   "ORDI_JOB_TIMEOUT_S": "900"
+  },
+  "exit": 0,
+  "wall_seconds": 17.8,
+  "jobs": [
+   {
+    "job": "ecommerce_retail/demand_forecast",
+    "rows": 140,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 14.4,
+    "supervisor_peak_mb": 1052.1,
+    "job_peak_mb": 1052.1,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "chronos",
+      "version": "amazon/chronos-2@29ec3766d36d6f73f0696f85560a422f50e8498c",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 140,
+     "model_used": "chronos",
+     "chronos": {
+      "detail": "its backtest error was lower than the baseline's",
+      "status": "used"
+     },
+     "fallback_reason": null,
+     "comparison": [
+      {
+       "mae": 11.229571,
+       "mase": 0.758269,
+       "model": "seasonal_naive",
+       "smape": 4.1089,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 10.266409,
+       "mase": 0.699011,
+       "model": "auto_ets",
+       "smape": 3.6873,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 9.836344,
+       "mase": 0.671807,
+       "model": "chronos",
+       "smape": 3.5085,
+       "points": 70,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   }
+  ],
+  "worker_parent_mb": 38.4,
+  "container_peak_mb": 439.921875,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 900.0,
+   "max_memory_mb": 3500,
+   "max_concurrent": 2
+  }
+ },
+ "chronos_all_samples": {
+  "when": "2026-11-27 00:20",
+  "image": "ordi-worker:chronos",
+  "container_memory": "4g",
+  "cpus": 1,
+  "environment": {
+   "ORDI_MAX_MEMORY_MB": "3500",
+   "ORDI_JOB_TIMEOUT_S": "900"
+  },
+  "exit": 0,
+  "wall_seconds": 69.9,
+  "jobs": [
+   {
+    "job": "ecommerce_retail/demand_forecast",
+    "rows": 140,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 20.3,
+    "supervisor_peak_mb": 1051.5,
+    "job_peak_mb": 1051.6,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "chronos",
+      "version": "amazon/chronos-2@29ec3766d36d6f73f0696f85560a422f50e8498c",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 140,
+     "model_used": "chronos",
+     "chronos": {
+      "detail": "its backtest error was lower than the baseline's",
+      "status": "used"
+     },
+     "fallback_reason": null,
+     "comparison": [
+      {
+       "mae": 11.229571,
+       "mase": 0.758269,
+       "model": "seasonal_naive",
+       "smape": 4.1089,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 10.266409,
+       "mase": 0.699011,
+       "model": "auto_ets",
+       "smape": 3.6873,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 9.836344,
+       "mase": 0.671807,
+       "model": "chronos",
+       "smape": 3.5085,
+       "points": 70,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "financial_services/revenue_forecast",
+    "rows": 48,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 17.9,
+    "supervisor_peak_mb": 1052.6,
+    "job_peak_mb": 1052.6,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "chronos",
+      "version": "amazon/chronos-2@29ec3766d36d6f73f0696f85560a422f50e8498c",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 48,
+     "model_used": "chronos",
+     "chronos": {
+      "detail": "its backtest error was lower than the baseline's",
+      "status": "used"
+     },
+     "fallback_reason": null,
+     "comparison": [
+      {
+       "mae": 64.785,
+       "mase": 0.974518,
+       "model": "seasonal_naive",
+       "smape": 5.0473,
+       "points": 24,
+       "windows": 4
+      },
+      {
+       "mae": 110.36747,
+       "mase": 1.547822,
+       "model": "auto_ets",
+       "smape": 8.0394,
+       "points": 24,
+       "windows": 4
+      },
+      {
+       "mae": 56.731998,
+       "mase": 0.818504,
+       "model": "chronos",
+       "smape": 4.3705,
+       "points": 24,
+       "windows": 4
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "healthcare_operations/admissions_forecast",
+    "rows": 150,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 21.4,
+    "supervisor_peak_mb": 1052.5,
+    "job_peak_mb": 1052.7,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": true,
+     "method": {
+      "name": "auto_ets",
+      "version": "statsforecast 2.1.1",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 150,
+     "model_used": "auto_ets",
+     "chronos": {
+      "detail": "backtest mase 0.6453 against 0.6175 for auto_ets",
+      "status": "not_beaten"
+     },
+     "fallback_reason": "Chronos-2 did not beat the baseline on the backtest (backtest mase 0.6453 against 0.6175 for auto_ets)",
+     "comparison": [
+      {
+       "mae": 3.934714,
+       "mase": 0.883461,
+       "model": "seasonal_naive",
+       "smape": 8.4108,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 2.754921,
+       "mase": 0.617475,
+       "model": "auto_ets",
+       "smape": 5.909,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 2.884264,
+       "mase": 0.645289,
+       "model": "chronos",
+       "smape": 6.1519,
+       "points": 70,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "logistics_supply_chain/shipment_forecast",
+    "rows": 126,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 22.8,
+    "supervisor_peak_mb": 1052.1,
+    "job_peak_mb": 1052.2,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": true,
+     "method": {
+      "name": "auto_ets",
+      "version": "statsforecast 2.1.1",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 126,
+     "model_used": "auto_ets",
+     "chronos": {
+      "detail": "backtest mase 0.6869 against 0.6133 for auto_ets",
+      "status": "not_beaten"
+     },
+     "fallback_reason": "Chronos-2 did not beat the baseline on the backtest (backtest mase 0.6869 against 0.6133 for auto_ets)",
+     "comparison": [
+      {
+       "mae": 20.894286,
+       "mase": 0.828482,
+       "model": "seasonal_naive",
+       "smape": 5.2415,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 15.435526,
+       "mase": 0.61331,
+       "model": "auto_ets",
+       "smape": 3.7937,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 17.346467,
+       "mase": 0.686899,
+       "model": "chronos",
+       "smape": 4.4133,
+       "points": 70,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "marketing_advertising/leads_forecast",
+    "rows": 104,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 18.9,
+    "supervisor_peak_mb": 1051.6,
+    "job_peak_mb": 1051.8,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "chronos",
+      "version": "amazon/chronos-2@29ec3766d36d6f73f0696f85560a422f50e8498c",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 104,
+     "model_used": "chronos",
+     "chronos": {
+      "detail": "its backtest error was lower than the baseline's",
+      "status": "used"
+     },
+     "fallback_reason": null,
+     "comparison": [
+      {
+       "mae": 21.502,
+       "mase": 0.880756,
+       "model": "seasonal_naive",
+       "smape": 4.5152,
+       "points": 40,
+       "windows": 5
+      },
+      {
+       "mae": 16.959148,
+       "mase": 0.694406,
+       "model": "auto_ets",
+       "smape": 3.5128,
+       "points": 40,
+       "windows": 5
+      },
+      {
+       "mae": 15.998913,
+       "mase": 0.655303,
+       "model": "chronos",
+       "smape": 3.2801,
+       "points": 40,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "energy_utilities/load_forecast",
+    "rows": 504,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 23.0,
+    "supervisor_peak_mb": 1052.8,
+    "job_peak_mb": 1053.0,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "chronos",
+      "version": "amazon/chronos-2@29ec3766d36d6f73f0696f85560a422f50e8498c",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 504,
+     "model_used": "chronos",
+     "chronos": {
+      "detail": "its backtest error was lower than the baseline's",
+      "status": "used"
+     },
+     "fallback_reason": null,
+     "comparison": [
+      {
+       "mae": 14.235833,
+       "mase": 1.024953,
+       "model": "seasonal_naive",
+       "smape": 1.757,
+       "points": 120,
+       "windows": 5
+      },
+      {
+       "mae": 11.114918,
+       "mase": 0.80014,
+       "model": "auto_ets",
+       "smape": 1.3426,
+       "points": 120,
+       "windows": 5
+      },
+      {
+       "mae": 11.096463,
+       "mase": 0.798917,
+       "model": "chronos",
+       "smape": 1.3443,
+       "points": 120,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   }
+  ],
+  "worker_parent_mb": 38.5,
+  "container_peak_mb": 831.9765625,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 900.0,
+   "max_memory_mb": 3500,
+   "max_concurrent": 2
+  }
+ },
+ "chronos_two_at_once_2gb": {
+  "when": "2026-11-27 00:22",
+  "image": "ordi-worker:chronos",
+  "container_memory": "2g",
+  "cpus": 1,
+  "environment": {
+   "ORDI_MAX_MEMORY_MB": "3500",
+   "ORDI_JOB_TIMEOUT_S": "900",
+   "ORDI_MAX_CONCURRENT": "2"
+  },
+  "exit": 0,
+  "wall_seconds": 26.8,
+  "jobs": [
+   {
+    "job": "ecommerce_retail/demand_forecast #1",
+    "rows": 140,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 22.9,
+    "supervisor_peak_mb": 1049.3,
+    "job_peak_mb": 1049.4,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "chronos",
+      "version": "amazon/chronos-2@29ec3766d36d6f73f0696f85560a422f50e8498c",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 140,
+     "model_used": "chronos",
+     "chronos": {
+      "detail": "its backtest error was lower than the baseline's",
+      "status": "used"
+     },
+     "fallback_reason": null,
+     "comparison": [
+      {
+       "mae": 11.229571,
+       "mase": 0.758269,
+       "model": "seasonal_naive",
+       "smape": 4.1089,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 10.266409,
+       "mase": 0.699011,
+       "model": "auto_ets",
+       "smape": 3.6873,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 9.836344,
+       "mase": 0.671807,
+       "model": "chronos",
+       "smape": 3.5085,
+       "points": 70,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "ecommerce_retail/demand_forecast #2",
+    "rows": 140,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 24.9,
+    "supervisor_peak_mb": 1049.8,
+    "job_peak_mb": 1049.8,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "chronos",
+      "version": "amazon/chronos-2@29ec3766d36d6f73f0696f85560a422f50e8498c",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 140,
+     "model_used": "chronos",
+     "chronos": {
+      "detail": "its backtest error was lower than the baseline's",
+      "status": "used"
+     },
+     "fallback_reason": null,
+     "comparison": [
+      {
+       "mae": 11.229571,
+       "mase": 0.758269,
+       "model": "seasonal_naive",
+       "smape": 4.1089,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 10.266409,
+       "mase": 0.699011,
+       "model": "auto_ets",
+       "smape": 3.6873,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 9.836344,
+       "mase": 0.671807,
+       "model": "chronos",
+       "smape": 3.5085,
+       "points": 70,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   }
+  ],
+  "worker_parent_mb": 38.5,
+  "container_peak_mb": 2048.0,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "1031",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 900.0,
+   "max_memory_mb": 3500,
+   "max_concurrent": 2
+  }
+ },
+ "chronos_long_series": {
+  "when": "2026-11-27 00:25",
+  "image": "ordi-worker:chronos",
+  "container_memory": "4g",
+  "cpus": 1,
+  "environment": {
+   "ORDI_MAX_MEMORY_MB": "3500",
+   "ORDI_JOB_TIMEOUT_S": "900"
+  },
+  "exit": 0,
+  "wall_seconds": 146.5,
+  "jobs": [
+   {
+    "job": "hourly 20000 periods, horizon 168",
+    "rows": 20000,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 143.1,
+    "supervisor_peak_mb": 1090.0,
+    "job_peak_mb": 1090.0,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": true,
+     "method": {
+      "name": "auto_ets",
+      "version": "statsforecast 2.1.1",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 20000,
+     "model_used": "auto_ets",
+     "chronos": {
+      "detail": "backtest mase 0.7427 against 0.739 for auto_ets",
+      "status": "not_beaten"
+     },
+     "fallback_reason": "Chronos-2 did not beat the baseline on the backtest (backtest mase 0.7427 against 0.739 for auto_ets)",
+     "comparison": [
+      {
+       "mae": 17.990269,
+       "mase": 1.056614,
+       "model": "seasonal_naive",
+       "smape": 3.6562,
+       "points": 840,
+       "windows": 5
+      },
+      {
+       "mae": 12.582558,
+       "mase": 0.739006,
+       "model": "auto_ets",
+       "smape": 2.5813,
+       "points": 840,
+       "windows": 5
+      },
+      {
+       "mae": 12.645155,
+       "mase": 0.742683,
+       "model": "chronos",
+       "smape": 2.5894,
+       "points": 840,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   }
+  ],
+  "worker_parent_mb": 42.7,
+  "container_peak_mb": 551.7578125,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 900.0,
+   "max_memory_mb": 3500,
+   "max_concurrent": 2
+  }
+ },
+ "forecast_long_series_without_chronos_fixed": {
+  "when": "2026-11-27 00:28",
+  "image": "ordi-worker:p4",
+  "container_memory": "4g",
+  "cpus": 1,
+  "environment": {
+   "ORDI_MAX_MEMORY_MB": "3500",
+   "ORDI_JOB_TIMEOUT_S": "900"
+  },
+  "exit": 0,
+  "wall_seconds": 138.8,
+  "jobs": [
+   {
+    "job": "hourly 20000 periods, horizon 168",
+    "rows": 20000,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 136.2,
+    "supervisor_peak_mb": 295.3,
+    "job_peak_mb": 295.3,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": true,
+     "method": {
+      "name": "auto_ets",
+      "version": "statsforecast 2.1.1",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 20000,
+     "model_used": "auto_ets",
+     "chronos": {
+      "detail": "the model packages are not installed (torch)",
+      "status": "unavailable"
+     },
+     "fallback_reason": "Chronos-2 was unavailable: the model packages are not installed (torch)",
+     "comparison": [
+      {
+       "mae": 17.990269,
+       "mase": 1.056614,
+       "model": "seasonal_naive",
+       "smape": 3.6562,
+       "points": 840,
+       "windows": 5
+      },
+      {
+       "mae": 12.582558,
+       "mase": 0.739006,
+       "model": "auto_ets",
+       "smape": 2.5813,
+       "points": 840,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   }
+  ],
+  "worker_parent_mb": 39.8,
+  "container_peak_mb": 639.0703125,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 900.0,
+   "max_memory_mb": 3500,
+   "max_concurrent": 2
+  }
+ },
+ "chronos_samples_one_job_2gb": {
+  "when": "2026-11-27 00:30",
+  "image": "ordi-worker:chronos",
+  "container_memory": "2g",
+  "cpus": 1,
+  "environment": {
+   "ORDI_MAX_MEMORY_MB": "1536",
+   "ORDI_MAX_CONCURRENT": "1"
+  },
+  "exit": 0,
+  "wall_seconds": 65.0,
+  "jobs": [
+   {
+    "job": "ecommerce_retail/demand_forecast",
+    "rows": 140,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 13.9,
+    "supervisor_peak_mb": 1050.4,
+    "job_peak_mb": 1050.4,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "chronos",
+      "version": "amazon/chronos-2@29ec3766d36d6f73f0696f85560a422f50e8498c",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 140,
+     "model_used": "chronos",
+     "chronos": {
+      "detail": "its backtest error was lower than the baseline's",
+      "status": "used"
+     },
+     "fallback_reason": null,
+     "comparison": [
+      {
+       "mae": 11.229571,
+       "mase": 0.758269,
+       "model": "seasonal_naive",
+       "smape": 4.1089,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 10.266409,
+       "mase": 0.699011,
+       "model": "auto_ets",
+       "smape": 3.6873,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 9.836344,
+       "mase": 0.671807,
+       "model": "chronos",
+       "smape": 3.5085,
+       "points": 70,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "financial_services/revenue_forecast",
+    "rows": 48,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 8.0,
+    "supervisor_peak_mb": 1051.8,
+    "job_peak_mb": 1051.9,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "chronos",
+      "version": "amazon/chronos-2@29ec3766d36d6f73f0696f85560a422f50e8498c",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 48,
+     "model_used": "chronos",
+     "chronos": {
+      "detail": "its backtest error was lower than the baseline's",
+      "status": "used"
+     },
+     "fallback_reason": null,
+     "comparison": [
+      {
+       "mae": 64.785,
+       "mase": 0.974518,
+       "model": "seasonal_naive",
+       "smape": 5.0473,
+       "points": 24,
+       "windows": 4
+      },
+      {
+       "mae": 110.36747,
+       "mase": 1.547822,
+       "model": "auto_ets",
+       "smape": 8.0394,
+       "points": 24,
+       "windows": 4
+      },
+      {
+       "mae": 56.731998,
+       "mase": 0.818504,
+       "model": "chronos",
+       "smape": 4.3705,
+       "points": 24,
+       "windows": 4
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "healthcare_operations/admissions_forecast",
+    "rows": 150,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 8.4,
+    "supervisor_peak_mb": 1051.6,
+    "job_peak_mb": 1051.7,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": true,
+     "method": {
+      "name": "auto_ets",
+      "version": "statsforecast 2.1.1",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 150,
+     "model_used": "auto_ets",
+     "chronos": {
+      "detail": "backtest mase 0.6453 against 0.6175 for auto_ets",
+      "status": "not_beaten"
+     },
+     "fallback_reason": "Chronos-2 did not beat the baseline on the backtest (backtest mase 0.6453 against 0.6175 for auto_ets)",
+     "comparison": [
+      {
+       "mae": 3.934714,
+       "mase": 0.883461,
+       "model": "seasonal_naive",
+       "smape": 8.4108,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 2.754921,
+       "mase": 0.617475,
+       "model": "auto_ets",
+       "smape": 5.909,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 2.884264,
+       "mase": 0.645289,
+       "model": "chronos",
+       "smape": 6.1519,
+       "points": 70,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "logistics_supply_chain/shipment_forecast",
+    "rows": 126,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 8.4,
+    "supervisor_peak_mb": 1052.1,
+    "job_peak_mb": 1052.2,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": true,
+     "method": {
+      "name": "auto_ets",
+      "version": "statsforecast 2.1.1",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 126,
+     "model_used": "auto_ets",
+     "chronos": {
+      "detail": "backtest mase 0.6869 against 0.6133 for auto_ets",
+      "status": "not_beaten"
+     },
+     "fallback_reason": "Chronos-2 did not beat the baseline on the backtest (backtest mase 0.6869 against 0.6133 for auto_ets)",
+     "comparison": [
+      {
+       "mae": 20.894286,
+       "mase": 0.828482,
+       "model": "seasonal_naive",
+       "smape": 5.2415,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 15.435526,
+       "mase": 0.61331,
+       "model": "auto_ets",
+       "smape": 3.7937,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 17.346467,
+       "mase": 0.686899,
+       "model": "chronos",
+       "smape": 4.4133,
+       "points": 70,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "marketing_advertising/leads_forecast",
+    "rows": 104,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 8.6,
+    "supervisor_peak_mb": 1051.5,
+    "job_peak_mb": 1051.6,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "chronos",
+      "version": "amazon/chronos-2@29ec3766d36d6f73f0696f85560a422f50e8498c",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 104,
+     "model_used": "chronos",
+     "chronos": {
+      "detail": "its backtest error was lower than the baseline's",
+      "status": "used"
+     },
+     "fallback_reason": null,
+     "comparison": [
+      {
+       "mae": 21.502,
+       "mase": 0.880756,
+       "model": "seasonal_naive",
+       "smape": 4.5152,
+       "points": 40,
+       "windows": 5
+      },
+      {
+       "mae": 16.959148,
+       "mase": 0.694406,
+       "model": "auto_ets",
+       "smape": 3.5128,
+       "points": 40,
+       "windows": 5
+      },
+      {
+       "mae": 15.998913,
+       "mase": 0.655303,
+       "model": "chronos",
+       "smape": 3.2801,
+       "points": 40,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "energy_utilities/load_forecast",
+    "rows": 504,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 10.6,
+    "supervisor_peak_mb": 1052.3,
+    "job_peak_mb": 1052.3,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "chronos",
+      "version": "amazon/chronos-2@29ec3766d36d6f73f0696f85560a422f50e8498c",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 504,
+     "model_used": "chronos",
+     "chronos": {
+      "detail": "its backtest error was lower than the baseline's",
+      "status": "used"
+     },
+     "fallback_reason": null,
+     "comparison": [
+      {
+       "mae": 14.235833,
+       "mase": 1.024953,
+       "model": "seasonal_naive",
+       "smape": 1.757,
+       "points": 120,
+       "windows": 5
+      },
+      {
+       "mae": 11.114918,
+       "mase": 0.80014,
+       "model": "auto_ets",
+       "smape": 1.3426,
+       "points": 120,
+       "windows": 5
+      },
+      {
+       "mae": 11.096463,
+       "mase": 0.798917,
+       "model": "chronos",
+       "smape": 1.3443,
+       "points": 120,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   }
+  ],
+  "worker_parent_mb": 38.4,
+  "container_peak_mb": 1767.8984375,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 120.0,
+   "max_memory_mb": 1536,
+   "max_concurrent": 1
+  }
  }
 }

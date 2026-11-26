@@ -1,5 +1,5 @@
 # OPTIONAL and NOT installed by the default Dockerfile (Dockerfile.chronos uses it). Chronos-2 on the CPU.
-# These installed in a Linux Python 3.11 image build; the model has NOT been loaded or run
+# Built and run in a Linux Python 3.11 image. A forecast job needs about 1.05 GB, more than the default 768 MB limit
 # (docs/ordi/phase2_chronos_verified.md).
 # The extra index serves CPU-only torch wheels; without it, Linux pip fetches the much larger GPU build.
 --extra-index-url https://download.pytorch.org/whl/cpu

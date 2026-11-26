@@ -68,7 +68,7 @@ installs torch or CUDA.
 | PostgreSQL (bundled in pgserver) | bundled | PostgreSQL License | github.com/postgres/postgres `COPYRIGHT` |
 | psycopg, psycopg-binary | 3.3.9 | LGPL-3.0-only | github.com/psycopg/psycopg `LICENSE.txt` |
 
-## Optional, not installed anywhere yet (`ordi/worker/requirements-chronos.txt`)
+## Optional, only in the Chronos image, which is not deployed (`ordi/worker/requirements-chronos.txt`)
 
 | Item | Pinned | License | Source |
 |---|---|---|---|
