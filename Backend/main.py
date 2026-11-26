@@ -10354,7 +10354,7 @@ def _oauth_redirect(**params) -> RedirectResponse:
 # Every provider console and Render env var uses /api/auth/<provider>/callback.
 # The route handlers below are still declared under /api/oauth/..., so map the
 # canonical /api/auth/<provider>/<action> onto them. Both prefixes keep working.
-_AUTH_PROVIDERS = {"google", "tiktok", "tiktok_ads", "twitter", "pinterest", "linkedin",
+_AUTH_PROVIDERS = {"google", "tiktok", "twitter", "pinterest", "linkedin",
                    "meta", "hubspot", "zoho", "salesforce", "shopline", "snapchat"}
 
 @app.middleware("http")
