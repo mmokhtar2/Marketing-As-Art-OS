@@ -300,7 +300,89 @@ def _lead_conversion(rng: random.Random) -> tuple[list[dict], dict]:
     return _history(rng, "converted", "lead", draw), {}
 
 
+# ── treatment questions: a known effect is planted, and who is treated depends on the covariates ──
+TREATED_ROWS = 1500
+
+
+def _chance(score: float) -> float:
+    return 1 / (1 + math.exp(-score))
+
+
+def _promotion(rng: random.Random) -> tuple[list[dict], dict]:
+    rows = []
+    for i in range(TREATED_ROWS):
+        past, tier = rng.gauss(30, 8), rng.choices(["standard", "silver", "gold"], [0.6, 0.25, 0.15])[0]
+        promoted = int(rng.random() < _chance(-0.4 + 0.07 * (past - 30) + 0.7 * (tier == "gold")))
+        units = 8 + PLANTED[("ecommerce_retail", "promotion_lift")] * promoted + 0.5 * past + 3 * (tier == "gold")
+        rows.append({"id": f"basket-{i + 1:05d}", "prior_units": round(past, 2), "tier": tier, "promoted": promoted,
+                     "units": round(units + rng.gauss(0, 5), 2)})
+    return rows, {}
+
+
+def _outreach(rng: random.Random) -> tuple[list[dict], dict]:
+    rows = []
+    for i in range(TREATED_ROWS):
+        engagement, months = rng.gauss(0, 1), rng.randint(1, 60)
+        contacted = int(rng.random() < _chance(-0.2 + 0.8 * engagement + 0.01 * (months - 30)))
+        spend = 40 + PLANTED[("marketing_advertising", "outreach_response")] * contacted + 8 * engagement \
+            + 0.2 * months
+        rows.append({"id": f"contact-{i + 1:05d}", "engagement_score": round(engagement, 3),
+                     "months_as_customer": months, "contacted": contacted,
+                     "spend": round(spend + rng.gauss(0, 10), 2)})
+    return rows, {}
+
+
+def _fee_waiver(rng: random.Random) -> tuple[list[dict], dict]:
+    rows = []
+    for i in range(TREATED_ROWS):
+        balance, months = rng.gauss(5000, 1500), rng.randint(1, 120)
+        waived = int(rng.random() < _chance(-0.3 + 0.0004 * (balance - 5000) + 0.008 * (months - 60)))
+        change = PLANTED[("financial_services", "fee_waiver")] * waived + 0.08 * balance + 1.5 * months
+        rows.append({"id": f"account-{i + 1:05d}", "starting_balance": round(balance, 2), "months_open": months,
+                     "fee_waived": waived, "balance_change": round(change + rng.gauss(0, 200), 2)})
+    return rows, {}
+
+
+def _reminders(rng: random.Random) -> tuple[list[dict], dict]:
+    rows = []
+    for i in range(TREATED_ROWS):
+        lead, missed = rng.randint(0, 60), rng.choices([0, 1, 2], [0.7, 0.2, 0.1])[0]
+        reminded = int(rng.random() < 0.5)                  # random assignment, as in a trial
+        base = 0.68 - 0.003 * lead - 0.07 * missed
+        attended = int(rng.random() < base + PLANTED[("healthcare_operations", "reminder_calls")] * reminded)
+        rows.append({"id": f"visit-{i + 1:05d}", "booking_lead_days": lead, "earlier_missed_visits": missed,
+                     "reminded": reminded, "attended": attended})
+    return rows, {}
+
+
+def _extra_staff(rng: random.Random) -> tuple[list[dict], dict]:
+    rows = []
+    for i in range(TREATED_ROWS):
+        forecast, peak = rng.gauss(500, 80), rng.choice(["normal", "peak"])
+        hours = max(0.0, 8 + 0.02 * (forecast - 500) + 2 * (peak == "peak") + rng.gauss(0, 2.5))
+        shipped = 200 + PLANTED[("logistics_supply_chain", "extra_staff")] * hours + 0.4 * forecast \
+            + 12 * (peak == "peak")
+        rows.append({"id": f"shift-{i + 1:05d}", "forecast_volume": round(forecast, 1), "day_type": peak,
+                     "extra_staff_hours": round(hours, 2), "orders_shipped": round(shipped + rng.gauss(0, 10), 2)})
+    return rows, {}
+
+
+# The true average effect in each of those samples. It is not part of the job: tests compare against it.
+PLANTED = {
+    ("ecommerce_retail", "promotion_lift"): 4.0,
+    ("marketing_advertising", "outreach_response"): 6.0,
+    ("financial_services", "fee_waiver"): 150.0,
+    ("healthcare_operations", "reminder_calls"): 0.18,
+    ("logistics_supply_chain", "extra_staff"): 3.5,
+}
+
+
 SAMPLES: dict[tuple[str, str], Callable[[random.Random], tuple[list[dict], dict]]] = {
+    ("ecommerce_retail", "promotion_lift"): _promotion,
+    ("marketing_advertising", "outreach_response"): _outreach,
+    ("financial_services", "fee_waiver"): _fee_waiver,
+    ("healthcare_operations", "reminder_calls"): _reminders,
+    ("logistics_supply_chain", "extra_staff"): _extra_staff,
     ("logistics_supply_chain", "delivery_routes"): _delivery_routes,
     ("ecommerce_retail", "last_mile_routes"): _last_mile,
     ("healthcare_operations", "home_visit_routes"): _home_visits,

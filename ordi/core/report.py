@@ -29,7 +29,7 @@ def build(context: JobContext, *, status: str, method: tuple[str, str], solver_s
           sufficiency: DataSufficiency, outputs: Optional[dict[str, Any]] = None,
           assumptions: Optional[list[str]] = None, constraints: Optional[list[str]] = None,
           unknowns: Optional[list[str]] = None, fallback_used: bool = False,
-          uncertainty: Optional[Uncertainty] = None) -> ResultContract:
+          uncertainty: Optional[Uncertainty] = None, provenance: str = "model_generated") -> ResultContract:
     assumptions = list(assumptions or [])
     if context.params.get("synthetic") is True:
         assumptions.insert(0, SYNTHETIC_ASSUMPTION)
@@ -46,5 +46,5 @@ def build(context: JobContext, *, status: str, method: tuple[str, str], solver_s
         uncertainty=(uncertainty or Uncertainty(n_samples=0, seed=seed_of(context))) if outputs
         else Uncertainty(),
         data_sufficiency=sufficiency, fallback_used=fallback_used, unknowns=list(unknowns or []),
-        provenance="model_generated", explanation=None)
+        provenance=provenance, explanation=None)
     return result.model_copy(update={"explanation": explain.render(result.model_dump(mode="json"))})

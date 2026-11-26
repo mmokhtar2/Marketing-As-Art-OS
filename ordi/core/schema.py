@@ -7,8 +7,11 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from ordi.core import wording
+
 ResultStatus = Literal["succeeded", "failed", "infeasible", "insufficient_data", "cancelled"]
-Provenance = Literal["model_generated", "measured"]
+# "associational": a treatment question answered without a causal claim (capability causal only).
+Provenance = Literal["model_generated", "measured", "associational"]
 SufficiencyLevel = Literal["sufficient", "limited", "insufficient"]
 
 # Their output is a projection, never a measurement.
@@ -110,6 +113,20 @@ class ResultContract(_Strict):
         projected = self.capability in ALWAYS_MODEL_GENERATED or bool(self.uncertainty.scenarios)
         if projected and self.provenance != "model_generated":
             raise ValueError("forecasts and scenarios must have provenance 'model_generated'")
+        if self.provenance == "associational" and self.capability != "causal":
+            raise ValueError("provenance 'associational' belongs to the causal capability")
+        if self.capability == "causal":
+            plain = self.model_dump()
+            claim = self.outputs.get("claim")
+            if claim == "causal" and not wording.earned(plain):
+                raise ValueError("a causal claim needs a passed gate and three passed refutations")
+            if claim == "causal" and self.provenance != "model_generated":
+                raise ValueError("a causal estimate is model_generated")
+            if self.outputs and claim != "causal" and self.provenance != "associational":
+                raise ValueError("a result without a causal claim must have provenance 'associational'")
+            terms = wording.unearned(plain)
+            if terms:
+                raise ValueError(f"causal wording is not allowed here: {', '.join(terms)}")
         # NaN and infinity cannot be stored as JSON, and are never a result.
         if not _all_finite([self.outputs, self.uncertainty.intervals, self.uncertainty.scenarios]):
             raise ValueError("every number in a result must be finite")

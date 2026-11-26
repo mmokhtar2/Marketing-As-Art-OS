@@ -1,8 +1,8 @@
 # BIAA OR/DI
 
 Plan: [`docs/ORDI_CLAUDE_CODE_PLAN.md`](../docs/ORDI_CLAUDE_CODE_PLAN.md). Section 12 (safe release) overrides
-everything else. **Status: Phase 3, routing and prediction.** `allocate`, `schedule`, `forecast`, `simulate`,
-`route`, `predict` and `hello`.
+everything else. **Status: Phase 4, causal.** `allocate`, `schedule`, `forecast`, `simulate`, `route`, `predict`,
+`causal` and `hello`.
 
 > **Chronos-2 is unverified.** The adapter exists and is tested against a stand-in, but the real model has never
 > been installed or run, and the worker image does not contain it. Every forecast today returns a statistical
@@ -15,7 +15,7 @@ everything else. **Status: Phase 3, routing and prediction.** `allocate`, `sched
 | `Backend/app/api/ordi.py` | `POST /api/ordi/jobs`, `GET /api/ordi/jobs/{id}`. Admin only. Mounted only when `ORDI_ENABLED=true` |
 | `migrations/ordi_001_jobs_results.sql` | `ordi_jobs`, `ordi_results`, row level security, four queue functions |
 | `ordi/core` | result contract, data sufficiency, registry, conflict finder, explanation and guard, packs |
-| `ordi/capabilities` | `allocate` (Pyomo + HiGHS), `schedule` (OR-Tools CP-SAT), `forecast` (statsforecast, optional Chronos-2), `simulate` (NumPy + SciPy), `route` (OR-Tools routing, CP-SAT proofs), `predict` (XGBoost), `hello` |
+| `ordi/capabilities` | `allocate` (Pyomo + HiGHS), `schedule` (OR-Tools CP-SAT), `forecast` (statsforecast, optional Chronos-2), `simulate` (NumPy + SciPy), `route` (OR-Tools routing, CP-SAT proofs), `predict` (XGBoost), `causal` (DoWhy + EconML), `hello` |
 | `ordi/industries` | one YAML pack per industry: six ready, four stubs |
 | `ordi/datasets/synthetic` | seeded generators; everything is labelled SYNTHETIC DEMO DATA |
 | `ordi/benchmarks` | time and memory measurements; results in `docs/ordi/` |
@@ -153,11 +153,46 @@ outcome is estimated.
   inputs the model relies on (never called causes); up to 1,000 estimates.
 - Limits: 200 feature columns, 50 values per text column, rows x feature columns at most 2,000,000.
 
+## causal
+
+Rows: one per unit: the treatment, the outcome, and covariates measured **before** treatment.
+
+    "params": {"treatment": "promoted", "outcome": "units", "covariates": ["prior_units", "tier"],
+               "design": "observational|randomized", "treated_value": "offer", "time_field": "date",
+               "post_treatment_columns": [...], "confirmed_pre_treatment": [...],
+               "mode": "estimate|associational", "seed": 0}
+
+**A result may speak of causes only if the gate and all three refutations pass.** Even then the claim rests on
+assumptions that no check can test: no unmeasured factor linked to both treatment and outcome (unless assignment was
+random), overlap, and no interference between rows.
+
+- **Gate** (`insufficient_data`, nothing estimated, no causal wording): at least 1,000 complete rows; 100 treated and
+  100 control rows, or 10 distinct values of a quantity treatment; at least one covariate unless randomized; an
+  outcome that varies; overlap (at most 10% of rows with an estimated chance of treatment outside 0.05 to 0.95; for a
+  quantity, covariates account for at most 90% of it); no covariate that looks measured afterwards (declared; a name
+  with `post`, `after`, `followup`, `subsequent`; a near copy of the outcome; one that follows the treatment almost
+  exactly; a date later than the row's time; after random assignment, a standardised difference above 0.2). A name or
+  a randomized imbalance can be confirmed with `confirmed_pre_treatment`, which flags it. The 100/100, 10, 90%, 10%
+  and 0.2 limits are this module's own rules. **The signs cannot reveal every column affected by the treatment.**
+- **Estimator**: yes/no treatment: EconML `LinearDRLearner` (doubly robust); quantity: `LinearDML` (effect of one
+  more unit). Covariates and their squares, linear and logistic nuisance models, three-fold cross-fitting. DoWhy
+  states the adjustment set. Output: estimate, 95% interval, unadjusted difference, balance before and after
+  weighting, overlap, counts.
+- **Refutations** (DoWhy, 20 runs each): shuffled treatment must always give a smaller estimate and average near
+  zero; an added random column may move it by at most 10%; four fifths of the rows must keep the sign and stay within
+  50%. Any failure: `claim` and `provenance` become `associational`, `fallback_used`, and the explanation starts "This
+  is not a causal claim." A real but small effect will often fail these.
+- `mode: "associational"` returns the plain difference only.
+- **Wording**: `ordi/core/wording.py`. The explanation guard rejects causal words on any result that has not earned
+  them, and the result contract rejects them anywhere in such a `causal` result.
+- Limits: 50,000 rows, 30 covariates, 20 values per text covariate, rows x model inputs at most 1,200,000. Measured behaviour, including where the interval
+  fails: [`docs/ordi/phase4_coverage.md`](../docs/ordi/phase4_coverage.md).
+
 ## Outcomes
 
 | status | solver_status | outputs |
 |---|---|---|
-| `succeeded` | `optimal`, `time_limit_feasible`, `feasible_time_limit`, `selected_by_backtest`, `baseline_without_backtest`, `sampled`, `feasible_search_budget`, `validated_on_time_split`, `descriptive_only` | outputs that passed the capability's checker |
+| `succeeded` | `optimal`, `time_limit_feasible`, `feasible_time_limit`, `selected_by_backtest`, `baseline_without_backtest`, `sampled`, `feasible_search_budget`, `validated_on_time_split`, `estimated_and_checked`, `descriptive_only` | outputs that passed the capability's checker |
 | `infeasible` | `infeasible` | the conflicting rules, `minimal` true or false; allocate adds relaxations and **no plan**; schedule schedule and route add a plan labelled PARTIAL |
 | `insufficient_data` | none | nothing; `unknowns` lists what to provide |
 | `failed` | `unbounded`, `time_limit_no_solution`, `no_complete_plan_found` | nothing; `unknowns` says why |
@@ -247,6 +282,8 @@ Before each merge: tag `main` as `pre-ordi-<phase>` and record the current Rende
 - Pack-level scenario descriptions are not executed; a `simulate` model's own `scenarios` are.
 - Prediction quality has only been seen on synthetic data with a planted pattern. It says nothing about real data.
 - Predictions were not examined for fairness across groups of people.
+- A causal label does not show that its assumptions hold. A missing factor or a relationship the models cannot express
+  gives a confident wrong answer that passes every refutation.
 - A forecast's reported backtest also chose the model, so its error is likely optimistic.
 - Only `linprog`, which also uses HiGHS, is the reference for the golden LPs; hand-solved cases cover the rest.
 - With ORDI off, `/api/ordi/*` behaves like any address that does not exist: 404, except for the platform-wide

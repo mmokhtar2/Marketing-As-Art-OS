@@ -2,4 +2,4 @@
 industry: saas_technology
 title: SaaS and Technology
 status: stub
-guardrails: {notes: [Causal conclusions require the causal gate.]}
+guardrails: {notes: [Conclusions about what an action achieved require the data checks of a treatment study.]}

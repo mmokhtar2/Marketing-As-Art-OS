@@ -3,6 +3,8 @@
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+# The job user has no home directory; these libraries need somewhere to keep their caches.
+ENV MPLCONFIGDIR=/tmp/matplotlib NUMBA_CACHE_DIR=/tmp/numba
 WORKDIR /app
 
 COPY ordi/worker/requirements.txt /tmp/requirements.txt
