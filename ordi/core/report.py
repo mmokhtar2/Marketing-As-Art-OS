@@ -28,7 +28,8 @@ def time_limit_of(context: JobContext, default: float, maximum: float) -> float:
 def build(context: JobContext, *, status: str, method: tuple[str, str], solver_status: Optional[str],
           sufficiency: DataSufficiency, outputs: Optional[dict[str, Any]] = None,
           assumptions: Optional[list[str]] = None, constraints: Optional[list[str]] = None,
-          unknowns: Optional[list[str]] = None, fallback_used: bool = False) -> ResultContract:
+          unknowns: Optional[list[str]] = None, fallback_used: bool = False,
+          uncertainty: Optional[Uncertainty] = None) -> ResultContract:
     assumptions = list(assumptions or [])
     if context.params.get("synthetic") is True:
         assumptions.insert(0, SYNTHETIC_ASSUMPTION)
@@ -41,8 +42,9 @@ def build(context: JobContext, *, status: str, method: tuple[str, str], solver_s
         assumptions=assumptions, constraints=list(constraints or []),
         method=Method(name=method[0], version=method[1], solver_status=solver_status),
         outputs=outputs or {},
-        # A deterministic solve: nothing was sampled. The seed is what reproduces it.
-        uncertainty=Uncertainty(n_samples=0, seed=seed_of(context)) if outputs else Uncertainty(),
+        # By default a deterministic solve: nothing was sampled. The seed is what reproduces it.
+        uncertainty=(uncertainty or Uncertainty(n_samples=0, seed=seed_of(context))) if outputs
+        else Uncertainty(),
         data_sufficiency=sufficiency, fallback_used=fallback_used, unknowns=list(unknowns or []),
         provenance="model_generated", explanation=None)
     return result.model_copy(update={"explanation": explain.render(result.model_dump(mode="json"))})

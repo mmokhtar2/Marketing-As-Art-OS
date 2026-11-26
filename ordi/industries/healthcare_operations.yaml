@@ -15,6 +15,9 @@ dataset_schemas:
     end: shift end hour
     required: staff needed
     skill: qualification the shift needs
+  admissions_history:
+    date: period start
+    value: observed quantity
 constraint_templates: []
 decision_models:
   - name: nurse_roster
@@ -24,6 +27,23 @@ decision_models:
       problem: rostering
       constraints: {min_rest: 8}
       objective: {preference_weight: 1, balance_weight: 2, cost_weight: 0}
+  - name: admissions_forecast
+    capability: forecast
+    description: Daily admissions for the next two weeks, for staffing.
+    params: {frequency: daily, horizon: 14, series: admissions}
+  - name: surge_simulation
+    capability: simulate
+    description: Beds in use under resampled admissions and a surge.
+    params:
+      variables:
+        admissions: {distribution: bootstrap, column: admissions}
+        length_of_stay: {distribution: triangular, low: 1.5, mode: 3, high: 7}
+      metric: {name: beds_in_use, expression: {op: mul, args: [admissions, length_of_stay]}}
+      worse: higher
+      scenarios:
+        - {name: surge_30_percent, changes: {admissions: {scale: 1.3}}}
+      thresholds:
+        - {name: above_capacity, op: ">", value: 160}
 scenarios:
   - {name: staff_absence, description: Two staff members are unavailable.}
   - {name: surge, description: Required staffing rises on some days.}

@@ -5,6 +5,7 @@ The same seed always gives the same data.
 """
 from __future__ import annotations
 
+import datetime as dt
 import random
 from typing import Any, Callable
 
@@ -99,6 +100,76 @@ def _nurse_roster(rng: random.Random) -> tuple[list[dict], dict]:
     return staff + shifts, {"time_limit_s": 5}
 
 
+def _dated(values: list[float], step_days: int = 1, start: dt.date = dt.date(2026, 1, 5)) -> list[dict]:
+    return [{"date": (start + dt.timedelta(days=i * step_days)).isoformat(), "value": round(v, 2)}
+            for i, v in enumerate(values)]
+
+
+def _wave(rng: random.Random, n: int, base: float, shape: list[float], trend: float, noise: float) -> list[float]:
+    """Level + trend + a repeating shape + noise, never negative."""
+    return [max(base * shape[i % len(shape)] + trend * i + rng.gauss(0, noise), 0) for i in range(n)]
+
+
+WEEK = [1.0, 0.95, 0.97, 1.02, 1.15, 1.35, 1.1]
+
+
+def _demand(rng: random.Random) -> tuple[list[dict], dict]:
+    return _dated(_wave(rng, 140, rng.uniform(180, 260), WEEK, rng.uniform(0.1, 0.6), 12)), {}
+
+
+def _revenue(rng: random.Random) -> tuple[list[dict], dict]:
+    year = [0.88, 0.9, 0.97, 0.98, 1.0, 0.99, 0.94, 0.93, 1.02, 1.05, 1.1, 1.24]
+    values = _wave(rng, 48, rng.uniform(900, 1300), year, rng.uniform(3, 9), 25)
+    return [{"date": f"{2022 + i // 12}-{i % 12 + 1:02d}-01", "value": round(v, 2)}
+            for i, v in enumerate(values)], {}
+
+
+def _liquidity(rng: random.Random) -> tuple[list[dict], dict]:
+    return [{"month": i + 1, "inflow": round(rng.gauss(5200, 650), 2), "outflow": round(rng.gauss(4900, 450), 2)}
+            for i in range(36)], {}
+
+
+def _admissions(rng: random.Random) -> tuple[list[dict], dict]:
+    shape = [1.18, 1.08, 1.02, 1.0, 0.97, 0.82, 0.8]
+    return _dated(_wave(rng, 150, rng.uniform(34, 48), shape, 0.02, 3.5)), {}
+
+
+def _surge(rng: random.Random) -> tuple[list[dict], dict]:
+    return [{"day": i + 1, "admissions": max(round(rng.gauss(40, 6)), 0)} for i in range(90)], {}
+
+
+def _shipments(rng: random.Random) -> tuple[list[dict], dict]:
+    shape = [1.2, 1.12, 1.05, 1.04, 0.98, 0.55, 0.4]
+    return _dated(_wave(rng, 126, rng.uniform(430, 520), shape, 0.4, 22)), {}
+
+
+def _disruption(rng: random.Random) -> tuple[list[dict], dict]:
+    return [{"day": i + 1, "volume": max(round(rng.gauss(480, 60)), 0)} for i in range(90)], {}
+
+
+def _leads(rng: random.Random) -> tuple[list[dict], dict]:
+    values = _wave(rng, 104, rng.uniform(300, 420), [0.9, 1.0, 1.04, 1.1], rng.uniform(0.5, 1.5), 18)
+    return _dated(values, step_days=7), {}
+
+
+def _campaign(rng: random.Random) -> tuple[list[dict], dict]:
+    return [{"week": i + 1, "conversion_rate": round(max(rng.gauss(0.036, 0.006), 0.001), 5)}
+            for i in range(40)], {}
+
+
+def _load(rng: random.Random) -> tuple[list[dict], dict]:
+    day = [0.72, 0.69, 0.67, 0.66, 0.68, 0.74, 0.86, 0.97, 1.03, 1.05, 1.07, 1.1,
+           1.12, 1.13, 1.14, 1.13, 1.12, 1.15, 1.18, 1.16, 1.08, 0.98, 0.88, 0.79]
+    values = _wave(rng, 24 * 21, rng.uniform(850, 950), day, 0.05, 12)
+    start = dt.datetime(2026, 6, 1)
+    return [{"date": (start + dt.timedelta(hours=i)).isoformat(timespec="minutes"), "value": round(v, 1)}
+            for i, v in enumerate(values)], {}
+
+
+def _outage(rng: random.Random) -> tuple[list[dict], dict]:
+    return [{"hour": i + 1, "load": round(rng.gauss(960, 110), 1)} for i in range(168)], {}
+
+
 SAMPLES: dict[tuple[str, str], Callable[[random.Random], tuple[list[dict], dict]]] = {
     ("ecommerce_retail", "stock_budget"): _stock_budget,
     ("marketing_advertising", "media_mix"): _media_mix,
@@ -106,6 +177,17 @@ SAMPLES: dict[tuple[str, str], Callable[[random.Random], tuple[list[dict], dict]
     ("financial_services", "portfolio"): _portfolio,
     ("logistics_supply_chain", "delivery_jobs"): _delivery_jobs,
     ("healthcare_operations", "nurse_roster"): _nurse_roster,
+    ("ecommerce_retail", "demand_forecast"): _demand,
+    ("financial_services", "revenue_forecast"): _revenue,
+    ("financial_services", "liquidity_stress"): _liquidity,
+    ("healthcare_operations", "admissions_forecast"): _admissions,
+    ("healthcare_operations", "surge_simulation"): _surge,
+    ("logistics_supply_chain", "shipment_forecast"): _shipments,
+    ("logistics_supply_chain", "disruption_stress"): _disruption,
+    ("marketing_advertising", "leads_forecast"): _leads,
+    ("marketing_advertising", "campaign_simulation"): _campaign,
+    ("energy_utilities", "load_forecast"): _load,
+    ("energy_utilities", "outage_stress"): _outage,
 }
 
 

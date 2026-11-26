@@ -1,5 +1,41 @@
-# Stub: no decision models yet (plan phase 5).
 industry: energy_utilities
 title: Energy and Utilities
-status: stub
-guardrails: {human_review_required: true}
+status: ready
+kpis:
+  - {name: load, unit: MW, description: Demand on the system in an hour}
+  - {name: shortfall, unit: MW, description: Load above available capacity}
+dataset_schemas:
+  load_history:
+    date: hour start
+    value: load in MW
+  outage_history:
+    load: observed hourly load in MW
+constraint_templates: []
+decision_models:
+  - name: load_forecast
+    capability: forecast
+    description: Hourly load for the next day.
+    params: {frequency: hourly, horizon: 24, series: load_mw}
+  - name: outage_stress
+    capability: simulate
+    description: Shortfall when generating units are unavailable.
+    params:
+      variables:
+        load: {distribution: bootstrap, column: load}
+        capacity: {distribution: discrete, values: [1250, 1050, 850], probabilities: [0.92, 0.06, 0.02]}
+      metric: {name: shortfall, expression: {op: max, args: [{op: sub, args: [load, capacity]}, 0]}}
+      worse: higher
+      tail_level: 0.99
+      scenarios:
+        - {name: heatwave, changes: {load: {scale: 1.12}}}
+        - {name: unit_outage, changes: {capacity: {distribution: fixed, value: 850}}}
+      thresholds:
+        - {name: any_shortfall, op: ">", value: 0}
+scenarios:
+  - {name: heatwave, description: Load rises across the day.}
+  - {name: unit_outage, description: A generating unit is unavailable.}
+copy:
+  headline: Plan for load and stress the capacity margin
+  disclaimer: Planning support only; not a grid operating tool.
+guardrails:
+  human_review_required: true

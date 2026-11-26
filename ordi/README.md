@@ -1,12 +1,12 @@
 # BIAA OR/DI
 
 Plan: [`docs/ORDI_CLAUDE_CODE_PLAN.md`](../docs/ORDI_CLAUDE_CODE_PLAN.md). Section 12 (safe release) overrides
-everything else. **Status: Phase 1, optimization.** `allocate`, `schedule` and `hello`.
+everything else. **Status: Phase 2, forecast and Monte Carlo.** `allocate`, `schedule`, `forecast`, `simulate`
+and `hello`.
 
-> **One step is outstanding.** The web router still accepts only `hello`. Until
-> `docs/ordi/enable-phase1-capabilities.patch` is applied, `POST /api/ordi/jobs` answers 422 for `allocate` and
-> `schedule`, and one test (`test_the_router_offers_exactly_the_registered_capabilities`) fails on purpose.
-> The worker runs both already.
+> **Chronos-2 is unverified.** The adapter exists and is tested against a stand-in, but the real model has never
+> been installed or run, and the worker image does not contain it. Every forecast today returns a statistical
+> baseline and says why. See [`docs/ordi/phase2_resources.md`](../docs/ordi/phase2_resources.md).
 
 ## Pieces
 
@@ -15,8 +15,8 @@ everything else. **Status: Phase 1, optimization.** `allocate`, `schedule` and `
 | `Backend/app/api/ordi.py` | `POST /api/ordi/jobs`, `GET /api/ordi/jobs/{id}`. Admin only. Mounted only when `ORDI_ENABLED=true` |
 | `migrations/ordi_001_jobs_results.sql` | `ordi_jobs`, `ordi_results`, row level security, four queue functions |
 | `ordi/core` | result contract, data sufficiency, registry, conflict finder, explanation and guard, packs |
-| `ordi/capabilities` | `allocate` (Pyomo + HiGHS), `schedule` (OR-Tools CP-SAT), `hello` |
-| `ordi/industries` | one YAML pack per industry: five ready, five stubs |
+| `ordi/capabilities` | `allocate` (Pyomo + HiGHS), `schedule` (OR-Tools CP-SAT), `forecast` (statsforecast, optional Chronos-2), `simulate` (NumPy + SciPy), `hello` |
+| `ordi/industries` | one YAML pack per industry: six ready, four stubs |
 | `ordi/datasets/synthetic` | seeded generators; everything is labelled SYNTHETIC DEMO DATA |
 | `ordi/benchmarks` | solve-time measurement; results in `docs/ordi/` |
 | `ordi/worker` | claim loop; one process per job |
@@ -61,11 +61,49 @@ Rows: `resource` plus `shift` (problem `rostering`, `shifts`, `assignment`) or `
 deadline, eligibility, precedence, horizon, one thing at a time. Soft: preferences, cost, balance, lateness,
 makespan, dropped optional work. Limits: resources x demand at most 100,000, `time_limit_s` at most 25.
 
+## forecast
+
+Dataset: one series, a row per period: `{"date": "2026-01-05", "value": 12}` (hourly `2026-01-05T13:00`; frequency
+`step` uses a whole number under `step`).
+
+    "params": {"frequency": "hourly|daily|weekly|monthly|quarterly|step", "horizon": 14, "season_length": 7,
+               "levels": [80, 95], "value_field": "value", "time_field": "date", "series": "units",
+               "use_model": true, "allow_negative": false, "seed": 0}
+
+- **Data rules** (plan section 5): under 12 observations `insufficient_data`; 12 to 23, or fewer than two seasonal
+  cycles, or filled gaps: `limited`, statistical baseline only, intervals widened 1.5 times; otherwise the full
+  method. Gaps up to 5% of periods and 2 in a row are interpolated and listed; more is `insufficient_data`.
+- **Baselines**: seasonal naive (mandatory comparator) and AutoETS; the better on the backtest is the baseline.
+- **Backtest**: up to 5 non-overlapping rolling-origin windows; MAE, MASE, sMAPE and observed against nominal
+  interval coverage for every model.
+- **Chronos-2** replaces the baseline only if its backtest error is strictly lower. Otherwise the baseline is
+  returned with `fallback_used` and `outputs.fallback_reason`. `outputs.chronos.status` is `used`, `not_beaten`,
+  `not_eligible`, `unavailable` or `disabled`. It loads only local model files unless
+  `ORDI_CHRONOS_ALLOW_DOWNLOAD=true`.
+- One series per job. Horizon at most half the history, and at most 400.
+
+## simulate
+
+    "params": {
+      "variables": {"volume": {"distribution": "bootstrap", "column": "volume"},
+                    "price": {"distribution": "triangular", "low": 8, "mode": 10, "high": 15}},
+      "metric": {"name": "revenue", "expression": {"op": "mul", "args": ["volume", "price"]}},
+      "n_samples": 10000, "seed": 0, "worse": "lower", "tail_level": 0.95,
+      "correlations": [{"a": "volume", "b": "price", "rho": -0.3}],
+      "scenarios": [{"name": "slump", "changes": {"volume": {"scale": 0.7}}}],
+      "thresholds": [{"name": "below_target", "op": "<", "value": 5000}]}
+
+Distributions: `normal`, `lognormal`, `uniform`, `triangular`, `discrete`, `fixed`, and from the dataset
+`bootstrap` or `fit_normal` (12 observations at least; under 24 is `limited`; with no history at all the result is
+`limited` and every variable is listed as an assumption). Expressions are data (`add sub mul div min max`), never
+code. Outputs: percentiles, tail value and tail average, threshold probabilities, scenarios on the same draws,
+and a sensitivity ranking (each variable from its 10th to its 90th percentile, others at their medians).
+
 ## Outcomes
 
 | status | solver_status | outputs |
 |---|---|---|
-| `succeeded` | `optimal`, `time_limit_feasible`, `feasible_time_limit` | a plan that passed the independent checker |
+| `succeeded` | `optimal`, `time_limit_feasible`, `feasible_time_limit`, `selected_by_backtest`, `baseline_without_backtest`, `sampled` | outputs that passed the capability's checker |
 | `infeasible` | `infeasible` | the conflicting rules, `minimal` true or false; allocate adds relaxations and **no plan**; schedule adds a plan labelled PARTIAL |
 | `insufficient_data` | none | nothing; `unknowns` lists what to provide |
 | `failed` | `unbounded`, `time_limit_no_solution` | nothing; `unknowns` says why |
@@ -92,6 +130,8 @@ explanation would need a backend change, which is not part of this phase.
 | `ORDI_JOB_TIMEOUT_S` | | yes | `120` |
 | `ORDI_MAX_MEMORY_MB` | | yes | `768` per job process |
 | `ORDI_POLL_INTERVAL_S` | | yes | `2` |
+| `ORDI_CHRONOS_ALLOW_DOWNLOAD` | | yes | unset: only model files already present are loaded |
+| `ORDI_CHRONOS_MODEL`, `ORDI_CHRONOS_REVISION` | | yes | the pinned `amazon/chronos-2` revision |
 | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` | existing | yes | preview project values on preview |
 
 On Render, changing a variable restarts the service.
@@ -149,7 +189,8 @@ Before each merge: tag `main` as `pre-ordi-<phase>` and record the current Rende
 
 - Industry-pack template defaults are numbers chosen for the synthetic data. A result that uses one says
   "template default" and is graded `limited`.
-- Pack scenarios are described but not executed.
+- Pack-level scenario descriptions are not executed; a `simulate` model's own `scenarios` are.
+- A forecast's reported backtest also chose the model, so its error is likely optimistic.
 - Only `linprog`, which also uses HiGHS, is the reference for the golden LPs; hand-solved cases cover the rest.
 - With ORDI off, `/api/ordi/*` behaves like any address that does not exist: 404, except for the platform-wide
   refusals that apply to every address (403 for an API key or an account in review, 429 over the IP rate limit).

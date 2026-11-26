@@ -1,0 +1,911 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-energy_utilities-outage_stress-0",
+  "capability": "simulate",
+  "industry": "energy_utilities",
+  "params": {
+   "variables": {
+    "load": {
+     "distribution": "bootstrap",
+     "column": "load"
+    },
+    "capacity": {
+     "distribution": "discrete",
+     "values": [
+      1250,
+      1050,
+      850
+     ],
+     "probabilities": [
+      0.92,
+      0.06,
+      0.02
+     ]
+    }
+   },
+   "metric": {
+    "name": "shortfall",
+    "expression": {
+     "op": "max",
+     "args": [
+      {
+       "op": "sub",
+       "args": [
+        "load",
+        "capacity"
+       ]
+      },
+      0
+     ]
+    }
+   },
+   "worse": "higher",
+   "tail_level": 0.99,
+   "scenarios": [
+    {
+     "name": "heatwave",
+     "changes": {
+      "load": {
+       "scale": 1.12
+      }
+     }
+    },
+    {
+     "name": "unit_outage",
+     "changes": {
+      "capacity": {
+       "distribution": "fixed",
+       "value": 850
+      }
+     }
+    }
+   ],
+   "thresholds": [
+    {
+     "name": "any_shortfall",
+     "op": ">",
+     "value": 0
+    }
+   ],
+   "model": "outage_stress",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "hour": 1,
+    "load": 1250.5
+   },
+   {
+    "hour": 2,
+    "load": 840.2
+   },
+   {
+    "hour": 3,
+    "load": 945.9
+   },
+   {
+    "hour": 4,
+    "load": 907.7
+   },
+   {
+    "hour": 5,
+    "load": 1053.2
+   },
+   {
+    "hour": 6,
+    "load": 825.1
+   },
+   {
+    "hour": 7,
+    "load": 995.8
+   },
+   {
+    "hour": 8,
+    "load": 977.2
+   },
+   {
+    "hour": 9,
+    "load": 1005.1
+   },
+   {
+    "hour": 10,
+    "load": 905.7
+   },
+   {
+    "hour": 11,
+    "load": 881.5
+   },
+   {
+    "hour": 12,
+    "load": 895.0
+   },
+   {
+    "hour": 13,
+    "load": 1006.7
+   },
+   {
+    "hour": 14,
+    "load": 847.7
+   },
+   {
+    "hour": 15,
+    "load": 890.5
+   },
+   {
+    "hour": 16,
+    "load": 925.6
+   },
+   {
+    "hour": 17,
+    "load": 1031.0
+   },
+   {
+    "hour": 18,
+    "load": 900.5
+   },
+   {
+    "hour": 19,
+    "load": 868.4
+   },
+   {
+    "hour": 20,
+    "load": 1003.1
+   },
+   {
+    "hour": 21,
+    "load": 916.9
+   },
+   {
+    "hour": 22,
+    "load": 978.9
+   },
+   {
+    "hour": 23,
+    "load": 996.9
+   },
+   {
+    "hour": 24,
+    "load": 1089.6
+   },
+   {
+    "hour": 25,
+    "load": 847.1
+   },
+   {
+    "hour": 26,
+    "load": 913.0
+   },
+   {
+    "hour": 27,
+    "load": 934.9
+   },
+   {
+    "hour": 28,
+    "load": 915.3
+   },
+   {
+    "hour": 29,
+    "load": 1061.0
+   },
+   {
+    "hour": 30,
+    "load": 979.1
+   },
+   {
+    "hour": 31,
+    "load": 1053.6
+   },
+   {
+    "hour": 32,
+    "load": 997.1
+   },
+   {
+    "hour": 33,
+    "load": 963.0
+   },
+   {
+    "hour": 34,
+    "load": 838.8
+   },
+   {
+    "hour": 35,
+    "load": 873.6
+   },
+   {
+    "hour": 36,
+    "load": 1030.5
+   },
+   {
+    "hour": 37,
+    "load": 1003.9
+   },
+   {
+    "hour": 38,
+    "load": 935.0
+   },
+   {
+    "hour": 39,
+    "load": 1077.7
+   },
+   {
+    "hour": 40,
+    "load": 1111.8
+   },
+   {
+    "hour": 41,
+    "load": 928.4
+   },
+   {
+    "hour": 42,
+    "load": 1054.7
+   },
+   {
+    "hour": 43,
+    "load": 811.4
+   },
+   {
+    "hour": 44,
+    "load": 895.8
+   },
+   {
+    "hour": 45,
+    "load": 1054.5
+   },
+   {
+    "hour": 46,
+    "load": 897.8
+   },
+   {
+    "hour": 47,
+    "load": 880.1
+   },
+   {
+    "hour": 48,
+    "load": 893.9
+   },
+   {
+    "hour": 49,
+    "load": 816.1
+   },
+   {
+    "hour": 50,
+    "load": 949.8
+   },
+   {
+    "hour": 51,
+    "load": 939.4
+   },
+   {
+    "hour": 52,
+    "load": 903.8
+   },
+   {
+    "hour": 53,
+    "load": 969.8
+   },
+   {
+    "hour": 54,
+    "load": 961.2
+   },
+   {
+    "hour": 55,
+    "load": 1102.0
+   },
+   {
+    "hour": 56,
+    "load": 1007.5
+   },
+   {
+    "hour": 57,
+    "load": 945.1
+   },
+   {
+    "hour": 58,
+    "load": 823.4
+   },
+   {
+    "hour": 59,
+    "load": 1030.6
+   },
+   {
+    "hour": 60,
+    "load": 863.1
+   },
+   {
+    "hour": 61,
+    "load": 997.6
+   },
+   {
+    "hour": 62,
+    "load": 1036.5
+   },
+   {
+    "hour": 63,
+    "load": 987.1
+   },
+   {
+    "hour": 64,
+    "load": 816.8
+   },
+   {
+    "hour": 65,
+    "load": 970.6
+   },
+   {
+    "hour": 66,
+    "load": 1065.0
+   },
+   {
+    "hour": 67,
+    "load": 1039.4
+   },
+   {
+    "hour": 68,
+    "load": 988.5
+   },
+   {
+    "hour": 69,
+    "load": 950.4
+   },
+   {
+    "hour": 70,
+    "load": 1098.0
+   },
+   {
+    "hour": 71,
+    "load": 974.1
+   },
+   {
+    "hour": 72,
+    "load": 1126.3
+   },
+   {
+    "hour": 73,
+    "load": 929.5
+   },
+   {
+    "hour": 74,
+    "load": 942.9
+   },
+   {
+    "hour": 75,
+    "load": 1012.5
+   },
+   {
+    "hour": 76,
+    "load": 987.4
+   },
+   {
+    "hour": 77,
+    "load": 988.3
+   },
+   {
+    "hour": 78,
+    "load": 1022.8
+   },
+   {
+    "hour": 79,
+    "load": 1176.5
+   },
+   {
+    "hour": 80,
+    "load": 880.9
+   },
+   {
+    "hour": 81,
+    "load": 949.3
+   },
+   {
+    "hour": 82,
+    "load": 988.5
+   },
+   {
+    "hour": 83,
+    "load": 810.9
+   },
+   {
+    "hour": 84,
+    "load": 926.0
+   },
+   {
+    "hour": 85,
+    "load": 896.2
+   },
+   {
+    "hour": 86,
+    "load": 1027.2
+   },
+   {
+    "hour": 87,
+    "load": 1030.1
+   },
+   {
+    "hour": 88,
+    "load": 984.4
+   },
+   {
+    "hour": 89,
+    "load": 1067.5
+   },
+   {
+    "hour": 90,
+    "load": 913.5
+   },
+   {
+    "hour": 91,
+    "load": 1163.3
+   },
+   {
+    "hour": 92,
+    "load": 826.9
+   },
+   {
+    "hour": 93,
+    "load": 992.9
+   },
+   {
+    "hour": 94,
+    "load": 1058.4
+   },
+   {
+    "hour": 95,
+    "load": 1051.1
+   },
+   {
+    "hour": 96,
+    "load": 1046.7
+   },
+   {
+    "hour": 97,
+    "load": 763.4
+   },
+   {
+    "hour": 98,
+    "load": 1111.2
+   },
+   {
+    "hour": 99,
+    "load": 899.9
+   },
+   {
+    "hour": 100,
+    "load": 792.6
+   },
+   {
+    "hour": 101,
+    "load": 1009.3
+   },
+   {
+    "hour": 102,
+    "load": 947.2
+   },
+   {
+    "hour": 103,
+    "load": 914.0
+   },
+   {
+    "hour": 104,
+    "load": 1063.9
+   },
+   {
+    "hour": 105,
+    "load": 967.5
+   },
+   {
+    "hour": 106,
+    "load": 1094.0
+   },
+   {
+    "hour": 107,
+    "load": 1039.9
+   },
+   {
+    "hour": 108,
+    "load": 884.9
+   },
+   {
+    "hour": 109,
+    "load": 934.3
+   },
+   {
+    "hour": 110,
+    "load": 1113.4
+   },
+   {
+    "hour": 111,
+    "load": 840.6
+   },
+   {
+    "hour": 112,
+    "load": 777.9
+   },
+   {
+    "hour": 113,
+    "load": 851.1
+   },
+   {
+    "hour": 114,
+    "load": 842.3
+   },
+   {
+    "hour": 115,
+    "load": 1008.6
+   },
+   {
+    "hour": 116,
+    "load": 840.0
+   },
+   {
+    "hour": 117,
+    "load": 813.3
+   },
+   {
+    "hour": 118,
+    "load": 962.4
+   },
+   {
+    "hour": 119,
+    "load": 1003.5
+   },
+   {
+    "hour": 120,
+    "load": 939.8
+   },
+   {
+    "hour": 121,
+    "load": 1038.4
+   },
+   {
+    "hour": 122,
+    "load": 989.7
+   },
+   {
+    "hour": 123,
+    "load": 965.3
+   },
+   {
+    "hour": 124,
+    "load": 952.6
+   },
+   {
+    "hour": 125,
+    "load": 831.7
+   },
+   {
+    "hour": 126,
+    "load": 876.8
+   },
+   {
+    "hour": 127,
+    "load": 957.7
+   },
+   {
+    "hour": 128,
+    "load": 1089.9
+   },
+   {
+    "hour": 129,
+    "load": 970.3
+   },
+   {
+    "hour": 130,
+    "load": 1064.6
+   },
+   {
+    "hour": 131,
+    "load": 954.1
+   },
+   {
+    "hour": 132,
+    "load": 1146.5
+   },
+   {
+    "hour": 133,
+    "load": 974.2
+   },
+   {
+    "hour": 134,
+    "load": 914.2
+   },
+   {
+    "hour": 135,
+    "load": 733.5
+   },
+   {
+    "hour": 136,
+    "load": 930.9
+   },
+   {
+    "hour": 137,
+    "load": 956.7
+   },
+   {
+    "hour": 138,
+    "load": 937.3
+   },
+   {
+    "hour": 139,
+    "load": 1056.6
+   },
+   {
+    "hour": 140,
+    "load": 916.4
+   },
+   {
+    "hour": 141,
+    "load": 924.9
+   },
+   {
+    "hour": 142,
+    "load": 1123.7
+   },
+   {
+    "hour": 143,
+    "load": 1000.2
+   },
+   {
+    "hour": 144,
+    "load": 1082.2
+   },
+   {
+    "hour": 145,
+    "load": 1031.6
+   },
+   {
+    "hour": 146,
+    "load": 841.4
+   },
+   {
+    "hour": 147,
+    "load": 894.4
+   },
+   {
+    "hour": 148,
+    "load": 803.3
+   },
+   {
+    "hour": 149,
+    "load": 837.6
+   },
+   {
+    "hour": 150,
+    "load": 725.2
+   },
+   {
+    "hour": 151,
+    "load": 985.9
+   },
+   {
+    "hour": 152,
+    "load": 1006.9
+   },
+   {
+    "hour": 153,
+    "load": 939.2
+   },
+   {
+    "hour": 154,
+    "load": 938.3
+   },
+   {
+    "hour": 155,
+    "load": 958.6
+   },
+   {
+    "hour": 156,
+    "load": 1010.2
+   },
+   {
+    "hour": 157,
+    "load": 874.2
+   },
+   {
+    "hour": 158,
+    "load": 962.6
+   },
+   {
+    "hour": 159,
+    "load": 859.4
+   },
+   {
+    "hour": 160,
+    "load": 1052.5
+   },
+   {
+    "hour": 161,
+    "load": 928.7
+   },
+   {
+    "hour": 162,
+    "load": 1098.7
+   },
+   {
+    "hour": 163,
+    "load": 980.8
+   },
+   {
+    "hour": 164,
+    "load": 1072.1
+   },
+   {
+    "hour": 165,
+    "load": 907.7
+   },
+   {
+    "hour": 166,
+    "load": 812.2
+   },
+   {
+    "hour": 167,
+    "load": 1021.0
+   },
+   {
+    "hour": 168,
+    "load": 960.7
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-energy_utilities-outage_stress-0",
+  "capability": "simulate",
+  "industry": "energy_utilities",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 168,
+   "dataset_hash": "c5a25406109afe47784fb9324e51d9ef4b38a02b7f9ffbdca346fa9726a74c7e"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "“capacity” follows a discrete distribution you supplied: an assumption, not observed data.",
+   "“load” is resampled from 168 observations, assumed to describe the future.",
+   "Variables are independent apart from the correlations stated (a Gaussian copula).",
+   "Guardrail: human review is required before acting on this plan."
+  ],
+  "constraints": [
+   "shortfall computed from capacity, load in 10000 samples"
+  ],
+  "method": {
+   "name": "numpy-monte-carlo",
+   "version": "numpy 2.4.6; scipy 1.17.1",
+   "solver_status": "sampled"
+  },
+  "outputs": {
+   "metric": "shortfall",
+   "n_samples": 10000,
+   "base": {
+    "mean": 3.1092,
+    "std": 21.868091565174826,
+    "min": 0.0,
+    "max": 400.5,
+    "percentiles": {
+     "p1": 0.0,
+     "p5": 0.0,
+     "p10": 0.0,
+     "p25": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p90": 0.0,
+     "p95": 0.0,
+     "p99": 126.52400000000053
+    }
+   },
+   "monte_carlo_standard_error": 0.21868091565174827,
+   "tail": {
+    "level": 0.99,
+    "side": "upper",
+    "value_at_level": 126.52400000000053,
+    "conditional_mean": 191.18099999999998
+   },
+   "thresholds": [
+    {
+     "name": "any_shortfall",
+     "op": ">",
+     "value": 0.0,
+     "probability": 0.0384
+    }
+   ],
+   "scenarios": [
+    {
+     "name": "heatwave",
+     "mean": 10.592459200000013,
+     "change_in_mean": 7.483259200000013,
+     "percentiles": {
+      "p1": 0.0,
+      "p5": 0.0,
+      "p10": 0.0,
+      "p25": 0.0,
+      "p50": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 67.68000000000006,
+      "p99": 254.22144000000037
+     }
+    },
+    {
+     "name": "unit_outage",
+     "mean": 114.26362000000002,
+     "change_in_mean": 111.15442000000002,
+     "percentiles": {
+      "p1": 0.0,
+      "p5": 0.0,
+      "p10": 0.0,
+      "p25": 46.200000000000045,
+      "p50": 110.70000000000005,
+      "p75": 172.79999999999995,
+      "p90": 227.70000000000005,
+      "p95": 261.20000000000005,
+      "p99": 326.5
+     }
+    }
+   ],
+   "sensitivity": [
+    {
+     "variable": "capacity",
+     "rank_correlation": -0.5659284058121351,
+     "low": 0.0,
+     "high": 0.0,
+     "swing": 0.0
+    },
+    {
+     "variable": "load",
+     "rank_correlation": 0.1748788774239801,
+     "low": 0.0,
+     "high": 0.0,
+     "swing": 0.0
+    }
+   ]
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "level": 90,
+     "lower": 0.0,
+     "upper": 0.0
+    }
+   ],
+   "scenarios": [
+    {
+     "name": "heatwave",
+     "mean": 10.592459200000013
+    },
+    {
+     "name": "unit_outage",
+     "mean": 114.26362000000002
+    }
+   ],
+   "n_samples": 10000,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "variables",
+     "passed": true,
+     "detail": "have 2, need at least 1"
+    },
+    {
+     "name": "metric",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "history for load",
+     "passed": true,
+     "detail": "have 168, need at least 24"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "Whether the stated distributions describe reality was not tested.",
+   "Sensitivity moves one variable at a time and ignores correlations.",
+   "Scenarios are stress cases chosen by hand; no probability is attached to them."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: sampled.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nAcross 10000 samples the mean of “shortfall” is 3.1092.\nThe median is 0; the central range of samples runs from 0 to 0.\nIn the upper tail at level 0.99, the boundary is 126.524 and the average beyond it is 191.181.\n“any_shortfall”: the share of samples above 0 is 0.0384.\nUnder “heatwave” the mean is 10.592459, a change of 7.483259.\nUnder “unit_outage” the mean is 114.26362, a change of 111.15442.\nThese are simulated outcomes of the stated assumptions, not predictions."
+ }
+}

@@ -28,10 +28,17 @@ STUB_ENV = {
     "MAA_ENV_STRICT": "0",
 }
 os.environ.update(STUB_ENV)
-for _name in [n for n in os.environ if n.startswith("ORDI_")]:
+for _name in [n for n in os.environ if n.startswith("ORDI_") and n != "ORDI_TEST_REAL_CHRONOS"]:
     del os.environ[_name]
 
 import pytest  # noqa: E402
+
+for _name in ("ORDI_CHRONOS_ALLOW_DOWNLOAD",):        # no test run may download model weights
+    os.environ.pop(_name, None)
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "real_chronos: needs the real model; opt in with ORDI_TEST_REAL_CHRONOS=1")
 
 # What a fresh Supabase project already has before any migration of ours runs. The default privileges are as
 # generous as Supabase's, so the migration's REVOKEs are proven necessary rather than passing by accident.

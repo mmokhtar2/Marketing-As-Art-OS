@@ -1,4 +1,5 @@
 # maa-ordi-worker. Exact pins; versions and licenses are recorded in ordi/LICENSES.md.
+# Chronos-2 is NOT here: see requirements-chronos.txt and docs/ordi/phase2_resources.md.
 pydantic==2.14.4
 httpx==0.28.1
 psutil==7.2.2
@@ -7,4 +8,6 @@ pyomo==6.11.0
 highspy==1.16.0
 ortools==9.15.6755
 numpy==2.4.6
-pandas==3.1.1
+scipy==1.17.1
+pandas==2.3.3
+statsforecast==2.1.1

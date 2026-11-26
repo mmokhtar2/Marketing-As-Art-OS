@@ -14,6 +14,9 @@ dataset_schemas:
     upper: expected demand in units (the most worth stocking)
     type: integer
     category: product category
+  demand_history:
+    date: period start
+    value: observed quantity
 constraint_templates:
   - name: purchase_budget
     constraint: {field: unit_cost, sense: "<=", rhs: 25000}
@@ -28,6 +31,10 @@ decision_models:
     params:
       objective: {sense: maximize, field: margin}
     constraint_templates: [purchase_budget, category_balance]
+  - name: demand_forecast
+    capability: forecast
+    description: Units sold per day for the next two weeks.
+    params: {frequency: daily, horizon: 14, series: units}
 scenarios:
   - {name: demand_peak, description: Demand limits rise ahead of a seasonal peak.}
   - {name: budget_cut, description: The purchase budget is reduced.}

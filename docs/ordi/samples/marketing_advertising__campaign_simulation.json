@@ -1,0 +1,361 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-marketing_advertising-campaign_simulation-0",
+  "capability": "simulate",
+  "industry": "marketing_advertising",
+  "params": {
+   "variables": {
+    "cost_per_click": {
+     "distribution": "triangular",
+     "low": 0.8,
+     "mode": 1.2,
+     "high": 2.4
+    },
+    "conversion_rate": {
+     "distribution": "fit_normal",
+     "column": "conversion_rate"
+    }
+   },
+   "metric": {
+    "name": "leads",
+    "expression": {
+     "op": "mul",
+     "args": [
+      {
+       "op": "div",
+       "args": [
+        20000,
+        "cost_per_click"
+       ]
+      },
+      "conversion_rate"
+     ]
+    }
+   },
+   "scenarios": [
+    {
+     "name": "costs_up_25_percent",
+     "changes": {
+      "cost_per_click": {
+       "scale": 1.25
+      }
+     }
+    }
+   ],
+   "thresholds": [
+    {
+     "name": "below_target",
+     "op": "<",
+     "value": 500
+    }
+   ],
+   "model": "campaign_simulation",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "week": 1,
+    "conversion_rate": 0.03231
+   },
+   {
+    "week": 2,
+    "conversion_rate": 0.03857
+   },
+   {
+    "week": 3,
+    "conversion_rate": 0.04742
+   },
+   {
+    "week": 4,
+    "conversion_rate": 0.04145
+   },
+   {
+    "week": 5,
+    "conversion_rate": 0.02696
+   },
+   {
+    "week": 6,
+    "conversion_rate": 0.02525
+   },
+   {
+    "week": 7,
+    "conversion_rate": 0.03672
+   },
+   {
+    "week": 8,
+    "conversion_rate": 0.03134
+   },
+   {
+    "week": 9,
+    "conversion_rate": 0.03689
+   },
+   {
+    "week": 10,
+    "conversion_rate": 0.03562
+   },
+   {
+    "week": 11,
+    "conversion_rate": 0.04335
+   },
+   {
+    "week": 12,
+    "conversion_rate": 0.03407
+   },
+   {
+    "week": 13,
+    "conversion_rate": 0.02904
+   },
+   {
+    "week": 14,
+    "conversion_rate": 0.04932
+   },
+   {
+    "week": 15,
+    "conversion_rate": 0.03891
+   },
+   {
+    "week": 16,
+    "conversion_rate": 0.03982
+   },
+   {
+    "week": 17,
+    "conversion_rate": 0.03571
+   },
+   {
+    "week": 18,
+    "conversion_rate": 0.04057
+   },
+   {
+    "week": 19,
+    "conversion_rate": 0.03444
+   },
+   {
+    "week": 20,
+    "conversion_rate": 0.04537
+   },
+   {
+    "week": 21,
+    "conversion_rate": 0.03168
+   },
+   {
+    "week": 22,
+    "conversion_rate": 0.03839
+   },
+   {
+    "week": 23,
+    "conversion_rate": 0.02929
+   },
+   {
+    "week": 24,
+    "conversion_rate": 0.0388
+   },
+   {
+    "week": 25,
+    "conversion_rate": 0.03753
+   },
+   {
+    "week": 26,
+    "conversion_rate": 0.03105
+   },
+   {
+    "week": 27,
+    "conversion_rate": 0.04078
+   },
+   {
+    "week": 28,
+    "conversion_rate": 0.03953
+   },
+   {
+    "week": 29,
+    "conversion_rate": 0.03474
+   },
+   {
+    "week": 30,
+    "conversion_rate": 0.03741
+   },
+   {
+    "week": 31,
+    "conversion_rate": 0.03487
+   },
+   {
+    "week": 32,
+    "conversion_rate": 0.02832
+   },
+   {
+    "week": 33,
+    "conversion_rate": 0.0319
+   },
+   {
+    "week": 34,
+    "conversion_rate": 0.04279
+   },
+   {
+    "week": 35,
+    "conversion_rate": 0.03906
+   },
+   {
+    "week": 36,
+    "conversion_rate": 0.03916
+   },
+   {
+    "week": 37,
+    "conversion_rate": 0.03803
+   },
+   {
+    "week": 38,
+    "conversion_rate": 0.04134
+   },
+   {
+    "week": 39,
+    "conversion_rate": 0.03147
+   },
+   {
+    "week": 40,
+    "conversion_rate": 0.03218
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-marketing_advertising-campaign_simulation-0",
+  "capability": "simulate",
+  "industry": "marketing_advertising",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 40,
+   "dataset_hash": "c75f3bc68cb662b529fad8671d41737c95bd16570f6fe5cc989a794a9df37f8a"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "“conversion_rate” is a normal fit from 40 observations, assumed to describe the future.",
+   "“cost_per_click” follows a triangular distribution you supplied: an assumption, not observed data.",
+   "Variables are independent apart from the correlations stated (a Gaussian copula).",
+   "Guardrail: Conversion rates are assumed inputs, not measured causal effects."
+  ],
+  "constraints": [
+   "leads computed from conversion_rate, cost_per_click in 10000 samples"
+  ],
+  "method": {
+   "name": "numpy-monte-carlo",
+   "version": "numpy 2.4.6; scipy 1.17.1",
+   "solver_status": "sampled"
+  },
+  "outputs": {
+   "metric": "leads",
+   "n_samples": 10000,
+   "base": {
+    "mean": 524.6825058579425,
+    "std": 146.9710209292516,
+    "min": 179.2916946412268,
+    "max": 1294.060850733685,
+    "percentiles": {
+     "p1": 264.0842980606129,
+     "p5": 315.79977970327684,
+     "p10": 350.89316625666197,
+     "p25": 413.40326070460947,
+     "p50": 506.7134276428726,
+     "p75": 617.7376397775546,
+     "p90": 725.8060086063809,
+     "p95": 791.2525993459441,
+     "p99": 917.7598880367823
+    }
+   },
+   "monte_carlo_standard_error": 1.469710209292516,
+   "tail": {
+    "level": 0.95,
+    "side": "lower",
+    "value_at_level": 315.79977970327684,
+    "conditional_mean": 283.80555451417393
+   },
+   "thresholds": [
+    {
+     "name": "below_target",
+     "op": "<",
+     "value": 500.0,
+     "probability": 0.4813
+    }
+   ],
+   "scenarios": [
+    {
+     "name": "costs_up_25_percent",
+     "mean": 419.746004686354,
+     "change_in_mean": -104.93650117158847,
+     "percentiles": {
+      "p1": 211.2674384484903,
+      "p5": 252.6398237626215,
+      "p10": 280.7145330053296,
+      "p25": 330.7226085636876,
+      "p50": 405.3707421142981,
+      "p75": 494.1901118220436,
+      "p90": 580.6448068851048,
+      "p95": 633.0020794767552,
+      "p99": 734.207910429426
+     }
+    }
+   ],
+   "sensitivity": [
+    {
+     "variable": "cost_per_click",
+     "rank_correlation": -0.8442569270945692,
+     "low": 693.9575912185361,
+     "high": 372.4726387691038,
+     "swing": -321.4849524494323
+    },
+    {
+     "variable": "conversion_rate",
+     "rank_correlation": 0.5041719321137194,
+     "low": 416.0775387123353,
+     "high": 612.9646933368708,
+     "swing": 196.88715462453553
+    }
+   ]
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "level": 90,
+     "lower": 315.79977970327684,
+     "upper": 791.2525993459441
+    }
+   ],
+   "scenarios": [
+    {
+     "name": "costs_up_25_percent",
+     "mean": 419.746004686354
+    }
+   ],
+   "n_samples": 10000,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "variables",
+     "passed": true,
+     "detail": "have 2, need at least 1"
+    },
+    {
+     "name": "metric",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "history for conversion_rate",
+     "passed": true,
+     "detail": "have 40, need at least 24"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "Whether the stated distributions describe reality was not tested.",
+   "Sensitivity moves one variable at a time and ignores correlations.",
+   "Scenarios are stress cases chosen by hand; no probability is attached to them."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: sampled.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nAcross 10000 samples the mean of “leads” is 524.682506.\nThe median is 506.713428; the central range of samples runs from 315.79978 to 791.252599.\nIn the lower tail at level 0.95, the boundary is 315.79978 and the average beyond it is 283.805555.\n“below_target”: the share of samples below 500 is 0.4813.\nMoving “cost_per_click” from its low to its high value changes the result by -321.484952.\nMoving “conversion_rate” from its low to its high value changes the result by 196.887155.\nUnder “costs_up_25_percent” the mean is 419.746005, a change of -104.936501.\nThese are simulated outcomes of the stated assumptions, not predictions."
+ }
+}

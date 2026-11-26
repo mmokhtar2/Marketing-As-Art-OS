@@ -40,7 +40,9 @@ def main() -> None:
     __import__("ordi.capabilities.allocate.solve")
     __import__("ordi.capabilities.schedule.solve")
     rows = []
-    for industry, model in sorted(SAMPLES):
+    optimisation = {k: v for k, v in SAMPLES.items()
+                    if sample(*k, seed=0)["capability"] in ("allocate", "schedule")}
+    for industry, model in sorted(optimisation):
         times, statuses = [], collections.Counter()
         for seed in range(runs):
             made = sample(industry, model, seed=seed)

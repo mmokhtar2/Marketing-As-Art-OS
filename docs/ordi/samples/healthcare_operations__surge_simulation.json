@@ -1,0 +1,558 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-healthcare_operations-surge_simulation-0",
+  "capability": "simulate",
+  "industry": "healthcare_operations",
+  "params": {
+   "variables": {
+    "admissions": {
+     "distribution": "bootstrap",
+     "column": "admissions"
+    },
+    "length_of_stay": {
+     "distribution": "triangular",
+     "low": 1.5,
+     "mode": 3,
+     "high": 7
+    }
+   },
+   "metric": {
+    "name": "beds_in_use",
+    "expression": {
+     "op": "mul",
+     "args": [
+      "admissions",
+      "length_of_stay"
+     ]
+    }
+   },
+   "worse": "higher",
+   "scenarios": [
+    {
+     "name": "surge_30_percent",
+     "changes": {
+      "admissions": {
+       "scale": 1.3
+      }
+     }
+    }
+   ],
+   "thresholds": [
+    {
+     "name": "above_capacity",
+     "op": ">",
+     "value": 160
+    }
+   ],
+   "model": "surge_simulation",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "day": 1,
+    "admissions": 39
+   },
+   {
+    "day": 2,
+    "admissions": 42
+   },
+   {
+    "day": 3,
+    "admissions": 38
+   },
+   {
+    "day": 4,
+    "admissions": 37
+   },
+   {
+    "day": 5,
+    "admissions": 43
+   },
+   {
+    "day": 6,
+    "admissions": 37
+   },
+   {
+    "day": 7,
+    "admissions": 36
+   },
+   {
+    "day": 8,
+    "admissions": 42
+   },
+   {
+    "day": 9,
+    "admissions": 45
+   },
+   {
+    "day": 10,
+    "admissions": 44
+   },
+   {
+    "day": 11,
+    "admissions": 52
+   },
+   {
+    "day": 12,
+    "admissions": 42
+   },
+   {
+    "day": 13,
+    "admissions": 34
+   },
+   {
+    "day": 14,
+    "admissions": 35
+   },
+   {
+    "day": 15,
+    "admissions": 44
+   },
+   {
+    "day": 16,
+    "admissions": 53
+   },
+   {
+    "day": 17,
+    "admissions": 44
+   },
+   {
+    "day": 18,
+    "admissions": 43
+   },
+   {
+    "day": 19,
+    "admissions": 49
+   },
+   {
+    "day": 20,
+    "admissions": 44
+   },
+   {
+    "day": 21,
+    "admissions": 41
+   },
+   {
+    "day": 22,
+    "admissions": 38
+   },
+   {
+    "day": 23,
+    "admissions": 34
+   },
+   {
+    "day": 24,
+    "admissions": 46
+   },
+   {
+    "day": 25,
+    "admissions": 43
+   },
+   {
+    "day": 26,
+    "admissions": 40
+   },
+   {
+    "day": 27,
+    "admissions": 38
+   },
+   {
+    "day": 28,
+    "admissions": 42
+   },
+   {
+    "day": 29,
+    "admissions": 39
+   },
+   {
+    "day": 30,
+    "admissions": 41
+   },
+   {
+    "day": 31,
+    "admissions": 39
+   },
+   {
+    "day": 32,
+    "admissions": 39
+   },
+   {
+    "day": 33,
+    "admissions": 42
+   },
+   {
+    "day": 34,
+    "admissions": 44
+   },
+   {
+    "day": 35,
+    "admissions": 35
+   },
+   {
+    "day": 36,
+    "admissions": 37
+   },
+   {
+    "day": 37,
+    "admissions": 42
+   },
+   {
+    "day": 38,
+    "admissions": 46
+   },
+   {
+    "day": 39,
+    "admissions": 53
+   },
+   {
+    "day": 40,
+    "admissions": 45
+   },
+   {
+    "day": 41,
+    "admissions": 47
+   },
+   {
+    "day": 42,
+    "admissions": 45
+   },
+   {
+    "day": 43,
+    "admissions": 47
+   },
+   {
+    "day": 44,
+    "admissions": 43
+   },
+   {
+    "day": 45,
+    "admissions": 40
+   },
+   {
+    "day": 46,
+    "admissions": 35
+   },
+   {
+    "day": 47,
+    "admissions": 32
+   },
+   {
+    "day": 48,
+    "admissions": 43
+   },
+   {
+    "day": 49,
+    "admissions": 40
+   },
+   {
+    "day": 50,
+    "admissions": 38
+   },
+   {
+    "day": 51,
+    "admissions": 32
+   },
+   {
+    "day": 52,
+    "admissions": 40
+   },
+   {
+    "day": 53,
+    "admissions": 51
+   },
+   {
+    "day": 54,
+    "admissions": 34
+   },
+   {
+    "day": 55,
+    "admissions": 34
+   },
+   {
+    "day": 56,
+    "admissions": 43
+   },
+   {
+    "day": 57,
+    "admissions": 37
+   },
+   {
+    "day": 58,
+    "admissions": 37
+   },
+   {
+    "day": 59,
+    "admissions": 33
+   },
+   {
+    "day": 60,
+    "admissions": 38
+   },
+   {
+    "day": 61,
+    "admissions": 29
+   },
+   {
+    "day": 62,
+    "admissions": 48
+   },
+   {
+    "day": 63,
+    "admissions": 30
+   },
+   {
+    "day": 64,
+    "admissions": 32
+   },
+   {
+    "day": 65,
+    "admissions": 38
+   },
+   {
+    "day": 66,
+    "admissions": 47
+   },
+   {
+    "day": 67,
+    "admissions": 32
+   },
+   {
+    "day": 68,
+    "admissions": 32
+   },
+   {
+    "day": 69,
+    "admissions": 40
+   },
+   {
+    "day": 70,
+    "admissions": 32
+   },
+   {
+    "day": 71,
+    "admissions": 38
+   },
+   {
+    "day": 72,
+    "admissions": 44
+   },
+   {
+    "day": 73,
+    "admissions": 42
+   },
+   {
+    "day": 74,
+    "admissions": 44
+   },
+   {
+    "day": 75,
+    "admissions": 51
+   },
+   {
+    "day": 76,
+    "admissions": 41
+   },
+   {
+    "day": 77,
+    "admissions": 39
+   },
+   {
+    "day": 78,
+    "admissions": 34
+   },
+   {
+    "day": 79,
+    "admissions": 33
+   },
+   {
+    "day": 80,
+    "admissions": 43
+   },
+   {
+    "day": 81,
+    "admissions": 35
+   },
+   {
+    "day": 82,
+    "admissions": 46
+   },
+   {
+    "day": 83,
+    "admissions": 38
+   },
+   {
+    "day": 84,
+    "admissions": 40
+   },
+   {
+    "day": 85,
+    "admissions": 41
+   },
+   {
+    "day": 86,
+    "admissions": 38
+   },
+   {
+    "day": 87,
+    "admissions": 36
+   },
+   {
+    "day": 88,
+    "admissions": 36
+   },
+   {
+    "day": 89,
+    "admissions": 49
+   },
+   {
+    "day": 90,
+    "admissions": 42
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-healthcare_operations-surge_simulation-0",
+  "capability": "simulate",
+  "industry": "healthcare_operations",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 90,
+   "dataset_hash": "dc759aa9ef9308953dd24c364d53f285bcd0f31bb999a54a04039a8f33bc4882"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "“admissions” is resampled from 90 observations, assumed to describe the future.",
+   "“length_of_stay” follows a triangular distribution you supplied: an assumption, not observed data.",
+   "Variables are independent apart from the correlations stated (a Gaussian copula).",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: No clinical decisions are made by this tool."
+  ],
+  "constraints": [
+   "beds_in_use computed from admissions, length_of_stay in 10000 samples"
+  ],
+  "method": {
+   "name": "numpy-monte-carlo",
+   "version": "numpy 2.4.6; scipy 1.17.1",
+   "solver_status": "sampled"
+  },
+  "outputs": {
+   "metric": "beds_in_use",
+   "n_samples": 10000,
+   "base": {
+    "mean": 154.35864786632004,
+    "std": 51.12897600705845,
+    "min": 47.34627985654925,
+    "max": 352.86490247124954,
+    "percentiles": {
+     "p1": 66.67755077738437,
+     "p5": 82.93610417932831,
+     "p10": 93.37084272847399,
+     "p25": 114.87557776741627,
+     "p50": 147.18094790793856,
+     "p75": 187.8590842050105,
+     "p90": 225.7168429699685,
+     "p95": 248.339023709287,
+     "p99": 287.8625287406401
+    }
+   },
+   "monte_carlo_standard_error": 0.5112897600705845,
+   "tail": {
+    "level": 0.95,
+    "side": "upper",
+    "value_at_level": 248.339023709287,
+    "conditional_mean": 273.12493684048553
+   },
+   "thresholds": [
+    {
+     "name": "above_capacity",
+     "op": ">",
+     "value": 160.0,
+     "probability": 0.4098
+    }
+   ],
+   "scenarios": [
+    {
+     "name": "surge_30_percent",
+     "mean": 200.66624222621607,
+     "change_in_mean": 46.30759435989603,
+     "percentiles": {
+      "p1": 86.68081601059968,
+      "p5": 107.81693543312682,
+      "p10": 121.38209554701619,
+      "p25": 149.33825109764115,
+      "p50": 191.33523228032013,
+      "p75": 244.21680946651364,
+      "p90": 293.431895860959,
+      "p95": 322.8407308220731,
+      "p99": 374.22128736283213
+     }
+    }
+   ],
+   "sensitivity": [
+    {
+     "variable": "length_of_stay",
+     "rank_correlation": 0.9174248400302484,
+     "low": 96.33180424916992,
+     "high": 220.67041210323467,
+     "swing": 124.33860785406475
+    },
+    {
+     "variable": "admissions",
+     "rank_correlation": 0.3685185986786177,
+     "low": 121.5513819182718,
+     "high": 173.11863485329621,
+     "swing": 51.56725293502441
+    }
+   ]
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "level": 90,
+     "lower": 82.93610417932831,
+     "upper": 248.339023709287
+    }
+   ],
+   "scenarios": [
+    {
+     "name": "surge_30_percent",
+     "mean": 200.66624222621607
+    }
+   ],
+   "n_samples": 10000,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "variables",
+     "passed": true,
+     "detail": "have 2, need at least 1"
+    },
+    {
+     "name": "metric",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "history for admissions",
+     "passed": true,
+     "detail": "have 90, need at least 24"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "Whether the stated distributions describe reality was not tested.",
+   "Sensitivity moves one variable at a time and ignores correlations.",
+   "Scenarios are stress cases chosen by hand; no probability is attached to them."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: sampled.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nAcross 10000 samples the mean of “beds_in_use” is 154.358648.\nThe median is 147.180948; the central range of samples runs from 82.936104 to 248.339024.\nIn the upper tail at level 0.95, the boundary is 248.339024 and the average beyond it is 273.124937.\n“above_capacity”: the share of samples above 160 is 0.4098.\nMoving “length_of_stay” from its low to its high value changes the result by 124.338608.\nMoving “admissions” from its low to its high value changes the result by 51.567253.\nUnder “surge_30_percent” the mean is 200.666242, a change of 46.307594.\nThese are simulated outcomes of the stated assumptions, not predictions."
+ }
+}
