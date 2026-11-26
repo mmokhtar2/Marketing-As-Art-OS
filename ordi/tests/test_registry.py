@@ -26,8 +26,8 @@ def test_every_capability_returns_the_contract_for_its_job(capability):
         assert explain_guard.problems(result.explanation, result.model_dump(mode="json")) == []
 
 
-def test_exactly_the_phase_2_capabilities_are_registered():
-    assert registry.names() == ["allocate", "forecast", "hello", "schedule", "simulate"]
+def test_exactly_the_phase_3_capabilities_are_registered():
+    assert registry.names() == ["allocate", "forecast", "hello", "predict", "route", "schedule", "simulate"]
 
 
 def test_hello_reports_what_it_received():
@@ -47,7 +47,7 @@ def test_a_job_with_null_params_and_dataset_still_runs():
 
 def test_unknown_capability_is_refused():
     with pytest.raises(registry.UnknownCapability):
-        registry.run(job("route"))
+        registry.run(job("causal"))
 
 
 def test_a_result_for_another_job_is_refused(monkeypatch):

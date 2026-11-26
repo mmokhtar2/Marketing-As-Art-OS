@@ -1,8 +1,8 @@
 # BIAA OR/DI
 
 Plan: [`docs/ORDI_CLAUDE_CODE_PLAN.md`](../docs/ORDI_CLAUDE_CODE_PLAN.md). Section 12 (safe release) overrides
-everything else. **Status: Phase 2, forecast and Monte Carlo.** `allocate`, `schedule`, `forecast`, `simulate`
-and `hello`.
+everything else. **Status: Phase 3, routing and prediction.** `allocate`, `schedule`, `forecast`, `simulate`,
+`route`, `predict` and `hello`.
 
 > **Chronos-2 is unverified.** The adapter exists and is tested against a stand-in, but the real model has never
 > been installed or run, and the worker image does not contain it. Every forecast today returns a statistical
@@ -15,10 +15,10 @@ and `hello`.
 | `Backend/app/api/ordi.py` | `POST /api/ordi/jobs`, `GET /api/ordi/jobs/{id}`. Admin only. Mounted only when `ORDI_ENABLED=true` |
 | `migrations/ordi_001_jobs_results.sql` | `ordi_jobs`, `ordi_results`, row level security, four queue functions |
 | `ordi/core` | result contract, data sufficiency, registry, conflict finder, explanation and guard, packs |
-| `ordi/capabilities` | `allocate` (Pyomo + HiGHS), `schedule` (OR-Tools CP-SAT), `forecast` (statsforecast, optional Chronos-2), `simulate` (NumPy + SciPy), `hello` |
+| `ordi/capabilities` | `allocate` (Pyomo + HiGHS), `schedule` (OR-Tools CP-SAT), `forecast` (statsforecast, optional Chronos-2), `simulate` (NumPy + SciPy), `route` (OR-Tools routing, CP-SAT proofs), `predict` (XGBoost), `hello` |
 | `ordi/industries` | one YAML pack per industry: six ready, four stubs |
 | `ordi/datasets/synthetic` | seeded generators; everything is labelled SYNTHETIC DEMO DATA |
-| `ordi/benchmarks` | solve-time measurement; results in `docs/ordi/` |
+| `ordi/benchmarks` | time and memory measurements; results in `docs/ordi/` |
 | `ordi/worker` | claim loop; one process per job |
 
 Adding a capability means registering it in `ordi/core/registry.py` **and** listing its name in
@@ -99,20 +99,75 @@ Distributions: `normal`, `lognormal`, `uniform`, `triangular`, `discrete`, `fixe
 code. Outputs: percentiles, tail value and tail average, threshold probabilities, scenarios on the same draws,
 and a sensitivity ranking (each variable from its 10th to its 90th percentile, others at their medians).
 
+## route
+
+Rows: `depot` (`id`, `lat`, `lon`, `window`?), `vehicle` (`id`, `capacity`, `start_depot`?, `end_depot`?, `shift`?,
+`max_distance`?, `cost_per_distance`?, `fixed_cost`?) and `stop` (`id`, `lat`, `lon`, `demand`?, `service_time`?,
+`window`?, `optional`?, `drop_penalty`?). Times are whole minutes; a window limits when service starts.
+
+    "params": {"speed_kmh": 30, "detour_factor": 1.3,
+               "matrix": {"ids": [...], "distance": [[...]], "time": [[...]]},     // instead of lat and lon
+               "allow_drop": false, "drop_penalty": 50, "time_limit_s": 20, "solution_limit": 500, "seed": 0}
+
+- **No map service is called.** Without a matrix, distances are great-circle lines times `detour_factor`. Without
+  `speed_kmh`, 40 km/h is used, the result says "template default" and is graded `limited`.
+- Each vehicle makes one trip. A stop must be served unless it has a drop penalty.
+- Outputs: routes with arrival, service start, departure and running load; cost and distance; unserved stops with a
+  reason (`demand_exceeds_every_capacity`, `time_window_unreachable`, `vehicle_hours_too_short`,
+  `exceeds_max_distance`, `traded_off`, `conflicts_with_other_stops`); solver status; gap.
+- **Gap** is reported only when the search says the plan is optimal. Otherwise it is `null`: the routing library
+  proves no lower bound.
+- **Checker** (`route/check.py`, shares no code with the solver): capacity, windows, depot and shift rules, maximum
+  distance, every stop served exactly once or reported unserved, all totals. Any violation fails the job.
+- **Infeasible** is reported only when proven, by arithmetic (a stop no vehicle can serve; demand above the fleet)
+  or by an exact CP-SAT model (up to vehicles x (stops + 1)^2 = 60,000). The result lists the conflicting rules and
+  a plan labelled PARTIAL. If a complete plan is neither found nor disproven, the job is `failed` with
+  `no_complete_plan_found` and no plan.
+- Limits: 500 stops, 100 vehicles, 20 depots, `time_limit_s` at most 60.
+- Not modelled: breaks, pickup and delivery pairs, reloading, time-of-day traffic, several load dimensions.
+
+## predict
+
+Rows: one per observation: `{"id": "c-1", "date": "2025-03-04", "churned": 1, <features>}`. A row with an empty
+outcome is estimated.
+
+    "params": {"target": "churned", "time_field": "date", "task": "classification|regression",
+               "positive_value": "left", "features": [...], "leakage_columns": [...], "allow_columns": [...],
+               "label_horizon_days": 30, "mode": "model|describe", "seed": 0}
+
+- **Refuses** (`insufficient_data`, listing what is missing) below 500 labelled rows, 30 positives, 30 negatives,
+  2 usable feature columns or 3 different times; or when the middle or latest period has under 5 of either outcome
+  (training under 10). The feature, per-period and negative minimums are this module's own rules.
+- `mode: "describe"` returns observed figures by segment and fits nothing.
+- **Time split only**: earliest 60% train, next 20% stop the boosting and choose the model, latest 20% measure it.
+  Rows sharing a time are never divided. `label_horizon_days` also drops rows whose outcome was not yet known at a
+  boundary. The measured model makes the estimates; it is not refitted on later rows.
+- **Leakage guard**, decided on training rows only. Rejected: declared columns, copies of the outcome, columns (or
+  their blanks) that alone predict it (AUC 0.99 or more, rank correlation 0.995, over 20 rows at least), and dates
+  later than the row's own time. Flagged but used: names resembling the outcome. `allow_columns` lets a rejected
+  column through, flagged; never an exact copy. **It cannot find every leak.**
+- **Models**: XGBoost, a linear model and the average. A model must beat the average's tuning error by 1%; XGBoost
+  must also beat the linear model, else the baseline is returned with `fallback_used` and a reason. If neither beats
+  the average, no row estimate is given. If XGBoost cannot be loaded, a baseline is used and said.
+- Outputs: AUC, PR-AUC, log loss, Brier and calibration, or MAE, RMSE, R2 and 80% ranges; resampled 90% intervals;
+  inputs the model relies on (never called causes); up to 1,000 estimates.
+- Limits: 200 feature columns, 50 values per text column, rows x feature columns at most 2,000,000.
+
 ## Outcomes
 
 | status | solver_status | outputs |
 |---|---|---|
-| `succeeded` | `optimal`, `time_limit_feasible`, `feasible_time_limit`, `selected_by_backtest`, `baseline_without_backtest`, `sampled` | outputs that passed the capability's checker |
-| `infeasible` | `infeasible` | the conflicting rules, `minimal` true or false; allocate adds relaxations and **no plan**; schedule adds a plan labelled PARTIAL |
+| `succeeded` | `optimal`, `time_limit_feasible`, `feasible_time_limit`, `selected_by_backtest`, `baseline_without_backtest`, `sampled`, `feasible_search_budget`, `validated_on_time_split`, `descriptive_only` | outputs that passed the capability's checker |
+| `infeasible` | `infeasible` | the conflicting rules, `minimal` true or false; allocate adds relaxations and **no plan**; schedule schedule and route add a plan labelled PARTIAL |
 | `insufficient_data` | none | nothing; `unknowns` lists what to provide |
-| `failed` | `unbounded`, `time_limit_no_solution` | nothing; `unknowns` says why |
+| `failed` | `unbounded`, `time_limit_no_solution`, `no_complete_plan_found` | nothing; `unknowns` says why |
 
 A solution the checker rejects fails the job (`SolutionRejected`) with no result and no retry.
 
 **Reproducibility.** Same input and seed give the same result when the solve finishes. A MIP stopped by its time
 limit may differ between runs. A schedule uses a deterministic work budget (`time_limit_s`) with a wall-clock cap
-of twice that, and says so if the clock ended the search.
+of twice that, and says so if the clock ended the search. A route search ends on a count of solutions and failed
+moves; if the time limit ends it first, the result says it may not repeat. `predict` uses one thread.
 
 **Explanations** are templates over the result (`ordi/core/explain.py`); no language model is called.
 `ordi/core/explain_guard.py` rejects any line that is not a sentence the result supports. A model-written
@@ -185,11 +240,13 @@ Before each merge: tag `main` as `pre-ordi-<phase>` and record the current Rende
           public.ordi_release_job(uuid, text, text);
         drop table if exists public.ordi_results, public.ordi_jobs;
 
-## Known limits (Phase 0)
+## Known limits
 
 - Industry-pack template defaults are numbers chosen for the synthetic data. A result that uses one says
   "template default" and is graded `limited`.
 - Pack-level scenario descriptions are not executed; a `simulate` model's own `scenarios` are.
+- Prediction quality has only been seen on synthetic data with a planted pattern. It says nothing about real data.
+- Predictions were not examined for fairness across groups of people.
 - A forecast's reported backtest also chose the model, so its error is likely optimistic.
 - Only `linprog`, which also uses HiGHS, is the reference for the golden LPs; hand-solved cases cover the rest.
 - With ORDI off, `/api/ordi/*` behaves like any address that does not exist: 404, except for the platform-wide

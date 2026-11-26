@@ -12,7 +12,7 @@ Provenance = Literal["model_generated", "measured"]
 SufficiencyLevel = Literal["sufficient", "limited", "insufficient"]
 
 # Their output is a projection, never a measurement.
-ALWAYS_MODEL_GENERATED = frozenset({"forecast", "simulate"})
+ALWAYS_MODEL_GENERATED = frozenset({"forecast", "simulate", "predict"})
 
 
 @dataclass(frozen=True)

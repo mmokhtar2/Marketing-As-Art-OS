@@ -1,0 +1,456 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-financial_services-adviser_visit_routes-0",
+  "capability": "route",
+  "industry": "financial_services",
+  "params": {
+   "speed_kmh": 30,
+   "detour_factor": 1.3,
+   "time_limit_s": 20,
+   "model": "adviser_visit_routes",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "type": "depot",
+    "id": "depot-1",
+    "window": [
+     0,
+     480
+    ],
+    "lat": 9.98116,
+    "lon": 20.00369
+   },
+   {
+    "type": "vehicle",
+    "id": "adviser-1",
+    "capacity": 7,
+    "shift": [
+     0,
+     480
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "vehicle",
+    "id": "adviser-2",
+    "capacity": 7,
+    "shift": [
+     0,
+     480
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "vehicle",
+    "id": "adviser-3",
+    "capacity": 7,
+    "shift": [
+     0,
+     480
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "stop",
+    "id": "client-01",
+    "demand": 1,
+    "service_time": 47,
+    "lat": 10.06664,
+    "lon": 20.02099
+   },
+   {
+    "type": "stop",
+    "id": "client-02",
+    "demand": 1,
+    "service_time": 31,
+    "lat": 10.00197,
+    "lon": 19.95615,
+    "window": [
+     105,
+     315
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "client-03",
+    "demand": 1,
+    "service_time": 45,
+    "lat": 10.00401,
+    "lon": 19.95105
+   },
+   {
+    "type": "stop",
+    "id": "client-04",
+    "demand": 1,
+    "service_time": 41,
+    "lat": 9.95201,
+    "lon": 20.0391,
+    "window": [
+     105,
+     315
+    ],
+    "drop_penalty": 26
+   },
+   {
+    "type": "stop",
+    "id": "client-05",
+    "demand": 1,
+    "service_time": 31,
+    "lat": 10.00311,
+    "lon": 19.95464
+   },
+   {
+    "type": "stop",
+    "id": "client-06",
+    "demand": 1,
+    "service_time": 30,
+    "lat": 10.03582,
+    "lon": 20.03744,
+    "window": [
+     120,
+     330
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "client-07",
+    "demand": 1,
+    "service_time": 43,
+    "lat": 9.93108,
+    "lon": 19.98384
+   },
+   {
+    "type": "stop",
+    "id": "client-08",
+    "demand": 1,
+    "service_time": 48,
+    "lat": 10.01071,
+    "lon": 19.99638,
+    "window": [
+     195,
+     405
+    ],
+    "drop_penalty": 28
+   },
+   {
+    "type": "stop",
+    "id": "client-09",
+    "demand": 1,
+    "service_time": 42,
+    "lat": 10.03687,
+    "lon": 20.00464
+   },
+   {
+    "type": "stop",
+    "id": "client-10",
+    "demand": 1,
+    "service_time": 45,
+    "lat": 9.99124,
+    "lon": 20.04899,
+    "window": [
+     30,
+     240
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "client-11",
+    "demand": 1,
+    "service_time": 31,
+    "lat": 9.94515,
+    "lon": 19.99644
+   },
+   {
+    "type": "stop",
+    "id": "client-12",
+    "demand": 1,
+    "service_time": 37,
+    "lat": 10.06315,
+    "lon": 20.02448,
+    "window": [
+     120,
+     330
+    ],
+    "drop_penalty": 48
+   },
+   {
+    "type": "stop",
+    "id": "client-13",
+    "demand": 1,
+    "service_time": 49,
+    "lat": 9.9476,
+    "lon": 19.97941
+   },
+   {
+    "type": "stop",
+    "id": "client-14",
+    "demand": 1,
+    "service_time": 48,
+    "lat": 9.99816,
+    "lon": 20.05317,
+    "window": [
+     45,
+     255
+    ]
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-financial_services-adviser_visit_routes-0",
+  "capability": "route",
+  "industry": "financial_services",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 18,
+   "dataset_hash": "4d8f3c9d0fc70c7d3c4628c0027e040f2af0d0255f2f12aac667c0129005e580"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "An average speed of 30 km per hour.",
+   "Distances are great-circle straight lines, multiplied by a detour factor of 1.3; real road distances differ.",
+   "Travel times and distances are treated as exact and the same at every time of day.",
+   "Each vehicle makes at most one trip, leaves as early as its hours and depot allow, and may wait.",
+   "A time window limits when service starts. Travel minutes are rounded up.",
+   "Costs, distances and quantities are used to three decimals.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: This is not investment advice.",
+   "Guardrail: Attrition estimates are not credit, eligibility or pricing decisions."
+  ],
+  "constraints": [
+   "serve:client-01: stop client-01 must be served",
+   "serve:client-02: stop client-02 must be served",
+   "window:client-02: service at client-02 starts between minute 105 and minute 315",
+   "serve:client-03: stop client-03 must be served",
+   "serve:client-05: stop client-05 must be served",
+   "serve:client-06: stop client-06 must be served",
+   "window:client-06: service at client-06 starts between minute 120 and minute 330",
+   "serve:client-07: stop client-07 must be served",
+   "serve:client-09: stop client-09 must be served",
+   "serve:client-10: stop client-10 must be served",
+   "window:client-10: service at client-10 starts between minute 30 and minute 240",
+   "serve:client-11: stop client-11 must be served",
+   "serve:client-13: stop client-13 must be served",
+   "serve:client-14: stop client-14 must be served",
+   "window:client-14: service at client-14 starts between minute 45 and minute 255",
+   "capacity:adviser-1: vehicle adviser-1 carries at most 7",
+   "shift:adviser-1: vehicle adviser-1 leaves at minute 0 and is back by minute 480",
+   "capacity:adviser-2: vehicle adviser-2 carries at most 7",
+   "shift:adviser-2: vehicle adviser-2 leaves at minute 0 and is back by minute 480",
+   "capacity:adviser-3: vehicle adviser-3 carries at most 7",
+   "shift:adviser-3: vehicle adviser-3 leaves at minute 0 and is back by minute 480"
+  ],
+  "method": {
+   "name": "ortools-routing",
+   "version": "ortools 9.15.6755",
+   "solver_status": "feasible_search_budget"
+  },
+  "outputs": {
+   "routes": [
+    {
+     "vehicle": "adviser-2",
+     "start_depot": "depot-1",
+     "end_depot": "depot-1",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "client-05",
+       "arrival": 16,
+       "service_start": 16,
+       "departure": 47,
+       "load_after": 1.0,
+       "distance_from_previous": 7.67
+      },
+      {
+       "stop": "client-03",
+       "arrival": 49,
+       "service_start": 49,
+       "departure": 94,
+       "load_after": 2.0,
+       "distance_from_previous": 0.527
+      },
+      {
+       "stop": "client-02",
+       "arrival": 96,
+       "service_start": 105,
+       "departure": 136,
+       "load_after": 3.0,
+       "distance_from_previous": 0.784
+      },
+      {
+       "stop": "client-13",
+       "arrival": 154,
+       "service_start": 154,
+       "departure": 203,
+       "load_after": 4.0,
+       "distance_from_previous": 8.529
+      },
+      {
+       "stop": "client-07",
+       "arrival": 208,
+       "service_start": 208,
+       "departure": 251,
+       "load_after": 5.0,
+       "distance_from_previous": 2.47
+      },
+      {
+       "stop": "client-11",
+       "arrival": 257,
+       "service_start": 257,
+       "departure": 288,
+       "load_after": 6.0,
+       "distance_from_previous": 2.712
+      },
+      {
+       "stop": "client-04",
+       "arrival": 301,
+       "service_start": 301,
+       "departure": 342,
+       "load_after": 7.0,
+       "distance_from_previous": 6.154
+      }
+     ],
+     "stop_count": 7,
+     "return_arrival": 356,
+     "load": 7.0,
+     "distance": 35.416,
+     "cost": 40.416
+    },
+    {
+     "vehicle": "adviser-3",
+     "start_depot": "depot-1",
+     "end_depot": "depot-1",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "client-10",
+       "arrival": 14,
+       "service_start": 30,
+       "departure": 75,
+       "load_after": 1.0,
+       "distance_from_previous": 6.612
+      },
+      {
+       "stop": "client-14",
+       "arrival": 78,
+       "service_start": 78,
+       "departure": 126,
+       "load_after": 2.0,
+       "distance_from_previous": 1.164
+      },
+      {
+       "stop": "client-06",
+       "arrival": 138,
+       "service_start": 138,
+       "departure": 168,
+       "load_after": 3.0,
+       "distance_from_previous": 5.886
+      },
+      {
+       "stop": "client-12",
+       "arrival": 177,
+       "service_start": 177,
+       "departure": 214,
+       "load_after": 4.0,
+       "distance_from_previous": 4.36
+      },
+      {
+       "stop": "client-01",
+       "arrival": 216,
+       "service_start": 216,
+       "departure": 263,
+       "load_after": 5.0,
+       "distance_from_previous": 0.708
+      },
+      {
+       "stop": "client-09",
+       "arrival": 273,
+       "service_start": 273,
+       "departure": 315,
+       "load_after": 6.0,
+       "distance_from_previous": 4.892
+      },
+      {
+       "stop": "client-08",
+       "arrival": 323,
+       "service_start": 323,
+       "departure": 371,
+       "load_after": 7.0,
+       "distance_from_previous": 3.96
+      }
+     ],
+     "stop_count": 7,
+     "return_arrival": 380,
+     "load": 7.0,
+     "distance": 31.978,
+     "cost": 36.978
+    }
+   ],
+   "unserved": [],
+   "totals": {
+    "distance": 67.394,
+    "cost": 77.394,
+    "penalty": 0,
+    "objective": 77.394,
+    "vehicles_used": 2,
+    "stops_served": 14,
+    "stops_total": 14
+   },
+   "distance_unit": "km",
+   "time_unit": "minutes",
+   "partial": false,
+   "gap": null,
+   "gap_note": "Not known: the routing search proves no lower bound.",
+   "search": {
+    "solution_limit": 714,
+    "time_limit_s": 20.0,
+    "stopped_by": "search_budget",
+    "reproducible": true
+   }
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "depots",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "vehicles",
+     "passed": true,
+     "detail": "have 3, need at least 1"
+    },
+    {
+     "name": "stops",
+     "passed": true,
+     "detail": "have 14, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the plan holds if traffic, service times or demand differ was not tested.",
+   "Driver breaks, loading order and road restrictions are not modelled.",
+   "How far this plan is from the cheapest possible one is not known."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: feasible search budget.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe plan serves 14 of 14 stops; vehicles used: 2.\nTotal distance is 67.394 (“km”); travel and vehicle cost is 77.394.\n“adviser-2”: stops 7, load 7, distance 35.416, back at minute 356.\n“adviser-3”: stops 7, load 7, distance 31.978, back at minute 380.\nEvery route passed an independent check of capacity, time windows and depot rules.\nHow far this plan is from the cheapest possible one is not known.\nTravel times are treated as exact."
+ }
+}

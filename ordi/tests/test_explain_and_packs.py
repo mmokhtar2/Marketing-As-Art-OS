@@ -69,6 +69,40 @@ def test_a_rejected_text_falls_back_to_the_template_and_an_honest_subset_is_kept
     assert explain.render(result, first_lines) == first_lines
 
 
+@pytest.fixture(scope="module")
+def phase_3_results():
+    from ordi.tests.routing import depot, matrix, stop, vehicle
+    from ordi.tests.tabular import interaction, predict
+
+    table = matrix({"hub": (0, 0), "a": (0, 10), "b": (0, 20)})
+    served = run("route", {"matrix": table}, [depot(), vehicle("v", 5), stop("a"), stop("b")])
+    impossible = run("route", {"matrix": table}, [depot(), vehicle("v", 1), stop("a"), stop("b")])
+    return {"route": served, "infeasible_route": impossible, "predict": predict(interaction()),
+            "refused_predict": predict(interaction(n=100))}
+
+
+@pytest.mark.parametrize("name,old,new,reason", [
+    ("route", "serves 2 of 2", "serves 3 of 2", "number"),
+    ("route", "“v”: stops 2", "“v”: stops 1", "unsupported"),
+    ("route", "“v”", "“w”", "name"),
+    ("route", "How far this plan is from the cheapest possible one is not known.",
+     "This is the cheapest possible plan.", "unsupported"),
+    ("infeasible_route", "No plan serves every required stop.", "Every stop is served.", "unsupported"),
+    ("infeasible_route", "A PARTIAL plan", "A complete plan", "unsupported"),
+    ("predict", "This shows what the model uses, not what causes the outcome.",
+     "These inputs cause the outcome.", "unsupported"),
+    ("predict", "not facts about any individual", "facts about each individual", "unsupported"),
+    ("predict", "Later period, “xgboost”: AUC 0.", "Later period, “xgboost”: AUC 1.", "number"),
+    ("refused_predict", "There is not enough data to build a plan.", "The model is ready.", "unsupported"),
+])
+def test_the_guard_rejects_unbacked_routing_and_prediction_claims(phase_3_results, name, old, new, reason):
+    result = phase_3_results[name]
+    assert explain_guard.problems(result["explanation"], result) == []
+    text = result["explanation"].replace(old, new, 1)
+    assert text != result["explanation"], result["explanation"]
+    assert any(reason in p for p in explain_guard.problems(text, result)), explain_guard.problems(text, result)
+
+
 def test_names_with_quotes_or_newlines_cannot_smuggle_claims():
     items = [{"id": "x”\nProfit will be 500.", "value": 1, "upper": 2}]
     result = alloc(items, [con("c", "<=", 1)])
@@ -124,6 +158,11 @@ def test_each_synthetic_sample_is_seeded_labelled_and_solvable(industry, model):
         # Chronos-2 is not installed in the test environment, so the baseline is used and the reason given.
         assert result.fallback_used is True and result.outputs["chronos"]["status"] == "unavailable"
         assert result.outputs["fallback_reason"] in result.unknowns
+    elif result.capability == "predict":
+        # A baseline may win on a sample; when it does the result says so and why.
+        assert result.fallback_used is (result.outputs["model_used"] != "xgboost")
+        assert bool(result.outputs["fallback_reason"]) is result.fallback_used
+        assert result.outputs["scores_total"] == 40
     else:
         assert result.fallback_used is False
     assert any(LABEL in a for a in result.assumptions) and LABEL in result.explanation

@@ -6,6 +6,7 @@ The same seed always gives the same data.
 from __future__ import annotations
 
 import datetime as dt
+import math
 import random
 from typing import Any, Callable
 
@@ -170,7 +171,146 @@ def _outage(rng: random.Random) -> tuple[list[dict], dict]:
     return [{"hour": i + 1, "load": round(rng.gauss(960, 110), 1)} for i in range(168)], {}
 
 
+# ── routing: invented depots and stops around an invented point ──
+CENTRE = (10.0, 20.0)
+
+
+def _places(rng: random.Random, spread: float) -> dict:
+    return {"lat": round(CENTRE[0] + rng.uniform(-spread, spread), 5),
+            "lon": round(CENTRE[1] + rng.uniform(-spread, spread), 5)}
+
+
+def _visits(rng: random.Random, *, depots: int, vehicles: int, stops: int, name: str, car: str,
+            demand: tuple[int, int], service: tuple[int, int], shift: int, spread: float, speed: float,
+            optional_every: int = 0, penalty: tuple[int, int] = (20, 60)) -> tuple[list[dict], dict]:
+    rows: list[dict] = [{"type": "depot", "id": f"depot-{k + 1}", "window": [0, shift], **_places(rng, spread / 2)}
+                        for k in range(depots)]
+    visits = []
+    for n in range(1, stops + 1):
+        row = {"type": "stop", "id": f"{name}-{n:02d}", "demand": rng.randint(*demand),
+               "service_time": rng.randint(*service), **_places(rng, spread)}
+        if n % 2 == 0:
+            earliest = rng.randrange(0, shift - 270, 15)
+            row["window"] = [earliest, earliest + 210]
+        if optional_every and n % optional_every == 0:
+            row["drop_penalty"] = rng.randint(*penalty)
+        visits.append(row)
+    # Room for a third more than the demand, so the sample has a plan on every seed.
+    capacity = math.ceil(sum(v["demand"] for v in visits) * 1.35 / vehicles)
+    rows += [{"type": "vehicle", "id": f"{car}-{k + 1}", "capacity": capacity, "shift": [0, shift],
+              "start_depot": f"depot-{k % depots + 1}", "fixed_cost": 5, "cost_per_distance": 1}
+             for k in range(vehicles)]
+    return rows + visits, {"speed_kmh": speed, "detour_factor": 1.3, "time_limit_s": 20}
+
+
+def _delivery_routes(rng: random.Random) -> tuple[list[dict], dict]:
+    return _visits(rng, depots=2, vehicles=6, stops=30, name="drop", car="van", demand=(4, 20), service=(8, 15),
+                   shift=540, spread=0.06, speed=30)
+
+
+def _last_mile(rng: random.Random) -> tuple[list[dict], dict]:
+    return _visits(rng, depots=1, vehicles=4, stops=24, name="order", car="rider", demand=(1, 6), service=(4, 8),
+                   shift=480, spread=0.05, speed=25, optional_every=6)
+
+
+def _home_visits(rng: random.Random) -> tuple[list[dict], dict]:
+    return _visits(rng, depots=1, vehicles=5, stops=18, name="visit", car="nurse", demand=(1, 1),
+                   service=(25, 40), shift=480, spread=0.05, speed=25)
+
+
+def _adviser_visits(rng: random.Random) -> tuple[list[dict], dict]:
+    return _visits(rng, depots=1, vehicles=3, stops=14, name="client", car="adviser", demand=(1, 1),
+                   service=(30, 50), shift=480, spread=0.07, speed=30, optional_every=4)
+
+
+def _activations(rng: random.Random) -> tuple[list[dict], dict]:
+    return _visits(rng, depots=1, vehicles=3, stops=18, name="venue", car="team", demand=(10, 40),
+                   service=(20, 30), shift=540, spread=0.06, speed=28, optional_every=3)
+
+
+# ── prediction: a planted pattern with interactions, dated, with a few rows still to estimate ──
+def _history(rng: random.Random, target: str, prefix: str,
+             draw: Callable[[random.Random], tuple[dict, float]], labelled: int = 1500,
+             waiting: int = 40) -> list[dict]:
+    rows = []
+    start = dt.date(2024, 1, 1)
+    total = labelled + waiting
+    for i in range(total):
+        features, score = draw(rng)
+        chance = 1 / (1 + math.exp(-score))
+        rows.append({"id": f"{prefix}-{i + 1:05d}", "date": (start + dt.timedelta(days=i * 720 // total)).isoformat(),
+                     **features, target: int(rng.random() < chance) if i < labelled else None})
+    return rows
+
+
+def _delivery_delay(rng: random.Random) -> tuple[list[dict], dict]:
+    def draw(r):
+        distance, load = round(r.uniform(2, 120), 1), round(r.uniform(0.2, 1.0), 2)
+        weather = r.choices(["clear", "rain", "storm"], [0.7, 0.22, 0.08])[0]
+        hour = r.randint(6, 20)
+        score = (-3 + 3.2 * (load > 0.75 and weather != "clear") + 3.0 * (hour >= 15 and distance > 60)
+                 + 0.012 * distance)
+        return {"distance_km": distance, "load_factor": load, "weather": weather, "dispatch_hour": hour}, score
+
+    return _history(rng, "delayed", "ship", draw), {}
+
+
+def _customer_churn(rng: random.Random) -> tuple[list[dict], dict]:
+    def draw(r):
+        tenure, orders = r.randint(1, 60), r.randint(0, 12)
+        quiet, tickets = r.randint(0, 120), r.randint(0, 5)
+        score = -2.6 + 3.4 * (quiet > 60 and orders < 4) + 2.2 * (tickets >= 3 and tenure < 12) - 0.01 * tenure
+        return {"tenure_months": tenure, "orders_90_days": orders, "days_since_last_order": quiet,
+                "support_tickets": tickets}, score
+
+    return _history(rng, "churned", "customer", draw), {}
+
+
+def _appointment_no_show(rng: random.Random) -> tuple[list[dict], dict]:
+    def draw(r):
+        lead, missed = r.randint(0, 60), r.choices([0, 1, 2, 3], [0.65, 0.2, 0.1, 0.05])[0]
+        reminder, hour = r.random() < 0.6, r.randint(8, 17)
+        kind = r.choice(["first", "follow-up", "routine"])
+        score = -2.4 + 3.0 * (lead > 21 and not reminder) + 2.4 * (missed >= 1 and hour < 10) + 0.2 * missed
+        return {"booking_lead_days": lead, "earlier_missed_visits": missed, "reminder_sent": reminder,
+                "appointment_hour": hour, "visit_type": kind}, score
+
+    return _history(rng, "no_show", "booking", draw), {}
+
+
+def _client_attrition(rng: random.Random) -> tuple[list[dict], dict]:
+    def draw(r):
+        months, products = r.randint(1, 180), r.randint(1, 6)
+        logins, contacts = r.randint(0, 40), r.randint(0, 8)
+        score = -2.7 + 3.3 * (logins < 8 and products <= 2) + 2.4 * (contacts == 0 and months < 36)
+        return {"months_as_client": months, "products_held": products, "logins_30_days": logins,
+                "contacts_90_days": contacts}, score
+
+    return _history(rng, "attrited", "client", draw), {}
+
+
+def _lead_conversion(rng: random.Random) -> tuple[list[dict], dict]:
+    def draw(r):
+        pages, opened = r.randint(1, 30), r.randint(0, 10)
+        age = r.randint(0, 90)
+        source = r.choice(["search", "social", "referral", "event"])
+        score = -2.8 + 3.2 * (pages > 12 and age < 30) + 2.4 * (source == "referral" and opened >= 4) + 0.03 * opened
+        return {"pages_viewed": pages, "emails_opened": opened, "days_since_first_touch": age, "source": source}, score
+
+    return _history(rng, "converted", "lead", draw), {}
+
+
 SAMPLES: dict[tuple[str, str], Callable[[random.Random], tuple[list[dict], dict]]] = {
+    ("logistics_supply_chain", "delivery_routes"): _delivery_routes,
+    ("ecommerce_retail", "last_mile_routes"): _last_mile,
+    ("healthcare_operations", "home_visit_routes"): _home_visits,
+    ("financial_services", "adviser_visit_routes"): _adviser_visits,
+    ("marketing_advertising", "activation_routes"): _activations,
+    ("logistics_supply_chain", "delivery_delay"): _delivery_delay,
+    ("ecommerce_retail", "customer_churn"): _customer_churn,
+    ("healthcare_operations", "appointment_no_show"): _appointment_no_show,
+    ("financial_services", "client_attrition"): _client_attrition,
+    ("marketing_advertising", "lead_conversion"): _lead_conversion,
     ("ecommerce_retail", "stock_budget"): _stock_budget,
     ("marketing_advertising", "media_mix"): _media_mix,
     ("financial_services", "capital_budget"): _capital_budget,

@@ -5,6 +5,26 @@ kpis:
   - {name: shifts_covered, unit: shifts, description: Shifts staffed to the required number}
   - {name: preference_score, unit: points, description: Staff preferences honoured}
 dataset_schemas:
+  home_visit_routes:
+    type: depot, vehicle or stop
+    id: depot, vehicle or stop
+    lat: latitude of a depot or stop
+    lon: longitude of a depot or stop
+    window: earliest and latest minute service may start; for a depot, its opening hours
+    capacity: what a vehicle carries
+    shift: first and last minute of a vehicle's trip
+    demand: what a stop takes of the capacity
+    service_time: minutes spent at a stop
+    drop_penalty: cost of leaving a stop out; without it the stop must be served
+  appointment_no_show:
+    id: one per row
+    date: when the row was known
+    no_show: the outcome, 1 or 0; empty for rows to estimate
+    booking_lead_days: days between booking and visit
+    earlier_missed_visits: earlier misses
+    reminder_sent: whether a reminder went out
+    appointment_hour: hour of the visit
+    visit_type: kind of visit
   nurse_roster:
     type: resource or shift
     id: staff member or shift
@@ -44,6 +64,14 @@ decision_models:
         - {name: surge_30_percent, changes: {admissions: {scale: 1.3}}}
       thresholds:
         - {name: above_capacity, op: ">", value: 160}
+  - name: home_visit_routes
+    capability: route
+    description: Which nurse makes which home visit, and in what order.
+    params: {}
+  - name: appointment_no_show
+    capability: predict
+    description: Chance that a booked appointment is missed, for reminder planning.
+    params: {target: no_show, time_field: date, id_field: id, label_horizon_days: 1}
 scenarios:
   - {name: staff_absence, description: Two staff members are unavailable.}
   - {name: surge, description: Required staffing rises on some days.}
@@ -55,3 +83,4 @@ guardrails:
   no_automated_decisions: true
   notes:
     - No clinical decisions are made by this tool.
+    - No-show estimates must never be used to refuse or delay care.

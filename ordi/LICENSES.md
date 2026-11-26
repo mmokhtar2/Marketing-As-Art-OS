@@ -1,8 +1,8 @@
 # OR/DI dependency licenses
 
-Verified against PyPI (version) and the license file in each project's repository: Phase 0 libraries on
-2026-11-25; Phase 1 and Phase 2 libraries on 2026-11-26. Phase 0 and 1 pins did not change in Phase 2 except
-pandas. Re-verify whenever a pin changes (plan section 0).
+Every pin below was re-verified for Phase 3 on 2026-11-26: the version and metadata on PyPI, and the license
+file on the default branch of each project's repository (not the file inside the released tag). `xgboost-cpu` is the
+only new pin. Re-verify whenever a pin changes (plan section 0).
 
 ## Shipped in the worker (`ordi/worker/requirements.txt`)
 
@@ -19,8 +19,13 @@ pandas. Re-verify whenever a pin changes (plan section 0).
 | pandas | 2.3.3 (`statsforecast` requires below 3) | 3.x | BSD-3-Clause | github.com/pandas-dev/pandas `LICENSE` |
 | SciPy | 1.17.1 | 1.18.1, which needs Python 3.12 | BSD-3-Clause | github.com/scipy/scipy `LICENSE.txt` |
 | statsforecast | 2.1.1 | 2.1.1 | Apache-2.0 | github.com/Nixtla/statsforecast `LICENSE` |
+| xgboost-cpu | 3.2.0 | 3.4.1, which needs Python 3.12 | Apache-2.0 | github.com/dmlc/xgboost `LICENSE` |
 
 Notes
+- `xgboost-cpu` is the XGBoost project's own CPU-only distribution: the same library, imported as `xgboost`. The full
+  `xgboost` 3.2.0 Linux wheel is 131.7 MB and also requires `nvidia-nccl-cu12`; the CPU wheel is 5.6 MB and requires
+  only NumPy and SciPy. Its Linux wheel bundles `libgomp`, which is distributed under the GCC runtime license; review
+  it with the other bundled notices before redistributing the image.
 - `psutil` and `PyYAML` are not in the plan's dependency list (section 10): memory guard, and reading packs.
 - `pandas` is required by OR-Tools and statsforecast; no OR/DI code imports it.
 - Installed with statsforecast, license files read: coreforecast (Apache-2.0), statsmodels (BSD-3-Clause), pyarrow (Apache-2.0), fugue (Apache-2.0).
@@ -46,13 +51,13 @@ Only direct dependencies are pinned; their own dependencies are resolved by pip 
 | `amazon/chronos-2` model weights | revision `29ec3766d36d6f73f0696f85560a422f50e8498c` | apache-2.0 | the model card's metadata on huggingface.co at that revision |
 | chronos-forecasting | 2.3.2 | Apache-2.0 | github.com/amazon-science/chronos-forecasting `LICENSE` |
 | torch (CPU) | 2.15.0 | PyPI declares a compound expression: Apache-2.0, BSD, BSL-1.0, ISC, MIT, Zlib parts | github.com/pytorch/pytorch `LICENSE` (BSD-style notices) |
-| transformers | 5.24.1 | Apache-2.0 per PyPI | repository license file not read |
-| accelerate | 1.16.0 | Apache per PyPI | repository license file not read |
-| einops | 0.8.2 | MIT per PyPI | repository license file not read |
+| transformers | 5.24.1 | Apache-2.0 | github.com/huggingface/transformers `LICENSE` |
+| accelerate | 1.16.0 | Apache-2.0 | github.com/huggingface/accelerate `LICENSE` |
+| einops | 0.8.2 | MIT | github.com/arogozhnikov/einops `LICENSE` |
 
 The model card states the license in its metadata and has no separate license text. Read the notices again before
 shipping the image.
 
 ## Not yet added
 
-Prediction and causal libraries arrive with their phases and are verified then.
+Causal libraries arrive with their phase and are verified then.

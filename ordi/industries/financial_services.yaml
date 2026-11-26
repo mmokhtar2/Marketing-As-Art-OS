@@ -6,6 +6,25 @@ kpis:
   - {name: capital_used, unit: currency, description: Capital taken by funded projects}
   - {name: portfolio_variance, unit: variance, description: Variance implied by the covariance supplied}
 dataset_schemas:
+  adviser_visit_routes:
+    type: depot, vehicle or stop
+    id: depot, vehicle or stop
+    lat: latitude of a depot or stop
+    lon: longitude of a depot or stop
+    window: earliest and latest minute service may start; for a depot, its opening hours
+    capacity: what a vehicle carries
+    shift: first and last minute of a vehicle's trip
+    demand: what a stop takes of the capacity
+    service_time: minutes spent at a stop
+    drop_penalty: cost of leaving a stop out; without it the stop must be served
+  client_attrition:
+    id: one per row
+    date: when the row was known
+    attrited: the outcome, 1 or 0; empty for rows to estimate
+    months_as_client: length of relationship
+    products_held: products held
+    logins_30_days: logins in the last 30 days
+    contacts_90_days: contacts in the last 90 days
   projects:
     id: project
     npv: your stated net present value
@@ -56,6 +75,14 @@ decision_models:
         - {name: outflows_up_20_percent, changes: {outflow: {scale: 1.2}}}
       thresholds:
         - {name: cash_below_zero, op: "<", value: 0}
+  - name: adviser_visit_routes
+    capability: route
+    description: Client visits per adviser within working hours.
+    params: {}
+  - name: client_attrition
+    capability: predict
+    description: Chance that a client leaves, for service follow-up.
+    params: {target: attrited, time_field: date, id_field: id, label_horizon_days: 30}
 scenarios:
   - {name: liquidity_stress, description: Available capital is reduced.}
   - {name: risk_aversion, description: The weight on variance is raised or lowered.}
@@ -67,3 +94,4 @@ guardrails:
   no_automated_decisions: true
   notes:
     - This is not investment advice.
+    - Attrition estimates are not credit, eligibility or pricing decisions.

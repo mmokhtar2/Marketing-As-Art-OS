@@ -1,0 +1,650 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-ecommerce_retail-customer_churn-0",
+  "capability": "predict",
+  "industry": "ecommerce_retail",
+  "params": {
+   "target": "churned",
+   "time_field": "date",
+   "id_field": "id",
+   "label_horizon_days": 30,
+   "model": "customer_churn",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "customer-00001",
+    "date": "2024-01-01",
+    "tenure_months": 45,
+    "orders_90_days": 10,
+    "days_since_last_order": 12,
+    "support_tickets": 4,
+    "churned": 0
+   },
+   {
+    "id": "customer-00002",
+    "date": "2024-01-01",
+    "tenure_months": 12,
+    "orders_90_days": 5,
+    "days_since_last_order": 30,
+    "support_tickets": 4,
+    "churned": 0
+   },
+   {
+    "id": "customer-00003",
+    "date": "2024-01-01",
+    "tenure_months": 43,
+    "orders_90_days": 5,
+    "days_since_last_order": 20,
+    "support_tickets": 4,
+    "churned": 0
+   },
+   {
+    "id": "customer-00004",
+    "date": "2024-01-02",
+    "tenure_months": 54,
+    "orders_90_days": 6,
+    "days_since_last_order": 34,
+    "support_tickets": 0,
+    "churned": 0
+   },
+   {
+    "id": "customer-00005",
+    "date": "2024-01-02",
+    "tenure_months": 22,
+    "orders_90_days": 3,
+    "days_since_last_order": 67,
+    "support_tickets": 2,
+    "churned": 0
+   },
+   {
+    "id": "customer-00006",
+    "date": "2024-01-03",
+    "tenure_months": 20,
+    "orders_90_days": 7,
+    "days_since_last_order": 46,
+    "support_tickets": 4,
+    "churned": 0
+   },
+   {
+    "id": "customer-00007",
+    "date": "2024-01-03",
+    "tenure_months": 7,
+    "orders_90_days": 1,
+    "days_since_last_order": 33,
+    "support_tickets": 3,
+    "churned": 0
+   },
+   {
+    "id": "customer-00008",
+    "date": "2024-01-04",
+    "tenure_months": 49,
+    "orders_90_days": 2,
+    "days_since_last_order": 15,
+    "support_tickets": 2,
+    "churned": 0
+   },
+   {
+    "id": "customer-00009",
+    "date": "2024-01-04",
+    "tenure_months": 55,
+    "orders_90_days": 2,
+    "days_since_last_order": 108,
+    "support_tickets": 0,
+    "churned": 1
+   },
+   {
+    "id": "customer-00010",
+    "date": "2024-01-05",
+    "tenure_months": 24,
+    "orders_90_days": 3,
+    "days_since_last_order": 13,
+    "support_tickets": 0,
+    "churned": 0
+   },
+   {
+    "id": "customer-00011",
+    "date": "2024-01-05",
+    "tenure_months": 21,
+    "orders_90_days": 3,
+    "days_since_last_order": 99,
+    "support_tickets": 5,
+    "churned": 0
+   },
+   {
+    "id": "customer-00012",
+    "date": "2024-01-06",
+    "tenure_months": 11,
+    "orders_90_days": 10,
+    "days_since_last_order": 49,
+    "support_tickets": 1,
+    "churned": 0
+   },
+   {
+    "id": "customer-00013",
+    "date": "2024-01-06",
+    "tenure_months": 4,
+    "orders_90_days": 3,
+    "days_since_last_order": 68,
+    "support_tickets": 0,
+    "churned": 1
+   },
+   {
+    "id": "customer-00014",
+    "date": "2024-01-07",
+    "tenure_months": 51,
+    "orders_90_days": 11,
+    "days_since_last_order": 45,
+    "support_tickets": 2,
+    "churned": 0
+   },
+   {
+    "id": "customer-00015",
+    "date": "2024-01-07",
+    "tenure_months": 56,
+    "orders_90_days": 8,
+    "days_since_last_order": 81,
+    "support_tickets": 3,
+    "churned": 0
+   },
+   {
+    "id": "customer-00016",
+    "date": "2024-01-08",
+    "tenure_months": 36,
+    "orders_90_days": 9,
+    "days_since_last_order": 102,
+    "support_tickets": 4,
+    "churned": 0
+   },
+   {
+    "id": "customer-00017",
+    "date": "2024-01-08",
+    "tenure_months": 31,
+    "orders_90_days": 11,
+    "days_since_last_order": 16,
+    "support_tickets": 2,
+    "churned": 0
+   },
+   {
+    "id": "customer-00018",
+    "date": "2024-01-08",
+    "tenure_months": 20,
+    "orders_90_days": 2,
+    "days_since_last_order": 7,
+    "support_tickets": 5,
+    "churned": 0
+   },
+   {
+    "id": "customer-00019",
+    "date": "2024-01-09",
+    "tenure_months": 9,
+    "orders_90_days": 3,
+    "days_since_last_order": 109,
+    "support_tickets": 3,
+    "churned": 1
+   },
+   {
+    "id": "customer-00020",
+    "date": "2024-01-09",
+    "tenure_months": 1,
+    "orders_90_days": 3,
+    "days_since_last_order": 24,
+    "support_tickets": 5,
+    "churned": 0
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-ecommerce_retail-customer_churn-0",
+  "capability": "predict",
+  "industry": "ecommerce_retail",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 1540,
+   "dataset_hash": "ab0572f146883cd2d92bb74ff840ea744fb57c64965e0453eeb53a43b61fe1cb"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Every feature value was known at the row's own time; the guard cannot confirm this.",
+   "Rows are split by time: the earliest train, the next choose the model, the latest measure it. The measured model makes the estimates and is not refitted on later rows.",
+   "A model is used only if it lowers the tuning error by at least 1% against predicting the average.",
+   "Outcomes take 30 days to be known; rows too close to the next period were left out."
+  ],
+  "constraints": [
+   "Training rows are earlier than tuning rows, which are earlier than test rows.",
+   "At least 500 labelled rows, and for two outcomes at least 30 of each."
+  ],
+  "method": {
+   "name": "xgboost",
+   "version": "xgboost 3.2.0",
+   "solver_status": "validated_on_time_split"
+  },
+  "outputs": {
+   "task": "classification",
+   "target": "churned",
+   "model_used": "xgboost",
+   "fallback_reason": null,
+   "selection": {
+    "metric": "log_loss",
+    "measured_on": "tuning period",
+    "values": [
+     {
+      "model": "xgboost",
+      "tuning_error": 0.338757
+     },
+     {
+      "model": "linear",
+      "tuning_error": 0.379784
+     },
+     {
+      "model": "average",
+      "tuning_error": 0.402722
+     }
+    ]
+   },
+   "split": {
+    "train": {
+     "rows": 835,
+     "from": "2024-01-01",
+     "to": "2025-01-24",
+     "positives": 149
+    },
+    "tuning": {
+     "rows": 237,
+     "from": "2025-02-24",
+     "to": "2025-06-14",
+     "positives": 32
+    },
+    "test": {
+     "rows": 300,
+     "from": "2025-07-15",
+     "to": "2025-12-01",
+     "positives": 49
+    },
+    "embargo_rows": 128
+   },
+   "metrics": [
+    {
+     "model": "xgboost",
+     "auc": 0.812017,
+     "pr_auc": 0.523046,
+     "log_loss": 0.33937,
+     "brier": 0.100973
+    },
+    {
+     "model": "linear",
+     "auc": 0.766648,
+     "pr_auc": 0.407544,
+     "log_loss": 0.385362,
+     "brier": 0.117654
+    },
+    {
+     "model": "average",
+     "auc": 0.5,
+     "pr_auc": 0.163333,
+     "log_loss": 0.445953,
+     "brier": 0.136884
+    }
+   ],
+   "features_used": [
+    "days_since_last_order",
+    "orders_90_days",
+    "support_tickets",
+    "tenure_months"
+   ],
+   "excluded": [],
+   "leakage": {
+    "rejected": [],
+    "flagged": []
+   },
+   "drivers": [
+    {
+     "feature": "orders_90_days",
+     "importance": 0.49813,
+     "share": 0.3918,
+     "direction": "higher values go with a lower estimate"
+    },
+    {
+     "feature": "tenure_months",
+     "importance": 0.351717,
+     "share": 0.27664,
+     "direction": "higher values go with a lower estimate"
+    },
+    {
+     "feature": "days_since_last_order",
+     "importance": 0.332961,
+     "share": 0.261888,
+     "direction": "higher values go with a higher estimate"
+    },
+    {
+     "feature": "support_tickets",
+     "importance": 0.088581,
+     "share": 0.069673,
+     "direction": "no single direction"
+    }
+   ],
+   "test_positive_rate": 0.163333,
+   "calibration": [
+    {
+     "bin": 1,
+     "rows": 30,
+     "mean_estimate": 0.075133,
+     "observed_rate": 0.066667
+    },
+    {
+     "bin": 2,
+     "rows": 30,
+     "mean_estimate": 0.082227,
+     "observed_rate": 0.066667
+    },
+    {
+     "bin": 3,
+     "rows": 30,
+     "mean_estimate": 0.086747,
+     "observed_rate": 0.066667
+    },
+    {
+     "bin": 4,
+     "rows": 30,
+     "mean_estimate": 0.09195,
+     "observed_rate": 0.033333
+    },
+    {
+     "bin": 5,
+     "rows": 30,
+     "mean_estimate": 0.094733,
+     "observed_rate": 0.033333
+    },
+    {
+     "bin": 6,
+     "rows": 30,
+     "mean_estimate": 0.110558,
+     "observed_rate": 0.033333
+    },
+    {
+     "bin": 7,
+     "rows": 30,
+     "mean_estimate": 0.128398,
+     "observed_rate": 0.066667
+    },
+    {
+     "bin": 8,
+     "rows": 30,
+     "mean_estimate": 0.224986,
+     "observed_rate": 0.166667
+    },
+    {
+     "bin": 9,
+     "rows": 30,
+     "mean_estimate": 0.349026,
+     "observed_rate": 0.5
+    },
+    {
+     "bin": 10,
+     "rows": 30,
+     "mean_estimate": 0.475563,
+     "observed_rate": 0.6
+    }
+   ],
+   "expected_calibration_error": 0.063681,
+   "scores": [
+    {
+     "id": "customer-01506",
+     "estimated_probability": 0.595528
+    },
+    {
+     "id": "customer-01521",
+     "estimated_probability": 0.426611
+    },
+    {
+     "id": "customer-01502",
+     "estimated_probability": 0.410953
+    },
+    {
+     "id": "customer-01516",
+     "estimated_probability": 0.410953
+    },
+    {
+     "id": "customer-01532",
+     "estimated_probability": 0.404269
+    },
+    {
+     "id": "customer-01515",
+     "estimated_probability": 0.402224
+    },
+    {
+     "id": "customer-01513",
+     "estimated_probability": 0.386268
+    },
+    {
+     "id": "customer-01524",
+     "estimated_probability": 0.339582
+    },
+    {
+     "id": "customer-01533",
+     "estimated_probability": 0.339582
+    },
+    {
+     "id": "customer-01527",
+     "estimated_probability": 0.335007
+    },
+    {
+     "id": "customer-01501",
+     "estimated_probability": 0.317278
+    },
+    {
+     "id": "customer-01519",
+     "estimated_probability": 0.290708
+    },
+    {
+     "id": "customer-01535",
+     "estimated_probability": 0.290708
+    },
+    {
+     "id": "customer-01522",
+     "estimated_probability": 0.204336
+    },
+    {
+     "id": "customer-01514",
+     "estimated_probability": 0.194094
+    },
+    {
+     "id": "customer-01528",
+     "estimated_probability": 0.178633
+    },
+    {
+     "id": "customer-01539",
+     "estimated_probability": 0.160767
+    },
+    {
+     "id": "customer-01525",
+     "estimated_probability": 0.159273
+    },
+    {
+     "id": "customer-01536",
+     "estimated_probability": 0.159273
+    },
+    {
+     "id": "customer-01517",
+     "estimated_probability": 0.146962
+    },
+    {
+     "id": "customer-01511",
+     "estimated_probability": 0.117965
+    },
+    {
+     "id": "customer-01531",
+     "estimated_probability": 0.117965
+    },
+    {
+     "id": "customer-01538",
+     "estimated_probability": 0.114876
+    },
+    {
+     "id": "customer-01508",
+     "estimated_probability": 0.093107
+    },
+    {
+     "id": "customer-01512",
+     "estimated_probability": 0.093107
+    },
+    {
+     "id": "customer-01529",
+     "estimated_probability": 0.093107
+    },
+    {
+     "id": "customer-01534",
+     "estimated_probability": 0.093107
+    },
+    {
+     "id": "customer-01537",
+     "estimated_probability": 0.093107
+    },
+    {
+     "id": "customer-01540",
+     "estimated_probability": 0.093107
+    },
+    {
+     "id": "customer-01507",
+     "estimated_probability": 0.090873
+    },
+    {
+     "id": "customer-01509",
+     "estimated_probability": 0.090873
+    },
+    {
+     "id": "customer-01505",
+     "estimated_probability": 0.087882
+    },
+    {
+     "id": "customer-01520",
+     "estimated_probability": 0.087882
+    },
+    {
+     "id": "customer-01503",
+     "estimated_probability": 0.08581
+    },
+    {
+     "id": "customer-01518",
+     "estimated_probability": 0.08581
+    },
+    {
+     "id": "customer-01526",
+     "estimated_probability": 0.08581
+    },
+    {
+     "id": "customer-01504",
+     "estimated_probability": 0.082396
+    },
+    {
+     "id": "customer-01523",
+     "estimated_probability": 0.080442
+    },
+    {
+     "id": "customer-01530",
+     "estimated_probability": 0.080442
+    },
+    {
+     "id": "customer-01510",
+     "estimated_probability": 0.074588
+    }
+   ],
+   "scores_total": 40,
+   "scores_listed": 40
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "quantity": "test AUC",
+     "model": "xgboost",
+     "level": 90,
+     "lo": 0.74458,
+     "hi": 0.879981
+    },
+    {
+     "quantity": "test log loss",
+     "model": "xgboost",
+     "level": 90,
+     "lo": 0.294623,
+     "hi": 0.385102
+    }
+   ],
+   "scenarios": null,
+   "n_samples": 200,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "labelled rows",
+     "passed": true,
+     "detail": "have 1500, need at least 500"
+    },
+    {
+     "name": "positive examples",
+     "passed": true,
+     "detail": "have 254, need at least 30"
+    },
+    {
+     "name": "negative examples",
+     "passed": true,
+     "detail": "have 1246, need at least 30"
+    },
+    {
+     "name": "different times",
+     "passed": true,
+     "detail": "have 701, need at least 3"
+    },
+    {
+     "name": "positive examples in the training period",
+     "passed": true,
+     "detail": "have 149, need at least 10"
+    },
+    {
+     "name": "negative examples in the training period",
+     "passed": true,
+     "detail": "have 686, need at least 10"
+    },
+    {
+     "name": "positive examples in the middle period",
+     "passed": true,
+     "detail": "have 32, need at least 5"
+    },
+    {
+     "name": "negative examples in the middle period",
+     "passed": true,
+     "detail": "have 205, need at least 5"
+    },
+    {
+     "name": "positive examples in the latest period",
+     "passed": true,
+     "detail": "have 49, need at least 5"
+    },
+    {
+     "name": "negative examples in the latest period",
+     "passed": true,
+     "detail": "have 251, need at least 5"
+    },
+    {
+     "name": "usable feature columns",
+     "passed": true,
+     "detail": "have 4, need at least 2"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "What the model relies on is not evidence of what causes the outcome.",
+   "How the model performs on data later than the test period, or if conditions change, is not known.",
+   "The leakage guard cannot find every leak, for example one spread across several columns.",
+   "Performance for particular groups of people was not examined."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: validated on time split.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe estimate uses “xgboost”.\nModels learned from earlier rows (835) and were measured on later rows (300) they had not seen.\nLater period, “xgboost”: AUC 0.812017, PR-AUC 0.523046, log loss 0.33937.\nLater period, “linear”: AUC 0.766648, PR-AUC 0.407544, log loss 0.385362.\nLater period, “average”: AUC 0.5, PR-AUC 0.163333, log loss 0.445953.\nThe share of positive outcomes in the later period was 0.163333.\nCalibration: estimated and observed shares differ by 0.063681 on average.\n“orders_90_days” is among the inputs the model relies on most.\n“tenure_months” is among the inputs the model relies on most.\n“days_since_last_order” is among the inputs the model relies on most.\nThis shows what the model uses, not what causes the outcome.\nRow figures are model estimates with the error shown above; they are not facts about any individual."
+ },
+ "job_note": "Only the first 20 of 1540 input rows are shown. Rebuild the job with ordi.datasets.synthetic.sample('ecommerce_retail', 'customer_churn', seed=0)."
+}

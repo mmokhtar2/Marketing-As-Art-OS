@@ -6,6 +6,25 @@ kpis:
   - {name: budget_used, unit: currency, description: Purchase cost of the units stocked}
   - {name: shelf_space_used, unit: volume, description: Warehouse space the units take}
 dataset_schemas:
+  last_mile_routes:
+    type: depot, vehicle or stop
+    id: depot, vehicle or stop
+    lat: latitude of a depot or stop
+    lon: longitude of a depot or stop
+    window: earliest and latest minute service may start; for a depot, its opening hours
+    capacity: what a vehicle carries
+    shift: first and last minute of a vehicle's trip
+    demand: what a stop takes of the capacity
+    service_time: minutes spent at a stop
+    drop_penalty: cost of leaving a stop out; without it the stop must be served
+  customer_churn:
+    id: one per row
+    date: when the row was known
+    churned: the outcome, 1 or 0; empty for rows to estimate
+    tenure_months: months as a customer
+    orders_90_days: orders in the last 90 days
+    days_since_last_order: days since the last order
+    support_tickets: tickets raised
   sku_stock:
     id: SKU identifier
     margin: margin per unit
@@ -35,6 +54,14 @@ decision_models:
     capability: forecast
     description: Units sold per day for the next two weeks.
     params: {frequency: daily, horizon: 14, series: units}
+  - name: last_mile_routes
+    capability: route
+    description: Rider routes for the day's orders; some orders may wait at a stated cost.
+    params: {}
+  - name: customer_churn
+    capability: predict
+    description: Chance that a customer stops ordering.
+    params: {target: churned, time_field: date, id_field: id, label_horizon_days: 30}
 scenarios:
   - {name: demand_peak, description: Demand limits rise ahead of a seasonal peak.}
   - {name: budget_cut, description: The purchase budget is reduced.}

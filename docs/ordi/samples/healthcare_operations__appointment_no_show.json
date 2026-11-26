@@ -1,0 +1,681 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-healthcare_operations-appointment_no_show-0",
+  "capability": "predict",
+  "industry": "healthcare_operations",
+  "params": {
+   "target": "no_show",
+   "time_field": "date",
+   "id_field": "id",
+   "label_horizon_days": 1,
+   "model": "appointment_no_show",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "booking-00001",
+    "date": "2024-01-01",
+    "booking_lead_days": 23,
+    "earlier_missed_visits": 0,
+    "reminder_sent": false,
+    "appointment_hour": 9,
+    "visit_type": "first",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00002",
+    "date": "2024-01-01",
+    "booking_lead_days": 23,
+    "earlier_missed_visits": 1,
+    "reminder_sent": false,
+    "appointment_hour": 8,
+    "visit_type": "follow-up",
+    "no_show": 1
+   },
+   {
+    "id": "booking-00003",
+    "date": "2024-01-01",
+    "booking_lead_days": 55,
+    "earlier_missed_visits": 0,
+    "reminder_sent": false,
+    "appointment_hour": 17,
+    "visit_type": "follow-up",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00004",
+    "date": "2024-01-02",
+    "booking_lead_days": 22,
+    "earlier_missed_visits": 0,
+    "reminder_sent": true,
+    "appointment_hour": 12,
+    "visit_type": "first",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00005",
+    "date": "2024-01-02",
+    "booking_lead_days": 15,
+    "earlier_missed_visits": 0,
+    "reminder_sent": false,
+    "appointment_hour": 10,
+    "visit_type": "follow-up",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00006",
+    "date": "2024-01-03",
+    "booking_lead_days": 55,
+    "earlier_missed_visits": 0,
+    "reminder_sent": true,
+    "appointment_hour": 16,
+    "visit_type": "first",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00007",
+    "date": "2024-01-03",
+    "booking_lead_days": 54,
+    "earlier_missed_visits": 0,
+    "reminder_sent": true,
+    "appointment_hour": 8,
+    "visit_type": "routine",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00008",
+    "date": "2024-01-04",
+    "booking_lead_days": 38,
+    "earlier_missed_visits": 0,
+    "reminder_sent": true,
+    "appointment_hour": 9,
+    "visit_type": "first",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00009",
+    "date": "2024-01-04",
+    "booking_lead_days": 15,
+    "earlier_missed_visits": 0,
+    "reminder_sent": false,
+    "appointment_hour": 10,
+    "visit_type": "follow-up",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00010",
+    "date": "2024-01-05",
+    "booking_lead_days": 24,
+    "earlier_missed_visits": 1,
+    "reminder_sent": true,
+    "appointment_hour": 9,
+    "visit_type": "first",
+    "no_show": 1
+   },
+   {
+    "id": "booking-00011",
+    "date": "2024-01-05",
+    "booking_lead_days": 1,
+    "earlier_missed_visits": 0,
+    "reminder_sent": false,
+    "appointment_hour": 16,
+    "visit_type": "first",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00012",
+    "date": "2024-01-06",
+    "booking_lead_days": 58,
+    "earlier_missed_visits": 0,
+    "reminder_sent": false,
+    "appointment_hour": 15,
+    "visit_type": "follow-up",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00013",
+    "date": "2024-01-06",
+    "booking_lead_days": 13,
+    "earlier_missed_visits": 0,
+    "reminder_sent": true,
+    "appointment_hour": 9,
+    "visit_type": "follow-up",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00014",
+    "date": "2024-01-07",
+    "booking_lead_days": 19,
+    "earlier_missed_visits": 0,
+    "reminder_sent": true,
+    "appointment_hour": 11,
+    "visit_type": "routine",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00015",
+    "date": "2024-01-07",
+    "booking_lead_days": 1,
+    "earlier_missed_visits": 0,
+    "reminder_sent": true,
+    "appointment_hour": 16,
+    "visit_type": "follow-up",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00016",
+    "date": "2024-01-08",
+    "booking_lead_days": 58,
+    "earlier_missed_visits": 3,
+    "reminder_sent": false,
+    "appointment_hour": 16,
+    "visit_type": "first",
+    "no_show": 1
+   },
+   {
+    "id": "booking-00017",
+    "date": "2024-01-08",
+    "booking_lead_days": 52,
+    "earlier_missed_visits": 1,
+    "reminder_sent": false,
+    "appointment_hour": 10,
+    "visit_type": "first",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00018",
+    "date": "2024-01-08",
+    "booking_lead_days": 2,
+    "earlier_missed_visits": 1,
+    "reminder_sent": false,
+    "appointment_hour": 9,
+    "visit_type": "follow-up",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00019",
+    "date": "2024-01-09",
+    "booking_lead_days": 24,
+    "earlier_missed_visits": 0,
+    "reminder_sent": true,
+    "appointment_hour": 10,
+    "visit_type": "follow-up",
+    "no_show": 0
+   },
+   {
+    "id": "booking-00020",
+    "date": "2024-01-09",
+    "booking_lead_days": 48,
+    "earlier_missed_visits": 0,
+    "reminder_sent": true,
+    "appointment_hour": 16,
+    "visit_type": "routine",
+    "no_show": 0
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-healthcare_operations-appointment_no_show-0",
+  "capability": "predict",
+  "industry": "healthcare_operations",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 1540,
+   "dataset_hash": "52f25c530ac33ade078eac2dc6ad7087a190f7f89139aea2a0ddd1f64b15fa00"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Every feature value was known at the row's own time; the guard cannot confirm this.",
+   "Rows are split by time: the earliest train, the next choose the model, the latest measure it. The measured model makes the estimates and is not refitted on later rows.",
+   "A model is used only if it lowers the tuning error by at least 1% against predicting the average.",
+   "Outcomes take 1 days to be known; rows too close to the next period were left out.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: No clinical decisions are made by this tool.",
+   "Guardrail: No-show estimates must never be used to refuse or delay care."
+  ],
+  "constraints": [
+   "Training rows are earlier than tuning rows, which are earlier than test rows.",
+   "At least 500 labelled rows, and for two outcomes at least 30 of each."
+  ],
+  "method": {
+   "name": "xgboost",
+   "version": "xgboost 3.2.0",
+   "solver_status": "validated_on_time_split"
+  },
+  "outputs": {
+   "task": "classification",
+   "target": "no_show",
+   "model_used": "xgboost",
+   "fallback_reason": null,
+   "selection": {
+    "metric": "log_loss",
+    "measured_on": "tuning period",
+    "values": [
+     {
+      "model": "xgboost",
+      "tuning_error": 0.401728
+     },
+     {
+      "model": "linear",
+      "tuning_error": 0.486235
+     },
+     {
+      "model": "average",
+      "tuning_error": 0.624802
+     }
+    ]
+   },
+   "split": {
+    "train": {
+     "rows": 897,
+     "from": "2024-01-01",
+     "to": "2025-02-22",
+     "positives": 227
+    },
+    "tuning": {
+     "rows": 299,
+     "from": "2025-02-24",
+     "to": "2025-07-13",
+     "positives": 92
+    },
+    "test": {
+     "rows": 300,
+     "from": "2025-07-15",
+     "to": "2025-12-01",
+     "positives": 76
+    },
+    "embargo_rows": 4
+   },
+   "metrics": [
+    {
+     "model": "xgboost",
+     "auc": 0.833235,
+     "pr_auc": 0.711914,
+     "log_loss": 0.378577,
+     "brier": 0.113546
+    },
+    {
+     "model": "linear",
+     "auc": 0.796758,
+     "pr_auc": 0.626098,
+     "log_loss": 0.445973,
+     "brier": 0.138393
+    },
+    {
+     "model": "average",
+     "auc": 0.5,
+     "pr_auc": 0.253333,
+     "log_loss": 0.565968,
+     "brier": 0.189156
+    }
+   ],
+   "features_used": [
+    "appointment_hour",
+    "booking_lead_days",
+    "earlier_missed_visits",
+    "reminder_sent",
+    "visit_type"
+   ],
+   "excluded": [],
+   "leakage": {
+    "rejected": [],
+    "flagged": []
+   },
+   "drivers": [
+    {
+     "feature": "reminder_sent",
+     "importance": 0.990078,
+     "share": 0.504925,
+     "direction": "higher values go with a lower estimate"
+    },
+    {
+     "feature": "booking_lead_days",
+     "importance": 0.453492,
+     "share": 0.231274,
+     "direction": "higher values go with a higher estimate"
+    },
+    {
+     "feature": "appointment_hour",
+     "importance": 0.259829,
+     "share": 0.132509,
+     "direction": "no single direction"
+    },
+    {
+     "feature": "earlier_missed_visits",
+     "importance": 0.230517,
+     "share": 0.11756,
+     "direction": "higher values go with a higher estimate"
+    },
+    {
+     "feature": "visit_type",
+     "importance": 0.026928,
+     "share": 0.013733,
+     "direction": null
+    }
+   ],
+   "test_positive_rate": 0.253333,
+   "calibration": [
+    {
+     "bin": 1,
+     "rows": 30,
+     "mean_estimate": 0.051653,
+     "observed_rate": 0.1
+    },
+    {
+     "bin": 2,
+     "rows": 30,
+     "mean_estimate": 0.068481,
+     "observed_rate": 0.1
+    },
+    {
+     "bin": 3,
+     "rows": 30,
+     "mean_estimate": 0.082804,
+     "observed_rate": 0.066667
+    },
+    {
+     "bin": 4,
+     "rows": 30,
+     "mean_estimate": 0.09092,
+     "observed_rate": 0.066667
+    },
+    {
+     "bin": 5,
+     "rows": 30,
+     "mean_estimate": 0.098333,
+     "observed_rate": 0.1
+    },
+    {
+     "bin": 6,
+     "rows": 30,
+     "mean_estimate": 0.114584,
+     "observed_rate": 0.066667
+    },
+    {
+     "bin": 7,
+     "rows": 30,
+     "mean_estimate": 0.146007,
+     "observed_rate": 0.033333
+    },
+    {
+     "bin": 8,
+     "rows": 30,
+     "mean_estimate": 0.501214,
+     "observed_rate": 0.633333
+    },
+    {
+     "bin": 9,
+     "rows": 30,
+     "mean_estimate": 0.605253,
+     "observed_rate": 0.533333
+    },
+    {
+     "bin": 10,
+     "rows": 30,
+     "mean_estimate": 0.689436,
+     "observed_rate": 0.833333
+    }
+   ],
+   "expected_calibration_error": 0.063045,
+   "scores": [
+    {
+     "id": "booking-01504",
+     "estimated_probability": 0.811322
+    },
+    {
+     "id": "booking-01534",
+     "estimated_probability": 0.728106
+    },
+    {
+     "id": "booking-01526",
+     "estimated_probability": 0.640733
+    },
+    {
+     "id": "booking-01519",
+     "estimated_probability": 0.624747
+    },
+    {
+     "id": "booking-01513",
+     "estimated_probability": 0.624596
+    },
+    {
+     "id": "booking-01506",
+     "estimated_probability": 0.615659
+    },
+    {
+     "id": "booking-01521",
+     "estimated_probability": 0.610138
+    },
+    {
+     "id": "booking-01502",
+     "estimated_probability": 0.588063
+    },
+    {
+     "id": "booking-01530",
+     "estimated_probability": 0.579886
+    },
+    {
+     "id": "booking-01539",
+     "estimated_probability": 0.53581
+    },
+    {
+     "id": "booking-01531",
+     "estimated_probability": 0.534502
+    },
+    {
+     "id": "booking-01523",
+     "estimated_probability": 0.192541
+    },
+    {
+     "id": "booking-01529",
+     "estimated_probability": 0.189562
+    },
+    {
+     "id": "booking-01528",
+     "estimated_probability": 0.171735
+    },
+    {
+     "id": "booking-01540",
+     "estimated_probability": 0.169794
+    },
+    {
+     "id": "booking-01527",
+     "estimated_probability": 0.160099
+    },
+    {
+     "id": "booking-01525",
+     "estimated_probability": 0.148158
+    },
+    {
+     "id": "booking-01507",
+     "estimated_probability": 0.142985
+    },
+    {
+     "id": "booking-01518",
+     "estimated_probability": 0.137991
+    },
+    {
+     "id": "booking-01536",
+     "estimated_probability": 0.133314
+    },
+    {
+     "id": "booking-01538",
+     "estimated_probability": 0.127142
+    },
+    {
+     "id": "booking-01532",
+     "estimated_probability": 0.122887
+    },
+    {
+     "id": "booking-01511",
+     "estimated_probability": 0.114596
+    },
+    {
+     "id": "booking-01537",
+     "estimated_probability": 0.096715
+    },
+    {
+     "id": "booking-01509",
+     "estimated_probability": 0.094823
+    },
+    {
+     "id": "booking-01510",
+     "estimated_probability": 0.087514
+    },
+    {
+     "id": "booking-01533",
+     "estimated_probability": 0.087228
+    },
+    {
+     "id": "booking-01520",
+     "estimated_probability": 0.084715
+    },
+    {
+     "id": "booking-01505",
+     "estimated_probability": 0.08417
+    },
+    {
+     "id": "booking-01514",
+     "estimated_probability": 0.084099
+    },
+    {
+     "id": "booking-01503",
+     "estimated_probability": 0.083431
+    },
+    {
+     "id": "booking-01524",
+     "estimated_probability": 0.081499
+    },
+    {
+     "id": "booking-01522",
+     "estimated_probability": 0.079102
+    },
+    {
+     "id": "booking-01535",
+     "estimated_probability": 0.07826
+    },
+    {
+     "id": "booking-01517",
+     "estimated_probability": 0.071957
+    },
+    {
+     "id": "booking-01516",
+     "estimated_probability": 0.071789
+    },
+    {
+     "id": "booking-01515",
+     "estimated_probability": 0.070033
+    },
+    {
+     "id": "booking-01501",
+     "estimated_probability": 0.065462
+    },
+    {
+     "id": "booking-01508",
+     "estimated_probability": 0.056495
+    },
+    {
+     "id": "booking-01512",
+     "estimated_probability": 0.049436
+    }
+   ],
+   "scores_total": 40,
+   "scores_listed": 40
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "quantity": "test AUC",
+     "model": "xgboost",
+     "level": 90,
+     "lo": 0.783662,
+     "hi": 0.881451
+    },
+    {
+     "quantity": "test log loss",
+     "model": "xgboost",
+     "level": 90,
+     "lo": 0.323537,
+     "hi": 0.428771
+    }
+   ],
+   "scenarios": null,
+   "n_samples": 200,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "labelled rows",
+     "passed": true,
+     "detail": "have 1500, need at least 500"
+    },
+    {
+     "name": "positive examples",
+     "passed": true,
+     "detail": "have 398, need at least 30"
+    },
+    {
+     "name": "negative examples",
+     "passed": true,
+     "detail": "have 1102, need at least 30"
+    },
+    {
+     "name": "different times",
+     "passed": true,
+     "detail": "have 701, need at least 3"
+    },
+    {
+     "name": "positive examples in the training period",
+     "passed": true,
+     "detail": "have 227, need at least 10"
+    },
+    {
+     "name": "negative examples in the training period",
+     "passed": true,
+     "detail": "have 670, need at least 10"
+    },
+    {
+     "name": "positive examples in the middle period",
+     "passed": true,
+     "detail": "have 92, need at least 5"
+    },
+    {
+     "name": "negative examples in the middle period",
+     "passed": true,
+     "detail": "have 207, need at least 5"
+    },
+    {
+     "name": "positive examples in the latest period",
+     "passed": true,
+     "detail": "have 76, need at least 5"
+    },
+    {
+     "name": "negative examples in the latest period",
+     "passed": true,
+     "detail": "have 224, need at least 5"
+    },
+    {
+     "name": "usable feature columns",
+     "passed": true,
+     "detail": "have 5, need at least 2"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "What the model relies on is not evidence of what causes the outcome.",
+   "How the model performs on data later than the test period, or if conditions change, is not known.",
+   "The leakage guard cannot find every leak, for example one spread across several columns.",
+   "Performance for particular groups of people was not examined."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: validated on time split.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe estimate uses “xgboost”.\nModels learned from earlier rows (897) and were measured on later rows (300) they had not seen.\nLater period, “xgboost”: AUC 0.833235, PR-AUC 0.711914, log loss 0.378577.\nLater period, “linear”: AUC 0.796758, PR-AUC 0.626098, log loss 0.445973.\nLater period, “average”: AUC 0.5, PR-AUC 0.253333, log loss 0.565968.\nThe share of positive outcomes in the later period was 0.253333.\nCalibration: estimated and observed shares differ by 0.063045 on average.\n“reminder_sent” is among the inputs the model relies on most.\n“booking_lead_days” is among the inputs the model relies on most.\n“appointment_hour” is among the inputs the model relies on most.\nThis shows what the model uses, not what causes the outcome.\nRow figures are model estimates with the error shown above; they are not facts about any individual."
+ },
+ "job_note": "Only the first 20 of 1540 input rows are shown. Rebuild the job with ordi.datasets.synthetic.sample('healthcare_operations', 'appointment_no_show', seed=0)."
+}
