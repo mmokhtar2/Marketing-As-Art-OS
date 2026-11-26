@@ -1,0 +1,33 @@
+# maa-ordi-worker with Chronos-2 on the CPU. OPTIONAL: ordi/worker/Dockerfile stays the default and has no model.
+# Build from the REPOSITORY ROOT:  docker build -f ordi/worker/Dockerfile.chronos -t ordi-worker:chronos .
+# Measured figures: docs/ordi/phase2_chronos_verified.md
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+# The job user has no home directory; these libraries need somewhere to keep their caches.
+ENV MPLCONFIGDIR=/tmp/matplotlib NUMBA_CACHE_DIR=/tmp/numba
+ENV HF_HOME=/opt/huggingface HF_HUB_DISABLE_TELEMETRY=1
+WORKDIR /app
+
+COPY ordi/worker/requirements.txt ordi/worker/requirements-chronos.txt /tmp/requirements/
+RUN pip install --no-cache-dir -r /tmp/requirements/requirements-chronos.txt
+
+# The pinned model is fetched once, while building. Must match ordi/capabilities/forecast/chronos.py (tested).
+ARG CHRONOS_MODEL=amazon/chronos-2
+ARG CHRONOS_REVISION=29ec3766d36d6f73f0696f85560a422f50e8498c
+RUN python -c "import sys; from huggingface_hub import snapshot_download; snapshot_download(sys.argv[1], revision=sys.argv[2])" \
+    "$CHRONOS_MODEL" "$CHRONOS_REVISION"
+# From here on nothing may reach the model hub.
+ENV HF_HUB_OFFLINE=1
+
+# Only what runs: no tests, nothing from Backend/ or Frontend/.
+COPY ordi/__init__.py ordi/__init__.py
+COPY ordi/core ordi/core
+COPY ordi/capabilities ordi/capabilities
+COPY ordi/industries ordi/industries
+COPY ordi/worker ordi/worker
+
+RUN useradd --no-create-home --uid 10001 ordi
+USER ordi
+
+CMD ["python", "-m", "ordi.worker.main"]

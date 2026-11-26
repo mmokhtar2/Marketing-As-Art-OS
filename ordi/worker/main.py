@@ -11,6 +11,8 @@ Environment (defaults in brackets)
     ORDI_MAX_MEMORY_MB    resident memory per job process [768]
     ORDI_POLL_INTERVAL_S  seconds between looks at an empty queue [2]
     NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY   the only credential it holds
+    OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, MKL_NUM_THREADS, NUMEXPR_NUM_THREADS
+                          threads each maths library may use inside a job [1]
 
 The worker has no public ingress and calls no LLM. One process per job is what makes the time and memory limits
 enforceable, and keeps a crashing solver from taking the worker down.
@@ -36,6 +38,9 @@ logger = logging.getLogger("ordi.worker")
 SUPERVISE_INTERVAL_S = 0.2
 LEASE_MARGIN_S = 60          # the lease outlasts the timeout, so only a dead worker's job is ever taken over
 SAVE_ATTEMPTS = 3
+# A container limited to one CPU still shows every CPU of its host, and the maths libraries then start a thread for
+# each: causal jobs were several times slower that way (docs/ordi/worker_sizing.md).
+THREAD_SETTINGS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")
 
 
 def kill_switch_on(environ: Optional[Mapping[str, str]] = None) -> bool:
@@ -81,6 +86,8 @@ def execute_job(job: dict[str, Any], max_rows: int, conn) -> None:
         if rows > max_rows:
             conn.send({"error": f"dataset_too_large: {rows} rows, limit {max_rows}"})
             return
+        for name in THREAD_SETTINGS:
+            os.environ.setdefault(name, "1")          # read by the libraries when registry first loads them
         from ordi.core import registry
 
         result = registry.run(job)

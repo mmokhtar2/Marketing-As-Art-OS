@@ -1,0 +1,1409 @@
+{
+ "predict_default_limits": {
+  "when": "2026-11-26 22:11",
+  "image": "ordi-worker:p4",
+  "container_memory": "2g",
+  "cpus": 1,
+  "environment": {},
+  "exit": 0,
+  "wall_seconds": 28.9,
+  "jobs": [
+   {
+    "job": "logistics_supply_chain/delivery_delay",
+    "rows": 1540,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 6.4,
+    "supervisor_peak_mb": 201.0,
+    "job_peak_mb": 202.5,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "xgboost",
+      "version": "xgboost 3.2.0",
+      "solver_status": "validated_on_time_split"
+     },
+     "observations": null,
+     "model_used": "xgboost",
+     "fallback_reason": null,
+     "selection": {
+      "metric": "log_loss",
+      "values": [
+       {
+        "model": "xgboost",
+        "tuning_error": 0.399802
+       },
+       {
+        "model": "linear",
+        "tuning_error": 0.472626
+       },
+       {
+        "model": "average",
+        "tuning_error": 0.607912
+       }
+      ],
+      "measured_on": "tuning period"
+     },
+     "metrics": [
+      {
+       "auc": 0.854698,
+       "brier": 0.120744,
+       "model": "xgboost",
+       "pr_auc": 0.757352,
+       "log_loss": 0.401115
+      },
+      {
+       "auc": 0.831783,
+       "brier": 0.149851,
+       "model": "linear",
+       "pr_auc": 0.720718,
+       "log_loss": 0.4669
+      },
+      {
+       "auc": 0.5,
+       "brier": 0.216124,
+       "model": "average",
+       "pr_auc": 0.306667,
+       "log_loss": 0.625367
+      }
+     ]
+    }
+   },
+   {
+    "job": "ecommerce_retail/customer_churn",
+    "rows": 1540,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 6.3,
+    "supervisor_peak_mb": 184.2,
+    "job_peak_mb": 202.8,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "xgboost",
+      "version": "xgboost 3.2.0",
+      "solver_status": "validated_on_time_split"
+     },
+     "observations": null,
+     "model_used": "xgboost",
+     "fallback_reason": null,
+     "selection": {
+      "metric": "log_loss",
+      "values": [
+       {
+        "model": "xgboost",
+        "tuning_error": 0.340149
+       },
+       {
+        "model": "linear",
+        "tuning_error": 0.379784
+       },
+       {
+        "model": "average",
+        "tuning_error": 0.402722
+       }
+      ],
+      "measured_on": "tuning period"
+     },
+     "metrics": [
+      {
+       "auc": 0.807708,
+       "brier": 0.100423,
+       "model": "xgboost",
+       "pr_auc": 0.532287,
+       "log_loss": 0.337985
+      },
+      {
+       "auc": 0.766648,
+       "brier": 0.117654,
+       "model": "linear",
+       "pr_auc": 0.407544,
+       "log_loss": 0.385362
+      },
+      {
+       "auc": 0.5,
+       "brier": 0.136884,
+       "model": "average",
+       "pr_auc": 0.163333,
+       "log_loss": 0.445953
+      }
+     ]
+    }
+   },
+   {
+    "job": "healthcare_operations/appointment_no_show",
+    "rows": 1540,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 6.6,
+    "supervisor_peak_mb": 201.6,
+    "job_peak_mb": 203.1,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "xgboost",
+      "version": "xgboost 3.2.0",
+      "solver_status": "validated_on_time_split"
+     },
+     "observations": null,
+     "model_used": "xgboost",
+     "fallback_reason": null,
+     "selection": {
+      "metric": "log_loss",
+      "values": [
+       {
+        "model": "xgboost",
+        "tuning_error": 0.401971
+       },
+       {
+        "model": "linear",
+        "tuning_error": 0.486235
+       },
+       {
+        "model": "average",
+        "tuning_error": 0.624802
+       }
+      ],
+      "measured_on": "tuning period"
+     },
+     "metrics": [
+      {
+       "auc": 0.839344,
+       "brier": 0.112929,
+       "model": "xgboost",
+       "pr_auc": 0.715999,
+       "log_loss": 0.376918
+      },
+      {
+       "auc": 0.796758,
+       "brier": 0.138393,
+       "model": "linear",
+       "pr_auc": 0.626098,
+       "log_loss": 0.445973
+      },
+      {
+       "auc": 0.5,
+       "brier": 0.189156,
+       "model": "average",
+       "pr_auc": 0.253333,
+       "log_loss": 0.565968
+      }
+     ]
+    }
+   },
+   {
+    "job": "financial_services/client_attrition",
+    "rows": 1540,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 6.6,
+    "supervisor_peak_mb": 175.0,
+    "job_peak_mb": 202.8,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "xgboost",
+      "version": "xgboost 3.2.0",
+      "solver_status": "validated_on_time_split"
+     },
+     "observations": null,
+     "model_used": "xgboost",
+     "fallback_reason": null,
+     "selection": {
+      "metric": "log_loss",
+      "values": [
+       {
+        "model": "xgboost",
+        "tuning_error": 0.281517
+       },
+       {
+        "model": "linear",
+        "tuning_error": 0.312441
+       },
+       {
+        "model": "average",
+        "tuning_error": 0.373067
+       }
+      ],
+      "measured_on": "tuning period"
+     },
+     "metrics": [
+      {
+       "auc": 0.670533,
+       "brier": 0.066473,
+       "model": "xgboost",
+       "pr_auc": 0.420556,
+       "log_loss": 0.257892
+      },
+      {
+       "auc": 0.652557,
+       "brier": 0.076798,
+       "model": "linear",
+       "pr_auc": 0.299625,
+       "log_loss": 0.286547
+      },
+      {
+       "auc": 0.5,
+       "brier": 0.082137,
+       "model": "average",
+       "pr_auc": 0.09,
+       "log_loss": 0.303852
+      }
+     ]
+    }
+   },
+   {
+    "job": "marketing_advertising/lead_conversion",
+    "rows": 1540,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 5.3,
+    "supervisor_peak_mb": 201.0,
+    "job_peak_mb": 202.5,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "xgboost",
+      "version": "xgboost 3.2.0",
+      "solver_status": "validated_on_time_split"
+     },
+     "observations": null,
+     "model_used": "xgboost",
+     "fallback_reason": null,
+     "selection": {
+      "metric": "log_loss",
+      "values": [
+       {
+        "model": "xgboost",
+        "tuning_error": 0.367401
+       },
+       {
+        "model": "linear",
+        "tuning_error": 0.450162
+       },
+       {
+        "model": "average",
+        "tuning_error": 0.551172
+       }
+      ],
+      "measured_on": "tuning period"
+     },
+     "metrics": [
+      {
+       "auc": 0.872079,
+       "brier": 0.107014,
+       "model": "xgboost",
+       "pr_auc": 0.693125,
+       "log_loss": 0.343121
+      },
+      {
+       "auc": 0.819574,
+       "brier": 0.129841,
+       "model": "linear",
+       "pr_auc": 0.606783,
+       "log_loss": 0.407389
+      },
+      {
+       "auc": 0.5,
+       "brier": 0.170814,
+       "model": "average",
+       "pr_auc": 0.216667,
+       "log_loss": 0.525664
+      }
+     ]
+    }
+   },
+   {
+    "job": "900 rows, 244 positives, linear signal",
+    "rows": 920,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 6.4,
+    "supervisor_peak_mb": 199.8,
+    "job_peak_mb": 202.6,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": true,
+     "method": {
+      "name": "ordi-linear-baseline",
+      "version": "1.0.0",
+      "solver_status": "validated_on_time_split"
+     },
+     "observations": null,
+     "model_used": "linear",
+     "fallback_reason": "XGBoost did not beat the linear baseline on the tuning period",
+     "selection": {
+      "metric": "log_loss",
+      "values": [
+       {
+        "model": "xgboost",
+        "tuning_error": 0.267101
+       },
+       {
+        "model": "linear",
+        "tuning_error": 0.22161
+       },
+       {
+        "model": "average",
+        "tuning_error": 0.562417
+       }
+      ],
+      "measured_on": "tuning period"
+     },
+     "metrics": [
+      {
+       "auc": 0.978578,
+       "brier": 0.059305,
+       "model": "xgboost",
+       "pr_auc": 0.964208,
+       "log_loss": 0.197572
+      },
+      {
+       "auc": 0.979612,
+       "brier": 0.05794,
+       "model": "linear",
+       "pr_auc": 0.964375,
+       "log_loss": 0.192416
+      },
+      {
+       "auc": 0.5,
+       "brier": 0.230988,
+       "model": "average",
+       "pr_auc": 0.338889,
+       "log_loss": 0.657457
+      }
+     ]
+    }
+   },
+   {
+    "job": "900 rows, 244 positives, non-linear signal",
+    "rows": 920,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 3.2,
+    "supervisor_peak_mb": 201.3,
+    "job_peak_mb": 202.2,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "xgboost",
+      "version": "xgboost 3.2.0",
+      "solver_status": "validated_on_time_split"
+     },
+     "observations": null,
+     "model_used": "xgboost",
+     "fallback_reason": null,
+     "selection": {
+      "metric": "log_loss",
+      "values": [
+       {
+        "model": "xgboost",
+        "tuning_error": 0.227223
+       },
+       {
+        "model": "linear",
+        "tuning_error": 0.59501
+       },
+       {
+        "model": "average",
+        "tuning_error": 0.596108
+       }
+      ],
+      "measured_on": "tuning period"
+     },
+     "metrics": [
+      {
+       "auc": 0.97481,
+       "brier": 0.036054,
+       "model": "xgboost",
+       "pr_auc": 0.957925,
+       "log_loss": 0.145227
+      },
+      {
+       "auc": 0.527088,
+       "brier": 0.180832,
+       "model": "linear",
+       "pr_auc": 0.237925,
+       "log_loss": 0.548178
+      },
+      {
+       "auc": 0.5,
+       "brier": 0.181032,
+       "model": "average",
+       "pr_auc": 0.233333,
+       "log_loss": 0.548793
+      }
+     ]
+    }
+   }
+  ],
+  "worker_parent_mb": 35.5,
+  "container_peak_mb": 260.6484375,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 120.0,
+   "max_memory_mb": 768,
+   "max_concurrent": 2
+  }
+ },
+ "causal_samples_default_limits": {
+  "when": "2026-11-26 21:58",
+  "image": "ordi-worker:p4",
+  "container_memory": "2g",
+  "cpus": 1,
+  "environment": {},
+  "exit": 0,
+  "wall_seconds": 173.5,
+  "jobs": [
+   {
+    "job": "ecommerce_retail/promotion_lift",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 89.1,
+    "supervisor_peak_mb": 378.2,
+    "job_peak_mb": 379.7,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 3.699696
+    }
+   },
+   {
+    "job": "marketing_advertising/outreach_response",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 75.2,
+    "supervisor_peak_mb": 380.7,
+    "job_peak_mb": 381.2,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 5.71756
+    }
+   },
+   {
+    "job": "financial_services/fee_waiver",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 59.2,
+    "supervisor_peak_mb": 379.5,
+    "job_peak_mb": 381.2,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 161.325962
+    }
+   },
+   {
+    "job": "healthcare_operations/reminder_calls",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 75.5,
+    "supervisor_peak_mb": 378.4,
+    "job_peak_mb": 379.9,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 0.192561
+    }
+   },
+   {
+    "job": "logistics_supply_chain/extra_staff",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 22.4,
+    "supervisor_peak_mb": 377.8,
+    "job_peak_mb": 379.4,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 3.440684
+    }
+   }
+  ],
+  "worker_parent_mb": 34.2,
+  "container_peak_mb": 766.71875,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 120.0,
+   "max_memory_mb": 768,
+   "max_concurrent": 2
+  }
+ },
+ "causal_largest_default_limits": {
+  "when": "2026-11-26 22:00",
+  "image": "ordi-worker:p4",
+  "container_memory": "2g",
+  "cpus": 1,
+  "environment": {},
+  "exit": 0,
+  "wall_seconds": 127.2,
+  "jobs": [
+   {
+    "job": "50000 rows x 12 covariates",
+    "rows": 50000,
+    "status": "failed",
+    "error": "timeout",
+    "attempts": 1,
+    "seconds": 120.2,
+    "supervisor_peak_mb": 541.7,
+    "job_peak_mb": 541.7
+   }
+  ],
+  "worker_parent_mb": 77.1,
+  "container_peak_mb": 452.7109375,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 120.0,
+   "max_memory_mb": 768,
+   "max_concurrent": 2
+  }
+ },
+ "causal_samples_one_thread": {
+  "when": "2026-11-26 22:02",
+  "image": "ordi-worker:p4",
+  "container_memory": "2g",
+  "cpus": 1,
+  "environment": {
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": "1",
+   "NUMEXPR_NUM_THREADS": "1"
+  },
+  "exit": 0,
+  "wall_seconds": 55.5,
+  "jobs": [
+   {
+    "job": "ecommerce_retail/promotion_lift",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 22.3,
+    "supervisor_peak_mb": 379.9,
+    "job_peak_mb": 379.9,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 3.699696
+    }
+   },
+   {
+    "job": "marketing_advertising/outreach_response",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 19.1,
+    "supervisor_peak_mb": 378.6,
+    "job_peak_mb": 380.2,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 5.71756
+    }
+   },
+   {
+    "job": "financial_services/fee_waiver",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 19.9,
+    "supervisor_peak_mb": 378.3,
+    "job_peak_mb": 380.0,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 161.325962
+    }
+   },
+   {
+    "job": "healthcare_operations/reminder_calls",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 21.0,
+    "supervisor_peak_mb": 378.6,
+    "job_peak_mb": 380.3,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 0.192561
+    }
+   },
+   {
+    "job": "logistics_supply_chain/extra_staff",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 8.1,
+    "supervisor_peak_mb": 376.9,
+    "job_peak_mb": 378.4,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 3.440684
+    }
+   }
+  ],
+  "worker_parent_mb": 34.0,
+  "container_peak_mb": 514.27734375,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 120.0,
+   "max_memory_mb": 768,
+   "max_concurrent": 2
+  }
+ },
+ "causal_samples_default_limits_fixed": {
+  "when": "2026-11-26 22:04",
+  "image": "ordi-worker:p4",
+  "container_memory": "2g",
+  "cpus": 1,
+  "environment": {},
+  "exit": 0,
+  "wall_seconds": 43.9,
+  "jobs": [
+   {
+    "job": "ecommerce_retail/promotion_lift",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 15.0,
+    "supervisor_peak_mb": 380.0,
+    "job_peak_mb": 381.5,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 3.699696
+    }
+   },
+   {
+    "job": "marketing_advertising/outreach_response",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 15.6,
+    "supervisor_peak_mb": 378.5,
+    "job_peak_mb": 378.5,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 5.71756
+    }
+   },
+   {
+    "job": "financial_services/fee_waiver",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 15.7,
+    "supervisor_peak_mb": 377.7,
+    "job_peak_mb": 379.4,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 161.325962
+    }
+   },
+   {
+    "job": "healthcare_operations/reminder_calls",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 16.8,
+    "supervisor_peak_mb": 378.7,
+    "job_peak_mb": 380.2,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 0.192561
+    }
+   },
+   {
+    "job": "logistics_supply_chain/extra_staff",
+    "rows": 1500,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 6.2,
+    "supervisor_peak_mb": 378.3,
+    "job_peak_mb": 380.0,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 3.440684
+    }
+   }
+  ],
+  "worker_parent_mb": 34.2,
+  "container_peak_mb": 514.5234375,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 120.0,
+   "max_memory_mb": 768,
+   "max_concurrent": 2
+  }
+ },
+ "causal_largest_default_limits_fixed": {
+  "when": "2026-11-26 22:05",
+  "image": "ordi-worker:p4",
+  "container_memory": "2g",
+  "cpus": 1,
+  "environment": {},
+  "exit": 0,
+  "wall_seconds": 38.8,
+  "jobs": [
+   {
+    "job": "50000 rows x 12 covariates",
+    "rows": 50000,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 31.3,
+    "supervisor_peak_mb": 550.5,
+    "job_peak_mb": 563.3,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 2.014736
+    }
+   }
+  ],
+  "worker_parent_mb": 77.2,
+  "container_peak_mb": 476.171875,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 120.0,
+   "max_memory_mb": 768,
+   "max_concurrent": 2
+  }
+ },
+ "causal_largest_raised_limits_fixed": {
+  "when": "2026-11-26 22:07",
+  "image": "ordi-worker:p4",
+  "container_memory": "4g",
+  "cpus": 1,
+  "environment": {
+   "ORDI_MAX_MEMORY_MB": "3500",
+   "ORDI_JOB_TIMEOUT_S": "900"
+  },
+  "exit": 0,
+  "wall_seconds": 84.1,
+  "jobs": [
+   {
+    "job": "50000 rows x 12 covariates",
+    "rows": 50000,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 76.1,
+    "supervisor_peak_mb": 551.7,
+    "job_peak_mb": 558.1,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 2.014736
+    }
+   },
+   {
+    "job": "30000 rows x 20 covariates",
+    "rows": 30000,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 67.2,
+    "supervisor_peak_mb": 545.8,
+    "job_peak_mb": 548.5,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 1.988565
+    }
+   }
+  ],
+  "worker_parent_mb": 110.7,
+  "container_peak_mb": 914.53125,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 900.0,
+   "max_memory_mb": 3500,
+   "max_concurrent": 2
+  }
+ },
+ "causal_two_at_once_fixed": {
+  "when": "2026-11-26 22:09",
+  "image": "ordi-worker:p4",
+  "container_memory": "2g",
+  "cpus": 1,
+  "environment": {
+   "ORDI_MAX_MEMORY_MB": "3500",
+   "ORDI_JOB_TIMEOUT_S": "900",
+   "ORDI_MAX_CONCURRENT": "2"
+  },
+  "exit": 0,
+  "wall_seconds": 88.6,
+  "jobs": [
+   {
+    "job": "50000 rows x 12 covariates #1",
+    "rows": 50000,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 75.8,
+    "supervisor_peak_mb": 550.4,
+    "job_peak_mb": 550.4,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 2.014736
+    }
+   },
+   {
+    "job": "50000 rows x 12 covariates #2",
+    "rows": 50000,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 76.4,
+    "supervisor_peak_mb": 555.2,
+    "job_peak_mb": 555.2,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": false,
+     "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+     },
+     "observations": null,
+     "claim": "causal",
+     "estimate": 2.014736
+    }
+   }
+  ],
+  "worker_parent_mb": 101.1,
+  "container_peak_mb": 904.80078125,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 900.0,
+   "max_memory_mb": 3500,
+   "max_concurrent": 2
+  }
+ },
+ "forecast_without_chronos_fixed": {
+  "when": "2026-11-26 22:10",
+  "image": "ordi-worker:p4",
+  "container_memory": "2g",
+  "cpus": 1,
+  "environment": {},
+  "exit": 0,
+  "wall_seconds": 31.3,
+  "jobs": [
+   {
+    "job": "ecommerce_retail/demand_forecast",
+    "rows": 140,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 8.5,
+    "supervisor_peak_mb": 273.0,
+    "job_peak_mb": 273.1,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": true,
+     "method": {
+      "name": "auto_ets",
+      "version": "statsforecast 2.1.1",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 140,
+     "model_used": "auto_ets",
+     "chronos": {
+      "detail": "the model packages are not installed (torch)",
+      "status": "unavailable"
+     },
+     "fallback_reason": "Chronos-2 was unavailable: the model packages are not installed (torch)",
+     "comparison": [
+      {
+       "mae": 11.229571,
+       "mase": 0.758269,
+       "model": "seasonal_naive",
+       "smape": 4.1089,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 10.266409,
+       "mase": 0.699011,
+       "model": "auto_ets",
+       "smape": 3.6873,
+       "points": 70,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "financial_services/revenue_forecast",
+    "rows": 48,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 7.5,
+    "supervisor_peak_mb": 274.0,
+    "job_peak_mb": 274.3,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": true,
+     "method": {
+      "name": "seasonal_naive",
+      "version": "statsforecast 2.1.1",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 48,
+     "model_used": "seasonal_naive",
+     "chronos": {
+      "detail": "the model packages are not installed (torch)",
+      "status": "unavailable"
+     },
+     "fallback_reason": "Chronos-2 was unavailable: the model packages are not installed (torch)",
+     "comparison": [
+      {
+       "mae": 64.785,
+       "mase": 0.974518,
+       "model": "seasonal_naive",
+       "smape": 5.0473,
+       "points": 24,
+       "windows": 4
+      },
+      {
+       "mae": 110.36747,
+       "mase": 1.547822,
+       "model": "auto_ets",
+       "smape": 8.0394,
+       "points": 24,
+       "windows": 4
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "healthcare_operations/admissions_forecast",
+    "rows": 150,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 8.7,
+    "supervisor_peak_mb": 274.0,
+    "job_peak_mb": 274.1,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": true,
+     "method": {
+      "name": "auto_ets",
+      "version": "statsforecast 2.1.1",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 150,
+     "model_used": "auto_ets",
+     "chronos": {
+      "detail": "the model packages are not installed (torch)",
+      "status": "unavailable"
+     },
+     "fallback_reason": "Chronos-2 was unavailable: the model packages are not installed (torch)",
+     "comparison": [
+      {
+       "mae": 3.934714,
+       "mase": 0.883461,
+       "model": "seasonal_naive",
+       "smape": 8.4108,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 2.754921,
+       "mase": 0.617475,
+       "model": "auto_ets",
+       "smape": 5.909,
+       "points": 70,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "logistics_supply_chain/shipment_forecast",
+    "rows": 126,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 8.6,
+    "supervisor_peak_mb": 273.8,
+    "job_peak_mb": 273.9,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": true,
+     "method": {
+      "name": "auto_ets",
+      "version": "statsforecast 2.1.1",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 126,
+     "model_used": "auto_ets",
+     "chronos": {
+      "detail": "the model packages are not installed (torch)",
+      "status": "unavailable"
+     },
+     "fallback_reason": "Chronos-2 was unavailable: the model packages are not installed (torch)",
+     "comparison": [
+      {
+       "mae": 20.894286,
+       "mase": 0.828482,
+       "model": "seasonal_naive",
+       "smape": 5.2415,
+       "points": 70,
+       "windows": 5
+      },
+      {
+       "mae": 15.435526,
+       "mase": 0.61331,
+       "model": "auto_ets",
+       "smape": 3.7937,
+       "points": 70,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "marketing_advertising/leads_forecast",
+    "rows": 104,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 7.6,
+    "supervisor_peak_mb": 273.7,
+    "job_peak_mb": 273.8,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": true,
+     "method": {
+      "name": "auto_ets",
+      "version": "statsforecast 2.1.1",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 104,
+     "model_used": "auto_ets",
+     "chronos": {
+      "detail": "the model packages are not installed (torch)",
+      "status": "unavailable"
+     },
+     "fallback_reason": "Chronos-2 was unavailable: the model packages are not installed (torch)",
+     "comparison": [
+      {
+       "mae": 21.502,
+       "mase": 0.880756,
+       "model": "seasonal_naive",
+       "smape": 4.5152,
+       "points": 40,
+       "windows": 5
+      },
+      {
+       "mae": 16.959148,
+       "mase": 0.694406,
+       "model": "auto_ets",
+       "smape": 3.5128,
+       "points": 40,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   },
+   {
+    "job": "energy_utilities/load_forecast",
+    "rows": 504,
+    "status": "succeeded",
+    "error": null,
+    "attempts": 1,
+    "seconds": 11.0,
+    "supervisor_peak_mb": 275.2,
+    "job_peak_mb": 275.5,
+    "result": {
+     "status": "succeeded",
+     "fallback_used": true,
+     "method": {
+      "name": "auto_ets",
+      "version": "statsforecast 2.1.1",
+      "solver_status": "selected_by_backtest"
+     },
+     "observations": 504,
+     "model_used": "auto_ets",
+     "chronos": {
+      "detail": "the model packages are not installed (torch)",
+      "status": "unavailable"
+     },
+     "fallback_reason": "Chronos-2 was unavailable: the model packages are not installed (torch)",
+     "comparison": [
+      {
+       "mae": 14.235833,
+       "mase": 1.024953,
+       "model": "seasonal_naive",
+       "smape": 1.757,
+       "points": 120,
+       "windows": 5
+      },
+      {
+       "mae": 11.114918,
+       "mase": 0.80014,
+       "model": "auto_ets",
+       "smape": 1.3426,
+       "points": 120,
+       "windows": 5
+      }
+     ],
+     "selection_metric": "mase"
+    }
+   }
+  ],
+  "worker_parent_mb": 33.2,
+  "container_peak_mb": 343.32421875,
+  "container_events": {
+   "low": "0",
+   "high": "0",
+   "max": "0",
+   "oom": "0",
+   "oom_kill": "0",
+   "oom_group_kill": "0"
+  },
+  "limits": {
+   "job_timeout_s": 120.0,
+   "max_memory_mb": 768,
+   "max_concurrent": 2
+  }
+ }
+}
