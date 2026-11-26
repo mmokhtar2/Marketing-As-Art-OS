@@ -18,6 +18,23 @@ def hogs_memory(job, max_rows, conn):
     conn.send({"error": str(len(block))})
 
 
+def tampered_router(job, max_rows, conn):
+    """The real job process, with a schedule that overstates how early each vehicle gets back."""
+    from ordi.capabilities.route import solve
+    from ordi.worker.main import execute_job
+
+    real = solve.schedule
+
+    def wrong(*args, **kwargs):
+        plan = real(*args, **kwargs)
+        for route in plan["routes"]:
+            route["return_arrival"] = route["departure"]
+        return plan
+
+    solve.schedule = wrong
+    execute_job(job, max_rows, conn)
+
+
 def tampered_solver(job, max_rows, conn):
     """The real job process, with a solver that lies: the constraint checker must stop it."""
     from ordi.capabilities.allocate import solve

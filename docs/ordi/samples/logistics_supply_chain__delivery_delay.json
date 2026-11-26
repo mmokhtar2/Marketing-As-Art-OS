@@ -1,0 +1,650 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-logistics_supply_chain-delivery_delay-0",
+  "capability": "predict",
+  "industry": "logistics_supply_chain",
+  "params": {
+   "target": "delayed",
+   "time_field": "date",
+   "id_field": "id",
+   "label_horizon_days": 1,
+   "model": "delivery_delay",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "ship-00001",
+    "date": "2024-01-01",
+    "distance_km": 112.1,
+    "load_factor": 0.28,
+    "weather": "clear",
+    "dispatch_hour": 7,
+    "delayed": 1
+   },
+   {
+    "id": "ship-00002",
+    "date": "2024-01-01",
+    "distance_km": 42.5,
+    "load_factor": 0.83,
+    "weather": "clear",
+    "dispatch_hour": 16,
+    "delayed": 1
+   },
+   {
+    "id": "ship-00003",
+    "date": "2024-01-01",
+    "distance_km": 110.2,
+    "load_factor": 0.44,
+    "weather": "clear",
+    "dispatch_hour": 18,
+    "delayed": 1
+   },
+   {
+    "id": "ship-00004",
+    "date": "2024-01-02",
+    "distance_km": 81.2,
+    "load_factor": 0.42,
+    "weather": "clear",
+    "dispatch_hour": 20,
+    "delayed": 1
+   },
+   {
+    "id": "ship-00005",
+    "date": "2024-01-02",
+    "distance_km": 55.8,
+    "load_factor": 0.45,
+    "weather": "clear",
+    "dispatch_hour": 18,
+    "delayed": 0
+   },
+   {
+    "id": "ship-00006",
+    "date": "2024-01-03",
+    "distance_km": 57.1,
+    "load_factor": 0.77,
+    "weather": "clear",
+    "dispatch_hour": 11,
+    "delayed": 0
+   },
+   {
+    "id": "ship-00007",
+    "date": "2024-01-03",
+    "distance_km": 25.5,
+    "load_factor": 0.84,
+    "weather": "rain",
+    "dispatch_hour": 20,
+    "delayed": 1
+   },
+   {
+    "id": "ship-00008",
+    "date": "2024-01-04",
+    "distance_km": 60.5,
+    "load_factor": 0.6,
+    "weather": "clear",
+    "dispatch_hour": 17,
+    "delayed": 1
+   },
+   {
+    "id": "ship-00009",
+    "date": "2024-01-04",
+    "distance_km": 17.8,
+    "load_factor": 0.85,
+    "weather": "clear",
+    "dispatch_hour": 20,
+    "delayed": 0
+   },
+   {
+    "id": "ship-00010",
+    "date": "2024-01-05",
+    "distance_km": 77.8,
+    "load_factor": 0.28,
+    "weather": "clear",
+    "dispatch_hour": 20,
+    "delayed": 1
+   },
+   {
+    "id": "ship-00011",
+    "date": "2024-01-05",
+    "distance_km": 104.7,
+    "load_factor": 0.27,
+    "weather": "clear",
+    "dispatch_hour": 11,
+    "delayed": 0
+   },
+   {
+    "id": "ship-00012",
+    "date": "2024-01-06",
+    "distance_km": 119.5,
+    "load_factor": 0.97,
+    "weather": "clear",
+    "dispatch_hour": 7,
+    "delayed": 1
+   },
+   {
+    "id": "ship-00013",
+    "date": "2024-01-06",
+    "distance_km": 5.7,
+    "load_factor": 0.69,
+    "weather": "clear",
+    "dispatch_hour": 6,
+    "delayed": 0
+   },
+   {
+    "id": "ship-00014",
+    "date": "2024-01-07",
+    "distance_km": 5.3,
+    "load_factor": 0.34,
+    "weather": "clear",
+    "dispatch_hour": 10,
+    "delayed": 0
+   },
+   {
+    "id": "ship-00015",
+    "date": "2024-01-07",
+    "distance_km": 22.3,
+    "load_factor": 0.27,
+    "weather": "clear",
+    "dispatch_hour": 20,
+    "delayed": 0
+   },
+   {
+    "id": "ship-00016",
+    "date": "2024-01-08",
+    "distance_km": 75.2,
+    "load_factor": 0.8,
+    "weather": "clear",
+    "dispatch_hour": 15,
+    "delayed": 1
+   },
+   {
+    "id": "ship-00017",
+    "date": "2024-01-08",
+    "distance_km": 7.3,
+    "load_factor": 0.73,
+    "weather": "clear",
+    "dispatch_hour": 18,
+    "delayed": 0
+   },
+   {
+    "id": "ship-00018",
+    "date": "2024-01-08",
+    "distance_km": 93.4,
+    "load_factor": 0.81,
+    "weather": "clear",
+    "dispatch_hour": 16,
+    "delayed": 0
+   },
+   {
+    "id": "ship-00019",
+    "date": "2024-01-09",
+    "distance_km": 99.4,
+    "load_factor": 0.91,
+    "weather": "clear",
+    "dispatch_hour": 16,
+    "delayed": 1
+   },
+   {
+    "id": "ship-00020",
+    "date": "2024-01-09",
+    "distance_km": 64.3,
+    "load_factor": 0.74,
+    "weather": "clear",
+    "dispatch_hour": 20,
+    "delayed": 1
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-logistics_supply_chain-delivery_delay-0",
+  "capability": "predict",
+  "industry": "logistics_supply_chain",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 1540,
+   "dataset_hash": "e54ebca06e5dcabfcc9b0a8ed0f5e94f95c9f020fc8b3a46c6aeed14b88b2427"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Every feature value was known at the row's own time; the guard cannot confirm this.",
+   "Rows are split by time: the earliest train, the next choose the model, the latest measure it. The measured model makes the estimates and is not refitted on later rows.",
+   "A model is used only if it lowers the tuning error by at least 1% against predicting the average.",
+   "Outcomes take 1 days to be known; rows too close to the next period were left out."
+  ],
+  "constraints": [
+   "Training rows are earlier than tuning rows, which are earlier than test rows.",
+   "At least 500 labelled rows, and for two outcomes at least 30 of each."
+  ],
+  "method": {
+   "name": "xgboost",
+   "version": "xgboost 3.2.0",
+   "solver_status": "validated_on_time_split"
+  },
+  "outputs": {
+   "task": "classification",
+   "target": "delayed",
+   "model_used": "xgboost",
+   "fallback_reason": null,
+   "selection": {
+    "metric": "log_loss",
+    "measured_on": "tuning period",
+    "values": [
+     {
+      "model": "xgboost",
+      "tuning_error": 0.398677
+     },
+     {
+      "model": "linear",
+      "tuning_error": 0.472626
+     },
+     {
+      "model": "average",
+      "tuning_error": 0.607912
+     }
+    ]
+   },
+   "split": {
+    "train": {
+     "rows": 897,
+     "from": "2024-01-01",
+     "to": "2025-02-22",
+     "positives": 222
+    },
+    "tuning": {
+     "rows": 299,
+     "from": "2025-02-24",
+     "to": "2025-07-13",
+     "positives": 87
+    },
+    "test": {
+     "rows": 300,
+     "from": "2025-07-15",
+     "to": "2025-12-01",
+     "positives": 92
+    },
+    "embargo_rows": 4
+   },
+   "metrics": [
+    {
+     "model": "xgboost",
+     "auc": 0.853548,
+     "pr_auc": 0.756955,
+     "log_loss": 0.401532,
+     "brier": 0.120778
+    },
+    {
+     "model": "linear",
+     "auc": 0.831783,
+     "pr_auc": 0.720718,
+     "log_loss": 0.4669,
+     "brier": 0.149851
+    },
+    {
+     "model": "average",
+     "auc": 0.5,
+     "pr_auc": 0.306667,
+     "log_loss": 0.625367,
+     "brier": 0.216124
+    }
+   ],
+   "features_used": [
+    "dispatch_hour",
+    "distance_km",
+    "load_factor",
+    "weather"
+   ],
+   "excluded": [],
+   "leakage": {
+    "rejected": [],
+    "flagged": []
+   },
+   "drivers": [
+    {
+     "feature": "distance_km",
+     "importance": 0.852324,
+     "share": 0.374539,
+     "direction": "higher values go with a higher estimate"
+    },
+    {
+     "feature": "dispatch_hour",
+     "importance": 0.726307,
+     "share": 0.319163,
+     "direction": "higher values go with a higher estimate"
+    },
+    {
+     "feature": "load_factor",
+     "importance": 0.380293,
+     "share": 0.167113,
+     "direction": "higher values go with a higher estimate"
+    },
+    {
+     "feature": "weather",
+     "importance": 0.316736,
+     "share": 0.139184,
+     "direction": null
+    }
+   ],
+   "test_positive_rate": 0.306667,
+   "calibration": [
+    {
+     "bin": 1,
+     "rows": 30,
+     "mean_estimate": 0.050118,
+     "observed_rate": 0.1
+    },
+    {
+     "bin": 2,
+     "rows": 30,
+     "mean_estimate": 0.064754,
+     "observed_rate": 0.1
+    },
+    {
+     "bin": 3,
+     "rows": 30,
+     "mean_estimate": 0.076643,
+     "observed_rate": 0.133333
+    },
+    {
+     "bin": 4,
+     "rows": 30,
+     "mean_estimate": 0.089176,
+     "observed_rate": 0.033333
+    },
+    {
+     "bin": 5,
+     "rows": 30,
+     "mean_estimate": 0.104791,
+     "observed_rate": 0.1
+    },
+    {
+     "bin": 6,
+     "rows": 30,
+     "mean_estimate": 0.123146,
+     "observed_rate": 0.133333
+    },
+    {
+     "bin": 7,
+     "rows": 30,
+     "mean_estimate": 0.165235,
+     "observed_rate": 0.2
+    },
+    {
+     "bin": 8,
+     "rows": 30,
+     "mean_estimate": 0.4305,
+     "observed_rate": 0.566667
+    },
+    {
+     "bin": 9,
+     "rows": 30,
+     "mean_estimate": 0.672626,
+     "observed_rate": 0.9
+    },
+    {
+     "bin": 10,
+     "rows": 30,
+     "mean_estimate": 0.7681,
+     "observed_rate": 0.8
+    }
+   ],
+   "expected_calibration_error": 0.064285,
+   "scores": [
+    {
+     "id": "ship-01534",
+     "estimated_probability": 0.817013
+    },
+    {
+     "id": "ship-01528",
+     "estimated_probability": 0.748457
+    },
+    {
+     "id": "ship-01540",
+     "estimated_probability": 0.726916
+    },
+    {
+     "id": "ship-01531",
+     "estimated_probability": 0.71067
+    },
+    {
+     "id": "ship-01510",
+     "estimated_probability": 0.679595
+    },
+    {
+     "id": "ship-01512",
+     "estimated_probability": 0.671913
+    },
+    {
+     "id": "ship-01526",
+     "estimated_probability": 0.477653
+    },
+    {
+     "id": "ship-01525",
+     "estimated_probability": 0.268163
+    },
+    {
+     "id": "ship-01538",
+     "estimated_probability": 0.232139
+    },
+    {
+     "id": "ship-01506",
+     "estimated_probability": 0.231608
+    },
+    {
+     "id": "ship-01535",
+     "estimated_probability": 0.199882
+    },
+    {
+     "id": "ship-01523",
+     "estimated_probability": 0.183378
+    },
+    {
+     "id": "ship-01511",
+     "estimated_probability": 0.166237
+    },
+    {
+     "id": "ship-01529",
+     "estimated_probability": 0.159112
+    },
+    {
+     "id": "ship-01522",
+     "estimated_probability": 0.146837
+    },
+    {
+     "id": "ship-01536",
+     "estimated_probability": 0.14523
+    },
+    {
+     "id": "ship-01502",
+     "estimated_probability": 0.137078
+    },
+    {
+     "id": "ship-01527",
+     "estimated_probability": 0.124094
+    },
+    {
+     "id": "ship-01507",
+     "estimated_probability": 0.112789
+    },
+    {
+     "id": "ship-01513",
+     "estimated_probability": 0.109723
+    },
+    {
+     "id": "ship-01524",
+     "estimated_probability": 0.107004
+    },
+    {
+     "id": "ship-01515",
+     "estimated_probability": 0.106749
+    },
+    {
+     "id": "ship-01533",
+     "estimated_probability": 0.102917
+    },
+    {
+     "id": "ship-01539",
+     "estimated_probability": 0.100747
+    },
+    {
+     "id": "ship-01508",
+     "estimated_probability": 0.097697
+    },
+    {
+     "id": "ship-01518",
+     "estimated_probability": 0.093159
+    },
+    {
+     "id": "ship-01530",
+     "estimated_probability": 0.088415
+    },
+    {
+     "id": "ship-01509",
+     "estimated_probability": 0.082784
+    },
+    {
+     "id": "ship-01521",
+     "estimated_probability": 0.079902
+    },
+    {
+     "id": "ship-01517",
+     "estimated_probability": 0.079184
+    },
+    {
+     "id": "ship-01505",
+     "estimated_probability": 0.075722
+    },
+    {
+     "id": "ship-01520",
+     "estimated_probability": 0.074624
+    },
+    {
+     "id": "ship-01532",
+     "estimated_probability": 0.0741
+    },
+    {
+     "id": "ship-01504",
+     "estimated_probability": 0.073045
+    },
+    {
+     "id": "ship-01503",
+     "estimated_probability": 0.062267
+    },
+    {
+     "id": "ship-01537",
+     "estimated_probability": 0.061963
+    },
+    {
+     "id": "ship-01514",
+     "estimated_probability": 0.059529
+    },
+    {
+     "id": "ship-01519",
+     "estimated_probability": 0.056525
+    },
+    {
+     "id": "ship-01501",
+     "estimated_probability": 0.050634
+    },
+    {
+     "id": "ship-01516",
+     "estimated_probability": 0.049204
+    }
+   ],
+   "scores_total": 40,
+   "scores_listed": 40
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "quantity": "test AUC",
+     "model": "xgboost",
+     "level": 90,
+     "lo": 0.810369,
+     "hi": 0.891394
+    },
+    {
+     "quantity": "test log loss",
+     "model": "xgboost",
+     "level": 90,
+     "lo": 0.347262,
+     "hi": 0.463975
+    }
+   ],
+   "scenarios": null,
+   "n_samples": 200,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "labelled rows",
+     "passed": true,
+     "detail": "have 1500, need at least 500"
+    },
+    {
+     "name": "positive examples",
+     "passed": true,
+     "detail": "have 402, need at least 30"
+    },
+    {
+     "name": "negative examples",
+     "passed": true,
+     "detail": "have 1098, need at least 30"
+    },
+    {
+     "name": "different times",
+     "passed": true,
+     "detail": "have 701, need at least 3"
+    },
+    {
+     "name": "positive examples in the training period",
+     "passed": true,
+     "detail": "have 222, need at least 10"
+    },
+    {
+     "name": "negative examples in the training period",
+     "passed": true,
+     "detail": "have 675, need at least 10"
+    },
+    {
+     "name": "positive examples in the middle period",
+     "passed": true,
+     "detail": "have 87, need at least 5"
+    },
+    {
+     "name": "negative examples in the middle period",
+     "passed": true,
+     "detail": "have 212, need at least 5"
+    },
+    {
+     "name": "positive examples in the latest period",
+     "passed": true,
+     "detail": "have 92, need at least 5"
+    },
+    {
+     "name": "negative examples in the latest period",
+     "passed": true,
+     "detail": "have 208, need at least 5"
+    },
+    {
+     "name": "usable feature columns",
+     "passed": true,
+     "detail": "have 4, need at least 2"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "What the model relies on is not evidence of what causes the outcome.",
+   "How the model performs on data later than the test period, or if conditions change, is not known.",
+   "The leakage guard cannot find every leak, for example one spread across several columns.",
+   "Performance for particular groups of people was not examined."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: validated on time split.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe estimate uses “xgboost”.\nModels learned from earlier rows (897) and were measured on later rows (300) they had not seen.\nLater period, “xgboost”: AUC 0.853548, PR-AUC 0.756955, log loss 0.401532.\nLater period, “linear”: AUC 0.831783, PR-AUC 0.720718, log loss 0.4669.\nLater period, “average”: AUC 0.5, PR-AUC 0.306667, log loss 0.625367.\nThe share of positive outcomes in the later period was 0.306667.\nCalibration: estimated and observed shares differ by 0.064285 on average.\n“distance_km” is among the inputs the model relies on most.\n“dispatch_hour” is among the inputs the model relies on most.\n“load_factor” is among the inputs the model relies on most.\nThis shows what the model uses, not what causes the outcome.\nRow figures are model estimates with the error shown above; they are not facts about any individual."
+ },
+ "job_note": "Only the first 20 of 1540 input rows are shown. Rebuild the job with ordi.datasets.synthetic.sample('logistics_supply_chain', 'delivery_delay', seed=0)."
+}

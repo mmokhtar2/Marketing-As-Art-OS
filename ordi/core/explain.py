@@ -47,11 +47,18 @@ def lines(result: dict[str, Any]) -> list[str]:
         out += _forecast(outputs, result["data_sufficiency"]["level"])
     elif result["capability"] == "simulate" and outputs:
         out += _simulation(outputs)
+    elif result["capability"] == "route" and outputs:
+        out += _route(outputs, status)
+    elif result["capability"] == "predict" and outputs:
+        out += _prediction(outputs)
+    default_note = "Template default settings were used; check them before relying on this."
+    if result["capability"] == "route" and result["fallback_used"] and outputs:
+        out.append(default_note)
     if status in ("succeeded", "infeasible") and result["capability"] in ("allocate", "schedule"):
         if status == "succeeded" and solver_status != "optimal":
             out.append("This plan satisfies every hard constraint but was not proven optimal.")
         if result["fallback_used"]:
-            out.append("Template default settings were used; check them before relying on this.")
+            out.append(default_note)
         out.append("These figures treat the inputs as exact.")
     return out
 
@@ -160,6 +167,93 @@ def _simulation(outputs: dict[str, Any]) -> list[str]:
         out.append(f"Under {q(s['name'])} the mean is {number(s['mean'])}, a change of "
                    f"{number(s['change_in_mean'])}.")
     out.append("These are simulated outcomes of the stated assumptions, not predictions.")
+    return out
+
+
+def _unserved(rows: list[dict]) -> list[str]:
+    out = [f"Not served: {q(u['stop'])}, because {q(u['detail'])}." for u in rows[:MAX_ITEMS]]
+    if len(rows) > MAX_ITEMS:
+        out.append("Further unserved stops are listed in the result.")
+    return out
+
+
+def _route(outputs: dict[str, Any], status: str) -> list[str]:
+    if status == "infeasible":
+        out = ["No plan serves every required stop."]
+        out += [f"Part of the conflict: {q(c['id'])}." for c in outputs["conflicting_constraints"][:MAX_ITEMS]]
+        if not outputs["minimal"]:
+            out.append("The conflict set may be larger than necessary.")
+        plan = outputs["partial_plan"]
+        totals = plan["totals"]
+        out.append(f"A PARTIAL plan is included; it serves {number(totals['stops_served'])} of "
+                   f"{number(totals['stops_total'])} stops.")
+        return out + _unserved(plan["unserved"])
+    totals, unit = outputs["totals"], q(outputs["distance_unit"])
+    out = [f"The plan serves {number(totals['stops_served'])} of {number(totals['stops_total'])} stops; vehicles "
+           f"used: {number(totals['vehicles_used'])}.",
+           f"Total distance is {number(totals['distance'])} ({unit}); travel and vehicle cost is "
+           f"{number(totals['cost'])}."]
+    for r in outputs["routes"][:MAX_ITEMS]:
+        out.append(f"{q(r['vehicle'])}: stops {number(r['stop_count'])}, load {number(r['load'])}, distance "
+                   f"{number(r['distance'])}, back at minute {number(r['return_arrival'])}.")
+    if len(outputs["routes"]) > MAX_ITEMS:
+        out.append("Further routes are listed in the result.")
+    out += _unserved(outputs["unserved"])
+    if totals["penalty"]:
+        out.append(f"Penalties for unserved stops add {number(totals['penalty'])}.")
+    out.append("Every route passed an independent check of capacity, time windows and depot rules.")
+    if outputs["gap"] is None:
+        out.append("How far this plan is from the cheapest possible one is not known.")
+    if outputs["search"]["stopped_by"] == "time_limit":
+        out.append("The time limit ended the search, so a repeat run may differ.")
+    out.append("Travel times are treated as exact.")
+    return out
+
+
+def _prediction(outputs: dict[str, Any]) -> list[str]:
+    if "segments" in outputs:
+        out = ["No model was fitted; these are observed figures from the rows supplied."]
+        measure = "share" if outputs["task"] == "classification" else "average"
+        for s in outputs["segments"][:MAX_ITEMS]:
+            out.append(f"Where {q(s['column'])} is {q(s['segment'])}: observed {measure} {number(s['observed'])} "
+                       f"across rows: {number(s['rows'])}.")
+        if len(outputs["segments"]) > MAX_ITEMS:
+            out.append("Further segments are listed in the result.")
+        return out
+    model, split = outputs["model_used"], outputs["split"]
+    out = [f"The estimate uses {q(model)}.",
+           f"Models learned from earlier rows ({number(split['train']['rows'])}) and were measured on later rows "
+           f"({number(split['test']['rows'])}) they had not seen."]
+    for row in outputs["metrics"]:
+        if outputs["task"] == "classification":
+            out.append(f"Later period, {q(row['model'])}: AUC {number(row['auc'])}, PR-AUC "
+                       f"{number(row['pr_auc'])}, log loss {number(row['log_loss'])}.")
+        else:
+            out.append(f"Later period, {q(row['model'])}: mean absolute error {number(row['mae'])}, root mean "
+                       f"squared error {number(row['rmse'])}.")
+    if outputs["task"] == "classification":
+        out.append(f"The share of positive outcomes in the later period was {number(outputs['test_positive_rate'])}.")
+        out.append(f"Calibration: estimated and observed shares differ by "
+                   f"{number(outputs['expected_calibration_error'])} on average.")
+    else:
+        coverage = outputs["interval_coverage"]
+        out.append(f"The {number(coverage['level'])} percent ranges contained a share of "
+                   f"{number(coverage['observed'])} of later outcomes.")
+    for d in outputs["drivers"][:3]:
+        out.append(f"{q(d['feature'])} is among the inputs the model relies on most.")
+    if outputs["drivers"]:
+        out.append("This shows what the model uses, not what causes the outcome.")
+    for item in outputs["leakage"]["rejected"][:MAX_ITEMS]:
+        out.append(f"Left out {q(item['column'])}: {q(item['reason'])}.")
+    for item in outputs["leakage"]["flagged"][:MAX_ITEMS]:
+        out.append(f"Check {q(item['column'])} for leakage: {q(item['reason'])}.")
+    if outputs["fallback_reason"]:
+        out.append(f"Fallback: {q(outputs['fallback_reason'])}.")
+    if outputs["scores"]:
+        out.append("Row figures are model estimates with the error shown above; they are not facts about any "
+                   "individual.")
+    else:
+        out.append("No estimate is given for any row.")
     return out
 
 

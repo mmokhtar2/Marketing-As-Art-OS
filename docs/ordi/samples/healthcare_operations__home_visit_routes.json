@@ -1,0 +1,591 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-healthcare_operations-home_visit_routes-0",
+  "capability": "route",
+  "industry": "healthcare_operations",
+  "params": {
+   "speed_kmh": 25,
+   "detour_factor": 1.3,
+   "time_limit_s": 20,
+   "model": "home_visit_routes",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "type": "depot",
+    "id": "depot-1",
+    "window": [
+     0,
+     480
+    ],
+    "lat": 9.99366,
+    "lon": 19.97688
+   },
+   {
+    "type": "vehicle",
+    "id": "nurse-1",
+    "capacity": 5,
+    "shift": [
+     0,
+     480
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "vehicle",
+    "id": "nurse-2",
+    "capacity": 5,
+    "shift": [
+     0,
+     480
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "vehicle",
+    "id": "nurse-3",
+    "capacity": 5,
+    "shift": [
+     0,
+     480
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "vehicle",
+    "id": "nurse-4",
+    "capacity": 5,
+    "shift": [
+     0,
+     480
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "vehicle",
+    "id": "nurse-5",
+    "capacity": 5,
+    "shift": [
+     0,
+     480
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "stop",
+    "id": "visit-01",
+    "demand": 1,
+    "service_time": 37,
+    "lat": 10.03959,
+    "lon": 19.97221
+   },
+   {
+    "type": "stop",
+    "id": "visit-02",
+    "demand": 1,
+    "service_time": 29,
+    "lat": 10.02127,
+    "lon": 19.97876,
+    "window": [
+     165,
+     375
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "visit-03",
+    "demand": 1,
+    "service_time": 25,
+    "lat": 9.97213,
+    "lon": 20.04875
+   },
+   {
+    "type": "stop",
+    "id": "visit-04",
+    "demand": 1,
+    "service_time": 39,
+    "lat": 10.04812,
+    "lon": 19.98031,
+    "window": [
+     45,
+     255
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "visit-05",
+    "demand": 1,
+    "service_time": 36,
+    "lat": 10.0091,
+    "lon": 20.01519
+   },
+   {
+    "type": "stop",
+    "id": "visit-06",
+    "demand": 1,
+    "service_time": 28,
+    "lat": 10.0034,
+    "lon": 20.03707,
+    "window": [
+     195,
+     405
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "visit-07",
+    "demand": 1,
+    "service_time": 27,
+    "lat": 9.95572,
+    "lon": 19.97315
+   },
+   {
+    "type": "stop",
+    "id": "visit-08",
+    "demand": 1,
+    "service_time": 37,
+    "lat": 9.9666,
+    "lon": 19.98869,
+    "window": [
+     75,
+     285
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "visit-09",
+    "demand": 1,
+    "service_time": 26,
+    "lat": 9.99579,
+    "lon": 20.00181
+   },
+   {
+    "type": "stop",
+    "id": "visit-10",
+    "demand": 1,
+    "service_time": 33,
+    "lat": 10.04586,
+    "lon": 20.03399,
+    "window": [
+     165,
+     375
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "visit-11",
+    "demand": 1,
+    "service_time": 28,
+    "lat": 9.97281,
+    "lon": 19.97844
+   },
+   {
+    "type": "stop",
+    "id": "visit-12",
+    "demand": 1,
+    "service_time": 40,
+    "lat": 9.96008,
+    "lon": 19.98244,
+    "window": [
+     165,
+     375
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "visit-13",
+    "demand": 1,
+    "service_time": 38,
+    "lat": 10.0282,
+    "lon": 20.01403
+   },
+   {
+    "type": "stop",
+    "id": "visit-14",
+    "demand": 1,
+    "service_time": 35,
+    "lat": 10.04927,
+    "lon": 19.99318,
+    "window": [
+     105,
+     315
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "visit-15",
+    "demand": 1,
+    "service_time": 35,
+    "lat": 9.98387,
+    "lon": 20.01908
+   },
+   {
+    "type": "stop",
+    "id": "visit-16",
+    "demand": 1,
+    "service_time": 36,
+    "lat": 9.973,
+    "lon": 20.02241,
+    "window": [
+     105,
+     315
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "visit-17",
+    "demand": 1,
+    "service_time": 28,
+    "lat": 10.00263,
+    "lon": 20.00879
+   },
+   {
+    "type": "stop",
+    "id": "visit-18",
+    "demand": 1,
+    "service_time": 29,
+    "lat": 10.03406,
+    "lon": 19.99909,
+    "window": [
+     45,
+     255
+    ]
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-healthcare_operations-home_visit_routes-0",
+  "capability": "route",
+  "industry": "healthcare_operations",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 24,
+   "dataset_hash": "c1fadbbd7e47625f8243a0fc84467fe763d616a5308f585771570c6bd4204060"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "An average speed of 25 km per hour.",
+   "Distances are great-circle straight lines, multiplied by a detour factor of 1.3; real road distances differ.",
+   "Travel times and distances are treated as exact and the same at every time of day.",
+   "Each vehicle makes at most one trip, leaves as early as its hours and depot allow, and may wait.",
+   "A time window limits when service starts. Travel minutes are rounded up.",
+   "Costs, distances and quantities are used to three decimals.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: No clinical decisions are made by this tool.",
+   "Guardrail: No-show estimates must never be used to refuse or delay care."
+  ],
+  "constraints": [
+   "serve:visit-01: stop visit-01 must be served",
+   "serve:visit-02: stop visit-02 must be served",
+   "window:visit-02: service at visit-02 starts between minute 165 and minute 375",
+   "serve:visit-03: stop visit-03 must be served",
+   "serve:visit-04: stop visit-04 must be served",
+   "window:visit-04: service at visit-04 starts between minute 45 and minute 255",
+   "serve:visit-05: stop visit-05 must be served",
+   "serve:visit-06: stop visit-06 must be served",
+   "window:visit-06: service at visit-06 starts between minute 195 and minute 405",
+   "serve:visit-07: stop visit-07 must be served",
+   "serve:visit-08: stop visit-08 must be served",
+   "window:visit-08: service at visit-08 starts between minute 75 and minute 285",
+   "serve:visit-09: stop visit-09 must be served",
+   "serve:visit-10: stop visit-10 must be served",
+   "window:visit-10: service at visit-10 starts between minute 165 and minute 375",
+   "serve:visit-11: stop visit-11 must be served",
+   "serve:visit-12: stop visit-12 must be served",
+   "window:visit-12: service at visit-12 starts between minute 165 and minute 375",
+   "serve:visit-13: stop visit-13 must be served",
+   "serve:visit-14: stop visit-14 must be served",
+   "window:visit-14: service at visit-14 starts between minute 105 and minute 315",
+   "serve:visit-15: stop visit-15 must be served",
+   "serve:visit-16: stop visit-16 must be served",
+   "window:visit-16: service at visit-16 starts between minute 105 and minute 315",
+   "serve:visit-17: stop visit-17 must be served",
+   "serve:visit-18: stop visit-18 must be served",
+   "window:visit-18: service at visit-18 starts between minute 45 and minute 255",
+   "capacity:nurse-1: vehicle nurse-1 carries at most 5",
+   "shift:nurse-1: vehicle nurse-1 leaves at minute 0 and is back by minute 480",
+   "capacity:nurse-2: vehicle nurse-2 carries at most 5",
+   "shift:nurse-2: vehicle nurse-2 leaves at minute 0 and is back by minute 480",
+   "capacity:nurse-3: vehicle nurse-3 carries at most 5",
+   "shift:nurse-3: vehicle nurse-3 leaves at minute 0 and is back by minute 480",
+   "capacity:nurse-4: vehicle nurse-4 carries at most 5",
+   "shift:nurse-4: vehicle nurse-4 leaves at minute 0 and is back by minute 480",
+   "capacity:nurse-5: vehicle nurse-5 carries at most 5",
+   "shift:nurse-5: vehicle nurse-5 leaves at minute 0 and is back by minute 480"
+  ],
+  "method": {
+   "name": "ortools-routing",
+   "version": "ortools 9.15.6755",
+   "solver_status": "feasible_search_budget"
+  },
+  "outputs": {
+   "routes": [
+    {
+     "vehicle": "nurse-1",
+     "start_depot": "depot-1",
+     "end_depot": "depot-1",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "visit-08",
+       "arrival": 11,
+       "service_start": 75,
+       "departure": 112,
+       "load_after": 1.0,
+       "distance_from_previous": 4.258
+      },
+      {
+       "stop": "visit-12",
+       "arrival": 116,
+       "service_start": 165,
+       "departure": 205,
+       "load_after": 2.0,
+       "distance_from_previous": 1.296
+      },
+      {
+       "stop": "visit-07",
+       "arrival": 209,
+       "service_start": 209,
+       "departure": 236,
+       "load_after": 3.0,
+       "distance_from_previous": 1.465
+      },
+      {
+       "stop": "visit-11",
+       "arrival": 243,
+       "service_start": 243,
+       "departure": 271,
+       "load_after": 4.0,
+       "distance_from_previous": 2.583
+      }
+     ],
+     "stop_count": 4,
+     "return_arrival": 279,
+     "load": 4.0,
+     "distance": 12.624,
+     "cost": 17.624
+    },
+    {
+     "vehicle": "nurse-2",
+     "start_depot": "depot-1",
+     "end_depot": "depot-1",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "visit-18",
+       "arrival": 16,
+       "service_start": 45,
+       "departure": 74,
+       "load_after": 1.0,
+       "distance_from_previous": 6.641
+      },
+      {
+       "stop": "visit-14",
+       "arrival": 80,
+       "service_start": 105,
+       "departure": 140,
+       "load_after": 2.0,
+       "distance_from_previous": 2.354
+      },
+      {
+       "stop": "visit-04",
+       "arrival": 145,
+       "service_start": 145,
+       "departure": 184,
+       "load_after": 3.0,
+       "distance_from_previous": 1.839
+      },
+      {
+       "stop": "visit-01",
+       "arrival": 189,
+       "service_start": 189,
+       "departure": 226,
+       "load_after": 4.0,
+       "distance_from_previous": 1.688
+      },
+      {
+       "stop": "visit-02",
+       "arrival": 233,
+       "service_start": 233,
+       "departure": 262,
+       "load_after": 5.0,
+       "distance_from_previous": 2.808
+      }
+     ],
+     "stop_count": 5,
+     "return_arrival": 272,
+     "load": 5.0,
+     "distance": 19.33,
+     "cost": 24.33
+    },
+    {
+     "vehicle": "nurse-3",
+     "start_depot": "depot-1",
+     "end_depot": "depot-1",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "visit-09",
+       "arrival": 9,
+       "service_start": 9,
+       "departure": 35,
+       "load_after": 1.0,
+       "distance_from_previous": 3.562
+      },
+      {
+       "stop": "visit-06",
+       "arrival": 48,
+       "service_start": 195,
+       "departure": 223,
+       "load_after": 2.0,
+       "distance_from_previous": 5.139
+      },
+      {
+       "stop": "visit-03",
+       "arrival": 235,
+       "service_start": 235,
+       "departure": 260,
+       "load_after": 3.0,
+       "distance_from_previous": 4.816
+      },
+      {
+       "stop": "visit-16",
+       "arrival": 270,
+       "service_start": 270,
+       "departure": 306,
+       "load_after": 4.0,
+       "distance_from_previous": 3.752
+      },
+      {
+       "stop": "visit-15",
+       "arrival": 310,
+       "service_start": 310,
+       "departure": 345,
+       "load_after": 5.0,
+       "distance_from_previous": 1.641
+      }
+     ],
+     "stop_count": 5,
+     "return_arrival": 360,
+     "load": 5.0,
+     "distance": 25.082,
+     "cost": 30.082
+    },
+    {
+     "vehicle": "nurse-4",
+     "start_depot": "depot-1",
+     "end_depot": "depot-1",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "visit-13",
+       "arrival": 18,
+       "service_start": 18,
+       "departure": 56,
+       "load_after": 1.0,
+       "distance_from_previous": 7.273
+      },
+      {
+       "stop": "visit-10",
+       "arrival": 66,
+       "service_start": 165,
+       "departure": 198,
+       "load_after": 2.0,
+       "distance_from_previous": 3.82
+      },
+      {
+       "stop": "visit-05",
+       "arrival": 213,
+       "service_start": 213,
+       "departure": 249,
+       "load_after": 3.0,
+       "distance_from_previous": 5.95
+      },
+      {
+       "stop": "visit-17",
+       "arrival": 253,
+       "service_start": 253,
+       "departure": 281,
+       "load_after": 4.0,
+       "distance_from_previous": 1.306
+      }
+     ],
+     "stop_count": 4,
+     "return_arrival": 293,
+     "load": 4.0,
+     "distance": 23.073,
+     "cost": 28.073
+    }
+   ],
+   "unserved": [],
+   "totals": {
+    "distance": 80.109,
+    "cost": 100.109,
+    "penalty": 0,
+    "objective": 100.109,
+    "vehicles_used": 4,
+    "stops_served": 18,
+    "stops_total": 18
+   },
+   "distance_unit": "km",
+   "time_unit": "minutes",
+   "partial": false,
+   "gap": null,
+   "gap_note": "Not known: the routing search proves no lower bound.",
+   "search": {
+    "solution_limit": 555,
+    "time_limit_s": 20.0,
+    "stopped_by": "search_budget",
+    "reproducible": true
+   }
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "depots",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "vehicles",
+     "passed": true,
+     "detail": "have 5, need at least 1"
+    },
+    {
+     "name": "stops",
+     "passed": true,
+     "detail": "have 18, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the plan holds if traffic, service times or demand differ was not tested.",
+   "Driver breaks, loading order and road restrictions are not modelled.",
+   "How far this plan is from the cheapest possible one is not known."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: feasible search budget.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe plan serves 18 of 18 stops; vehicles used: 4.\nTotal distance is 80.109 (“km”); travel and vehicle cost is 100.109.\n“nurse-1”: stops 4, load 4, distance 12.624, back at minute 279.\n“nurse-2”: stops 5, load 5, distance 19.33, back at minute 272.\n“nurse-3”: stops 5, load 5, distance 25.082, back at minute 360.\n“nurse-4”: stops 4, load 4, distance 23.073, back at minute 293.\nEvery route passed an independent check of capacity, time windows and depot rules.\nHow far this plan is from the cheapest possible one is not known.\nTravel times are treated as exact."
+ }
+}

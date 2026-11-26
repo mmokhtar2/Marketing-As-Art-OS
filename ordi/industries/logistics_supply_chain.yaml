@@ -5,6 +5,25 @@ kpis:
   - {name: weighted_lateness, unit: minutes, description: Minutes past due weighted by priority}
   - {name: jobs_scheduled, unit: jobs, description: Delivery jobs placed on a vehicle}
 dataset_schemas:
+  delivery_routes:
+    type: depot, vehicle or stop
+    id: depot, vehicle or stop
+    lat: latitude of a depot or stop
+    lon: longitude of a depot or stop
+    window: earliest and latest minute service may start; for a depot, its opening hours
+    capacity: what a vehicle carries
+    shift: first and last minute of a vehicle's trip
+    demand: what a stop takes of the capacity
+    service_time: minutes spent at a stop
+    drop_penalty: cost of leaving a stop out; without it the stop must be served
+  delivery_delay:
+    id: one per row
+    date: when the row was known
+    delayed: the outcome, 1 or 0; empty for rows to estimate
+    distance_km: route length
+    load_factor: share of capacity used
+    weather: forecast at dispatch
+    dispatch_hour: hour the shipment leaves
   delivery_jobs:
     type: resource or task
     id: vehicle or job
@@ -45,10 +64,18 @@ decision_models:
         - {name: hub_closure, changes: {availability: {distribution: fixed, value: 0.4}}}
       thresholds:
         - {name: any_backlog, op: ">", value: 0}
+  - name: delivery_routes
+    capability: route
+    description: Stop orders for vans from two depots, within capacity and time windows.
+    params: {}
+  - name: delivery_delay
+    capability: predict
+    description: Chance that a shipment arrives late.
+    params: {target: delayed, time_field: date, id_field: id, label_horizon_days: 1}
 scenarios:
   - {name: vehicle_outage, description: One vehicle is unavailable.}
   - {name: demand_surge, description: More jobs arrive in the same day.}
 copy:
   headline: Place every job inside its time window
-  disclaimer: Travel between jobs must be part of each duration; routing is not modelled yet.
+  disclaimer: Job scheduling does not add travel between jobs; the route model does. Travel times are estimates from straight lines.
 guardrails: {}

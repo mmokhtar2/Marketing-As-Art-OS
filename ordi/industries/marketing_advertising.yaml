@@ -5,6 +5,25 @@ kpis:
   - {name: expected_conversions, unit: conversions, description: Sum of spend times the stated conversion rate}
   - {name: media_spend, unit: currency, description: Total spend across channels}
 dataset_schemas:
+  activation_routes:
+    type: depot, vehicle or stop
+    id: depot, vehicle or stop
+    lat: latitude of a depot or stop
+    lon: longitude of a depot or stop
+    window: earliest and latest minute service may start; for a depot, its opening hours
+    capacity: what a vehicle carries
+    shift: first and last minute of a vehicle's trip
+    demand: what a stop takes of the capacity
+    service_time: minutes spent at a stop
+    drop_penalty: cost of leaving a stop out; without it the stop must be served
+  lead_conversion:
+    id: one per row
+    date: when the row was known
+    converted: the outcome, 1 or 0; empty for rows to estimate
+    pages_viewed: pages viewed
+    emails_opened: emails opened
+    days_since_first_touch: age of the lead
+    source: where the lead came from
   channel_mix:
     id: channel or campaign
     conversions_per_unit: your stated conversions per unit of spend
@@ -48,6 +67,14 @@ decision_models:
         - {name: costs_up_25_percent, changes: {cost_per_click: {scale: 1.25}}}
       thresholds:
         - {name: below_target, op: "<", value: 500}
+  - name: activation_routes
+    capability: route
+    description: Field team routes to venues; some venues may be skipped at a stated cost.
+    params: {}
+  - name: lead_conversion
+    capability: predict
+    description: Chance that a lead becomes a customer.
+    params: {target: converted, time_field: date, id_field: id, label_horizon_days: 14}
 scenarios:
   - {name: rate_decline, description: Conversion rates fall on one channel.}
   - {name: budget_change, description: The total budget moves up or down.}
