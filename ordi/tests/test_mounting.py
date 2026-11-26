@@ -46,7 +46,7 @@ PROBE = textwrap.dedent('''
 def probe(**env):
     environment = {k: v for k, v in os.environ.items() if not k.startswith(("ORDI_", "PROBE_"))}
     environment.pop("PYTHONPATH", None)
-    environment.update(env, PYTHONIOENCODING="utf-8", MAA_EVAL_MODE="0")
+    environment.update(env, PYTHONIOENCODING="utf-8")
     # cwd is Backend/, as on Render, and the repository root is NOT on the path.
     done = subprocess.run([sys.executable, "-c", PROBE], cwd=BACKEND, env=environment, capture_output=True,
                           text=True, encoding="utf-8", errors="replace", timeout=240)

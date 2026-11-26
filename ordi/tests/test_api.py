@@ -96,7 +96,7 @@ def test_create_queues_the_job_for_the_signed_in_user(database):
 
 @pytest.mark.parametrize("body", [
     {**BODY, "user_id": str(uuid.uuid4())},     # identity never comes from the body
-    {**BODY, "capability": "allocate"},
+    {**BODY, "capability": "route"},
     {**BODY, "industry": "Real Estate!"},
     {**BODY, "dataset": [1, 2]},
     {"capability": "hello"},

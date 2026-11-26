@@ -1,0 +1,5 @@
+# Stub: no decision models yet (plan phase 5).
+industry: energy_utilities
+title: Energy and Utilities
+status: stub
+guardrails: {human_review_required: true}

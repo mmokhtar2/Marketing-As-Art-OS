@@ -19,7 +19,6 @@ def web(postgrest, new_user, monkeypatch):
     """The real application with ORDI on, two signed-in admins, pointed at the local database."""
     monkeypatch.setenv("ORDI_ENABLED", "true")
     monkeypatch.setenv("MAA_ADMIN_EMAILS", "alice@example.com,bob@example.com")
-    monkeypatch.setenv("MAA_EVAL_MODE", "0")
     import main
     from fastapi.testclient import TestClient
     from app.core import auth

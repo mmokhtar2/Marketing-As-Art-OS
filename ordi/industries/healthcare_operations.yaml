@@ -1,0 +1,37 @@
+industry: healthcare_operations
+title: Healthcare Operations
+status: ready
+kpis:
+  - {name: shifts_covered, unit: shifts, description: Shifts staffed to the required number}
+  - {name: preference_score, unit: points, description: Staff preferences honoured}
+dataset_schemas:
+  nurse_roster:
+    type: resource or shift
+    id: staff member or shift
+    skills: qualifications held
+    max_shifts: most shifts in the period
+    preferences: shift id to weight
+    start: shift start hour
+    end: shift end hour
+    required: staff needed
+    skill: qualification the shift needs
+constraint_templates: []
+decision_models:
+  - name: nurse_roster
+    capability: schedule
+    description: A staff roster meeting coverage, qualifications, rest and workload limits.
+    params:
+      problem: rostering
+      constraints: {min_rest: 8}
+      objective: {preference_weight: 1, balance_weight: 2, cost_weight: 0}
+scenarios:
+  - {name: staff_absence, description: Two staff members are unavailable.}
+  - {name: surge, description: Required staffing rises on some days.}
+copy:
+  headline: Build rosters that respect coverage and rest rules
+  disclaimer: Operational rostering only. No clinical decisions are made.
+guardrails:
+  human_review_required: true
+  no_automated_decisions: true
+  notes:
+    - No clinical decisions are made by this tool.

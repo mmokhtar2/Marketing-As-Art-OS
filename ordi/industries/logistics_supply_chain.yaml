@@ -1,0 +1,31 @@
+industry: logistics_supply_chain
+title: Logistics and Supply Chain
+status: ready
+kpis:
+  - {name: weighted_lateness, unit: minutes, description: Minutes past due weighted by priority}
+  - {name: jobs_scheduled, unit: jobs, description: Delivery jobs placed on a vehicle}
+dataset_schemas:
+  delivery_jobs:
+    type: resource or task
+    id: vehicle or job
+    available: vehicle shift windows in minutes
+    duration: job duration in minutes
+    release: earliest start
+    due: preferred finish
+    deadline: latest finish
+    priority: relative importance
+constraint_templates: []
+decision_models:
+  - name: delivery_jobs
+    capability: schedule
+    description: Assign delivery jobs to vehicles inside their time windows.
+    params:
+      problem: intervals
+      objective: {tardiness_weight: 1, makespan_weight: 0}
+scenarios:
+  - {name: vehicle_outage, description: One vehicle is unavailable.}
+  - {name: demand_surge, description: More jobs arrive in the same day.}
+copy:
+  headline: Place every job inside its time window
+  disclaimer: Travel between jobs must be part of each duration; routing is not modelled yet.
+guardrails: {}

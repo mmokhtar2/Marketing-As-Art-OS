@@ -1,0 +1,5 @@
+# Stub: no decision models yet (plan phase 5).
+industry: saas_technology
+title: SaaS and Technology
+status: stub
+guardrails: {notes: [Causal conclusions require the causal gate.]}
