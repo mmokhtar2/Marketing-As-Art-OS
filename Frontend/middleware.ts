@@ -44,6 +44,7 @@ const PUBLIC_PATHS = [
   '/brand-dna',
   '/plan-selection',
   '/pending-review',
+  '/demo/ordi', // public ORDI demo: static pages of synthetic sample results
 ];
 
 // Exact-match public paths (compared with ===, never as a prefix).

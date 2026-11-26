@@ -1,0 +1,173 @@
+{
+  "label": "SYNTHETIC DEMO DATA",
+  "job": {
+    "id": "44444444-4444-4444-4444-444444444444",
+    "capability": "causal",
+    "industry": "unit_test",
+    "params": {}
+  },
+  "result": {
+    "job_id": "44444444-4444-4444-4444-444444444444",
+    "capability": "causal",
+    "industry": "unit_test",
+    "status": "succeeded",
+    "inputs": {
+      "data_window": null,
+      "row_count": 1200,
+      "dataset_hash": "0146c81d82fc90a90b5f1f1372ad40e6a70f7f1adf56fef538855f4edb7c01e4"
+    },
+    "assumptions": [
+      "Unconfoundedness: no unmeasured factor is linked to both who was treated and the outcome. It cannot be tested from these rows.",
+      "Overlap: every kind of row could have been treated or not.",
+      "No interference: one row's treatment does not change another row's outcome.",
+      "Each covariate was measured before treatment, and the treatment is the same thing on every row.",
+      "The models of treatment and outcome are linear in the covariates and their squares; stronger shapes or combinations are missed."
+    ],
+    "constraints": [
+      "At least 1000 complete rows, and for a yes or no treatment 100 in each group.",
+      "The groups must overlap, and no covariate may be measured after treatment."
+    ],
+    "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": "estimated_and_checked"
+    },
+    "outputs": {
+      "claim": "associational",
+      "estimand": "adjusted difference",
+      "design": "observational",
+      "treatment": "t",
+      "outcome": "y",
+      "treatment_kind": "yes or no",
+      "estimate": 0.010061,
+      "interval": {
+        "level": 95,
+        "low": -0.116306,
+        "high": 0.136428
+      },
+      "unadjusted": {
+        "difference": 2.425542,
+        "low": 2.07267,
+        "high": 2.778414
+      },
+      "estimator": "LinearDRLearner",
+      "sample": {
+        "used": 1200,
+        "given": 1200,
+        "left_out_incomplete": 0,
+        "treated": 593,
+        "control": 607
+      },
+      "overlap": {
+        "range": [
+          0.05,
+          0.95
+        ],
+        "share_outside": 0.003333,
+        "lowest": 0.022314,
+        "highest": 0.952641
+      },
+      "balance": [
+        {
+          "covariate": "x1",
+          "standardised_difference": 0.794139,
+          "weighted_difference": 0.040695
+        },
+        {
+          "covariate": "x2",
+          "standardised_difference": 0.178043,
+          "weighted_difference": 0.004164
+        }
+      ],
+      "covariates_used": [
+        "x1",
+        "x2"
+      ],
+      "excluded": [],
+      "flagged": [],
+      "refutations": [
+        {
+          "name": "placebo_treatment",
+          "passed": false,
+          "detail": "a shuffled treatment gave an estimate at least as large",
+          "runs": 20,
+          "mean": 0.009655,
+          "lowest": -0.088022,
+          "highest": 0.105232
+        },
+        {
+          "name": "random_common_cause",
+          "passed": false,
+          "detail": "adding a random column moved the estimate by more than a tenth",
+          "runs": 20,
+          "mean": 0.011429,
+          "lowest": 0.004877,
+          "highest": 0.02392
+        },
+        {
+          "name": "data_subset",
+          "passed": false,
+          "detail": "some four fifths of the rows gave a very different estimate",
+          "runs": 20,
+          "mean": 0.017893,
+          "lowest": -0.070091,
+          "highest": 0.080576
+        }
+      ]
+    },
+    "uncertainty": {
+      "intervals": [
+        {
+          "quantity": "estimate",
+          "level": 95,
+          "lo": -0.116306,
+          "hi": 0.136428
+        }
+      ],
+      "scenarios": null,
+      "n_samples": 20,
+      "seed": 0
+    },
+    "data_sufficiency": {
+      "level": "limited",
+      "checks": [
+        {
+          "name": "complete rows",
+          "passed": true,
+          "detail": "have 1200, need at least 1000"
+        },
+        {
+          "name": "treated rows",
+          "passed": true,
+          "detail": "have 593, need at least 100"
+        },
+        {
+          "name": "control rows",
+          "passed": true,
+          "detail": "have 607, need at least 100"
+        },
+        {
+          "name": "usable covariates",
+          "passed": true,
+          "detail": "have 2, need at least 1"
+        },
+        {
+          "name": "design checks",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    "fallback_used": true,
+    "unknowns": [
+      "Whether an unmeasured factor explains part of the difference is not known.",
+      "Whether the result holds for other people, places or times is not known.",
+      "Check not passed, shuffled treatment: a shuffled treatment gave an estimate at least as large.",
+      "Check not passed, added random column: adding a random column moved the estimate by more than a tenth.",
+      "Check not passed, subsets of the rows: some four fifths of the rows gave a very different estimate.",
+      "Because a check was not passed, these figures describe how the two go together only."
+    ],
+    "provenance": "associational",
+    "explanation": "Solver status: estimated and checked.\nThis is not a causal claim.\nTreatment: “t”. Outcome: “y”. Rows used: 1200.\nAdjusted difference in “y”: 0.010061 (95 percent interval -0.116306 to 0.136428).\nWithout any adjustment the difference is 2.425542.\nCheck not passed: “a shuffled treatment gave an estimate at least as large”.\nCheck not passed: “adding a random column moved the estimate by more than a tenth”.\nCheck not passed: “some four fifths of the rows gave a very different estimate”.\nThese figures describe how “t” and “y” go together in these rows."
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "label": "SYNTHETIC DEMO DATA",
+  "job": {
+    "id": "44444444-4444-4444-4444-444444444444",
+    "capability": "causal",
+    "industry": "unit_test",
+    "params": {}
+  },
+  "result": {
+    "job_id": "44444444-4444-4444-4444-444444444444",
+    "capability": "causal",
+    "industry": "unit_test",
+    "status": "insufficient_data",
+    "inputs": {
+      "data_window": null,
+      "row_count": 500,
+      "dataset_hash": "dfeabb0550af2a57e5d3f7f399ec7a8dafda5d24a8720b6b90e511838817864b"
+    },
+    "assumptions": [],
+    "constraints": [],
+    "method": {
+      "name": "dowhy-econml",
+      "version": "dowhy 0.14, econml 0.17.1",
+      "solver_status": null
+    },
+    "outputs": {},
+    "uncertainty": {
+      "intervals": null,
+      "scenarios": null,
+      "n_samples": null,
+      "seed": null
+    },
+    "data_sufficiency": {
+      "level": "insufficient",
+      "checks": [
+        {
+          "name": "complete rows",
+          "passed": false,
+          "detail": "have 500, need at least 1000"
+        },
+        {
+          "name": "treated rows",
+          "passed": true,
+          "detail": "have 233, need at least 100"
+        },
+        {
+          "name": "control rows",
+          "passed": true,
+          "detail": "have 267, need at least 100"
+        },
+        {
+          "name": "usable covariates",
+          "passed": true,
+          "detail": "have 2, need at least 1"
+        },
+        {
+          "name": "design checks",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    "fallback_used": false,
+    "unknowns": [
+      "Provide at least 1000 complete rows (have 500).",
+      "No estimate was made. For the plain difference in these rows, send params.mode = 'associational'."
+    ],
+    "provenance": "model_generated",
+    "explanation": "Solver status: not solved.\nThere is not enough data for an estimate.\nNeeded: “Provide at least 1000 complete rows (have 500).”.\nNeeded: “No estimate was made. For the plain difference in these rows, send params.mode = 'associational'.”."
+  }
+}

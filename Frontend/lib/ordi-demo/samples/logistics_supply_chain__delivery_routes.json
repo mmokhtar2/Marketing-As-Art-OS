@@ -1,0 +1,858 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-logistics_supply_chain-delivery_routes-0",
+  "capability": "route",
+  "industry": "logistics_supply_chain",
+  "params": {
+   "speed_kmh": 30,
+   "detour_factor": 1.3,
+   "time_limit_s": 20,
+   "model": "delivery_routes",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "type": "depot",
+    "id": "depot-1",
+    "window": [
+     0,
+     540
+    ],
+    "lat": 9.99738,
+    "lon": 19.99062
+   },
+   {
+    "type": "depot",
+    "id": "depot-2",
+    "window": [
+     0,
+     540
+    ],
+    "lat": 10.02409,
+    "lon": 19.9898
+   },
+   {
+    "type": "vehicle",
+    "id": "van-1",
+    "capacity": 72,
+    "shift": [
+     0,
+     540
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "vehicle",
+    "id": "van-2",
+    "capacity": 72,
+    "shift": [
+     0,
+     540
+    ],
+    "start_depot": "depot-2",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "vehicle",
+    "id": "van-3",
+    "capacity": 72,
+    "shift": [
+     0,
+     540
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "vehicle",
+    "id": "van-4",
+    "capacity": 72,
+    "shift": [
+     0,
+     540
+    ],
+    "start_depot": "depot-2",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "vehicle",
+    "id": "van-5",
+    "capacity": 72,
+    "shift": [
+     0,
+     540
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "vehicle",
+    "id": "van-6",
+    "capacity": 72,
+    "shift": [
+     0,
+     540
+    ],
+    "start_depot": "depot-2",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "stop",
+    "id": "drop-01",
+    "demand": 15,
+    "service_time": 8,
+    "lat": 9.95264,
+    "lon": 19.97823
+   },
+   {
+    "type": "stop",
+    "id": "drop-02",
+    "demand": 8,
+    "service_time": 8,
+    "lat": 10.04855,
+    "lon": 19.97475,
+    "window": [
+     90,
+     300
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-03",
+    "demand": 9,
+    "service_time": 12,
+    "lat": 9.97125,
+    "lon": 19.98279
+   },
+   {
+    "type": "stop",
+    "id": "drop-04",
+    "demand": 11,
+    "service_time": 12,
+    "lat": 9.94328,
+    "lon": 19.94174,
+    "window": [
+     90,
+     300
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-05",
+    "demand": 10,
+    "service_time": 10,
+    "lat": 10.05043,
+    "lon": 19.96295
+   },
+   {
+    "type": "stop",
+    "id": "drop-06",
+    "demand": 4,
+    "service_time": 15,
+    "lat": 9.95303,
+    "lon": 20.03393,
+    "window": [
+     255,
+     465
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-07",
+    "demand": 9,
+    "service_time": 8,
+    "lat": 10.01988,
+    "lon": 20.01196
+   },
+   {
+    "type": "stop",
+    "id": "drop-08",
+    "demand": 4,
+    "service_time": 10,
+    "lat": 9.94379,
+    "lon": 20.02983,
+    "window": [
+     0,
+     210
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-09",
+    "demand": 20,
+    "service_time": 13,
+    "lat": 10.0292,
+    "lon": 20.04174
+   },
+   {
+    "type": "stop",
+    "id": "drop-10",
+    "demand": 8,
+    "service_time": 10,
+    "lat": 10.03882,
+    "lon": 19.97356,
+    "window": [
+     15,
+     225
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-11",
+    "demand": 16,
+    "service_time": 9,
+    "lat": 9.9994,
+    "lon": 19.98815
+   },
+   {
+    "type": "stop",
+    "id": "drop-12",
+    "demand": 18,
+    "service_time": 14,
+    "lat": 10.04341,
+    "lon": 20.00911,
+    "window": [
+     75,
+     285
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-13",
+    "demand": 5,
+    "service_time": 9,
+    "lat": 10.04286,
+    "lon": 20.00431
+   },
+   {
+    "type": "stop",
+    "id": "drop-14",
+    "demand": 15,
+    "service_time": 14,
+    "lat": 9.97761,
+    "lon": 20.04384,
+    "window": [
+     195,
+     405
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-15",
+    "demand": 19,
+    "service_time": 8,
+    "lat": 9.9984,
+    "lon": 20.05599
+   },
+   {
+    "type": "stop",
+    "id": "drop-16",
+    "demand": 8,
+    "service_time": 10,
+    "lat": 10.04713,
+    "lon": 20.05695,
+    "window": [
+     180,
+     390
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-17",
+    "demand": 4,
+    "service_time": 10,
+    "lat": 9.96108,
+    "lon": 19.95211
+   },
+   {
+    "type": "stop",
+    "id": "drop-18",
+    "demand": 13,
+    "service_time": 10,
+    "lat": 10.0187,
+    "lon": 20.00738,
+    "window": [
+     255,
+     465
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-19",
+    "demand": 4,
+    "service_time": 10,
+    "lat": 10.04337,
+    "lon": 19.97558
+   },
+   {
+    "type": "stop",
+    "id": "drop-20",
+    "demand": 6,
+    "service_time": 10,
+    "lat": 9.97112,
+    "lon": 19.97148,
+    "window": [
+     165,
+     375
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-21",
+    "demand": 15,
+    "service_time": 15,
+    "lat": 9.99375,
+    "lon": 20.03763
+   },
+   {
+    "type": "stop",
+    "id": "drop-22",
+    "demand": 10,
+    "service_time": 12,
+    "lat": 9.94738,
+    "lon": 20.00257,
+    "window": [
+     60,
+     270
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-23",
+    "demand": 15,
+    "service_time": 10,
+    "lat": 9.94666,
+    "lon": 20.02963
+   },
+   {
+    "type": "stop",
+    "id": "drop-24",
+    "demand": 9,
+    "service_time": 14,
+    "lat": 9.99152,
+    "lon": 19.96503,
+    "window": [
+     240,
+     450
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-25",
+    "demand": 7,
+    "service_time": 14,
+    "lat": 10.03307,
+    "lon": 19.94355
+   },
+   {
+    "type": "stop",
+    "id": "drop-26",
+    "demand": 6,
+    "service_time": 12,
+    "lat": 9.96898,
+    "lon": 19.98239,
+    "window": [
+     150,
+     360
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-27",
+    "demand": 19,
+    "service_time": 13,
+    "lat": 10.03129,
+    "lon": 20.03095
+   },
+   {
+    "type": "stop",
+    "id": "drop-28",
+    "demand": 6,
+    "service_time": 14,
+    "lat": 10.02114,
+    "lon": 19.96465,
+    "window": [
+     210,
+     420
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "drop-29",
+    "demand": 20,
+    "service_time": 8,
+    "lat": 9.97302,
+    "lon": 19.9747
+   },
+   {
+    "type": "stop",
+    "id": "drop-30",
+    "demand": 4,
+    "service_time": 13,
+    "lat": 9.94583,
+    "lon": 19.96113,
+    "window": [
+     30,
+     240
+    ]
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-logistics_supply_chain-delivery_routes-0",
+  "capability": "route",
+  "industry": "logistics_supply_chain",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 38,
+   "dataset_hash": "64696842178c3534d23dd97533a4fdc987061017945ff81f15c3ad87a867929a"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "An average speed of 30 km per hour.",
+   "Distances are great-circle straight lines, multiplied by a detour factor of 1.3; real road distances differ.",
+   "Travel times and distances are treated as exact and the same at every time of day.",
+   "Each vehicle makes at most one trip, leaves as early as its hours and depot allow, and may wait.",
+   "A time window limits when service starts. Travel minutes are rounded up.",
+   "Costs, distances and quantities are used to three decimals."
+  ],
+  "constraints": [
+   "serve:drop-01: stop drop-01 must be served",
+   "serve:drop-02: stop drop-02 must be served",
+   "window:drop-02: service at drop-02 starts between minute 90 and minute 300",
+   "serve:drop-03: stop drop-03 must be served",
+   "serve:drop-04: stop drop-04 must be served",
+   "window:drop-04: service at drop-04 starts between minute 90 and minute 300",
+   "serve:drop-05: stop drop-05 must be served",
+   "serve:drop-06: stop drop-06 must be served",
+   "window:drop-06: service at drop-06 starts between minute 255 and minute 465",
+   "serve:drop-07: stop drop-07 must be served",
+   "serve:drop-08: stop drop-08 must be served",
+   "window:drop-08: service at drop-08 starts between minute 0 and minute 210",
+   "serve:drop-09: stop drop-09 must be served",
+   "serve:drop-10: stop drop-10 must be served",
+   "window:drop-10: service at drop-10 starts between minute 15 and minute 225",
+   "serve:drop-11: stop drop-11 must be served",
+   "serve:drop-12: stop drop-12 must be served",
+   "window:drop-12: service at drop-12 starts between minute 75 and minute 285",
+   "serve:drop-13: stop drop-13 must be served",
+   "serve:drop-14: stop drop-14 must be served",
+   "window:drop-14: service at drop-14 starts between minute 195 and minute 405",
+   "serve:drop-15: stop drop-15 must be served",
+   "serve:drop-16: stop drop-16 must be served",
+   "window:drop-16: service at drop-16 starts between minute 180 and minute 390",
+   "serve:drop-17: stop drop-17 must be served",
+   "serve:drop-18: stop drop-18 must be served",
+   "window:drop-18: service at drop-18 starts between minute 255 and minute 465",
+   "serve:drop-19: stop drop-19 must be served",
+   "serve:drop-20: stop drop-20 must be served",
+   "window:drop-20: service at drop-20 starts between minute 165 and minute 375",
+   "serve:drop-21: stop drop-21 must be served",
+   "serve:drop-22: stop drop-22 must be served",
+   "window:drop-22: service at drop-22 starts between minute 60 and minute 270",
+   "serve:drop-23: stop drop-23 must be served",
+   "serve:drop-24: stop drop-24 must be served",
+   "window:drop-24: service at drop-24 starts between minute 240 and minute 450",
+   "serve:drop-25: stop drop-25 must be served",
+   "serve:drop-26: stop drop-26 must be served",
+   "window:drop-26: service at drop-26 starts between minute 150 and minute 360",
+   "serve:drop-27: stop drop-27 must be served",
+   "serve:drop-28: stop drop-28 must be served",
+   "window:drop-28: service at drop-28 starts between minute 210 and minute 420",
+   "serve:drop-29: stop drop-29 must be served",
+   "serve:drop-30: stop drop-30 must be served",
+   "window:drop-30: service at drop-30 starts between minute 30 and minute 240",
+   "capacity:van-1: vehicle van-1 carries at most 72",
+   "shift:van-1: vehicle van-1 leaves at minute 0 and is back by minute 540",
+   "capacity:van-2: vehicle van-2 carries at most 72",
+   "shift:van-2: vehicle van-2 leaves at minute 0 and is back by minute 540",
+   "capacity:van-3: vehicle van-3 carries at most 72",
+   "shift:van-3: vehicle van-3 leaves at minute 0 and is back by minute 540",
+   "capacity:van-4: vehicle van-4 carries at most 72",
+   "shift:van-4: vehicle van-4 leaves at minute 0 and is back by minute 540",
+   "capacity:van-5: vehicle van-5 carries at most 72",
+   "shift:van-5: vehicle van-5 leaves at minute 0 and is back by minute 540",
+   "capacity:van-6: vehicle van-6 carries at most 72",
+   "shift:van-6: vehicle van-6 leaves at minute 0 and is back by minute 540"
+  ],
+  "method": {
+   "name": "ortools-routing",
+   "version": "ortools 9.15.6755",
+   "solver_status": "feasible_search_budget"
+  },
+  "outputs": {
+   "routes": [
+    {
+     "vehicle": "van-1",
+     "start_depot": "depot-1",
+     "end_depot": "depot-1",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "drop-22",
+       "arrival": 15,
+       "service_start": 60,
+       "departure": 72,
+       "load_after": 10.0,
+       "distance_from_previous": 7.425
+      },
+      {
+       "stop": "drop-01",
+       "arrival": 80,
+       "service_start": 80,
+       "departure": 88,
+       "load_after": 25.0,
+       "distance_from_previous": 3.548
+      },
+      {
+       "stop": "drop-30",
+       "arrival": 94,
+       "service_start": 94,
+       "departure": 107,
+       "load_after": 29.0,
+       "distance_from_previous": 2.626
+      },
+      {
+       "stop": "drop-04",
+       "arrival": 113,
+       "service_start": 113,
+       "departure": 125,
+       "load_after": 40.0,
+       "distance_from_previous": 2.785
+      },
+      {
+       "stop": "drop-17",
+       "arrival": 131,
+       "service_start": 131,
+       "departure": 141,
+       "load_after": 44.0,
+       "distance_from_previous": 2.967
+      },
+      {
+       "stop": "drop-24",
+       "arrival": 151,
+       "service_start": 240,
+       "departure": 254,
+       "load_after": 53.0,
+       "distance_from_previous": 4.769
+      },
+      {
+       "stop": "drop-11",
+       "arrival": 261,
+       "service_start": 261,
+       "departure": 270,
+       "load_after": 69.0,
+       "distance_from_previous": 3.483
+      }
+     ],
+     "stop_count": 7,
+     "return_arrival": 271,
+     "load": 69.0,
+     "distance": 28.06,
+     "cost": 33.06
+    },
+    {
+     "vehicle": "van-2",
+     "start_depot": "depot-2",
+     "end_depot": "depot-2",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "drop-27",
+       "arrival": 12,
+       "service_start": 12,
+       "departure": 25,
+       "load_after": 19.0,
+       "distance_from_previous": 5.949
+      },
+      {
+       "stop": "drop-16",
+       "arrival": 34,
+       "service_start": 180,
+       "departure": 190,
+       "load_after": 27.0,
+       "distance_from_previous": 4.352
+      },
+      {
+       "stop": "drop-09",
+       "arrival": 197,
+       "service_start": 197,
+       "departure": 210,
+       "load_after": 47.0,
+       "distance_from_previous": 3.377
+      },
+      {
+       "stop": "drop-07",
+       "arrival": 219,
+       "service_start": 219,
+       "departure": 227,
+       "load_after": 56.0,
+       "distance_from_previous": 4.448
+      },
+      {
+       "stop": "drop-18",
+       "arrival": 229,
+       "service_start": 255,
+       "departure": 265,
+       "load_after": 69.0,
+       "distance_from_previous": 0.674
+      }
+     ],
+     "stop_count": 5,
+     "return_arrival": 271,
+     "load": 69.0,
+     "distance": 21.421,
+     "cost": 26.421
+    },
+    {
+     "vehicle": "van-3",
+     "start_depot": "depot-1",
+     "end_depot": "depot-1",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "drop-29",
+       "arrival": 9,
+       "service_start": 9,
+       "departure": 17,
+       "load_after": 20.0,
+       "distance_from_previous": 4.188
+      },
+      {
+       "stop": "drop-20",
+       "arrival": 19,
+       "service_start": 165,
+       "departure": 175,
+       "load_after": 26.0,
+       "distance_from_previous": 0.534
+      },
+      {
+       "stop": "drop-26",
+       "arrival": 179,
+       "service_start": 179,
+       "departure": 191,
+       "load_after": 32.0,
+       "distance_from_previous": 1.584
+      },
+      {
+       "stop": "drop-03",
+       "arrival": 192,
+       "service_start": 192,
+       "departure": 204,
+       "load_after": 41.0,
+       "distance_from_previous": 0.333
+      }
+     ],
+     "stop_count": 4,
+     "return_arrival": 212,
+     "load": 41.0,
+     "distance": 10.577,
+     "cost": 15.577
+    },
+    {
+     "vehicle": "van-4",
+     "start_depot": "depot-2",
+     "end_depot": "depot-2",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "drop-12",
+       "arrival": 8,
+       "service_start": 75,
+       "departure": 89,
+       "load_after": 18.0,
+       "distance_from_previous": 3.918
+      },
+      {
+       "stop": "drop-13",
+       "arrival": 91,
+       "service_start": 91,
+       "departure": 100,
+       "load_after": 23.0,
+       "distance_from_previous": 0.688
+      },
+      {
+       "stop": "drop-10",
+       "arrival": 109,
+       "service_start": 109,
+       "departure": 119,
+       "load_after": 31.0,
+       "distance_from_previous": 4.416
+      },
+      {
+       "stop": "drop-19",
+       "arrival": 121,
+       "service_start": 121,
+       "departure": 131,
+       "load_after": 35.0,
+       "distance_from_previous": 0.718
+      },
+      {
+       "stop": "drop-02",
+       "arrival": 133,
+       "service_start": 133,
+       "departure": 141,
+       "load_after": 43.0,
+       "distance_from_previous": 0.758
+      },
+      {
+       "stop": "drop-05",
+       "arrival": 145,
+       "service_start": 145,
+       "departure": 155,
+       "load_after": 53.0,
+       "distance_from_previous": 1.701
+      },
+      {
+       "stop": "drop-25",
+       "arrival": 163,
+       "service_start": 163,
+       "departure": 177,
+       "load_after": 60.0,
+       "distance_from_previous": 3.731
+      },
+      {
+       "stop": "drop-28",
+       "arrival": 184,
+       "service_start": 210,
+       "departure": 224,
+       "load_after": 66.0,
+       "distance_from_previous": 3.463
+      }
+     ],
+     "stop_count": 8,
+     "return_arrival": 232,
+     "load": 66.0,
+     "distance": 22.998,
+     "cost": 27.998
+    },
+    {
+     "vehicle": "van-5",
+     "start_depot": "depot-1",
+     "end_depot": "depot-1",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "drop-08",
+       "arrival": 20,
+       "service_start": 20,
+       "departure": 30,
+       "load_after": 4.0,
+       "distance_from_previous": 9.548
+      },
+      {
+       "stop": "drop-23",
+       "arrival": 31,
+       "service_start": 31,
+       "departure": 41,
+       "load_after": 19.0,
+       "distance_from_previous": 0.416
+      },
+      {
+       "stop": "drop-06",
+       "arrival": 44,
+       "service_start": 255,
+       "departure": 270,
+       "load_after": 23.0,
+       "distance_from_previous": 1.106
+      },
+      {
+       "stop": "drop-14",
+       "arrival": 278,
+       "service_start": 278,
+       "departure": 292,
+       "load_after": 38.0,
+       "distance_from_previous": 3.823
+      },
+      {
+       "stop": "drop-15",
+       "arrival": 299,
+       "service_start": 299,
+       "departure": 307,
+       "load_after": 57.0,
+       "distance_from_previous": 3.467
+      },
+      {
+       "stop": "drop-21",
+       "arrival": 313,
+       "service_start": 313,
+       "departure": 328,
+       "load_after": 72.0,
+       "distance_from_previous": 2.699
+      }
+     ],
+     "stop_count": 6,
+     "return_arrival": 342,
+     "load": 72.0,
+     "distance": 27.772,
+     "cost": 32.772
+    }
+   ],
+   "unserved": [],
+   "totals": {
+    "distance": 110.828,
+    "cost": 135.828,
+    "penalty": 0,
+    "objective": 135.828,
+    "vehicles_used": 5,
+    "stops_served": 30,
+    "stops_total": 30
+   },
+   "distance_unit": "km",
+   "time_unit": "minutes",
+   "partial": false,
+   "gap": null,
+   "gap_note": "Not known: the routing search proves no lower bound.",
+   "search": {
+    "solution_limit": 333,
+    "time_limit_s": 20.0,
+    "stopped_by": "search_budget",
+    "reproducible": true
+   }
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "depots",
+     "passed": true,
+     "detail": "have 2, need at least 1"
+    },
+    {
+     "name": "vehicles",
+     "passed": true,
+     "detail": "have 6, need at least 1"
+    },
+    {
+     "name": "stops",
+     "passed": true,
+     "detail": "have 30, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the plan holds if traffic, service times or demand differ was not tested.",
+   "Driver breaks, loading order and road restrictions are not modelled.",
+   "How far this plan is from the cheapest possible one is not known."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: feasible search budget.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe plan serves 30 of 30 stops; vehicles used: 5.\nTotal distance is 110.828 (“km”); travel and vehicle cost is 135.828.\n“van-1”: stops 7, load 69, distance 28.06, back at minute 271.\n“van-2”: stops 5, load 69, distance 21.421, back at minute 271.\n“van-3”: stops 4, load 41, distance 10.577, back at minute 212.\n“van-4”: stops 8, load 66, distance 22.998, back at minute 232.\n“van-5”: stops 6, load 72, distance 27.772, back at minute 342.\nEvery route passed an independent check of capacity, time windows and depot rules.\nHow far this plan is from the cheapest possible one is not known.\nTravel times are treated as exact."
+ }
+}
