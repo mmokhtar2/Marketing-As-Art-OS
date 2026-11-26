@@ -10,6 +10,9 @@ dataset_schemas:
     conversions_per_unit: your stated conversions per unit of spend
     upper: most that can be spent on the channel
     objective_group: performance or brand
+  lead_history:
+    date: period start
+    value: observed quantity
 constraint_templates:
   - name: media_budget
     constraint: {sense: "<=", rhs: 100000}
@@ -27,6 +30,24 @@ decision_models:
     params:
       objective: {sense: maximize, field: conversions_per_unit}
     constraint_templates: [media_budget, brand_floor, concentration_cap]
+  - name: leads_forecast
+    capability: forecast
+    description: Weekly leads for the next eight weeks.
+    params: {frequency: weekly, season_length: 4, horizon: 8, series: leads}
+  - name: campaign_simulation
+    capability: simulate
+    description: Leads from a fixed budget under uncertain cost and conversion.
+    params:
+      variables:
+        cost_per_click: {distribution: triangular, low: 0.8, mode: 1.2, high: 2.4}
+        conversion_rate: {distribution: fit_normal, column: conversion_rate}
+      metric:
+        name: leads
+        expression: {op: mul, args: [{op: div, args: [20000, cost_per_click]}, conversion_rate]}
+      scenarios:
+        - {name: costs_up_25_percent, changes: {cost_per_click: {scale: 1.25}}}
+      thresholds:
+        - {name: below_target, op: "<", value: 500}
 scenarios:
   - {name: rate_decline, description: Conversion rates fall on one channel.}
   - {name: budget_change, description: The total budget moves up or down.}

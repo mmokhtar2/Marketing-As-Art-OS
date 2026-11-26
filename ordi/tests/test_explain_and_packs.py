@@ -9,8 +9,8 @@ from ordi.datasets.synthetic import LABEL, SAMPLES, sample
 from ordi.tests.problems import alloc, con, resource, roster, run, shift, textbook_lp
 
 FULL = {"ecommerce_retail", "logistics_supply_chain", "healthcare_operations", "marketing_advertising",
-        "financial_services"}
-STUBS = {"insurance", "saas_technology", "manufacturing", "energy_utilities", "real_estate"}
+        "financial_services", "energy_utilities"}
+STUBS = {"insurance", "saas_technology", "manufacturing", "real_estate"}
 
 
 def examples():
@@ -77,7 +77,7 @@ def test_names_with_quotes_or_newlines_cannot_smuggle_claims():
 
 
 # ── packs ──
-def test_there_is_one_pack_per_industry_five_complete_and_five_stubs():
+def test_there_is_one_pack_per_industry_six_complete_and_four_stubs():
     names = set(packs.names())
     assert names == FULL | STUBS
     for name in FULL:
@@ -120,7 +120,12 @@ def test_each_synthetic_sample_is_seeded_labelled_and_solvable(industry, model):
     result = ResultContract.model_validate(
         run(job["capability"], job["params"], job["dataset"], industry=industry))
     assert result.status == "succeeded", (result.status, result.outputs, result.unknowns)
-    assert result.fallback_used is False
+    if result.capability == "forecast":
+        # Chronos-2 is not installed in the test environment, so the baseline is used and the reason given.
+        assert result.fallback_used is True and result.outputs["chronos"]["status"] == "unavailable"
+        assert result.outputs["fallback_reason"] in result.unknowns
+    else:
+        assert result.fallback_used is False
     assert any(LABEL in a for a in result.assumptions) and LABEL in result.explanation
     assert explain_guard.problems(result.explanation, result.model_dump(mode="json")) == []
     assert len(job["dataset"]) >= 6 and not re.search(r"@|\+\d{6}", str(job["dataset"]))

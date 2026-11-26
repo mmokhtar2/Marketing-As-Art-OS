@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from ordi.capabilities import allocate, hello, schedule
+from ordi.capabilities import allocate, forecast, hello, schedule, simulate
 from ordi.core.schema import JobContext, ResultContract
 
 
@@ -28,6 +28,8 @@ REGISTRY: dict[str, Capability] = {
         Capability("hello", hello.VERSION, hello.run),
         Capability("allocate", allocate.VERSION, allocate.run),
         Capability("schedule", schedule.VERSION, schedule.run),
+        Capability("forecast", forecast.VERSION, forecast.run),
+        Capability("simulate", simulate.VERSION, simulate.run),
     )
 }
 

@@ -14,6 +14,9 @@ dataset_schemas:
     due: preferred finish
     deadline: latest finish
     priority: relative importance
+  shipment_history:
+    date: period start
+    value: observed quantity
 constraint_templates: []
 decision_models:
   - name: delivery_jobs
@@ -22,6 +25,26 @@ decision_models:
     params:
       problem: intervals
       objective: {tardiness_weight: 1, makespan_weight: 0}
+  - name: shipment_forecast
+    capability: forecast
+    description: Daily shipments for the next two weeks.
+    params: {frequency: daily, horizon: 14, series: shipments}
+  - name: disruption_stress
+    capability: simulate
+    description: Daily backlog when capacity is disrupted.
+    params:
+      variables:
+        volume: {distribution: bootstrap, column: volume}
+        availability: {distribution: discrete, values: [1.0, 0.7, 0.4], probabilities: [0.9, 0.07, 0.03]}
+      metric:
+        name: backlog
+        expression: {op: max, args: [{op: sub, args: [volume, {op: mul, args: [560, availability]}]}, 0]}
+      worse: higher
+      scenarios:
+        - {name: demand_surge, changes: {volume: {scale: 1.25}}}
+        - {name: hub_closure, changes: {availability: {distribution: fixed, value: 0.4}}}
+      thresholds:
+        - {name: any_backlog, op: ">", value: 0}
 scenarios:
   - {name: vehicle_outage, description: One vehicle is unavailable.}
   - {name: demand_surge, description: More jobs arrive in the same day.}

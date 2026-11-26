@@ -26,8 +26,8 @@ def test_every_capability_returns_the_contract_for_its_job(capability):
         assert explain_guard.problems(result.explanation, result.model_dump(mode="json")) == []
 
 
-def test_exactly_the_phase_1_capabilities_are_registered():
-    assert registry.names() == ["allocate", "hello", "schedule"]
+def test_exactly_the_phase_2_capabilities_are_registered():
+    assert registry.names() == ["allocate", "forecast", "hello", "schedule", "simulate"]
 
 
 def test_hello_reports_what_it_received():

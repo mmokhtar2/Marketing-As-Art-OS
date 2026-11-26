@@ -1,7 +1,7 @@
 # Tests only; never deployed. pgserver (a local PostgreSQL) has wheels for Python 3.9-3.12.
+# The Chronos packages and model are deliberately absent: no test run downloads model weights.
 -r ../../Backend/requirements.txt
 -r ../worker/requirements.txt
 pytest==9.2.0
 pgserver==0.1.4
 psycopg[binary]==3.3.9
-scipy==1.17.1

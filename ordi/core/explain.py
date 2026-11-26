@@ -43,7 +43,11 @@ def lines(result: dict[str, Any]) -> list[str]:
         out += _allocation(outputs, status)
     elif result["capability"] == "schedule" and outputs:
         out += _schedule(outputs, status)
-    if status in ("succeeded", "infeasible"):
+    elif result["capability"] == "forecast" and outputs:
+        out += _forecast(outputs, result["data_sufficiency"]["level"])
+    elif result["capability"] == "simulate" and outputs:
+        out += _simulation(outputs)
+    if status in ("succeeded", "infeasible") and result["capability"] in ("allocate", "schedule"):
         if status == "succeeded" and solver_status != "optimal":
             out.append("This plan satisfies every hard constraint but was not proven optimal.")
         if result["fallback_used"]:
@@ -109,6 +113,53 @@ def _schedule(outputs: dict[str, Any], status: str) -> list[str]:
     out += [f"Not fully met: {q(v)}." for v in outputs["soft_violations"][:MAX_ITEMS]]
     if not outputs["soft_violations"]:
         out.append("No soft preference was missed.")
+    return out
+
+
+def _forecast(outputs: dict[str, Any], level: str) -> list[str]:
+    top = outputs["levels"][-1]
+    model = outputs["model_used"]
+    out = [f"The forecast uses {q(model)}."]
+    for row in outputs["forecast"][:MAX_ITEMS]:
+        out.append(f"{q(row['time'])}: {number(row['point'])}, between {number(row[f'lo_{top}'])} and "
+                   f"{number(row[f'hi_{top}'])} at the {number(top)} percent level.")
+    if len(outputs["forecast"]) > MAX_ITEMS:
+        out.append("Later periods are listed in the result.")
+    metric = outputs["selection_metric"]
+    for row in outputs["comparison"]:
+        if row[metric] is not None:
+            out.append(f"Backtest error ({metric.upper()}) of {q(row['model'])}: {number(row[metric])}.")
+    for row in outputs["coverage"]:
+        if row["model"] == model:
+            out.append(f"On the backtest, the {number(row['level'])} percent interval of {q(model)} contained a "
+                       f"share of {number(row['observed'])} of {number(row['points'])} outcomes.")
+    if outputs["fallback_reason"]:
+        out.append(f"Fallback: {q(outputs['fallback_reason'])}.")
+    if level != "sufficient":
+        out.append("The history is short or incomplete, so treat this forecast with particular caution.")
+    out.append("These are model estimates, not measurements.")
+    return out
+
+
+def _simulation(outputs: dict[str, Any]) -> list[str]:
+    base, tail, metric = outputs["base"], outputs["tail"], q(outputs["metric"])
+    spread = base["percentiles"]
+    out = [f"Across {number(outputs['n_samples'])} samples the mean of {metric} is {number(base['mean'])}.",
+           f"The median is {number(spread['p50'])}; the central range of samples runs from {number(spread['p5'])} "
+           f"to {number(spread['p95'])}.",
+           f"In the {tail['side']} tail at level {number(tail['level'])}, the boundary is "
+           f"{number(tail['value_at_level'])} and the average beyond it is {number(tail['conditional_mean'])}."]
+    for t in outputs["thresholds"][:MAX_ITEMS]:
+        way = "above" if t["op"] == ">" else "below"
+        out.append(f"{q(t['name'])}: the share of samples {way} {number(t['value'])} is "
+                   f"{number(t['probability'])}.")
+    for row in [r for r in outputs["sensitivity"] if r["swing"] != 0][:3]:
+        out.append(f"Moving {q(row['variable'])} from its low to its high value changes the result by "
+                   f"{number(row['swing'])}.")
+    for s in outputs["scenarios"][:MAX_ITEMS]:
+        out.append(f"Under {q(s['name'])} the mean is {number(s['mean'])}, a change of "
+                   f"{number(s['change_in_mean'])}.")
+    out.append("These are simulated outcomes of the stated assumptions, not predictions.")
     return out
 
 

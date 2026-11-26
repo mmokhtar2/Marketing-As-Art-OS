@@ -1,0 +1,10 @@
+# OPTIONAL and NOT installed by the Dockerfile. Chronos-2 on the CPU.
+# NOT YET VERIFIED: these were never installed or run (docs/ordi/phase2_resources.md says why and how to do it).
+# The extra index serves CPU-only torch wheels; without it, Linux pip fetches the much larger GPU build.
+--extra-index-url https://download.pytorch.org/whl/cpu
+-r requirements.txt
+torch==2.15.0
+chronos-forecasting==2.3.2
+transformers==5.24.1
+accelerate==1.16.0
+einops==0.8.2

@@ -16,6 +16,9 @@ dataset_schemas:
     id: asset class
     expected_return: your assumed return
     upper: largest weight allowed
+  revenue_history:
+    date: period start
+    value: observed quantity
 constraint_templates:
   - name: capital_budget
     constraint: {field: capital, sense: "<=", rhs: 5000}
@@ -36,6 +39,23 @@ decision_models:
     params:
       objective: {sense: maximize, field: expected_return}
     constraint_templates: [fully_invested]
+  - name: revenue_forecast
+    capability: forecast
+    description: Monthly revenue for the next two quarters.
+    params: {frequency: monthly, horizon: 6, series: revenue}
+  - name: liquidity_stress
+    capability: simulate
+    description: Month-end cash under resampled flows and stress cases.
+    params:
+      variables:
+        inflow: {distribution: bootstrap, column: inflow}
+        outflow: {distribution: bootstrap, column: outflow}
+      metric: {name: closing_cash, expression: {op: sub, args: [{op: add, args: [1500, inflow]}, outflow]}}
+      scenarios:
+        - {name: inflows_down_30_percent, changes: {inflow: {scale: 0.7}}}
+        - {name: outflows_up_20_percent, changes: {outflow: {scale: 1.2}}}
+      thresholds:
+        - {name: cash_below_zero, op: "<", value: 0}
 scenarios:
   - {name: liquidity_stress, description: Available capital is reduced.}
   - {name: risk_aversion, description: The weight on variance is raised or lowered.}
