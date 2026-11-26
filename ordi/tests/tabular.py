@@ -61,5 +61,32 @@ def counted(rows_total, positives, seed=0):
              "churned": 1 if i in marked else 0} for i in range(rows_total)]
 
 
+def signal_244(shape, n=900, positives=244, seed=0, strength=6.0, unlabelled=20):
+    """Exactly `positives` of `n` labelled rows are positive, with a strong signal of a chosen shape.
+
+    "linear": the log-odds are a straight-line mix of two columns, which is what a logistic model assumes.
+    "nonlinear": positive when `a` and `b` are both clearly high or both clearly low (a * b > 0.14, about 29 percent of
+    rows, a little more than the share of positives); neither column on its own says which, so no straight line helps.
+    The positives are the `positives` highest of signal plus logistic noise, so the count is exact.
+    """
+    rng = random.Random(f"{shape}/{seed}")
+    rows, scores = [], []
+    for i in range(n + unlabelled):
+        a, b, c = rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)
+        if shape == "linear":
+            signal = a - 0.7 * b
+        elif shape == "nonlinear":
+            signal = 1.0 if a * b > 0.14 else -1.0
+        else:
+            raise ValueError(f"unknown shape: {shape}")
+        u = min(max(rng.random(), 1e-12), 1 - 1e-12)
+        scores.append(strength * signal + math.log(u / (1 - u)))
+        rows.append({"id": f"r{i:05d}", "date": day(i), "a": round(a, 5), "b": round(b, 5), "c": round(c, 5)})
+    marked = set(sorted(range(n), key=lambda i: -scores[i])[:positives])
+    for i, row in enumerate(rows):
+        row["churned"] = (1 if i in marked else 0) if i < n else None
+    return rows
+
+
 def predict(rows, target="churned", **params):
     return run("predict", {"target": target, "time_field": "date", **params}, rows)

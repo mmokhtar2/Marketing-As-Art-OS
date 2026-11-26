@@ -4,9 +4,12 @@ Plan: [`docs/ORDI_CLAUDE_CODE_PLAN.md`](../docs/ORDI_CLAUDE_CODE_PLAN.md). Secti
 everything else. **Status: Phase 4, causal.** `allocate`, `schedule`, `forecast`, `simulate`, `route`, `predict`,
 `causal` and `hello`.
 
-> **Chronos-2 is unverified.** The adapter exists and is tested against a stand-in, but the real model has never
-> been installed or run, and the worker image does not contain it. Every forecast today returns a statistical
-> baseline and says why. See [`docs/ordi/phase2_resources.md`](../docs/ordi/phase2_resources.md).
+> **Chronos-2 is unverified.** The adapter is tested against a stand-in. An optional image
+> (`ordi/worker/Dockerfile.chronos`) got as far as installing the packages and downloading the model, but the model
+> has never been loaded or run, and the default worker image does not contain it. Every forecast today returns a
+> statistical baseline and says why. See
+> [`docs/ordi/phase2_chronos_verified.md`](../docs/ordi/phase2_chronos_verified.md). Worker size:
+> [`docs/ordi/worker_sizing.md`](../docs/ordi/worker_sizing.md).
 
 ## Pieces
 
@@ -220,6 +223,7 @@ explanation would need a backend change, which is not part of this phase.
 | `ORDI_JOB_TIMEOUT_S` | | yes | `120` |
 | `ORDI_MAX_MEMORY_MB` | | yes | `768` per job process |
 | `ORDI_POLL_INTERVAL_S` | | yes | `2` |
+| `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `NUMEXPR_NUM_THREADS` | | yes | `1` inside each job process |
 | `ORDI_CHRONOS_ALLOW_DOWNLOAD` | | yes | unset: only model files already present are loaded |
 | `ORDI_CHRONOS_MODEL`, `ORDI_CHRONOS_REVISION` | | yes | the pinned `amazon/chronos-2` revision |
 | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` | existing | yes | preview project values on preview |

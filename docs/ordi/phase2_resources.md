@@ -1,5 +1,9 @@
 # Phase 2 resources: time, memory and the worker size
 
+> **Later (2026-11-26):** the Chronos-2 packages installed and the model downloaded in an image build, still without
+> being run ([`phase2_chronos_verified.md`](phase2_chronos_verified.md)). The size advice below is replaced by
+> [`worker_sizing.md`](worker_sizing.md).
+
 ## Status
 
 | What | State |
