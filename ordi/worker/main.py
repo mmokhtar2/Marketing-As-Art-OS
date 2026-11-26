@@ -84,7 +84,9 @@ def execute_job(job: dict[str, Any], max_rows: int, conn) -> None:
         from ordi.core import registry
 
         result = registry.run(job)
-        conn.send({"status": result["status"], "result": result})
+        # A capability that could not produce a plan says why on the job itself, too.
+        why = result["method"]["solver_status"] if result["status"] == "failed" else None
+        conn.send({"status": result["status"], "result": result, "error": why})
     except Exception as error:  # noqa: BLE001 - a job's failure is its result, not the worker's
         conn.send({"error": f"{type(error).__name__}: {error}"[:500]})
     finally:

@@ -1,0 +1,327 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-financial_services-capital_budget-0",
+  "capability": "allocate",
+  "industry": "financial_services",
+  "params": {
+   "objective": {
+    "sense": "maximize",
+    "field": "npv"
+   },
+   "constraints": [
+    {
+     "name": "capital_budget",
+     "field": "capital",
+     "sense": "<=",
+     "rhs": 6480
+    },
+    {
+     "name": "staff_capacity",
+     "field": "staff",
+     "sense": "<=",
+     "rhs": 73
+    }
+   ],
+   "time_limit_s": 10,
+   "model": "capital_budget",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "project-01",
+    "type": "binary",
+    "capital": 1160,
+    "npv": 795,
+    "staff": 5
+   },
+   {
+    "id": "project-02",
+    "type": "binary",
+    "capital": 1360,
+    "npv": 220,
+    "staff": 4
+   },
+   {
+    "id": "project-03",
+    "type": "binary",
+    "capital": 330,
+    "npv": 65,
+    "staff": 5
+   },
+   {
+    "id": "project-04",
+    "type": "binary",
+    "capital": 950,
+    "npv": 810,
+    "staff": 11
+   },
+   {
+    "id": "project-05",
+    "type": "binary",
+    "capital": 520,
+    "npv": 765,
+    "staff": 8
+   },
+   {
+    "id": "project-06",
+    "type": "binary",
+    "capital": 1390,
+    "npv": 215,
+    "staff": 11
+   },
+   {
+    "id": "project-07",
+    "type": "binary",
+    "capital": 1100,
+    "npv": 455,
+    "staff": 3
+   },
+   {
+    "id": "project-08",
+    "type": "binary",
+    "capital": 1300,
+    "npv": 595,
+    "staff": 9
+   },
+   {
+    "id": "project-09",
+    "type": "binary",
+    "capital": 550,
+    "npv": 175,
+    "staff": 2
+   },
+   {
+    "id": "project-10",
+    "type": "binary",
+    "capital": 550,
+    "npv": 545,
+    "staff": 5
+   },
+   {
+    "id": "project-11",
+    "type": "binary",
+    "capital": 480,
+    "npv": 590,
+    "staff": 9
+   },
+   {
+    "id": "project-12",
+    "type": "binary",
+    "capital": 450,
+    "npv": 560,
+    "staff": 12
+   },
+   {
+    "id": "project-13",
+    "type": "binary",
+    "capital": 1280,
+    "npv": 715,
+    "staff": 11
+   },
+   {
+    "id": "project-14",
+    "type": "binary",
+    "capital": 490,
+    "npv": 65,
+    "staff": 10
+   },
+   {
+    "id": "project-15",
+    "type": "binary",
+    "capital": 950,
+    "npv": 65,
+    "staff": 3
+   },
+   {
+    "id": "project-16",
+    "type": "binary",
+    "capital": 530,
+    "npv": 870,
+    "staff": 6
+   },
+   {
+    "id": "project-17",
+    "type": "binary",
+    "capital": 300,
+    "npv": 570,
+    "staff": 6
+   },
+   {
+    "id": "project-18",
+    "type": "binary",
+    "capital": 710,
+    "npv": 100,
+    "staff": 2
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-financial_services-capital_budget-0",
+  "capability": "allocate",
+  "industry": "financial_services",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 18,
+   "dataset_hash": "02de643803fc2359ca440142a0574c4629834f05d0e025aefc9d7cbc05b5c62d"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "Amounts may take any value in range unless an item is marked integer or binary.",
+   "An item cannot be negative unless it gives a negative lower bound.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: This is not investment advice."
+  ],
+  "constraints": [
+   "capital_budget: weighted total <= 6480",
+   "staff_capacity: weighted total <= 73"
+  ],
+  "method": {
+   "name": "pyomo+highs",
+   "version": "pyomo 6.11.0; highs 1.16.0",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem_class": "MIP",
+   "allocation": [
+    {
+     "id": "project-01",
+     "value": 1.0
+    },
+    {
+     "id": "project-02",
+     "value": 0.0
+    },
+    {
+     "id": "project-03",
+     "value": 0.0
+    },
+    {
+     "id": "project-04",
+     "value": 1.0
+    },
+    {
+     "id": "project-05",
+     "value": 1.0
+    },
+    {
+     "id": "project-06",
+     "value": 0.0
+    },
+    {
+     "id": "project-07",
+     "value": 0.0
+    },
+    {
+     "id": "project-08",
+     "value": 0.0
+    },
+    {
+     "id": "project-09",
+     "value": 0.0
+    },
+    {
+     "id": "project-10",
+     "value": 1.0
+    },
+    {
+     "id": "project-11",
+     "value": 1.0
+    },
+    {
+     "id": "project-12",
+     "value": 1.0
+    },
+    {
+     "id": "project-13",
+     "value": 1.0
+    },
+    {
+     "id": "project-14",
+     "value": 0.0
+    },
+    {
+     "id": "project-15",
+     "value": 0.0
+    },
+    {
+     "id": "project-16",
+     "value": 1.0
+    },
+    {
+     "id": "project-17",
+     "value": 1.0
+    },
+    {
+     "id": "project-18",
+     "value": 0.0
+    }
+   ],
+   "objective": {
+    "sense": "maximize",
+    "value": 6220.0,
+    "linear": 6220.0,
+    "risk": 0.0
+   },
+   "constraints": [
+    {
+     "name": "capital_budget",
+     "sense": "<=",
+     "rhs": 6480.0,
+     "activity": 6220.0,
+     "slack": 260.0,
+     "binding": false,
+     "shadow_price": null
+    },
+    {
+     "name": "staff_capacity",
+     "sense": "<=",
+     "rhs": 73.0,
+     "activity": 73.0,
+     "slack": 0.0,
+     "binding": true,
+     "shadow_price": null
+    }
+   ],
+   "mip_gap": 0.0,
+   "best_bound": 6220.0
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "items",
+     "passed": true,
+     "detail": "have 18, need at least 1"
+    },
+    {
+     "name": "objective_values",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "budget_or_capacity_constraints",
+     "passed": true,
+     "detail": "have 2, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the plan changes if the supplied figures differ from reality was not tested.",
+   "Shadow prices are not defined for integer problems."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 6220.\n“project-01” is allocated 1.\n“project-04” is allocated 1.\n“project-05” is allocated 1.\n“project-10” is allocated 1.\n“project-11” is allocated 1.\n“project-12” is allocated 1.\n“project-13” is allocated 1.\n“project-16” is allocated 1.\nSmaller allocations are listed in the result.\n“staff_capacity” is at its limit.\n“capital_budget” has 260 unused.\nThese figures treat the inputs as exact."
+ }
+}

@@ -1,0 +1,49 @@
+industry: financial_services
+title: Financial Services
+status: ready
+kpis:
+  - {name: net_present_value, unit: currency, description: Sum of the stated value of funded projects}
+  - {name: capital_used, unit: currency, description: Capital taken by funded projects}
+  - {name: portfolio_variance, unit: variance, description: Variance implied by the covariance supplied}
+dataset_schemas:
+  projects:
+    id: project
+    npv: your stated net present value
+    capital: capital required
+    staff: staff required
+    type: binary
+  asset_classes:
+    id: asset class
+    expected_return: your assumed return
+    upper: largest weight allowed
+constraint_templates:
+  - name: capital_budget
+    constraint: {field: capital, sense: "<=", rhs: 5000}
+    note: capital of at most 5000.
+  - name: fully_invested
+    constraint: {sense: "==", rhs: 1}
+    note: portfolio weights add to one.
+decision_models:
+  - name: capital_budget
+    capability: allocate
+    description: Which projects to fund for the most value within capital and staff.
+    params:
+      objective: {sense: maximize, field: npv}
+    constraint_templates: [capital_budget]
+  - name: portfolio
+    capability: allocate
+    description: Weights across asset classes trading assumed return against variance.
+    params:
+      objective: {sense: maximize, field: expected_return}
+    constraint_templates: [fully_invested]
+scenarios:
+  - {name: liquidity_stress, description: Available capital is reduced.}
+  - {name: risk_aversion, description: The weight on variance is raised or lowered.}
+copy:
+  headline: Compare capital allocations under your own assumptions
+  disclaimer: Decision support only. Not investment advice. Returns and risk are your assumptions.
+guardrails:
+  human_review_required: true
+  no_automated_decisions: true
+  notes:
+    - This is not investment advice.

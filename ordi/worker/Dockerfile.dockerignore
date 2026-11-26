@@ -1,0 +1,5 @@
+# Used by Docker BuildKit for this Dockerfile only: send the build just the OR/DI package.
+*
+!ordi
+**/__pycache__
+ordi/tests

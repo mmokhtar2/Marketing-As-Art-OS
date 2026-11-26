@@ -1,0 +1,234 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-marketing_advertising-media_mix-0",
+  "capability": "allocate",
+  "industry": "marketing_advertising",
+  "params": {
+   "objective": {
+    "sense": "maximize",
+    "field": "conversions_per_unit"
+   },
+   "constraints": [
+    {
+     "name": "media_budget",
+     "sense": "<=",
+     "rhs": 118000
+    },
+    {
+     "name": "brand_floor",
+     "kind": "share",
+     "where": {
+      "objective_group": "brand"
+     },
+     "sense": ">=",
+     "share": 0.15
+    },
+    {
+     "name": "concentration_cap",
+     "kind": "share",
+     "where": {
+      "family": "paid_search"
+     },
+     "sense": "<=",
+     "share": 0.4
+    }
+   ],
+   "model": "media_mix",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "search-brand",
+    "family": "paid_search",
+    "objective_group": "brand",
+    "conversions_per_unit": 0.0303,
+    "upper": 17000
+   },
+   {
+    "id": "search-generic",
+    "family": "paid_search",
+    "objective_group": "performance",
+    "conversions_per_unit": 0.0169,
+    "upper": 16000
+   },
+   {
+    "id": "social-prospecting",
+    "family": "social",
+    "objective_group": "performance",
+    "conversions_per_unit": 0.014,
+    "upper": 25000
+   },
+   {
+    "id": "social-video",
+    "family": "social",
+    "objective_group": "brand",
+    "conversions_per_unit": 0.0283,
+    "upper": 38000
+   },
+   {
+    "id": "display-retargeting",
+    "family": "display",
+    "objective_group": "performance",
+    "conversions_per_unit": 0.0198,
+    "upper": 24000
+   },
+   {
+    "id": "connected-tv",
+    "family": "video",
+    "objective_group": "brand",
+    "conversions_per_unit": 0.0129,
+    "upper": 32000
+   },
+   {
+    "id": "affiliate",
+    "family": "partner",
+    "objective_group": "performance",
+    "conversions_per_unit": 0.0418,
+    "upper": 41000
+   },
+   {
+    "id": "audio",
+    "family": "audio",
+    "objective_group": "brand",
+    "conversions_per_unit": 0.0326,
+    "upper": 42000
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-marketing_advertising-media_mix-0",
+  "capability": "allocate",
+  "industry": "marketing_advertising",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 8,
+   "dataset_hash": "6968f78e0bc292799b6be0005e57f01ba3200617a8da51f9bbd3238d27acc881"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "Amounts may take any value in range unless an item is marked integer or binary.",
+   "An item cannot be negative unless it gives a negative lower bound.",
+   "Guardrail: Conversion rates are assumed inputs, not measured causal effects."
+  ],
+  "constraints": [
+   "media_budget: weighted total <= 118000",
+   "brand_floor: selected total >= 0.15 x total",
+   "concentration_cap: selected total <= 0.4 x total"
+  ],
+  "method": {
+   "name": "pyomo+highs",
+   "version": "pyomo 6.11.0; highs 1.16.0",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem_class": "LP",
+   "allocation": [
+    {
+     "id": "search-brand",
+     "value": 17000.0
+    },
+    {
+     "id": "search-generic",
+     "value": 0.0
+    },
+    {
+     "id": "social-prospecting",
+     "value": 0.0
+    },
+    {
+     "id": "social-video",
+     "value": 18000.0
+    },
+    {
+     "id": "display-retargeting",
+     "value": 0.0
+    },
+    {
+     "id": "connected-tv",
+     "value": 0.0
+    },
+    {
+     "id": "affiliate",
+     "value": 41000.0
+    },
+    {
+     "id": "audio",
+     "value": 42000.0
+    }
+   ],
+   "objective": {
+    "sense": "maximize",
+    "value": 4107.5,
+    "linear": 4107.5,
+    "risk": 0.0
+   },
+   "constraints": [
+    {
+     "name": "media_budget",
+     "sense": "<=",
+     "rhs": 118000.0,
+     "activity": 118000.0,
+     "slack": 0.0,
+     "binding": true,
+     "shadow_price": 0.0283
+    },
+    {
+     "name": "brand_floor",
+     "sense": ">=",
+     "rhs": 0.0,
+     "activity": 59300.0,
+     "slack": 59300.0,
+     "binding": false,
+     "shadow_price": 0.0
+    },
+    {
+     "name": "concentration_cap",
+     "sense": "<=",
+     "rhs": 0.0,
+     "activity": -30200.0,
+     "slack": 30200.0,
+     "binding": false,
+     "shadow_price": 0.0
+    }
+   ],
+   "mip_gap": null,
+   "best_bound": null
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "items",
+     "passed": true,
+     "detail": "have 8, need at least 1"
+    },
+    {
+     "name": "objective_values",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "budget_or_capacity_constraints",
+     "passed": true,
+     "detail": "have 3, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the plan changes if the supplied figures differ from reality was not tested."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 4107.5.\n“audio” is allocated 42000.\n“affiliate” is allocated 41000.\n“social-video” is allocated 18000.\n“search-brand” is allocated 17000.\n“media_budget” is at its limit.\nAt the margin, one more unit of the “media_budget” limit changes the objective by 0.0283.\n“brand_floor” has 59300 unused.\n“concentration_cap” has 30200 unused.\nThese figures treat the inputs as exact."
+ }
+}

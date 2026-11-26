@@ -115,7 +115,7 @@ def test_the_lease_outlasts_the_job_timeout(make_worker):
 
 
 def test_a_job_that_raises_fails_without_a_retry(make_worker):
-    queue = MemoryQueue(job(capability="allocate"))
+    queue = MemoryQueue(job(capability="route"))
     worker = make_worker(queue)
     drive(worker, lambda: queue.finished)
     assert queue.finished[0]["status"] == "failed"

@@ -12,6 +12,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt
 COPY ordi/__init__.py ordi/__init__.py
 COPY ordi/core ordi/core
 COPY ordi/capabilities ordi/capabilities
+COPY ordi/industries ordi/industries
 COPY ordi/worker ordi/worker
 
 RUN useradd --no-create-home --uid 10001 ordi

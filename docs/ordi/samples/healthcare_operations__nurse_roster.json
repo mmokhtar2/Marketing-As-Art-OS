@@ -1,0 +1,674 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-healthcare_operations-nurse_roster-0",
+  "capability": "schedule",
+  "industry": "healthcare_operations",
+  "params": {
+   "problem": "rostering",
+   "constraints": {
+    "min_rest": 8
+   },
+   "objective": {
+    "preference_weight": 1,
+    "balance_weight": 2,
+    "cost_weight": 0
+   },
+   "time_limit_s": 5,
+   "model": "nurse_roster",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "type": "resource",
+    "id": "nurse-01",
+    "max_shifts": 5,
+    "skills": [
+     "intensive-care"
+    ],
+    "preferences": {
+     "day5-night": 2,
+     "day1-early": 2,
+     "day7-night": 2,
+     "day6-early": 1,
+     "day5-late": 2,
+     "day2-early": -1
+    }
+   },
+   {
+    "type": "resource",
+    "id": "nurse-02",
+    "max_shifts": 5,
+    "skills": [
+     "intensive-care"
+    ],
+    "preferences": {
+     "day7-late": 1,
+     "day1-late": 2,
+     "day7-night": -1,
+     "day4-late": 2,
+     "day2-night": 2,
+     "day4-early": -2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "nurse-03",
+    "max_shifts": 5,
+    "skills": [
+     "intensive-care"
+    ],
+    "preferences": {
+     "day5-late": 2,
+     "day3-late": -1,
+     "day1-early": 1,
+     "day7-night": 1,
+     "day6-night": -1,
+     "day3-early": 2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "nurse-04",
+    "max_shifts": 5,
+    "skills": [
+     "intensive-care"
+    ],
+    "preferences": {
+     "day5-early": 2,
+     "day3-late": 2,
+     "day6-early": 2,
+     "day2-late": 2,
+     "day7-late": 1,
+     "day5-late": -1
+    }
+   },
+   {
+    "type": "resource",
+    "id": "nurse-05",
+    "max_shifts": 5,
+    "skills": [
+     "intensive-care"
+    ],
+    "preferences": {
+     "day2-early": 2,
+     "day1-early": -1,
+     "day4-night": -2,
+     "day3-early": 2,
+     "day7-late": 1,
+     "day4-late": 1
+    }
+   },
+   {
+    "type": "resource",
+    "id": "nurse-06",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day4-late": -2,
+     "day6-late": 1,
+     "day3-early": 2,
+     "day2-night": -2,
+     "day1-late": -2,
+     "day3-night": -1
+    }
+   },
+   {
+    "type": "resource",
+    "id": "nurse-07",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day7-night": 1,
+     "day5-late": -2,
+     "day5-early": -2,
+     "day4-late": 1,
+     "day1-night": 1,
+     "day6-early": 2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "nurse-08",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day2-night": -1,
+     "day7-late": 2,
+     "day4-late": -2,
+     "day2-early": 2,
+     "day1-early": -2,
+     "day6-early": -1
+    }
+   },
+   {
+    "type": "resource",
+    "id": "nurse-09",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day1-early": 1,
+     "day2-night": -1,
+     "day2-early": 2,
+     "day3-night": -2,
+     "day4-late": 2,
+     "day7-late": 2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "nurse-10",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day5-late": -2,
+     "day4-night": -2,
+     "day7-night": 1,
+     "day5-night": 1,
+     "day4-early": -2,
+     "day2-early": -2
+    }
+   },
+   {
+    "type": "shift",
+    "id": "day1-early",
+    "start": 6,
+    "end": 14,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day1-late",
+    "start": 14,
+    "end": 22,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day1-night",
+    "start": 22,
+    "end": 30,
+    "required": 1,
+    "skill": "intensive-care"
+   },
+   {
+    "type": "shift",
+    "id": "day2-early",
+    "start": 30,
+    "end": 38,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day2-late",
+    "start": 38,
+    "end": 46,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day2-night",
+    "start": 46,
+    "end": 54,
+    "required": 1,
+    "skill": "intensive-care"
+   },
+   {
+    "type": "shift",
+    "id": "day3-early",
+    "start": 54,
+    "end": 62,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day3-late",
+    "start": 62,
+    "end": 70,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day3-night",
+    "start": 70,
+    "end": 78,
+    "required": 1,
+    "skill": "intensive-care"
+   },
+   {
+    "type": "shift",
+    "id": "day4-early",
+    "start": 78,
+    "end": 86,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day4-late",
+    "start": 86,
+    "end": 94,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day4-night",
+    "start": 94,
+    "end": 102,
+    "required": 1,
+    "skill": "intensive-care"
+   },
+   {
+    "type": "shift",
+    "id": "day5-early",
+    "start": 102,
+    "end": 110,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day5-late",
+    "start": 110,
+    "end": 118,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day5-night",
+    "start": 118,
+    "end": 126,
+    "required": 1,
+    "skill": "intensive-care"
+   },
+   {
+    "type": "shift",
+    "id": "day6-early",
+    "start": 126,
+    "end": 134,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day6-late",
+    "start": 134,
+    "end": 142,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day6-night",
+    "start": 142,
+    "end": 150,
+    "required": 1,
+    "skill": "intensive-care"
+   },
+   {
+    "type": "shift",
+    "id": "day7-early",
+    "start": 150,
+    "end": 158,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day7-late",
+    "start": 158,
+    "end": 166,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day7-night",
+    "start": 166,
+    "end": 174,
+    "required": 1,
+    "skill": "intensive-care"
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-healthcare_operations-nurse_roster-0",
+  "capability": "schedule",
+  "industry": "healthcare_operations",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 31,
+   "dataset_hash": "c35184c3c49ae009ea98d949bbb203b5910bc5b5614c53f0792f8a1ca16aff6f"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "All times are whole numbers in one unit; one resource does one thing at a time.",
+   "Costs, weights and priorities are used to three decimals.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: No clinical decisions are made by this tool."
+  ],
+  "constraints": [
+   "coverage:day1-early: day1-early needs exactly 2",
+   "coverage:day1-late: day1-late needs exactly 2",
+   "coverage:day1-night: day1-night needs exactly 1",
+   "skill:day1-night: day1-night requires the skill intensive-care",
+   "coverage:day2-early: day2-early needs exactly 2",
+   "coverage:day2-late: day2-late needs exactly 2",
+   "coverage:day2-night: day2-night needs exactly 1",
+   "skill:day2-night: day2-night requires the skill intensive-care",
+   "coverage:day3-early: day3-early needs exactly 2",
+   "coverage:day3-late: day3-late needs exactly 2",
+   "coverage:day3-night: day3-night needs exactly 1",
+   "skill:day3-night: day3-night requires the skill intensive-care",
+   "coverage:day4-early: day4-early needs exactly 2",
+   "coverage:day4-late: day4-late needs exactly 2",
+   "coverage:day4-night: day4-night needs exactly 1",
+   "skill:day4-night: day4-night requires the skill intensive-care",
+   "coverage:day5-early: day5-early needs exactly 2",
+   "coverage:day5-late: day5-late needs exactly 2",
+   "coverage:day5-night: day5-night needs exactly 1",
+   "skill:day5-night: day5-night requires the skill intensive-care",
+   "coverage:day6-early: day6-early needs exactly 2",
+   "coverage:day6-late: day6-late needs exactly 2",
+   "coverage:day6-night: day6-night needs exactly 1",
+   "skill:day6-night: day6-night requires the skill intensive-care",
+   "coverage:day7-early: day7-early needs exactly 2",
+   "coverage:day7-late: day7-late needs exactly 2",
+   "coverage:day7-night: day7-night needs exactly 1",
+   "skill:day7-night: day7-night requires the skill intensive-care",
+   "max_shifts:nurse-01: nurse-01 has a limit on the number of shifts",
+   "rest:nurse-01: nurse-01 needs 8 time units between shifts",
+   "max_shifts:nurse-02: nurse-02 has a limit on the number of shifts",
+   "rest:nurse-02: nurse-02 needs 8 time units between shifts",
+   "max_shifts:nurse-03: nurse-03 has a limit on the number of shifts",
+   "rest:nurse-03: nurse-03 needs 8 time units between shifts",
+   "max_shifts:nurse-04: nurse-04 has a limit on the number of shifts",
+   "rest:nurse-04: nurse-04 needs 8 time units between shifts",
+   "max_shifts:nurse-05: nurse-05 has a limit on the number of shifts",
+   "rest:nurse-05: nurse-05 needs 8 time units between shifts",
+   "max_shifts:nurse-06: nurse-06 has a limit on the number of shifts",
+   "rest:nurse-06: nurse-06 needs 8 time units between shifts",
+   "max_shifts:nurse-07: nurse-07 has a limit on the number of shifts",
+   "rest:nurse-07: nurse-07 needs 8 time units between shifts",
+   "max_shifts:nurse-08: nurse-08 has a limit on the number of shifts",
+   "rest:nurse-08: nurse-08 needs 8 time units between shifts",
+   "max_shifts:nurse-09: nurse-09 has a limit on the number of shifts",
+   "rest:nurse-09: nurse-09 needs 8 time units between shifts",
+   "max_shifts:nurse-10: nurse-10 has a limit on the number of shifts",
+   "rest:nurse-10: nurse-10 needs 8 time units between shifts"
+  ],
+  "method": {
+   "name": "ortools-cp-sat",
+   "version": "ortools 9.15.6755",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem": "rostering",
+   "assignments": [
+    {
+     "demand": "day1-early",
+     "resource": "nurse-01",
+     "start": 6,
+     "end": 14
+    },
+    {
+     "demand": "day1-early",
+     "resource": "nurse-09",
+     "start": 6,
+     "end": 14
+    },
+    {
+     "demand": "day1-late",
+     "resource": "nurse-02",
+     "start": 14,
+     "end": 22
+    },
+    {
+     "demand": "day1-late",
+     "resource": "nurse-10",
+     "start": 14,
+     "end": 22
+    },
+    {
+     "demand": "day1-night",
+     "resource": "nurse-05",
+     "start": 22,
+     "end": 30
+    },
+    {
+     "demand": "day2-early",
+     "resource": "nurse-08",
+     "start": 30,
+     "end": 38
+    },
+    {
+     "demand": "day2-early",
+     "resource": "nurse-09",
+     "start": 30,
+     "end": 38
+    },
+    {
+     "demand": "day2-late",
+     "resource": "nurse-03",
+     "start": 38,
+     "end": 46
+    },
+    {
+     "demand": "day2-late",
+     "resource": "nurse-04",
+     "start": 38,
+     "end": 46
+    },
+    {
+     "demand": "day2-night",
+     "resource": "nurse-02",
+     "start": 46,
+     "end": 54
+    },
+    {
+     "demand": "day3-early",
+     "resource": "nurse-05",
+     "start": 54,
+     "end": 62
+    },
+    {
+     "demand": "day3-early",
+     "resource": "nurse-06",
+     "start": 54,
+     "end": 62
+    },
+    {
+     "demand": "day3-late",
+     "resource": "nurse-02",
+     "start": 62,
+     "end": 70
+    },
+    {
+     "demand": "day3-late",
+     "resource": "nurse-04",
+     "start": 62,
+     "end": 70
+    },
+    {
+     "demand": "day3-night",
+     "resource": "nurse-05",
+     "start": 70,
+     "end": 78
+    },
+    {
+     "demand": "day4-early",
+     "resource": "nurse-06",
+     "start": 78,
+     "end": 86
+    },
+    {
+     "demand": "day4-early",
+     "resource": "nurse-07",
+     "start": 78,
+     "end": 86
+    },
+    {
+     "demand": "day4-late",
+     "resource": "nurse-02",
+     "start": 86,
+     "end": 94
+    },
+    {
+     "demand": "day4-late",
+     "resource": "nurse-09",
+     "start": 86,
+     "end": 94
+    },
+    {
+     "demand": "day4-night",
+     "resource": "nurse-03",
+     "start": 94,
+     "end": 102
+    },
+    {
+     "demand": "day5-early",
+     "resource": "nurse-04",
+     "start": 102,
+     "end": 110
+    },
+    {
+     "demand": "day5-early",
+     "resource": "nurse-10",
+     "start": 102,
+     "end": 110
+    },
+    {
+     "demand": "day5-late",
+     "resource": "nurse-03",
+     "start": 110,
+     "end": 118
+    },
+    {
+     "demand": "day5-late",
+     "resource": "nurse-08",
+     "start": 110,
+     "end": 118
+    },
+    {
+     "demand": "day5-night",
+     "resource": "nurse-01",
+     "start": 118,
+     "end": 126
+    },
+    {
+     "demand": "day6-early",
+     "resource": "nurse-04",
+     "start": 126,
+     "end": 134
+    },
+    {
+     "demand": "day6-early",
+     "resource": "nurse-07",
+     "start": 126,
+     "end": 134
+    },
+    {
+     "demand": "day6-late",
+     "resource": "nurse-03",
+     "start": 134,
+     "end": 142
+    },
+    {
+     "demand": "day6-late",
+     "resource": "nurse-06",
+     "start": 134,
+     "end": 142
+    },
+    {
+     "demand": "day6-night",
+     "resource": "nurse-05",
+     "start": 142,
+     "end": 150
+    },
+    {
+     "demand": "day7-early",
+     "resource": "nurse-07",
+     "start": 150,
+     "end": 158
+    },
+    {
+     "demand": "day7-early",
+     "resource": "nurse-10",
+     "start": 150,
+     "end": 158
+    },
+    {
+     "demand": "day7-late",
+     "resource": "nurse-08",
+     "start": 158,
+     "end": 166
+    },
+    {
+     "demand": "day7-late",
+     "resource": "nurse-09",
+     "start": 158,
+     "end": 166
+    },
+    {
+     "demand": "day7-night",
+     "resource": "nurse-01",
+     "start": 166,
+     "end": 174
+    }
+   ],
+   "objective": {
+    "sense": "minimize",
+    "value": -38.0
+   },
+   "best_bound": -38.0,
+   "soft_violations": [
+    "nurse-01 does not get preferred day5-late",
+    "nurse-01 does not get preferred day6-early",
+    "nurse-02 does not get preferred day7-late",
+    "nurse-03 does not get preferred day1-early",
+    "nurse-03 does not get preferred day3-early",
+    "nurse-03 does not get preferred day7-night",
+    "nurse-04 does not get preferred day7-late",
+    "nurse-05 does not get preferred day2-early",
+    "nurse-05 does not get preferred day4-late",
+    "nurse-05 does not get preferred day7-late",
+    "nurse-07 does not get preferred day1-night",
+    "nurse-07 does not get preferred day4-late",
+    "nurse-07 does not get preferred day7-night",
+    "nurse-10 does not get preferred day5-night",
+    "nurse-10 does not get preferred day7-night"
+   ],
+   "partial": false
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "resources",
+     "passed": true,
+     "detail": "have 10, need at least 1"
+    },
+    {
+     "name": "demand",
+     "passed": true,
+     "detail": "have 21, need at least 1"
+    },
+    {
+     "name": "time_windows",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the schedule changes if durations, availability or demand differ was not tested."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe minimized objective value is -38.\n“day1-early” runs on “nurse-01” from 6 to 14.\n“day1-early” runs on “nurse-09” from 6 to 14.\n“day1-late” runs on “nurse-02” from 14 to 22.\n“day1-late” runs on “nurse-10” from 14 to 22.\n“day1-night” runs on “nurse-05” from 22 to 30.\n“day2-early” runs on “nurse-08” from 30 to 38.\n“day2-early” runs on “nurse-09” from 30 to 38.\n“day2-late” runs on “nurse-03” from 38 to 46.\nFurther assignments are listed in the result.\nNot fully met: “nurse-01 does not get preferred day5-late”.\nNot fully met: “nurse-01 does not get preferred day6-early”.\nNot fully met: “nurse-02 does not get preferred day7-late”.\nNot fully met: “nurse-03 does not get preferred day1-early”.\nNot fully met: “nurse-03 does not get preferred day3-early”.\nNot fully met: “nurse-03 does not get preferred day7-night”.\nNot fully met: “nurse-04 does not get preferred day7-late”.\nNot fully met: “nurse-05 does not get preferred day2-early”.\nThese figures treat the inputs as exact."
+ }
+}

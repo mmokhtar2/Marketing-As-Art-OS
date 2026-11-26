@@ -1,0 +1,38 @@
+industry: marketing_advertising
+title: Marketing and Advertising
+status: ready
+kpis:
+  - {name: expected_conversions, unit: conversions, description: Sum of spend times the stated conversion rate}
+  - {name: media_spend, unit: currency, description: Total spend across channels}
+dataset_schemas:
+  channel_mix:
+    id: channel or campaign
+    conversions_per_unit: your stated conversions per unit of spend
+    upper: most that can be spent on the channel
+    objective_group: performance or brand
+constraint_templates:
+  - name: media_budget
+    constraint: {sense: "<=", rhs: 100000}
+    note: total media spend of at most 100000.
+  - name: brand_floor
+    constraint: {kind: share, where: {objective_group: brand}, sense: ">=", share: 0.15}
+    note: brand channels get at least 15 percent of spend.
+  - name: concentration_cap
+    constraint: {kind: share, where: {family: paid_search}, sense: "<=", share: 0.4}
+    note: paid search gets at most 40 percent of spend.
+decision_models:
+  - name: media_mix
+    capability: allocate
+    description: Spend per channel for the most conversions within budget and mix rules.
+    params:
+      objective: {sense: maximize, field: conversions_per_unit}
+    constraint_templates: [media_budget, brand_floor, concentration_cap]
+scenarios:
+  - {name: rate_decline, description: Conversion rates fall on one channel.}
+  - {name: budget_change, description: The total budget moves up or down.}
+copy:
+  headline: Split the media budget across channels
+  disclaimer: Conversion rates are your inputs and are treated as constant; no causal effect is estimated.
+guardrails:
+  notes:
+    - Conversion rates are assumed inputs, not measured causal effects.

@@ -1,0 +1,37 @@
+industry: ecommerce_retail
+title: E-commerce and Retail
+status: ready
+kpis:
+  - {name: gross_margin, unit: currency, description: Total margin of the units stocked}
+  - {name: budget_used, unit: currency, description: Purchase cost of the units stocked}
+  - {name: shelf_space_used, unit: volume, description: Warehouse space the units take}
+dataset_schemas:
+  sku_stock:
+    id: SKU identifier
+    margin: margin per unit
+    unit_cost: purchase cost per unit
+    volume: space per unit
+    upper: expected demand in units (the most worth stocking)
+    type: integer
+    category: product category
+constraint_templates:
+  - name: purchase_budget
+    constraint: {field: unit_cost, sense: "<=", rhs: 25000}
+    note: purchase spend of at most 25000.
+  - name: category_balance
+    constraint: {kind: share, field: unit_cost, where: {category: apparel}, sense: "<=", share: 0.5}
+    note: apparel takes at most half of the purchase spend.
+decision_models:
+  - name: stock_budget
+    capability: allocate
+    description: Units to stock per SKU for the highest margin within budget and space.
+    params:
+      objective: {sense: maximize, field: margin}
+    constraint_templates: [purchase_budget, category_balance]
+scenarios:
+  - {name: demand_peak, description: Demand limits rise ahead of a seasonal peak.}
+  - {name: budget_cut, description: The purchase budget is reduced.}
+copy:
+  headline: Stock the mix that earns the most within your budget
+  disclaimer: Demand limits are inputs; this model does not forecast demand.
+guardrails: {}

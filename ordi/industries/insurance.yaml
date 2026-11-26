@@ -1,0 +1,5 @@
+# Stub: no decision models yet (plan phase 5).
+industry: insurance
+title: Insurance
+status: stub
+guardrails: {human_review_required: true, no_automated_decisions: true, notes: [No underwriting or claim denial decisions., Fairness must be reviewed before any use.]}

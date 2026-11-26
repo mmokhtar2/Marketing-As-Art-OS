@@ -1,7 +1,7 @@
 """Schema contract test run against every registered capability (plan section 8)."""
 import pytest
 
-from ordi.core import registry
+from ordi.core import explain_guard, registry
 from ordi.core.audit import dataset_hash
 from ordi.core.schema import ResultContract
 
@@ -20,11 +20,14 @@ def test_every_capability_returns_the_contract_for_its_job(capability):
     assert result.capability == capability
     assert result.industry == "logistics_supply_chain"
     assert result.method.version
-    assert result.explanation is None          # no LLM in the worker
+    if capability == "hello":
+        assert result.explanation is None
+    else:                                      # templated from solver facts; no LLM in the worker
+        assert explain_guard.problems(result.explanation, result.model_dump(mode="json")) == []
 
 
-def test_phase_0_registers_only_hello():
-    assert registry.names() == ["hello"]
+def test_exactly_the_phase_1_capabilities_are_registered():
+    assert registry.names() == ["allocate", "hello", "schedule"]
 
 
 def test_hello_reports_what_it_received():
@@ -44,7 +47,7 @@ def test_a_job_with_null_params_and_dataset_still_runs():
 
 def test_unknown_capability_is_refused():
     with pytest.raises(registry.UnknownCapability):
-        registry.run(job("allocate"))
+        registry.run(job("route"))
 
 
 def test_a_result_for_another_job_is_refused(monkeypatch):
