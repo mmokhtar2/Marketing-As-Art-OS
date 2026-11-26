@@ -1,0 +1,381 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-ecommerce_retail-stock_budget-0",
+  "capability": "allocate",
+  "industry": "ecommerce_retail",
+  "params": {
+   "objective": {
+    "sense": "maximize",
+    "field": "margin"
+   },
+   "constraints": [
+    {
+     "name": "purchase_budget",
+     "field": "unit_cost",
+     "sense": "<=",
+     "rhs": 28943
+    },
+    {
+     "name": "shelf_space",
+     "field": "volume",
+     "sense": "<=",
+     "rhs": 5006
+    },
+    {
+     "name": "category_balance",
+     "kind": "share",
+     "field": "unit_cost",
+     "where": {
+      "category": "apparel"
+     },
+     "sense": "<=",
+     "share": 0.5
+    }
+   ],
+   "time_limit_s": 10,
+   "mip_gap": 0.001,
+   "model": "stock_budget",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "apparel-sku-01",
+    "category": "apparel",
+    "type": "integer",
+    "unit_cost": 36.45,
+    "margin": 22.18,
+    "volume": 4,
+    "upper": 106
+   },
+   {
+    "id": "apparel-sku-02",
+    "category": "apparel",
+    "type": "integer",
+    "unit_cost": 17.94,
+    "margin": 2.82,
+    "volume": 5,
+    "upper": 52
+   },
+   {
+    "id": "apparel-sku-03",
+    "category": "apparel",
+    "type": "integer",
+    "unit_cost": 52.0,
+    "margin": 24.01,
+    "volume": 8,
+    "upper": 64
+   },
+   {
+    "id": "apparel-sku-04",
+    "category": "apparel",
+    "type": "integer",
+    "unit_cost": 46.74,
+    "margin": 12.2,
+    "volume": 4,
+    "upper": 153
+   },
+   {
+    "id": "apparel-sku-05",
+    "category": "apparel",
+    "type": "integer",
+    "unit_cost": 45.54,
+    "margin": 17.73,
+    "volume": 4,
+    "upper": 115
+   },
+   {
+    "id": "apparel-sku-06",
+    "category": "apparel",
+    "type": "integer",
+    "unit_cost": 43.94,
+    "margin": 16.23,
+    "volume": 8,
+    "upper": 140
+   },
+   {
+    "id": "home-sku-01",
+    "category": "home",
+    "type": "integer",
+    "unit_cost": 19.13,
+    "margin": 6.45,
+    "volume": 4,
+    "upper": 158
+   },
+   {
+    "id": "home-sku-02",
+    "category": "home",
+    "type": "integer",
+    "unit_cost": 33.07,
+    "margin": 11.56,
+    "volume": 6,
+    "upper": 108
+   },
+   {
+    "id": "home-sku-03",
+    "category": "home",
+    "type": "integer",
+    "unit_cost": 11.74,
+    "margin": 2.86,
+    "volume": 2,
+    "upper": 42
+   },
+   {
+    "id": "home-sku-04",
+    "category": "home",
+    "type": "integer",
+    "unit_cost": 24.9,
+    "margin": 6.21,
+    "volume": 3,
+    "upper": 37
+   },
+   {
+    "id": "home-sku-05",
+    "category": "home",
+    "type": "integer",
+    "unit_cost": 18.4,
+    "margin": 5.25,
+    "volume": 4,
+    "upper": 73
+   },
+   {
+    "id": "home-sku-06",
+    "category": "home",
+    "type": "integer",
+    "unit_cost": 12.83,
+    "margin": 5.63,
+    "volume": 7,
+    "upper": 94
+   },
+   {
+    "id": "electronics-sku-01",
+    "category": "electronics",
+    "type": "integer",
+    "unit_cost": 51.5,
+    "margin": 33.86,
+    "volume": 7,
+    "upper": 26
+   },
+   {
+    "id": "electronics-sku-02",
+    "category": "electronics",
+    "type": "integer",
+    "unit_cost": 54.17,
+    "margin": 29.01,
+    "volume": 1,
+    "upper": 45
+   },
+   {
+    "id": "electronics-sku-03",
+    "category": "electronics",
+    "type": "integer",
+    "unit_cost": 53.69,
+    "margin": 17.5,
+    "volume": 4,
+    "upper": 133
+   },
+   {
+    "id": "electronics-sku-04",
+    "category": "electronics",
+    "type": "integer",
+    "unit_cost": 23.9,
+    "margin": 4.61,
+    "volume": 6,
+    "upper": 79
+   },
+   {
+    "id": "electronics-sku-05",
+    "category": "electronics",
+    "type": "integer",
+    "unit_cost": 20.85,
+    "margin": 5.85,
+    "volume": 8,
+    "upper": 54
+   },
+   {
+    "id": "electronics-sku-06",
+    "category": "electronics",
+    "type": "integer",
+    "unit_cost": 26.25,
+    "margin": 17.79,
+    "volume": 4,
+    "upper": 56
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-ecommerce_retail-stock_budget-0",
+  "capability": "allocate",
+  "industry": "ecommerce_retail",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 18,
+   "dataset_hash": "a7fc60c55fdc6189e4dc8311839ad096b3935040c32dce16d86270059fd58e5d"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "Amounts may take any value in range unless an item is marked integer or binary.",
+   "An item cannot be negative unless it gives a negative lower bound."
+  ],
+  "constraints": [
+   "purchase_budget: weighted total <= 28943",
+   "shelf_space: weighted total <= 5006",
+   "category_balance: selected total <= 0.5 x total"
+  ],
+  "method": {
+   "name": "pyomo+highs",
+   "version": "pyomo 6.11.0; highs 1.16.0",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem_class": "MIP",
+   "allocation": [
+    {
+     "id": "apparel-sku-01",
+     "value": 106.0
+    },
+    {
+     "id": "apparel-sku-02",
+     "value": 0.0
+    },
+    {
+     "id": "apparel-sku-03",
+     "value": 64.0
+    },
+    {
+     "id": "apparel-sku-04",
+     "value": 0.0
+    },
+    {
+     "id": "apparel-sku-05",
+     "value": 115.0
+    },
+    {
+     "id": "apparel-sku-06",
+     "value": 46.0
+    },
+    {
+     "id": "home-sku-01",
+     "value": 155.0
+    },
+    {
+     "id": "home-sku-02",
+     "value": 108.0
+    },
+    {
+     "id": "home-sku-03",
+     "value": 0.0
+    },
+    {
+     "id": "home-sku-04",
+     "value": 0.0
+    },
+    {
+     "id": "home-sku-05",
+     "value": 0.0
+    },
+    {
+     "id": "home-sku-06",
+     "value": 94.0
+    },
+    {
+     "id": "electronics-sku-01",
+     "value": 26.0
+    },
+    {
+     "id": "electronics-sku-02",
+     "value": 45.0
+    },
+    {
+     "id": "electronics-sku-03",
+     "value": 28.0
+    },
+    {
+     "id": "electronics-sku-04",
+     "value": 0.0
+    },
+    {
+     "id": "electronics-sku-05",
+     "value": 0.0
+    },
+    {
+     "id": "electronics-sku-06",
+     "value": 56.0
+    }
+   ],
+   "objective": {
+    "sense": "maximize",
+    "value": 13122.75,
+    "linear": 13122.75,
+    "risk": 0.0
+   },
+   "constraints": [
+    {
+     "name": "purchase_budget",
+     "sense": "<=",
+     "rhs": 28943.0,
+     "activity": 28942.74,
+     "slack": 0.26,
+     "binding": false,
+     "shadow_price": null
+    },
+    {
+     "name": "shelf_space",
+     "sense": "<=",
+     "rhs": 5006.0,
+     "activity": 4253.0,
+     "slack": 753.0,
+     "binding": false,
+     "shadow_price": null
+    },
+    {
+     "name": "category_balance",
+     "sense": "<=",
+     "rhs": 0.0,
+     "activity": -21.33,
+     "slack": 21.33,
+     "binding": false,
+     "shadow_price": null
+    }
+   ],
+   "mip_gap": 0.0,
+   "best_bound": 13122.75
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "items",
+     "passed": true,
+     "detail": "have 18, need at least 1"
+    },
+    {
+     "name": "objective_values",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "budget_or_capacity_constraints",
+     "passed": true,
+     "detail": "have 3, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the plan changes if the supplied figures differ from reality was not tested.",
+   "Shadow prices are not defined for integer problems."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 13122.75.\n“home-sku-01” is allocated 155.\n“apparel-sku-05” is allocated 115.\n“home-sku-02” is allocated 108.\n“apparel-sku-01” is allocated 106.\n“home-sku-06” is allocated 94.\n“apparel-sku-03” is allocated 64.\n“electronics-sku-06” is allocated 56.\n“apparel-sku-06” is allocated 46.\nSmaller allocations are listed in the result.\n“purchase_budget” has 0.26 unused.\n“shelf_space” has 753 unused.\n“category_balance” has 21.33 unused.\nThese figures treat the inputs as exact."
+ }
+}

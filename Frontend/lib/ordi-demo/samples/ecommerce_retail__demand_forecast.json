@@ -1,0 +1,905 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-ecommerce_retail-demand_forecast-0",
+  "capability": "forecast",
+  "industry": "ecommerce_retail",
+  "params": {
+   "frequency": "daily",
+   "horizon": 14,
+   "series": "units",
+   "model": "demand_forecast",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "date": "2026-01-05",
+    "value": 254.92
+   },
+   {
+    "date": "2026-01-06",
+    "value": 218.27
+   },
+   {
+    "date": "2026-01-07",
+    "value": 231.34
+   },
+   {
+    "date": "2026-01-08",
+    "value": 242.4
+   },
+   {
+    "date": "2026-01-09",
+    "value": 277.25
+   },
+   {
+    "date": "2026-01-10",
+    "value": 330.56
+   },
+   {
+    "date": "2026-01-11",
+    "value": 269.12
+   },
+   {
+    "date": "2026-01-12",
+    "value": 237.76
+   },
+   {
+    "date": "2026-01-13",
+    "value": 246.78
+   },
+   {
+    "date": "2026-01-14",
+    "value": 232.9
+   },
+   {
+    "date": "2026-01-15",
+    "value": 252.79
+   },
+   {
+    "date": "2026-01-16",
+    "value": 284.36
+   },
+   {
+    "date": "2026-01-17",
+    "value": 323.19
+   },
+   {
+    "date": "2026-01-18",
+    "value": 252.52
+   },
+   {
+    "date": "2026-01-19",
+    "value": 247.45
+   },
+   {
+    "date": "2026-01-20",
+    "value": 240.79
+   },
+   {
+    "date": "2026-01-21",
+    "value": 244.38
+   },
+   {
+    "date": "2026-01-22",
+    "value": 240.87
+   },
+   {
+    "date": "2026-01-23",
+    "value": 258.78
+   },
+   {
+    "date": "2026-01-24",
+    "value": 344.39
+   },
+   {
+    "date": "2026-01-25",
+    "value": 268.34
+   },
+   {
+    "date": "2026-01-26",
+    "value": 235.96
+   },
+   {
+    "date": "2026-01-27",
+    "value": 240.42
+   },
+   {
+    "date": "2026-01-28",
+    "value": 243.55
+   },
+   {
+    "date": "2026-01-29",
+    "value": 249.25
+   },
+   {
+    "date": "2026-01-30",
+    "value": 266.21
+   },
+   {
+    "date": "2026-01-31",
+    "value": 327.66
+   },
+   {
+    "date": "2026-02-01",
+    "value": 278.38
+   },
+   {
+    "date": "2026-02-02",
+    "value": 249.36
+   },
+   {
+    "date": "2026-02-03",
+    "value": 228.6
+   },
+   {
+    "date": "2026-02-04",
+    "value": 206.9
+   },
+   {
+    "date": "2026-02-05",
+    "value": 235.2
+   },
+   {
+    "date": "2026-02-06",
+    "value": 281.02
+   },
+   {
+    "date": "2026-02-07",
+    "value": 342.04
+   },
+   {
+    "date": "2026-02-08",
+    "value": 259.28
+   },
+   {
+    "date": "2026-02-09",
+    "value": 236.07
+   },
+   {
+    "date": "2026-02-10",
+    "value": 233.75
+   },
+   {
+    "date": "2026-02-11",
+    "value": 266.14
+   },
+   {
+    "date": "2026-02-12",
+    "value": 251.74
+   },
+   {
+    "date": "2026-02-13",
+    "value": 275.0
+   },
+   {
+    "date": "2026-02-14",
+    "value": 319.77
+   },
+   {
+    "date": "2026-02-15",
+    "value": 281.0
+   },
+   {
+    "date": "2026-02-16",
+    "value": 238.31
+   },
+   {
+    "date": "2026-02-17",
+    "value": 219.39
+   },
+   {
+    "date": "2026-02-18",
+    "value": 257.39
+   },
+   {
+    "date": "2026-02-19",
+    "value": 257.71
+   },
+   {
+    "date": "2026-02-20",
+    "value": 291.7
+   },
+   {
+    "date": "2026-02-21",
+    "value": 332.42
+   },
+   {
+    "date": "2026-02-22",
+    "value": 257.49
+   },
+   {
+    "date": "2026-02-23",
+    "value": 252.25
+   },
+   {
+    "date": "2026-02-24",
+    "value": 209.3
+   },
+   {
+    "date": "2026-02-25",
+    "value": 252.71
+   },
+   {
+    "date": "2026-02-26",
+    "value": 219.88
+   },
+   {
+    "date": "2026-02-27",
+    "value": 271.87
+   },
+   {
+    "date": "2026-02-28",
+    "value": 332.26
+   },
+   {
+    "date": "2026-03-01",
+    "value": 238.17
+   },
+   {
+    "date": "2026-03-02",
+    "value": 257.76
+   },
+   {
+    "date": "2026-03-03",
+    "value": 252.31
+   },
+   {
+    "date": "2026-03-04",
+    "value": 235.6
+   },
+   {
+    "date": "2026-03-05",
+    "value": 281.3
+   },
+   {
+    "date": "2026-03-06",
+    "value": 282.45
+   },
+   {
+    "date": "2026-03-07",
+    "value": 340.46
+   },
+   {
+    "date": "2026-03-08",
+    "value": 286.73
+   },
+   {
+    "date": "2026-03-09",
+    "value": 249.13
+   },
+   {
+    "date": "2026-03-10",
+    "value": 233.67
+   },
+   {
+    "date": "2026-03-11",
+    "value": 264.69
+   },
+   {
+    "date": "2026-03-12",
+    "value": 275.07
+   },
+   {
+    "date": "2026-03-13",
+    "value": 283.38
+   },
+   {
+    "date": "2026-03-14",
+    "value": 342.45
+   },
+   {
+    "date": "2026-03-15",
+    "value": 263.08
+   },
+   {
+    "date": "2026-03-16",
+    "value": 260.41
+   },
+   {
+    "date": "2026-03-17",
+    "value": 244.58
+   },
+   {
+    "date": "2026-03-18",
+    "value": 252.32
+   },
+   {
+    "date": "2026-03-19",
+    "value": 248.04
+   },
+   {
+    "date": "2026-03-20",
+    "value": 260.61
+   },
+   {
+    "date": "2026-03-21",
+    "value": 346.05
+   },
+   {
+    "date": "2026-03-22",
+    "value": 281.94
+   },
+   {
+    "date": "2026-03-23",
+    "value": 257.58
+   },
+   {
+    "date": "2026-03-24",
+    "value": 247.88
+   },
+   {
+    "date": "2026-03-25",
+    "value": 227.32
+   },
+   {
+    "date": "2026-03-26",
+    "value": 269.8
+   },
+   {
+    "date": "2026-03-27",
+    "value": 290.78
+   },
+   {
+    "date": "2026-03-28",
+    "value": 338.29
+   },
+   {
+    "date": "2026-03-29",
+    "value": 274.85
+   },
+   {
+    "date": "2026-03-30",
+    "value": 260.84
+   },
+   {
+    "date": "2026-03-31",
+    "value": 255.37
+   },
+   {
+    "date": "2026-04-01",
+    "value": 259.78
+   },
+   {
+    "date": "2026-04-02",
+    "value": 254.46
+   },
+   {
+    "date": "2026-04-03",
+    "value": 284.45
+   },
+   {
+    "date": "2026-04-04",
+    "value": 350.4
+   },
+   {
+    "date": "2026-04-05",
+    "value": 273.07
+   },
+   {
+    "date": "2026-04-06",
+    "value": 257.12
+   },
+   {
+    "date": "2026-04-07",
+    "value": 245.5
+   },
+   {
+    "date": "2026-04-08",
+    "value": 256.26
+   },
+   {
+    "date": "2026-04-09",
+    "value": 253.78
+   },
+   {
+    "date": "2026-04-10",
+    "value": 293.21
+   },
+   {
+    "date": "2026-04-11",
+    "value": 326.63
+   },
+   {
+    "date": "2026-04-12",
+    "value": 277.54
+   },
+   {
+    "date": "2026-04-13",
+    "value": 237.58
+   },
+   {
+    "date": "2026-04-14",
+    "value": 243.71
+   },
+   {
+    "date": "2026-04-15",
+    "value": 255.73
+   },
+   {
+    "date": "2026-04-16",
+    "value": 250.29
+   },
+   {
+    "date": "2026-04-17",
+    "value": 300.35
+   },
+   {
+    "date": "2026-04-18",
+    "value": 318.1
+   },
+   {
+    "date": "2026-04-19",
+    "value": 286.33
+   },
+   {
+    "date": "2026-04-20",
+    "value": 257.84
+   },
+   {
+    "date": "2026-04-21",
+    "value": 259.31
+   },
+   {
+    "date": "2026-04-22",
+    "value": 246.15
+   },
+   {
+    "date": "2026-04-23",
+    "value": 274.41
+   },
+   {
+    "date": "2026-04-24",
+    "value": 307.07
+   },
+   {
+    "date": "2026-04-25",
+    "value": 356.62
+   },
+   {
+    "date": "2026-04-26",
+    "value": 285.69
+   },
+   {
+    "date": "2026-04-27",
+    "value": 266.6
+   },
+   {
+    "date": "2026-04-28",
+    "value": 265.94
+   },
+   {
+    "date": "2026-04-29",
+    "value": 279.44
+   },
+   {
+    "date": "2026-04-30",
+    "value": 281.13
+   },
+   {
+    "date": "2026-05-01",
+    "value": 307.1
+   },
+   {
+    "date": "2026-05-02",
+    "value": 334.27
+   },
+   {
+    "date": "2026-05-03",
+    "value": 284.89
+   },
+   {
+    "date": "2026-05-04",
+    "value": 268.76
+   },
+   {
+    "date": "2026-05-05",
+    "value": 244.4
+   },
+   {
+    "date": "2026-05-06",
+    "value": 251.08
+   },
+   {
+    "date": "2026-05-07",
+    "value": 261.46
+   },
+   {
+    "date": "2026-05-08",
+    "value": 305.48
+   },
+   {
+    "date": "2026-05-09",
+    "value": 350.74
+   },
+   {
+    "date": "2026-05-10",
+    "value": 296.88
+   },
+   {
+    "date": "2026-05-11",
+    "value": 265.43
+   },
+   {
+    "date": "2026-05-12",
+    "value": 256.57
+   },
+   {
+    "date": "2026-05-13",
+    "value": 248.08
+   },
+   {
+    "date": "2026-05-14",
+    "value": 297.81
+   },
+   {
+    "date": "2026-05-15",
+    "value": 326.64
+   },
+   {
+    "date": "2026-05-16",
+    "value": 342.58
+   },
+   {
+    "date": "2026-05-17",
+    "value": 295.3
+   },
+   {
+    "date": "2026-05-18",
+    "value": 263.06
+   },
+   {
+    "date": "2026-05-19",
+    "value": 263.6
+   },
+   {
+    "date": "2026-05-20",
+    "value": 254.48
+   },
+   {
+    "date": "2026-05-21",
+    "value": 254.26
+   },
+   {
+    "date": "2026-05-22",
+    "value": 306.53
+   },
+   {
+    "date": "2026-05-23",
+    "value": 326.69
+   },
+   {
+    "date": "2026-05-24",
+    "value": 309.77
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-ecommerce_retail-demand_forecast-0",
+  "capability": "forecast",
+  "industry": "ecommerce_retail",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 140,
+   "dataset_hash": "be43918b46b0ead4e0c0c95fb5c4f626e2b007abc40b43d89911b71d0ce635b9"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "The pattern in the history is assumed to continue; no outside event is modelled.",
+   "The series is daily with a season of 7 periods.",
+   "The history was never negative, so the forecast is not allowed below zero."
+  ],
+  "constraints": [
+   "Horizon 14 periods; interval levels [80, 95]"
+  ],
+  "method": {
+   "name": "auto_ets",
+   "version": "statsforecast 2.1.1",
+   "solver_status": "selected_by_backtest"
+  },
+  "outputs": {
+   "series": "units",
+   "frequency": "daily",
+   "season_length": 7,
+   "horizon": 14,
+   "levels": [
+    80,
+    95
+   ],
+   "observations": 140,
+   "forecast": [
+    {
+     "time": "2026-05-25",
+     "point": 271.217887,
+     "lo_80": 254.873765,
+     "hi_80": 287.562008,
+     "lo_95": 246.22171,
+     "hi_95": 296.214064
+    },
+    {
+     "time": "2026-05-26",
+     "point": 261.162796,
+     "lo_80": 244.818647,
+     "hi_80": 277.506944,
+     "lo_95": 236.166577,
+     "hi_95": 286.159014
+    },
+    {
+     "time": "2026-05-27",
+     "point": 266.868482,
+     "lo_80": 250.52424,
+     "hi_80": 283.212725,
+     "lo_95": 241.87212,
+     "hi_95": 291.864844
+    },
+    {
+     "time": "2026-05-28",
+     "point": 276.273753,
+     "lo_80": 259.92931,
+     "hi_80": 292.618197,
+     "lo_95": 251.277084,
+     "hi_95": 301.270423
+    },
+    {
+     "time": "2026-05-29",
+     "point": 306.785583,
+     "lo_80": 290.440791,
+     "hi_80": 323.130376,
+     "lo_95": 281.78838,
+     "hi_95": 331.782787
+    },
+    {
+     "time": "2026-05-30",
+     "point": 355.412998,
+     "lo_80": 339.067668,
+     "hi_80": 371.758327,
+     "lo_95": 330.414973,
+     "hi_95": 380.411022
+    },
+    {
+     "time": "2026-05-31",
+     "point": 295.301743,
+     "lo_80": 278.955648,
+     "hi_80": 311.647838,
+     "lo_95": 270.302548,
+     "hi_95": 320.300938
+    },
+    {
+     "time": "2026-06-01",
+     "point": 273.577731,
+     "lo_80": 257.230602,
+     "hi_80": 289.924861,
+     "lo_95": 248.576954,
+     "hi_95": 298.578508
+    },
+    {
+     "time": "2026-06-02",
+     "point": 263.52264,
+     "lo_80": 247.174167,
+     "hi_80": 279.871113,
+     "lo_95": 238.519808,
+     "hi_95": 288.525472
+    },
+    {
+     "time": "2026-06-03",
+     "point": 269.228326,
+     "lo_80": 252.87816,
+     "hi_80": 285.578493,
+     "lo_95": 244.222905,
+     "hi_95": 294.233748
+    },
+    {
+     "time": "2026-06-04",
+     "point": 278.633598,
+     "lo_80": 262.281348,
+     "hi_80": 294.985847,
+     "lo_95": 253.62499,
+     "hi_95": 303.642205
+    },
+    {
+     "time": "2026-06-05",
+     "point": 309.145428,
+     "lo_80": 292.790665,
+     "hi_80": 325.50019,
+     "lo_95": 284.132977,
+     "hi_95": 334.157879
+    },
+    {
+     "time": "2026-06-06",
+     "point": 357.772842,
+     "lo_80": 341.415096,
+     "hi_80": 374.130588,
+     "lo_95": 332.755829,
+     "hi_95": 382.789856
+    },
+    {
+     "time": "2026-06-07",
+     "point": 297.661588,
+     "lo_80": 281.300348,
+     "hi_80": 314.022827,
+     "lo_95": 272.639231,
+     "hi_95": 322.683944
+    }
+   ],
+   "model_used": "auto_ets",
+   "baseline": {
+    "model": "auto_ets",
+    "mae": 10.266409,
+    "mase": 0.699011,
+    "smape": 3.6873
+   },
+   "comparison": [
+    {
+     "model": "seasonal_naive",
+     "mae": 11.229571,
+     "mase": 0.758269,
+     "smape": 4.1089,
+     "windows": 5,
+     "points": 70
+    },
+    {
+     "model": "auto_ets",
+     "mae": 10.266409,
+     "mase": 0.699011,
+     "smape": 3.6873,
+     "windows": 5,
+     "points": 70
+    }
+   ],
+   "coverage": [
+    {
+     "model": "seasonal_naive",
+     "level": 80,
+     "nominal": 0.8,
+     "observed": 0.9286,
+     "points": 70
+    },
+    {
+     "model": "seasonal_naive",
+     "level": 95,
+     "nominal": 0.95,
+     "observed": 0.9857,
+     "points": 70
+    },
+    {
+     "model": "auto_ets",
+     "level": 80,
+     "nominal": 0.8,
+     "observed": 0.8286,
+     "points": 70
+    },
+    {
+     "model": "auto_ets",
+     "level": 95,
+     "nominal": 0.95,
+     "observed": 0.9429,
+     "points": 70
+    }
+   ],
+   "backtest": {
+    "windows": 5,
+    "horizon": 14,
+    "failed_models": {}
+   },
+   "selection_metric": "mase",
+   "interval_widening": 1.0,
+   "chronos": {
+    "status": "unavailable",
+    "detail": "the model packages are not installed (torch)"
+   },
+   "fallback_reason": "Chronos-2 was unavailable: the model packages are not installed (torch)"
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "level": 80,
+     "lower": [
+      254.873765,
+      244.818647,
+      250.52424,
+      259.92931,
+      290.440791,
+      339.067668,
+      278.955648,
+      257.230602,
+      247.174167,
+      252.87816,
+      262.281348,
+      292.790665,
+      341.415096,
+      281.300348
+     ],
+     "upper": [
+      287.562008,
+      277.506944,
+      283.212725,
+      292.618197,
+      323.130376,
+      371.758327,
+      311.647838,
+      289.924861,
+      279.871113,
+      285.578493,
+      294.985847,
+      325.50019,
+      374.130588,
+      314.022827
+     ]
+    },
+    {
+     "level": 95,
+     "lower": [
+      246.22171,
+      236.166577,
+      241.87212,
+      251.277084,
+      281.78838,
+      330.414973,
+      270.302548,
+      248.576954,
+      238.519808,
+      244.222905,
+      253.62499,
+      284.132977,
+      332.755829,
+      272.639231
+     ],
+     "upper": [
+      296.214064,
+      286.159014,
+      291.864844,
+      301.270423,
+      331.782787,
+      380.411022,
+      320.300938,
+      298.578508,
+      288.525472,
+      294.233748,
+      303.642205,
+      334.157879,
+      382.789856,
+      322.683944
+     ]
+    }
+   ],
+   "scenarios": null,
+   "n_samples": null,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "observations",
+     "passed": true,
+     "detail": "have 140, need at least 24"
+    },
+    {
+     "name": "seasonal cycles",
+     "passed": true,
+     "detail": "have 20, need at least 2"
+    },
+    {
+     "name": "share of missing periods",
+     "passed": true,
+     "detail": "0 of 140 missing, at most 5% allowed"
+    },
+    {
+     "name": "longest gap",
+     "passed": true,
+     "detail": "0 periods, at most 2 allowed"
+    }
+   ]
+  },
+  "fallback_used": true,
+  "unknowns": [
+   "Accuracy on future periods is unknown; the backtest describes the past only.",
+   "The model was chosen on the same backtest that is reported, so its error is likely optimistic.",
+   "Chronos-2 was unavailable: the model packages are not installed (torch)"
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: selected by backtest.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe forecast uses “auto_ets”.\n“2026-05-25”: 271.217887, between 246.22171 and 296.214064 at the 95 percent level.\n“2026-05-26”: 261.162796, between 236.166577 and 286.159014 at the 95 percent level.\n“2026-05-27”: 266.868482, between 241.87212 and 291.864844 at the 95 percent level.\n“2026-05-28”: 276.273753, between 251.277084 and 301.270423 at the 95 percent level.\n“2026-05-29”: 306.785583, between 281.78838 and 331.782787 at the 95 percent level.\n“2026-05-30”: 355.412998, between 330.414973 and 380.411022 at the 95 percent level.\n“2026-05-31”: 295.301743, between 270.302548 and 320.300938 at the 95 percent level.\n“2026-06-01”: 273.577731, between 248.576954 and 298.578508 at the 95 percent level.\nLater periods are listed in the result.\nBacktest error (MASE) of “seasonal_naive”: 0.758269.\nBacktest error (MASE) of “auto_ets”: 0.699011.\nOn the backtest, the 80 percent interval of “auto_ets” contained a share of 0.8286 of 70 outcomes.\nOn the backtest, the 95 percent interval of “auto_ets” contained a share of 0.9429 of 70 outcomes.\nFallback: “Chronos-2 was unavailable: the model packages are not installed (torch)”.\nThese are model estimates, not measurements."
+ }
+}

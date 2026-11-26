@@ -1,0 +1,444 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-financial_services-revenue_forecast-0",
+  "capability": "forecast",
+  "industry": "financial_services",
+  "params": {
+   "frequency": "monthly",
+   "horizon": 6,
+   "series": "revenue",
+   "model": "revenue_forecast",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "date": "2022-01-01",
+    "value": 986.33
+   },
+   {
+    "date": "2022-02-01",
+    "value": 1041.04
+   },
+   {
+    "date": "2022-03-01",
+    "value": 1132.36
+   },
+   {
+    "date": "2022-04-01",
+    "value": 1141.52
+   },
+   {
+    "date": "2022-05-01",
+    "value": 1140.94
+   },
+   {
+    "date": "2022-06-01",
+    "value": 1134.77
+   },
+   {
+    "date": "2022-07-01",
+    "value": 1074.15
+   },
+   {
+    "date": "2022-08-01",
+    "value": 1081.71
+   },
+   {
+    "date": "2022-09-01",
+    "value": 1216.86
+   },
+   {
+    "date": "2022-10-01",
+    "value": 1262.25
+   },
+   {
+    "date": "2022-11-01",
+    "value": 1334.07
+   },
+   {
+    "date": "2022-12-01",
+    "value": 1422.22
+   },
+   {
+    "date": "2023-01-01",
+    "value": 1050.45
+   },
+   {
+    "date": "2023-02-01",
+    "value": 1077.55
+   },
+   {
+    "date": "2023-03-01",
+    "value": 1200.23
+   },
+   {
+    "date": "2023-04-01",
+    "value": 1218.36
+   },
+   {
+    "date": "2023-05-01",
+    "value": 1256.62
+   },
+   {
+    "date": "2023-06-01",
+    "value": 1253.06
+   },
+   {
+    "date": "2023-07-01",
+    "value": 1148.31
+   },
+   {
+    "date": "2023-08-01",
+    "value": 1171.35
+   },
+   {
+    "date": "2023-09-01",
+    "value": 1232.32
+   },
+   {
+    "date": "2023-10-01",
+    "value": 1302.46
+   },
+   {
+    "date": "2023-11-01",
+    "value": 1362.99
+   },
+   {
+    "date": "2023-12-01",
+    "value": 1572.88
+   },
+   {
+    "date": "2024-01-01",
+    "value": 1154.46
+   },
+   {
+    "date": "2024-02-01",
+    "value": 1117.97
+   },
+   {
+    "date": "2024-03-01",
+    "value": 1218.21
+   },
+   {
+    "date": "2024-04-01",
+    "value": 1251.02
+   },
+   {
+    "date": "2024-05-01",
+    "value": 1271.62
+   },
+   {
+    "date": "2024-06-01",
+    "value": 1295.68
+   },
+   {
+    "date": "2024-07-01",
+    "value": 1270.09
+   },
+   {
+    "date": "2024-08-01",
+    "value": 1220.57
+   },
+   {
+    "date": "2024-09-01",
+    "value": 1308.46
+   },
+   {
+    "date": "2024-10-01",
+    "value": 1400.74
+   },
+   {
+    "date": "2024-11-01",
+    "value": 1461.28
+   },
+   {
+    "date": "2024-12-01",
+    "value": 1564.37
+   },
+   {
+    "date": "2025-01-01",
+    "value": 1161.38
+   },
+   {
+    "date": "2025-02-01",
+    "value": 1227.89
+   },
+   {
+    "date": "2025-03-01",
+    "value": 1354.98
+   },
+   {
+    "date": "2025-04-01",
+    "value": 1295.98
+   },
+   {
+    "date": "2025-05-01",
+    "value": 1360.67
+   },
+   {
+    "date": "2025-06-01",
+    "value": 1351.3
+   },
+   {
+    "date": "2025-07-01",
+    "value": 1314.27
+   },
+   {
+    "date": "2025-08-01",
+    "value": 1338.1
+   },
+   {
+    "date": "2025-09-01",
+    "value": 1382.97
+   },
+   {
+    "date": "2025-10-01",
+    "value": 1440.2
+   },
+   {
+    "date": "2025-11-01",
+    "value": 1506.13
+   },
+   {
+    "date": "2025-12-01",
+    "value": 1650.53
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-financial_services-revenue_forecast-0",
+  "capability": "forecast",
+  "industry": "financial_services",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 48,
+   "dataset_hash": "ccdcb83938c65df150b3bb8cf7f4b2bef2ad13a2d239645989671ba6236dc12c"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "The pattern in the history is assumed to continue; no outside event is modelled.",
+   "The series is monthly with a season of 12 periods.",
+   "The history was never negative, so the forecast is not allowed below zero.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: This is not investment advice."
+  ],
+  "constraints": [
+   "Horizon 6 periods; interval levels [80, 95]"
+  ],
+  "method": {
+   "name": "seasonal_naive",
+   "version": "statsforecast 2.1.1",
+   "solver_status": "selected_by_backtest"
+  },
+  "outputs": {
+   "series": "revenue",
+   "frequency": "monthly",
+   "season_length": 12,
+   "horizon": 6,
+   "levels": [
+    80,
+    95
+   ],
+   "observations": 48,
+   "forecast": [
+    {
+     "time": "2026-01-01",
+     "point": 1161.38,
+     "lo_80": 1061.934365,
+     "hi_80": 1260.825635,
+     "lo_95": 1009.291026,
+     "hi_95": 1313.468974
+    },
+    {
+     "time": "2026-02-01",
+     "point": 1227.89,
+     "lo_80": 1128.444365,
+     "hi_80": 1327.335635,
+     "lo_95": 1075.801026,
+     "hi_95": 1379.978974
+    },
+    {
+     "time": "2026-03-01",
+     "point": 1354.98,
+     "lo_80": 1255.534365,
+     "hi_80": 1454.425635,
+     "lo_95": 1202.891026,
+     "hi_95": 1507.068974
+    },
+    {
+     "time": "2026-04-01",
+     "point": 1295.98,
+     "lo_80": 1196.534365,
+     "hi_80": 1395.425635,
+     "lo_95": 1143.891026,
+     "hi_95": 1448.068974
+    },
+    {
+     "time": "2026-05-01",
+     "point": 1360.67,
+     "lo_80": 1261.224365,
+     "hi_80": 1460.115635,
+     "lo_95": 1208.581026,
+     "hi_95": 1512.758974
+    },
+    {
+     "time": "2026-06-01",
+     "point": 1351.3,
+     "lo_80": 1251.854365,
+     "hi_80": 1450.745635,
+     "lo_95": 1199.211026,
+     "hi_95": 1503.388974
+    }
+   ],
+   "model_used": "seasonal_naive",
+   "baseline": {
+    "model": "seasonal_naive",
+    "mae": 64.785,
+    "mase": 0.974518,
+    "smape": 5.0473
+   },
+   "comparison": [
+    {
+     "model": "seasonal_naive",
+     "mae": 64.785,
+     "mase": 0.974518,
+     "smape": 5.0473,
+     "windows": 4,
+     "points": 24
+    },
+    {
+     "model": "auto_ets",
+     "mae": 110.36747,
+     "mase": 1.547822,
+     "smape": 8.0394,
+     "windows": 4,
+     "points": 24
+    }
+   ],
+   "coverage": [
+    {
+     "model": "seasonal_naive",
+     "level": 80,
+     "nominal": 0.8,
+     "observed": 0.75,
+     "points": 24
+    },
+    {
+     "model": "seasonal_naive",
+     "level": 95,
+     "nominal": 0.95,
+     "observed": 1.0,
+     "points": 24
+    },
+    {
+     "model": "auto_ets",
+     "level": 80,
+     "nominal": 0.8,
+     "observed": 0.75,
+     "points": 24
+    },
+    {
+     "model": "auto_ets",
+     "level": 95,
+     "nominal": 0.95,
+     "observed": 0.875,
+     "points": 24
+    }
+   ],
+   "backtest": {
+    "windows": 4,
+    "horizon": 6,
+    "failed_models": {}
+   },
+   "selection_metric": "mase",
+   "interval_widening": 1.0,
+   "chronos": {
+    "status": "unavailable",
+    "detail": "the model packages are not installed (torch)"
+   },
+   "fallback_reason": "Chronos-2 was unavailable: the model packages are not installed (torch)"
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "level": 80,
+     "lower": [
+      1061.934365,
+      1128.444365,
+      1255.534365,
+      1196.534365,
+      1261.224365,
+      1251.854365
+     ],
+     "upper": [
+      1260.825635,
+      1327.335635,
+      1454.425635,
+      1395.425635,
+      1460.115635,
+      1450.745635
+     ]
+    },
+    {
+     "level": 95,
+     "lower": [
+      1009.291026,
+      1075.801026,
+      1202.891026,
+      1143.891026,
+      1208.581026,
+      1199.211026
+     ],
+     "upper": [
+      1313.468974,
+      1379.978974,
+      1507.068974,
+      1448.068974,
+      1512.758974,
+      1503.388974
+     ]
+    }
+   ],
+   "scenarios": null,
+   "n_samples": null,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "observations",
+     "passed": true,
+     "detail": "have 48, need at least 24"
+    },
+    {
+     "name": "seasonal cycles",
+     "passed": true,
+     "detail": "have 4, need at least 2"
+    },
+    {
+     "name": "share of missing periods",
+     "passed": true,
+     "detail": "0 of 48 missing, at most 5% allowed"
+    },
+    {
+     "name": "longest gap",
+     "passed": true,
+     "detail": "0 periods, at most 2 allowed"
+    }
+   ]
+  },
+  "fallback_used": true,
+  "unknowns": [
+   "Accuracy on future periods is unknown; the backtest describes the past only.",
+   "The model was chosen on the same backtest that is reported, so its error is likely optimistic.",
+   "Chronos-2 was unavailable: the model packages are not installed (torch)"
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: selected by backtest.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe forecast uses “seasonal_naive”.\n“2026-01-01”: 1161.38, between 1009.291026 and 1313.468974 at the 95 percent level.\n“2026-02-01”: 1227.89, between 1075.801026 and 1379.978974 at the 95 percent level.\n“2026-03-01”: 1354.98, between 1202.891026 and 1507.068974 at the 95 percent level.\n“2026-04-01”: 1295.98, between 1143.891026 and 1448.068974 at the 95 percent level.\n“2026-05-01”: 1360.67, between 1208.581026 and 1512.758974 at the 95 percent level.\n“2026-06-01”: 1351.3, between 1199.211026 and 1503.388974 at the 95 percent level.\nBacktest error (MASE) of “seasonal_naive”: 0.974518.\nBacktest error (MASE) of “auto_ets”: 1.547822.\nOn the backtest, the 80 percent interval of “seasonal_naive” contained a share of 0.75 of 24 outcomes.\nOn the backtest, the 95 percent interval of “seasonal_naive” contained a share of 1 of 24 outcomes.\nFallback: “Chronos-2 was unavailable: the model packages are not installed (torch)”.\nThese are model estimates, not measurements."
+ }
+}
