@@ -5,6 +5,12 @@ kpis:
   - {name: shifts_covered, unit: shifts, description: Shifts staffed to the required number}
   - {name: preference_score, unit: points, description: Staff preferences honoured}
 dataset_schemas:
+  reminder_calls:
+    id: one per unit
+    reminded: what was done
+    attended: measured afterwards
+    booking_lead_days: days between booking and visit
+    earlier_missed_visits: misses before this booking
   home_visit_routes:
     type: depot, vehicle or stop
     id: depot, vehicle or stop
@@ -72,6 +78,10 @@ decision_models:
     capability: predict
     description: Chance that a booked appointment is missed, for reminder planning.
     params: {target: no_show, time_field: date, id_field: id, label_horizon_days: 1}
+  - name: reminder_calls
+    capability: causal
+    description: What a reminder call changed in attendance, from a randomized list.
+    params: {treatment: reminded, outcome: attended, covariates: [booking_lead_days, earlier_missed_visits], design: randomized}
 scenarios:
   - {name: staff_absence, description: Two staff members are unavailable.}
   - {name: surge, description: Required staffing rises on some days.}

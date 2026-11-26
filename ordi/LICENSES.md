@@ -1,8 +1,8 @@
 # OR/DI dependency licenses
 
-Every pin below was re-verified for Phase 3 on 2026-11-26: the version and metadata on PyPI, and the license
-file on the default branch of each project's repository (not the file inside the released tag). `xgboost-cpu` is the
-only new pin. Re-verify whenever a pin changes (plan section 0).
+Every pin below was re-verified for Phase 4 on 2026-11-26: the version and metadata on PyPI, and the license
+file on the default branch of each project's repository (not the file inside the released tag). New pins: `dowhy`,
+`econml`; changed: `scipy`. Re-verify whenever a pin changes (plan section 0).
 
 ## Shipped in the worker (`ordi/worker/requirements.txt`)
 
@@ -17,9 +17,11 @@ only new pin. Re-verify whenever a pin changes (plan section 0).
 | OR-Tools | 9.15.6755 | 9.15.6755 | Apache-2.0 | github.com/google/or-tools `LICENSE` |
 | NumPy | 2.4.6 | 2.5.5, which needs Python 3.12 | BSD-3-Clause (wheel also lists 0BSD, MIT, Zlib, CC0-1.0 parts) | github.com/numpy/numpy `LICENSE.txt` |
 | pandas | 2.3.3 (`statsforecast` requires below 3) | 3.x | BSD-3-Clause | github.com/pandas-dev/pandas `LICENSE` |
-| SciPy | 1.17.1 | 1.18.1, which needs Python 3.12 | BSD-3-Clause | github.com/scipy/scipy `LICENSE.txt` |
+| SciPy | 1.15.3 (`dowhy` allows nothing newer below Python 3.13) | 1.18.1, which needs Python 3.12 | BSD-3-Clause | github.com/scipy/scipy `LICENSE.txt` |
 | statsforecast | 2.1.1 | 2.1.1 | Apache-2.0 | github.com/Nixtla/statsforecast `LICENSE` |
 | xgboost-cpu | 3.2.0 | 3.4.1, which needs Python 3.12 | Apache-2.0 | github.com/dmlc/xgboost `LICENSE` |
+| DoWhy | 0.14 | 0.14 | MIT | github.com/py-why/dowhy `LICENSE` |
+| EconML | 0.17.1 | 0.17.1 | MIT (the file also carries BSD-style notices) | github.com/py-why/EconML `LICENSE` |
 
 Notes
 - `xgboost-cpu` is the XGBoost project's own CPU-only distribution: the same library, imported as `xgboost`. The full
@@ -34,6 +36,28 @@ Notes
 - Gurobi and cuOpt are not installed.
 
 Only direct dependencies are pinned; their own dependencies are resolved by pip at build time.
+
+### Installed with DoWhy and EconML
+
+Repository license file read: scikit-learn (BSD), causal-learn (MIT), cvxpy (Apache-2.0), Clarabel (Apache-2.0), SCS
+(MIT), OSQP and qdldl (Apache-2.0), sparsediffpy (Apache-2.0), numba (BSD), llvmlite (BSD; PyPI adds Apache-2.0 with
+the LLVM exception), shap (MIT), LightGBM (MIT), sparse (BSD), SymPy (BSD), NetworkX (BSD), momentchi2 (MIT),
+matplotlib (its own PSF-based license). Declared in package metadata only: cffi, pycparser, Jinja2, MarkupSafe,
+Cython, contourpy, cycler, fonttools, kiwisolver, pillow, pyparsing, pydot, graphviz, mpmath, joblib, slicer,
+setuptools (all MIT, BSD, Apache-2.0, MIT-CMU or similar permissive terms).
+
+### Not purely permissive (review before redistributing the image)
+
+| Package | Terms | Note |
+|---|---|---|
+| certifi | MPL-2.0 | weak, file-level copyleft; present since Phase 0 through httpx |
+| tqdm | MPL-2.0 and MIT | same; present since Phase 2 |
+| NumPy, SciPy wheels | bundle the GCC runtime library: GPL-3.0 **with the GCC runtime exception** | present since Phase 1 |
+| matplotlib, pillow wheels | bundle FreeType: FreeType License **or** GPL-2.0-or-later | new in Phase 4 (matplotlib through causal-learn); the FreeType License is the permissive choice |
+
+Package license texts were searched in the **Windows** wheels. Linux wheels bundle different compiled libraries and
+were not inspected. No package declares GPL, AGPL or LGPL as its own license. ECOS (GPL) is not installed. Nothing
+installs torch or CUDA.
 
 ## Tests only, never deployed (`ordi/tests/requirements.txt`)
 
@@ -60,4 +84,4 @@ shipping the image.
 
 ## Not yet added
 
-Causal libraries arrive with their phase and are verified then.
+Nothing is pending. Optional solver adapters (Gurobi, cuOpt) are not installed.

@@ -5,6 +5,12 @@ kpis:
   - {name: expected_conversions, unit: conversions, description: Sum of spend times the stated conversion rate}
   - {name: media_spend, unit: currency, description: Total spend across channels}
 dataset_schemas:
+  outreach_response:
+    id: one per unit
+    contacted: what was done
+    spend: measured afterwards
+    engagement_score: engagement before contact
+    months_as_customer: months as a customer
   activation_routes:
     type: depot, vehicle or stop
     id: depot, vehicle or stop
@@ -75,12 +81,16 @@ decision_models:
     capability: predict
     description: Chance that a lead becomes a customer.
     params: {target: converted, time_field: date, id_field: id, label_horizon_days: 14}
+  - name: outreach_response
+    capability: causal
+    description: What contacting a customer changed in spend.
+    params: {treatment: contacted, outcome: spend, covariates: [engagement_score, months_as_customer], design: observational}
 scenarios:
   - {name: rate_decline, description: Conversion rates fall on one channel.}
   - {name: budget_change, description: The total budget moves up or down.}
 copy:
   headline: Split the media budget across channels
-  disclaimer: Conversion rates are your inputs and are treated as constant; no causal effect is estimated.
+  disclaimer: In the budget and simulation models conversion rates are your inputs, not measurements.
 guardrails:
   notes:
-    - Conversion rates are assumed inputs, not measured causal effects.
+    - Conversion rates in the budget and simulation models are assumed inputs, not measurements.

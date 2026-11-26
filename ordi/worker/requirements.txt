@@ -8,8 +8,12 @@ pyomo==6.11.0
 highspy==1.16.0
 ortools==9.15.6755
 numpy==2.4.6
-scipy==1.17.1
+# 1.15.3: dowhy 0.14 allows nothing newer on Python below 3.13.
+scipy==1.15.3
 pandas==2.3.3
 statsforecast==2.1.1
 # XGBoost's CPU-only distribution: the same library and import name, without the GPU libraries.
 xgboost-cpu==3.2.0
+# Causal. CPU only; nothing here pulls in torch or CUDA.
+dowhy==0.14
+econml==0.17.1

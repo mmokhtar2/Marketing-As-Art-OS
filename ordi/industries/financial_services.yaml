@@ -6,6 +6,12 @@ kpis:
   - {name: capital_used, unit: currency, description: Capital taken by funded projects}
   - {name: portfolio_variance, unit: variance, description: Variance implied by the covariance supplied}
 dataset_schemas:
+  fee_waiver:
+    id: one per unit
+    fee_waived: what was done
+    balance_change: measured afterwards
+    starting_balance: balance before the decision
+    months_open: account age
   adviser_visit_routes:
     type: depot, vehicle or stop
     id: depot, vehicle or stop
@@ -83,6 +89,10 @@ decision_models:
     capability: predict
     description: Chance that a client leaves, for service follow-up.
     params: {target: attrited, time_field: date, id_field: id, label_horizon_days: 30}
+  - name: fee_waiver
+    capability: causal
+    description: What waiving a fee changed in account balance.
+    params: {treatment: fee_waived, outcome: balance_change, covariates: [starting_balance, months_open], design: observational}
 scenarios:
   - {name: liquidity_stress, description: Available capital is reduced.}
   - {name: risk_aversion, description: The weight on variance is raised or lowered.}

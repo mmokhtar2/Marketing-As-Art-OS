@@ -6,6 +6,12 @@ kpis:
   - {name: budget_used, unit: currency, description: Purchase cost of the units stocked}
   - {name: shelf_space_used, unit: volume, description: Warehouse space the units take}
 dataset_schemas:
+  promotion_lift:
+    id: one per unit
+    promoted: what was done
+    units: measured afterwards
+    prior_units: units before the promotion
+    tier: loyalty tier
   last_mile_routes:
     type: depot, vehicle or stop
     id: depot, vehicle or stop
@@ -62,6 +68,10 @@ decision_models:
     capability: predict
     description: Chance that a customer stops ordering.
     params: {target: churned, time_field: date, id_field: id, label_horizon_days: 30}
+  - name: promotion_lift
+    capability: causal
+    description: What a promotion changed in units per basket.
+    params: {treatment: promoted, outcome: units, covariates: [prior_units, tier], design: observational}
 scenarios:
   - {name: demand_peak, description: Demand limits rise ahead of a seasonal peak.}
   - {name: budget_cut, description: The purchase budget is reduced.}

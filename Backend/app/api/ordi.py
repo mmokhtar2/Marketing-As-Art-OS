@@ -26,7 +26,7 @@ logger = logging.getLogger("maa.ordi")
 router = APIRouter()
 
 # Must equal ordi.core.registry.names(); ordi/tests/test_api.py checks it.
-CAPABILITIES = frozenset({"allocate", "forecast", "hello", "predict", "route", "schedule", "simulate"})
+CAPABILITIES = frozenset({"allocate", "causal", "forecast", "hello", "predict", "route", "schedule", "simulate"})
 FINISHED = frozenset({"succeeded", "failed", "infeasible", "insufficient_data", "cancelled"})
 _PUBLIC_COLUMNS = ("capability", "industry", "status", "attempts", "error", "created_at", "updated_at")
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from ordi.core import explain_guard
+from ordi.core import explain_guard, wording
 
 MAX_ITEMS = 8
 SYNTHETIC_SENTENCE = "SYNTHETIC DEMO DATA: these figures are generated, not real."
@@ -34,7 +34,8 @@ def lines(result: dict[str, Any]) -> list[str]:
     if any("SYNTHETIC DEMO DATA" in a for a in result["assumptions"]):
         out.append(SYNTHETIC_SENTENCE)
     if status == "insufficient_data":
-        out.append("There is not enough data to build a plan.")
+        out.append("There is not enough data for an estimate." if result["capability"] == "causal"
+                   else "There is not enough data to build a plan.")
         out += [f"Needed: {q(u)}." for u in result["unknowns"]]
     elif status == "failed":
         out.append("No plan was produced.")
@@ -51,6 +52,8 @@ def lines(result: dict[str, Any]) -> list[str]:
         out += _route(outputs, status)
     elif result["capability"] == "predict" and outputs:
         out += _prediction(outputs)
+    elif result["capability"] == "causal" and outputs:
+        out += _treatment(outputs, wording.earned(result))
     default_note = "Template default settings were used; check them before relying on this."
     if result["capability"] == "route" and result["fallback_used"] and outputs:
         out.append(default_note)
@@ -254,6 +257,38 @@ def _prediction(outputs: dict[str, Any]) -> list[str]:
                    "individual.")
     else:
         out.append("No estimate is given for any row.")
+    return out
+
+
+def _treatment(outputs: dict[str, Any], earned: bool) -> list[str]:
+    t, y = q(outputs["treatment"]), q(outputs["outcome"])
+    interval = outputs["interval"]
+    span = (f"{number(outputs['estimate'])} ({number(interval['level'])} percent interval "
+            f"{number(interval['low'])} to {number(interval['high'])})")
+    out = [] if earned else [wording.NOT_CAUSAL]
+    out.append(f"Treatment: {t}. Outcome: {y}. Rows used: {number(outputs['sample']['used'])}.")
+    quantity = outputs["treatment_kind"] == "quantity"
+    if earned:
+        out.append(f"Estimated average effect on {y} of one more unit of {t}: {span}." if quantity
+                   else f"Estimated average effect of {t} on {y}: {span}.")
+    elif outputs["refutations"]:
+        out.append(f"Adjusted difference in {y}: {span}.")
+    else:
+        out.append(f"Plain difference in {y}: {span}.")
+    if outputs["refutations"]:
+        out.append(f"Without any adjustment the difference is {number(outputs['unadjusted']['difference'])}.")
+    if earned:
+        out.append("All checks passed: a shuffled treatment, an added random column, and subsets of the rows.")
+        out.append("This is a causal estimate only if the stated assumptions hold; the checks do not prove them.")
+        if outputs["design"] == "randomized":
+            out.append("It relies on assignment having been random, as declared, and on no interference between rows.")
+        else:
+            out.append("It assumes no unmeasured factor links treatment and outcome, comparable groups, and no "
+                       "interference between rows.")
+    else:
+        out += [f"Check not passed: {q(r['detail'])}." for r in outputs["refutations"] if not r["passed"]]
+        out.append(f"These figures describe how {t} and {y} go together in these rows.")
+    out += [f"Check {q(c['column'])}: {q(c['reason'])}." for c in outputs["flagged"][:MAX_ITEMS]]
     return out
 
 

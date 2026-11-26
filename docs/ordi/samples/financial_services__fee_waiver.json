@@ -1,0 +1,335 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-financial_services-fee_waiver-0",
+  "capability": "causal",
+  "industry": "financial_services",
+  "params": {
+   "treatment": "fee_waived",
+   "outcome": "balance_change",
+   "covariates": [
+    "starting_balance",
+    "months_open"
+   ],
+   "design": "observational",
+   "model": "fee_waiver",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "account-00001",
+    "starting_balance": 5084.75,
+    "months_open": 81,
+    "fee_waived": 1,
+    "balance_change": 580.76
+   },
+   {
+    "id": "account-00002",
+    "starting_balance": 5997.67,
+    "months_open": 66,
+    "fee_waived": 0,
+    "balance_change": 242.76
+   },
+   {
+    "id": "account-00003",
+    "starting_balance": 3625.98,
+    "months_open": 78,
+    "fee_waived": 0,
+    "balance_change": 411.7
+   },
+   {
+    "id": "account-00004",
+    "starting_balance": 6308.0,
+    "months_open": 77,
+    "fee_waived": 1,
+    "balance_change": 497.31
+   },
+   {
+    "id": "account-00005",
+    "starting_balance": 5139.05,
+    "months_open": 59,
+    "fee_waived": 1,
+    "balance_change": 720.91
+   },
+   {
+    "id": "account-00006",
+    "starting_balance": 4144.85,
+    "months_open": 20,
+    "fee_waived": 0,
+    "balance_change": 311.04
+   },
+   {
+    "id": "account-00007",
+    "starting_balance": 4625.15,
+    "months_open": 52,
+    "fee_waived": 0,
+    "balance_change": 502.7
+   },
+   {
+    "id": "account-00008",
+    "starting_balance": 4960.44,
+    "months_open": 30,
+    "fee_waived": 0,
+    "balance_change": 214.01
+   },
+   {
+    "id": "account-00009",
+    "starting_balance": 6924.04,
+    "months_open": 54,
+    "fee_waived": 0,
+    "balance_change": 757.31
+   },
+   {
+    "id": "account-00010",
+    "starting_balance": 9470.79,
+    "months_open": 8,
+    "fee_waived": 1,
+    "balance_change": 1191.12
+   },
+   {
+    "id": "account-00011",
+    "starting_balance": 4327.9,
+    "months_open": 52,
+    "fee_waived": 0,
+    "balance_change": 729.68
+   },
+   {
+    "id": "account-00012",
+    "starting_balance": 6634.73,
+    "months_open": 55,
+    "fee_waived": 1,
+    "balance_change": 1115.04
+   },
+   {
+    "id": "account-00013",
+    "starting_balance": 5604.63,
+    "months_open": 55,
+    "fee_waived": 1,
+    "balance_change": 844.02
+   },
+   {
+    "id": "account-00014",
+    "starting_balance": 5245.64,
+    "months_open": 62,
+    "fee_waived": 1,
+    "balance_change": 560.33
+   },
+   {
+    "id": "account-00015",
+    "starting_balance": 4162.39,
+    "months_open": 39,
+    "fee_waived": 1,
+    "balance_change": 584.44
+   },
+   {
+    "id": "account-00016",
+    "starting_balance": 5102.81,
+    "months_open": 12,
+    "fee_waived": 0,
+    "balance_change": 244.09
+   },
+   {
+    "id": "account-00017",
+    "starting_balance": 5927.46,
+    "months_open": 3,
+    "fee_waived": 1,
+    "balance_change": 654.95
+   },
+   {
+    "id": "account-00018",
+    "starting_balance": 6791.28,
+    "months_open": 85,
+    "fee_waived": 0,
+    "balance_change": 890.51
+   },
+   {
+    "id": "account-00019",
+    "starting_balance": 5158.86,
+    "months_open": 77,
+    "fee_waived": 0,
+    "balance_change": 567.69
+   },
+   {
+    "id": "account-00020",
+    "starting_balance": 5363.59,
+    "months_open": 23,
+    "fee_waived": 1,
+    "balance_change": 592.15
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-financial_services-fee_waiver-0",
+  "capability": "causal",
+  "industry": "financial_services",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 1500,
+   "dataset_hash": "6bffb97d4c60e4c3d309b570662395f226102ce357d7f26138f5edebdd91cafc"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Unconfoundedness: no unmeasured factor is linked to both who was treated and the outcome. It cannot be tested from these rows.",
+   "Overlap: every kind of row could have been treated or not.",
+   "No interference: one row's treatment does not change another row's outcome.",
+   "Each covariate was measured before treatment, and the treatment is the same thing on every row.",
+   "The models of treatment and outcome are linear in the covariates and their squares; stronger shapes or combinations are missed.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: This is not investment advice.",
+   "Guardrail: Attrition estimates are not credit, eligibility or pricing decisions."
+  ],
+  "constraints": [
+   "At least 1000 complete rows, and for a yes or no treatment 100 in each group.",
+   "The groups must overlap, and no covariate may be measured after treatment."
+  ],
+  "method": {
+   "name": "dowhy-econml",
+   "version": "dowhy 0.14, econml 0.17.1",
+   "solver_status": "estimated_and_checked"
+  },
+  "outputs": {
+   "claim": "causal",
+   "estimand": "average treatment effect",
+   "design": "observational",
+   "treatment": "fee_waived",
+   "outcome": "balance_change",
+   "treatment_kind": "yes or no",
+   "estimate": 161.325962,
+   "interval": {
+    "level": 95,
+    "low": 139.640693,
+    "high": 183.011231
+   },
+   "unadjusted": {
+    "difference": 240.255526,
+    "low": 216.057743,
+    "high": 264.453308
+   },
+   "estimator": "LinearDRLearner",
+   "sample": {
+    "used": 1500,
+    "given": 1500,
+    "left_out_incomplete": 0,
+    "treated": 692,
+    "control": 808
+   },
+   "overlap": {
+    "range": [
+     0.05,
+     0.95
+    ],
+    "share_outside": 0.0,
+    "lowest": 0.11243,
+    "highest": 0.91
+   },
+   "balance": [
+    {
+     "covariate": "starting_balance",
+     "standardised_difference": 0.496823,
+     "weighted_difference": -0.019569
+    },
+    {
+     "covariate": "months_open",
+     "standardised_difference": 0.382545,
+     "weighted_difference": -0.008186
+    }
+   ],
+   "covariates_used": [
+    "months_open",
+    "starting_balance"
+   ],
+   "excluded": [],
+   "flagged": [
+    {
+     "column": "starting_balance",
+     "reason": "its name resembles the outcome: confirm it was measured before treatment"
+    }
+   ],
+   "refutations": [
+    {
+     "name": "placebo_treatment",
+     "passed": true,
+     "detail": "every shuffled estimate was smaller, and they averaged near zero",
+     "runs": 20,
+     "mean": -2.128742,
+     "lowest": -16.755162,
+     "highest": 14.80564
+    },
+    {
+     "name": "random_common_cause",
+     "passed": true,
+     "detail": "adding a random column barely moved the estimate",
+     "runs": 20,
+     "mean": 161.371869,
+     "lowest": 160.79776,
+     "highest": 162.06559
+    },
+    {
+     "name": "data_subset",
+     "passed": true,
+     "detail": "every four fifths of the rows gave a similar estimate",
+     "runs": 20,
+     "mean": 161.984897,
+     "lowest": 151.218875,
+     "highest": 180.089682
+    }
+   ]
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "quantity": "estimate",
+     "level": 95,
+     "lo": 139.640693,
+     "hi": 183.011231
+    }
+   ],
+   "scenarios": null,
+   "n_samples": 20,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "limited",
+   "checks": [
+    {
+     "name": "complete rows",
+     "passed": true,
+     "detail": "have 1500, need at least 1000"
+    },
+    {
+     "name": "treated rows",
+     "passed": true,
+     "detail": "have 692, need at least 100"
+    },
+    {
+     "name": "control rows",
+     "passed": true,
+     "detail": "have 808, need at least 100"
+    },
+    {
+     "name": "usable covariates",
+     "passed": true,
+     "detail": "have 2, need at least 1"
+    },
+    {
+     "name": "design checks",
+     "passed": true,
+     "detail": ""
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "Whether an unmeasured factor explains part of the difference is not known.",
+   "Whether the result holds for other people, places or times is not known.",
+   "Check “starting_balance”: its name resembles the outcome: confirm it was measured before treatment."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: estimated and checked.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nTreatment: “fee_waived”. Outcome: “balance_change”. Rows used: 1500.\nEstimated average effect of “fee_waived” on “balance_change”: 161.325962 (95 percent interval 139.640693 to 183.011231).\nWithout any adjustment the difference is 240.255526.\nAll checks passed: a shuffled treatment, an added random column, and subsets of the rows.\nThis is a causal estimate only if the stated assumptions hold; the checks do not prove them.\nIt assumes no unmeasured factor links treatment and outcome, comparable groups, and no interference between rows.\nCheck “starting_balance”: “its name resembles the outcome: confirm it was measured before treatment”."
+ },
+ "planted_effect": 150.0,
+ "job_note": "Only the first 20 of 1500 input rows are shown. Rebuild with ordi.datasets.synthetic.sample('financial_services', 'fee_waiver', seed=0)."
+}
