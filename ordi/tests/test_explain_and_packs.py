@@ -9,8 +9,7 @@ from ordi.datasets.synthetic import LABEL, SAMPLES, sample
 from ordi.tests.problems import alloc, con, resource, roster, run, shift, textbook_lp
 
 FULL = {"ecommerce_retail", "logistics_supply_chain", "healthcare_operations", "marketing_advertising",
-        "financial_services", "energy_utilities"}
-STUBS = {"insurance", "saas_technology", "manufacturing", "real_estate"}
+        "financial_services", "energy_utilities", "insurance", "saas_technology", "manufacturing", "real_estate"}
 
 
 def examples():
@@ -111,16 +110,13 @@ def test_names_with_quotes_or_newlines_cannot_smuggle_claims():
 
 
 # ── packs ──
-def test_there_is_one_pack_per_industry_six_complete_and_four_stubs():
+def test_there_is_one_complete_pack_per_industry():
     names = set(packs.names())
-    assert names == FULL | STUBS
+    assert names == FULL and len(names) == 10
     for name in FULL:
         pack = packs.load(name)
         assert pack.status == "ready" and pack.kpis and pack.dataset_schemas and pack.decision_models
         assert pack.scenarios and pack.copy_text and pack.guardrails is not None
-    for name in STUBS:
-        pack = packs.load(name)
-        assert pack.status == "stub" and not pack.decision_models and not pack.constraint_templates
 
 
 def test_every_pack_model_uses_a_registered_capability_and_has_a_generator():

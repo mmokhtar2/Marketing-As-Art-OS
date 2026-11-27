@@ -447,7 +447,10 @@
    "The pattern in the history is assumed to continue; no outside event is modelled.",
    "The series is weekly with a season of 4 periods.",
    "The history was never negative, so the forecast is not allowed below zero.",
-   "Guardrail: Conversion rates are assumed inputs, not measured causal effects."
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: Conversion rates in the budget and simulation models are assumed inputs, not measurements.",
+   "Guardrail: Conclusions about what an action achieved require the data checks of a treatment study."
   ],
   "constraints": [
    "Horizon 8 periods; interval levels [80, 95]"

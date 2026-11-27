@@ -4,6 +4,8 @@ import type { DemoSample } from './types';
 import { causalTerms, earned } from './wording';
 
 export const SYNTHETIC_LABEL = 'SYNTHETIC DEMO DATA';
+// Written by ordi/capabilities/causal/solve.py; a test fails if the two drift.
+export const UNMEASURED_LIMIT = 'Whether an unmeasured factor explains part of the difference is not known.';
 
 const isObject = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
@@ -47,6 +49,9 @@ export function sampleProblems(sample: unknown): string[] {
   need(typeof r.fallback_used === 'boolean', 'fallback_used is missing');
   need(isText(r.explanation), 'explanation is missing');
 
+  if (r.capability === 'causal') {
+    need(Array.isArray(r.unknowns) && r.unknowns.includes(UNMEASURED_LIMIT), 'the unmeasured factor limit is missing');
+  }
   if (r.capability === 'causal' && r.outputs?.claim === 'causal') {
     need(earned(r), 'the causal claim is not earned: a check or the data gate did not pass');
   }

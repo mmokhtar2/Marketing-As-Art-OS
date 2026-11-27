@@ -1,0 +1,451 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-real_estate-maintenance_teams-0",
+  "capability": "schedule",
+  "industry": "real_estate",
+  "params": {
+   "problem": "appointments",
+   "objective": {
+    "tardiness_weight": 1
+   },
+   "time_limit_s": 5,
+   "model": "maintenance_teams",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "type": "resource",
+    "id": "team-1",
+    "available": [
+     [
+      0,
+      600
+     ]
+    ],
+    "skills": [
+     "electrical"
+    ]
+   },
+   {
+    "type": "resource",
+    "id": "team-2",
+    "available": [
+     [
+      0,
+      600
+     ]
+    ],
+    "skills": [
+     "electrical"
+    ]
+   },
+   {
+    "type": "resource",
+    "id": "team-3",
+    "available": [
+     [
+      0,
+      600
+     ]
+    ],
+    "skills": []
+   },
+   {
+    "type": "resource",
+    "id": "team-4",
+    "available": [
+     [
+      0,
+      600
+     ]
+    ],
+    "skills": []
+   },
+   {
+    "type": "resource",
+    "id": "team-5",
+    "available": [
+     [
+      0,
+      600
+     ]
+    ],
+    "skills": []
+   },
+   {
+    "type": "task",
+    "id": "repair-01",
+    "duration": 80,
+    "release": 15,
+    "due": 230,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "repair-02",
+    "duration": 90,
+    "release": 75,
+    "due": 240,
+    "deadline": 600,
+    "priority": 2
+   },
+   {
+    "type": "task",
+    "id": "repair-03",
+    "duration": 70,
+    "release": 180,
+    "due": 385,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "repair-04",
+    "duration": 60,
+    "release": 30,
+    "due": 165,
+    "deadline": 600,
+    "priority": 3,
+    "skill": "electrical"
+   },
+   {
+    "type": "task",
+    "id": "repair-05",
+    "duration": 90,
+    "release": 60,
+    "due": 285,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "repair-06",
+    "duration": 100,
+    "release": 30,
+    "due": 205,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "repair-07",
+    "duration": 65,
+    "release": 15,
+    "due": 140,
+    "deadline": 600,
+    "priority": 3
+   },
+   {
+    "type": "task",
+    "id": "repair-08",
+    "duration": 85,
+    "release": 135,
+    "due": 355,
+    "deadline": 600,
+    "priority": 1,
+    "skill": "electrical"
+   },
+   {
+    "type": "task",
+    "id": "repair-09",
+    "duration": 105,
+    "release": 75,
+    "due": 360,
+    "deadline": 600,
+    "priority": 2
+   },
+   {
+    "type": "task",
+    "id": "repair-10",
+    "duration": 75,
+    "release": 135,
+    "due": 330,
+    "deadline": 600,
+    "priority": 3
+   },
+   {
+    "type": "task",
+    "id": "repair-11",
+    "duration": 50,
+    "release": 150,
+    "due": 290,
+    "deadline": 600,
+    "priority": 3
+   },
+   {
+    "type": "task",
+    "id": "repair-12",
+    "duration": 80,
+    "release": 0,
+    "due": 125,
+    "deadline": 600,
+    "priority": 1,
+    "skill": "electrical"
+   },
+   {
+    "type": "task",
+    "id": "repair-13",
+    "duration": 50,
+    "release": 105,
+    "due": 335,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "repair-14",
+    "duration": 45,
+    "release": 15,
+    "due": 195,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "repair-15",
+    "duration": 75,
+    "release": 0,
+    "due": 195,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "repair-16",
+    "duration": 55,
+    "release": 90,
+    "due": 175,
+    "deadline": 600,
+    "priority": 2,
+    "skill": "electrical"
+   },
+   {
+    "type": "task",
+    "id": "repair-17",
+    "duration": 45,
+    "release": 105,
+    "due": 195,
+    "deadline": 600,
+    "priority": 2
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-real_estate-maintenance_teams-0",
+  "capability": "schedule",
+  "industry": "real_estate",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 22,
+   "dataset_hash": "83e2ed73342a7f6b25bf7aa2ca0d980db774c6aa0430b9cf666fdf3151a5da7c"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "All times are whole numbers in one unit; one resource does one thing at a time.",
+   "Costs, weights and priorities are used to three decimals.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions."
+  ],
+  "constraints": [
+   "mandatory:repair-01: repair-01 must be scheduled",
+   "window:repair-01: repair-01 must run between its release and deadline",
+   "mandatory:repair-02: repair-02 must be scheduled",
+   "window:repair-02: repair-02 must run between its release and deadline",
+   "mandatory:repair-03: repair-03 must be scheduled",
+   "window:repair-03: repair-03 must run between its release and deadline",
+   "mandatory:repair-04: repair-04 must be scheduled",
+   "window:repair-04: repair-04 must run between its release and deadline",
+   "eligibility:repair-04: only some resources may do repair-04",
+   "mandatory:repair-05: repair-05 must be scheduled",
+   "window:repair-05: repair-05 must run between its release and deadline",
+   "mandatory:repair-06: repair-06 must be scheduled",
+   "window:repair-06: repair-06 must run between its release and deadline",
+   "mandatory:repair-07: repair-07 must be scheduled",
+   "window:repair-07: repair-07 must run between its release and deadline",
+   "mandatory:repair-08: repair-08 must be scheduled",
+   "window:repair-08: repair-08 must run between its release and deadline",
+   "eligibility:repair-08: only some resources may do repair-08",
+   "mandatory:repair-09: repair-09 must be scheduled",
+   "window:repair-09: repair-09 must run between its release and deadline",
+   "mandatory:repair-10: repair-10 must be scheduled",
+   "window:repair-10: repair-10 must run between its release and deadline",
+   "mandatory:repair-11: repair-11 must be scheduled",
+   "window:repair-11: repair-11 must run between its release and deadline",
+   "mandatory:repair-12: repair-12 must be scheduled",
+   "window:repair-12: repair-12 must run between its release and deadline",
+   "eligibility:repair-12: only some resources may do repair-12",
+   "mandatory:repair-13: repair-13 must be scheduled",
+   "window:repair-13: repair-13 must run between its release and deadline",
+   "mandatory:repair-14: repair-14 must be scheduled",
+   "window:repair-14: repair-14 must run between its release and deadline",
+   "mandatory:repair-15: repair-15 must be scheduled",
+   "window:repair-15: repair-15 must run between its release and deadline",
+   "mandatory:repair-16: repair-16 must be scheduled",
+   "window:repair-16: repair-16 must run between its release and deadline",
+   "eligibility:repair-16: only some resources may do repair-16",
+   "mandatory:repair-17: repair-17 must be scheduled",
+   "window:repair-17: repair-17 must run between its release and deadline",
+   "availability:team-1: team-1 is only available at stated times",
+   "availability:team-2: team-2 is only available at stated times",
+   "availability:team-3: team-3 is only available at stated times",
+   "availability:team-4: team-4 is only available at stated times",
+   "availability:team-5: team-5 is only available at stated times"
+  ],
+  "method": {
+   "name": "ortools-cp-sat",
+   "version": "ortools 9.15.6755",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem": "intervals",
+   "assignments": [
+    {
+     "demand": "repair-12",
+     "resource": "team-2",
+     "start": 0,
+     "end": 80
+    },
+    {
+     "demand": "repair-15",
+     "resource": "team-3",
+     "start": 0,
+     "end": 75
+    },
+    {
+     "demand": "repair-01",
+     "resource": "team-5",
+     "start": 15,
+     "end": 95
+    },
+    {
+     "demand": "repair-07",
+     "resource": "team-1",
+     "start": 15,
+     "end": 80
+    },
+    {
+     "demand": "repair-06",
+     "resource": "team-4",
+     "start": 30,
+     "end": 130
+    },
+    {
+     "demand": "repair-09",
+     "resource": "team-3",
+     "start": 75,
+     "end": 180
+    },
+    {
+     "demand": "repair-04",
+     "resource": "team-1",
+     "start": 80,
+     "end": 140
+    },
+    {
+     "demand": "repair-16",
+     "resource": "team-2",
+     "start": 90,
+     "end": 145
+    },
+    {
+     "demand": "repair-13",
+     "resource": "team-5",
+     "start": 105,
+     "end": 155
+    },
+    {
+     "demand": "repair-17",
+     "resource": "team-4",
+     "start": 130,
+     "end": 175
+    },
+    {
+     "demand": "repair-14",
+     "resource": "team-1",
+     "start": 140,
+     "end": 185
+    },
+    {
+     "demand": "repair-02",
+     "resource": "team-2",
+     "start": 145,
+     "end": 235
+    },
+    {
+     "demand": "repair-05",
+     "resource": "team-4",
+     "start": 175,
+     "end": 265
+    },
+    {
+     "demand": "repair-03",
+     "resource": "team-3",
+     "start": 180,
+     "end": 250
+    },
+    {
+     "demand": "repair-11",
+     "resource": "team-1",
+     "start": 185,
+     "end": 235
+    },
+    {
+     "demand": "repair-08",
+     "resource": "team-2",
+     "start": 235,
+     "end": 320
+    },
+    {
+     "demand": "repair-10",
+     "resource": "team-1",
+     "start": 235,
+     "end": 310
+    }
+   ],
+   "objective": {
+    "sense": "minimize",
+    "value": 0.0
+   },
+   "best_bound": 0.0,
+   "soft_violations": [],
+   "partial": false
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "resources",
+     "passed": true,
+     "detail": "have 5, need at least 1"
+    },
+    {
+     "name": "demand",
+     "passed": true,
+     "detail": "have 17, need at least 1"
+    },
+    {
+     "name": "time_windows",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the schedule changes if durations, availability or demand differ was not tested."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe minimized objective value is 0.\n“repair-12” runs on “team-2” from 0 to 80.\n“repair-15” runs on “team-3” from 0 to 75.\n“repair-01” runs on “team-5” from 15 to 95.\n“repair-07” runs on “team-1” from 15 to 80.\n“repair-06” runs on “team-4” from 30 to 130.\n“repair-09” runs on “team-3” from 75 to 180.\n“repair-04” runs on “team-1” from 80 to 140.\n“repair-16” runs on “team-2” from 90 to 145.\nFurther assignments are listed in the result.\nNo soft preference was missed.\nThese figures treat the inputs as exact."
+ }
+}

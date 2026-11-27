@@ -1,0 +1,278 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-manufacturing-product_mix-0",
+  "capability": "allocate",
+  "industry": "manufacturing",
+  "params": {
+   "objective": {
+    "sense": "maximize",
+    "field": "margin"
+   },
+   "constraints": [
+    {
+     "name": "machine_hours",
+     "field": "machine_hours",
+     "sense": "<=",
+     "rhs": 2309
+    },
+    {
+     "name": "labour_hours",
+     "field": "labour_hours",
+     "sense": "<=",
+     "rhs": 1958
+    }
+   ],
+   "time_limit_s": 10,
+   "mip_gap": 0.001,
+   "model": "product_mix",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "product-01",
+    "type": "integer",
+    "machine_hours": 0.75,
+    "labour_hours": 1.29,
+    "margin": 32.71,
+    "upper": 220
+   },
+   {
+    "id": "product-02",
+    "type": "integer",
+    "machine_hours": 1.0,
+    "labour_hours": 0.9,
+    "margin": 18.72,
+    "upper": 276
+   },
+   {
+    "id": "product-03",
+    "type": "integer",
+    "machine_hours": 1.1,
+    "labour_hours": 1.5,
+    "margin": 34.71,
+    "upper": 218
+   },
+   {
+    "id": "product-04",
+    "type": "integer",
+    "machine_hours": 1.89,
+    "labour_hours": 1.42,
+    "margin": 30.87,
+    "upper": 314,
+    "lower": 18
+   },
+   {
+    "id": "product-05",
+    "type": "integer",
+    "machine_hours": 2.07,
+    "labour_hours": 0.85,
+    "margin": 40.79,
+    "upper": 135
+   },
+   {
+    "id": "product-06",
+    "type": "integer",
+    "machine_hours": 0.96,
+    "labour_hours": 0.52,
+    "margin": 38.2,
+    "upper": 267
+   },
+   {
+    "id": "product-07",
+    "type": "integer",
+    "machine_hours": 2.74,
+    "labour_hours": 0.72,
+    "margin": 40.86,
+    "upper": 148
+   },
+   {
+    "id": "product-08",
+    "type": "integer",
+    "machine_hours": 1.55,
+    "labour_hours": 1.37,
+    "margin": 23.02,
+    "upper": 137,
+    "lower": 20
+   },
+   {
+    "id": "product-09",
+    "type": "integer",
+    "machine_hours": 2.53,
+    "labour_hours": 1.41,
+    "margin": 57.33,
+    "upper": 145
+   },
+   {
+    "id": "product-10",
+    "type": "integer",
+    "machine_hours": 0.85,
+    "labour_hours": 0.58,
+    "margin": 34.12,
+    "upper": 245
+   },
+   {
+    "id": "product-11",
+    "type": "integer",
+    "machine_hours": 2.71,
+    "labour_hours": 1.89,
+    "margin": 45.34,
+    "upper": 281
+   },
+   {
+    "id": "product-12",
+    "type": "integer",
+    "machine_hours": 0.9,
+    "labour_hours": 0.72,
+    "margin": 17.19,
+    "upper": 93,
+    "lower": 10
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-manufacturing-product_mix-0",
+  "capability": "allocate",
+  "industry": "manufacturing",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 12,
+   "dataset_hash": "393341195a4cf4fa131ab91d95f99248bbdb13f3fdd8c02d9837ee037ecc6507"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "Amounts may take any value in range unless an item is marked integer or binary.",
+   "An item cannot be negative unless it gives a negative lower bound.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions."
+  ],
+  "constraints": [
+   "machine_hours: weighted total <= 2309",
+   "labour_hours: weighted total <= 1958"
+  ],
+  "method": {
+   "name": "pyomo+highs",
+   "version": "pyomo 6.11.0; highs 1.16.0",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem_class": "MIP",
+   "allocation": [
+    {
+     "id": "product-01",
+     "value": 220.0
+    },
+    {
+     "id": "product-02",
+     "value": 276.0
+    },
+    {
+     "id": "product-03",
+     "value": 218.0
+    },
+    {
+     "id": "product-04",
+     "value": 18.0
+    },
+    {
+     "id": "product-05",
+     "value": 135.0
+    },
+    {
+     "id": "product-06",
+     "value": 267.0
+    },
+    {
+     "id": "product-07",
+     "value": 0.0
+    },
+    {
+     "id": "product-08",
+     "value": 20.0
+    },
+    {
+     "id": "product-09",
+     "value": 145.0
+    },
+    {
+     "id": "product-10",
+     "value": 245.0
+    },
+    {
+     "id": "product-11",
+     "value": 136.0
+    },
+    {
+     "id": "product-12",
+     "value": 93.0
+    }
+   ],
+   "objective": {
+    "sense": "maximize",
+    "value": 61088.97,
+    "linear": 61088.97,
+    "risk": 0.0
+   },
+   "constraints": [
+    {
+     "name": "machine_hours",
+     "sense": "<=",
+     "rhs": 2309.0,
+     "share_limit": null,
+     "activity": 2308.95,
+     "slack": 0.05,
+     "binding": false,
+     "shadow_price": null
+    },
+    {
+     "name": "labour_hours",
+     "sense": "<=",
+     "rhs": 1958.0,
+     "share_limit": null,
+     "activity": 1836.3,
+     "slack": 121.7,
+     "binding": false,
+     "shadow_price": null
+    }
+   ],
+   "mip_gap": 1.359e-05,
+   "best_bound": 61089.8
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "items",
+     "passed": true,
+     "detail": "have 12, need at least 1"
+    },
+    {
+     "name": "objective_values",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "budget_or_capacity_constraints",
+     "passed": true,
+     "detail": "have 2, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the plan changes if the supplied figures differ from reality was not tested.",
+   "Shadow prices are not defined for integer problems."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 61088.97.\n“product-02” is allocated 276.\n“product-06” is allocated 267.\n“product-10” is allocated 245.\n“product-01” is allocated 220.\n“product-03” is allocated 218.\n“product-09” is allocated 145.\n“product-11” is allocated 136.\n“product-05” is allocated 135.\nSmaller allocations are listed in the result.\n“machine_hours” is not binding; its margin is 0.05.\n“labour_hours” is not binding; its margin is 121.7.\nThese figures treat the inputs as exact."
+ }
+}

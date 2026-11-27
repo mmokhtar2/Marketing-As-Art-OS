@@ -1,0 +1,656 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-insurance-claim_triage-0",
+  "capability": "predict",
+  "industry": "insurance",
+  "params": {
+   "target": "extended_handling",
+   "time_field": "date",
+   "id_field": "id",
+   "label_horizon_days": 30,
+   "model": "claim_triage",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "claim-00001",
+    "date": "2024-01-01",
+    "estimated_amount": 14432,
+    "missing_documents": 0,
+    "claim_line": "travel",
+    "report_delay_days": 13,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00002",
+    "date": "2024-01-01",
+    "estimated_amount": 8914,
+    "missing_documents": 3,
+    "claim_line": "property",
+    "report_delay_days": 20,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00003",
+    "date": "2024-01-01",
+    "estimated_amount": 9740,
+    "missing_documents": 0,
+    "claim_line": "motor",
+    "report_delay_days": 16,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00004",
+    "date": "2024-01-02",
+    "estimated_amount": 13116,
+    "missing_documents": 0,
+    "claim_line": "property",
+    "report_delay_days": 51,
+    "extended_handling": 1
+   },
+   {
+    "id": "claim-00005",
+    "date": "2024-01-02",
+    "estimated_amount": 8966,
+    "missing_documents": 0,
+    "claim_line": "travel",
+    "report_delay_days": 30,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00006",
+    "date": "2024-01-03",
+    "estimated_amount": 18385,
+    "missing_documents": 0,
+    "claim_line": "property",
+    "report_delay_days": 10,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00007",
+    "date": "2024-01-03",
+    "estimated_amount": 19261,
+    "missing_documents": 0,
+    "claim_line": "motor",
+    "report_delay_days": 16,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00008",
+    "date": "2024-01-04",
+    "estimated_amount": 19849,
+    "missing_documents": 0,
+    "claim_line": "motor",
+    "report_delay_days": 5,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00009",
+    "date": "2024-01-04",
+    "estimated_amount": 13114,
+    "missing_documents": 1,
+    "claim_line": "motor",
+    "report_delay_days": 23,
+    "extended_handling": 1
+   },
+   {
+    "id": "claim-00010",
+    "date": "2024-01-05",
+    "estimated_amount": 13589,
+    "missing_documents": 0,
+    "claim_line": "travel",
+    "report_delay_days": 40,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00011",
+    "date": "2024-01-05",
+    "estimated_amount": 7114,
+    "missing_documents": 1,
+    "claim_line": "travel",
+    "report_delay_days": 47,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00012",
+    "date": "2024-01-06",
+    "estimated_amount": 6252,
+    "missing_documents": 1,
+    "claim_line": "motor",
+    "report_delay_days": 30,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00013",
+    "date": "2024-01-06",
+    "estimated_amount": 17272,
+    "missing_documents": 0,
+    "claim_line": "travel",
+    "report_delay_days": 54,
+    "extended_handling": 1
+   },
+   {
+    "id": "claim-00014",
+    "date": "2024-01-07",
+    "estimated_amount": 15016,
+    "missing_documents": 0,
+    "claim_line": "property",
+    "report_delay_days": 48,
+    "extended_handling": 1
+   },
+   {
+    "id": "claim-00015",
+    "date": "2024-01-07",
+    "estimated_amount": 9518,
+    "missing_documents": 0,
+    "claim_line": "property",
+    "report_delay_days": 40,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00016",
+    "date": "2024-01-08",
+    "estimated_amount": 10696,
+    "missing_documents": 0,
+    "claim_line": "property",
+    "report_delay_days": 10,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00017",
+    "date": "2024-01-08",
+    "estimated_amount": 5865,
+    "missing_documents": 0,
+    "claim_line": "motor",
+    "report_delay_days": 16,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00018",
+    "date": "2024-01-08",
+    "estimated_amount": 13032,
+    "missing_documents": 3,
+    "claim_line": "travel",
+    "report_delay_days": 48,
+    "extended_handling": 1
+   },
+   {
+    "id": "claim-00019",
+    "date": "2024-01-09",
+    "estimated_amount": 1668,
+    "missing_documents": 0,
+    "claim_line": "property",
+    "report_delay_days": 27,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00020",
+    "date": "2024-01-09",
+    "estimated_amount": 15132,
+    "missing_documents": 3,
+    "claim_line": "travel",
+    "report_delay_days": 35,
+    "extended_handling": 1
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-insurance-claim_triage-0",
+  "capability": "predict",
+  "industry": "insurance",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 1540,
+   "dataset_hash": "c01fef33b8455338c322d10206a8605c86a151651d74c3b6c9424fae90291135"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Every feature value was known at the row's own time; the guard cannot confirm this.",
+   "Rows are split by time: the earliest train, the next choose the model, the latest measure it. The measured model makes the estimates and is not refitted on later rows.",
+   "A model is used only if it lowers the tuning error by at least 1% against predicting the average.",
+   "Outcomes take 30 days to be known; rows too close to the next period were left out.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: No underwriting or claim denial decisions.",
+   "Guardrail: Fairness must be reviewed before any use.",
+   "Guardrail: No fairness review has been carried out on this demo.",
+   "Guardrail: Triage estimates must never be used to refuse, price or close a claim."
+  ],
+  "constraints": [
+   "Training rows are earlier than tuning rows, which are earlier than test rows.",
+   "At least 500 labelled rows, and for two outcomes at least 30 of each."
+  ],
+  "method": {
+   "name": "xgboost",
+   "version": "xgboost 3.2.0",
+   "solver_status": "validated_on_time_split"
+  },
+  "outputs": {
+   "task": "classification",
+   "target": "extended_handling",
+   "model_used": "xgboost",
+   "fallback_reason": null,
+   "selection": {
+    "metric": "log_loss",
+    "measured_on": "tuning period",
+    "values": [
+     {
+      "model": "xgboost",
+      "tuning_error": 0.378008
+     },
+     {
+      "model": "linear",
+      "tuning_error": 0.445579
+     },
+     {
+      "model": "average",
+      "tuning_error": 0.632847
+     }
+    ]
+   },
+   "split": {
+    "train": {
+     "rows": 835,
+     "from": "2024-01-01",
+     "to": "2025-01-24",
+     "positives": 245
+    },
+    "tuning": {
+     "rows": 237,
+     "from": "2025-02-24",
+     "to": "2025-06-14",
+     "positives": 77
+    },
+    "test": {
+     "rows": 300,
+     "from": "2025-07-15",
+     "to": "2025-12-01",
+     "positives": 74
+    },
+    "embargo_rows": 128
+   },
+   "metrics": [
+    {
+     "model": "xgboost",
+     "auc": 0.926692,
+     "pr_auc": 0.804904,
+     "log_loss": 0.297332,
+     "brier": 0.087607
+    },
+    {
+     "model": "linear",
+     "auc": 0.860679,
+     "pr_auc": 0.683964,
+     "log_loss": 0.397204,
+     "brier": 0.125383
+    },
+    {
+     "model": "average",
+     "auc": 0.5,
+     "pr_auc": 0.246667,
+     "log_loss": 0.564096,
+     "brier": 0.188007
+    }
+   ],
+   "features_used": [
+    "claim_line",
+    "estimated_amount",
+    "missing_documents",
+    "report_delay_days"
+   ],
+   "excluded": [],
+   "leakage": {
+    "rejected": [],
+    "flagged": []
+   },
+   "drivers": [
+    {
+     "feature": "missing_documents",
+     "importance": 1.019855,
+     "share": 0.404924,
+     "direction": "higher values go with a higher estimate"
+    },
+    {
+     "feature": "claim_line",
+     "importance": 0.715801,
+     "share": 0.284202,
+     "direction": null
+    },
+    {
+     "feature": "estimated_amount",
+     "importance": 0.523097,
+     "share": 0.207691,
+     "direction": "higher values go with a higher estimate"
+    },
+    {
+     "feature": "report_delay_days",
+     "importance": 0.25988,
+     "share": 0.103183,
+     "direction": "higher values go with a higher estimate"
+    }
+   ],
+   "test_positive_rate": 0.246667,
+   "calibration": [
+    {
+     "bin": 1,
+     "rows": 30,
+     "mean_estimate": 0.032798,
+     "observed_rate": 0.033333
+    },
+    {
+     "bin": 2,
+     "rows": 30,
+     "mean_estimate": 0.044961,
+     "observed_rate": 0.0
+    },
+    {
+     "bin": 3,
+     "rows": 30,
+     "mean_estimate": 0.051059,
+     "observed_rate": 0.033333
+    },
+    {
+     "bin": 4,
+     "rows": 30,
+     "mean_estimate": 0.063715,
+     "observed_rate": 0.0
+    },
+    {
+     "bin": 5,
+     "rows": 30,
+     "mean_estimate": 0.09511,
+     "observed_rate": 0.0
+    },
+    {
+     "bin": 6,
+     "rows": 30,
+     "mean_estimate": 0.138673,
+     "observed_rate": 0.066667
+    },
+    {
+     "bin": 7,
+     "rows": 30,
+     "mean_estimate": 0.312349,
+     "observed_rate": 0.2
+    },
+    {
+     "bin": 8,
+     "rows": 30,
+     "mean_estimate": 0.524274,
+     "observed_rate": 0.5
+    },
+    {
+     "bin": 9,
+     "rows": 30,
+     "mean_estimate": 0.700202,
+     "observed_rate": 0.766667
+    },
+    {
+     "bin": 10,
+     "rows": 30,
+     "mean_estimate": 0.779851,
+     "observed_rate": 0.866667
+    }
+   ],
+   "expected_calibration_error": 0.058396,
+   "scores": [
+    {
+     "id": "claim-01520",
+     "estimated_probability": 0.783888
+    },
+    {
+     "id": "claim-01529",
+     "estimated_probability": 0.777639
+    },
+    {
+     "id": "claim-01505",
+     "estimated_probability": 0.76405
+    },
+    {
+     "id": "claim-01538",
+     "estimated_probability": 0.755332
+    },
+    {
+     "id": "claim-01508",
+     "estimated_probability": 0.748532
+    },
+    {
+     "id": "claim-01532",
+     "estimated_probability": 0.695175
+    },
+    {
+     "id": "claim-01503",
+     "estimated_probability": 0.646568
+    },
+    {
+     "id": "claim-01535",
+     "estimated_probability": 0.641527
+    },
+    {
+     "id": "claim-01522",
+     "estimated_probability": 0.558994
+    },
+    {
+     "id": "claim-01537",
+     "estimated_probability": 0.444338
+    },
+    {
+     "id": "claim-01513",
+     "estimated_probability": 0.439993
+    },
+    {
+     "id": "claim-01525",
+     "estimated_probability": 0.409987
+    },
+    {
+     "id": "claim-01507",
+     "estimated_probability": 0.369193
+    },
+    {
+     "id": "claim-01501",
+     "estimated_probability": 0.348521
+    },
+    {
+     "id": "claim-01523",
+     "estimated_probability": 0.321364
+    },
+    {
+     "id": "claim-01530",
+     "estimated_probability": 0.305258
+    },
+    {
+     "id": "claim-01519",
+     "estimated_probability": 0.192559
+    },
+    {
+     "id": "claim-01506",
+     "estimated_probability": 0.182839
+    },
+    {
+     "id": "claim-01502",
+     "estimated_probability": 0.180625
+    },
+    {
+     "id": "claim-01540",
+     "estimated_probability": 0.17767
+    },
+    {
+     "id": "claim-01536",
+     "estimated_probability": 0.173253
+    },
+    {
+     "id": "claim-01531",
+     "estimated_probability": 0.162469
+    },
+    {
+     "id": "claim-01511",
+     "estimated_probability": 0.119059
+    },
+    {
+     "id": "claim-01516",
+     "estimated_probability": 0.094646
+    },
+    {
+     "id": "claim-01526",
+     "estimated_probability": 0.08563
+    },
+    {
+     "id": "claim-01539",
+     "estimated_probability": 0.081727
+    },
+    {
+     "id": "claim-01510",
+     "estimated_probability": 0.069825
+    },
+    {
+     "id": "claim-01524",
+     "estimated_probability": 0.069495
+    },
+    {
+     "id": "claim-01515",
+     "estimated_probability": 0.068493
+    },
+    {
+     "id": "claim-01533",
+     "estimated_probability": 0.053232
+    },
+    {
+     "id": "claim-01514",
+     "estimated_probability": 0.052466
+    },
+    {
+     "id": "claim-01528",
+     "estimated_probability": 0.052434
+    },
+    {
+     "id": "claim-01512",
+     "estimated_probability": 0.049372
+    },
+    {
+     "id": "claim-01504",
+     "estimated_probability": 0.047275
+    },
+    {
+     "id": "claim-01534",
+     "estimated_probability": 0.047183
+    },
+    {
+     "id": "claim-01518",
+     "estimated_probability": 0.045527
+    },
+    {
+     "id": "claim-01521",
+     "estimated_probability": 0.044418
+    },
+    {
+     "id": "claim-01517",
+     "estimated_probability": 0.038333
+    },
+    {
+     "id": "claim-01527",
+     "estimated_probability": 0.03807
+    },
+    {
+     "id": "claim-01509",
+     "estimated_probability": 0.026041
+    }
+   ],
+   "scores_total": 40,
+   "scores_listed": 40
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "quantity": "test AUC",
+     "model": "xgboost",
+     "level": 90,
+     "lo": 0.894365,
+     "hi": 0.9553
+    },
+    {
+     "quantity": "test log loss",
+     "model": "xgboost",
+     "level": 90,
+     "lo": 0.259823,
+     "hi": 0.337734
+    }
+   ],
+   "scenarios": null,
+   "n_samples": 200,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "labelled rows",
+     "passed": true,
+     "detail": "have 1500, need at least 500"
+    },
+    {
+     "name": "positive examples",
+     "passed": true,
+     "detail": "have 428, need at least 30"
+    },
+    {
+     "name": "negative examples",
+     "passed": true,
+     "detail": "have 1072, need at least 30"
+    },
+    {
+     "name": "different times",
+     "passed": true,
+     "detail": "have 701, need at least 3"
+    },
+    {
+     "name": "positive examples in the training period",
+     "passed": true,
+     "detail": "have 245, need at least 10"
+    },
+    {
+     "name": "negative examples in the training period",
+     "passed": true,
+     "detail": "have 590, need at least 10"
+    },
+    {
+     "name": "positive examples in the middle period",
+     "passed": true,
+     "detail": "have 77, need at least 5"
+    },
+    {
+     "name": "negative examples in the middle period",
+     "passed": true,
+     "detail": "have 160, need at least 5"
+    },
+    {
+     "name": "positive examples in the latest period",
+     "passed": true,
+     "detail": "have 74, need at least 5"
+    },
+    {
+     "name": "negative examples in the latest period",
+     "passed": true,
+     "detail": "have 226, need at least 5"
+    },
+    {
+     "name": "usable feature columns",
+     "passed": true,
+     "detail": "have 4, need at least 2"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "What the model relies on is not evidence of what causes the outcome.",
+   "How the model performs on data later than the test period, or if conditions change, is not known.",
+   "The leakage guard cannot find every leak, for example one spread across several columns.",
+   "Performance for particular groups of people was not examined."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: validated on time split.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe estimate uses “xgboost”.\nModels learned from earlier rows (835) and were measured on later rows (300) they had not seen.\nLater period, “xgboost”: AUC 0.926692, PR-AUC 0.804904, log loss 0.297332.\nLater period, “linear”: AUC 0.860679, PR-AUC 0.683964, log loss 0.397204.\nLater period, “average”: AUC 0.5, PR-AUC 0.246667, log loss 0.564096.\nThe share of positive outcomes in the later period was 0.246667.\nCalibration: estimated and observed shares differ by 0.058396 on average.\n“missing_documents” is among the inputs the model relies on most.\n“claim_line” is among the inputs the model relies on most.\n“estimated_amount” is among the inputs the model relies on most.\nThis shows what the model uses, not what causes the outcome.\nRow figures are model estimates with the error shown above; they are not facts about any individual."
+ },
+ "job_note": "Only the first 20 of 1540 input rows are shown. Rebuild the job with ordi.datasets.synthetic.sample('insurance', 'claim_triage', seed=0)."
+}

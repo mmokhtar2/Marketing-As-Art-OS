@@ -171,6 +171,131 @@ def _outage(rng: random.Random) -> tuple[list[dict], dict]:
     return [{"hour": i + 1, "load": round(rng.gauss(960, 110), 1)} for i in range(168)], {}
 
 
+# ── wave B: forecasts, schedules, allocations and simulations of the later industry packs ──
+def _claims(rng: random.Random) -> tuple[list[dict], dict]:
+    shape = [1.22, 1.1, 1.02, 1.0, 0.96, 0.52, 0.45]
+    return _dated(_wave(rng, 140, rng.uniform(120, 180), shape, 0.15, 9)), {}
+
+
+def _adjuster_roster(rng: random.Random) -> tuple[list[dict], dict]:
+    shifts = []
+    for day in range(1, 8):
+        base, weekend = (day - 1) * 24, day > 5
+        kinds = [("morning", 8, 14, 1 if weekend else 3), ("afternoon", 14, 20, 1 if weekend else 2)]
+        if not weekend:
+            kinds.append(("large-loss", 9, 17, 1))
+        for name, start, end, required in kinds:
+            shift = {"type": "shift", "id": f"day{day}-{name}", "start": base + start, "end": base + end,
+                     "required": required}
+            if name == "large-loss":
+                shift["skill"] = "large-loss"
+            shifts.append(shift)
+    staff = [{"type": "resource", "id": f"adjuster-{n:02d}", "max_shifts": 5,
+              "skills": ["large-loss"] if n <= 4 else [],
+              "preferences": {s["id"]: rng.choice([-2, -1, 1, 2]) for s in rng.sample(shifts, 6)}}
+             for n in range(1, 11)]
+    return staff + shifts, {"time_limit_s": 5}
+
+
+def _arr(rng: random.Random) -> tuple[list[dict], dict]:
+    year = [0.98, 0.98, 1.0, 0.99, 1.0, 1.01, 0.99, 0.99, 1.0, 1.01, 1.02, 1.04]
+    values = _wave(rng, 48, rng.uniform(4000, 5200), year, rng.uniform(40, 80), 60)
+    return [{"date": f"{2022 + i // 12}-{i % 12 + 1:02d}-01", "value": round(v, 2)}
+            for i, v in enumerate(values)], {}
+
+
+def _success_capacity(rng: random.Random) -> tuple[list[dict], dict]:
+    rows = [{"id": f"{segment}-{play}", "segment": segment, "play": play,
+             "retained_per_hour": round(rng.uniform(low, high), 2), "upper": rng.randrange(80, 321, 10)}
+            for segment, low, high in (("enterprise", 180, 420), ("mid-market", 120, 300), ("small-business", 60, 200))
+            for play in ("onboarding", "adoption-review", "renewal-preparation", "support-follow-up")]
+    return rows, {"constraints": [
+        {"name": "success_hours", "sense": "<=", "rhs": round(0.55 * sum(r["upper"] for r in rows))},
+        {"name": "onboarding_floor", "kind": "share", "where": {"play": "onboarding"}, "sense": ">=", "share": 0.2},
+        {"name": "enterprise_cap", "kind": "share", "where": {"segment": "enterprise"}, "sense": "<=",
+         "share": 0.5}]}
+
+
+def _production(rng: random.Random) -> tuple[list[dict], dict]:
+    rows: list[dict] = [
+        {"type": "resource", "id": "line-1", "available": [[0, 960]]},
+        {"type": "resource", "id": "line-2", "available": [[0, 300], [420, 960]]},       # planned maintenance
+        {"type": "resource", "id": "line-3", "available": [[0, 960]]}]
+    for n in range(1, 9):
+        release, cut, finish = rng.randrange(0, 181, 15), rng.randrange(40, 91, 5), rng.randrange(35, 81, 5)
+        due = release + cut + finish + rng.randrange(60, 241, 15)
+        rows.append({"type": "task", "id": f"order-{n:02d}-cut", "duration": cut, "release": release,
+                     "deadline": 960, "eligible": ["line-1", "line-2"]})
+        rows.append({"type": "task", "id": f"order-{n:02d}-finish", "duration": finish, "release": release,
+                     "due": due, "deadline": 960, "eligible": ["line-2", "line-3"],
+                     "after": [f"order-{n:02d}-cut"], "priority": rng.randint(1, 3)})
+    return rows, {"time_limit_s": 5}
+
+
+def _product_mix(rng: random.Random) -> tuple[list[dict], dict]:
+    rows = []
+    for n in range(1, 13):
+        machine, labour = round(rng.uniform(0.4, 3.0), 2), round(rng.uniform(0.2, 2.0), 2)
+        row = {"id": f"product-{n:02d}", "type": "integer", "machine_hours": machine, "labour_hours": labour,
+               "margin": round(8 * machine + 6 * labour + rng.uniform(2, 30), 2), "upper": rng.randint(80, 320)}
+        if n % 4 == 0:
+            row["lower"] = rng.randint(10, 30)                                      # already committed
+        rows.append(row)
+    return rows, {"constraints": [
+        {"name": "machine_hours", "field": "machine_hours", "sense": "<=",
+         "rhs": round(0.6 * sum(r["machine_hours"] * r["upper"] for r in rows))},
+        {"name": "labour_hours", "field": "labour_hours", "sense": "<=",
+         "rhs": round(0.7 * sum(r["labour_hours"] * r["upper"] for r in rows))}],
+        "time_limit_s": 10, "mip_gap": 0.001}
+
+
+def _downtime(rng: random.Random) -> tuple[list[dict], dict]:
+    return [{"day": i + 1, "downtime_hours": round(min(rng.gammavariate(1.6, 1.1), 16), 2)} for i in range(90)], {}
+
+
+def _occupancy(rng: random.Random) -> tuple[list[dict], dict]:
+    year = [0.975, 0.978, 0.99, 1.0, 1.008, 1.015, 1.012, 1.02, 1.018, 1.0, 0.99, 0.98]
+    values = _wave(rng, 48, rng.uniform(780, 860), year, rng.uniform(0.5, 1.8), 6)
+    return [{"date": f"{2022 + i // 12}-{i % 12 + 1:02d}-01", "value": round(v)} for i, v in enumerate(values)], {}
+
+
+def _maintenance_budget(rng: random.Random) -> tuple[list[dict], dict]:
+    rows = [{"id": f"package-{n:02d}", "type": "binary", "category": ("safety", "comfort", "energy")[n % 3],
+             "cost": rng.randrange(4000, 40001, 500), "contractor_days": rng.randint(2, 30),
+             "priority_points": rng.randint(5, 100)} for n in range(1, 19)]
+    return rows, {"constraints": [
+        {"name": "maintenance_budget", "field": "cost", "sense": "<=",
+         "rhs": round(0.45 * sum(r["cost"] for r in rows))},
+        {"name": "contractor_time", "field": "contractor_days", "sense": "<=",
+         "rhs": round(0.55 * sum(r["contractor_days"] for r in rows))},
+        {"name": "safety_floor", "kind": "share", "field": "cost", "where": {"category": "safety"}, "sense": ">=",
+         "share": 0.25}], "time_limit_s": 10}
+
+
+def _skilled_jobs(rng: random.Random, *, crews: int, jobs: int, crew: str, job: str,
+                  skill: str) -> tuple[list[dict], dict]:
+    """One working day of 600 minutes; half the crews hold the skill that every fourth job needs."""
+    rows: list[dict] = [{"type": "resource", "id": f"{crew}-{n}", "available": [[0, 600]],
+                         "skills": [skill] if n <= crews // 2 else []} for n in range(1, crews + 1)]
+    for n in range(1, jobs + 1):
+        release, duration = rng.randrange(0, 181, 15), rng.randrange(35, 106, 5)
+        row = {"type": "task", "id": f"{job}-{n:02d}", "duration": duration, "release": release,
+               "due": release + duration + rng.randrange(30, 181, 15), "deadline": 600,
+               "priority": rng.randint(1, 3)}
+        if n % 4 == 0:
+            row["skill"] = skill
+        rows.append(row)
+    return rows, {"time_limit_s": 5}
+
+
+def _crews(rng: random.Random) -> tuple[list[dict], dict]:
+    return _skilled_jobs(rng, crews=4, jobs=14, crew="crew", job="work-order", skill="high-voltage")
+
+
+def _maintenance_teams(rng: random.Random) -> tuple[list[dict], dict]:
+    return _skilled_jobs(rng, crews=5, jobs=17, crew="team", job="repair", skill="electrical")
+
+
 # ── routing: invented depots and stops around an invented point ──
 CENTRE = (10.0, 20.0)
 
@@ -300,6 +425,19 @@ def _lead_conversion(rng: random.Random) -> tuple[list[dict], dict]:
     return _history(rng, "converted", "lead", draw), {}
 
 
+def _claim_triage(rng: random.Random) -> tuple[list[dict], dict]:
+    """No column describes the person who claims: only the claim itself."""
+    def draw(r):
+        amount, missing = r.randint(200, 20000), r.choices([0, 1, 2, 3], [0.6, 0.22, 0.12, 0.06])[0]
+        line, delay = r.choice(["motor", "property", "travel"]), r.randint(0, 60)
+        score = (-2.7 + 3.2 * (missing >= 1 and amount > 9000) + 2.6 * (line == "property" and delay > 21)
+                 + 0.25 * missing)
+        return {"estimated_amount": amount, "missing_documents": missing, "claim_line": line,
+                "report_delay_days": delay}, score
+
+    return _history(rng, "extended_handling", "claim", draw), {}
+
+
 # ── treatment questions: a known effect is planted, and who is treated depends on the covariates ──
 TREATED_ROWS = 1500
 
@@ -367,6 +505,17 @@ def _extra_staff(rng: random.Random) -> tuple[list[dict], dict]:
     return rows, {}
 
 
+def _success_review(rng: random.Random) -> tuple[list[dict], dict]:
+    rows = []
+    for i in range(TREATED_ROWS):
+        logins, seats = rng.gauss(40, 10), rng.randint(5, 200)
+        reviewed = int(rng.random() < _chance(-0.2 + 0.05 * (logins - 40) + 0.006 * (seats - 100)))
+        change = -150 + PLANTED[("saas_technology", "success_review")] * reviewed + 4 * logins + 1.2 * seats
+        rows.append({"id": f"account-{i + 1:05d}", "prior_logins": round(logins, 2), "seats": seats,
+                     "success_review": reviewed, "revenue_change": round(change + rng.gauss(0, 90), 2)})
+    return rows, {}
+
+
 # The true average effect in each of those samples. It is not part of the job: tests compare against it.
 PLANTED = {
     ("ecommerce_retail", "promotion_lift"): 4.0,
@@ -374,6 +523,7 @@ PLANTED = {
     ("financial_services", "fee_waiver"): 150.0,
     ("healthcare_operations", "reminder_calls"): 0.18,
     ("logistics_supply_chain", "extra_staff"): 3.5,
+    ("saas_technology", "success_review"): 120.0,
 }
 
 
@@ -410,6 +560,19 @@ SAMPLES: dict[tuple[str, str], Callable[[random.Random], tuple[list[dict], dict]
     ("marketing_advertising", "campaign_simulation"): _campaign,
     ("energy_utilities", "load_forecast"): _load,
     ("energy_utilities", "outage_stress"): _outage,
+    ("energy_utilities", "crew_schedule"): _crews,
+    ("insurance", "claims_forecast"): _claims,
+    ("insurance", "adjuster_roster"): _adjuster_roster,
+    ("insurance", "claim_triage"): _claim_triage,
+    ("saas_technology", "arr_forecast"): _arr,
+    ("saas_technology", "success_capacity"): _success_capacity,
+    ("saas_technology", "success_review"): _success_review,
+    ("manufacturing", "production_schedule"): _production,
+    ("manufacturing", "product_mix"): _product_mix,
+    ("manufacturing", "downtime_stress"): _downtime,
+    ("real_estate", "occupancy_forecast"): _occupancy,
+    ("real_estate", "maintenance_budget"): _maintenance_budget,
+    ("real_estate", "maintenance_teams"): _maintenance_teams,
 }
 
 

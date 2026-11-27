@@ -1,5 +1,72 @@
-# Stub: no decision models yet (plan phase 5).
 industry: manufacturing
 title: Manufacturing
-status: stub
-guardrails: {}
+status: ready
+kpis:
+  - {name: late_minutes, unit: minutes, description: Time by which orders finish after their due time}
+  - {name: product_margin, unit: currency, description: Sum of units times the stated margin}
+  - {name: units_produced, unit: units, description: Units made in a day after stoppages}
+dataset_schemas:
+  production_schedule:
+    type: resource or task
+    id: line or operation
+    available: periods when a line can run, in minutes; a gap is planned maintenance
+    duration: minutes the operation takes
+    eligible: lines that can do the operation
+    after: operations that must finish first
+    release: earliest start minute
+    due: wanted finish minute
+    deadline: latest finish minute
+    priority: weight of lateness
+  product_mix:
+    id: product
+    margin: your stated margin per unit
+    machine_hours: machine hours per unit
+    labour_hours: labour hours per unit
+    lower: units already committed
+    upper: demand limit in units
+    type: integer
+  downtime_history:
+    downtime_hours: observed hours a line stood still in a day
+constraint_templates:
+  - name: machine_hours
+    constraint: {field: machine_hours, sense: "<=", rhs: 2000}
+    note: machine time of at most 2000 hours.
+decision_models:
+  - name: production_schedule
+    capability: schedule
+    description: Operations placed on lines around planned maintenance, in order.
+    params:
+      problem: production
+      objective: {tardiness_weight: 1, makespan_weight: 0.1}
+  - name: product_mix
+    capability: allocate
+    description: Units of each product for the most margin within machine and labour time.
+    params:
+      objective: {sense: maximize, field: margin}
+    constraint_templates: [machine_hours]
+  - name: downtime_stress
+    capability: simulate
+    description: Daily output when lines stop and the run rate varies.
+    params:
+      variables:
+        downtime: {distribution: bootstrap, column: downtime_hours}
+        rate: {distribution: triangular, low: 90, mode: 110, high: 120}
+      metric:
+        name: units_produced
+        expression: {op: mul, args: [rate, {op: max, args: [{op: sub, args: [16, downtime]}, 0]}]}
+      worse: lower
+      scenarios:
+        - {name: major_breakdown, changes: {downtime: {distribution: fixed, value: 8}}}
+        - {name: slower_run_rate, changes: {rate: {scale: 0.85}}}
+        - {name: longer_stoppages, changes: {downtime: {scale: 1.5}}}
+      thresholds:
+        - {name: below_daily_plan, op: "<", value: 1400}
+scenarios:
+  - {name: major_breakdown, description: A line stands still for half the day.}
+  - {name: slower_run_rate, description: Lines run below their usual rate.}
+copy:
+  headline: Schedule the lines and stress output against downtime
+  disclaimer: Decision support only. Run times, margins and demand limits are inputs.
+guardrails:
+  human_review_required: true
+  no_automated_decisions: true

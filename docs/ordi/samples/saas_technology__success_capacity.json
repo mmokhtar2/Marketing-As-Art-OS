@@ -1,0 +1,283 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-saas_technology-success_capacity-0",
+  "capability": "allocate",
+  "industry": "saas_technology",
+  "params": {
+   "objective": {
+    "sense": "maximize",
+    "field": "retained_per_hour"
+   },
+   "constraints": [
+    {
+     "name": "success_hours",
+     "sense": "<=",
+     "rhs": 1358
+    },
+    {
+     "name": "onboarding_floor",
+     "kind": "share",
+     "where": {
+      "play": "onboarding"
+     },
+     "sense": ">=",
+     "share": 0.2
+    },
+    {
+     "name": "enterprise_cap",
+     "kind": "share",
+     "where": {
+      "segment": "enterprise"
+     },
+     "sense": "<=",
+     "share": 0.5
+    }
+   ],
+   "model": "success_capacity",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "enterprise-onboarding",
+    "segment": "enterprise",
+    "play": "onboarding",
+    "retained_per_hour": 238.85,
+    "upper": 130
+   },
+   {
+    "id": "enterprise-adoption-review",
+    "segment": "enterprise",
+    "play": "adoption-review",
+    "retained_per_hour": 314.1,
+    "upper": 130
+   },
+   {
+    "id": "enterprise-renewal-preparation",
+    "segment": "enterprise",
+    "play": "renewal-preparation",
+    "retained_per_hour": 392.44,
+    "upper": 230
+   },
+   {
+    "id": "enterprise-support-follow-up",
+    "segment": "enterprise",
+    "play": "support-follow-up",
+    "retained_per_hour": 416.93,
+    "upper": 250
+   },
+   {
+    "id": "mid-market-onboarding",
+    "segment": "mid-market",
+    "play": "onboarding",
+    "retained_per_hour": 273.4,
+    "upper": 190
+   },
+   {
+    "id": "mid-market-adoption-review",
+    "segment": "mid-market",
+    "play": "adoption-review",
+    "retained_per_hour": 128.06,
+    "upper": 180
+   },
+   {
+    "id": "mid-market-renewal-preparation",
+    "segment": "mid-market",
+    "play": "renewal-preparation",
+    "retained_per_hour": 234.73,
+    "upper": 160
+   },
+   {
+    "id": "mid-market-support-follow-up",
+    "segment": "mid-market",
+    "play": "support-follow-up",
+    "retained_per_hour": 154.4,
+    "upper": 280
+   },
+   {
+    "id": "small-business-onboarding",
+    "segment": "small-business",
+    "play": "onboarding",
+    "retained_per_hour": 140.08,
+    "upper": 320
+   },
+   {
+    "id": "small-business-adoption-review",
+    "segment": "small-business",
+    "play": "adoption-review",
+    "retained_per_hour": 67.72,
+    "upper": 90
+   },
+   {
+    "id": "small-business-renewal-preparation",
+    "segment": "small-business",
+    "play": "renewal-preparation",
+    "retained_per_hour": 154.09,
+    "upper": 280
+   },
+   {
+    "id": "small-business-support-follow-up",
+    "segment": "small-business",
+    "play": "support-follow-up",
+    "retained_per_hour": 180.86,
+    "upper": 230
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-saas_technology-success_capacity-0",
+  "capability": "allocate",
+  "industry": "saas_technology",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 12,
+   "dataset_hash": "891c45d35a408ebf1a905bebf401f2e3326fa9c2456eb8abc7175e6423b26b2a"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "Amounts may take any value in range unless an item is marked integer or binary.",
+   "An item cannot be negative unless it gives a negative lower bound.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: Conclusions about what an action achieved require the data checks of a treatment study."
+  ],
+  "constraints": [
+   "success_hours: weighted total <= 1358",
+   "onboarding_floor: selected total >= 0.2 x total",
+   "enterprise_cap: selected total <= 0.5 x total"
+  ],
+  "method": {
+   "name": "pyomo+highs",
+   "version": "pyomo 6.11.0; highs 1.16.0",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem_class": "LP",
+   "allocation": [
+    {
+     "id": "enterprise-onboarding",
+     "value": 69.0
+    },
+    {
+     "id": "enterprise-adoption-review",
+     "value": 130.0
+    },
+    {
+     "id": "enterprise-renewal-preparation",
+     "value": 230.0
+    },
+    {
+     "id": "enterprise-support-follow-up",
+     "value": 250.0
+    },
+    {
+     "id": "mid-market-onboarding",
+     "value": 190.0
+    },
+    {
+     "id": "mid-market-adoption-review",
+     "value": 0.0
+    },
+    {
+     "id": "mid-market-renewal-preparation",
+     "value": 160.0
+    },
+    {
+     "id": "mid-market-support-follow-up",
+     "value": 86.4
+    },
+    {
+     "id": "small-business-onboarding",
+     "value": 12.6
+    },
+    {
+     "id": "small-business-adoption-review",
+     "value": 0.0
+    },
+    {
+     "id": "small-business-renewal-preparation",
+     "value": 0.0
+    },
+    {
+     "id": "small-business-support-follow-up",
+     "value": 230.0
+    }
+   ],
+   "objective": {
+    "sense": "maximize",
+    "value": 398013.118,
+    "linear": 398013.118,
+    "risk": 0.0
+   },
+   "constraints": [
+    {
+     "name": "success_hours",
+     "sense": "<=",
+     "rhs": 1358.0,
+     "share_limit": null,
+     "activity": 1358.0,
+     "slack": 0.0,
+     "binding": true,
+     "shadow_price": 200.921
+    },
+    {
+     "name": "onboarding_floor",
+     "sense": ">=",
+     "rhs": 0.0,
+     "share_limit": 0.2,
+     "activity": 0.0,
+     "slack": 0.0,
+     "binding": true,
+     "shadow_price": -14.32
+    },
+    {
+     "name": "enterprise_cap",
+     "sense": "<=",
+     "rhs": 0.0,
+     "share_limit": 0.5,
+     "activity": 0.0,
+     "slack": 0.0,
+     "binding": true,
+     "shadow_price": 98.77
+    }
+   ],
+   "mip_gap": null,
+   "best_bound": null
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "items",
+     "passed": true,
+     "detail": "have 12, need at least 1"
+    },
+    {
+     "name": "objective_values",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "budget_or_capacity_constraints",
+     "passed": true,
+     "detail": "have 3, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the plan changes if the supplied figures differ from reality was not tested."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 398013.118.\n“enterprise-support-follow-up” is allocated 250.\n“enterprise-renewal-preparation” is allocated 230.\n“small-business-support-follow-up” is allocated 230.\n“mid-market-onboarding” is allocated 190.\n“mid-market-renewal-preparation” is allocated 160.\n“enterprise-adoption-review” is allocated 130.\n“mid-market-support-follow-up” is allocated 86.4.\n“enterprise-onboarding” is allocated 69.\nSmaller allocations are listed in the result.\n“success_hours” is at its limit.\nAt the margin, raising the “success_hours” limit by one unit changes the objective by 200.921.\n“onboarding_floor” is at its limit.\n“enterprise_cap” is at its limit.\nThese figures treat the inputs as exact."
+ }
+}

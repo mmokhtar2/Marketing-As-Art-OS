@@ -1,0 +1,642 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-insurance-adjuster_roster-0",
+  "capability": "schedule",
+  "industry": "insurance",
+  "params": {
+   "problem": "rostering",
+   "constraints": {
+    "min_rest": 11
+   },
+   "objective": {
+    "preference_weight": 1,
+    "balance_weight": 2,
+    "cost_weight": 0
+   },
+   "time_limit_s": 5,
+   "model": "adjuster_roster",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "type": "resource",
+    "id": "adjuster-01",
+    "max_shifts": 5,
+    "skills": [
+     "large-loss"
+    ],
+    "preferences": {
+     "day6-morning": -2,
+     "day5-large-loss": -2,
+     "day2-large-loss": -2,
+     "day1-large-loss": -1,
+     "day2-morning": -2,
+     "day5-afternoon": 1
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-02",
+    "max_shifts": 5,
+    "skills": [
+     "large-loss"
+    ],
+    "preferences": {
+     "day5-morning": 2,
+     "day3-afternoon": 2,
+     "day1-morning": 2,
+     "day5-afternoon": -1,
+     "day3-large-loss": -1,
+     "day2-large-loss": 2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-03",
+    "max_shifts": 5,
+    "skills": [
+     "large-loss"
+    ],
+    "preferences": {
+     "day1-afternoon": -2,
+     "day3-morning": 2,
+     "day2-afternoon": 2,
+     "day5-morning": -2,
+     "day2-morning": 1,
+     "day4-large-loss": 1
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-04",
+    "max_shifts": 5,
+    "skills": [
+     "large-loss"
+    ],
+    "preferences": {
+     "day2-afternoon": 2,
+     "day1-large-loss": 1,
+     "day3-large-loss": 2,
+     "day6-afternoon": 2,
+     "day4-afternoon": 2,
+     "day1-afternoon": 1
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-05",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day2-afternoon": 2,
+     "day7-morning": -1,
+     "day5-morning": -2,
+     "day7-afternoon": -2,
+     "day2-large-loss": -1,
+     "day5-afternoon": 2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-06",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day2-large-loss": -1,
+     "day4-large-loss": -2,
+     "day1-morning": 2,
+     "day5-large-loss": -2,
+     "day4-morning": 1,
+     "day2-afternoon": -2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-07",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day6-afternoon": -2,
+     "day2-morning": 2,
+     "day5-morning": -2,
+     "day3-morning": -2,
+     "day3-afternoon": -1,
+     "day2-large-loss": -2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-08",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day3-large-loss": 2,
+     "day1-large-loss": -1,
+     "day7-morning": 2,
+     "day4-large-loss": -1,
+     "day7-afternoon": -2,
+     "day2-morning": 2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-09",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day1-afternoon": 2,
+     "day5-morning": -1,
+     "day7-morning": 1,
+     "day3-morning": 2,
+     "day7-afternoon": 1,
+     "day6-morning": 2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-10",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day6-morning": 2,
+     "day4-morning": 1,
+     "day6-afternoon": 2,
+     "day4-large-loss": 2,
+     "day2-large-loss": 1,
+     "day5-large-loss": -2
+    }
+   },
+   {
+    "type": "shift",
+    "id": "day1-morning",
+    "start": 8,
+    "end": 14,
+    "required": 3
+   },
+   {
+    "type": "shift",
+    "id": "day1-afternoon",
+    "start": 14,
+    "end": 20,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day1-large-loss",
+    "start": 9,
+    "end": 17,
+    "required": 1,
+    "skill": "large-loss"
+   },
+   {
+    "type": "shift",
+    "id": "day2-morning",
+    "start": 32,
+    "end": 38,
+    "required": 3
+   },
+   {
+    "type": "shift",
+    "id": "day2-afternoon",
+    "start": 38,
+    "end": 44,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day2-large-loss",
+    "start": 33,
+    "end": 41,
+    "required": 1,
+    "skill": "large-loss"
+   },
+   {
+    "type": "shift",
+    "id": "day3-morning",
+    "start": 56,
+    "end": 62,
+    "required": 3
+   },
+   {
+    "type": "shift",
+    "id": "day3-afternoon",
+    "start": 62,
+    "end": 68,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day3-large-loss",
+    "start": 57,
+    "end": 65,
+    "required": 1,
+    "skill": "large-loss"
+   },
+   {
+    "type": "shift",
+    "id": "day4-morning",
+    "start": 80,
+    "end": 86,
+    "required": 3
+   },
+   {
+    "type": "shift",
+    "id": "day4-afternoon",
+    "start": 86,
+    "end": 92,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day4-large-loss",
+    "start": 81,
+    "end": 89,
+    "required": 1,
+    "skill": "large-loss"
+   },
+   {
+    "type": "shift",
+    "id": "day5-morning",
+    "start": 104,
+    "end": 110,
+    "required": 3
+   },
+   {
+    "type": "shift",
+    "id": "day5-afternoon",
+    "start": 110,
+    "end": 116,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day5-large-loss",
+    "start": 105,
+    "end": 113,
+    "required": 1,
+    "skill": "large-loss"
+   },
+   {
+    "type": "shift",
+    "id": "day6-morning",
+    "start": 128,
+    "end": 134,
+    "required": 1
+   },
+   {
+    "type": "shift",
+    "id": "day6-afternoon",
+    "start": 134,
+    "end": 140,
+    "required": 1
+   },
+   {
+    "type": "shift",
+    "id": "day7-morning",
+    "start": 152,
+    "end": 158,
+    "required": 1
+   },
+   {
+    "type": "shift",
+    "id": "day7-afternoon",
+    "start": 158,
+    "end": 164,
+    "required": 1
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-insurance-adjuster_roster-0",
+  "capability": "schedule",
+  "industry": "insurance",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 29,
+   "dataset_hash": "ec3bbba7043c9eca26f469fce5f177e411d47762aef9c483540dd0eba0a3fc10"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "All times are whole numbers in one unit; one resource does one thing at a time.",
+   "Costs, weights and priorities are used to three decimals.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: No underwriting or claim denial decisions.",
+   "Guardrail: Fairness must be reviewed before any use.",
+   "Guardrail: No fairness review has been carried out on this demo.",
+   "Guardrail: Triage estimates must never be used to refuse, price or close a claim."
+  ],
+  "constraints": [
+   "coverage:day1-morning: day1-morning needs exactly 3",
+   "coverage:day1-afternoon: day1-afternoon needs exactly 2",
+   "coverage:day1-large-loss: day1-large-loss needs exactly 1",
+   "skill:day1-large-loss: day1-large-loss requires the skill large-loss",
+   "coverage:day2-morning: day2-morning needs exactly 3",
+   "coverage:day2-afternoon: day2-afternoon needs exactly 2",
+   "coverage:day2-large-loss: day2-large-loss needs exactly 1",
+   "skill:day2-large-loss: day2-large-loss requires the skill large-loss",
+   "coverage:day3-morning: day3-morning needs exactly 3",
+   "coverage:day3-afternoon: day3-afternoon needs exactly 2",
+   "coverage:day3-large-loss: day3-large-loss needs exactly 1",
+   "skill:day3-large-loss: day3-large-loss requires the skill large-loss",
+   "coverage:day4-morning: day4-morning needs exactly 3",
+   "coverage:day4-afternoon: day4-afternoon needs exactly 2",
+   "coverage:day4-large-loss: day4-large-loss needs exactly 1",
+   "skill:day4-large-loss: day4-large-loss requires the skill large-loss",
+   "coverage:day5-morning: day5-morning needs exactly 3",
+   "coverage:day5-afternoon: day5-afternoon needs exactly 2",
+   "coverage:day5-large-loss: day5-large-loss needs exactly 1",
+   "skill:day5-large-loss: day5-large-loss requires the skill large-loss",
+   "coverage:day6-morning: day6-morning needs exactly 1",
+   "coverage:day6-afternoon: day6-afternoon needs exactly 1",
+   "coverage:day7-morning: day7-morning needs exactly 1",
+   "coverage:day7-afternoon: day7-afternoon needs exactly 1",
+   "max_shifts:adjuster-01: adjuster-01 has a limit on the number of shifts",
+   "rest:adjuster-01: adjuster-01 needs 11 time units between shifts",
+   "max_shifts:adjuster-02: adjuster-02 has a limit on the number of shifts",
+   "rest:adjuster-02: adjuster-02 needs 11 time units between shifts",
+   "max_shifts:adjuster-03: adjuster-03 has a limit on the number of shifts",
+   "rest:adjuster-03: adjuster-03 needs 11 time units between shifts",
+   "max_shifts:adjuster-04: adjuster-04 has a limit on the number of shifts",
+   "rest:adjuster-04: adjuster-04 needs 11 time units between shifts",
+   "max_shifts:adjuster-05: adjuster-05 has a limit on the number of shifts",
+   "rest:adjuster-05: adjuster-05 needs 11 time units between shifts",
+   "max_shifts:adjuster-06: adjuster-06 has a limit on the number of shifts",
+   "rest:adjuster-06: adjuster-06 needs 11 time units between shifts",
+   "max_shifts:adjuster-07: adjuster-07 has a limit on the number of shifts",
+   "rest:adjuster-07: adjuster-07 needs 11 time units between shifts",
+   "max_shifts:adjuster-08: adjuster-08 has a limit on the number of shifts",
+   "rest:adjuster-08: adjuster-08 needs 11 time units between shifts",
+   "max_shifts:adjuster-09: adjuster-09 has a limit on the number of shifts",
+   "rest:adjuster-09: adjuster-09 needs 11 time units between shifts",
+   "max_shifts:adjuster-10: adjuster-10 has a limit on the number of shifts",
+   "rest:adjuster-10: adjuster-10 needs 11 time units between shifts"
+  ],
+  "method": {
+   "name": "ortools-cp-sat",
+   "version": "ortools 9.15.6755",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem": "rostering",
+   "assignments": [
+    {
+     "demand": "day1-morning",
+     "resource": "adjuster-02",
+     "start": 8,
+     "end": 14
+    },
+    {
+     "demand": "day1-morning",
+     "resource": "adjuster-06",
+     "start": 8,
+     "end": 14
+    },
+    {
+     "demand": "day1-morning",
+     "resource": "adjuster-07",
+     "start": 8,
+     "end": 14
+    },
+    {
+     "demand": "day1-large-loss",
+     "resource": "adjuster-04",
+     "start": 9,
+     "end": 17
+    },
+    {
+     "demand": "day1-afternoon",
+     "resource": "adjuster-01",
+     "start": 14,
+     "end": 20
+    },
+    {
+     "demand": "day1-afternoon",
+     "resource": "adjuster-09",
+     "start": 14,
+     "end": 20
+    },
+    {
+     "demand": "day2-morning",
+     "resource": "adjuster-03",
+     "start": 32,
+     "end": 38
+    },
+    {
+     "demand": "day2-morning",
+     "resource": "adjuster-07",
+     "start": 32,
+     "end": 38
+    },
+    {
+     "demand": "day2-morning",
+     "resource": "adjuster-08",
+     "start": 32,
+     "end": 38
+    },
+    {
+     "demand": "day2-large-loss",
+     "resource": "adjuster-02",
+     "start": 33,
+     "end": 41
+    },
+    {
+     "demand": "day2-afternoon",
+     "resource": "adjuster-04",
+     "start": 38,
+     "end": 44
+    },
+    {
+     "demand": "day2-afternoon",
+     "resource": "adjuster-05",
+     "start": 38,
+     "end": 44
+    },
+    {
+     "demand": "day3-morning",
+     "resource": "adjuster-03",
+     "start": 56,
+     "end": 62
+    },
+    {
+     "demand": "day3-morning",
+     "resource": "adjuster-05",
+     "start": 56,
+     "end": 62
+    },
+    {
+     "demand": "day3-morning",
+     "resource": "adjuster-09",
+     "start": 56,
+     "end": 62
+    },
+    {
+     "demand": "day3-large-loss",
+     "resource": "adjuster-04",
+     "start": 57,
+     "end": 65
+    },
+    {
+     "demand": "day3-afternoon",
+     "resource": "adjuster-02",
+     "start": 62,
+     "end": 68
+    },
+    {
+     "demand": "day3-afternoon",
+     "resource": "adjuster-06",
+     "start": 62,
+     "end": 68
+    },
+    {
+     "demand": "day4-morning",
+     "resource": "adjuster-01",
+     "start": 80,
+     "end": 86
+    },
+    {
+     "demand": "day4-morning",
+     "resource": "adjuster-06",
+     "start": 80,
+     "end": 86
+    },
+    {
+     "demand": "day4-morning",
+     "resource": "adjuster-10",
+     "start": 80,
+     "end": 86
+    },
+    {
+     "demand": "day4-large-loss",
+     "resource": "adjuster-03",
+     "start": 81,
+     "end": 89
+    },
+    {
+     "demand": "day4-afternoon",
+     "resource": "adjuster-04",
+     "start": 86,
+     "end": 92
+    },
+    {
+     "demand": "day4-afternoon",
+     "resource": "adjuster-07",
+     "start": 86,
+     "end": 92
+    },
+    {
+     "demand": "day5-morning",
+     "resource": "adjuster-02",
+     "start": 104,
+     "end": 110
+    },
+    {
+     "demand": "day5-morning",
+     "resource": "adjuster-08",
+     "start": 104,
+     "end": 110
+    },
+    {
+     "demand": "day5-morning",
+     "resource": "adjuster-10",
+     "start": 104,
+     "end": 110
+    },
+    {
+     "demand": "day5-large-loss",
+     "resource": "adjuster-03",
+     "start": 105,
+     "end": 113
+    },
+    {
+     "demand": "day5-afternoon",
+     "resource": "adjuster-01",
+     "start": 110,
+     "end": 116
+    },
+    {
+     "demand": "day5-afternoon",
+     "resource": "adjuster-05",
+     "start": 110,
+     "end": 116
+    },
+    {
+     "demand": "day6-morning",
+     "resource": "adjuster-09",
+     "start": 128,
+     "end": 134
+    },
+    {
+     "demand": "day6-afternoon",
+     "resource": "adjuster-10",
+     "start": 134,
+     "end": 140
+    },
+    {
+     "demand": "day7-morning",
+     "resource": "adjuster-08",
+     "start": 152,
+     "end": 158
+    },
+    {
+     "demand": "day7-afternoon",
+     "resource": "adjuster-09",
+     "start": 158,
+     "end": 164
+    }
+   ],
+   "objective": {
+    "sense": "minimize",
+    "value": -41.0
+   },
+   "best_bound": -41.0,
+   "soft_violations": [
+    "adjuster-03 does not get preferred day2-afternoon",
+    "adjuster-04 does not get preferred day1-afternoon",
+    "adjuster-04 does not get preferred day6-afternoon",
+    "adjuster-08 does not get preferred day3-large-loss",
+    "adjuster-09 does not get preferred day7-morning",
+    "adjuster-10 does not get preferred day2-large-loss",
+    "adjuster-10 does not get preferred day4-large-loss",
+    "adjuster-10 does not get preferred day6-morning"
+   ],
+   "partial": false
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "resources",
+     "passed": true,
+     "detail": "have 10, need at least 1"
+    },
+    {
+     "name": "demand",
+     "passed": true,
+     "detail": "have 19, need at least 1"
+    },
+    {
+     "name": "time_windows",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the schedule changes if durations, availability or demand differ was not tested."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe minimized objective value is -41.\n“day1-morning” runs on “adjuster-02” from 8 to 14.\n“day1-morning” runs on “adjuster-06” from 8 to 14.\n“day1-morning” runs on “adjuster-07” from 8 to 14.\n“day1-large-loss” runs on “adjuster-04” from 9 to 17.\n“day1-afternoon” runs on “adjuster-01” from 14 to 20.\n“day1-afternoon” runs on “adjuster-09” from 14 to 20.\n“day2-morning” runs on “adjuster-03” from 32 to 38.\n“day2-morning” runs on “adjuster-07” from 32 to 38.\nFurther assignments are listed in the result.\nNot fully met: “adjuster-03 does not get preferred day2-afternoon”.\nNot fully met: “adjuster-04 does not get preferred day1-afternoon”.\nNot fully met: “adjuster-04 does not get preferred day6-afternoon”.\nNot fully met: “adjuster-08 does not get preferred day3-large-loss”.\nNot fully met: “adjuster-09 does not get preferred day7-morning”.\nNot fully met: “adjuster-10 does not get preferred day2-large-loss”.\nNot fully met: “adjuster-10 does not get preferred day4-large-loss”.\nNot fully met: “adjuster-10 does not get preferred day6-morning”.\nThese figures treat the inputs as exact."
+ }
+}

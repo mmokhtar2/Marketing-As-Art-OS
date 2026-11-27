@@ -2046,7 +2046,8 @@
    "The pattern in the history is assumed to continue; no outside event is modelled.",
    "The series is hourly with a season of 24 periods.",
    "The history was never negative, so the forecast is not allowed below zero.",
-   "Guardrail: human review is required before acting on this plan."
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions."
   ],
   "constraints": [
    "Horizon 24 periods; interval levels [80, 95]"

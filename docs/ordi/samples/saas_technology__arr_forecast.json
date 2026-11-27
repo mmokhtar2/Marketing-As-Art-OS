@@ -1,0 +1,444 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-saas_technology-arr_forecast-0",
+  "capability": "forecast",
+  "industry": "saas_technology",
+  "params": {
+   "frequency": "monthly",
+   "horizon": 6,
+   "series": "arr",
+   "model": "arr_forecast",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "date": "2022-01-01",
+    "value": 4777.86
+   },
+   {
+    "date": "2022-02-01",
+    "value": 4906.41
+   },
+   {
+    "date": "2022-03-01",
+    "value": 5052.56
+   },
+   {
+    "date": "2022-04-01",
+    "value": 4984.78
+   },
+   {
+    "date": "2022-05-01",
+    "value": 5180.76
+   },
+   {
+    "date": "2022-06-01",
+    "value": 5169.48
+   },
+   {
+    "date": "2022-07-01",
+    "value": 5215.54
+   },
+   {
+    "date": "2022-08-01",
+    "value": 5180.79
+   },
+   {
+    "date": "2022-09-01",
+    "value": 5244.4
+   },
+   {
+    "date": "2022-10-01",
+    "value": 5381.44
+   },
+   {
+    "date": "2022-11-01",
+    "value": 5419.55
+   },
+   {
+    "date": "2022-12-01",
+    "value": 5670.63
+   },
+   {
+    "date": "2023-01-01",
+    "value": 5270.31
+   },
+   {
+    "date": "2023-02-01",
+    "value": 5524.06
+   },
+   {
+    "date": "2023-03-01",
+    "value": 5532.54
+   },
+   {
+    "date": "2023-04-01",
+    "value": 5506.55
+   },
+   {
+    "date": "2023-05-01",
+    "value": 5572.9
+   },
+   {
+    "date": "2023-06-01",
+    "value": 5804.99
+   },
+   {
+    "date": "2023-07-01",
+    "value": 5696.55
+   },
+   {
+    "date": "2023-08-01",
+    "value": 5590.2
+   },
+   {
+    "date": "2023-09-01",
+    "value": 5734.02
+   },
+   {
+    "date": "2023-10-01",
+    "value": 5990.59
+   },
+   {
+    "date": "2023-11-01",
+    "value": 5898.22
+   },
+   {
+    "date": "2023-12-01",
+    "value": 6030.41
+   },
+   {
+    "date": "2024-01-01",
+    "value": 5833.69
+   },
+   {
+    "date": "2024-02-01",
+    "value": 5981.17
+   },
+   {
+    "date": "2024-03-01",
+    "value": 6043.53
+   },
+   {
+    "date": "2024-04-01",
+    "value": 6110.12
+   },
+   {
+    "date": "2024-05-01",
+    "value": 6084.11
+   },
+   {
+    "date": "2024-06-01",
+    "value": 6237.03
+   },
+   {
+    "date": "2024-07-01",
+    "value": 6273.92
+   },
+   {
+    "date": "2024-08-01",
+    "value": 6241.26
+   },
+   {
+    "date": "2024-09-01",
+    "value": 6357.97
+   },
+   {
+    "date": "2024-10-01",
+    "value": 6303.29
+   },
+   {
+    "date": "2024-11-01",
+    "value": 6491.65
+   },
+   {
+    "date": "2024-12-01",
+    "value": 6665.48
+   },
+   {
+    "date": "2025-01-01",
+    "value": 6409.37
+   },
+   {
+    "date": "2025-02-01",
+    "value": 6312.05
+   },
+   {
+    "date": "2025-03-01",
+    "value": 6579.69
+   },
+   {
+    "date": "2025-04-01",
+    "value": 6513.87
+   },
+   {
+    "date": "2025-05-01",
+    "value": 6644.14
+   },
+   {
+    "date": "2025-06-01",
+    "value": 6832.65
+   },
+   {
+    "date": "2025-07-01",
+    "value": 6683.52
+   },
+   {
+    "date": "2025-08-01",
+    "value": 6808.63
+   },
+   {
+    "date": "2025-09-01",
+    "value": 6876.22
+   },
+   {
+    "date": "2025-10-01",
+    "value": 6997.47
+   },
+   {
+    "date": "2025-11-01",
+    "value": 7046.99
+   },
+   {
+    "date": "2025-12-01",
+    "value": 7265.91
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-saas_technology-arr_forecast-0",
+  "capability": "forecast",
+  "industry": "saas_technology",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 48,
+   "dataset_hash": "f8c8126600a2751d07d22a567c12823d98f989930d6b2bfc5f8413357386af7e"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "The pattern in the history is assumed to continue; no outside event is modelled.",
+   "The series is monthly with a season of 12 periods.",
+   "The history was never negative, so the forecast is not allowed below zero.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: Conclusions about what an action achieved require the data checks of a treatment study."
+  ],
+  "constraints": [
+   "Horizon 6 periods; interval levels [80, 95]"
+  ],
+  "method": {
+   "name": "auto_ets",
+   "version": "statsforecast 2.1.1",
+   "solver_status": "selected_by_backtest"
+  },
+  "outputs": {
+   "series": "arr",
+   "frequency": "monthly",
+   "season_length": 12,
+   "horizon": 6,
+   "levels": [
+    80,
+    95
+   ],
+   "observations": 48,
+   "forecast": [
+    {
+     "time": "2026-01-01",
+     "point": 6865.2082,
+     "lo_80": 6758.643018,
+     "hi_80": 6971.773382,
+     "lo_95": 6702.230818,
+     "hi_95": 7028.185582
+    },
+    {
+     "time": "2026-02-01",
+     "point": 6986.434236,
+     "lo_80": 6877.987323,
+     "hi_80": 7094.881149,
+     "lo_95": 6820.578994,
+     "hi_95": 7152.289477
+    },
+    {
+     "time": "2026-03-01",
+     "point": 7095.830654,
+     "lo_80": 6985.685634,
+     "hi_80": 7205.975673,
+     "lo_95": 6927.378383,
+     "hi_95": 7264.282924
+    },
+    {
+     "time": "2026-04-01",
+     "point": 7068.001298,
+     "lo_80": 6958.28826,
+     "hi_80": 7177.714336,
+     "lo_95": 6900.209685,
+     "hi_95": 7235.79291
+    },
+    {
+     "time": "2026-05-01",
+     "point": 7175.430715,
+     "lo_80": 7064.050103,
+     "hi_80": 7286.811326,
+     "lo_95": 7005.088769,
+     "hi_95": 7345.772661
+    },
+    {
+     "time": "2026-06-01",
+     "point": 7309.434217,
+     "lo_80": 7195.973535,
+     "hi_80": 7422.894898,
+     "lo_95": 7135.911079,
+     "hi_95": 7482.957355
+    }
+   ],
+   "model_used": "auto_ets",
+   "baseline": {
+    "model": "auto_ets",
+    "mae": 88.244073,
+    "mase": 0.173263,
+    "smape": 1.3606
+   },
+   "comparison": [
+    {
+     "model": "seasonal_naive",
+     "mae": 534.132083,
+     "mase": 1.051462,
+     "smape": 8.6086,
+     "windows": 4,
+     "points": 24
+    },
+    {
+     "model": "auto_ets",
+     "mae": 88.244073,
+     "mase": 0.173263,
+     "smape": 1.3606,
+     "windows": 4,
+     "points": 24
+    }
+   ],
+   "coverage": [
+    {
+     "model": "seasonal_naive",
+     "level": 80,
+     "nominal": 0.8,
+     "observed": 0.9583,
+     "points": 24
+    },
+    {
+     "model": "seasonal_naive",
+     "level": 95,
+     "nominal": 0.95,
+     "observed": 1.0,
+     "points": 24
+    },
+    {
+     "model": "auto_ets",
+     "level": 80,
+     "nominal": 0.8,
+     "observed": 0.7917,
+     "points": 24
+    },
+    {
+     "model": "auto_ets",
+     "level": 95,
+     "nominal": 0.95,
+     "observed": 0.9167,
+     "points": 24
+    }
+   ],
+   "backtest": {
+    "windows": 4,
+    "horizon": 6,
+    "failed_models": {}
+   },
+   "selection_metric": "mase",
+   "interval_widening": 1.0,
+   "chronos": {
+    "status": "unavailable",
+    "detail": "the model packages are not installed (torch)"
+   },
+   "fallback_reason": "Chronos-2 was unavailable: the model packages are not installed (torch)"
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "level": 80,
+     "lower": [
+      6758.643018,
+      6877.987323,
+      6985.685634,
+      6958.28826,
+      7064.050103,
+      7195.973535
+     ],
+     "upper": [
+      6971.773382,
+      7094.881149,
+      7205.975673,
+      7177.714336,
+      7286.811326,
+      7422.894898
+     ]
+    },
+    {
+     "level": 95,
+     "lower": [
+      6702.230818,
+      6820.578994,
+      6927.378383,
+      6900.209685,
+      7005.088769,
+      7135.911079
+     ],
+     "upper": [
+      7028.185582,
+      7152.289477,
+      7264.282924,
+      7235.79291,
+      7345.772661,
+      7482.957355
+     ]
+    }
+   ],
+   "scenarios": null,
+   "n_samples": null,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "observations",
+     "passed": true,
+     "detail": "have 48, need at least 24"
+    },
+    {
+     "name": "seasonal cycles",
+     "passed": true,
+     "detail": "have 4, need at least 2"
+    },
+    {
+     "name": "share of missing periods",
+     "passed": true,
+     "detail": "0 of 48 missing, at most 5% allowed"
+    },
+    {
+     "name": "longest gap",
+     "passed": true,
+     "detail": "0 periods, at most 2 allowed"
+    }
+   ]
+  },
+  "fallback_used": true,
+  "unknowns": [
+   "Accuracy on future periods is unknown; the backtest describes the past only.",
+   "The model was chosen on the same backtest that is reported, so its error is likely optimistic.",
+   "Chronos-2 was unavailable: the model packages are not installed (torch)"
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: selected by backtest.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe forecast uses “auto_ets”.\n“2026-01-01”: 6865.2082, between 6702.230818 and 7028.185582 at the 95 percent level.\n“2026-02-01”: 6986.434236, between 6820.578994 and 7152.289477 at the 95 percent level.\n“2026-03-01”: 7095.830654, between 6927.378383 and 7264.282924 at the 95 percent level.\n“2026-04-01”: 7068.001298, between 6900.209685 and 7235.79291 at the 95 percent level.\n“2026-05-01”: 7175.430715, between 7005.088769 and 7345.772661 at the 95 percent level.\n“2026-06-01”: 7309.434217, between 7135.911079 and 7482.957355 at the 95 percent level.\nBacktest error (MASE) of “seasonal_naive”: 1.051462.\nBacktest error (MASE) of “auto_ets”: 0.173263.\nOn the backtest, the 80 percent interval of “auto_ets” contained a share of 0.7917 of 24 outcomes.\nOn the backtest, the 95 percent interval of “auto_ets” contained a share of 0.9167 of 24 outcomes.\nFallback: “Chronos-2 was unavailable: the model packages are not installed (torch)”.\nThese are model estimates, not measurements."
+ }
+}

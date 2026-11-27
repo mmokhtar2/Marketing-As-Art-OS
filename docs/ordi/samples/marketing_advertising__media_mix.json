@@ -112,7 +112,10 @@
    "Inputs are treated as exact; no uncertainty was sampled.",
    "Amounts may take any value in range unless an item is marked integer or binary.",
    "An item cannot be negative unless it gives a negative lower bound.",
-   "Guardrail: Conversion rates are assumed inputs, not measured causal effects."
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: Conversion rates in the budget and simulation models are assumed inputs, not measurements.",
+   "Guardrail: Conclusions about what an action achieved require the data checks of a treatment study."
   ],
   "constraints": [
    "media_budget: weighted total <= 118000",
@@ -171,6 +174,7 @@
      "name": "media_budget",
      "sense": "<=",
      "rhs": 118000.0,
+     "share_limit": null,
      "activity": 118000.0,
      "slack": 0.0,
      "binding": true,
@@ -180,6 +184,7 @@
      "name": "brand_floor",
      "sense": ">=",
      "rhs": 0.0,
+     "share_limit": 0.15,
      "activity": 59300.0,
      "slack": 59300.0,
      "binding": false,
@@ -189,6 +194,7 @@
      "name": "concentration_cap",
      "sense": "<=",
      "rhs": 0.0,
+     "share_limit": 0.4,
      "activity": -30200.0,
      "slack": 30200.0,
      "binding": false,
@@ -229,6 +235,6 @@
    "How the plan changes if the supplied figures differ from reality was not tested."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 4107.5.\n“audio” is allocated 42000.\n“affiliate” is allocated 41000.\n“social-video” is allocated 18000.\n“search-brand” is allocated 17000.\n“media_budget” is at its limit.\nAt the margin, one more unit of the “media_budget” limit changes the objective by 0.0283.\n“brand_floor” has 59300 unused.\n“concentration_cap” has 30200 unused.\nThese figures treat the inputs as exact."
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 4107.5.\n“audio” is allocated 42000.\n“affiliate” is allocated 41000.\n“social-video” is allocated 18000.\n“search-brand” is allocated 17000.\n“media_budget” is at its limit.\nAt the margin, raising the “media_budget” limit by one unit changes the objective by 0.0283.\n“brand_floor” is not binding; its margin is 59300.\n“concentration_cap” is not binding; its margin is 30200.\nThese figures treat the inputs as exact."
  }
 }

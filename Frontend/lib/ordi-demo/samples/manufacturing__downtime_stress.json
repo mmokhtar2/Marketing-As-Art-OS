@@ -1,0 +1,626 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-manufacturing-downtime_stress-0",
+  "capability": "simulate",
+  "industry": "manufacturing",
+  "params": {
+   "variables": {
+    "downtime": {
+     "distribution": "bootstrap",
+     "column": "downtime_hours"
+    },
+    "rate": {
+     "distribution": "triangular",
+     "low": 90,
+     "mode": 110,
+     "high": 120
+    }
+   },
+   "metric": {
+    "name": "units_produced",
+    "expression": {
+     "op": "mul",
+     "args": [
+      "rate",
+      {
+       "op": "max",
+       "args": [
+        {
+         "op": "sub",
+         "args": [
+          16,
+          "downtime"
+         ]
+        },
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "worse": "lower",
+   "scenarios": [
+    {
+     "name": "major_breakdown",
+     "changes": {
+      "downtime": {
+       "distribution": "fixed",
+       "value": 8
+      }
+     }
+    },
+    {
+     "name": "slower_run_rate",
+     "changes": {
+      "rate": {
+       "scale": 0.85
+      }
+     }
+    },
+    {
+     "name": "longer_stoppages",
+     "changes": {
+      "downtime": {
+       "scale": 1.5
+      }
+     }
+    }
+   ],
+   "thresholds": [
+    {
+     "name": "below_daily_plan",
+     "op": "<",
+     "value": 1400
+    }
+   ],
+   "model": "downtime_stress",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "day": 1,
+    "downtime_hours": 2.74
+   },
+   {
+    "day": 2,
+    "downtime_hours": 1.59
+   },
+   {
+    "day": 3,
+    "downtime_hours": 1.44
+   },
+   {
+    "day": 4,
+    "downtime_hours": 1.63
+   },
+   {
+    "day": 5,
+    "downtime_hours": 0.99
+   },
+   {
+    "day": 6,
+    "downtime_hours": 1.87
+   },
+   {
+    "day": 7,
+    "downtime_hours": 2.5
+   },
+   {
+    "day": 8,
+    "downtime_hours": 0.57
+   },
+   {
+    "day": 9,
+    "downtime_hours": 1.07
+   },
+   {
+    "day": 10,
+    "downtime_hours": 2.08
+   },
+   {
+    "day": 11,
+    "downtime_hours": 2.39
+   },
+   {
+    "day": 12,
+    "downtime_hours": 3.32
+   },
+   {
+    "day": 13,
+    "downtime_hours": 1.17
+   },
+   {
+    "day": 14,
+    "downtime_hours": 2.79
+   },
+   {
+    "day": 15,
+    "downtime_hours": 0.14
+   },
+   {
+    "day": 16,
+    "downtime_hours": 1.23
+   },
+   {
+    "day": 17,
+    "downtime_hours": 0.18
+   },
+   {
+    "day": 18,
+    "downtime_hours": 0.61
+   },
+   {
+    "day": 19,
+    "downtime_hours": 1.5
+   },
+   {
+    "day": 20,
+    "downtime_hours": 0.34
+   },
+   {
+    "day": 21,
+    "downtime_hours": 3.38
+   },
+   {
+    "day": 22,
+    "downtime_hours": 2.13
+   },
+   {
+    "day": 23,
+    "downtime_hours": 1.28
+   },
+   {
+    "day": 24,
+    "downtime_hours": 3.13
+   },
+   {
+    "day": 25,
+    "downtime_hours": 1.51
+   },
+   {
+    "day": 26,
+    "downtime_hours": 1.69
+   },
+   {
+    "day": 27,
+    "downtime_hours": 1.02
+   },
+   {
+    "day": 28,
+    "downtime_hours": 1.06
+   },
+   {
+    "day": 29,
+    "downtime_hours": 2.36
+   },
+   {
+    "day": 30,
+    "downtime_hours": 1.53
+   },
+   {
+    "day": 31,
+    "downtime_hours": 1.02
+   },
+   {
+    "day": 32,
+    "downtime_hours": 1.24
+   },
+   {
+    "day": 33,
+    "downtime_hours": 5.46
+   },
+   {
+    "day": 34,
+    "downtime_hours": 0.72
+   },
+   {
+    "day": 35,
+    "downtime_hours": 0.27
+   },
+   {
+    "day": 36,
+    "downtime_hours": 0.62
+   },
+   {
+    "day": 37,
+    "downtime_hours": 2.6
+   },
+   {
+    "day": 38,
+    "downtime_hours": 0.66
+   },
+   {
+    "day": 39,
+    "downtime_hours": 1.52
+   },
+   {
+    "day": 40,
+    "downtime_hours": 1.7
+   },
+   {
+    "day": 41,
+    "downtime_hours": 1.39
+   },
+   {
+    "day": 42,
+    "downtime_hours": 0.77
+   },
+   {
+    "day": 43,
+    "downtime_hours": 1.63
+   },
+   {
+    "day": 44,
+    "downtime_hours": 1.53
+   },
+   {
+    "day": 45,
+    "downtime_hours": 2.5
+   },
+   {
+    "day": 46,
+    "downtime_hours": 1.44
+   },
+   {
+    "day": 47,
+    "downtime_hours": 2.97
+   },
+   {
+    "day": 48,
+    "downtime_hours": 0.88
+   },
+   {
+    "day": 49,
+    "downtime_hours": 1.0
+   },
+   {
+    "day": 50,
+    "downtime_hours": 3.93
+   },
+   {
+    "day": 51,
+    "downtime_hours": 0.43
+   },
+   {
+    "day": 52,
+    "downtime_hours": 0.67
+   },
+   {
+    "day": 53,
+    "downtime_hours": 2.59
+   },
+   {
+    "day": 54,
+    "downtime_hours": 0.15
+   },
+   {
+    "day": 55,
+    "downtime_hours": 1.38
+   },
+   {
+    "day": 56,
+    "downtime_hours": 0.32
+   },
+   {
+    "day": 57,
+    "downtime_hours": 1.22
+   },
+   {
+    "day": 58,
+    "downtime_hours": 2.28
+   },
+   {
+    "day": 59,
+    "downtime_hours": 0.93
+   },
+   {
+    "day": 60,
+    "downtime_hours": 0.2
+   },
+   {
+    "day": 61,
+    "downtime_hours": 0.92
+   },
+   {
+    "day": 62,
+    "downtime_hours": 3.86
+   },
+   {
+    "day": 63,
+    "downtime_hours": 1.94
+   },
+   {
+    "day": 64,
+    "downtime_hours": 1.09
+   },
+   {
+    "day": 65,
+    "downtime_hours": 1.68
+   },
+   {
+    "day": 66,
+    "downtime_hours": 0.79
+   },
+   {
+    "day": 67,
+    "downtime_hours": 0.65
+   },
+   {
+    "day": 68,
+    "downtime_hours": 0.07
+   },
+   {
+    "day": 69,
+    "downtime_hours": 0.93
+   },
+   {
+    "day": 70,
+    "downtime_hours": 2.51
+   },
+   {
+    "day": 71,
+    "downtime_hours": 1.98
+   },
+   {
+    "day": 72,
+    "downtime_hours": 1.65
+   },
+   {
+    "day": 73,
+    "downtime_hours": 3.01
+   },
+   {
+    "day": 74,
+    "downtime_hours": 1.42
+   },
+   {
+    "day": 75,
+    "downtime_hours": 2.95
+   },
+   {
+    "day": 76,
+    "downtime_hours": 1.27
+   },
+   {
+    "day": 77,
+    "downtime_hours": 1.01
+   },
+   {
+    "day": 78,
+    "downtime_hours": 0.42
+   },
+   {
+    "day": 79,
+    "downtime_hours": 2.24
+   },
+   {
+    "day": 80,
+    "downtime_hours": 0.86
+   },
+   {
+    "day": 81,
+    "downtime_hours": 2.56
+   },
+   {
+    "day": 82,
+    "downtime_hours": 2.75
+   },
+   {
+    "day": 83,
+    "downtime_hours": 0.94
+   },
+   {
+    "day": 84,
+    "downtime_hours": 0.57
+   },
+   {
+    "day": 85,
+    "downtime_hours": 2.23
+   },
+   {
+    "day": 86,
+    "downtime_hours": 1.64
+   },
+   {
+    "day": 87,
+    "downtime_hours": 0.45
+   },
+   {
+    "day": 88,
+    "downtime_hours": 0.6
+   },
+   {
+    "day": 89,
+    "downtime_hours": 0.76
+   },
+   {
+    "day": 90,
+    "downtime_hours": 0.33
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-manufacturing-downtime_stress-0",
+  "capability": "simulate",
+  "industry": "manufacturing",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 90,
+   "dataset_hash": "6148a48327c927e39b9af182ca6f590ab0d8c988f8c05b793855fb37835306ae"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "“downtime” is resampled from 90 observations, assumed to describe the future.",
+   "“rate” follows a triangular distribution you supplied: an assumption, not observed data.",
+   "Variables are independent apart from the correlations stated (a Gaussian copula).",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions."
+  ],
+  "constraints": [
+   "units_produced computed from downtime, rate in 10000 samples"
+  ],
+  "method": {
+   "name": "numpy-monte-carlo",
+   "version": "numpy 2.4.6; scipy 1.15.3",
+   "solver_status": "sampled"
+  },
+  "outputs": {
+   "metric": "units_produced",
+   "n_samples": 10000,
+   "base": {
+    "mean": 1544.0242661924158,
+    "std": 138.9450784264417,
+    "min": 965.9164510071355,
+    "max": 1883.3252799119307,
+    "percentiles": {
+     "p1": 1191.8695448454507,
+     "p5": 1308.515234458717,
+     "p10": 1362.1669495782244,
+     "p25": 1451.9888793566015,
+     "p50": 1548.7187363467942,
+     "p75": 1647.0328574631546,
+     "p90": 1719.5349056959026,
+     "p95": 1757.251927417521,
+     "p99": 1814.0044055444312
+    }
+   },
+   "monte_carlo_standard_error": 1.389450784264417,
+   "tail": {
+    "level": 0.95,
+    "side": "lower",
+    "value_at_level": 1308.515234458717,
+    "conditional_mean": 1234.435429677478
+   },
+   "thresholds": [
+    {
+     "name": "below_daily_plan",
+     "op": "<",
+     "value": 1400.0,
+     "probability": 0.1516
+    }
+   ],
+   "scenarios": [
+    {
+     "name": "major_breakdown",
+     "mean": 853.0032763575475,
+     "change_in_mean": -691.0209898348683,
+     "percentiles": {
+      "p1": 739.7658309063036,
+      "p5": 764.5207418115737,
+      "p10": 780.6004111205316,
+      "p25": 817.6253865229376,
+      "p50": 858.2240716515846,
+      "p75": 890.5004947878432,
+      "p90": 915.6966505455189,
+      "p95": 928.7676377776792,
+      "p99": 945.466306561417
+     }
+    },
+    {
+     "name": "slower_run_rate",
+     "mean": 1312.4206262635532,
+     "change_in_mean": -231.60363992886255,
+     "percentiles": {
+      "p1": 1013.0891131186332,
+      "p5": 1112.2379492899095,
+      "p10": 1157.8419071414908,
+      "p25": 1234.190547453111,
+      "p50": 1316.410925894775,
+      "p75": 1399.9779288436814,
+      "p90": 1461.6046698415173,
+      "p95": 1493.664138304893,
+      "p99": 1541.9037447127666
+     }
+    },
+    {
+     "name": "longer_stoppages",
+     "mean": 1463.0331229310764,
+     "change_in_mean": -80.9911432613394,
+     "percentiles": {
+      "p1": 980.214514291397,
+      "p5": 1154.679449385727,
+      "p10": 1225.4238887316708,
+      "p25": 1348.3915939538124,
+      "p50": 1478.9883558212946,
+      "p75": 1594.8919705620688,
+      "p90": 1684.278254143884,
+      "p95": 1728.6644586971647,
+      "p99": 1796.0491598657957
+     }
+    }
+   ],
+   "sensitivity": [
+    {
+     "variable": "downtime",
+     "rank_correlation": -0.7165134687459247,
+     "low": 1672.053515819231,
+     "high": 1417.7039116798487,
+     "swing": -254.34960413938234
+    },
+    {
+     "variable": "rate",
+     "rank_correlation": 0.6604753162967532,
+     "low": 1428.0685733761807,
+     "high": 1673.177734348495,
+     "swing": 245.10916097231438
+    }
+   ]
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "level": 90,
+     "lower": 1308.515234458717,
+     "upper": 1757.251927417521
+    }
+   ],
+   "scenarios": [
+    {
+     "name": "major_breakdown",
+     "mean": 853.0032763575475
+    },
+    {
+     "name": "slower_run_rate",
+     "mean": 1312.4206262635532
+    },
+    {
+     "name": "longer_stoppages",
+     "mean": 1463.0331229310764
+    }
+   ],
+   "n_samples": 10000,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "variables",
+     "passed": true,
+     "detail": "have 2, need at least 1"
+    },
+    {
+     "name": "metric",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "history for downtime",
+     "passed": true,
+     "detail": "have 90, need at least 24"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "Whether the stated distributions describe reality was not tested.",
+   "Sensitivity moves one variable at a time and ignores correlations.",
+   "Scenarios are stress cases chosen by hand; no probability is attached to them."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: sampled.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nAcross 10000 samples the mean of “units_produced” is 1544.024266.\nThe median is 1548.718736; the central range of samples runs from 1308.515234 to 1757.251927.\nIn the lower tail at level 0.95, the boundary is 1308.515234 and the average beyond it is 1234.43543.\n“below_daily_plan”: the share of samples below 1400 is 0.1516.\nMoving “downtime” from its low to its high value changes the result by -254.349604.\nMoving “rate” from its low to its high value changes the result by 245.109161.\nUnder “major_breakdown” the mean is 853.003276, a change of -691.02099.\nUnder “slower_run_rate” the mean is 1312.420626, a change of -231.60364.\nUnder “longer_stoppages” the mean is 1463.033123, a change of -80.991143.\nThese are simulated outcomes of the stated assumptions, not predictions."
+ }
+}

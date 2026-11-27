@@ -1,0 +1,386 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-energy_utilities-crew_schedule-0",
+  "capability": "schedule",
+  "industry": "energy_utilities",
+  "params": {
+   "problem": "appointments",
+   "objective": {
+    "tardiness_weight": 1
+   },
+   "time_limit_s": 5,
+   "model": "crew_schedule",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "type": "resource",
+    "id": "crew-1",
+    "available": [
+     [
+      0,
+      600
+     ]
+    ],
+    "skills": [
+     "high-voltage"
+    ]
+   },
+   {
+    "type": "resource",
+    "id": "crew-2",
+    "available": [
+     [
+      0,
+      600
+     ]
+    ],
+    "skills": [
+     "high-voltage"
+    ]
+   },
+   {
+    "type": "resource",
+    "id": "crew-3",
+    "available": [
+     [
+      0,
+      600
+     ]
+    ],
+    "skills": []
+   },
+   {
+    "type": "resource",
+    "id": "crew-4",
+    "available": [
+     [
+      0,
+      600
+     ]
+    ],
+    "skills": []
+   },
+   {
+    "type": "task",
+    "id": "work-order-01",
+    "duration": 35,
+    "release": 15,
+    "due": 170,
+    "deadline": 600,
+    "priority": 3
+   },
+   {
+    "type": "task",
+    "id": "work-order-02",
+    "duration": 105,
+    "release": 135,
+    "due": 390,
+    "deadline": 600,
+    "priority": 2
+   },
+   {
+    "type": "task",
+    "id": "work-order-03",
+    "duration": 35,
+    "release": 75,
+    "due": 290,
+    "deadline": 600,
+    "priority": 2
+   },
+   {
+    "type": "task",
+    "id": "work-order-04",
+    "duration": 105,
+    "release": 60,
+    "due": 285,
+    "deadline": 600,
+    "priority": 1,
+    "skill": "high-voltage"
+   },
+   {
+    "type": "task",
+    "id": "work-order-05",
+    "duration": 55,
+    "release": 75,
+    "due": 205,
+    "deadline": 600,
+    "priority": 3
+   },
+   {
+    "type": "task",
+    "id": "work-order-06",
+    "duration": 85,
+    "release": 150,
+    "due": 370,
+    "deadline": 600,
+    "priority": 2
+   },
+   {
+    "type": "task",
+    "id": "work-order-07",
+    "duration": 65,
+    "release": 45,
+    "due": 185,
+    "deadline": 600,
+    "priority": 2
+   },
+   {
+    "type": "task",
+    "id": "work-order-08",
+    "duration": 80,
+    "release": 165,
+    "due": 335,
+    "deadline": 600,
+    "priority": 1,
+    "skill": "high-voltage"
+   },
+   {
+    "type": "task",
+    "id": "work-order-09",
+    "duration": 65,
+    "release": 165,
+    "due": 335,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "work-order-10",
+    "duration": 45,
+    "release": 0,
+    "due": 150,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "work-order-11",
+    "duration": 70,
+    "release": 45,
+    "due": 160,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "work-order-12",
+    "duration": 90,
+    "release": 180,
+    "due": 300,
+    "deadline": 600,
+    "priority": 2,
+    "skill": "high-voltage"
+   },
+   {
+    "type": "task",
+    "id": "work-order-13",
+    "duration": 85,
+    "release": 120,
+    "due": 370,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "work-order-14",
+    "duration": 60,
+    "release": 75,
+    "due": 210,
+    "deadline": 600,
+    "priority": 2
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-energy_utilities-crew_schedule-0",
+  "capability": "schedule",
+  "industry": "energy_utilities",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 18,
+   "dataset_hash": "1480112e81fbc98121bf2a8099175d10251cb3c2fdb9e01c84799af27d7d369a"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "All times are whole numbers in one unit; one resource does one thing at a time.",
+   "Costs, weights and priorities are used to three decimals.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions."
+  ],
+  "constraints": [
+   "mandatory:work-order-01: work-order-01 must be scheduled",
+   "window:work-order-01: work-order-01 must run between its release and deadline",
+   "mandatory:work-order-02: work-order-02 must be scheduled",
+   "window:work-order-02: work-order-02 must run between its release and deadline",
+   "mandatory:work-order-03: work-order-03 must be scheduled",
+   "window:work-order-03: work-order-03 must run between its release and deadline",
+   "mandatory:work-order-04: work-order-04 must be scheduled",
+   "window:work-order-04: work-order-04 must run between its release and deadline",
+   "eligibility:work-order-04: only some resources may do work-order-04",
+   "mandatory:work-order-05: work-order-05 must be scheduled",
+   "window:work-order-05: work-order-05 must run between its release and deadline",
+   "mandatory:work-order-06: work-order-06 must be scheduled",
+   "window:work-order-06: work-order-06 must run between its release and deadline",
+   "mandatory:work-order-07: work-order-07 must be scheduled",
+   "window:work-order-07: work-order-07 must run between its release and deadline",
+   "mandatory:work-order-08: work-order-08 must be scheduled",
+   "window:work-order-08: work-order-08 must run between its release and deadline",
+   "eligibility:work-order-08: only some resources may do work-order-08",
+   "mandatory:work-order-09: work-order-09 must be scheduled",
+   "window:work-order-09: work-order-09 must run between its release and deadline",
+   "mandatory:work-order-10: work-order-10 must be scheduled",
+   "window:work-order-10: work-order-10 must run between its release and deadline",
+   "mandatory:work-order-11: work-order-11 must be scheduled",
+   "window:work-order-11: work-order-11 must run between its release and deadline",
+   "mandatory:work-order-12: work-order-12 must be scheduled",
+   "window:work-order-12: work-order-12 must run between its release and deadline",
+   "eligibility:work-order-12: only some resources may do work-order-12",
+   "mandatory:work-order-13: work-order-13 must be scheduled",
+   "window:work-order-13: work-order-13 must run between its release and deadline",
+   "mandatory:work-order-14: work-order-14 must be scheduled",
+   "window:work-order-14: work-order-14 must run between its release and deadline",
+   "availability:crew-1: crew-1 is only available at stated times",
+   "availability:crew-2: crew-2 is only available at stated times",
+   "availability:crew-3: crew-3 is only available at stated times",
+   "availability:crew-4: crew-4 is only available at stated times"
+  ],
+  "method": {
+   "name": "ortools-cp-sat",
+   "version": "ortools 9.15.6755",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem": "intervals",
+   "assignments": [
+    {
+     "demand": "work-order-10",
+     "resource": "crew-2",
+     "start": 0,
+     "end": 45
+    },
+    {
+     "demand": "work-order-01",
+     "resource": "crew-1",
+     "start": 15,
+     "end": 50
+    },
+    {
+     "demand": "work-order-07",
+     "resource": "crew-2",
+     "start": 45,
+     "end": 110
+    },
+    {
+     "demand": "work-order-11",
+     "resource": "crew-4",
+     "start": 45,
+     "end": 115
+    },
+    {
+     "demand": "work-order-05",
+     "resource": "crew-3",
+     "start": 75,
+     "end": 130
+    },
+    {
+     "demand": "work-order-14",
+     "resource": "crew-1",
+     "start": 75,
+     "end": 135
+    },
+    {
+     "demand": "work-order-13",
+     "resource": "crew-2",
+     "start": 120,
+     "end": 205
+    },
+    {
+     "demand": "work-order-02",
+     "resource": "crew-4",
+     "start": 135,
+     "end": 240
+    },
+    {
+     "demand": "work-order-04",
+     "resource": "crew-1",
+     "start": 135,
+     "end": 240
+    },
+    {
+     "demand": "work-order-06",
+     "resource": "crew-3",
+     "start": 150,
+     "end": 235
+    },
+    {
+     "demand": "work-order-12",
+     "resource": "crew-2",
+     "start": 205,
+     "end": 295
+    },
+    {
+     "demand": "work-order-03",
+     "resource": "crew-3",
+     "start": 235,
+     "end": 270
+    },
+    {
+     "demand": "work-order-08",
+     "resource": "crew-1",
+     "start": 240,
+     "end": 320
+    },
+    {
+     "demand": "work-order-09",
+     "resource": "crew-3",
+     "start": 270,
+     "end": 335
+    }
+   ],
+   "objective": {
+    "sense": "minimize",
+    "value": 0.0
+   },
+   "best_bound": 0.0,
+   "soft_violations": [],
+   "partial": false
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "resources",
+     "passed": true,
+     "detail": "have 4, need at least 1"
+    },
+    {
+     "name": "demand",
+     "passed": true,
+     "detail": "have 14, need at least 1"
+    },
+    {
+     "name": "time_windows",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the schedule changes if durations, availability or demand differ was not tested."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe minimized objective value is 0.\n“work-order-10” runs on “crew-2” from 0 to 45.\n“work-order-01” runs on “crew-1” from 15 to 50.\n“work-order-07” runs on “crew-2” from 45 to 110.\n“work-order-11” runs on “crew-4” from 45 to 115.\n“work-order-05” runs on “crew-3” from 75 to 130.\n“work-order-14” runs on “crew-1” from 75 to 135.\n“work-order-13” runs on “crew-2” from 120 to 205.\n“work-order-02” runs on “crew-4” from 135 to 240.\nFurther assignments are listed in the result.\nNo soft preference was missed.\nThese figures treat the inputs as exact."
+ }
+}
