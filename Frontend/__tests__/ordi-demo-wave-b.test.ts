@@ -11,6 +11,7 @@ import { INDUSTRIES, WAVE_A, WAVE_B } from '@/lib/ordi-demo/industries';
 import { UNMEASURED_LIMIT, assertSample, sampleProblems } from '@/lib/ordi-demo/validate';
 import { causalTerms, earned } from '@/lib/ordi-demo/wording';
 import { planRow } from './ordi-plan';
+import { panelHtml } from './ordi-trace';
 
 const REPO = path.resolve(__dirname, '../..');
 const read = (file: string) => fs.readFileSync(path.join(REPO, file), 'utf8').replace(/\r\n/g, '\n');
@@ -20,8 +21,9 @@ const textOf = (html: string) =>
   html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&(amp|lt|gt|quot|#x27);/g, (m) => ENTITIES[m])
     .replace(/[ \t]+/g, ' ');
 
+// The Report tab (phase 5C added two more tabs, covered by ordi-demo-tabs.test.ts).
 const page = async (industry: string) =>
-  renderToStaticMarkup(await Page({ params: Promise.resolve({ industry }) }));
+  panelHtml(renderToStaticMarkup(await Page({ params: Promise.resolve({ industry }) })), 'report');
 const cards = (html: string) => html.match(/<article [\s\S]*?<\/article>/g) ?? [];
 const header = (html: string) => textOf(html.match(/<header [\s\S]*?<\/header>/)![0]);
 const section = (html: string, name: string) => {
