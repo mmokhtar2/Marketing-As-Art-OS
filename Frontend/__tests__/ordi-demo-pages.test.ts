@@ -11,6 +11,7 @@ import { DEMO_SAMPLES, samplesFor, type DemoEntry } from '@/lib/ordi-demo';
 import { WAVE_A, WAVE_B } from '@/lib/ordi-demo/industries';
 import { causalTerms, earned } from '@/lib/ordi-demo/wording';
 import { middleware } from '@/middleware';
+import { panelHtml } from './ordi-trace';
 
 // Nobody is signed in, and no test reaches the network.
 vi.mock('@supabase/ssr', () => ({
@@ -28,8 +29,10 @@ function section(html: string, name: string): string {
 }
 
 const render = (entry: DemoEntry) => renderToStaticMarkup(createElement(SampleCard, { entry }));
+// Phase 5C put tabs on the page. The assertions here are about the report, which is now the Report tab; the same
+// rules for the other two tabs are in ordi-demo-tabs.test.ts.
 const page = async (industry: string) =>
-  renderToStaticMarkup(await Page({ params: Promise.resolve({ industry }) }));
+  panelHtml(renderToStaticMarkup(await Page({ params: Promise.resolve({ industry }) })), 'report');
 
 const fixture = (name: string): DemoEntry => ({
   id: `fixture__${name}`,
