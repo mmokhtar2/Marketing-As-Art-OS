@@ -64,6 +64,43 @@ decision_models:
 scenarios:
   - {name: major_breakdown, description: A line stands still for half the day.}
   - {name: slower_run_rate, description: Lines run below their usual rate.}
+# Planning settings and sensitivity inputs, solved by ordi.core.compare for the stored samples.
+stances:
+  - name: conservative
+    description: Operations take longer; less machine time, labour and demand.
+    descriptions:
+      production_schedule: Operations take longer.
+      product_mix: Less machine time, labour and demand.
+    changes:
+      production_schedule:
+        - {part: rows, where: {type: task}, field: duration, scale: 1.1}
+      product_mix:
+        - {part: constraints, where: {name: machine_hours}, field: rhs, scale: 0.9}
+        - {part: constraints, where: {name: labour_hours}, field: rhs, scale: 0.9}
+        - {part: rows, field: upper, scale: 0.9}
+  - name: balanced
+    description: The inputs as supplied.
+  - name: aggressive
+    description: Operations take less time; more machine time, labour and demand.
+    descriptions:
+      production_schedule: Operations take less time.
+      product_mix: More machine time, labour and demand.
+    changes:
+      production_schedule:
+        - {part: rows, where: {type: task}, field: duration, scale: 0.9}
+      product_mix:
+        - {part: constraints, where: {name: machine_hours}, field: rhs, scale: 1.1}
+        - {part: constraints, where: {name: labour_hours}, field: rhs, scale: 1.1}
+        - {part: rows, field: upper, scale: 1.1}
+sensitivity:
+  production_schedule:
+    - {name: job durations, part: rows, where: {type: task}, field: duration}
+    - {name: due times, part: rows, where: {type: task}, field: due}
+    - {name: earliest start times, part: rows, where: {type: task}, field: release}
+  product_mix:
+    - {name: machine hours, part: constraints, where: {name: machine_hours}, field: rhs}
+    - {name: labour hours, part: constraints, where: {name: labour_hours}, field: rhs}
+    - {name: margin of the largest product, part: rows, where: {id: "$largest"}, field: margin}
 copy:
   headline: Schedule the lines and stress output against downtime
   disclaimer: Decision support only. Run times, margins and demand limits are inputs.

@@ -224,7 +224,8 @@
    "The history was never negative, so the forecast is not allowed below zero.",
    "Guardrail: human review is required before acting on this plan.",
    "Guardrail: decision support only; no automated decisions.",
-   "Guardrail: This is not investment advice."
+   "Guardrail: This is not investment advice.",
+   "Guardrail: Attrition estimates are not credit, eligibility or pricing decisions."
   ],
   "constraints": [
    "Horizon 6 periods; interval levels [80, 95]"
@@ -439,6 +440,26 @@
    "Chronos-2 was unavailable: the model packages are not installed (torch)"
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: selected by backtest.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe forecast uses “seasonal_naive”.\n“2026-01-01”: 1161.38, between 1009.291026 and 1313.468974 at the 95 percent level.\n“2026-02-01”: 1227.89, between 1075.801026 and 1379.978974 at the 95 percent level.\n“2026-03-01”: 1354.98, between 1202.891026 and 1507.068974 at the 95 percent level.\n“2026-04-01”: 1295.98, between 1143.891026 and 1448.068974 at the 95 percent level.\n“2026-05-01”: 1360.67, between 1208.581026 and 1512.758974 at the 95 percent level.\n“2026-06-01”: 1351.3, between 1199.211026 and 1503.388974 at the 95 percent level.\nBacktest error (MASE) of “seasonal_naive”: 0.974518.\nBacktest error (MASE) of “auto_ets”: 1.547822.\nOn the backtest, the 80 percent interval of “seasonal_naive” contained a share of 0.75 of 24 outcomes.\nOn the backtest, the 95 percent interval of “seasonal_naive” contained a share of 1 of 24 outcomes.\nFallback: “Chronos-2 was unavailable: the model packages are not installed (torch)”.\nThese are model estimates, not measurements."
+  "explanation": "Solver status: selected by backtest.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe forecast uses “seasonal_naive”.\n“2026-01-01”: 1161.38, between 1009.291026 and 1313.468974 at the 95 percent level.\n“2026-02-01”: 1227.89, between 1075.801026 and 1379.978974 at the 95 percent level.\n“2026-03-01”: 1354.98, between 1202.891026 and 1507.068974 at the 95 percent level.\n“2026-04-01”: 1295.98, between 1143.891026 and 1448.068974 at the 95 percent level.\n“2026-05-01”: 1360.67, between 1208.581026 and 1512.758974 at the 95 percent level.\n“2026-06-01”: 1351.3, between 1199.211026 and 1503.388974 at the 95 percent level.\nBacktest error (MASE) of “seasonal_naive”: 0.974518.\nBacktest error (MASE) of “auto_ets”: 1.547822.\nOn the backtest, the 80 percent interval of “seasonal_naive” contained a share of 0.75 of 24 outcomes.\nOn the backtest, the 95 percent interval of “seasonal_naive” contained a share of 1 of 24 outcomes.\nFallback: “Chronos-2 was unavailable: the model packages are not installed (torch)”.\nThese are model estimates, not measurements.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The forecast of “revenue” is 1161.38 for “2026-01-01” and 1351.3 for “2026-06-01”."
+   ],
+   "decide": [
+    "Whether plans for “2026-01-01” can cope with anything from 1009.291026 to 1313.468974, the 95 percent range.",
+    "Whether plans for “2026-06-01” can cope with anything from 1199.211026 to 1503.388974, the 95 percent range."
+   ],
+   "check": [
+    "Backtest error (MASE) of the model used, “seasonal_naive”: 0.974518.",
+    "On the backtest the 80 percent range held a share of 0.75 of outcomes.",
+    "On the backtest the 95 percent range held a share of 1 of outcomes.",
+    "A simpler method was used: “Chronos-2 was unavailable: the model packages are not installed (torch)”.",
+    "Whether the past pattern will continue is not known.",
+    "These figures are model estimates, not measurements.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }

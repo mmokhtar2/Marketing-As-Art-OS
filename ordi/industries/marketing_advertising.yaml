@@ -88,6 +88,45 @@ decision_models:
 scenarios:
   - {name: rate_decline, description: Conversion rates fall on one channel.}
   - {name: budget_change, description: The total budget moves up or down.}
+# Planning settings and sensitivity inputs, solved by ordi.core.compare for the stored samples.
+stances:
+  - name: conservative
+    description: Less budget and room per channel; slower travel and longer stops.
+    descriptions:
+      media_mix: Less budget and room per channel.
+      activation_routes: Slower travel and longer stops.
+    changes:
+      media_mix:
+        - {part: constraints, where: {name: media_budget}, field: rhs, scale: 0.85}
+        - {part: rows, field: upper, scale: 0.9}
+      activation_routes:
+        - {part: params, field: speed_kmh, scale: 0.85}
+        - {part: rows, where: {type: stop}, field: service_time, scale: 1.15}
+  - name: balanced
+    description: The inputs as supplied.
+  - name: aggressive
+    description: More budget and room per channel; faster travel and shorter stops.
+    descriptions:
+      media_mix: More budget and room per channel.
+      activation_routes: Faster travel and shorter stops.
+    changes:
+      media_mix:
+        - {part: constraints, where: {name: media_budget}, field: rhs, scale: 1.15}
+        - {part: rows, field: upper, scale: 1.1}
+      activation_routes:
+        - {part: params, field: speed_kmh, scale: 1.1}
+        - {part: rows, where: {type: stop}, field: service_time, scale: 0.9}
+sensitivity:
+  media_mix:
+    - {name: media budget, part: constraints, where: {name: media_budget}, field: rhs}
+    - {name: brand share floor, part: constraints, where: {name: brand_floor}, field: share}
+    - {name: paid search share cap, part: constraints, where: {name: concentration_cap}, field: share}
+    - {name: assumed conversion rate of the largest channel, part: rows, where: {id: "$largest"}, field: conversions_per_unit}
+  activation_routes:
+    - {name: travel speed, part: params, field: speed_kmh}
+    - {name: service minutes, part: rows, where: {type: stop}, field: service_time}
+    - {name: vehicle capacity, part: rows, where: {type: vehicle}, field: capacity}
+    - {name: stop demand, part: rows, where: {type: stop}, field: demand}
 copy:
   headline: Split the media budget across channels
   disclaimer: Decision support only. In the budget and simulation models conversion rates are your inputs, not measurements.

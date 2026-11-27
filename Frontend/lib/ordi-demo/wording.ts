@@ -15,6 +15,15 @@ export const DISCLAIMERS = [
 
 const REFUTATIONS = ['data_subset', 'placebo_treatment', 'random_common_cause'];
 
+// A comparison is against a documented simple rule, never against the reader's own way of working.
+export const FRAMING_PATTERN =
+  String.raw`\b(?:your|their|the|our)\s+(?:current|existing|present)\s+` +
+  String.raw`(?:process|practice|approach|plan|method|system|way)\b|\bcurrent\s+process\b`;
+
+export function framingTerms(text: string): string[] {
+  return Array.from(text.matchAll(new RegExp(FRAMING_PATTERN, 'gi')), (m) => m[0]);
+}
+
 /** Causal words in a text. Names in curly quotes are the user's own column names and are not claims. */
 export function causalTerms(text: string): string[] {
   let rest = text;

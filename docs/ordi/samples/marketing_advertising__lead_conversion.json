@@ -212,7 +212,10 @@
    "Rows are split by time: the earliest train, the next choose the model, the latest measure it. The measured model makes the estimates and is not refitted on later rows.",
    "A model is used only if it lowers the tuning error by at least 1% against predicting the average.",
    "Outcomes take 14 days to be known; rows too close to the next period were left out.",
-   "Guardrail: Conversion rates are assumed inputs, not measured causal effects."
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: Conversion rates in the budget and simulation models are assumed inputs, not measurements.",
+   "Guardrail: Conclusions about what an action achieved require the data checks of a treatment study."
   ],
   "constraints": [
    "Training rows are earlier than tuning rows, which are earlier than test rows.",
@@ -645,7 +648,25 @@
    "Performance for particular groups of people was not examined."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: validated on time split.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe estimate uses “xgboost”.\nModels learned from earlier rows (869) and were measured on later rows (300) they had not seen.\nLater period, “xgboost”: AUC 0.871489, PR-AUC 0.688107, log loss 0.343128.\nLater period, “linear”: AUC 0.819574, PR-AUC 0.606783, log loss 0.407389.\nLater period, “average”: AUC 0.5, PR-AUC 0.216667, log loss 0.525664.\nThe share of positive outcomes in the later period was 0.216667.\nCalibration: estimated and observed shares differ by 0.034514 on average.\n“days_since_first_touch” is among the inputs the model relies on most.\n“source” is among the inputs the model relies on most.\n“pages_viewed” is among the inputs the model relies on most.\nThis shows what the model uses, not what causes the outcome.\nRow figures are model estimates with the error shown above; they are not facts about any individual."
+  "explanation": "Solver status: validated on time split.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe estimate uses “xgboost”.\nModels learned from earlier rows (869) and were measured on later rows (300) they had not seen.\nLater period, “xgboost”: AUC 0.871489, PR-AUC 0.688107, log loss 0.343128.\nLater period, “linear”: AUC 0.819574, PR-AUC 0.606783, log loss 0.407389.\nLater period, “average”: AUC 0.5, PR-AUC 0.216667, log loss 0.525664.\nThe share of positive outcomes in the later period was 0.216667.\nCalibration: estimated and observed shares differ by 0.034514 on average.\n“days_since_first_touch” is among the inputs the model relies on most.\n“source” is among the inputs the model relies on most.\n“pages_viewed” is among the inputs the model relies on most.\nThis shows what the model uses, not what causes the outcome.\nRow figures are model estimates with the error shown above; they are not facts about any individual.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "On later rows the model had not seen (300), “xgboost” reached an AUC of 0.871489.",
+    "Rows with an estimate: 40."
+   ],
+   "decide": [
+    "Whether an AUC of 0.871489 is good enough for the intended use.",
+    "Whether to use the estimates to order follow-up work; a person decides each case."
+   ],
+   "check": [
+    "Estimated and observed shares differ by 0.034514 on average.",
+    "How the model performs if conditions change is not known.",
+    "Performance for particular groups of people was not examined.",
+    "A person must review this before anything is done."
+   ]
+  }
  },
  "job_note": "Only the first 20 of 1540 input rows are shown. Rebuild the job with ordi.datasets.synthetic.sample('marketing_advertising', 'lead_conversion', seed=0)."
 }

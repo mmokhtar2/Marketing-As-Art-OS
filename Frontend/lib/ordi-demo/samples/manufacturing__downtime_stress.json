@@ -105,7 +105,7 @@
    },
    {
     "day": 7,
-    "downtime_hours": 2.5
+    "downtime_hours": null
    },
    {
     "day": 8,
@@ -145,7 +145,7 @@
    },
    {
     "day": 17,
-    "downtime_hours": 0.18
+    "downtime_hours": null
    },
    {
     "day": 18,
@@ -173,7 +173,7 @@
    },
    {
     "day": 24,
-    "downtime_hours": 3.13
+    "downtime_hours": null
    },
    {
     "day": 25,
@@ -285,7 +285,7 @@
    },
    {
     "day": 52,
-    "downtime_hours": 0.67
+    "downtime_hours": null
    },
    {
     "day": 53,
@@ -313,7 +313,7 @@
    },
    {
     "day": 59,
-    "downtime_hours": 0.93
+    "downtime_hours": null
    },
    {
     "day": 60,
@@ -325,7 +325,7 @@
    },
    {
     "day": 62,
-    "downtime_hours": 3.86
+    "downtime_hours": null
    },
    {
     "day": 63,
@@ -433,7 +433,7 @@
    },
    {
     "day": 89,
-    "downtime_hours": 0.76
+    "downtime_hours": null
    },
    {
     "day": 90,
@@ -449,11 +449,12 @@
   "inputs": {
    "data_window": null,
    "row_count": 90,
-   "dataset_hash": "6148a48327c927e39b9af182ca6f590ab0d8c988f8c05b793855fb37835306ae"
+   "dataset_hash": "8df1292fdfe919afeec72c683ca6b13933c0bf821f2b4de8a3b8f7adf49470ed"
   },
   "assumptions": [
    "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
-   "“downtime” is resampled from 90 observations, assumed to describe the future.",
+   "“downtime” is resampled from 83 observations, assumed to describe the future.",
+   "Rows without a value for “downtime” were left out: 7. If values are missing for a reason linked to their size, the figures are off.",
    "“rate” follows a triangular distribution you supplied: an assumption, not observed data.",
    "Variables are independent apart from the correlations stated (a Gaussian copula).",
    "Guardrail: human review is required before acting on this plan.",
@@ -471,42 +472,42 @@
    "metric": "units_produced",
    "n_samples": 10000,
    "base": {
-    "mean": 1544.0242661924158,
-    "std": 138.9450784264417,
+    "mean": 1545.757538029069,
+    "std": 136.22846231927272,
     "min": 965.9164510071355,
     "max": 1883.3252799119307,
     "percentiles": {
-     "p1": 1191.8695448454507,
-     "p5": 1308.515234458717,
-     "p10": 1362.1669495782244,
-     "p25": 1451.9888793566015,
-     "p50": 1548.7187363467942,
-     "p75": 1647.0328574631546,
-     "p90": 1719.5349056959026,
-     "p95": 1757.251927417521,
-     "p99": 1814.0044055444312
+     "p1": 1193.200574042367,
+     "p5": 1314.927625367477,
+     "p10": 1370.11046262748,
+     "p25": 1456.2870685552157,
+     "p50": 1549.9580990456839,
+     "p75": 1645.6061216698838,
+     "p90": 1717.5883347249467,
+     "p95": 1755.8029965373955,
+     "p99": 1813.8008720124353
     }
    },
-   "monte_carlo_standard_error": 1.389450784264417,
+   "monte_carlo_standard_error": 1.3622846231927273,
    "tail": {
     "level": 0.95,
     "side": "lower",
-    "value_at_level": 1308.515234458717,
-    "conditional_mean": 1234.435429677478
+    "value_at_level": 1314.927625367477,
+    "conditional_mean": 1240.315849646938
    },
    "thresholds": [
     {
      "name": "below_daily_plan",
      "op": "<",
      "value": 1400.0,
-     "probability": 0.1516
+     "probability": 0.1418
     }
    ],
    "scenarios": [
     {
      "name": "major_breakdown",
      "mean": 853.0032763575475,
-     "change_in_mean": -691.0209898348683,
+     "change_in_mean": -692.7542616715216,
      "percentiles": {
       "p1": 739.7658309063036,
       "p5": 764.5207418115737,
@@ -521,48 +522,48 @@
     },
     {
      "name": "slower_run_rate",
-     "mean": 1312.4206262635532,
-     "change_in_mean": -231.60363992886255,
+     "mean": 1313.8939073247086,
+     "change_in_mean": -231.8636307043605,
      "percentiles": {
-      "p1": 1013.0891131186332,
-      "p5": 1112.2379492899095,
-      "p10": 1157.8419071414908,
-      "p25": 1234.190547453111,
-      "p50": 1316.410925894775,
-      "p75": 1399.9779288436814,
-      "p90": 1461.6046698415173,
-      "p95": 1493.664138304893,
-      "p99": 1541.9037447127666
+      "p1": 1014.220487936012,
+      "p5": 1117.6884815623557,
+      "p10": 1164.5938932333581,
+      "p25": 1237.8440082719333,
+      "p50": 1317.4643841888312,
+      "p75": 1398.7652034194011,
+      "p90": 1459.9500845162045,
+      "p95": 1492.4325470567862,
+      "p99": 1541.7307412105702
      }
     },
     {
      "name": "longer_stoppages",
-     "mean": 1463.0331229310764,
-     "change_in_mean": -80.9911432613394,
+     "mean": 1465.6330306860561,
+     "change_in_mean": -80.12450734301297,
      "percentiles": {
-      "p1": 980.214514291397,
-      "p5": 1154.679449385727,
-      "p10": 1225.4238887316708,
-      "p25": 1348.3915939538124,
-      "p50": 1478.9883558212946,
-      "p75": 1594.8919705620688,
-      "p90": 1684.278254143884,
-      "p95": 1728.6644586971647,
-      "p99": 1796.0491598657957
+      "p1": 930.7034947638871,
+      "p5": 1170.7115015154632,
+      "p10": 1239.603267884361,
+      "p25": 1354.3587405573803,
+      "p50": 1479.3192111700075,
+      "p75": 1591.5625556818243,
+      "p90": 1682.0789375244563,
+      "p95": 1726.8592132312613,
+      "p99": 1794.8344699013162
      }
     }
    ],
    "sensitivity": [
     {
      "variable": "downtime",
-     "rank_correlation": -0.7165134687459247,
+     "rank_correlation": -0.700867702639388,
      "low": 1672.053515819231,
-     "high": 1417.7039116798487,
-     "swing": -254.34960413938234
+     "high": 1421.9967320028761,
+     "swing": -250.05678381635494
     },
     {
      "variable": "rate",
-     "rank_correlation": 0.6604753162967532,
+     "rank_correlation": 0.6775271182152712,
      "low": 1428.0685733761807,
      "high": 1673.177734348495,
      "swing": 245.10916097231438
@@ -573,8 +574,8 @@
    "intervals": [
     {
      "level": 90,
-     "lower": 1308.515234458717,
-     "upper": 1757.251927417521
+     "lower": 1314.927625367477,
+     "upper": 1755.8029965373955
     }
    ],
    "scenarios": [
@@ -584,11 +585,11 @@
     },
     {
      "name": "slower_run_rate",
-     "mean": 1312.4206262635532
+     "mean": 1313.8939073247086
     },
     {
      "name": "longer_stoppages",
-     "mean": 1463.0331229310764
+     "mean": 1465.6330306860561
     }
    ],
    "n_samples": 10000,
@@ -610,7 +611,7 @@
     {
      "name": "history for downtime",
      "passed": true,
-     "detail": "have 90, need at least 24"
+     "detail": "have 83, need at least 24"
     }
    ]
   },
@@ -621,6 +622,27 @@
    "Scenarios are stress cases chosen by hand; no probability is attached to them."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: sampled.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nAcross 10000 samples the mean of “units_produced” is 1544.024266.\nThe median is 1548.718736; the central range of samples runs from 1308.515234 to 1757.251927.\nIn the lower tail at level 0.95, the boundary is 1308.515234 and the average beyond it is 1234.43543.\n“below_daily_plan”: the share of samples below 1400 is 0.1516.\nMoving “downtime” from its low to its high value changes the result by -254.349604.\nMoving “rate” from its low to its high value changes the result by 245.109161.\nUnder “major_breakdown” the mean is 853.003276, a change of -691.02099.\nUnder “slower_run_rate” the mean is 1312.420626, a change of -231.60364.\nUnder “longer_stoppages” the mean is 1463.033123, a change of -80.991143.\nThese are simulated outcomes of the stated assumptions, not predictions."
+  "explanation": "Solver status: sampled.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nAcross 10000 samples the mean of “units_produced” is 1545.757538.\nThe median is 1549.958099; the central range of samples runs from 1314.927625 to 1755.802997.\nIn the lower tail at level 0.95, the boundary is 1314.927625 and the average beyond it is 1240.31585.\n“below_daily_plan”: the share of samples below 1400 is 0.1418.\nMoving “downtime” from its low to its high value changes the result by -250.056784.\nMoving “rate” from its low to its high value changes the result by 245.109161.\nUnder “major_breakdown” the mean is 853.003276, a change of -692.754262.\nUnder “slower_run_rate” the mean is 1313.893907, a change of -231.863631.\nUnder “longer_stoppages” the mean is 1465.633031, a change of -80.124507.\nThese are simulated outcomes of the stated assumptions, not predictions.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The median of “units_produced” across 10000 samples is 1549.958099.",
+    "The middle 90 percent of samples fall between 1314.927625 and 1755.802997.",
+    "In the lower tail at level 0.95, the average is 1240.31585."
+   ],
+   "decide": [
+    "Whether a share of 0.1418 of samples for “below_daily_plan” is acceptable.",
+    "Whether to prepare for “major_breakdown”, where the mean is 853.003276.",
+    "Whether to prepare for “slower_run_rate”, where the mean is 1313.893907.",
+    "Whether to prepare for “longer_stoppages”, where the mean is 1465.633031."
+   ],
+   "check": [
+    "Every distribution used is an assumption about the future; check it against records.",
+    "The input that moves the result most is “downtime”.",
+    "These are simulated outcomes of stated assumptions, not predictions.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }

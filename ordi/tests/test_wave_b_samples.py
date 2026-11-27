@@ -60,13 +60,10 @@ def test_each_wave_b_demo_sample_passes_the_explanation_and_wording_guards(indus
     assert guard_complaints(SAMPLES / f"{industry}__{model}.json") == []
 
 
-def test_the_only_samples_the_guards_reject_are_the_ones_stored_before_the_guards_changed():
-    """Six results stored by earlier phases and not regenerated since. The first three are on wave A pages; the other
-    three are on no page. A new name here is a new fault; a name that disappears should be removed."""
-    assert {p.stem for p in STORED if guard_complaints(p)} == {
-        "ecommerce_retail__stock_budget", "financial_services__capital_budget", "financial_services__portfolio",
-        "marketing_advertising__activation_routes", "marketing_advertising__campaign_simulation",
-        "marketing_advertising__lead_conversion"}
+def test_no_stored_sample_is_rejected_by_the_guards():
+    """Phase 5B listed six results stored before the guards changed; phase 5C regenerated them. Any name here is a
+    fault."""
+    assert {p.stem for p in STORED if guard_complaints(p)} == set()
 
 
 @pytest.mark.parametrize("industry", sorted(WAVE_B))

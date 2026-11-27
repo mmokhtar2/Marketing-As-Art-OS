@@ -75,6 +75,47 @@ decision_models:
 scenarios:
   - {name: demand_peak, description: Demand limits rise ahead of a seasonal peak.}
   - {name: budget_cut, description: The purchase budget is reduced.}
+# Planning settings and sensitivity inputs, solved by ordi.core.compare for the stored samples.
+stances:
+  - name: conservative
+    description: Less budget, space and demand; slower travel and longer stops.
+    descriptions:
+      stock_budget: Less purchase budget, shelf space and demand.
+      last_mile_routes: Slower travel and longer stops.
+    changes:
+      stock_budget:
+        - {part: constraints, where: {name: purchase_budget}, field: rhs, scale: 0.85}
+        - {part: constraints, where: {name: shelf_space}, field: rhs, scale: 0.9}
+        - {part: rows, field: upper, scale: 0.9}
+      last_mile_routes:
+        - {part: params, field: speed_kmh, scale: 0.85}
+        - {part: rows, where: {type: stop}, field: service_time, scale: 1.15}
+  - name: balanced
+    description: The inputs as supplied.
+  - name: aggressive
+    description: More budget, space and demand; faster travel and shorter stops.
+    descriptions:
+      stock_budget: More purchase budget, shelf space and demand.
+      last_mile_routes: Faster travel and shorter stops.
+    changes:
+      stock_budget:
+        - {part: constraints, where: {name: purchase_budget}, field: rhs, scale: 1.15}
+        - {part: constraints, where: {name: shelf_space}, field: rhs, scale: 1.1}
+        - {part: rows, field: upper, scale: 1.1}
+      last_mile_routes:
+        - {part: params, field: speed_kmh, scale: 1.1}
+        - {part: rows, where: {type: stop}, field: service_time, scale: 0.9}
+sensitivity:
+  stock_budget:
+    - {name: purchase budget, part: constraints, where: {name: purchase_budget}, field: rhs}
+    - {name: shelf space, part: constraints, where: {name: shelf_space}, field: rhs}
+    - {name: apparel share limit, part: constraints, where: {name: category_balance}, field: share}
+    - {name: margin of the largest line, part: rows, where: {id: "$largest"}, field: margin}
+  last_mile_routes:
+    - {name: travel speed, part: params, field: speed_kmh}
+    - {name: service minutes, part: rows, where: {type: stop}, field: service_time}
+    - {name: vehicle capacity, part: rows, where: {type: vehicle}, field: capacity}
+    - {name: stop demand, part: rows, where: {type: stop}, field: demand}
 copy:
   headline: Stock the mix that earns the most within your budget
   disclaimer: Demand limits are inputs; this model does not forecast demand.

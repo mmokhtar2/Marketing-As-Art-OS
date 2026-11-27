@@ -11,6 +11,9 @@ CONTRACT_FIELDS = {
     "method", "outputs", "uncertainty", "data_sufficiency", "fallback_used", "unknowns",
     "provenance", "explanation",
 }
+# Added by phase 5C. They default to None so that results stored before them stay valid; every field above is still
+# required. Their own rules are tested in test_comparison.py and test_summary.py.
+LATER_FIELDS = {"comparison", "plain_summary"}
 
 
 def valid(**overrides) -> dict:
@@ -36,7 +39,13 @@ def valid(**overrides) -> dict:
 
 
 def test_contract_has_exactly_the_fields_in_the_plan():
-    assert set(ResultContract.model_fields) == CONTRACT_FIELDS
+    assert set(ResultContract.model_fields) == CONTRACT_FIELDS | LATER_FIELDS
+    assert {n for n, f in ResultContract.model_fields.items() if not f.is_required()} == LATER_FIELDS
+
+
+def test_the_later_fields_default_to_none():
+    result = ResultContract.model_validate(valid())
+    assert result.comparison is None and result.plain_summary is None
 
 
 def test_a_complete_result_is_accepted():

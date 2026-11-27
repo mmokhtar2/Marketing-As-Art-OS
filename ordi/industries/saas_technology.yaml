@@ -42,6 +42,32 @@ decision_models:
 scenarios:
   - {name: team_smaller, description: Fewer customer success hours are available.}
   - {name: renewal_peak, description: More accounts need renewal work at once.}
+# Planning settings and sensitivity inputs, solved by ordi.core.compare for the stored samples.
+stances:
+  - name: conservative
+    description: Fewer customer success hours and less room per line.
+    descriptions:
+      success_capacity: Fewer customer success hours and less room per line.
+    changes:
+      success_capacity:
+        - {part: constraints, where: {name: success_hours}, field: rhs, scale: 0.85}
+        - {part: rows, field: upper, scale: 0.9}
+  - name: balanced
+    description: The inputs as supplied.
+  - name: aggressive
+    description: More customer success hours and more room per line.
+    descriptions:
+      success_capacity: More customer success hours and more room per line.
+    changes:
+      success_capacity:
+        - {part: constraints, where: {name: success_hours}, field: rhs, scale: 1.15}
+        - {part: rows, field: upper, scale: 1.1}
+sensitivity:
+  success_capacity:
+    - {name: customer success hours, part: constraints, where: {name: success_hours}, field: rhs}
+    - {name: onboarding share floor, part: constraints, where: {name: onboarding_floor}, field: share}
+    - {name: enterprise share cap, part: constraints, where: {name: enterprise_cap}, field: share}
+    - {name: assumed revenue retained per hour of the largest line, part: rows, where: {id: "$largest"}, field: retained_per_hour}
 copy:
   headline: Forecast recurring revenue and place customer success time
   disclaimer: Decision support only. Revenue retained per hour is your assumption, not a measurement.

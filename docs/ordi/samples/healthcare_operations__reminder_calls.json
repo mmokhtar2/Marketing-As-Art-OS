@@ -317,8 +317,24 @@
    "Whether the result holds for other people, places or times is not known."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: estimated and checked.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nTreatment: “reminded”. Outcome: “attended”. Rows used: 1500.\nEstimated average effect of “reminded” on “attended”: 0.192561 (95 percent interval 0.145496 to 0.239627).\nWithout any adjustment the difference is 0.194755.\nAll checks passed: a shuffled treatment, an added random column, and subsets of the rows.\nThis is a causal estimate only if the stated assumptions hold; the checks do not prove them.\nIt relies on assignment having been random, as declared, and on no interference between rows."
+  "explanation": "Solver status: estimated and checked.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nTreatment: “reminded”. Outcome: “attended”. Rows used: 1500.\nEstimated average effect of “reminded” on “attended”: 0.192561 (95 percent interval 0.145496 to 0.239627).\nWithout any adjustment the difference is 0.194755.\nAll checks passed: a shuffled treatment, an added random column, and subsets of the rows.\nThis is a causal estimate only if the stated assumptions hold; the checks do not prove them.\nIt relies on assignment having been random, as declared, and on no interference between rows.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "Estimated average effect of “reminded” on “attended”: 0.192561 (95 percent interval 0.145496 to 0.239627)."
+   ],
+   "decide": [
+    "Whether an effect anywhere in that interval would justify the cost of the action."
+   ],
+   "check": [
+    "This holds only if the listed assumptions hold; the checks do not prove them.",
+    "Rows used: 1500. Rows left out because a value was missing: 0.",
+    "Whether an unmeasured factor explains part of the difference is not known.",
+    "A person must review this before anything is done."
+   ]
+  }
  },
- "planted_effect": 0.18,
- "job_note": "Only the first 20 of 1500 input rows are shown. Rebuild with ordi.datasets.synthetic.sample('healthcare_operations', 'reminder_calls', seed=0)."
+ "job_note": "Only the first 20 of 1500 input rows are shown. Rebuild the job with ordi.datasets.synthetic.sample('healthcare_operations', 'reminder_calls', seed=0).",
+ "planted_effect": 0.18
 }

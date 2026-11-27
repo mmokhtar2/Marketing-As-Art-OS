@@ -288,6 +288,10 @@ def run(context: JobContext) -> ResultContract:
         if name in fitted:
             assumptions.append(f"“{name}” is {'resampled' if kind == 'bootstrap' else 'a normal fit'} from "
                                f"{fitted[name]} observations, assumed to describe the future.")
+            blank = len(rows) - fitted[name]
+            if blank:
+                assumptions.append(f"Rows without a value for “{name}” were left out: {blank}. If values are "
+                                   "missing for a reason linked to their size, the figures are off.")
         else:
             assumptions.append(f"“{name}” follows a {kind} distribution you supplied: an assumption, not observed "
                                "data.")

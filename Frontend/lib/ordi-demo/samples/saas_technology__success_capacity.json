@@ -278,6 +278,279 @@
    "How the plan changes if the supplied figures differ from reality was not tested."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 398013.118.\n“enterprise-support-follow-up” is allocated 250.\n“enterprise-renewal-preparation” is allocated 230.\n“small-business-support-follow-up” is allocated 230.\n“mid-market-onboarding” is allocated 190.\n“mid-market-renewal-preparation” is allocated 160.\n“enterprise-adoption-review” is allocated 130.\n“mid-market-support-follow-up” is allocated 86.4.\n“enterprise-onboarding” is allocated 69.\nSmaller allocations are listed in the result.\n“success_hours” is at its limit.\nAt the margin, raising the “success_hours” limit by one unit changes the objective by 200.921.\n“onboarding_floor” is at its limit.\n“enterprise_cap” is at its limit.\nThese figures treat the inputs as exact."
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 398013.118.\n“enterprise-support-follow-up” is allocated 250.\n“enterprise-renewal-preparation” is allocated 230.\n“small-business-support-follow-up” is allocated 230.\n“mid-market-onboarding” is allocated 190.\n“mid-market-renewal-preparation” is allocated 160.\n“enterprise-adoption-review” is allocated 130.\n“mid-market-support-follow-up” is allocated 86.4.\n“enterprise-onboarding” is allocated 69.\nSmaller allocations are listed in the result.\n“success_hours” is at its limit.\nAt the margin, raising the “success_hours” limit by one unit changes the objective by 200.921.\n“onboarding_floor” is at its limit.\n“enterprise_cap” is at its limit.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "891c45d35a408ebf1a905bebf401f2e3326fa9c2456eb8abc7175e6423b26b2a",
+   "items_total": 12,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "proportional split",
+    "rule_description": "Every item gets the same fraction of its upper limit, with over-represented groups scaled down to keep the share rules; the largest fraction that keeps every limit is used.",
+    "status": "feasible",
+    "sense": "maximize",
+    "ordi_objective": 398013.118,
+    "baseline_objective": 306691.520385748,
+    "improvement": 91321.597614252,
+    "improvement_percent": 29.78,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.allocate.baseline",
+    "checked_by": "ordi.capabilities.allocate.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Fewer customer success hours and less room per line.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “success_hours”",
+       "operation": "scale",
+       "amount": 0.85,
+       "values_changed": 1
+      },
+      {
+       "target": "“upper” of every row that has it",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 12
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 344569.2703,
+      "plan_changed": true,
+      "items_changed": 9
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 398013.118,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "More customer success hours and more room per line.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “success_hours”",
+       "operation": "scale",
+       "amount": 1.15,
+       "values_changed": 1
+      },
+      {
+       "target": "“upper” of every row that has it",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 12
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 451363.7425,
+      "plan_changed": true,
+      "items_changed": 9
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "customer success hours",
+      "down": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “success_hours”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 370139.5758,
+        "plan_changed": true,
+        "items_changed": 4
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “success_hours”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 424312.52,
+        "plan_changed": true,
+        "items_changed": 3
+       }
+      }
+     },
+     {
+      "name": "onboarding share floor",
+      "down": {
+       "changes": [
+        {
+         "target": "“share” of constraint “onboarding_floor”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 398193.55,
+        "plan_changed": true,
+        "items_changed": 2
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“share” of constraint “onboarding_floor”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 397624.1868,
+        "plan_changed": true,
+        "items_changed": 2
+       }
+      }
+     },
+     {
+      "name": "enterprise share cap",
+      "down": {
+       "changes": [
+        {
+         "target": "“share” of constraint “enterprise_cap”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 391306.635,
+        "plan_changed": true,
+        "items_changed": 2
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“share” of constraint “enterprise_cap”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 403345.0,
+        "plan_changed": true,
+        "items_changed": 3
+       }
+      }
+     },
+     {
+      "name": "assumed revenue retained per hour of the largest line",
+      "down": {
+       "changes": [
+        {
+         "target": "“retained_per_hour” of rows with id enterprise-support-follow-up",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 387589.868,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“retained_per_hour” of rows with id enterprise-support-follow-up",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 408436.368,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     }
+    ],
+    "inputs_count": 4,
+    "runs": 8,
+    "changed_runs": 6,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 370139.5758,
+    "objective_high": 424312.52
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended allocation has an objective of 398013.118; the aim is to maximize it.",
+    "Result vs a simple rule (proportional split), under the same constraints: the recommended plan is better by 91321.597614 (29.78 percent), 398013.118 against 306691.520386 for the rule."
+   ],
+   "decide": [
+    "Whether to act on the amount for “enterprise-support-follow-up”: 250.",
+    "Whether to act on the amount for “enterprise-renewal-preparation”: 230.",
+    "Whether to act on the amount for “small-business-support-follow-up”: 230.",
+    "Whether the limit “success_hours” should stay as it is; the plan reaches it.",
+    "Whether the limit “onboarding_floor” should stay as it is; the plan reaches it.",
+    "Whether the limit “enterprise_cap” should stay as it is; the plan reaches it.",
+    "Under the conservative settings the objective is 344569.2703 and the plan differs in 9 of 12 items.",
+    "Under the balanced settings the objective is 398013.118 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 451363.7425 and the plan differs in 9 of 12 items."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 4. Runs: 8. Runs with a different plan: 6.",
+    "Across those runs and the recommended plan the objective ran from 370139.5758 to 424312.52.",
+    "The plan changed when this input moved: “customer success hours”.",
+    "The plan changed when this input moved: “onboarding share floor”.",
+    "The plan changed when this input moved: “enterprise share cap”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }

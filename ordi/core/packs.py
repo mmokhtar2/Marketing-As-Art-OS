@@ -7,7 +7,9 @@ from pathlib import Path
 from typing import Any, Literal, Optional
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from ordi.core.comparison import STANCES
 
 DIRECTORY = Path(__file__).resolve().parents[1] / "industries"
 _NAME = re.compile(r"^[a-z][a-z_]{0,63}$")
@@ -42,6 +44,48 @@ class Scenario(_Strict):
     description: str
 
 
+class Target(_Strict):
+    """Which inputs of a job: dataset rows, named constraints, or a setting in its params (ordi.core.changes)."""
+
+    part: Literal["rows", "constraints", "params"]   # not "on": YAML reads that as true
+    field: str
+    where: dict[str, Any] = Field(default_factory=dict)
+
+    def target(self) -> dict[str, Any]:
+        return {"part": self.part, "field": self.field, "where": dict(self.where)}
+
+
+class Change(Target):
+    scale: Optional[float] = Field(default=None, gt=0)
+    add: Optional[float] = None
+
+    @model_validator(mode="after")
+    def _one(self) -> "Change":
+        if (self.scale is None) == (self.add is None):
+            raise ValueError("a change needs either scale or add")
+        return self
+
+    def operation(self) -> tuple[str, float]:
+        return ("scale", self.scale) if self.scale is not None else ("add", self.add)
+
+
+class SensitivityInput(Target):
+    name: str
+
+
+class Stance(_Strict):
+    """One of the three planning settings: the changes it makes to each optimisation model's inputs."""
+
+    name: Literal["conservative", "balanced", "aggressive"]
+    description: str                                                  # the setting across the industry
+    descriptions: dict[str, str] = Field(default_factory=dict)        # what it changes in each model
+    changes: dict[str, list[Change]] = Field(default_factory=dict)
+
+    def describe(self, model: str) -> str:
+        """The words stored beside a re-solve: about this model only, or the setting's own when it changes nothing."""
+        return self.descriptions.get(model, self.description)
+
+
 class Guardrails(_Strict):
     human_review_required: bool = False
     no_automated_decisions: bool = False
@@ -65,8 +109,22 @@ class Pack(_Strict):
     constraint_templates: list[ConstraintTemplate] = Field(default_factory=list)
     decision_models: list[DecisionModel] = Field(default_factory=list)
     scenarios: list[Scenario] = Field(default_factory=list)
+    stances: list[Stance] = Field(default_factory=list)
+    sensitivity: dict[str, list[SensitivityInput]] = Field(default_factory=dict)
     copy_text: dict[str, str] = Field(default_factory=dict, alias="copy")
     guardrails: Guardrails = Field(default_factory=Guardrails)
+
+    @model_validator(mode="after")
+    def _comparisons(self) -> "Pack":
+        if self.stances:
+            if tuple(s.name for s in self.stances) != STANCES:
+                raise ValueError(f"stances must be {', '.join(STANCES)}, in that order")
+            if self.stances[1].changes or self.stances[1].descriptions:
+                raise ValueError("the balanced stance is the plan as asked for, so it changes nothing")
+            for stance in self.stances:
+                if set(stance.descriptions) != set(stance.changes):
+                    raise ValueError(f"the {stance.name} stance must describe each model it changes, and no other")
+        return self
 
     def model_for(self, capability: str, name: Optional[str] = None) -> Optional[DecisionModel]:
         return next((m for m in self.decision_models

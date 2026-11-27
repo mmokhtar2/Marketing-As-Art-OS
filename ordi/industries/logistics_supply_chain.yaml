@@ -85,6 +85,42 @@ decision_models:
 scenarios:
   - {name: vehicle_outage, description: One vehicle is unavailable.}
   - {name: demand_surge, description: More jobs arrive in the same day.}
+# Planning settings and sensitivity inputs, solved by ordi.core.compare for the stored samples.
+stances:
+  - name: conservative
+    description: Jobs take longer; slower travel and longer stops.
+    descriptions:
+      delivery_jobs: Jobs take longer.
+      delivery_routes: Slower travel and longer stops.
+    changes:
+      delivery_jobs:
+        - {part: rows, where: {type: task}, field: duration, scale: 1.1}
+      delivery_routes:
+        - {part: params, field: speed_kmh, scale: 0.85}
+        - {part: rows, where: {type: stop}, field: service_time, scale: 1.15}
+  - name: balanced
+    description: The inputs as supplied.
+  - name: aggressive
+    description: Jobs take less time; faster travel and shorter stops.
+    descriptions:
+      delivery_jobs: Jobs take less time.
+      delivery_routes: Faster travel and shorter stops.
+    changes:
+      delivery_jobs:
+        - {part: rows, where: {type: task}, field: duration, scale: 0.9}
+      delivery_routes:
+        - {part: params, field: speed_kmh, scale: 1.1}
+        - {part: rows, where: {type: stop}, field: service_time, scale: 0.9}
+sensitivity:
+  delivery_jobs:
+    - {name: job durations, part: rows, where: {type: task}, field: duration}
+    - {name: due times, part: rows, where: {type: task}, field: due}
+    - {name: earliest start times, part: rows, where: {type: task}, field: release}
+  delivery_routes:
+    - {name: travel speed, part: params, field: speed_kmh}
+    - {name: service minutes, part: rows, where: {type: stop}, field: service_time}
+    - {name: vehicle capacity, part: rows, where: {type: vehicle}, field: capacity}
+    - {name: stop demand, part: rows, where: {type: stop}, field: demand}
 copy:
   headline: Place every job inside its time window
   disclaimer: Job scheduling does not add travel between jobs; the route model does. Travel times are estimates from straight lines.

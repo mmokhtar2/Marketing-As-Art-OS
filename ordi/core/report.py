@@ -3,8 +3,9 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from ordi.core import explain, packs
+from ordi.core import explain, packs, summary
 from ordi.core.audit import dataset_hash
+from ordi.core.comparison import PlainSummary
 from ordi.core.errors import InputError
 from ordi.core.schema import DataSufficiency, Inputs, JobContext, Method, ResultContract, Uncertainty
 
@@ -47,4 +48,8 @@ def build(context: JobContext, *, status: str, method: tuple[str, str], solver_s
         else Uncertainty(),
         data_sufficiency=sufficiency, fallback_used=fallback_used, unknowns=list(unknowns or []),
         provenance=provenance, explanation=None)
-    return result.model_copy(update={"explanation": explain.render(result.model_dump(mode="json"))})
+    plain = result.model_dump(mode="json")
+    plain["explanation"] = explain.render(plain)
+    written = summary.render(plain)
+    return result.model_copy(update={"explanation": plain["explanation"],
+                                     "plain_summary": None if written is None else PlainSummary(**written)})

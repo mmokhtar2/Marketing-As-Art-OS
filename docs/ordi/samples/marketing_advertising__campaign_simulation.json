@@ -232,14 +232,17 @@
    "“conversion_rate” is a normal fit from 40 observations, assumed to describe the future.",
    "“cost_per_click” follows a triangular distribution you supplied: an assumption, not observed data.",
    "Variables are independent apart from the correlations stated (a Gaussian copula).",
-   "Guardrail: Conversion rates are assumed inputs, not measured causal effects."
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: Conversion rates in the budget and simulation models are assumed inputs, not measurements.",
+   "Guardrail: Conclusions about what an action achieved require the data checks of a treatment study."
   ],
   "constraints": [
    "leads computed from conversion_rate, cost_per_click in 10000 samples"
   ],
   "method": {
    "name": "numpy-monte-carlo",
-   "version": "numpy 2.4.6; scipy 1.17.1",
+   "version": "numpy 2.4.6; scipy 1.15.3",
    "solver_status": "sampled"
   },
   "outputs": {
@@ -356,6 +359,25 @@
    "Scenarios are stress cases chosen by hand; no probability is attached to them."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: sampled.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nAcross 10000 samples the mean of “leads” is 524.682506.\nThe median is 506.713428; the central range of samples runs from 315.79978 to 791.252599.\nIn the lower tail at level 0.95, the boundary is 315.79978 and the average beyond it is 283.805555.\n“below_target”: the share of samples below 500 is 0.4813.\nMoving “cost_per_click” from its low to its high value changes the result by -321.484952.\nMoving “conversion_rate” from its low to its high value changes the result by 196.887155.\nUnder “costs_up_25_percent” the mean is 419.746005, a change of -104.936501.\nThese are simulated outcomes of the stated assumptions, not predictions."
+  "explanation": "Solver status: sampled.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nAcross 10000 samples the mean of “leads” is 524.682506.\nThe median is 506.713428; the central range of samples runs from 315.79978 to 791.252599.\nIn the lower tail at level 0.95, the boundary is 315.79978 and the average beyond it is 283.805555.\n“below_target”: the share of samples below 500 is 0.4813.\nMoving “cost_per_click” from its low to its high value changes the result by -321.484952.\nMoving “conversion_rate” from its low to its high value changes the result by 196.887155.\nUnder “costs_up_25_percent” the mean is 419.746005, a change of -104.936501.\nThese are simulated outcomes of the stated assumptions, not predictions.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The median of “leads” across 10000 samples is 506.713428.",
+    "The middle 90 percent of samples fall between 315.79978 and 791.252599.",
+    "In the lower tail at level 0.95, the average is 283.805555."
+   ],
+   "decide": [
+    "Whether a share of 0.4813 of samples for “below_target” is acceptable.",
+    "Whether to prepare for “costs_up_25_percent”, where the mean is 419.746005."
+   ],
+   "check": [
+    "Every distribution used is an assumption about the future; check it against records.",
+    "The input that moves the result most is “cost_per_click”.",
+    "These are simulated outcomes of stated assumptions, not predictions.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }

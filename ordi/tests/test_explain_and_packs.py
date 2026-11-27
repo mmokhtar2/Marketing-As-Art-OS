@@ -151,8 +151,11 @@ def test_each_synthetic_sample_is_seeded_labelled_and_solvable(industry, model):
         run(job["capability"], job["params"], job["dataset"], industry=industry))
     assert result.status == "succeeded", (result.status, result.outputs, result.unknowns)
     if result.capability == "forecast":
-        # Chronos-2 is not installed in the test environment, so the baseline is used and the reason given.
-        assert result.fallback_used is True and result.outputs["chronos"]["status"] == "unavailable"
+        # Chronos-2 is not installed in the test environment, so the baseline is used and the reason given. A history
+        # with missing values never reaches the model at all.
+        gaps = any(row["value"] is None for row in job["dataset"])
+        assert result.fallback_used is True
+        assert result.outputs["chronos"]["status"] == ("not_eligible" if gaps else "unavailable")
         assert result.outputs["fallback_reason"] in result.unknowns
     elif result.capability == "predict":
         # A baseline may win on a sample; when it does the result says so and why.

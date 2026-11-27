@@ -62,8 +62,10 @@ spread was not found.
 - For 2 jobs at once use **4 GB**. Two at once in 2 GB finished, but the container sat at its limit. 4 GB with 2 at
   once was run with a 3500 MB job limit; with 1536 MB the limits add up to about 3.1 GB.
 - 1 GB cannot run it.
-- Very long series: 20,000 hourly periods took 143 s (136 s without Chronos-2), over the default 120 s. Raise
-  `ORDI_JOB_TIMEOUT_S` if such series are expected.
+- Very long series: 20,000 hourly periods took 143 s (136 s without Chronos-2), over the default 120 s. **Changed in
+  phase 5C**: above 4,000 periods AutoETS fits one model, and the same job took 44 to 62 s without Chronos-2 on a
+  Windows laptop that needed 367 to 391 s for the earlier code
+  ([`phase5c_engine.md`](phase5c_engine.md)). Not timed again in this image, nor with Chronos-2.
 - Causal jobs were not run in the Chronos image. Their measured peaks (up to 563 MB) are within 1536 MB.
 
 Measured on a laptop, not on Render. The default image, without the model, is unchanged.

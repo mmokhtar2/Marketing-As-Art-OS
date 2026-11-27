@@ -1,0 +1,116 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "refusal-real_estate-occupancy_forecast-0",
+  "capability": "forecast",
+  "industry": "real_estate",
+  "params": {
+   "frequency": "monthly",
+   "horizon": 6,
+   "series": "occupied_units",
+   "model": "occupancy_forecast",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "date": "2022-01-01",
+    "value": 785
+   },
+   {
+    "date": "2022-02-01",
+    "value": 782
+   },
+   {
+    "date": "2022-03-01",
+    "value": 798
+   },
+   {
+    "date": "2022-04-01",
+    "value": 813
+   },
+   {
+    "date": "2022-05-01",
+    "value": 806
+   },
+   {
+    "date": "2022-06-01",
+    "value": 831
+   },
+   {
+    "date": "2022-07-01",
+    "value": 830
+   },
+   {
+    "date": "2022-08-01",
+    "value": 822
+   },
+   {
+    "date": "2022-09-01",
+    "value": 830
+   }
+  ]
+ },
+ "result": {
+  "job_id": "refusal-real_estate-occupancy_forecast-0",
+  "capability": "forecast",
+  "industry": "real_estate",
+  "status": "insufficient_data",
+  "inputs": {
+   "data_window": null,
+   "row_count": 9,
+   "dataset_hash": "db88b3e726fff4d17222a28096b018c760a418c553cf3c847fccd5a0b2a55617"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions."
+  ],
+  "constraints": [],
+  "method": {
+   "name": "none",
+   "version": "statsforecast 2.1.1",
+   "solver_status": null
+  },
+  "outputs": {},
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": null,
+   "seed": null
+  },
+  "data_sufficiency": {
+   "level": "insufficient",
+   "checks": [
+    {
+     "name": "observations",
+     "passed": false,
+     "detail": "have 9, need at least 24"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "At least 12 observed periods; 9 were given",
+   "24 or more, covering two seasonal cycles, for the full method"
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: not solved.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThere is not enough data to build a plan.\nNeeded: “At least 12 observed periods; 9 were given”.\nNeeded: “24 or more, covering two seasonal cycles, for the full method”.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "Nothing was estimated or planned, because there is not enough data."
+   ],
+   "decide": [
+    "Whether to collect the missing data before deciding anything."
+   ],
+   "check": [
+    "From the data gate: “At least 12 observed periods; 9 were given”",
+    "From the data gate: “24 or more, covering two seasonal cycles, for the full method”",
+    "A person must review this before anything is done."
+   ]
+  }
+ },
+ "job_note": "Only the first 9 of 9 input rows are shown. Rebuild the job with ordi.datasets.synthetic.refusal('real_estate', 'occupancy_forecast', seed=0)."
+}

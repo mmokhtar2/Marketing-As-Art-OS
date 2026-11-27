@@ -17,11 +17,11 @@ everything else. **Status: Phase 4, causal.** `allocate`, `schedule`, `forecast`
 |---|---|
 | `Backend/app/api/ordi.py` | `POST /api/ordi/jobs`, `GET /api/ordi/jobs/{id}`. Admin only. Mounted only when `ORDI_ENABLED=true` |
 | `migrations/ordi_001_jobs_results.sql` | `ordi_jobs`, `ordi_results`, row level security, four queue functions |
-| `ordi/core` | result contract, data sufficiency, registry, conflict finder, explanation and guard, packs |
+| `ordi/core` | result contract, data sufficiency, registry, conflict finder, explanation and guard, plain summary, comparisons, packs |
 | `ordi/capabilities` | `allocate` (Pyomo + HiGHS), `schedule` (OR-Tools CP-SAT), `forecast` (statsforecast, optional Chronos-2), `simulate` (NumPy + SciPy), `route` (OR-Tools routing, CP-SAT proofs), `predict` (XGBoost), `causal` (DoWhy + EconML), `hello` |
 | `ordi/industries` | one YAML pack per industry: ten ready |
-| `ordi/datasets/synthetic` | seeded generators; everything is labelled SYNTHETIC DEMO DATA |
-| `ordi/benchmarks` | time and memory measurements; results in `docs/ordi/` |
+| `ordi/datasets/synthetic` | seeded generators and the cut-down refusal datasets; everything is labelled SYNTHETIC DEMO DATA |
+| `ordi/benchmarks` | stored demo results (`demo_samples`), time and memory measurements; results in `docs/ordi/` |
 | `ordi/worker` | claim loop; one process per job |
 
 Adding a capability means registering it in `ordi/core/registry.py` **and** listing its name in
@@ -84,6 +84,9 @@ Dataset: one series, a row per period: `{"date": "2026-01-05", "value": 12}` (ho
   `not_eligible`, `unavailable` or `disabled`. It loads only local model files unless
   `ORDI_CHRONOS_ALLOW_DOWNLOAD=true`.
 - One series per job. Horizon at most half the history, and at most 400.
+- **Long series**: above 4,000 periods AutoETS fits one model (additive error, no trend, additive season; no season
+  when it is longer than 24) instead of searching several. The whole history is still used. A trend is therefore not
+  modelled on such a series. The result says so. Timings: [`docs/ordi/phase5c_engine.md`](../docs/ordi/phase5c_engine.md).
 
 ## simulate
 
@@ -191,6 +194,56 @@ random), overlap, and no interference between rows.
 - Limits: 50,000 rows, 30 covariates, 20 values per text covariate, rows x model inputs at most 1,200,000. Measured behaviour, including where the interval
   fails: [`docs/ordi/phase4_coverage.md`](../docs/ordi/phase4_coverage.md).
 
+## Comparisons
+
+`ordi.core.compare.attach(job, result)` adds a `comparison` block to a succeeded allocation, schedule or route. Every
+figure in it is a real solve by the same capability.
+
+**The worker does not call it.** One comparison solves the problem about ten more times, which the job time limit does
+not allow for. It runs when the stored demo samples are built; a job sent to the API has `comparison: null`.
+
+| Part | What |
+|---|---|
+| `baseline` | The same problem under the same constraints by a simple rule, always labelled **"vs a simple rule"** (never against anyone's own process). Checked by the capability's independent checker. `status` is `incomplete` when the rule cannot meet every constraint, and then no figure is given |
+| `stances` | `conservative`, `balanced`, `aggressive`: the pack's changes to the inputs, solved. Balanced changes nothing |
+| `sensitivity` | Each input the pack lists, scaled by 0.9 and 1.1 and solved: whether the plan changed, how many items, and the range of the objective |
+
+| Capability | Simple rule |
+|---|---|
+| allocate (amounts) | proportional split: the same fraction of every upper limit, over-represented share groups scaled down first |
+| allocate (yes or no items) | first-fit in the order listed |
+| schedule (rosters) | first-fit: skilled shifts first, then by start; first listed eligible person |
+| schedule (jobs) | first-fit: in release order, on whichever eligible resource can start soonest |
+| route | nearest-neighbour, one vehicle at a time |
+
+The rules ignore the objective (costs, preferences, due times), so a gap to them is not a measured saving. A plan
+counted as changed may be a tie between equally good plans, or, for routes, a different search path.
+
+Pack format: `stances` (a list of the three, each with `changes: {model: [change]}` and a sentence per changed model
+in `descriptions`) and `sensitivity`
+(`{model: [input]}`). A change is `{part: rows|constraints|params, where?, field, scale | add}`. The key is `part`
+because YAML reads `on` as true. `where: {id: "$largest"}` picks the item with the largest field times amount.
+
+## Plain summary
+
+Every result of a decision capability carries `plain_summary`: `shows`, `decide`, `check`. The sentences are
+templates (`ordi/core/summary.py`) filled from the result; no language model is called. The contract rejects any
+summary that is not exactly what the templates give, any number or name the result does not hold, and causal words on
+a result that has not earned them.
+
+## Refusals
+
+Three stored results in `docs/ordi/refusals/` show a data gate refusing: a prediction (insurance, 240 labelled
+claims), a treatment study (marketing, 380 rows) and a forecast (real estate, 9 months). They are validated by both
+guards and copied to the frontend, and **no page shows them yet**.
+
+## Stored demo results
+
+    python -m ordi.benchmarks.demo_samples            # all 45 samples and 3 refusals
+    node Frontend/lib/ordi-demo/sync-samples.mjs      # then copy them to the frontend
+
+Chronos-2 appears in a forecast only if it is installed; the stored ones were made without it.
+
 ## Outcomes
 
 | status | solver_status | outputs |
@@ -283,7 +336,10 @@ Before each merge: tag `main` as `pre-ordi-<phase>` and record the current Rende
 
 - Industry-pack template defaults are numbers chosen for the synthetic data. A result that uses one says
   "template default" and is graded `limited`.
-- Pack-level scenario descriptions are not executed; a `simulate` model's own `scenarios` are.
+- Pack-level scenario descriptions (`scenarios`) are not executed; a `simulate` model's own `scenarios` and the
+  pack's `stances` are.
+- The comparison and the plain summary are stored and validated, but the demo pages do not show them yet.
+- Schedules often have several equally good plans, so the sensitivity "plan changed" count of a schedule says little.
 - Prediction quality has only been seen on synthetic data with a planted pattern. It says nothing about real data.
 - Predictions were not examined for fairness across groups of people.
 - A causal label does not show that its assumptions hold. A missing factor or a relationship the models cannot express

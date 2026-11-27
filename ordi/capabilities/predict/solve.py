@@ -246,6 +246,11 @@ def _model(context, table, parts, embargoed, selection, needs, left_out, seed) -
         "model makes the estimates and is not refitted on later rows.",
         f"A model is used only if it lowers the tuning error by at least {MARGIN:.0%} against predicting the "
         "average."]
+    blank = [name for name in selection.kinds if name in selection.blanks]
+    if blank:
+        gaps = sum(any(table.columns[name][i] is None for name in blank) for i in table.labelled)
+        assumptions.append(f"Blank values were kept as blanks, not filled in. Labelled rows with at least one: {gaps}. "
+                           f"Columns with blanks in the training period: {', '.join(blank)}.")
     if table.horizon is None:
         assumptions.append("No label_horizon_days was given: each outcome is assumed settled before the next "
                            "period begins.")

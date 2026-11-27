@@ -235,6 +235,275 @@
    "How the plan changes if the supplied figures differ from reality was not tested."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 4107.5.\n“audio” is allocated 42000.\n“affiliate” is allocated 41000.\n“social-video” is allocated 18000.\n“search-brand” is allocated 17000.\n“media_budget” is at its limit.\nAt the margin, raising the “media_budget” limit by one unit changes the objective by 0.0283.\n“brand_floor” is not binding; its margin is 59300.\n“concentration_cap” is not binding; its margin is 30200.\nThese figures treat the inputs as exact."
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 4107.5.\n“audio” is allocated 42000.\n“affiliate” is allocated 41000.\n“social-video” is allocated 18000.\n“search-brand” is allocated 17000.\n“media_budget” is at its limit.\nAt the margin, raising the “media_budget” limit by one unit changes the objective by 0.0283.\n“brand_floor” is not binding; its margin is 59300.\n“concentration_cap” is not binding; its margin is 30200.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "6968f78e0bc292799b6be0005e57f01ba3200617a8da51f9bbd3238d27acc881",
+   "items_total": 8,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "proportional split",
+    "rule_description": "Every item gets the same fraction of its upper limit, with over-represented groups scaled down to keep the share rules; the largest fraction that keeps every limit is used.",
+    "status": "feasible",
+    "sense": "maximize",
+    "ordi_objective": 4107.5,
+    "baseline_objective": 3104.103289134,
+    "improvement": 1003.396710866,
+    "improvement_percent": 32.32,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.allocate.baseline",
+    "checked_by": "ordi.capabilities.allocate.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Less budget and room per channel.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “media_budget”",
+       "operation": "scale",
+       "amount": 0.85,
+       "values_changed": 1
+      },
+      {
+       "target": "“upper” of every row that has it",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 8
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 3529.78,
+      "plan_changed": true,
+      "items_changed": 4
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 4107.5,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "More budget and room per channel.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “media_budget”",
+       "operation": "scale",
+       "amount": 1.15,
+       "values_changed": 1
+      },
+      {
+       "target": "“upper” of every row that has it",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 8
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 4685.22,
+      "plan_changed": true,
+      "items_changed": 4
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "media budget",
+      "down": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “media_budget”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 3773.56,
+        "plan_changed": true,
+        "items_changed": 1
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “media_budget”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 4441.44,
+        "plan_changed": true,
+        "items_changed": 1
+       }
+      }
+     },
+     {
+      "name": "brand share floor",
+      "down": {
+       "changes": [
+        {
+         "target": "“share” of constraint “brand_floor”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 4107.5,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“share” of constraint “brand_floor”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 4107.5,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "paid search share cap",
+      "down": {
+       "changes": [
+        {
+         "target": "“share” of constraint “concentration_cap”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 4107.5,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“share” of constraint “concentration_cap”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 4107.5,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "assumed conversion rate of the largest channel",
+      "down": {
+       "changes": [
+        {
+         "target": "“conversions_per_unit” of rows with id affiliate",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 3936.12,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“conversions_per_unit” of rows with id affiliate",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 4278.88,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     }
+    ],
+    "inputs_count": 4,
+    "runs": 8,
+    "changed_runs": 2,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 3773.56,
+    "objective_high": 4441.44
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended allocation has an objective of 4107.5; the aim is to maximize it.",
+    "Result vs a simple rule (proportional split), under the same constraints: the recommended plan is better by 1003.396711 (32.32 percent), 4107.5 against 3104.103289 for the rule."
+   ],
+   "decide": [
+    "Whether to act on the amount for “audio”: 42000.",
+    "Whether to act on the amount for “affiliate”: 41000.",
+    "Whether to act on the amount for “social-video”: 18000.",
+    "Whether the limit “media_budget” should stay as it is; the plan reaches it.",
+    "Under the conservative settings the objective is 3529.78 and the plan differs in 4 of 8 items.",
+    "Under the balanced settings the objective is 4107.5 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 4685.22 and the plan differs in 4 of 8 items."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 4. Runs: 8. Runs with a different plan: 2.",
+    "Across those runs and the recommended plan the objective ran from 3773.56 to 4441.44.",
+    "The plan changed when this input moved: “media budget”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }

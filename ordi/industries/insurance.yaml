@@ -46,6 +46,30 @@ decision_models:
 scenarios:
   - {name: weather_event, description: Claim notifications rise for several days.}
   - {name: staff_absence, description: Two adjusters are unavailable.}
+# Planning settings and sensitivity inputs, solved by ordi.core.compare for the stored samples.
+stances:
+  - name: conservative
+    description: One shift fewer per adjuster and longer rest.
+    descriptions:
+      adjuster_roster: One shift fewer per adjuster and longer rest.
+    changes:
+      adjuster_roster:
+        - {part: rows, where: {type: resource}, field: max_shifts, add: -1}
+        - {part: params, field: constraints.min_rest, add: 2}
+  - name: balanced
+    description: The inputs as supplied.
+  - name: aggressive
+    description: One shift more per adjuster.
+    descriptions:
+      adjuster_roster: One shift more per adjuster.
+    changes:
+      adjuster_roster:
+        - {part: rows, where: {type: resource}, field: max_shifts, add: 1}
+sensitivity:
+  adjuster_roster:
+    - {name: preference weights, part: rows, where: {type: resource}, field: preferences}
+    - {name: balance weight, part: params, field: objective.balance_weight}
+    - {name: minimum rest hours, part: params, field: constraints.min_rest}
 copy:
   headline: Plan claims workload and adjuster cover
   disclaimer: Decision support only. Estimates help order a review queue; people make every claim decision.
