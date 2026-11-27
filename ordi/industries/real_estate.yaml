@@ -51,6 +51,42 @@ decision_models:
 scenarios:
   - {name: budget_cut, description: Less money is available for maintenance.}
   - {name: team_absence, description: A maintenance team is unavailable.}
+# Planning settings and sensitivity inputs, solved by ordi.core.compare for the stored samples.
+stances:
+  - name: conservative
+    description: Less spend and contractor time; jobs take longer.
+    descriptions:
+      maintenance_budget: Less spend and contractor time.
+      maintenance_teams: Jobs take longer.
+    changes:
+      maintenance_budget:
+        - {part: constraints, where: {name: maintenance_budget}, field: rhs, scale: 0.85}
+        - {part: constraints, where: {name: contractor_time}, field: rhs, scale: 0.9}
+      maintenance_teams:
+        - {part: rows, where: {type: task}, field: duration, scale: 1.1}
+  - name: balanced
+    description: The inputs as supplied.
+  - name: aggressive
+    description: More spend and contractor time; jobs take less time.
+    descriptions:
+      maintenance_budget: More spend and contractor time.
+      maintenance_teams: Jobs take less time.
+    changes:
+      maintenance_budget:
+        - {part: constraints, where: {name: maintenance_budget}, field: rhs, scale: 1.15}
+        - {part: constraints, where: {name: contractor_time}, field: rhs, scale: 1.1}
+      maintenance_teams:
+        - {part: rows, where: {type: task}, field: duration, scale: 0.9}
+sensitivity:
+  maintenance_budget:
+    - {name: maintenance spend, part: constraints, where: {name: maintenance_budget}, field: rhs}
+    - {name: contractor days, part: constraints, where: {name: contractor_time}, field: rhs}
+    - {name: safety share floor, part: constraints, where: {name: safety_floor}, field: share}
+    - {name: priority points of the largest funded package, part: rows, where: {id: "$largest"}, field: priority_points}
+  maintenance_teams:
+    - {name: job durations, part: rows, where: {type: task}, field: duration}
+    - {name: due times, part: rows, where: {type: task}, field: due}
+    - {name: earliest start times, part: rows, where: {type: task}, field: release}
 copy:
   headline: Forecast occupancy and plan maintenance work
   disclaimer: Decision support only. Priority scores and costs are your inputs. Not a property valuation.

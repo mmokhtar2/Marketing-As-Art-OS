@@ -670,6 +670,233 @@
    "How the schedule changes if durations, availability or demand differ was not tested."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe minimized objective value is -38.\n“day1-early” runs on “nurse-01” from 6 to 14.\n“day1-early” runs on “nurse-09” from 6 to 14.\n“day1-late” runs on “nurse-02” from 14 to 22.\n“day1-late” runs on “nurse-10” from 14 to 22.\n“day1-night” runs on “nurse-05” from 22 to 30.\n“day2-early” runs on “nurse-08” from 30 to 38.\n“day2-early” runs on “nurse-09” from 30 to 38.\n“day2-late” runs on “nurse-03” from 38 to 46.\nFurther assignments are listed in the result.\nNot fully met: “nurse-01 does not get preferred day5-late”.\nNot fully met: “nurse-01 does not get preferred day6-early”.\nNot fully met: “nurse-02 does not get preferred day7-late”.\nNot fully met: “nurse-03 does not get preferred day1-early”.\nNot fully met: “nurse-03 does not get preferred day3-early”.\nNot fully met: “nurse-03 does not get preferred day7-night”.\nNot fully met: “nurse-04 does not get preferred day7-late”.\nNot fully met: “nurse-05 does not get preferred day2-early”.\nThese figures treat the inputs as exact."
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe minimized objective value is -38.\n“day1-early” runs on “nurse-01” from 6 to 14.\n“day1-early” runs on “nurse-09” from 6 to 14.\n“day1-late” runs on “nurse-02” from 14 to 22.\n“day1-late” runs on “nurse-10” from 14 to 22.\n“day1-night” runs on “nurse-05” from 22 to 30.\n“day2-early” runs on “nurse-08” from 30 to 38.\n“day2-early” runs on “nurse-09” from 30 to 38.\n“day2-late” runs on “nurse-03” from 38 to 46.\nFurther assignments are listed in the result.\nNot fully met: “nurse-01 does not get preferred day5-late”.\nNot fully met: “nurse-01 does not get preferred day6-early”.\nNot fully met: “nurse-02 does not get preferred day7-late”.\nNot fully met: “nurse-03 does not get preferred day1-early”.\nNot fully met: “nurse-03 does not get preferred day3-early”.\nNot fully met: “nurse-03 does not get preferred day7-night”.\nNot fully met: “nurse-04 does not get preferred day7-late”.\nNot fully met: “nurse-05 does not get preferred day2-early”.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "c35184c3c49ae009ea98d949bbb203b5910bc5b5614c53f0792f8a1ca16aff6f",
+   "items_total": 21,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "first-fit",
+    "rule_description": "Shifts needing a skill are filled first, then the rest by start time; each place goes to the first listed person who may take it under every hard rule.",
+    "status": "feasible",
+    "sense": "minimize",
+    "ordi_objective": -38.0,
+    "baseline_objective": -5.0,
+    "improvement": 33.0,
+    "improvement_percent": null,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.schedule.baseline",
+    "checked_by": "ordi.capabilities.schedule.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "One shift fewer per person and longer rest.",
+     "changes": [
+      {
+       "target": "“max_shifts” of rows with type resource",
+       "operation": "add",
+       "amount": -1.0,
+       "values_changed": 10
+      },
+      {
+       "target": "setting “constraints.min_rest”",
+       "operation": "add",
+       "amount": 2.0,
+       "values_changed": 1
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": -38.0,
+      "plan_changed": true,
+      "items_changed": 5
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": -38.0,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "One shift more per person.",
+     "changes": [
+      {
+       "target": "“max_shifts” of rows with type resource",
+       "operation": "add",
+       "amount": 1.0,
+       "values_changed": 10
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": -38.0,
+      "plan_changed": true,
+      "items_changed": 6
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "preference weights",
+      "down": {
+       "changes": [
+        {
+         "target": "“preferences” of rows with type resource",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 60
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -34.0,
+        "plan_changed": true,
+        "items_changed": 10
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“preferences” of rows with type resource",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 60
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -42.0,
+        "plan_changed": true,
+        "items_changed": 8
+       }
+      }
+     },
+     {
+      "name": "balance weight",
+      "down": {
+       "changes": [
+        {
+         "target": "setting “objective.balance_weight”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -38.2,
+        "plan_changed": true,
+        "items_changed": 7
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "setting “objective.balance_weight”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -37.8,
+        "plan_changed": true,
+        "items_changed": 9
+       }
+      }
+     },
+     {
+      "name": "minimum rest hours",
+      "down": {
+       "changes": [
+        {
+         "target": "setting “constraints.min_rest”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -38.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "setting “constraints.min_rest”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -38.0,
+        "plan_changed": true,
+        "items_changed": 9
+       }
+      }
+     }
+    ],
+    "inputs_count": 3,
+    "runs": 6,
+    "changed_runs": 5,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": -42.0,
+    "objective_high": -34.0
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended schedule has an objective of -38; lower is better.",
+    "Result vs a simple rule (first-fit), under the same constraints: the recommended plan is better by 33, -38 against -5 for the rule."
+   ],
+   "decide": [
+    "Whether this missed preference is acceptable: “nurse-01 does not get preferred day5-late”.",
+    "Whether this missed preference is acceptable: “nurse-01 does not get preferred day6-early”.",
+    "Whether this missed preference is acceptable: “nurse-02 does not get preferred day7-late”.",
+    "Under the conservative settings the objective is -38 and the plan differs in 5 of 21 shifts or jobs.",
+    "Under the balanced settings the objective is -38 and the plan is unchanged.",
+    "Under the aggressive settings the objective is -38 and the plan differs in 6 of 21 shifts or jobs."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 3. Runs: 6. Runs with a different plan: 5.",
+    "Across those runs and the recommended plan the objective ran from -42 to -34.",
+    "The plan changed when this input moved: “preference weights”.",
+    "The plan changed when this input moved: “balance weight”.",
+    "The plan changed when this input moved: “minimum rest hours”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }

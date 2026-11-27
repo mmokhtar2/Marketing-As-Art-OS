@@ -96,6 +96,54 @@ decision_models:
 scenarios:
   - {name: liquidity_stress, description: Available capital is reduced.}
   - {name: risk_aversion, description: The weight on variance is raised or lowered.}
+# Planning settings and sensitivity inputs, solved by ordi.core.compare for the stored samples.
+stances:
+  - name: conservative
+    description: Less capital and staff, twice the weight on variance, slower travel.
+    descriptions:
+      capital_budget: Less capital and staff.
+      portfolio: Twice the weight on variance.
+      adviser_visit_routes: Slower travel and longer visits.
+    changes:
+      capital_budget:
+        - {part: constraints, where: {name: capital_budget}, field: rhs, scale: 0.85}
+        - {part: constraints, where: {name: staff_capacity}, field: rhs, scale: 0.9}
+      portfolio:
+        - {part: params, field: objective.risk.aversion, scale: 2}
+      adviser_visit_routes:
+        - {part: params, field: speed_kmh, scale: 0.85}
+        - {part: rows, where: {type: stop}, field: service_time, scale: 1.15}
+  - name: balanced
+    description: The inputs as supplied.
+  - name: aggressive
+    description: More capital and staff, half the weight on variance, faster travel.
+    descriptions:
+      capital_budget: More capital and staff.
+      portfolio: Half the weight on variance.
+      adviser_visit_routes: Faster travel and shorter visits.
+    changes:
+      capital_budget:
+        - {part: constraints, where: {name: capital_budget}, field: rhs, scale: 1.15}
+        - {part: constraints, where: {name: staff_capacity}, field: rhs, scale: 1.1}
+      portfolio:
+        - {part: params, field: objective.risk.aversion, scale: 0.5}
+      adviser_visit_routes:
+        - {part: params, field: speed_kmh, scale: 1.1}
+        - {part: rows, where: {type: stop}, field: service_time, scale: 0.9}
+sensitivity:
+  capital_budget:
+    - {name: capital budget, part: constraints, where: {name: capital_budget}, field: rhs}
+    - {name: staff capacity, part: constraints, where: {name: staff_capacity}, field: rhs}
+    - {name: value of the largest funded project, part: rows, where: {id: "$largest"}, field: npv}
+  portfolio:
+    - {name: weight on variance, part: params, field: objective.risk.aversion}
+    - {name: largest weight allowed, part: rows, field: upper}
+    - {name: assumed return of the largest holding, part: rows, where: {id: "$largest"}, field: expected_return}
+  adviser_visit_routes:
+    - {name: travel speed, part: params, field: speed_kmh}
+    - {name: service minutes, part: rows, where: {type: stop}, field: service_time}
+    - {name: vehicle capacity, part: rows, where: {type: vehicle}, field: capacity}
+    - {name: stop demand, part: rows, where: {type: stop}, field: demand}
 copy:
   headline: Compare capital allocations under your own assumptions
   disclaimer: Decision support only. Not investment advice. Returns and risk are your assumptions.

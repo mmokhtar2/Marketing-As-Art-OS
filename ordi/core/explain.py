@@ -126,13 +126,23 @@ def _schedule(outputs: dict[str, Any], status: str) -> list[str]:
     return out
 
 
+def span(low: float, high: float) -> bool:
+    """Is there any spread to speak of between two figures, as they are printed?"""
+    return number(low) != number(high)
+
+
 def _forecast(outputs: dict[str, Any], level: str) -> list[str]:
     top = outputs["levels"][-1]
     model = outputs["model_used"]
     out = [f"The forecast uses {q(model)}."]
     for row in outputs["forecast"][:MAX_ITEMS]:
-        out.append(f"{q(row['time'])}: {number(row['point'])}, between {number(row[f'lo_{top}'])} and "
-                   f"{number(row[f'hi_{top}'])} at the {number(top)} percent level.")
+        low, high = row[f"lo_{top}"], row[f"hi_{top}"]
+        if span(low, high):
+            out.append(f"{q(row['time'])}: {number(row['point'])}, between {number(low)} and {number(high)} at the "
+                       f"{number(top)} percent level.")
+        else:
+            out.append(f"{q(row['time'])}: {number(row['point'])}, with no spread at the {number(top)} percent "
+                       "level.")
     if len(outputs["forecast"]) > MAX_ITEMS:
         out.append("Later periods are listed in the result.")
     metric = outputs["selection_metric"]
@@ -154,11 +164,18 @@ def _forecast(outputs: dict[str, Any], level: str) -> list[str]:
 def _simulation(outputs: dict[str, Any]) -> list[str]:
     base, tail, metric = outputs["base"], outputs["tail"], q(outputs["metric"])
     spread = base["percentiles"]
-    out = [f"Across {number(outputs['n_samples'])} samples the mean of {metric} is {number(base['mean'])}.",
-           f"The median is {number(spread['p50'])}; the central range of samples runs from {number(spread['p5'])} "
-           f"to {number(spread['p95'])}.",
-           f"In the {tail['side']} tail at level {number(tail['level'])}, the boundary is "
-           f"{number(tail['value_at_level'])} and the average beyond it is {number(tail['conditional_mean'])}."]
+    out = [f"Across {number(outputs['n_samples'])} samples the mean of {metric} is {number(base['mean'])}."]
+    if span(spread["p5"], spread["p95"]):
+        out.append(f"The median is {number(spread['p50'])}; the central range of samples runs from "
+                   f"{number(spread['p5'])} to {number(spread['p95'])}.")
+    else:
+        out.append(f"The median is {number(spread['p50'])}, and almost every sample has that same value.")
+    if span(tail["value_at_level"], tail["conditional_mean"]) or span(tail["value_at_level"], spread["p50"]):
+        out.append(f"In the {tail['side']} tail at level {number(tail['level'])}, the boundary is "
+                   f"{number(tail['value_at_level'])} and the average beyond it is "
+                   f"{number(tail['conditional_mean'])}.")
+    else:
+        out.append(f"The {tail['side']} tail at level {number(tail['level'])} does not differ from the median.")
     for t in outputs["thresholds"][:MAX_ITEMS]:
         way = "above" if t["op"] == ">" else "below"
         out.append(f"{q(t['name'])}: the share of samples {way} {number(t['value'])} is "

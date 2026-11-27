@@ -273,6 +273,250 @@
    "Shadow prices are not defined for integer problems."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 61088.97.\n“product-02” is allocated 276.\n“product-06” is allocated 267.\n“product-10” is allocated 245.\n“product-01” is allocated 220.\n“product-03” is allocated 218.\n“product-09” is allocated 145.\n“product-11” is allocated 136.\n“product-05” is allocated 135.\nSmaller allocations are listed in the result.\n“machine_hours” is not binding; its margin is 0.05.\n“labour_hours” is not binding; its margin is 121.7.\nThese figures treat the inputs as exact."
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 61088.97.\n“product-02” is allocated 276.\n“product-06” is allocated 267.\n“product-10” is allocated 245.\n“product-01” is allocated 220.\n“product-03” is allocated 218.\n“product-09” is allocated 145.\n“product-11” is allocated 136.\n“product-05” is allocated 135.\nSmaller allocations are listed in the result.\n“machine_hours” is not binding; its margin is 0.05.\n“labour_hours” is not binding; its margin is 121.7.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "393341195a4cf4fa131ab91d95f99248bbdb13f3fdd8c02d9837ee037ecc6507",
+   "items_total": 12,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "proportional split",
+    "rule_description": "Every item gets the same fraction of its upper limit, with over-represented groups scaled down to keep the share rules; the largest fraction that keeps every limit is used.",
+    "status": "feasible",
+    "sense": "maximize",
+    "ordi_objective": 61088.97,
+    "baseline_objective": 51308.52,
+    "improvement": 9780.45,
+    "improvement_percent": 19.06,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.allocate.baseline",
+    "checked_by": "ordi.capabilities.allocate.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Less machine time, labour and demand.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “machine_hours”",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 1
+      },
+      {
+       "target": "“rhs” of constraint “labour_hours”",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 1
+      },
+      {
+       "target": "“upper” of every row that has it",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 12
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 54914.16,
+      "plan_changed": true,
+      "items_changed": 9
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 61088.97,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "More machine time, labour and demand.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “machine_hours”",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 1
+      },
+      {
+       "target": "“rhs” of constraint “labour_hours”",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 1
+      },
+      {
+       "target": "“upper” of every row that has it",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 12
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 67113.4,
+      "plan_changed": true,
+      "items_changed": 9
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "machine hours",
+      "down": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “machine_hours”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 57189.73,
+        "plan_changed": true,
+        "items_changed": 1
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “machine_hours”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 64749.69,
+        "plan_changed": true,
+        "items_changed": 2
+       }
+      }
+     },
+     {
+      "name": "labour hours",
+      "down": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “labour_hours”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 60765.87,
+        "plan_changed": true,
+        "items_changed": 2
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “labour_hours”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 61088.97,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "margin of the largest product",
+      "down": {
+       "changes": [
+        {
+         "target": "“margin” of rows with id product-06",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 60069.03,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“margin” of rows with id product-06",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 62108.91,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     }
+    ],
+    "inputs_count": 3,
+    "runs": 6,
+    "changed_runs": 3,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 57189.73,
+    "objective_high": 64749.69
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended allocation has an objective of 61088.97; the aim is to maximize it.",
+    "Result vs a simple rule (proportional split), under the same constraints: the recommended plan is better by 9780.45 (19.06 percent), 61088.97 against 51308.52 for the rule."
+   ],
+   "decide": [
+    "Whether to act on the amount for “product-02”: 276.",
+    "Whether to act on the amount for “product-06”: 267.",
+    "Whether to act on the amount for “product-10”: 245.",
+    "Under the conservative settings the objective is 54914.16 and the plan differs in 9 of 12 items.",
+    "Under the balanced settings the objective is 61088.97 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 67113.4 and the plan differs in 9 of 12 items."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 3. Runs: 6. Runs with a different plan: 3.",
+    "Across those runs and the recommended plan the objective ran from 57189.73 to 64749.69.",
+    "The plan changed when this input moved: “machine hours”.",
+    "The plan changed when this input moved: “labour hours”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }

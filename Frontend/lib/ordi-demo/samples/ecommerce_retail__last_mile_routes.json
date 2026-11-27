@@ -668,6 +668,275 @@
    "How far this plan is from the cheapest possible one is not known."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: feasible search budget.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe plan serves 24 of 24 stops; vehicles used: 3.\nTotal distance is 82.061 (“km”); travel and vehicle cost is 97.061.\n“rider-1”: stops 10, load 25, distance 32.879, back at minute 206.\n“rider-3”: stops 6, load 24, distance 17.193, back at minute 214.\n“rider-4”: stops 8, load 24, distance 31.989, back at minute 266.\nEvery route passed an independent check of capacity, time windows and depot rules.\nHow far this plan is from the cheapest possible one is not known.\nTravel times are treated as exact."
+  "explanation": "Solver status: feasible search budget.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe plan serves 24 of 24 stops; vehicles used: 3.\nTotal distance is 82.061 (“km”); travel and vehicle cost is 97.061.\n“rider-1”: stops 10, load 25, distance 32.879, back at minute 206.\n“rider-3”: stops 6, load 24, distance 17.193, back at minute 214.\n“rider-4”: stops 8, load 24, distance 31.989, back at minute 266.\nEvery route passed an independent check of capacity, time windows and depot rules.\nHow far this plan is from the cheapest possible one is not known.\nTravel times are treated as exact.",
+  "comparison": {
+   "dataset_hash": "403eca37fdd8b66a2406f8aaf4005d411a598c2a5f5cbd64dcfbf4ab80b77ffa",
+   "items_total": 24,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "nearest-neighbour",
+    "rule_description": "Vehicles are filled one at a time; each goes to the closest stop it can still serve inside the time window, load, distance and hours; costs and penalties are not looked at.",
+    "status": "feasible",
+    "sense": "minimize",
+    "ordi_objective": 97.061,
+    "baseline_objective": 102.152,
+    "improvement": 5.091,
+    "improvement_percent": 4.98,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.route.baseline",
+    "checked_by": "ordi.capabilities.route.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Slower travel and longer stops.",
+     "changes": [
+      {
+       "target": "setting “speed_kmh”",
+       "operation": "scale",
+       "amount": 0.85,
+       "values_changed": 1
+      },
+      {
+       "target": "“service_time” of rows with type stop",
+       "operation": "scale",
+       "amount": 1.15,
+       "values_changed": 24
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "feasible_search_budget",
+      "objective": 97.061,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "feasible_search_budget",
+      "objective": 97.061,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "Faster travel and shorter stops.",
+     "changes": [
+      {
+       "target": "setting “speed_kmh”",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 1
+      },
+      {
+       "target": "“service_time” of rows with type stop",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 15
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "feasible_search_budget",
+      "objective": 97.061,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "travel speed",
+      "down": {
+       "changes": [
+        {
+         "target": "setting “speed_kmh”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 97.061,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "setting “speed_kmh”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 97.061,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "service minutes",
+      "down": {
+       "changes": [
+        {
+         "target": "“service_time” of rows with type stop",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 15
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 97.061,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“service_time” of rows with type stop",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 19
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 97.061,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "vehicle capacity",
+      "down": {
+       "changes": [
+        {
+         "target": "“capacity” of rows with type vehicle",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 4
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 104.991,
+        "plan_changed": true,
+        "items_changed": 23
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“capacity” of rows with type vehicle",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 4
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 93.81,
+        "plan_changed": true,
+        "items_changed": 15
+       }
+      }
+     },
+     {
+      "name": "stop demand",
+      "down": {
+       "changes": [
+        {
+         "target": "“demand” of rows with type stop",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 24
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 93.81,
+        "plan_changed": true,
+        "items_changed": 15
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“demand” of rows with type stop",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 24
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 104.991,
+        "plan_changed": true,
+        "items_changed": 23
+       }
+      }
+     }
+    ],
+    "inputs_count": 4,
+    "runs": 8,
+    "changed_runs": 4,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 93.81,
+    "objective_high": 104.991
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended routes serve 24 of 24 stops. Vehicles used: 3. Cost plus penalties is 97.061; lower is better.",
+    "Result vs a simple rule (nearest-neighbour), under the same constraints: the recommended plan is better by 5.091 (4.98 percent), 97.061 against 102.152 for the rule."
+   ],
+   "decide": [
+    "Whether to adopt these routes.",
+    "Under the conservative settings the objective is 97.061 and the plan is unchanged.",
+    "Under the balanced settings the objective is 97.061 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 97.061 and the plan is unchanged."
+   ],
+   "check": [
+    "Travel times are treated as exact; check them against real journeys.",
+    "How far these routes are from the cheapest possible ones is not known.",
+    "The plan satisfies every hard constraint but was not proven optimal.",
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 4. Runs: 8. Runs with a different plan: 4.",
+    "Across those runs and the recommended plan the objective ran from 93.81 to 104.991.",
+    "The plan changed when this input moved: “vehicle capacity”.",
+    "The plan changed when this input moved: “stop demand”.",
+    "A different plan can also be a tie between equally good plans, or a different search path."
+   ]
+  }
  }
 }

@@ -88,7 +88,7 @@
    },
    {
     "day": 10,
-    "admissions": 44
+    "admissions": null
    },
    {
     "day": 11,
@@ -128,7 +128,7 @@
    },
    {
     "day": 20,
-    "admissions": 44
+    "admissions": null
    },
    {
     "day": 21,
@@ -220,7 +220,7 @@
    },
    {
     "day": 43,
-    "admissions": 47
+    "admissions": null
    },
    {
     "day": 44,
@@ -228,7 +228,7 @@
    },
    {
     "day": 45,
-    "admissions": 40
+    "admissions": null
    },
    {
     "day": 46,
@@ -288,7 +288,7 @@
    },
    {
     "day": 60,
-    "admissions": 38
+    "admissions": null
    },
    {
     "day": 61,
@@ -316,7 +316,7 @@
    },
    {
     "day": 67,
-    "admissions": 32
+    "admissions": null
    },
    {
     "day": 68,
@@ -360,7 +360,7 @@
    },
    {
     "day": 78,
-    "admissions": 34
+    "admissions": null
    },
    {
     "day": 79,
@@ -420,11 +420,12 @@
   "inputs": {
    "data_window": null,
    "row_count": 90,
-   "dataset_hash": "dc759aa9ef9308953dd24c364d53f285bcd0f31bb999a54a04039a8f33bc4882"
+   "dataset_hash": "4eb8e7bd592acefb17067645a40e75711a2d131e8b4a050c2d722bd9cd50c2ab"
   },
   "assumptions": [
    "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
-   "“admissions” is resampled from 90 observations, assumed to describe the future.",
+   "“admissions” is resampled from 83 observations, assumed to describe the future.",
+   "Rows without a value for “admissions” were left out: 7. If values are missing for a reason linked to their size, the figures are off.",
    "“length_of_stay” follows a triangular distribution you supplied: an assumption, not observed data.",
    "Variables are independent apart from the correlations stated (a Gaussian copula).",
    "Guardrail: human review is required before acting on this plan.",
@@ -444,66 +445,66 @@
    "metric": "beds_in_use",
    "n_samples": 10000,
    "base": {
-    "mean": 154.35864786632004,
-    "std": 51.12897600705845,
+    "mean": 154.49405320808773,
+    "std": 51.216864264982306,
     "min": 47.34627985654925,
     "max": 352.86490247124954,
     "percentiles": {
-     "p1": 66.67755077738437,
-     "p5": 82.93610417932831,
-     "p10": 93.37084272847399,
-     "p25": 114.87557776741627,
-     "p50": 147.18094790793856,
-     "p75": 187.8590842050105,
-     "p90": 225.7168429699685,
-     "p95": 248.339023709287,
-     "p99": 287.8625287406401
+     "p1": 66.86406753116222,
+     "p5": 82.92903978793983,
+     "p10": 93.4392777985994,
+     "p25": 114.93211452179457,
+     "p50": 147.25313249180684,
+     "p75": 188.04013634191062,
+     "p90": 225.91679254645578,
+     "p95": 248.79460209527033,
+     "p99": 288.0317121156405
     }
    },
-   "monte_carlo_standard_error": 0.5112897600705845,
+   "monte_carlo_standard_error": 0.5121686426498231,
    "tail": {
     "level": 0.95,
     "side": "upper",
-    "value_at_level": 248.339023709287,
-    "conditional_mean": 273.12493684048553
+    "value_at_level": 248.79460209527033,
+    "conditional_mean": 273.708055774588
    },
    "thresholds": [
     {
      "name": "above_capacity",
      "op": ">",
      "value": 160.0,
-     "probability": 0.4098
+     "probability": 0.4118
     }
    ],
    "scenarios": [
     {
      "name": "surge_30_percent",
-     "mean": 200.66624222621607,
-     "change_in_mean": 46.30759435989603,
+     "mean": 200.84226917051407,
+     "change_in_mean": 46.34821596242634,
      "percentiles": {
-      "p1": 86.68081601059968,
-      "p5": 107.81693543312682,
-      "p10": 121.38209554701619,
-      "p25": 149.33825109764115,
-      "p50": 191.33523228032013,
-      "p75": 244.21680946651364,
-      "p90": 293.431895860959,
-      "p95": 322.8407308220731,
-      "p99": 374.22128736283213
+      "p1": 86.9232877905109,
+      "p5": 107.80775172432178,
+      "p10": 121.47106113817924,
+      "p25": 149.41174887833293,
+      "p50": 191.4290722393489,
+      "p75": 244.45217724448383,
+      "p90": 293.69183031039256,
+      "p95": 323.43298272385147,
+      "p99": 374.4412257503327
      }
     }
    ],
    "sensitivity": [
     {
      "variable": "length_of_stay",
-     "rank_correlation": 0.9174248400302484,
+     "rank_correlation": 0.9173328771893288,
      "low": 96.33180424916992,
      "high": 220.67041210323467,
      "swing": 124.33860785406475
     },
     {
      "variable": "admissions",
-     "rank_correlation": 0.3685185986786177,
+     "rank_correlation": 0.3676050471567938,
      "low": 121.5513819182718,
      "high": 173.11863485329621,
      "swing": 51.56725293502441
@@ -514,14 +515,14 @@
    "intervals": [
     {
      "level": 90,
-     "lower": 82.93610417932831,
-     "upper": 248.339023709287
+     "lower": 82.92903978793983,
+     "upper": 248.79460209527033
     }
    ],
    "scenarios": [
     {
      "name": "surge_30_percent",
-     "mean": 200.66624222621607
+     "mean": 200.84226917051407
     }
    ],
    "n_samples": 10000,
@@ -543,7 +544,7 @@
     {
      "name": "history for admissions",
      "passed": true,
-     "detail": "have 90, need at least 24"
+     "detail": "have 83, need at least 24"
     }
    ]
   },
@@ -554,6 +555,25 @@
    "Scenarios are stress cases chosen by hand; no probability is attached to them."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: sampled.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nAcross 10000 samples the mean of “beds_in_use” is 154.358648.\nThe median is 147.180948; the central range of samples runs from 82.936104 to 248.339024.\nIn the upper tail at level 0.95, the boundary is 248.339024 and the average beyond it is 273.124937.\n“above_capacity”: the share of samples above 160 is 0.4098.\nMoving “length_of_stay” from its low to its high value changes the result by 124.338608.\nMoving “admissions” from its low to its high value changes the result by 51.567253.\nUnder “surge_30_percent” the mean is 200.666242, a change of 46.307594.\nThese are simulated outcomes of the stated assumptions, not predictions."
+  "explanation": "Solver status: sampled.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nAcross 10000 samples the mean of “beds_in_use” is 154.494053.\nThe median is 147.253132; the central range of samples runs from 82.92904 to 248.794602.\nIn the upper tail at level 0.95, the boundary is 248.794602 and the average beyond it is 273.708056.\n“above_capacity”: the share of samples above 160 is 0.4118.\nMoving “length_of_stay” from its low to its high value changes the result by 124.338608.\nMoving “admissions” from its low to its high value changes the result by 51.567253.\nUnder “surge_30_percent” the mean is 200.842269, a change of 46.348216.\nThese are simulated outcomes of the stated assumptions, not predictions.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The median of “beds_in_use” across 10000 samples is 147.253132.",
+    "The middle 90 percent of samples fall between 82.92904 and 248.794602.",
+    "In the upper tail at level 0.95, the average is 273.708056."
+   ],
+   "decide": [
+    "Whether a share of 0.4118 of samples for “above_capacity” is acceptable.",
+    "Whether to prepare for “surge_30_percent”, where the mean is 200.842269."
+   ],
+   "check": [
+    "Every distribution used is an assumption about the future; check it against records.",
+    "The input that moves the result most is “length_of_stay”.",
+    "These are simulated outcomes of stated assumptions, not predictions.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }

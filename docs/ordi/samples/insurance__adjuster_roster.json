@@ -637,6 +637,232 @@
    "How the schedule changes if durations, availability or demand differ was not tested."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe minimized objective value is -41.\n“day1-morning” runs on “adjuster-02” from 8 to 14.\n“day1-morning” runs on “adjuster-06” from 8 to 14.\n“day1-morning” runs on “adjuster-07” from 8 to 14.\n“day1-large-loss” runs on “adjuster-04” from 9 to 17.\n“day1-afternoon” runs on “adjuster-01” from 14 to 20.\n“day1-afternoon” runs on “adjuster-09” from 14 to 20.\n“day2-morning” runs on “adjuster-03” from 32 to 38.\n“day2-morning” runs on “adjuster-07” from 32 to 38.\nFurther assignments are listed in the result.\nNot fully met: “adjuster-03 does not get preferred day2-afternoon”.\nNot fully met: “adjuster-04 does not get preferred day1-afternoon”.\nNot fully met: “adjuster-04 does not get preferred day6-afternoon”.\nNot fully met: “adjuster-08 does not get preferred day3-large-loss”.\nNot fully met: “adjuster-09 does not get preferred day7-morning”.\nNot fully met: “adjuster-10 does not get preferred day2-large-loss”.\nNot fully met: “adjuster-10 does not get preferred day4-large-loss”.\nNot fully met: “adjuster-10 does not get preferred day6-morning”.\nThese figures treat the inputs as exact."
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe minimized objective value is -41.\n“day1-morning” runs on “adjuster-02” from 8 to 14.\n“day1-morning” runs on “adjuster-06” from 8 to 14.\n“day1-morning” runs on “adjuster-07” from 8 to 14.\n“day1-large-loss” runs on “adjuster-04” from 9 to 17.\n“day1-afternoon” runs on “adjuster-01” from 14 to 20.\n“day1-afternoon” runs on “adjuster-09” from 14 to 20.\n“day2-morning” runs on “adjuster-03” from 32 to 38.\n“day2-morning” runs on “adjuster-07” from 32 to 38.\nFurther assignments are listed in the result.\nNot fully met: “adjuster-03 does not get preferred day2-afternoon”.\nNot fully met: “adjuster-04 does not get preferred day1-afternoon”.\nNot fully met: “adjuster-04 does not get preferred day6-afternoon”.\nNot fully met: “adjuster-08 does not get preferred day3-large-loss”.\nNot fully met: “adjuster-09 does not get preferred day7-morning”.\nNot fully met: “adjuster-10 does not get preferred day2-large-loss”.\nNot fully met: “adjuster-10 does not get preferred day4-large-loss”.\nNot fully met: “adjuster-10 does not get preferred day6-morning”.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "ec3bbba7043c9eca26f469fce5f177e411d47762aef9c483540dd0eba0a3fc10",
+   "items_total": 19,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "first-fit",
+    "rule_description": "Shifts needing a skill are filled first, then the rest by start time; each place goes to the first listed person who may take it under every hard rule.",
+    "status": "feasible",
+    "sense": "minimize",
+    "ordi_objective": -41.0,
+    "baseline_objective": 10.0,
+    "improvement": 51.0,
+    "improvement_percent": null,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.schedule.baseline",
+    "checked_by": "ordi.capabilities.schedule.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "One shift fewer per adjuster and longer rest.",
+     "changes": [
+      {
+       "target": "“max_shifts” of rows with type resource",
+       "operation": "add",
+       "amount": -1.0,
+       "values_changed": 10
+      },
+      {
+       "target": "setting “constraints.min_rest”",
+       "operation": "add",
+       "amount": 2.0,
+       "values_changed": 1
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": -41.0,
+      "plan_changed": true,
+      "items_changed": 4
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": -41.0,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "One shift more per adjuster.",
+     "changes": [
+      {
+       "target": "“max_shifts” of rows with type resource",
+       "operation": "add",
+       "amount": 1.0,
+       "values_changed": 10
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": -41.0,
+      "plan_changed": true,
+      "items_changed": 5
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "preference weights",
+      "down": {
+       "changes": [
+        {
+         "target": "“preferences” of rows with type resource",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 60
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -36.7,
+        "plan_changed": true,
+        "items_changed": 3
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“preferences” of rows with type resource",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 60
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -45.3,
+        "plan_changed": true,
+        "items_changed": 7
+       }
+      }
+     },
+     {
+      "name": "balance weight",
+      "down": {
+       "changes": [
+        {
+         "target": "setting “objective.balance_weight”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -41.2,
+        "plan_changed": true,
+        "items_changed": 6
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "setting “objective.balance_weight”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -40.8,
+        "plan_changed": true,
+        "items_changed": 5
+       }
+      }
+     },
+     {
+      "name": "minimum rest hours",
+      "down": {
+       "changes": [
+        {
+         "target": "setting “constraints.min_rest”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -41.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "setting “constraints.min_rest”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -41.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     }
+    ],
+    "inputs_count": 3,
+    "runs": 6,
+    "changed_runs": 4,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": -45.3,
+    "objective_high": -36.7
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended schedule has an objective of -41; lower is better.",
+    "Result vs a simple rule (first-fit), under the same constraints: the recommended plan is better by 51, -41 against 10 for the rule."
+   ],
+   "decide": [
+    "Whether this missed preference is acceptable: “adjuster-03 does not get preferred day2-afternoon”.",
+    "Whether this missed preference is acceptable: “adjuster-04 does not get preferred day1-afternoon”.",
+    "Whether this missed preference is acceptable: “adjuster-04 does not get preferred day6-afternoon”.",
+    "Under the conservative settings the objective is -41 and the plan differs in 4 of 19 shifts or jobs.",
+    "Under the balanced settings the objective is -41 and the plan is unchanged.",
+    "Under the aggressive settings the objective is -41 and the plan differs in 5 of 19 shifts or jobs."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 3. Runs: 6. Runs with a different plan: 4.",
+    "Across those runs and the recommended plan the objective ran from -45.3 to -36.7.",
+    "The plan changed when this input moved: “preference weights”.",
+    "The plan changed when this input moved: “balance weight”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }

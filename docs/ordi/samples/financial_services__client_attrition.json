@@ -648,7 +648,25 @@
    "Performance for particular groups of people was not examined."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: validated on time split.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe estimate uses “xgboost”.\nModels learned from earlier rows (835) and were measured on later rows (300) they had not seen.\nLater period, “xgboost”: AUC 0.667345, PR-AUC 0.423003, log loss 0.261291.\nLater period, “linear”: AUC 0.652557, PR-AUC 0.299625, log loss 0.286547.\nLater period, “average”: AUC 0.5, PR-AUC 0.09, log loss 0.303852.\nThe share of positive outcomes in the later period was 0.09.\nCalibration: estimated and observed shares differ by 0.04559 on average.\n“logins_30_days” is among the inputs the model relies on most.\n“products_held” is among the inputs the model relies on most.\n“months_as_client” is among the inputs the model relies on most.\nThis shows what the model uses, not what causes the outcome.\nRow figures are model estimates with the error shown above; they are not facts about any individual."
+  "explanation": "Solver status: validated on time split.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe estimate uses “xgboost”.\nModels learned from earlier rows (835) and were measured on later rows (300) they had not seen.\nLater period, “xgboost”: AUC 0.667345, PR-AUC 0.423003, log loss 0.261291.\nLater period, “linear”: AUC 0.652557, PR-AUC 0.299625, log loss 0.286547.\nLater period, “average”: AUC 0.5, PR-AUC 0.09, log loss 0.303852.\nThe share of positive outcomes in the later period was 0.09.\nCalibration: estimated and observed shares differ by 0.04559 on average.\n“logins_30_days” is among the inputs the model relies on most.\n“products_held” is among the inputs the model relies on most.\n“months_as_client” is among the inputs the model relies on most.\nThis shows what the model uses, not what causes the outcome.\nRow figures are model estimates with the error shown above; they are not facts about any individual.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "On later rows the model had not seen (300), “xgboost” reached an AUC of 0.667345.",
+    "Rows with an estimate: 40."
+   ],
+   "decide": [
+    "Whether an AUC of 0.667345 is good enough for the intended use.",
+    "Whether to use the estimates to order follow-up work; a person decides each case."
+   ],
+   "check": [
+    "Estimated and observed shares differ by 0.04559 on average.",
+    "How the model performs if conditions change is not known.",
+    "Performance for particular groups of people was not examined.",
+    "A person must review this before anything is done."
+   ]
+  }
  },
  "job_note": "Only the first 20 of 1540 input rows are shown. Rebuild the job with ordi.datasets.synthetic.sample('financial_services', 'client_attrition', seed=0)."
 }

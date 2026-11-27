@@ -317,6 +317,7 @@
      "name": "purchase_budget",
      "sense": "<=",
      "rhs": 28943.0,
+     "share_limit": null,
      "activity": 28942.74,
      "slack": 0.26,
      "binding": false,
@@ -326,6 +327,7 @@
      "name": "shelf_space",
      "sense": "<=",
      "rhs": 5006.0,
+     "share_limit": null,
      "activity": 4253.0,
      "slack": 753.0,
      "binding": false,
@@ -335,6 +337,7 @@
      "name": "category_balance",
      "sense": "<=",
      "rhs": 0.0,
+     "share_limit": 0.5,
      "activity": -21.33,
      "slack": 21.33,
      "binding": false,
@@ -376,6 +379,286 @@
    "Shadow prices are not defined for integer problems."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 13122.75.\n“home-sku-01” is allocated 155.\n“apparel-sku-05” is allocated 115.\n“home-sku-02” is allocated 108.\n“apparel-sku-01” is allocated 106.\n“home-sku-06” is allocated 94.\n“apparel-sku-03” is allocated 64.\n“electronics-sku-06” is allocated 56.\n“apparel-sku-06” is allocated 46.\nSmaller allocations are listed in the result.\n“purchase_budget” has 0.26 unused.\n“shelf_space” has 753 unused.\n“category_balance” has 21.33 unused.\nThese figures treat the inputs as exact."
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 13122.75.\n“home-sku-01” is allocated 155.\n“apparel-sku-05” is allocated 115.\n“home-sku-02” is allocated 108.\n“apparel-sku-01” is allocated 106.\n“home-sku-06” is allocated 94.\n“apparel-sku-03” is allocated 64.\n“electronics-sku-06” is allocated 56.\n“apparel-sku-06” is allocated 46.\nSmaller allocations are listed in the result.\n“purchase_budget” is not binding; its margin is 0.26.\n“shelf_space” is not binding; its margin is 753.\n“category_balance” is not binding; its margin is 21.33.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "a7fc60c55fdc6189e4dc8311839ad096b3935040c32dce16d86270059fd58e5d",
+   "items_total": 18,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "proportional split",
+    "rule_description": "Every item gets the same fraction of its upper limit, with over-represented groups scaled down to keep the share rules; the largest fraction that keeps every limit is used.",
+    "status": "feasible",
+    "sense": "maximize",
+    "ordi_objective": 13122.75,
+    "baseline_objective": 10921.98,
+    "improvement": 2200.77,
+    "improvement_percent": 20.15,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.allocate.baseline",
+    "checked_by": "ordi.capabilities.allocate.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Less purchase budget, shelf space and demand.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “purchase_budget”",
+       "operation": "scale",
+       "amount": 0.85,
+       "values_changed": 1
+      },
+      {
+       "target": "“rhs” of constraint “shelf_space”",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 1
+      },
+      {
+       "target": "“upper” of every row that has it",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 18
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 11272.66,
+      "plan_changed": true,
+      "items_changed": 11
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 13122.75,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "More purchase budget, shelf space and demand.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “purchase_budget”",
+       "operation": "scale",
+       "amount": 1.15,
+       "values_changed": 1
+      },
+      {
+       "target": "“rhs” of constraint “shelf_space”",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 1
+      },
+      {
+       "target": "“upper” of every row that has it",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 18
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 14908.31,
+      "plan_changed": true,
+      "items_changed": 12
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "purchase budget",
+      "down": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “purchase_budget”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 12110.06,
+        "plan_changed": true,
+        "items_changed": 3
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “purchase_budget”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 14116.46,
+        "plan_changed": true,
+        "items_changed": 3
+       }
+      }
+     },
+     {
+      "name": "shelf space",
+      "down": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “shelf_space”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 13122.75,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “shelf_space”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 13122.75,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "apparel share limit",
+      "down": {
+       "changes": [
+        {
+         "target": "“share” of constraint “category_balance”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 13053.36,
+        "plan_changed": true,
+        "items_changed": 6
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“share” of constraint “category_balance”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 13181.24,
+        "plan_changed": true,
+        "items_changed": 3
+       }
+      }
+     },
+     {
+      "name": "margin of the largest line",
+      "down": {
+       "changes": [
+        {
+         "target": "“margin” of rows with id apparel-sku-01",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 12887.642,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“margin” of rows with id apparel-sku-01",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 13357.858,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     }
+    ],
+    "inputs_count": 4,
+    "runs": 8,
+    "changed_runs": 4,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 12110.06,
+    "objective_high": 14116.46
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended allocation has an objective of 13122.75; the aim is to maximize it.",
+    "Result vs a simple rule (proportional split), under the same constraints: the recommended plan is better by 2200.77 (20.15 percent), 13122.75 against 10921.98 for the rule."
+   ],
+   "decide": [
+    "Whether to act on the amount for “home-sku-01”: 155.",
+    "Whether to act on the amount for “apparel-sku-05”: 115.",
+    "Whether to act on the amount for “home-sku-02”: 108.",
+    "Under the conservative settings the objective is 11272.66 and the plan differs in 11 of 18 items.",
+    "Under the balanced settings the objective is 13122.75 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 14908.31 and the plan differs in 12 of 18 items."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 4. Runs: 8. Runs with a different plan: 4.",
+    "Across those runs and the recommended plan the objective ran from 12110.06 to 14116.46.",
+    "The plan changed when this input moved: “purchase budget”.",
+    "The plan changed when this input moved: “apparel share limit”.",
+    "A different plan can also be a tie between equally good plans, or a different search path."
+   ]
+  }
  }
 }

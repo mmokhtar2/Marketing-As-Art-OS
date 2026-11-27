@@ -3,14 +3,15 @@ title: Energy and Utilities
 status: ready
 kpis:
   - {name: load, unit: MW, description: Demand on the system in an hour}
-  - {name: shortfall, unit: MW, description: Load above available capacity}
+  - {name: reserve_margin, unit: MW, description: Available capacity minus load; below zero is a shortfall}
   - {name: late_minutes, unit: minutes, description: Time by which work orders finish after their due time}
 dataset_schemas:
   load_history:
     date: hour start
     value: load in MW
   outage_history:
-    load: observed hourly load in MW
+    hour: hour number
+    load: observed hourly load in MW; empty where a reading is missing
   crew_schedule:
     type: resource or task
     id: crew or work order
@@ -36,22 +37,51 @@ decision_models:
     params: {frequency: hourly, horizon: 24, series: load_mw}
   - name: outage_stress
     capability: simulate
-    description: Shortfall when generating units are unavailable.
+    description: Reserve margin when generating units are unavailable and wind output varies.
     params:
       variables:
         load: {distribution: bootstrap, column: load}
-        capacity: {distribution: discrete, values: [1250, 1050, 850], probabilities: [0.92, 0.06, 0.02]}
-      metric: {name: shortfall, expression: {op: max, args: [{op: sub, args: [load, capacity]}, 0]}}
-      worse: higher
+        thermal_capacity: {distribution: discrete, values: [1150, 1000, 850, 700], probabilities: [0.82, 0.12, 0.045, 0.015]}
+        wind_output: {distribution: triangular, low: 20, mode: 90, high: 240}
+      metric:
+        name: reserve_margin
+        expression: {op: sub, args: [{op: add, args: [thermal_capacity, wind_output]}, load]}
+      worse: lower
       tail_level: 0.99
       scenarios:
         - {name: heatwave, changes: {load: {scale: 1.12}}}
-        - {name: unit_outage, changes: {capacity: {distribution: fixed, value: 850}}}
+        - {name: unit_outage, changes: {thermal_capacity: {distribution: fixed, value: 850}}}
+        - {name: calm_wind, changes: {wind_output: {scale: 0.25}}}
       thresholds:
-        - {name: any_shortfall, op: ">", value: 0}
+        - {name: shortfall, op: "<", value: 0}
+        - {name: thin_reserve, op: "<", value: 100}
 scenarios:
   - {name: heatwave, description: Load rises across the day.}
   - {name: unit_outage, description: A generating unit is unavailable.}
+  - {name: calm_wind, description: Wind output falls to a quarter.}
+# Planning settings and sensitivity inputs, solved by ordi.core.compare for the stored samples.
+stances:
+  - name: conservative
+    description: Work orders take 10 percent longer.
+    descriptions:
+      crew_schedule: Work orders take 10 percent longer.
+    changes:
+      crew_schedule:
+        - {part: rows, where: {type: task}, field: duration, scale: 1.1}
+  - name: balanced
+    description: The inputs as supplied.
+  - name: aggressive
+    description: Work orders take 10 percent less time.
+    descriptions:
+      crew_schedule: Work orders take 10 percent less time.
+    changes:
+      crew_schedule:
+        - {part: rows, where: {type: task}, field: duration, scale: 0.9}
+sensitivity:
+  crew_schedule:
+    - {name: job durations, part: rows, where: {type: task}, field: duration}
+    - {name: due times, part: rows, where: {type: task}, field: due}
+    - {name: earliest start times, part: rows, where: {type: task}, field: release}
 copy:
   headline: Plan for load and stress the capacity margin
   disclaimer: Decision support only. Planning support only; not a grid operating tool.

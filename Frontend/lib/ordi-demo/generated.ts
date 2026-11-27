@@ -80,3 +80,13 @@ export const SAMPLE_FILES: ReadonlyArray<readonly [string, unknown]> = [
   ['saas_technology__success_capacity', s37],
   ['saas_technology__success_review', s38],
 ];
+
+import r0 from './refusals/insurance__claim_triage.json';
+import r1 from './refusals/marketing_advertising__outreach_response.json';
+import r2 from './refusals/real_estate__occupancy_forecast.json';
+
+export const REFUSAL_FILES: ReadonlyArray<readonly [string, unknown]> = [
+  ['insurance__claim_triage', r0],
+  ['marketing_advertising__outreach_response', r1],
+  ['real_estate__occupancy_forecast', r2],
+];

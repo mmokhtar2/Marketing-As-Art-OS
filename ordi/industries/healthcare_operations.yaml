@@ -85,6 +85,43 @@ decision_models:
 scenarios:
   - {name: staff_absence, description: Two staff members are unavailable.}
   - {name: surge, description: Required staffing rises on some days.}
+# Planning settings and sensitivity inputs, solved by ordi.core.compare for the stored samples.
+stances:
+  - name: conservative
+    description: One shift fewer per person and longer rest; slower travel and longer visits.
+    descriptions:
+      nurse_roster: One shift fewer per person and longer rest.
+      home_visit_routes: Slower travel and longer visits.
+    changes:
+      nurse_roster:
+        - {part: rows, where: {type: resource}, field: max_shifts, add: -1}
+        - {part: params, field: constraints.min_rest, add: 2}
+      home_visit_routes:
+        - {part: params, field: speed_kmh, scale: 0.85}
+        - {part: rows, where: {type: stop}, field: service_time, scale: 1.15}
+  - name: balanced
+    description: The inputs as supplied.
+  - name: aggressive
+    description: One shift more per person; faster travel and shorter visits.
+    descriptions:
+      nurse_roster: One shift more per person.
+      home_visit_routes: Faster travel and shorter visits.
+    changes:
+      nurse_roster:
+        - {part: rows, where: {type: resource}, field: max_shifts, add: 1}
+      home_visit_routes:
+        - {part: params, field: speed_kmh, scale: 1.1}
+        - {part: rows, where: {type: stop}, field: service_time, scale: 0.9}
+sensitivity:
+  nurse_roster:
+    - {name: preference weights, part: rows, where: {type: resource}, field: preferences}
+    - {name: balance weight, part: params, field: objective.balance_weight}
+    - {name: minimum rest hours, part: params, field: constraints.min_rest}
+  home_visit_routes:
+    - {name: travel speed, part: params, field: speed_kmh}
+    - {name: service minutes, part: rows, where: {type: stop}, field: service_time}
+    - {name: vehicle capacity, part: rows, where: {type: vehicle}, field: capacity}
+    - {name: stop demand, part: rows, where: {type: stop}, field: demand}
 copy:
   headline: Build rosters that respect coverage and rest rules
   disclaimer: Decision support only. Operational rostering only. No clinical decisions are made.

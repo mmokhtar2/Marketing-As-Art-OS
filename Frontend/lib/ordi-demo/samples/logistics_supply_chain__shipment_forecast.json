@@ -844,6 +844,25 @@
    "Chronos-2 was unavailable: the model packages are not installed (torch)"
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: selected by backtest.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe forecast uses “auto_ets”.\n“2026-05-11”: 579.560581, between 539.786177 and 619.334985 at the 95 percent level.\n“2026-05-12”: 541.062694, between 501.288281 and 580.837108 at the 95 percent level.\n“2026-05-13”: 529.091803, between 489.317378 and 568.866229 at the 95 percent level.\n“2026-05-14”: 519.015079, between 479.240638 and 558.78952 at the 95 percent level.\n“2026-05-15”: 490.343999, between 450.569538 and 530.118459 at the 95 percent level.\n“2026-05-16”: 298.355628, between 258.581144 and 338.130112 at the 95 percent level.\n“2026-05-17”: 239.898297, between 200.123785 and 279.672809 at the 95 percent level.\n“2026-05-18”: 582.713051, between 542.938507 and 622.487596 at the 95 percent level.\nLater periods are listed in the result.\nBacktest error (MASE) of “seasonal_naive”: 0.828482.\nBacktest error (MASE) of “auto_ets”: 0.61331.\nOn the backtest, the 80 percent interval of “auto_ets” contained a share of 0.8286 of 70 outcomes.\nOn the backtest, the 95 percent interval of “auto_ets” contained a share of 0.9571 of 70 outcomes.\nFallback: “Chronos-2 was unavailable: the model packages are not installed (torch)”.\nThese are model estimates, not measurements."
+  "explanation": "Solver status: selected by backtest.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe forecast uses “auto_ets”.\n“2026-05-11”: 579.560581, between 539.786177 and 619.334985 at the 95 percent level.\n“2026-05-12”: 541.062694, between 501.288281 and 580.837108 at the 95 percent level.\n“2026-05-13”: 529.091803, between 489.317378 and 568.866229 at the 95 percent level.\n“2026-05-14”: 519.015079, between 479.240638 and 558.78952 at the 95 percent level.\n“2026-05-15”: 490.343999, between 450.569538 and 530.118459 at the 95 percent level.\n“2026-05-16”: 298.355628, between 258.581144 and 338.130112 at the 95 percent level.\n“2026-05-17”: 239.898297, between 200.123785 and 279.672809 at the 95 percent level.\n“2026-05-18”: 582.713051, between 542.938507 and 622.487596 at the 95 percent level.\nLater periods are listed in the result.\nBacktest error (MASE) of “seasonal_naive”: 0.828482.\nBacktest error (MASE) of “auto_ets”: 0.61331.\nOn the backtest, the 80 percent interval of “auto_ets” contained a share of 0.8286 of 70 outcomes.\nOn the backtest, the 95 percent interval of “auto_ets” contained a share of 0.9571 of 70 outcomes.\nFallback: “Chronos-2 was unavailable: the model packages are not installed (torch)”.\nThese are model estimates, not measurements.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The forecast of “shipments” is 579.560581 for “2026-05-11” and 243.050768 for “2026-05-24”."
+   ],
+   "decide": [
+    "Whether plans for “2026-05-11” can cope with anything from 539.786177 to 619.334985, the 95 percent range.",
+    "Whether plans for “2026-05-24” can cope with anything from 203.2759 to 282.825635, the 95 percent range."
+   ],
+   "check": [
+    "Backtest error (MASE) of the model used, “auto_ets”: 0.61331.",
+    "On the backtest the 80 percent range held a share of 0.8286 of outcomes.",
+    "On the backtest the 95 percent range held a share of 0.9571 of outcomes.",
+    "A simpler method was used: “Chronos-2 was unavailable: the model packages are not installed (torch)”.",
+    "Whether the past pattern will continue is not known.",
+    "These figures are model estimates, not measurements."
+   ]
+  }
  }
 }

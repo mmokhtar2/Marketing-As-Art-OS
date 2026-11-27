@@ -20,6 +20,55 @@ export interface DemoResult {
   unknowns: string[];
   provenance: string;
   explanation: string;
+  /** Allocations, schedules and routes only. Results stored before these two blocks existed have neither. */
+  comparison?: DemoComparison | null;
+  plain_summary?: { shows: string[]; decide: string[]; check: string[] } | null;
+}
+
+/** One re-solve of the same problem with changed inputs. */
+export interface DemoRun {
+  status: string;
+  solver_status: string | null;
+  objective: number | null;
+  plan_changed: boolean | null;
+  items_changed: number | null;
+}
+
+export interface DemoApplied { target: string; operation: string; amount: number; values_changed: number }
+
+/** ordi/core/comparison.py: the same problem under a simple rule, three stances and changed inputs. */
+export interface DemoComparison {
+  dataset_hash: string;
+  items_total: number;
+  baseline: {
+    label: string;
+    rule: string;
+    rule_description: string;
+    status: string;
+    sense: string;
+    ordi_objective: number;
+    baseline_objective: number | null;
+    improvement: number | null;
+    improvement_percent: number | null;
+    unmet: number;
+    computed_by: string;
+    checked_by: string;
+    provenance: string;
+  };
+  stances: { name: string; description: string; changes: DemoApplied[]; run: DemoRun }[];
+  sensitivity: {
+    step_percent: number;
+    inputs: { name: string; down: { changes: DemoApplied[]; run: DemoRun }; up: { changes: DemoApplied[]; run: DemoRun } }[];
+    inputs_count: number;
+    runs: number;
+    changed_runs: number;
+    unsolved_runs: number;
+    not_applied_runs: number;
+    plan_changes: boolean;
+    objective_low: number;
+    objective_high: number;
+  };
+  provenance: string;
 }
 
 export interface DemoSample {

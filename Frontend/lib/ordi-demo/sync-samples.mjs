@@ -1,5 +1,6 @@
 // Copies the demo samples from docs/ordi/samples into this folder and writes generated.ts, the list the app imports.
 // Wave A industries show every stored sample. Wave B industries show the capabilities of their row in plan section 6.
+// The refusals of docs/ordi/refusals are all copied too; they are checked with the samples but shown on no page yet.
 // Run from anywhere:   node Frontend/lib/ordi-demo/sync-samples.mjs
 // Check only:          node Frontend/lib/ordi-demo/sync-samples.mjs --check   (exit 1 if the copies are stale)
 // The copies are committed, so a build needs nothing outside Frontend/. __tests__/ordi-demo-data.test.ts fails
@@ -21,6 +22,8 @@ const WAVE_B = {
 const here = path.dirname(fileURLToPath(import.meta.url));
 const source = path.resolve(here, '../../../docs/ordi/samples');
 const target = path.join(here, 'samples');
+const refusalSource = path.resolve(here, '../../../docs/ordi/refusals');
+const refusalTarget = path.join(here, 'refusals');
 const check = process.argv.includes('--check');
 const unix = (text) => text.replace(/\r\n/g, '\n');
 
@@ -41,7 +44,11 @@ for (const [slug, row] of Object.entries(WAVE_B)) {
 }
 const files = chosen.sort();
 
+const refusals = fs.readdirSync(refusalSource).filter((f) => f.endsWith('.json')).sort();
+if (!refusals.length) throw new Error(`No refusals in ${refusalSource}`);
+
 const names = files.map((f) => f.replace(/\.json$/, ''));
+const refused = refusals.map((f) => f.replace(/\.json$/, ''));
 const generated = [
   '// Written by sync-samples.mjs. Do not edit by hand.',
   ...names.map((name, i) => `import s${i} from './samples/${name}.json';`),
@@ -50,12 +57,23 @@ const generated = [
   ...names.map((name, i) => `  ['${name}', s${i}],`),
   '];',
   '',
+  ...refused.map((name, i) => `import r${i} from './refusals/${name}.json';`),
+  '',
+  'export const REFUSAL_FILES: ReadonlyArray<readonly [string, unknown]> = [',
+  ...refused.map((name, i) => `  ['${name}', r${i}],`),
+  '];',
+  '',
 ].join('\n');
 
-const wanted = new Map(files.map((f) => [path.join(target, f), unix(fs.readFileSync(path.join(source, f), 'utf8'))]));
+const copy = (from, to, f) => [path.join(to, f), unix(fs.readFileSync(path.join(from, f), 'utf8'))];
+const wanted = new Map([
+  ...files.map((f) => copy(source, target, f)),
+  ...refusals.map((f) => copy(refusalSource, refusalTarget, f)),
+]);
 wanted.set(path.join(here, 'generated.ts'), generated);
 
-const present = fs.existsSync(target) ? fs.readdirSync(target).map((f) => path.join(target, f)) : [];
+const present = [target, refusalTarget].flatMap(
+  (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).map((f) => path.join(dir, f)) : []));
 const extra = present.filter((file) => !wanted.has(file));
 const changed = [...wanted].filter(([file, text]) => !fs.existsSync(file) || unix(fs.readFileSync(file, 'utf8')) !== text);
 
@@ -65,10 +83,12 @@ if (check) {
     console.error(`Stale demo samples:\n${stale.join('\n')}\nRun: node Frontend/lib/ordi-demo/sync-samples.mjs`);
     process.exit(1);
   }
-  console.log(`${files.length} demo samples are up to date.`);
+  console.log(`${files.length} demo samples and ${refusals.length} refusals are up to date.`);
 } else {
   fs.mkdirSync(target, { recursive: true });
+  fs.mkdirSync(refusalTarget, { recursive: true });
   for (const [file, text] of changed) fs.writeFileSync(file, text);
   for (const file of extra) fs.rmSync(file);
-  console.log(`${files.length} demo samples; ${changed.length} file(s) written, ${extra.length} removed.`);
+  console.log(`${files.length} demo samples, ${refusals.length} refusals; ${changed.length} file(s) written, ` +
+    `${extra.length} removed.`);
 }

@@ -3,7 +3,7 @@
     python -m ordi.benchmarks.wave_b_samples [industry ...]
 
 One result per capability that the industry's row in plan section 6 lists, made by the seeded generator and the real
-engine. Each runs in its own process with one maths-library thread, as a worker job does. Chronos-2 appears only if
+engine, with its comparison where it is an optimisation. ordi.benchmarks.demo_samples writes every stored sample. Each runs in its own process with one maths-library thread, as a worker job does. Chronos-2 appears only if
 it is installed with its files present; nothing is downloaded. All data is SYNTHETIC DEMO DATA.
 """
 from __future__ import annotations
@@ -35,12 +35,12 @@ WAVE_B: dict[str, tuple[str, ...]] = {
 
 def build(industry: str, model: str) -> dict:
     """The stored example of one decision model: label, job and result."""
-    from ordi.core import registry
+    from ordi.core import compare, registry
 
     made = sample(industry, model, seed=SEED)
     job = {"id": f"sample-{industry}-{model}-{SEED}", "capability": made["capability"], "industry": industry,
            "params": made["params"], "dataset": made["dataset"]}
-    result = registry.run(job)
+    result = compare.attach(job, registry.run(job))       # a comparison only for allocate, schedule and route
     example = {"label": made["label"], "job": job, "result": result}
     if made["capability"] in ("predict", "causal"):
         example["job"] = dict(job, dataset=job["dataset"][:EXAMPLE_ROWS])

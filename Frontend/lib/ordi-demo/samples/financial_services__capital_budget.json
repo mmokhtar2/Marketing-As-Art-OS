@@ -174,7 +174,8 @@
    "An item cannot be negative unless it gives a negative lower bound.",
    "Guardrail: human review is required before acting on this plan.",
    "Guardrail: decision support only; no automated decisions.",
-   "Guardrail: This is not investment advice."
+   "Guardrail: This is not investment advice.",
+   "Guardrail: Attrition estimates are not credit, eligibility or pricing decisions."
   ],
   "constraints": [
    "capital_budget: weighted total <= 6480",
@@ -272,6 +273,7 @@
      "name": "capital_budget",
      "sense": "<=",
      "rhs": 6480.0,
+     "share_limit": null,
      "activity": 6220.0,
      "slack": 260.0,
      "binding": false,
@@ -281,6 +283,7 @@
      "name": "staff_capacity",
      "sense": "<=",
      "rhs": 73.0,
+     "share_limit": null,
      "activity": 73.0,
      "slack": 0.0,
      "binding": true,
@@ -322,6 +325,239 @@
    "Shadow prices are not defined for integer problems."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 6220.\n“project-01” is allocated 1.\n“project-04” is allocated 1.\n“project-05” is allocated 1.\n“project-10” is allocated 1.\n“project-11” is allocated 1.\n“project-12” is allocated 1.\n“project-13” is allocated 1.\n“project-16” is allocated 1.\nSmaller allocations are listed in the result.\n“staff_capacity” is at its limit.\n“capital_budget” has 260 unused.\nThese figures treat the inputs as exact."
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 6220.\n“project-01” is allocated 1.\n“project-04” is allocated 1.\n“project-05” is allocated 1.\n“project-10” is allocated 1.\n“project-11” is allocated 1.\n“project-12” is allocated 1.\n“project-13” is allocated 1.\n“project-16” is allocated 1.\nSmaller allocations are listed in the result.\n“staff_capacity” is at its limit.\n“capital_budget” is not binding; its margin is 260.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "02de643803fc2359ca440142a0574c4629834f05d0e025aefc9d7cbc05b5c62d",
+   "items_total": 18,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "first-fit",
+    "rule_description": "Items are taken in the order listed whenever every constraint still holds, repeating until nothing more fits.",
+    "status": "feasible",
+    "sense": "maximize",
+    "ordi_objective": 6220.0,
+    "baseline_objective": 3045.0,
+    "improvement": 3175.0,
+    "improvement_percent": 104.27,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.allocate.baseline",
+    "checked_by": "ordi.capabilities.allocate.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Less capital and staff.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “capital_budget”",
+       "operation": "scale",
+       "amount": 0.85,
+       "values_changed": 1
+      },
+      {
+       "target": "“rhs” of constraint “staff_capacity”",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 1
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 5680.0,
+      "plan_changed": true,
+      "items_changed": 2
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 6220.0,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "More capital and staff.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “capital_budget”",
+       "operation": "scale",
+       "amount": 1.15,
+       "values_changed": 1
+      },
+      {
+       "target": "“rhs” of constraint “staff_capacity”",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 1
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 6675.0,
+      "plan_changed": true,
+      "items_changed": 1
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "capital budget",
+      "down": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “capital_budget”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 5745.0,
+        "plan_changed": true,
+        "items_changed": 3
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “capital_budget”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 6275.0,
+        "plan_changed": true,
+        "items_changed": 3
+       }
+      }
+     },
+     {
+      "name": "staff capacity",
+      "down": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “staff_capacity”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 5960.0,
+        "plan_changed": true,
+        "items_changed": 2
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “staff_capacity”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 6220.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "value of the largest funded project",
+      "down": {
+       "changes": [
+        {
+         "target": "“npv” of rows with id project-16",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 6133.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“npv” of rows with id project-16",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 6307.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     }
+    ],
+    "inputs_count": 3,
+    "runs": 6,
+    "changed_runs": 3,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 5745.0,
+    "objective_high": 6307.0
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended allocation has an objective of 6220; the aim is to maximize it.",
+    "Result vs a simple rule (first-fit), under the same constraints: the recommended plan is better by 3175 (104.27 percent), 6220 against 3045 for the rule."
+   ],
+   "decide": [
+    "Whether to go ahead with “project-01”.",
+    "Whether to go ahead with “project-04”.",
+    "Whether to go ahead with “project-05”.",
+    "Whether the limit “staff_capacity” should stay as it is; the plan reaches it.",
+    "Under the conservative settings the objective is 5680 and the plan differs in 2 of 18 items.",
+    "Under the balanced settings the objective is 6220 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 6675 and the plan differs in 1 of 18 items."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 3. Runs: 6. Runs with a different plan: 3.",
+    "Across those runs and the recommended plan the objective ran from 5745 to 6307.",
+    "The plan changed when this input moved: “capital budget”.",
+    "The plan changed when this input moved: “staff capacity”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }

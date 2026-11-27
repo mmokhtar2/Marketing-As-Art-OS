@@ -1,7 +1,8 @@
 """Seeded synthetic datasets, one per decision model. Everything made here is SYNTHETIC DEMO DATA.
 
 The shapes are plausible for the industry; the figures are random and describe no real company, person or market.
-The same seed always gives the same data.
+The same seed always gives the same data. One dataset per industry has values missing at random (MISSING), as real
+records do; REFUSALS are cut-down datasets that are too small to model.
 """
 from __future__ import annotations
 
@@ -168,7 +169,12 @@ def _load(rng: random.Random) -> tuple[list[dict], dict]:
 
 
 def _outage(rng: random.Random) -> tuple[list[dict], dict]:
-    return [{"hour": i + 1, "load": round(rng.gauss(960, 110), 1)} for i in range(168)], {}
+    """Two weeks of hourly load: a daily shape, lighter weekends, and noise."""
+    day = [0.72, 0.69, 0.67, 0.66, 0.68, 0.74, 0.86, 0.97, 1.03, 1.05, 1.07, 1.1,
+           1.12, 1.13, 1.14, 1.13, 1.12, 1.15, 1.18, 1.16, 1.08, 0.98, 0.88, 0.79]
+    base = rng.uniform(930, 980)
+    return [{"hour": i + 1, "load": round(base * day[i % 24] * (0.92 if (i // 24) % 7 > 4 else 1.0)
+                                          + rng.gauss(0, 35), 1)} for i in range(336)], {}
 
 
 # ── wave B: forecasts, schedules, allocations and simulations of the later industry packs ──
@@ -425,17 +431,27 @@ def _lead_conversion(rng: random.Random) -> tuple[list[dict], dict]:
     return _history(rng, "converted", "lead", draw), {}
 
 
+CLAIM_ROWS = 3000              # enough later rows (600) that the measured accuracy does not swing widely by chance
+CLAIM_UNSEEN_SPREAD = 0.3      # what decides a claim's handling and is not in any column
+CLAIM_LABEL_NOISE = 0.02       # share of outcomes recorded the wrong way round
+
+
 def _claim_triage(rng: random.Random) -> tuple[list[dict], dict]:
-    """No column describes the person who claims: only the claim itself."""
+    """No column describes the person who claims: only the claim itself. The pattern is deliberately faint: much of
+    what decides the outcome is in no column, and a few outcomes are recorded wrongly, as in real records."""
     def draw(r):
         amount, missing = r.randint(200, 20000), r.choices([0, 1, 2, 3], [0.6, 0.22, 0.12, 0.06])[0]
         line, delay = r.choice(["motor", "property", "travel"]), r.randint(0, 60)
-        score = (-2.7 + 3.2 * (missing >= 1 and amount > 9000) + 2.6 * (line == "property" and delay > 21)
-                 + 0.25 * missing)
+        score = (-2.2 + 2.3 * (missing >= 1 and amount > 9000) + 1.9 * (line == "property" and delay > 21)
+                 + 0.25 * missing + r.gauss(0, CLAIM_UNSEEN_SPREAD))
         return {"estimated_amount": amount, "missing_documents": missing, "claim_line": line,
                 "report_delay_days": delay}, score
 
-    return _history(rng, "extended_handling", "claim", draw), {}
+    rows = _history(rng, "extended_handling", "claim", draw, labelled=CLAIM_ROWS)
+    for row in rows:
+        if row["extended_handling"] is not None and rng.random() < CLAIM_LABEL_NOISE:
+            row["extended_handling"] = 1 - row["extended_handling"]
+    return rows, {}
 
 
 # ── treatment questions: a known effect is planted, and who is treated depends on the covariates ──
@@ -453,7 +469,7 @@ def _promotion(rng: random.Random) -> tuple[list[dict], dict]:
         promoted = int(rng.random() < _chance(-0.4 + 0.07 * (past - 30) + 0.7 * (tier == "gold")))
         units = 8 + PLANTED[("ecommerce_retail", "promotion_lift")] * promoted + 0.5 * past + 3 * (tier == "gold")
         rows.append({"id": f"basket-{i + 1:05d}", "prior_units": round(past, 2), "tier": tier, "promoted": promoted,
-                     "units": round(units + rng.gauss(0, 5), 2)})
+                     "units": round(units + rng.gauss(0, 6.5), 2)})
     return rows, {}
 
 
@@ -466,7 +482,7 @@ def _outreach(rng: random.Random) -> tuple[list[dict], dict]:
             + 0.2 * months
         rows.append({"id": f"contact-{i + 1:05d}", "engagement_score": round(engagement, 3),
                      "months_as_customer": months, "contacted": contacted,
-                     "spend": round(spend + rng.gauss(0, 10), 2)})
+                     "spend": round(spend + rng.gauss(0, 14), 2)})
     return rows, {}
 
 
@@ -477,7 +493,7 @@ def _fee_waiver(rng: random.Random) -> tuple[list[dict], dict]:
         waived = int(rng.random() < _chance(-0.3 + 0.0004 * (balance - 5000) + 0.008 * (months - 60)))
         change = PLANTED[("financial_services", "fee_waiver")] * waived + 0.08 * balance + 1.5 * months
         rows.append({"id": f"account-{i + 1:05d}", "starting_balance": round(balance, 2), "months_open": months,
-                     "fee_waived": waived, "balance_change": round(change + rng.gauss(0, 200), 2)})
+                     "fee_waived": waived, "balance_change": round(change + rng.gauss(0, 250), 2)})
     return rows, {}
 
 
@@ -501,7 +517,7 @@ def _extra_staff(rng: random.Random) -> tuple[list[dict], dict]:
         shipped = 200 + PLANTED[("logistics_supply_chain", "extra_staff")] * hours + 0.4 * forecast \
             + 12 * (peak == "peak")
         rows.append({"id": f"shift-{i + 1:05d}", "forecast_volume": round(forecast, 1), "day_type": peak,
-                     "extra_staff_hours": round(hours, 2), "orders_shipped": round(shipped + rng.gauss(0, 10), 2)})
+                     "extra_staff_hours": round(hours, 2), "orders_shipped": round(shipped + rng.gauss(0, 13), 2)})
     return rows, {}
 
 
@@ -512,7 +528,7 @@ def _success_review(rng: random.Random) -> tuple[list[dict], dict]:
         reviewed = int(rng.random() < _chance(-0.2 + 0.05 * (logins - 40) + 0.006 * (seats - 100)))
         change = -150 + PLANTED[("saas_technology", "success_review")] * reviewed + 4 * logins + 1.2 * seats
         rows.append({"id": f"account-{i + 1:05d}", "prior_logins": round(logins, 2), "seats": seats,
-                     "success_review": reviewed, "revenue_change": round(change + rng.gauss(0, 90), 2)})
+                     "success_review": reviewed, "revenue_change": round(change + rng.gauss(0, 120), 2)})
     return rows, {}
 
 
@@ -576,9 +592,58 @@ SAMPLES: dict[tuple[str, str], Callable[[random.Random], tuple[list[dict], dict]
 }
 
 
+# One dataset per industry with values missing at random: (columns, share of rows each is blank in). Outcomes and
+# treatments are never blanked; a treatment study drops the incomplete rows and says how many.
+MISSING: dict[tuple[str, str], tuple[tuple[str, ...], float]] = {
+    ("ecommerce_retail", "promotion_lift"): (("prior_units",), 0.07),
+    ("energy_utilities", "outage_stress"): (("load",), 0.05),
+    ("financial_services", "fee_waiver"): (("starting_balance",), 0.07),
+    ("healthcare_operations", "surge_simulation"): (("admissions",), 0.08),
+    ("insurance", "claim_triage"): (("estimated_amount", "report_delay_days"), 0.06),
+    ("logistics_supply_chain", "extra_staff"): (("forecast_volume",), 0.07),
+    ("manufacturing", "downtime_stress"): (("downtime_hours",), 0.08),
+    ("marketing_advertising", "outreach_response"): (("engagement_score",), 0.07),
+    ("real_estate", "occupancy_forecast"): (("value",), 0.04),
+    ("saas_technology", "success_review"): (("prior_logins",), 0.07),
+}
+
+
+def _blank(rows: list[dict], columns: tuple[str, ...], share: float, rng: random.Random) -> None:
+    """Empty `share` of each column, at random positions. The first and last rows are kept, and no two blanks in a
+    column are neighbours, so a time series keeps gaps that may be filled."""
+    for column in columns:
+        positions = list(range(1, len(rows) - 1))
+        rng.shuffle(positions)
+        chosen: set[int] = set()
+        for i in positions:
+            if len(chosen) >= int(share * len(rows)):
+                break
+            if not {i - 1, i + 1} & chosen:
+                chosen.add(i)
+        for i in chosen:
+            rows[i][column] = None
+
+
+# Datasets too small to model: (industry, model) -> the rows that exist so far. Each is the start of a full sample.
+REFUSALS: dict[tuple[str, str], int] = {
+    ("insurance", "claim_triage"): 240,                 # a new line of business: under 500 labelled claims
+    ("marketing_advertising", "outreach_response"): 380,        # a first campaign: under 1,000 complete rows
+    ("real_estate", "occupancy_forecast"): 9,           # a new building: under 12 months
+}
+
+
+def refusal(industry: str, model: str, seed: int = 0) -> dict[str, Any]:
+    """A job whose data gate must refuse it."""
+    job = sample(industry, model, seed)
+    return {**job, "dataset": job["dataset"][:REFUSALS[(industry, model)]]}
+
+
 def sample(industry: str, model: str, seed: int = 0) -> dict[str, Any]:
     """A ready-to-queue job for one decision model of one industry pack."""
     rows, params = SAMPLES[(industry, model)](random.Random(f"{industry}/{model}/{seed}"))
+    if (industry, model) in MISSING:
+        # Its own random stream, so which values are blank does not disturb the values themselves.
+        _blank(rows, *MISSING[(industry, model)], random.Random(f"{industry}/{model}/{seed}/missing"))
     decision = next(m for m in packs.load(industry).decision_models if m.name == model)
     merged = {**decision.params, **params, "model": model, "seed": seed, "synthetic": True}
     return {"label": LABEL, "industry": industry, "model": model, "capability": decision.capability,

@@ -362,6 +362,275 @@
    "Shadow prices are not defined for integer problems."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 709.\n“package-01” is allocated 1.\n“package-02” is allocated 1.\n“package-03” is allocated 1.\n“package-06” is allocated 1.\n“package-07” is allocated 1.\n“package-09” is allocated 1.\n“package-10” is allocated 1.\n“package-11” is allocated 1.\nSmaller allocations are listed in the result.\n“maintenance_budget” is not binding; its margin is 450.\n“contractor_time” is not binding; its margin is 9.\n“safety_floor” is not binding; its margin is 50875.\nThese figures treat the inputs as exact."
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 709.\n“package-01” is allocated 1.\n“package-02” is allocated 1.\n“package-03” is allocated 1.\n“package-06” is allocated 1.\n“package-07” is allocated 1.\n“package-09” is allocated 1.\n“package-10” is allocated 1.\n“package-11” is allocated 1.\nSmaller allocations are listed in the result.\n“maintenance_budget” is not binding; its margin is 450.\n“contractor_time” is not binding; its margin is 9.\n“safety_floor” is not binding; its margin is 50875.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "b71b0e6be2e3f008311e466044710a7ac4ba0826fa2890844187097a017809b4",
+   "items_total": 18,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "first-fit",
+    "rule_description": "Items are taken in the order listed whenever every constraint still holds, repeating until nothing more fits.",
+    "status": "feasible",
+    "sense": "maximize",
+    "ordi_objective": 709.0,
+    "baseline_objective": 554.0,
+    "improvement": 155.0,
+    "improvement_percent": 27.98,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.allocate.baseline",
+    "checked_by": "ordi.capabilities.allocate.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Less spend and contractor time.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “maintenance_budget”",
+       "operation": "scale",
+       "amount": 0.85,
+       "values_changed": 1
+      },
+      {
+       "target": "“rhs” of constraint “contractor_time”",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 1
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 629.0,
+      "plan_changed": true,
+      "items_changed": 3
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 709.0,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "More spend and contractor time.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “maintenance_budget”",
+       "operation": "scale",
+       "amount": 1.15,
+       "values_changed": 1
+      },
+      {
+       "target": "“rhs” of constraint “contractor_time”",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 1
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 758.0,
+      "plan_changed": true,
+      "items_changed": 1
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "maintenance spend",
+      "down": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “maintenance_budget”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 662.0,
+        "plan_changed": true,
+        "items_changed": 3
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “maintenance_budget”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 720.0,
+        "plan_changed": true,
+        "items_changed": 2
+       }
+      }
+     },
+     {
+      "name": "contractor days",
+      "down": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “contractor_time”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 672.0,
+        "plan_changed": true,
+        "items_changed": 2
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “contractor_time”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 709.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "safety share floor",
+      "down": {
+       "changes": [
+        {
+         "target": "“share” of constraint “safety_floor”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 709.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“share” of constraint “safety_floor”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 709.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "priority points of the largest funded package",
+      "down": {
+       "changes": [
+        {
+         "target": "“priority_points” of rows with id package-07",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 699.9,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“priority_points” of rows with id package-07",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 718.1,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     }
+    ],
+    "inputs_count": 4,
+    "runs": 8,
+    "changed_runs": 3,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 662.0,
+    "objective_high": 720.0
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended allocation has an objective of 709; the aim is to maximize it.",
+    "Result vs a simple rule (first-fit), under the same constraints: the recommended plan is better by 155 (27.98 percent), 709 against 554 for the rule."
+   ],
+   "decide": [
+    "Whether to go ahead with “package-01”.",
+    "Whether to go ahead with “package-02”.",
+    "Whether to go ahead with “package-03”.",
+    "Under the conservative settings the objective is 629 and the plan differs in 3 of 18 items.",
+    "Under the balanced settings the objective is 709 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 758 and the plan differs in 1 of 18 items."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 4. Runs: 8. Runs with a different plan: 3.",
+    "Across those runs and the recommended plan the objective ran from 662 to 720.",
+    "The plan changed when this input moved: “maintenance spend”.",
+    "The plan changed when this input moved: “contractor days”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }

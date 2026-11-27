@@ -491,6 +491,225 @@
    "How the schedule changes if durations, availability or demand differ was not tested."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe minimized objective value is 46.\n“order-01-cut” runs on “line-2” from 0 to 85.\n“order-02-cut” runs on “line-1” from 30 to 85.\n“order-02-finish” runs on “line-3” from 85 to 155.\n“order-06-cut” runs on “line-2” from 85 to 130.\n“order-07-cut” runs on “line-1” from 85 to 145.\n“order-05-cut” runs on “line-2” from 130 to 175.\n“order-04-cut” runs on “line-1” from 145 to 205.\n“order-06-finish” runs on “line-3” from 155 to 235.\nFurther assignments are listed in the result.\nNo soft preference was missed.\nThese figures treat the inputs as exact."
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe minimized objective value is 46.\n“order-01-cut” runs on “line-2” from 0 to 85.\n“order-02-cut” runs on “line-1” from 30 to 85.\n“order-02-finish” runs on “line-3” from 85 to 155.\n“order-06-cut” runs on “line-2” from 85 to 130.\n“order-07-cut” runs on “line-1” from 85 to 145.\n“order-05-cut” runs on “line-2” from 130 to 175.\n“order-04-cut” runs on “line-1” from 145 to 205.\n“order-06-finish” runs on “line-3” from 155 to 235.\nFurther assignments are listed in the result.\nNo soft preference was missed.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "3ec052e2ca80116a1e3b636c49b15306711481eba0b70139e7e112d61ba262f0",
+   "items_total": 16,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "first-fit",
+    "rule_description": "In order of release time, each job goes to the eligible resource that can start it soonest; due times and priorities are not looked at.",
+    "status": "feasible",
+    "sense": "minimize",
+    "ordi_objective": 46.0,
+    "baseline_objective": 313.0,
+    "improvement": 267.0,
+    "improvement_percent": 85.3,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.schedule.baseline",
+    "checked_by": "ordi.capabilities.schedule.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Operations take longer.",
+     "changes": [
+      {
+       "target": "“duration” of rows with type task",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 16
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 91.4,
+      "plan_changed": true,
+      "items_changed": 16
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 46.0,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "Operations take less time.",
+     "changes": [
+      {
+       "target": "“duration” of rows with type task",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 16
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 39.1,
+      "plan_changed": true,
+      "items_changed": 14
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "job durations",
+      "down": {
+       "changes": [
+        {
+         "target": "“duration” of rows with type task",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 16
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 39.1,
+        "plan_changed": true,
+        "items_changed": 14
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“duration” of rows with type task",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 16
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 91.4,
+        "plan_changed": true,
+        "items_changed": 16
+       }
+      }
+     },
+     {
+      "name": "due times",
+      "down": {
+       "changes": [
+        {
+         "target": "“due” of rows with type task",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 8
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 82.0,
+        "plan_changed": true,
+        "items_changed": 14
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“due” of rows with type task",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 8
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 46.0,
+        "plan_changed": true,
+        "items_changed": 13
+       }
+      }
+     },
+     {
+      "name": "earliest start times",
+      "down": {
+       "changes": [
+        {
+         "target": "“release” of rows with type task",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 14
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 45.7,
+        "plan_changed": true,
+        "items_changed": 15
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“release” of rows with type task",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 14
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 46.3,
+        "plan_changed": true,
+        "items_changed": 13
+       }
+      }
+     }
+    ],
+    "inputs_count": 3,
+    "runs": 6,
+    "changed_runs": 6,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 39.1,
+    "objective_high": 91.4
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended schedule has an objective of 46; lower is better.",
+    "Result vs a simple rule (first-fit), under the same constraints: the recommended plan is better by 267 (85.3 percent), 46 against 313 for the rule."
+   ],
+   "decide": [
+    "Whether to adopt this schedule; no soft preference was missed.",
+    "Under the conservative settings the objective is 91.4 and the plan differs in 16 of 16 shifts or jobs.",
+    "Under the balanced settings the objective is 46 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 39.1 and the plan differs in 14 of 16 shifts or jobs."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 3. Runs: 6. Runs with a different plan: 6.",
+    "Across those runs and the recommended plan the objective ran from 39.1 to 91.4.",
+    "The plan changed when this input moved: “job durations”.",
+    "The plan changed when this input moved: “due times”.",
+    "The plan changed when this input moved: “earliest start times”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }

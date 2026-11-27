@@ -1,5 +1,5 @@
 // The precomputed samples of the public ORDI demo. Nothing here calls a worker or reads customer data.
-import { SAMPLE_FILES } from './generated';
+import { REFUSAL_FILES, SAMPLE_FILES } from './generated';
 import type { DemoEntry } from './types';
 import { assertSample } from './validate';
 
@@ -55,6 +55,16 @@ export const DEMO_SAMPLES: DemoEntry[] = SAMPLE_FILES.map(([id, raw]) => {
   const model = id.slice(id.indexOf('__') + 2);
   if (!id.startsWith(`${sample.result.industry}__`)) {
     throw new Error(`ORDI demo sample "${id}" holds a result for ${sample.result.industry}`);
+  }
+  return { id, model, title: TITLES[model] ?? model.replace(/_/g, ' '), sample };
+});
+
+/** Results in which a data gate refused to estimate. Checked like the samples; no page shows them yet. */
+export const REFUSAL_SAMPLES: DemoEntry[] = REFUSAL_FILES.map(([id, raw]) => {
+  const sample = assertSample(raw, id);
+  const model = id.slice(id.indexOf('__') + 2);
+  if (sample.result.status !== 'insufficient_data' || !id.startsWith(`${sample.result.industry}__`)) {
+    throw new Error(`ORDI demo refusal "${id}" is not a refusal of its own industry`);
   }
   return { id, model, title: TITLES[model] ?? model.replace(/_/g, ' '), sample };
 });

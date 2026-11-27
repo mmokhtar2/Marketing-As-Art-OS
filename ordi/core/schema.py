@@ -8,6 +8,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ordi.core import wording
+from ordi.core.comparison import OPTIMISATION, Comparison, PlainSummary, close, objective_of
 
 ResultStatus = Literal["succeeded", "failed", "infeasible", "insufficient_data", "cancelled"]
 # "associational": a treatment question answered without a causal claim (capability causal only).
@@ -81,7 +82,8 @@ def _all_finite(value: Any) -> bool:
 
 
 class ResultContract(_Strict):
-    """No field has a default: a capability must say each thing, even when the answer is "none"."""
+    """No field of the plan's contract has a default: a capability must say each thing, even when the answer is
+    "none". `comparison` and `plain_summary` came later and default to None, so earlier results stay valid."""
 
     job_id: str = Field(min_length=1)
     capability: str = Field(min_length=1)
@@ -98,6 +100,8 @@ class ResultContract(_Strict):
     unknowns: list[str]
     provenance: Provenance
     explanation: Optional[str]
+    comparison: Optional[Comparison] = None
+    plain_summary: Optional[PlainSummary] = None
 
     @model_validator(mode="after")
     def _rules(self) -> "ResultContract":
@@ -128,6 +132,34 @@ class ResultContract(_Strict):
             if terms:
                 raise ValueError(f"causal wording is not allowed here: {', '.join(terms)}")
         # NaN and infinity cannot be stored as JSON, and are never a result.
-        if not _all_finite([self.outputs, self.uncertainty.intervals, self.uncertainty.scenarios]):
+        compared = None if self.comparison is None else self.comparison.model_dump()
+        if not _all_finite([self.outputs, self.uncertainty.intervals, self.uncertainty.scenarios, compared]):
             raise ValueError("every number in a result must be finite")
+        self._added_blocks()
         return self
+
+    def _added_blocks(self) -> None:
+        """The rules of `comparison` and `plain_summary`."""
+        if self.comparison is None and self.plain_summary is None:
+            return
+        plain = self.model_dump(mode="json")
+        framed = wording.framing(plain)
+        if framed:
+            raise ValueError("a comparison is against a simple rule, never against the reader's own process: "
+                             f"{', '.join(framed)}")
+        if self.comparison is not None:
+            if self.capability not in OPTIMISATION or self.status != "succeeded":
+                raise ValueError("a comparison belongs to a succeeded allocation, schedule or route")
+            if self.comparison.dataset_hash != self.inputs.dataset_hash:
+                raise ValueError("the comparison was made on other data than this result")
+            if not close(self.comparison.baseline.ordi_objective, objective_of(self.capability, self.outputs)):
+                raise ValueError("the compared objective is not the objective of this result")
+            terms = wording.claims(plain["comparison"])
+            if terms:
+                raise ValueError(f"causal wording is not allowed in a comparison: {', '.join(terms)}")
+        if self.plain_summary is not None:
+            from ordi.core import explain_guard          # it reads the templates, which read this module
+
+            problems = explain_guard.summary_problems(plain)
+            if problems:
+                raise ValueError(f"the plain summary is not backed by the result: {'; '.join(problems[:5])}")

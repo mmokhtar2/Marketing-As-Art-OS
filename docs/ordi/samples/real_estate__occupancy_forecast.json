@@ -99,7 +99,7 @@
    },
    {
     "date": "2023-10-01",
-    "value": 844
+    "value": null
    },
    {
     "date": "2023-11-01",
@@ -215,12 +215,14 @@
   "inputs": {
    "data_window": null,
    "row_count": 48,
-   "dataset_hash": "6e79afc631bd461904c6186c37badca8a264a4f4dc9ccf2d5d93ab4f8df65184"
+   "dataset_hash": "406e191ab5406c048cd618fa1accb7519858f7859e23d0972404a137d4037ee4"
   },
   "assumptions": [
    "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
    "The pattern in the history is assumed to continue; no outside event is modelled.",
    "The series is monthly with a season of 12 periods.",
+   "Missing periods were filled by straight-line interpolation: 2023-10-01.",
+   "Intervals were widened 1.5 times because the history is short or incomplete.",
    "The history was never negative, so the forecast is not allowed below zero.",
    "Guardrail: human review is required before acting on this plan.",
    "Guardrail: decision support only; no automated decisions."
@@ -242,78 +244,78 @@
     80,
     95
    ],
-   "observations": 48,
+   "observations": 47,
    "forecast": [
     {
      "time": "2026-01-01",
-     "point": 858.766327,
-     "lo_80": 850.27173,
-     "hi_80": 867.260925,
-     "lo_95": 845.774961,
-     "hi_95": 871.757693
+     "point": 858.550392,
+     "lo_80": 845.927711,
+     "hi_80": 871.173073,
+     "lo_95": 839.245668,
+     "hi_95": 877.855116
     },
     {
      "time": "2026-02-01",
-     "point": 867.950648,
-     "lo_80": 859.455757,
-     "hi_80": 876.445538,
-     "lo_95": 854.958834,
-     "hi_95": 880.942461
+     "point": 867.97947,
+     "lo_80": 855.356665,
+     "hi_80": 880.602275,
+     "lo_95": 848.674555,
+     "hi_95": 887.284385
     },
     {
      "time": "2026-03-01",
-     "point": 876.793433,
-     "lo_80": 868.297962,
-     "hi_80": 885.288904,
-     "lo_95": 863.800732,
-     "hi_95": 889.786134
+     "point": 876.819715,
+     "lo_80": 864.196487,
+     "hi_80": 889.442943,
+     "lo_95": 857.514153,
+     "hi_95": 896.125277
     },
     {
      "time": "2026-04-01",
-     "point": 891.056953,
-     "lo_80": 882.560517,
-     "hi_80": 899.553388,
-     "lo_95": 878.062776,
-     "hi_95": 904.05113
+     "point": 890.992247,
+     "lo_80": 878.368121,
+     "hi_80": 903.616374,
+     "lo_95": 871.685312,
+     "hi_95": 910.299183
     },
     {
      "time": "2026-05-01",
-     "point": 888.870652,
-     "lo_80": 880.372769,
-     "hi_80": 897.368534,
-     "lo_95": 875.874262,
-     "hi_95": 901.867042
+     "point": 889.405944,
+     "lo_80": 876.780267,
+     "hi_80": 902.031622,
+     "lo_95": 870.096637,
+     "hi_95": 908.715252
     },
     {
      "time": "2026-06-01",
-     "point": 901.988605,
-     "lo_80": 893.488696,
-     "hi_80": 910.488514,
-     "lo_95": 888.989117,
-     "hi_95": 914.988094
+     "point": 901.892237,
+     "lo_80": 889.26418,
+     "hi_80": 914.520295,
+     "lo_95": 882.57929,
+     "hi_95": 921.205185
     }
    ],
    "model_used": "auto_ets",
    "baseline": {
     "model": "auto_ets",
-    "mae": 8.827116,
-    "mase": 0.441816,
-    "smape": 1.0362
+    "mae": 8.7658,
+    "mase": 0.449369,
+    "smape": 1.0293
    },
    "comparison": [
     {
      "model": "seasonal_naive",
-     "mae": 19.291667,
-     "mase": 0.977345,
-     "smape": 2.2693,
+     "mae": 19.645833,
+     "mase": 1.009717,
+     "smape": 2.3115,
      "windows": 4,
      "points": 24
     },
     {
      "model": "auto_ets",
-     "mae": 8.827116,
-     "mase": 0.441816,
-     "smape": 1.0362,
+     "mae": 8.7658,
+     "mase": 0.449369,
+     "smape": 1.0293,
      "windows": 4,
      "points": 24
     }
@@ -323,7 +325,7 @@
      "model": "seasonal_naive",
      "level": 80,
      "nominal": 0.8,
-     "observed": 0.875,
+     "observed": 0.8333,
      "points": 24
     },
     {
@@ -337,7 +339,7 @@
      "model": "auto_ets",
      "level": 80,
      "nominal": 0.8,
-     "observed": 0.9167,
+     "observed": 0.9583,
      "points": 24
     },
     {
@@ -354,51 +356,51 @@
     "failed_models": {}
    },
    "selection_metric": "mase",
-   "interval_widening": 1.0,
+   "interval_widening": 1.5,
    "chronos": {
-    "status": "unavailable",
-    "detail": "the model packages are not installed (torch)"
+    "status": "not_eligible",
+    "detail": "the history is too short or incomplete to compare it fairly"
    },
-   "fallback_reason": "Chronos-2 was unavailable: the model packages are not installed (torch)"
+   "fallback_reason": "Chronos-2 was not used: the history is too short or incomplete to compare it fairly"
   },
   "uncertainty": {
    "intervals": [
     {
      "level": 80,
      "lower": [
-      850.27173,
-      859.455757,
-      868.297962,
-      882.560517,
-      880.372769,
-      893.488696
+      845.927711,
+      855.356665,
+      864.196487,
+      878.368121,
+      876.780267,
+      889.26418
      ],
      "upper": [
-      867.260925,
-      876.445538,
-      885.288904,
-      899.553388,
-      897.368534,
-      910.488514
+      871.173073,
+      880.602275,
+      889.442943,
+      903.616374,
+      902.031622,
+      914.520295
      ]
     },
     {
      "level": 95,
      "lower": [
-      845.774961,
-      854.958834,
-      863.800732,
-      878.062776,
-      875.874262,
-      888.989117
+      839.245668,
+      848.674555,
+      857.514153,
+      871.685312,
+      870.096637,
+      882.57929
      ],
      "upper": [
-      871.757693,
-      880.942461,
-      889.786134,
-      904.05113,
-      901.867042,
-      914.988094
+      877.855116,
+      887.284385,
+      896.125277,
+      910.299183,
+      908.715252,
+      921.205185
      ]
     }
    ],
@@ -407,27 +409,27 @@
    "seed": 0
   },
   "data_sufficiency": {
-   "level": "sufficient",
+   "level": "limited",
    "checks": [
     {
      "name": "observations",
      "passed": true,
-     "detail": "have 48, need at least 24"
+     "detail": "have 47, need at least 24"
     },
     {
      "name": "seasonal cycles",
      "passed": true,
-     "detail": "have 4, need at least 2"
+     "detail": "have 3.92, need at least 2"
     },
     {
      "name": "share of missing periods",
      "passed": true,
-     "detail": "0 of 48 missing, at most 5% allowed"
+     "detail": "1 of 48 missing, at most 5% allowed"
     },
     {
      "name": "longest gap",
      "passed": true,
-     "detail": "0 periods, at most 2 allowed"
+     "detail": "1 periods, at most 2 allowed"
     }
    ]
   },
@@ -435,9 +437,31 @@
   "unknowns": [
    "Accuracy on future periods is unknown; the backtest describes the past only.",
    "The model was chosen on the same backtest that is reported, so its error is likely optimistic.",
-   "Chronos-2 was unavailable: the model packages are not installed (torch)"
+   "Chronos-2 was not used: the history is too short or incomplete to compare it fairly"
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: selected by backtest.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe forecast uses “auto_ets”.\n“2026-01-01”: 858.766327, between 845.774961 and 871.757693 at the 95 percent level.\n“2026-02-01”: 867.950648, between 854.958834 and 880.942461 at the 95 percent level.\n“2026-03-01”: 876.793433, between 863.800732 and 889.786134 at the 95 percent level.\n“2026-04-01”: 891.056953, between 878.062776 and 904.05113 at the 95 percent level.\n“2026-05-01”: 888.870652, between 875.874262 and 901.867042 at the 95 percent level.\n“2026-06-01”: 901.988605, between 888.989117 and 914.988094 at the 95 percent level.\nBacktest error (MASE) of “seasonal_naive”: 0.977345.\nBacktest error (MASE) of “auto_ets”: 0.441816.\nOn the backtest, the 80 percent interval of “auto_ets” contained a share of 0.9167 of 24 outcomes.\nOn the backtest, the 95 percent interval of “auto_ets” contained a share of 1 of 24 outcomes.\nFallback: “Chronos-2 was unavailable: the model packages are not installed (torch)”.\nThese are model estimates, not measurements."
+  "explanation": "Solver status: selected by backtest.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe forecast uses “auto_ets”.\n“2026-01-01”: 858.550392, between 839.245668 and 877.855116 at the 95 percent level.\n“2026-02-01”: 867.97947, between 848.674555 and 887.284385 at the 95 percent level.\n“2026-03-01”: 876.819715, between 857.514153 and 896.125277 at the 95 percent level.\n“2026-04-01”: 890.992247, between 871.685312 and 910.299183 at the 95 percent level.\n“2026-05-01”: 889.405944, between 870.096637 and 908.715252 at the 95 percent level.\n“2026-06-01”: 901.892237, between 882.57929 and 921.205185 at the 95 percent level.\nBacktest error (MASE) of “seasonal_naive”: 1.009717.\nBacktest error (MASE) of “auto_ets”: 0.449369.\nOn the backtest, the 80 percent interval of “auto_ets” contained a share of 0.9583 of 24 outcomes.\nOn the backtest, the 95 percent interval of “auto_ets” contained a share of 1 of 24 outcomes.\nFallback: “Chronos-2 was not used: the history is too short or incomplete to compare it fairly”.\nThe history is short or incomplete, so treat this forecast with particular caution.\nThese are model estimates, not measurements.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The forecast of “occupied_units” is 858.550392 for “2026-01-01” and 901.892237 for “2026-06-01”."
+   ],
+   "decide": [
+    "Whether plans for “2026-01-01” can cope with anything from 839.245668 to 877.855116, the 95 percent range.",
+    "Whether plans for “2026-06-01” can cope with anything from 882.57929 to 921.205185, the 95 percent range."
+   ],
+   "check": [
+    "Backtest error (MASE) of the model used, “auto_ets”: 0.449369.",
+    "On the backtest the 80 percent range held a share of 0.9583 of outcomes.",
+    "On the backtest the 95 percent range held a share of 1 of outcomes.",
+    "A simpler method was used: “Chronos-2 was not used: the history is too short or incomplete to compare it fairly”.",
+    "The history is short or has gaps, so the ranges were widened.",
+    "Whether the past pattern will continue is not known.",
+    "These figures are model estimates, not measurements.",
+    "The data was graded limited, so treat these figures with particular caution.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }

@@ -19,6 +19,10 @@ DISCLAIMERS = (NOT_CAUSAL, "This shows what the model uses, not what causes the 
 _QUOTED = re.compile(r"“[^”]*”")
 _NAMES = {"treatment", "outcome", "covariate", "column", "covariates_used"}   # keys holding the user's own names
 REFUTATIONS = ("placebo_treatment", "random_common_cause", "data_subset")
+# A comparison is made against a documented simple rule. Nobody's own way of working was ever measured.
+FRAMING = re.compile(r"\b(?:your|their|the|our)\s+(?:current|existing|present)\s+"
+                     r"(?:process|practice|approach|plan|method|system|way)\b|\bcurrent\s+process\b",
+                     re.IGNORECASE)
 
 
 def causal_terms(text: str) -> list[str]:
@@ -50,10 +54,20 @@ def _strings(value: Any):
             yield from _strings(item)
 
 
+def claims(value: Any) -> list[str]:
+    """Causal words in any readable string of a value."""
+    return sorted({term.lower() for text in _strings(value) for term in causal_terms(text)})
+
+
+def framing(result: dict[str, Any]) -> list[str]:
+    """Wording that presents a comparison as one against the reader's own process."""
+    parts = [result.get(k) for k in ("comparison", "plain_summary", "explanation", "assumptions", "unknowns")]
+    return sorted({m.group(0).lower() for text in _strings(parts) for m in FRAMING.finditer(text)})
+
+
 def unearned(result: dict[str, Any]) -> list[str]:
     """Causal words anywhere in the readable parts of a result that has not earned them."""
     if earned(result):
         return []
-    parts = [result.get(k) for k in ("assumptions", "constraints", "unknowns", "outputs", "data_sufficiency",
-                                     "explanation")]
-    return sorted({term.lower() for text in _strings(parts) for term in causal_terms(text)})
+    return claims([result.get(k) for k in ("assumptions", "constraints", "unknowns", "outputs", "data_sufficiency",
+                                           "explanation", "comparison", "plain_summary")])

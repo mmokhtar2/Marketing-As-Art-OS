@@ -57,7 +57,8 @@ def run(context: JobContext) -> ResultContract:
     limited = parsed.sufficiency.level != "sufficient"
     windows, _ = backtest.plan(len(series.values), series.season, series.horizon)
 
-    candidates = models.statistical(series.season)
+    one_model = models.restricted(len(series.values), series.season)
+    candidates = models.statistical(series.season, one_model or "ZZZ")
     status, detail, loaded = "unavailable", "", None
     if not use_model:
         status, detail = "disabled", "turned off in the request"
@@ -148,6 +149,10 @@ def run(context: JobContext) -> ResultContract:
     if series.season != series.stated_season:
         assumptions.append(f"Fewer than two seasonal cycles of {series.stated_season} periods, so no season "
                            "was modelled.")
+    if one_model is not None:
+        assumptions.append(f"The series has {len(series.values)} periods, so AutoETS fitted one model "
+                           f"({models.RESTRICTED[one_model]}) instead of searching several, so that the job finishes "
+                           "inside its time limit.")
     if series.blank_ends:
         assumptions.append(f"{series.blank_ends} blank values before the first or after the last observation were "
                            "ignored; the forecast starts after the last observed period.")

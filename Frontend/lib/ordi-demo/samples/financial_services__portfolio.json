@@ -137,7 +137,8 @@
    "An item cannot be negative unless it gives a negative lower bound.",
    "Guardrail: human review is required before acting on this plan.",
    "Guardrail: decision support only; no automated decisions.",
-   "Guardrail: This is not investment advice."
+   "Guardrail: This is not investment advice.",
+   "Guardrail: Attrition estimates are not credit, eligibility or pricing decisions."
   ],
   "constraints": [
    "fully_invested: weighted total == 1"
@@ -194,6 +195,7 @@
      "name": "fully_invested",
      "sense": "==",
      "rhs": 1.0,
+     "share_limit": null,
      "activity": 1.0,
      "slack": 0.0,
      "binding": true,
@@ -234,6 +236,226 @@
    "How the plan changes if the supplied figures differ from reality was not tested."
   ],
   "provenance": "model_generated",
-  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 0.04857.\n“corporate-bonds” is allocated 0.267748.\n“real-assets” is allocated 0.198318.\n“private-credit” is allocated 0.183647.\n“foreign-equity” is allocated 0.179517.\n“domestic-equity” is allocated 0.129606.\n“commodities” is allocated 0.041163.\n“fully_invested” is at its limit.\nAt the margin, one more unit of the “fully_invested” limit changes the objective by 0.026923.\nThese figures treat the inputs as exact."
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 0.04857.\n“corporate-bonds” is allocated 0.267748.\n“real-assets” is allocated 0.198318.\n“private-credit” is allocated 0.183647.\n“foreign-equity” is allocated 0.179517.\n“domestic-equity” is allocated 0.129606.\n“commodities” is allocated 0.041163.\n“fully_invested” is at its limit.\nAt the margin, raising the “fully_invested” limit by one unit changes the objective by 0.026923.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "397d532b9650393d0aaddc1481bf2a823227f1cc4d064674bf8accd3cb3d0ad2",
+   "items_total": 8,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "proportional split",
+    "rule_description": "Every item gets the same fraction of its upper limit, with over-represented groups scaled down to keep the share rules; the largest fraction that keeps every limit is used.",
+    "status": "feasible",
+    "sense": "maximize",
+    "ordi_objective": 0.048569776,
+    "baseline_objective": 0.044554799,
+    "improvement": 0.004014977,
+    "improvement_percent": 9.01,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.allocate.baseline",
+    "checked_by": "ordi.capabilities.allocate.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Twice the weight on variance.",
+     "changes": [
+      {
+       "target": "setting “objective.risk.aversion”",
+       "operation": "scale",
+       "amount": 2.0,
+       "values_changed": 1
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 0.033622177,
+      "plan_changed": true,
+      "items_changed": 7
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 0.048569776,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "Half the weight on variance.",
+     "changes": [
+      {
+       "target": "setting “objective.risk.aversion”",
+       "operation": "scale",
+       "amount": 0.5,
+       "values_changed": 1
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 0.064388346,
+      "plan_changed": true,
+      "items_changed": 6
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "weight on variance",
+      "down": {
+       "changes": [
+        {
+         "target": "setting “objective.risk.aversion”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.050851493,
+        "plan_changed": true,
+        "items_changed": 6
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "setting “objective.risk.aversion”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.046500908,
+        "plan_changed": true,
+        "items_changed": 6
+       }
+      }
+     },
+     {
+      "name": "largest weight allowed",
+      "down": {
+       "changes": [
+        {
+         "target": "“upper” of every row that has it",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 8
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.048569776,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“upper” of every row that has it",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 8
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.048569776,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "assumed return of the largest holding",
+      "down": {
+       "changes": [
+        {
+         "target": "“expected_return” of rows with id foreign-equity",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.047064177,
+        "plan_changed": true,
+        "items_changed": 6
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“expected_return” of rows with id foreign-equity",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.050765817,
+        "plan_changed": true,
+        "items_changed": 6
+       }
+      }
+     }
+    ],
+    "inputs_count": 3,
+    "runs": 6,
+    "changed_runs": 4,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 0.046500908,
+    "objective_high": 0.050851493
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended allocation has an objective of 0.04857; the aim is to maximize it.",
+    "Result vs a simple rule (proportional split), under the same constraints: the recommended plan is better by 0.004015 (9.01 percent), 0.04857 against 0.044555 for the rule."
+   ],
+   "decide": [
+    "Whether to act on the amount for “corporate-bonds”: 0.267748.",
+    "Whether to act on the amount for “real-assets”: 0.198318.",
+    "Whether to act on the amount for “private-credit”: 0.183647.",
+    "Under the conservative settings the objective is 0.033622 and the plan differs in 7 of 8 items.",
+    "Under the balanced settings the objective is 0.04857 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 0.064388 and the plan differs in 6 of 8 items."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 3. Runs: 6. Runs with a different plan: 4.",
+    "Across those runs and the recommended plan the objective ran from 0.046501 to 0.050851.",
+    "The plan changed when this input moved: “weight on variance”.",
+    "The plan changed when this input moved: “assumed return of the largest holding”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
  }
 }
