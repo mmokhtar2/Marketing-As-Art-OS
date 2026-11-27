@@ -3,8 +3,13 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import Dashboard from '@/components/ordi/Dashboard';
+import Decisions from '@/components/ordi/Decisions';
 import IndustryDemo from '@/components/ordi/IndustryDemo';
+import IndustryTabs from '@/components/ordi/IndustryTabs';
+import PrecomputedBar from '@/components/ordi/PrecomputedBar';
 import { INDUSTRIES, WAVE_A, WAVE_B, isIndustry } from '@/lib/ordi-demo/industries';
+import '@/components/ordi/ordi-theme.css';
 
 type Props = { params: Promise<{ industry: string }> };
 
@@ -26,5 +31,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const { industry } = await params;
   if (!isIndustry(industry)) notFound();
-  return <IndustryDemo slug={industry} />;
+  return (
+    <div className="ordi-demo flex w-full min-w-0 flex-col">
+      <PrecomputedBar />
+      <IndustryTabs
+        dashboard={<Dashboard slug={industry} />}
+        decisions={<Decisions slug={industry} />}
+        report={<IndustryDemo slug={industry} />}
+      />
+    </div>
+  );
 }

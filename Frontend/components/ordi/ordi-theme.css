@@ -1,0 +1,42 @@
+/* The ORDI demo pages in dark and light. Dark is the site's own look, from the tokens in app/globals.css. The site
+   has no light theme, so one is defined here, for these pages only, by giving the same tokens light values. */
+.ordi-demo {
+  --ordi-tooltip-bg: #0f172a;
+  color: var(--maa-text);
+  /* The site's animated background has bright patches. This keeps text readable over them. */
+  background-color: rgba(5, 9, 18, 0.8);
+}
+.ordi-demo .ordi-fill { background-color: var(--maa-accent); }
+.ordi-demo .ordi-fill-soft { background-color: var(--maa-violet); }
+.ordi-demo .ordi-gap { --tw-ring-color: var(--ordi-tooltip-bg); }
+.ordi-demo .ordi-tooltip { background-color: var(--ordi-tooltip-bg); }
+.ordi-demo .ordi-tab-active { border-color: var(--maa-accent); }
+
+@media (prefers-color-scheme: light) {
+  .ordi-demo {
+    --maa-bg-panel: #ffffff;
+    --maa-bg-cell: #eef1f6;
+    --maa-text: #101828;
+    --maa-text-38: #5d6679;
+    --maa-text-45: #535c6f;
+    --maa-text-55: #4b5466;
+    --maa-text-62: #434c5e;
+    --maa-text-72: #2f3849;
+    --maa-border: #c5ccd8;
+    --maa-border-soft: #dce1ea;
+    --maa-border-strong: #98a2b3;
+    --maa-border-accent: #b98a2e;
+    --maa-border-accent-strong: #8a5f0a;
+    --maa-accent: #a56f0a;
+    --maa-accent-light: #6f4a00;
+    --maa-accent-label: #6f4a00;
+    --maa-success: #05603a;
+    --maa-warning: #9a3b0a;
+    --maa-violet: #5b49c4;
+    --maa-violet-text: #3f2f9e;
+    --maa-cyan: #0b6577;
+    --ordi-tooltip-bg: #ffffff;
+    background-color: #f5f7fa;
+    color-scheme: light;
+  }
+}
