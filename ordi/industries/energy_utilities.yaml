@@ -4,14 +4,32 @@ status: ready
 kpis:
   - {name: load, unit: MW, description: Demand on the system in an hour}
   - {name: shortfall, unit: MW, description: Load above available capacity}
+  - {name: late_minutes, unit: minutes, description: Time by which work orders finish after their due time}
 dataset_schemas:
   load_history:
     date: hour start
     value: load in MW
   outage_history:
     load: observed hourly load in MW
+  crew_schedule:
+    type: resource or task
+    id: crew or work order
+    skills: qualifications held
+    available: periods when a crew works, in minutes
+    duration: minutes the work takes
+    skill: qualification the work needs
+    release: earliest start minute
+    due: wanted finish minute
+    deadline: latest finish minute
+    priority: weight of lateness
 constraint_templates: []
 decision_models:
+  - name: crew_schedule
+    capability: schedule
+    description: Work orders placed on field crews with the needed skills and time windows.
+    params:
+      problem: appointments
+      objective: {tardiness_weight: 1}
   - name: load_forecast
     capability: forecast
     description: Hourly load for the next day.
@@ -36,6 +54,7 @@ scenarios:
   - {name: unit_outage, description: A generating unit is unavailable.}
 copy:
   headline: Plan for load and stress the capacity margin
-  disclaimer: Planning support only; not a grid operating tool.
+  disclaimer: Decision support only. Planning support only; not a grid operating tool.
 guardrails:
   human_review_required: true
+  no_automated_decisions: true

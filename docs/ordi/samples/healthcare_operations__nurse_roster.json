@@ -343,7 +343,8 @@
    "Costs, weights and priorities are used to three decimals.",
    "Guardrail: human review is required before acting on this plan.",
    "Guardrail: decision support only; no automated decisions.",
-   "Guardrail: No clinical decisions are made by this tool."
+   "Guardrail: No clinical decisions are made by this tool.",
+   "Guardrail: No-show estimates must never be used to refuse or delay care."
   ],
   "constraints": [
    "coverage:day1-early: day1-early needs exactly 2",

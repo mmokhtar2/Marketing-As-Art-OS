@@ -176,7 +176,10 @@
    "No interference: one row's treatment does not change another row's outcome.",
    "Each covariate was measured before treatment, and the treatment is the same thing on every row.",
    "The models of treatment and outcome are linear in the covariates and their squares; stronger shapes or combinations are missed.",
-   "Guardrail: Conversion rates in the budget and simulation models are assumed inputs, not measurements."
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: Conversion rates in the budget and simulation models are assumed inputs, not measurements.",
+   "Guardrail: Conclusions about what an action achieved require the data checks of a treatment study."
   ],
   "constraints": [
    "At least 1000 complete rows, and for a yes or no treatment 100 in each group.",
@@ -321,6 +324,6 @@
   "provenance": "model_generated",
   "explanation": "Solver status: estimated and checked.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nTreatment: “contacted”. Outcome: “spend”. Rows used: 1500.\nEstimated average effect of “contacted” on “spend”: 5.71756 (95 percent interval 4.567511 to 6.867608).\nWithout any adjustment the difference is 11.908589.\nAll checks passed: a shuffled treatment, an added random column, and subsets of the rows.\nThis is a causal estimate only if the stated assumptions hold; the checks do not prove them.\nIt assumes no unmeasured factor links treatment and outcome, comparable groups, and no interference between rows."
  },
- "planted_effect": 6.0,
- "job_note": "Only the first 20 of 1500 input rows are shown. Rebuild with ordi.datasets.synthetic.sample('marketing_advertising', 'outreach_response', seed=0)."
+ "job_note": "Only the first 20 of 1500 input rows are shown. Rebuild the job with ordi.datasets.synthetic.sample('marketing_advertising', 'outreach_response', seed=0).",
+ "planted_effect": 6.0
 }

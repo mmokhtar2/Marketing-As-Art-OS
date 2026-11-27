@@ -1,5 +1,59 @@
-# Stub: no decision models yet (plan phase 5).
 industry: real_estate
 title: Real Estate
-status: stub
-guardrails: {}
+status: ready
+kpis:
+  - {name: occupied_units, unit: units, description: Units let in a month}
+  - {name: priority_points, unit: points, description: Sum of the stated priority of funded work}
+  - {name: late_minutes, unit: minutes, description: Time by which jobs finish after their due time}
+dataset_schemas:
+  occupancy_history:
+    date: period start
+    value: observed quantity
+  maintenance_budget:
+    id: work package
+    category: kind of work
+    cost: cost of the package
+    contractor_days: contractor days the package needs
+    priority_points: your stated priority
+    type: binary
+  maintenance_teams:
+    type: resource or task
+    id: team or job
+    skills: qualifications held
+    available: periods when a team works, in minutes
+    duration: minutes the job takes
+    skill: qualification the job needs
+    release: earliest start minute
+    due: wanted finish minute
+    deadline: latest finish minute
+    priority: weight of lateness
+constraint_templates:
+  - name: maintenance_budget
+    constraint: {field: cost, sense: "<=", rhs: 250000}
+    note: maintenance spend of at most 250000.
+decision_models:
+  - name: occupancy_forecast
+    capability: forecast
+    description: Monthly occupied units for the next two quarters.
+    params: {frequency: monthly, horizon: 6, series: occupied_units}
+  - name: maintenance_budget
+    capability: allocate
+    description: Which work packages to fund within spend and contractor time.
+    params:
+      objective: {sense: maximize, field: priority_points}
+    constraint_templates: [maintenance_budget]
+  - name: maintenance_teams
+    capability: schedule
+    description: Maintenance jobs placed on teams with the needed skills and time windows.
+    params:
+      problem: appointments
+      objective: {tardiness_weight: 1}
+scenarios:
+  - {name: budget_cut, description: Less money is available for maintenance.}
+  - {name: team_absence, description: A maintenance team is unavailable.}
+copy:
+  headline: Forecast occupancy and plan maintenance work
+  disclaimer: Decision support only. Priority scores and costs are your inputs. Not a property valuation.
+guardrails:
+  human_review_required: true
+  no_automated_decisions: true

@@ -1,5 +1,52 @@
-# Stub: no decision models yet (plan phase 5).
 industry: saas_technology
 title: SaaS and Technology
-status: stub
-guardrails: {notes: [Conclusions about what an action achieved require the data checks of a treatment study.]}
+status: ready
+kpis:
+  - {name: annual_recurring_revenue, unit: thousand currency, description: Recurring revenue stated per year}
+  - {name: success_hours, unit: hours, description: Customer success hours placed on account work}
+dataset_schemas:
+  arr_history:
+    date: period start
+    value: observed quantity
+  success_capacity:
+    id: account segment and kind of work
+    segment: account segment
+    play: kind of work
+    retained_per_hour: your stated revenue retained per hour
+    upper: most hours that can be used
+  success_review:
+    id: one per unit
+    success_review: what was done
+    revenue_change: measured afterwards
+    prior_logins: weekly logins before the decision
+    seats: seats on the account
+constraint_templates:
+  - name: success_hours
+    constraint: {sense: "<=", rhs: 1200}
+    note: total customer success time of at most 1200 hours.
+decision_models:
+  - name: arr_forecast
+    capability: forecast
+    description: Monthly recurring revenue for the next two quarters.
+    params: {frequency: monthly, horizon: 6, series: arr}
+  - name: success_capacity
+    capability: allocate
+    description: Customer success hours across account segments and kinds of work.
+    params:
+      objective: {sense: maximize, field: retained_per_hour}
+    constraint_templates: [success_hours]
+  - name: success_review
+    capability: causal
+    description: What a success review changed in account revenue.
+    params: {treatment: success_review, outcome: revenue_change, covariates: [prior_logins, seats], design: observational}
+scenarios:
+  - {name: team_smaller, description: Fewer customer success hours are available.}
+  - {name: renewal_peak, description: More accounts need renewal work at once.}
+copy:
+  headline: Forecast recurring revenue and place customer success time
+  disclaimer: Decision support only. Revenue retained per hour is your assumption, not a measurement.
+guardrails:
+  human_review_required: true
+  no_automated_decisions: true
+  notes:
+    - Conclusions about what an action achieved require the data checks of a treatment study.

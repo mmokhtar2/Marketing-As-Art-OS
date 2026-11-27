@@ -1,4 +1,4 @@
-// Public ORDI demo, plan phase 5 wave A. Static: every page is built in advance from stored synthetic samples, so
+// Public ORDI demo, plan phase 5. Static: every page is built in advance from stored synthetic samples, so
 // there is no API route, no worker call, no sign-in and nothing to rate-limit.
 import React from 'react';
 import type { Metadata } from 'next';

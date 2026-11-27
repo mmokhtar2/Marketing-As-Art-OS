@@ -762,14 +762,15 @@
    "“capacity” follows a discrete distribution you supplied: an assumption, not observed data.",
    "“load” is resampled from 168 observations, assumed to describe the future.",
    "Variables are independent apart from the correlations stated (a Gaussian copula).",
-   "Guardrail: human review is required before acting on this plan."
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions."
   ],
   "constraints": [
    "shortfall computed from capacity, load in 10000 samples"
   ],
   "method": {
    "name": "numpy-monte-carlo",
-   "version": "numpy 2.4.6; scipy 1.17.1",
+   "version": "numpy 2.4.6; scipy 1.15.3",
    "solver_status": "sampled"
   },
   "outputs": {

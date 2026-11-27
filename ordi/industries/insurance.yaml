@@ -1,5 +1,59 @@
-# Stub: no decision models yet (plan phase 5).
 industry: insurance
 title: Insurance
-status: stub
-guardrails: {human_review_required: true, no_automated_decisions: true, notes: [No underwriting or claim denial decisions., Fairness must be reviewed before any use.]}
+status: ready
+kpis:
+  - {name: claims_received, unit: claims, description: Claims notified in a day}
+  - {name: shifts_covered, unit: shifts, description: Adjuster shifts staffed to the required number}
+dataset_schemas:
+  claims_history:
+    date: period start
+    value: observed quantity
+  adjuster_roster:
+    type: resource or shift
+    id: staff member or shift
+    skills: qualifications held
+    max_shifts: most shifts in the period
+    preferences: shift id to weight
+    start: shift start hour
+    end: shift end hour
+    required: staff needed
+    skill: qualification the shift needs
+  claim_triage:
+    id: one per row
+    date: when the row was known
+    extended_handling: the outcome, 1 or 0; empty for open claims to estimate
+    estimated_amount: first estimate of the claim amount
+    missing_documents: documents still outstanding at notification
+    claim_line: line of business
+    report_delay_days: days between the event and notification
+constraint_templates: []
+decision_models:
+  - name: claims_forecast
+    capability: forecast
+    description: Daily claim notifications for the next two weeks, for staffing.
+    params: {frequency: daily, horizon: 14, series: claims}
+  - name: adjuster_roster
+    capability: schedule
+    description: An adjuster roster meeting cover, skill, rest and workload limits.
+    params:
+      problem: rostering
+      constraints: {min_rest: 11}
+      objective: {preference_weight: 1, balance_weight: 2, cost_weight: 0}
+  - name: claim_triage
+    capability: predict
+    description: Chance that an open claim needs extended handling, to order a review queue.
+    params: {target: extended_handling, time_field: date, id_field: id, label_horizon_days: 30}
+scenarios:
+  - {name: weather_event, description: Claim notifications rise for several days.}
+  - {name: staff_absence, description: Two adjusters are unavailable.}
+copy:
+  headline: Plan claims workload and adjuster cover
+  disclaimer: Decision support only. Estimates help order a review queue; people make every claim decision.
+guardrails:
+  human_review_required: true
+  no_automated_decisions: true
+  notes:
+    - No underwriting or claim denial decisions.
+    - Fairness must be reviewed before any use.
+    - No fairness review has been carried out on this demo.
+    - Triage estimates must never be used to refuse, price or close a claim.

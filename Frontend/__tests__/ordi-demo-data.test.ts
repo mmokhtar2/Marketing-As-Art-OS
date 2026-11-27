@@ -1,4 +1,4 @@
-// ORDI public demo (plan phase 5, wave A): the stored samples behind /demo/ordi/*.
+// ORDI public demo (plan phase 5): the stored samples behind /demo/ordi/*.
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -6,13 +6,19 @@ import { DEMO_SAMPLES, samplesFor } from '@/lib/ordi-demo';
 import { INDUSTRIES, WAVE_A, WAVE_B } from '@/lib/ordi-demo/industries';
 import { assertSample, sampleProblems } from '@/lib/ordi-demo/validate';
 import { CAUSAL_PATTERN, DISCLAIMERS, causalTerms, earned } from '@/lib/ordi-demo/wording';
+import { planRow } from './ordi-plan';
 
 const REPO = path.resolve(__dirname, '../..');
 const DOCS = path.join(REPO, 'docs/ordi/samples');
 const COPIES = path.join(REPO, 'Frontend/lib/ordi-demo/samples');
 
-const waveAFiles = (dir: string) =>
-  fs.readdirSync(dir).filter((f) => WAVE_A.some((slug) => f.startsWith(`${slug}__`))).sort();
+// Wave A shows every stored sample; wave B the capabilities of its plan row (see ordi-demo-wave-b.test.ts).
+const shownFiles = (dir: string) =>
+  fs.readdirSync(dir).filter((f) => {
+    const slug = f.split('__')[0];
+    if ((WAVE_A as readonly string[]).includes(slug)) return true;
+    return planRow(slug).includes(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).result.capability);
+  }).sort();
 
 // The copies may be checked out with CRLF endings on Windows; the content must be the same.
 const read = (file: string) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
@@ -23,17 +29,17 @@ const clone = (id: string): any =>
 const CAUSAL_ID = 'ecommerce_retail__promotion_lift';
 
 describe('copied samples', () => {
-  it('are exactly the Wave A files in docs/ordi/samples, unchanged', () => {
-    expect(waveAFiles(DOCS).length).toBeGreaterThan(0);
-    expect(fs.readdirSync(COPIES).sort()).toEqual(waveAFiles(DOCS));
-    for (const file of waveAFiles(DOCS)) {
+  it('are exactly the shown files of docs/ordi/samples, unchanged', () => {
+    expect(shownFiles(DOCS).length).toBeGreaterThan(0);
+    expect(fs.readdirSync(COPIES).sort()).toEqual(shownFiles(DOCS));
+    for (const file of shownFiles(DOCS)) {
       expect(read(path.join(COPIES, file)), file).toBe(read(path.join(DOCS, file)));
     }
   });
 
   it('are all served by the static module', () => {
-    expect(DEMO_SAMPLES.map((e) => `${e.id}.json`).sort()).toEqual(waveAFiles(DOCS));
-    for (const slug of WAVE_A) {
+    expect(DEMO_SAMPLES.map((e) => `${e.id}.json`).sort()).toEqual(shownFiles(DOCS));
+    for (const slug of [...WAVE_A, ...WAVE_B]) {
       expect(samplesFor(slug).length).toBeGreaterThan(0);
       expect(samplesFor(slug).every((e) => e.sample.result.industry === slug)).toBe(true);
     }

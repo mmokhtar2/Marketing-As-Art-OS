@@ -1,0 +1,367 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-real_estate-maintenance_budget-0",
+  "capability": "allocate",
+  "industry": "real_estate",
+  "params": {
+   "objective": {
+    "sense": "maximize",
+    "field": "priority_points"
+   },
+   "constraints": [
+    {
+     "name": "maintenance_budget",
+     "field": "cost",
+     "sense": "<=",
+     "rhs": 166950
+    },
+    {
+     "name": "contractor_time",
+     "field": "contractor_days",
+     "sense": "<=",
+     "rhs": 182
+    },
+    {
+     "name": "safety_floor",
+     "kind": "share",
+     "field": "cost",
+     "where": {
+      "category": "safety"
+     },
+     "sense": ">=",
+     "share": 0.25
+    }
+   ],
+   "time_limit_s": 10,
+   "model": "maintenance_budget",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "package-01",
+    "type": "binary",
+    "category": "comfort",
+    "cost": 9000,
+    "contractor_days": 30,
+    "priority_points": 38
+   },
+   {
+    "id": "package-02",
+    "type": "binary",
+    "category": "energy",
+    "cost": 8500,
+    "contractor_days": 27,
+    "priority_points": 86
+   },
+   {
+    "id": "package-03",
+    "type": "binary",
+    "category": "safety",
+    "cost": 9500,
+    "contractor_days": 4,
+    "priority_points": 84
+   },
+   {
+    "id": "package-04",
+    "type": "binary",
+    "category": "comfort",
+    "cost": 25000,
+    "contractor_days": 24,
+    "priority_points": 49
+   },
+   {
+    "id": "package-05",
+    "type": "binary",
+    "category": "energy",
+    "cost": 23500,
+    "contractor_days": 19,
+    "priority_points": 10
+   },
+   {
+    "id": "package-06",
+    "type": "binary",
+    "category": "safety",
+    "cost": 34500,
+    "contractor_days": 2,
+    "priority_points": 58
+   },
+   {
+    "id": "package-07",
+    "type": "binary",
+    "category": "comfort",
+    "cost": 16000,
+    "contractor_days": 25,
+    "priority_points": 91
+   },
+   {
+    "id": "package-08",
+    "type": "binary",
+    "category": "energy",
+    "cost": 33500,
+    "contractor_days": 28,
+    "priority_points": 22
+   },
+   {
+    "id": "package-09",
+    "type": "binary",
+    "category": "safety",
+    "cost": 10000,
+    "contractor_days": 21,
+    "priority_points": 71
+   },
+   {
+    "id": "package-10",
+    "type": "binary",
+    "category": "comfort",
+    "cost": 16500,
+    "contractor_days": 15,
+    "priority_points": 73
+   },
+   {
+    "id": "package-11",
+    "type": "binary",
+    "category": "energy",
+    "cost": 24000,
+    "contractor_days": 26,
+    "priority_points": 53
+   },
+   {
+    "id": "package-12",
+    "type": "binary",
+    "category": "safety",
+    "cost": 12500,
+    "contractor_days": 17,
+    "priority_points": 68
+   },
+   {
+    "id": "package-13",
+    "type": "binary",
+    "category": "comfort",
+    "cost": 20500,
+    "contractor_days": 19,
+    "priority_points": 5
+   },
+   {
+    "id": "package-14",
+    "type": "binary",
+    "category": "energy",
+    "cost": 15500,
+    "contractor_days": 15,
+    "priority_points": 16
+   },
+   {
+    "id": "package-15",
+    "type": "binary",
+    "category": "safety",
+    "cost": 26000,
+    "contractor_days": 6,
+    "priority_points": 87
+   },
+   {
+    "id": "package-16",
+    "type": "binary",
+    "category": "comfort",
+    "cost": 32000,
+    "contractor_days": 19,
+    "priority_points": 35
+   },
+   {
+    "id": "package-17",
+    "type": "binary",
+    "category": "energy",
+    "cost": 33000,
+    "contractor_days": 24,
+    "priority_points": 33
+   },
+   {
+    "id": "package-18",
+    "type": "binary",
+    "category": "safety",
+    "cost": 21500,
+    "contractor_days": 9,
+    "priority_points": 7
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-real_estate-maintenance_budget-0",
+  "capability": "allocate",
+  "industry": "real_estate",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 18,
+   "dataset_hash": "b71b0e6be2e3f008311e466044710a7ac4ba0826fa2890844187097a017809b4"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "Amounts may take any value in range unless an item is marked integer or binary.",
+   "An item cannot be negative unless it gives a negative lower bound.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions."
+  ],
+  "constraints": [
+   "maintenance_budget: weighted total <= 166950",
+   "contractor_time: weighted total <= 182",
+   "safety_floor: selected total >= 0.25 x total"
+  ],
+  "method": {
+   "name": "pyomo+highs",
+   "version": "pyomo 6.11.0; highs 1.16.0",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem_class": "MIP",
+   "allocation": [
+    {
+     "id": "package-01",
+     "value": 1.0
+    },
+    {
+     "id": "package-02",
+     "value": 1.0
+    },
+    {
+     "id": "package-03",
+     "value": 1.0
+    },
+    {
+     "id": "package-04",
+     "value": 0.0
+    },
+    {
+     "id": "package-05",
+     "value": 0.0
+    },
+    {
+     "id": "package-06",
+     "value": 1.0
+    },
+    {
+     "id": "package-07",
+     "value": 1.0
+    },
+    {
+     "id": "package-08",
+     "value": 0.0
+    },
+    {
+     "id": "package-09",
+     "value": 1.0
+    },
+    {
+     "id": "package-10",
+     "value": 1.0
+    },
+    {
+     "id": "package-11",
+     "value": 1.0
+    },
+    {
+     "id": "package-12",
+     "value": 1.0
+    },
+    {
+     "id": "package-13",
+     "value": 0.0
+    },
+    {
+     "id": "package-14",
+     "value": 0.0
+    },
+    {
+     "id": "package-15",
+     "value": 1.0
+    },
+    {
+     "id": "package-16",
+     "value": 0.0
+    },
+    {
+     "id": "package-17",
+     "value": 0.0
+    },
+    {
+     "id": "package-18",
+     "value": 0.0
+    }
+   ],
+   "objective": {
+    "sense": "maximize",
+    "value": 709.0,
+    "linear": 709.0,
+    "risk": 0.0
+   },
+   "constraints": [
+    {
+     "name": "maintenance_budget",
+     "sense": "<=",
+     "rhs": 166950.0,
+     "share_limit": null,
+     "activity": 166500.0,
+     "slack": 450.0,
+     "binding": false,
+     "shadow_price": null
+    },
+    {
+     "name": "contractor_time",
+     "sense": "<=",
+     "rhs": 182.0,
+     "share_limit": null,
+     "activity": 173.0,
+     "slack": 9.0,
+     "binding": false,
+     "shadow_price": null
+    },
+    {
+     "name": "safety_floor",
+     "sense": ">=",
+     "rhs": 0.0,
+     "share_limit": 0.25,
+     "activity": 50875.0,
+     "slack": 50875.0,
+     "binding": false,
+     "shadow_price": null
+    }
+   ],
+   "mip_gap": 0.0,
+   "best_bound": 709.0
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "items",
+     "passed": true,
+     "detail": "have 18, need at least 1"
+    },
+    {
+     "name": "objective_values",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "budget_or_capacity_constraints",
+     "passed": true,
+     "detail": "have 3, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the plan changes if the supplied figures differ from reality was not tested.",
+   "Shadow prices are not defined for integer problems."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 709.\n“package-01” is allocated 1.\n“package-02” is allocated 1.\n“package-03” is allocated 1.\n“package-06” is allocated 1.\n“package-07” is allocated 1.\n“package-09” is allocated 1.\n“package-10” is allocated 1.\n“package-11” is allocated 1.\nSmaller allocations are listed in the result.\n“maintenance_budget” is not binding; its margin is 450.\n“contractor_time” is not binding; its margin is 9.\n“safety_floor” is not binding; its margin is 50875.\nThese figures treat the inputs as exact."
+ }
+}

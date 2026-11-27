@@ -90,7 +90,10 @@ scenarios:
   - {name: budget_change, description: The total budget moves up or down.}
 copy:
   headline: Split the media budget across channels
-  disclaimer: In the budget and simulation models conversion rates are your inputs, not measurements.
+  disclaimer: Decision support only. In the budget and simulation models conversion rates are your inputs, not measurements.
 guardrails:
+  human_review_required: true
+  no_automated_decisions: true
   notes:
     - Conversion rates in the budget and simulation models are assumed inputs, not measurements.
+    - Conclusions about what an action achieved require the data checks of a treatment study.

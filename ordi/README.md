@@ -19,7 +19,7 @@ everything else. **Status: Phase 4, causal.** `allocate`, `schedule`, `forecast`
 | `migrations/ordi_001_jobs_results.sql` | `ordi_jobs`, `ordi_results`, row level security, four queue functions |
 | `ordi/core` | result contract, data sufficiency, registry, conflict finder, explanation and guard, packs |
 | `ordi/capabilities` | `allocate` (Pyomo + HiGHS), `schedule` (OR-Tools CP-SAT), `forecast` (statsforecast, optional Chronos-2), `simulate` (NumPy + SciPy), `route` (OR-Tools routing, CP-SAT proofs), `predict` (XGBoost), `causal` (DoWhy + EconML), `hello` |
-| `ordi/industries` | one YAML pack per industry: six ready, four stubs |
+| `ordi/industries` | one YAML pack per industry: ten ready |
 | `ordi/datasets/synthetic` | seeded generators; everything is labelled SYNTHETIC DEMO DATA |
 | `ordi/benchmarks` | time and memory measurements; results in `docs/ordi/` |
 | `ordi/worker` | claim loop; one process per job |

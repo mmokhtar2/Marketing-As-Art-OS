@@ -1,0 +1,443 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-real_estate-occupancy_forecast-0",
+  "capability": "forecast",
+  "industry": "real_estate",
+  "params": {
+   "frequency": "monthly",
+   "horizon": 6,
+   "series": "occupied_units",
+   "model": "occupancy_forecast",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "date": "2022-01-01",
+    "value": 785
+   },
+   {
+    "date": "2022-02-01",
+    "value": 782
+   },
+   {
+    "date": "2022-03-01",
+    "value": 798
+   },
+   {
+    "date": "2022-04-01",
+    "value": 813
+   },
+   {
+    "date": "2022-05-01",
+    "value": 806
+   },
+   {
+    "date": "2022-06-01",
+    "value": 831
+   },
+   {
+    "date": "2022-07-01",
+    "value": 830
+   },
+   {
+    "date": "2022-08-01",
+    "value": 822
+   },
+   {
+    "date": "2022-09-01",
+    "value": 830
+   },
+   {
+    "date": "2022-10-01",
+    "value": 818
+   },
+   {
+    "date": "2022-11-01",
+    "value": 813
+   },
+   {
+    "date": "2022-12-01",
+    "value": 809
+   },
+   {
+    "date": "2023-01-01",
+    "value": 793
+   },
+   {
+    "date": "2023-02-01",
+    "value": 819
+   },
+   {
+    "date": "2023-03-01",
+    "value": 821
+   },
+   {
+    "date": "2023-04-01",
+    "value": 837
+   },
+   {
+    "date": "2023-05-01",
+    "value": 826
+   },
+   {
+    "date": "2023-06-01",
+    "value": 843
+   },
+   {
+    "date": "2023-07-01",
+    "value": 840
+   },
+   {
+    "date": "2023-08-01",
+    "value": 860
+   },
+   {
+    "date": "2023-09-01",
+    "value": 845
+   },
+   {
+    "date": "2023-10-01",
+    "value": 844
+   },
+   {
+    "date": "2023-11-01",
+    "value": 826
+   },
+   {
+    "date": "2023-12-01",
+    "value": 832
+   },
+   {
+    "date": "2024-01-01",
+    "value": 814
+   },
+   {
+    "date": "2024-02-01",
+    "value": 824
+   },
+   {
+    "date": "2024-03-01",
+    "value": 836
+   },
+   {
+    "date": "2024-04-01",
+    "value": 845
+   },
+   {
+    "date": "2024-05-01",
+    "value": 860
+   },
+   {
+    "date": "2024-06-01",
+    "value": 855
+   },
+   {
+    "date": "2024-07-01",
+    "value": 860
+   },
+   {
+    "date": "2024-08-01",
+    "value": 886
+   },
+   {
+    "date": "2024-09-01",
+    "value": 865
+   },
+   {
+    "date": "2024-10-01",
+    "value": 863
+   },
+   {
+    "date": "2024-11-01",
+    "value": 850
+   },
+   {
+    "date": "2024-12-01",
+    "value": 843
+   },
+   {
+    "date": "2025-01-01",
+    "value": 846
+   },
+   {
+    "date": "2025-02-01",
+    "value": 851
+   },
+   {
+    "date": "2025-03-01",
+    "value": 856
+   },
+   {
+    "date": "2025-04-01",
+    "value": 872
+   },
+   {
+    "date": "2025-05-01",
+    "value": 868
+   },
+   {
+    "date": "2025-06-01",
+    "value": 882
+   },
+   {
+    "date": "2025-07-01",
+    "value": 883
+   },
+   {
+    "date": "2025-08-01",
+    "value": 890
+   },
+   {
+    "date": "2025-09-01",
+    "value": 890
+   },
+   {
+    "date": "2025-10-01",
+    "value": 872
+   },
+   {
+    "date": "2025-11-01",
+    "value": 865
+   },
+   {
+    "date": "2025-12-01",
+    "value": 874
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-real_estate-occupancy_forecast-0",
+  "capability": "forecast",
+  "industry": "real_estate",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 48,
+   "dataset_hash": "6e79afc631bd461904c6186c37badca8a264a4f4dc9ccf2d5d93ab4f8df65184"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "The pattern in the history is assumed to continue; no outside event is modelled.",
+   "The series is monthly with a season of 12 periods.",
+   "The history was never negative, so the forecast is not allowed below zero.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions."
+  ],
+  "constraints": [
+   "Horizon 6 periods; interval levels [80, 95]"
+  ],
+  "method": {
+   "name": "auto_ets",
+   "version": "statsforecast 2.1.1",
+   "solver_status": "selected_by_backtest"
+  },
+  "outputs": {
+   "series": "occupied_units",
+   "frequency": "monthly",
+   "season_length": 12,
+   "horizon": 6,
+   "levels": [
+    80,
+    95
+   ],
+   "observations": 48,
+   "forecast": [
+    {
+     "time": "2026-01-01",
+     "point": 858.766327,
+     "lo_80": 850.27173,
+     "hi_80": 867.260925,
+     "lo_95": 845.774961,
+     "hi_95": 871.757693
+    },
+    {
+     "time": "2026-02-01",
+     "point": 867.950648,
+     "lo_80": 859.455757,
+     "hi_80": 876.445538,
+     "lo_95": 854.958834,
+     "hi_95": 880.942461
+    },
+    {
+     "time": "2026-03-01",
+     "point": 876.793433,
+     "lo_80": 868.297962,
+     "hi_80": 885.288904,
+     "lo_95": 863.800732,
+     "hi_95": 889.786134
+    },
+    {
+     "time": "2026-04-01",
+     "point": 891.056953,
+     "lo_80": 882.560517,
+     "hi_80": 899.553388,
+     "lo_95": 878.062776,
+     "hi_95": 904.05113
+    },
+    {
+     "time": "2026-05-01",
+     "point": 888.870652,
+     "lo_80": 880.372769,
+     "hi_80": 897.368534,
+     "lo_95": 875.874262,
+     "hi_95": 901.867042
+    },
+    {
+     "time": "2026-06-01",
+     "point": 901.988605,
+     "lo_80": 893.488696,
+     "hi_80": 910.488514,
+     "lo_95": 888.989117,
+     "hi_95": 914.988094
+    }
+   ],
+   "model_used": "auto_ets",
+   "baseline": {
+    "model": "auto_ets",
+    "mae": 8.827116,
+    "mase": 0.441816,
+    "smape": 1.0362
+   },
+   "comparison": [
+    {
+     "model": "seasonal_naive",
+     "mae": 19.291667,
+     "mase": 0.977345,
+     "smape": 2.2693,
+     "windows": 4,
+     "points": 24
+    },
+    {
+     "model": "auto_ets",
+     "mae": 8.827116,
+     "mase": 0.441816,
+     "smape": 1.0362,
+     "windows": 4,
+     "points": 24
+    }
+   ],
+   "coverage": [
+    {
+     "model": "seasonal_naive",
+     "level": 80,
+     "nominal": 0.8,
+     "observed": 0.875,
+     "points": 24
+    },
+    {
+     "model": "seasonal_naive",
+     "level": 95,
+     "nominal": 0.95,
+     "observed": 1.0,
+     "points": 24
+    },
+    {
+     "model": "auto_ets",
+     "level": 80,
+     "nominal": 0.8,
+     "observed": 0.9167,
+     "points": 24
+    },
+    {
+     "model": "auto_ets",
+     "level": 95,
+     "nominal": 0.95,
+     "observed": 1.0,
+     "points": 24
+    }
+   ],
+   "backtest": {
+    "windows": 4,
+    "horizon": 6,
+    "failed_models": {}
+   },
+   "selection_metric": "mase",
+   "interval_widening": 1.0,
+   "chronos": {
+    "status": "unavailable",
+    "detail": "the model packages are not installed (torch)"
+   },
+   "fallback_reason": "Chronos-2 was unavailable: the model packages are not installed (torch)"
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "level": 80,
+     "lower": [
+      850.27173,
+      859.455757,
+      868.297962,
+      882.560517,
+      880.372769,
+      893.488696
+     ],
+     "upper": [
+      867.260925,
+      876.445538,
+      885.288904,
+      899.553388,
+      897.368534,
+      910.488514
+     ]
+    },
+    {
+     "level": 95,
+     "lower": [
+      845.774961,
+      854.958834,
+      863.800732,
+      878.062776,
+      875.874262,
+      888.989117
+     ],
+     "upper": [
+      871.757693,
+      880.942461,
+      889.786134,
+      904.05113,
+      901.867042,
+      914.988094
+     ]
+    }
+   ],
+   "scenarios": null,
+   "n_samples": null,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "observations",
+     "passed": true,
+     "detail": "have 48, need at least 24"
+    },
+    {
+     "name": "seasonal cycles",
+     "passed": true,
+     "detail": "have 4, need at least 2"
+    },
+    {
+     "name": "share of missing periods",
+     "passed": true,
+     "detail": "0 of 48 missing, at most 5% allowed"
+    },
+    {
+     "name": "longest gap",
+     "passed": true,
+     "detail": "0 periods, at most 2 allowed"
+    }
+   ]
+  },
+  "fallback_used": true,
+  "unknowns": [
+   "Accuracy on future periods is unknown; the backtest describes the past only.",
+   "The model was chosen on the same backtest that is reported, so its error is likely optimistic.",
+   "Chronos-2 was unavailable: the model packages are not installed (torch)"
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: selected by backtest.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe forecast uses “auto_ets”.\n“2026-01-01”: 858.766327, between 845.774961 and 871.757693 at the 95 percent level.\n“2026-02-01”: 867.950648, between 854.958834 and 880.942461 at the 95 percent level.\n“2026-03-01”: 876.793433, between 863.800732 and 889.786134 at the 95 percent level.\n“2026-04-01”: 891.056953, between 878.062776 and 904.05113 at the 95 percent level.\n“2026-05-01”: 888.870652, between 875.874262 and 901.867042 at the 95 percent level.\n“2026-06-01”: 901.988605, between 888.989117 and 914.988094 at the 95 percent level.\nBacktest error (MASE) of “seasonal_naive”: 0.977345.\nBacktest error (MASE) of “auto_ets”: 0.441816.\nOn the backtest, the 80 percent interval of “auto_ets” contained a share of 0.9167 of 24 outcomes.\nOn the backtest, the 95 percent interval of “auto_ets” contained a share of 1 of 24 outcomes.\nFallback: “Chronos-2 was unavailable: the model packages are not installed (torch)”.\nThese are model estimates, not measurements."
+ }
+}

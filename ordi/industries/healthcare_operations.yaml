@@ -87,7 +87,7 @@ scenarios:
   - {name: surge, description: Required staffing rises on some days.}
 copy:
   headline: Build rosters that respect coverage and rest rules
-  disclaimer: Operational rostering only. No clinical decisions are made.
+  disclaimer: Decision support only. Operational rostering only. No clinical decisions are made.
 guardrails:
   human_review_required: true
   no_automated_decisions: true

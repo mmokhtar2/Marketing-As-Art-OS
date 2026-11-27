@@ -1,4 +1,4 @@
-// ORDI public demo (plan phase 5, wave A): what a visitor sees, and who can reach it.
+// ORDI public demo (plan phase 5): what a visitor sees, and who can reach it.
 import { describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -104,7 +104,7 @@ describe.each(DEMO_SAMPLES.map((e) => [e.id, e] as const))('%s', (_id, entry) =>
 describe('treatment studies', () => {
   it('are headed "Causal estimate" only when earned', () => {
     const studies = DEMO_SAMPLES.filter((e) => e.sample.result.capability === 'causal');
-    expect(studies.length).toBe(3);
+    expect(studies.length).toBe(5);
     for (const entry of studies) {
       expect(earned(entry.sample.result)).toBe(true);
       expect(textOf(render(entry))).toContain('Causal estimate');
@@ -134,7 +134,7 @@ describe('/demo/ordi/[industry]', () => {
     expect(generateStaticParams().map((p) => p.industry).sort()).toEqual([...WAVE_A, ...WAVE_B].sort());
   });
 
-  it.each(WAVE_A)('%s shows the label, every sample and the pack disclaimer', async (slug) => {
+  it.each([...WAVE_A, ...WAVE_B])('%s shows the label, every sample and the pack disclaimer', async (slug) => {
     const html = await page(slug);
     const entries = samplesFor(slug);
     expect(textOf(html)).toContain('SYNTHETIC DEMO DATA');
@@ -152,11 +152,8 @@ describe('/demo/ordi/[industry]', () => {
     expect(shown).toContain('Human review is required');
   });
 
-  it.each(WAVE_B)('%s is coming soon, with no results', async (slug) => {
-    const html = await page(slug);
-    expect(textOf(html)).toContain('Coming soon');
-    expect(textOf(html)).toContain('SYNTHETIC DEMO DATA');
-    expect(html).not.toContain('<article ');
+  it.each([...WAVE_A, ...WAVE_B])('%s is no longer announced as coming soon', async (slug) => {
+    expect(textOf(await page(slug))).not.toContain('Coming soon');
   });
 
   it.each(['nope', 'Financial_Services', 'financial-services', 'constructor', '__proto__'])(
