@@ -52,7 +52,8 @@ export function compute(result: unknown, op: Op, paths: string[]): number {
   return found[0];
 }
 
-function makers(result: DemoResult) {
+/** Reads a result: every figure and stored text made here carries the path it came from. */
+export function makers(result: DemoResult) {
   const fig = (path: string | string[], op: Op = 'value'): Fig => {
     const paths = Array.isArray(path) ? path : [path];
     const value = compute(result, op, paths);
@@ -68,7 +69,7 @@ function makers(result: DemoResult) {
   const list = (path: string): Txt[] => ((resolve(result, path) ?? []) as unknown[]).map((_, i) => txt(`${path}.${i}`));
   return { fig, maybe, txt, list };
 }
-type Makers = ReturnType<typeof makers>;
+export type Makers = ReturnType<typeof makers>;
 
 export interface Tile { caption: Part[]; value: Fig; note: Part[] }
 export interface ForecastView {

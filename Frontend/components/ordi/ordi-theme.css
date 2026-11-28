@@ -1,42 +1,114 @@
-/* The ORDI demo pages in dark and light. Dark is the site's own look, from the tokens in app/globals.css. The site
-   has no light theme, so one is defined here, for these pages only, by giving the same tokens light values. */
+/* The ORDI demo pages over the site's animated background (public/maa-cinema.html, mounted by app/layout.tsx).
+   The card and its gold hairline are the main site's own (public/landing.html), the serif is the stack of its
+   headings, and everything else is a token of app/globals.css. Every rule is scoped to .ordi-demo. */
 .ordi-demo {
-  --ordi-tooltip-bg: #0f172a;
+  --ordi-card: rgba(6, 10, 20, 0.78);
+  --ordi-hairline: rgba(232, 176, 75, 0.22);
+  /* No font is loaded for this: where Cormorant Garamond is not installed, headings are set in Georgia. */
+  --ordi-serif: 'Cormorant Garamond', Georgia, serif;
+  --ordi-solid: #0b101c;
+  --ordi-series-1: #c98f2a;
+  --ordi-series-2: #8d7ce8;
+  --ordi-series-3: #1f9fb5;
+  /* The quieter inks are raised. A card lets the animation through, so text must hold up over its brightest frame. */
+  --maa-text-38: rgba(255, 255, 255, 0.68);
+  --maa-text-45: rgba(255, 255, 255, 0.68);
+  --maa-text-55: rgba(255, 255, 255, 0.68);
+  --maa-text-62: rgba(255, 255, 255, 0.7);
+  --maa-text-72: rgba(255, 255, 255, 0.8);
+  /* Lighter than the site's warning ink, which falls short of AA on a highlighted row over a bright frame. */
+  --maa-warning: #f4b878;
   color: var(--maa-text);
-  /* The site's animated background has bright patches. This keeps text readable over them. */
-  background-color: rgba(5, 9, 18, 0.8);
+  color-scheme: dark;
 }
-.ordi-demo .ordi-fill { background-color: var(--maa-accent); }
-.ordi-demo .ordi-fill-soft { background-color: var(--maa-violet); }
-.ordi-demo .ordi-gap { --tw-ring-color: var(--ordi-tooltip-bg); }
-.ordi-demo .ordi-tooltip { background-color: var(--ordi-tooltip-bg); }
+
+/* Cards: translucent, blurred, gold hairline. */
+.ordi-demo .rounded-maa-card,
+.ordi-demo nav[aria-label] a {
+  background-color: var(--ordi-card);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.ordi-demo .rounded-maa-card,
+.ordi-demo nav[aria-label] a:not([aria-current]) { border-color: var(--ordi-hairline); }
+/* A blurred card is its own layer, so the one holding an open tooltip comes forward. */
+.ordi-demo .rounded-maa-card:has([data-tooltip]),
+.ordi-demo .ordi-above { position: relative; z-index: 30; }
+
+.ordi-demo h1,
+.ordi-demo h2 {
+  font-family: var(--ordi-serif);
+  font-weight: 400;
+  color: var(--maa-accent-light);
+}
+.ordi-demo h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.15; }
+.ordi-demo h2 { font-size: clamp(1.6rem, 4vw, 2rem); line-height: 1.2; }
+
+.ordi-demo .ordi-tooltip { background-color: var(--ordi-solid); border-color: var(--maa-border-accent-strong); }
 .ordi-demo .ordi-tab-active { border-color: var(--maa-accent); }
 
-@media (prefers-color-scheme: light) {
-  .ordi-demo {
-    --maa-bg-panel: #ffffff;
-    --maa-bg-cell: #eef1f6;
-    --maa-text: #101828;
-    --maa-text-38: #5d6679;
-    --maa-text-45: #535c6f;
-    --maa-text-55: #4b5466;
-    --maa-text-62: #434c5e;
-    --maa-text-72: #2f3849;
-    --maa-border: #c5ccd8;
-    --maa-border-soft: #dce1ea;
-    --maa-border-strong: #98a2b3;
-    --maa-border-accent: #b98a2e;
-    --maa-border-accent-strong: #8a5f0a;
-    --maa-accent: #a56f0a;
-    --maa-accent-light: #6f4a00;
-    --maa-accent-label: #6f4a00;
-    --maa-success: #05603a;
-    --maa-warning: #9a3b0a;
-    --maa-violet: #5b49c4;
-    --maa-violet-text: #3f2f9e;
-    --maa-cyan: #0b6577;
-    --ordi-tooltip-bg: #ffffff;
-    background-color: #f5f7fa;
-    color-scheme: light;
-  }
+/* Charts. A series has a tone; the three were checked for colour-vision separation on this surface. */
+.ordi-demo .ordi-tone-1 { --ordi-tone: var(--ordi-series-1); }
+.ordi-demo .ordi-tone-2 { --ordi-tone: var(--ordi-series-2); }
+.ordi-demo .ordi-tone-3 { --ordi-tone: var(--ordi-series-3); }
+.ordi-demo .ordi-fill { background-color: var(--ordi-tone, var(--maa-accent)); }
+.ordi-demo .ordi-span { background-color: var(--ordi-tone); opacity: 0.45; }
+.ordi-demo .ordi-dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background-color: var(--ordi-tone);
+  box-shadow: 0 0 0 2px var(--ordi-solid);
+}
+.ordi-demo .ordi-swatch {
+  display: inline-block;
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 3px;
+  background-color: var(--ordi-tone);
+}
+.ordi-demo .ordi-swatch-off { background-color: transparent; box-shadow: inset 0 0 0 2px var(--ordi-tone); }
+.ordi-demo .ordi-track,
+.ordi-demo .ordi-plot { background-color: rgba(255, 255, 255, 0.05); }
+.ordi-demo .ordi-plot { border-radius: var(--maa-radius-chip); }
+.ordi-demo .ordi-cross { background-color: rgba(255, 255, 255, 0.55); }
+.ordi-demo .ordi-gap { box-shadow: inset 0 0 0 1px var(--ordi-solid); }
+.ordi-demo .ordi-block-active { outline: 2px solid #fff; z-index: 1; }
+.ordi-demo .ordi-row-active { background-color: rgba(255, 255, 255, 0.07); }
+.ordi-demo .ordi-unit { flex: none; width: 0.8rem; height: 0.8rem; border-radius: 3px; }
+.ordi-demo .ordi-hollow { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5); }
+.ordi-demo .ordi-brush { cursor: crosshair; touch-action: pan-y; user-select: none; }
+
+.ordi-demo .ordi-control { border-color: var(--maa-border-strong); color: var(--maa-text-72); }
+.ordi-demo .ordi-control:hover { border-color: var(--maa-border-accent-strong); }
+.ordi-demo .ordi-control[aria-pressed='true'] {
+  border-color: var(--maa-accent);
+  background-color: rgba(232, 176, 75, 0.12);
+  color: var(--maa-accent-light);
+}
+.ordi-demo .ordi-control[aria-disabled='true'] { cursor: default; opacity: 0.6; }
+
+/* The motion switch, drawn as the animation draws its own. */
+.ordi-demo .ordi-motion {
+  position: fixed;
+  left: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  border: 1px solid rgba(232, 176, 75, 0.28);
+  border-radius: 999px;
+  padding: 7px 12px;
+  background-color: rgba(8, 12, 22, 0.92);
+  color: #f6dc9a;
+  font: 500 10px var(--font-plex-mono), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+@media (forced-colors: active) {
+  .ordi-demo .ordi-mark,
+  .ordi-demo .ordi-swatch { forced-color-adjust: none; }
 }

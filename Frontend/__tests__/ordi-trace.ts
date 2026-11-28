@@ -130,6 +130,10 @@ export function untraced(html: string): string[] {
           const [op, paths] = JSON.parse(num);
           const value = derive(result, op, paths);
           if (!shows(written, value)) found.push(`${here.id}: "${written}" is not ${op} of ${paths.join()} (${value})`);
+          // A figure marked as exact is the stored number to the last place.
+          if (node.attrs['data-exact'] !== undefined && Number(written.replace(/,/g, '')) !== value) {
+            found.push(`${here.id}: "${written}" is not exactly ${value} at ${paths.join()}`);
+          }
         } else if (at(result, text!) !== written) {
           found.push(`${here.id}: "${written}" is not the text stored at ${text}`);
         }
