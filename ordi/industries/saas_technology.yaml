@@ -68,6 +68,20 @@ sensitivity:
     - {name: onboarding share floor, part: constraints, where: {name: onboarding_floor}, field: share}
     - {name: enterprise share cap, part: constraints, where: {name: enterprise_cap}, field: share}
     - {name: assumed revenue retained per hour of the largest line, part: rows, where: {id: "$largest"}, field: retained_per_hour}
+# What-If tab: a grid of two inputs, every point solved ahead of time (ordi.core.whatif).
+what_if:
+  model: success_capacity
+  objective_name: Assumed revenue retained
+  objective_unit: currency
+  constraint_units: {success_hours: hours}
+  levers:
+    - {id: hours, name: Customer success hours, unit: hours, part: constraints, where: {name: success_hours}, field: rhs, operation: scale, steps: [0.6, 0.8, 1, 1.2, 1.4]}
+    - {id: demand, name: Hours each account group can use, unit: hours, part: rows, field: upper, operation: scale, steps: [0.6, 0.8, 1, 1.2, 1.4]}
+  scenarios:
+    - {id: base, name: Base, description: "The inputs as supplied."}
+    - {id: demand_shock, name: Demand shock, description: "Every account group can use 40 percent fewer hours.", settings: {demand: 0.6}}
+    - {id: budget_cut, name: Budget cut, description: "Customer success hours are 20 percent lower.", settings: {hours: 0.8}}
+    - {id: cautious, name: Cautious, description: "Hours available and hours usable are both 20 percent lower.", settings: {hours: 0.8, demand: 0.8}}
 copy:
   headline: Forecast recurring revenue and place customer success time
   disclaimer: Decision support only. Revenue retained per hour is your assumption, not a measurement.

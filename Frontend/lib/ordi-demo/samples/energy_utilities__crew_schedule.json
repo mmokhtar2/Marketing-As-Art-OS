@@ -601,5 +601,2586 @@
     "A person must review this before anything is done."
    ]
   }
+ },
+ "what_if": {
+  "label": "precomputed scenarios, not a live run",
+  "model": "crew_schedule",
+  "capability": "schedule",
+  "items": "shifts or jobs",
+  "config_hash": "d2f36202eb14956e861fa3b0230a352d6251d8c4c19b29e479ad800e49b43034",
+  "dataset_hash": "1480112e81fbc98121bf2a8099175d10251cb3c2fdb9e01c84799af27d7d369a",
+  "provenance": "model_generated",
+  "objective": {
+   "name": "Priority-weighted lateness",
+   "unit": "weighted minutes",
+   "sense": "minimize"
+  },
+  "levers": [
+   {
+    "id": "work",
+    "name": "Work duration",
+    "unit": "percent of the supplied values",
+    "operation": "scale",
+    "base_index": 0,
+    "steps": [
+     {
+      "amount": 1.0,
+      "value": 100.0
+     },
+     {
+      "amount": 1.1,
+      "value": 110.0
+     },
+     {
+      "amount": 1.2,
+      "value": 120.0
+     },
+     {
+      "amount": 1.3,
+      "value": 130.0
+     },
+     {
+      "amount": 1.4,
+      "value": 140.0
+     }
+    ]
+   },
+   {
+    "id": "due",
+    "name": "Time allowed until each due time",
+    "unit": "percent of the supplied values",
+    "operation": "scale",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": 0.7,
+      "value": 70.0
+     },
+     {
+      "amount": 0.85,
+      "value": 85.0
+     },
+     {
+      "amount": 1.0,
+      "value": 100.0
+     },
+     {
+      "amount": 1.15,
+      "value": 115.0
+     },
+     {
+      "amount": 1.3,
+      "value": 130.0
+     }
+    ]
+   }
+  ],
+  "scenarios": [
+   {
+    "id": "base",
+    "name": "Base",
+    "description": "The inputs as supplied.",
+    "point": 2
+   },
+   {
+    "id": "storm_work",
+    "name": "Demand shock",
+    "description": "Every work order takes 30 percent longer.",
+    "point": 17
+   },
+   {
+    "id": "tighter_targets",
+    "name": "Tighter targets",
+    "description": "Every due time is 15 percent earlier.",
+    "point": 1
+   },
+   {
+    "id": "cautious",
+    "name": "Cautious",
+    "description": "Work takes 20 percent longer and every due time is 15 percent earlier.",
+    "point": 11
+   }
+  ],
+  "base_point": 2,
+  "solves": 25,
+  "points": [
+   {
+    "index": 0,
+    "at": [
+     0,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "due",
+      "amount": 0.7,
+      "value": 70.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 295.0,
+    "delta": {
+     "objective": 295.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 4.0,
+      "delta": 4.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 187.0,
+      "delta": 187.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 310.0,
+      "delta": -25.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-4 at 165"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-4 at 130"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-2 at 60"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-4 at 75"
+      }
+     ]
+    },
+    "summary": [
+     "“Time allowed until each due time”: 100 in Base, 70 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 295 weighted minutes, 295 above the 0 of Base (lower is better).",
+     "The plan differs from the Base plan in 14 of 14 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 1,
+    "at": [
+     0,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "due",
+      "amount": 0.85,
+      "value": 85.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 30.0,
+    "delta": {
+     "objective": 30.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 1.0,
+      "delta": 1.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 15.0,
+      "delta": 15.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 320.0,
+      "delta": -15.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-4 at 215"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-3 at 110"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-2 at 60"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-4 at 75"
+      }
+     ]
+    },
+    "summary": [
+     "“Time allowed until each due time”: 100 in Base, 85 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 30 weighted minutes, 30 above the 0 of Base (lower is better).",
+     "The plan differs from the Base plan in 14 of 14 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 2,
+    "at": [
+     0,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "due",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 0.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 335.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "This is the Base run, solved with the inputs as supplied.",
+     "Priority-weighted lateness: 0 weighted minutes (lower is better).",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 3,
+    "at": [
+     0,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "due",
+      "amount": 1.15,
+      "value": 115.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 0.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 375.0,
+      "delta": 40.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-3 at 15"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-1 at 225"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-1 at 60"
+      },
+      {
+       "id": "work-order-07",
+       "base": "crew-2 at 45",
+       "value": "crew-4 at 45"
+      },
+      {
+       "id": "work-order-08",
+       "base": "crew-1 at 240",
+       "value": "crew-2 at 295"
+      }
+     ]
+    },
+    "summary": [
+     "“Time allowed until each due time”: 100 in Base, 115 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 0 weighted minutes, the same as in Base.",
+     "The plan differs from the Base plan in 9 of 14 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 4,
+    "at": [
+     0,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "due",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 0.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 455.0,
+      "delta": 120.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-2 at 350"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-1 at 260"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-2 at 60"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-1 at 205"
+      }
+     ]
+    },
+    "summary": [
+     "“Time allowed until each due time”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 0 weighted minutes, the same as in Base.",
+     "The plan differs from the Base plan in 14 of 14 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 5,
+    "at": [
+     1,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.1,
+      "value": 110.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 0.7,
+      "value": 70.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 429.0,
+    "delta": {
+     "objective": 429.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 6.0,
+      "delta": 6.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 321.0,
+      "delta": 321.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 346.0,
+      "delta": 11.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 12,
+     "examples": [
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-4 at 136"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-3 at 122"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-1 at 60"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-4 at 75"
+      },
+      {
+       "id": "work-order-06",
+       "base": "crew-3 at 150",
+       "value": "crew-3 at 161"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 110 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 70 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 429 weighted minutes, 429 above the 0 of Base (lower is better).",
+     "The plan differs from the Base plan in 12 of 14 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 6,
+    "at": [
+     1,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.1,
+      "value": 110.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 0.85,
+      "value": 85.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 98.0,
+    "delta": {
+     "objective": 98.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 4.0,
+      "delta": 4.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 69.0,
+      "delta": 69.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 332.0,
+      "delta": -3.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-3 at 216"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-4 at 183"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-1 at 60"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-2 at 75"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 110 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 85 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 98 weighted minutes, 98 above the 0 of Base (lower is better).",
+     "The plan differs from the Base plan in 14 of 14 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 7,
+    "at": [
+     1,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.1,
+      "value": 110.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 0.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 370.0,
+      "delta": 35.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-3 at 244"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-2 at 60"
+      },
+      {
+       "id": "work-order-07",
+       "base": "crew-2 at 45",
+       "value": "crew-4 at 50"
+      },
+      {
+       "id": "work-order-08",
+       "base": "crew-1 at 240",
+       "value": "crew-1 at 188"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 110 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 0 weighted minutes, the same as in Base.",
+     "The plan differs from the Base plan in 11 of 14 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 8,
+    "at": [
+     1,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.1,
+      "value": 110.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 1.15,
+      "value": 115.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 0.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 384.0,
+      "delta": 49.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-3 at 135"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-2 at 257"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-2 at 141"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-1 at 75"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 110 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 115 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 0 weighted minutes, the same as in Base.",
+     "The plan differs from the Base plan in 14 of 14 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 9,
+    "at": [
+     1,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.1,
+      "value": 110.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 0.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 401.0,
+      "delta": 66.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 10,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-4 at 251"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-2 at 237"
+      },
+      {
+       "id": "work-order-07",
+       "base": "crew-2 at 45",
+       "value": "crew-1 at 45"
+      },
+      {
+       "id": "work-order-08",
+       "base": "crew-1 at 240",
+       "value": "crew-1 at 313"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 110 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 0 weighted minutes, the same as in Base.",
+     "The plan differs from the Base plan in 10 of 14 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 10,
+    "at": [
+     2,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 0.7,
+      "value": 70.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 539.0,
+    "delta": {
+     "objective": 539.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 6.0,
+      "delta": 6.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 461.0,
+      "delta": 461.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 369.0,
+      "delta": 34.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 13,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-3 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-3 at 141"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-2 at 129"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-1 at 123"
+      },
+      {
+       "id": "work-order-06",
+       "base": "crew-3 at 150",
+       "value": "crew-4 at 150"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 70 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 539 weighted minutes, 539 above the 0 of Base (lower is better).",
+     "The plan differs from the Base plan in 13 of 14 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 11,
+    "at": [
+     2,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 0.85,
+      "value": 85.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 209.0,
+    "delta": {
+     "objective": 209.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 4.0,
+      "delta": 4.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 154.0,
+      "delta": 154.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 354.0,
+      "delta": 19.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 13,
+     "examples": [
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-3 at 195"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-2 at 129"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-1 at 60"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-4 at 75"
+      },
+      {
+       "id": "work-order-06",
+       "base": "crew-3 at 150",
+       "value": "crew-4 at 150"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 85 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 209 weighted minutes, 209 above the 0 of Base (lower is better).",
+     "The plan differs from the Base plan in 13 of 14 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 12,
+    "at": [
+     2,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 0.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 363.0,
+      "delta": 28.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 10,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-1 at 195"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-2 at 60"
+      },
+      {
+       "id": "work-order-07",
+       "base": "crew-2 at 45",
+       "value": "crew-1 at 45"
+      },
+      {
+       "id": "work-order-08",
+       "base": "crew-1 at 240",
+       "value": "crew-1 at 237"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 0 weighted minutes, the same as in Base.",
+     "The plan differs from the Base plan in 10 of 14 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 13,
+    "at": [
+     2,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 1.15,
+      "value": 115.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 0.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 420.0,
+      "delta": 85.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 13,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-3 at 294"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-3 at 252"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-1 at 195"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-2 at 75"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 115 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 0 weighted minutes, the same as in Base.",
+     "The plan differs from the Base plan in 13 of 14 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 14,
+    "at": [
+     2,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 0.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 471.0,
+      "delta": 136.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-3 at 237"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-3 at 195"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-1 at 243"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-2 at 75"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 0 weighted minutes, the same as in Base.",
+     "The plan differs from the Base plan in 14 of 14 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 15,
+    "at": [
+     3,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 0.7,
+      "value": 70.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 699.0,
+    "delta": {
+     "objective": 699.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 9.0,
+      "delta": 9.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 582.0,
+      "delta": 582.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 384.0,
+      "delta": 49.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 12,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-3 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-4 at 136"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-1 at 147"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-2 at 130"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-1 at 75"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 70 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 699 weighted minutes, 699 above the 0 of Base (lower is better).",
+     "The plan differs from the Base plan in 12 of 14 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 16,
+    "at": [
+     3,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 0.85,
+      "value": 85.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 322.0,
+    "delta": {
+     "objective": 322.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 6.0,
+      "delta": 6.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 243.0,
+      "delta": 243.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 403.0,
+      "delta": 68.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 13,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-3 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-1 at 197"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-2 at 136"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-1 at 60"
+      },
+      {
+       "id": "work-order-06",
+       "base": "crew-3 at 150",
+       "value": "crew-4 at 208"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 85 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 322 weighted minutes, 322 above the 0 of Base (lower is better).",
+     "The plan differs from the Base plan in 13 of 14 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 17,
+    "at": [
+     3,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 36.0,
+    "delta": {
+     "objective": 36.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 1.0,
+      "delta": 1.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 36.0,
+      "delta": 36.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 387.0,
+      "delta": 52.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 13,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-3 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-3 at 250"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-1 at 136"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-2 at 130"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-4 at 75"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 36 weighted minutes, 36 above the 0 of Base (lower is better).",
+     "The plan differs from the Base plan in 13 of 14 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 18,
+    "at": [
+     3,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 1.15,
+      "value": 115.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 0.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 408.0,
+      "delta": 73.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-3 at 250"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-2 at 75"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-1 at 144"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-4 at 153"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 115 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 0 weighted minutes, the same as in Base.",
+     "The plan differs from the Base plan in 14 of 14 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 19,
+    "at": [
+     3,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 0.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 434.0,
+      "delta": 99.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 13,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-3 at 261"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-2 at 284"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-2 at 147"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-2 at 75"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 0 weighted minutes, the same as in Base.",
+     "The plan differs from the Base plan in 13 of 14 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 20,
+    "at": [
+     4,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 0.7,
+      "value": 70.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 889.0,
+    "delta": {
+     "objective": 889.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 11.0,
+      "delta": 11.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 725.0,
+      "delta": 725.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 424.0,
+      "delta": 89.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 12,
+     "examples": [
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-3 at 136"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-2 at 143"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-1 at 277"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-4 at 75"
+      },
+      {
+       "id": "work-order-06",
+       "base": "crew-3 at 150",
+       "value": "crew-4 at 152"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 70 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 889 weighted minutes, 889 above the 0 of Base (lower is better).",
+     "The plan differs from the Base plan in 12 of 14 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 21,
+    "at": [
+     4,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 0.85,
+      "value": 85.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 461.0,
+    "delta": {
+     "objective": 461.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 6.0,
+      "delta": 6.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 410.0,
+      "delta": 410.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 425.0,
+      "delta": 90.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-3 at 185"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-3 at 136"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-1 at 143"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-4 at 75"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 85 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 461 weighted minutes, 461 above the 0 of Base (lower is better).",
+     "The plan differs from the Base plan in 14 of 14 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 22,
+    "at": [
+     4,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 126.0,
+    "delta": {
+     "objective": 126.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 4.0,
+      "delta": 4.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 93.0,
+      "delta": 93.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 430.0,
+      "delta": 95.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 12,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-4 at 227"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-1 at 136"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-2 at 64"
+      },
+      {
+       "id": "work-order-06",
+       "base": "crew-3 at 150",
+       "value": "crew-3 at 256"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 126 weighted minutes, 126 above the 0 of Base (lower is better).",
+     "The plan differs from the Base plan in 12 of 14 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 23,
+    "at": [
+     4,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 1.15,
+      "value": 115.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 0.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 425.0,
+      "delta": 90.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 13,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-3 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-3 at 256"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-2 at 207"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-2 at 60"
+      },
+      {
+       "id": "work-order-05",
+       "base": "crew-3 at 75",
+       "value": "crew-4 at 136"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 115 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 0 weighted minutes, the same as in Base.",
+     "The plan differs from the Base plan in 13 of 14 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 24,
+    "at": [
+     4,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "work",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 14
+     },
+     {
+      "lever": "due",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 14
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 0.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 14.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_jobs",
+      "name": "jobs finishing after their due time",
+      "unit": "jobs",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "late_minutes",
+      "name": "minutes after due times, in total",
+      "unit": "minutes",
+      "value": 0.0,
+      "delta": 0.0
+     },
+     {
+      "id": "last_finish",
+      "name": "last job finishes at",
+      "unit": "minute",
+      "value": 474.0,
+      "delta": 139.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 14,
+     "items_changed": 13,
+     "examples": [
+      {
+       "id": "work-order-01",
+       "base": "crew-1 at 15",
+       "value": "crew-2 at 15"
+      },
+      {
+       "id": "work-order-02",
+       "base": "crew-4 at 135",
+       "value": "crew-3 at 256"
+      },
+      {
+       "id": "work-order-03",
+       "base": "crew-3 at 235",
+       "value": "crew-1 at 306"
+      },
+      {
+       "id": "work-order-04",
+       "base": "crew-1 at 135",
+       "value": "crew-2 at 159"
+      },
+      {
+       "id": "work-order-06",
+       "base": "crew-3 at 150",
+       "value": "crew-4 at 150"
+      }
+     ]
+    },
+    "summary": [
+     "“Work duration”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "“Time allowed until each due time”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "Priority-weighted lateness: 0 weighted minutes, the same as in Base.",
+     "The plan differs from the Base plan in 13 of 14 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   }
+  ],
+  "capital_decision": null
  }
 }

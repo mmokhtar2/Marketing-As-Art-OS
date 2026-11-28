@@ -1,6 +1,7 @@
 // What a stored sample must say before the demo may show it. lib/ordi-demo/index.ts runs this when it is loaded, and
 // the demo pages are prerendered, so a sample that fails stops `next build`.
 import type { DemoSample } from './types';
+import { whatIfProblems } from './what-if';
 import { causalTerms, earned, framingTerms } from './wording';
 
 export const SYNTHETIC_LABEL = 'SYNTHETIC DEMO DATA';
@@ -136,6 +137,14 @@ export function sampleProblems(sample: unknown): string[] {
   if (r.plain_summary !== undefined && r.plain_summary !== null) problems.push(...summaryProblems(r.plain_summary));
   const framed = strings([r.comparison, r.plain_summary, r.explanation, r.assumptions, r.unknowns]).flatMap(framingTerms);
   need(!framed.length, `a comparison against the reader's own process: ${framed.join(', ')}`);
+
+  if (sample.what_if !== undefined && sample.what_if !== null) {
+    problems.push(...whatIfProblems(sample.what_if, r.inputs?.dataset_hash));
+    const said = strings(sample.what_if);
+    need(!said.flatMap(framingTerms).length, "a what-if run is compared with the reader's own process");
+    const claimed = said.flatMap(causalTerms);
+    need(!claimed.length, `causal wording in the what-if runs: ${claimed.join(', ')}`);
+  }
 
   if (r.capability === 'causal' && !refused) {
     need(Array.isArray(r.unknowns) && r.unknowns.includes(UNMEASURED_LIMIT), 'the unmeasured factor limit is missing');

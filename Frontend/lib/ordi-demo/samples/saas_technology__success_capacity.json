@@ -552,5 +552,2565 @@
     "A person must review this before anything is done."
    ]
   }
+ },
+ "what_if": {
+  "label": "precomputed scenarios, not a live run",
+  "model": "success_capacity",
+  "capability": "allocate",
+  "items": "items",
+  "config_hash": "60d9f809015f7ac50ec1129317416168f90f951b02526ab936ee4338de7d555d",
+  "dataset_hash": "891c45d35a408ebf1a905bebf401f2e3326fa9c2456eb8abc7175e6423b26b2a",
+  "provenance": "model_generated",
+  "objective": {
+   "name": "Assumed revenue retained",
+   "unit": "currency",
+   "sense": "maximize"
+  },
+  "levers": [
+   {
+    "id": "hours",
+    "name": "Customer success hours",
+    "unit": "hours",
+    "operation": "scale",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": 0.6,
+      "value": 814.8
+     },
+     {
+      "amount": 0.8,
+      "value": 1086.4
+     },
+     {
+      "amount": 1.0,
+      "value": 1358.0
+     },
+     {
+      "amount": 1.2,
+      "value": 1629.6
+     },
+     {
+      "amount": 1.4,
+      "value": 1901.2
+     }
+    ]
+   },
+   {
+    "id": "demand",
+    "name": "Hours each account group can use",
+    "unit": "percent of the supplied values",
+    "operation": "scale",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": 0.6,
+      "value": 60.0
+     },
+     {
+      "amount": 0.8,
+      "value": 80.0
+     },
+     {
+      "amount": 1.0,
+      "value": 100.0
+     },
+     {
+      "amount": 1.2,
+      "value": 120.0
+     },
+     {
+      "amount": 1.4,
+      "value": 140.0
+     }
+    ]
+   }
+  ],
+  "scenarios": [
+   {
+    "id": "base",
+    "name": "Base",
+    "description": "The inputs as supplied.",
+    "point": 12
+   },
+   {
+    "id": "demand_shock",
+    "name": "Demand shock",
+    "description": "Every account group can use 40 percent fewer hours.",
+    "point": 10
+   },
+   {
+    "id": "budget_cut",
+    "name": "Budget cut",
+    "description": "Customer success hours are 20 percent lower.",
+    "point": 7
+   },
+   {
+    "id": "cautious",
+    "name": "Cautious",
+    "description": "Hours available and hours usable are both 20 percent lower.",
+    "point": 6
+   }
+  ],
+  "base_point": 12,
+  "solves": 25,
+  "points": [
+   {
+    "index": 0,
+    "at": [
+     0,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 0.6,
+      "value": 814.8,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 238807.8708,
+    "delta": {
+     "objective": -159205.2472,
+     "percent": -40.0
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 814.8,
+      "delta": -543.2
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 814.8,
+      "limit": 814.8,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "78"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "41.4"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "138"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "150"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "114"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 814.8 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 238807.8708 currency, 159205.2472 (40 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 9 of 12 items.",
+     "Used in full in this run: “success hours” (814.8 of 814.8 hours), “onboarding floor”, “enterprise cap”."
+    ]
+   },
+   {
+    "index": 1,
+    "at": [
+     0,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 0.6,
+      "value": 814.8,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 257141.7552,
+    "delta": {
+     "objective": -140871.3628,
+     "percent": -35.39
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 814.8,
+      "delta": -543.2
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 7.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 814.8,
+      "limit": 814.8,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "23.4"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "184"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "200"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "152"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 814.8 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 257141.7552 currency, 140871.3628 (35.39 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 9 of 12 items.",
+     "Used in full in this run: “success hours” (814.8 of 814.8 hours), “onboarding floor”, “enterprise cap”."
+    ]
+   },
+   {
+    "index": 2,
+    "at": [
+     0,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 0.6,
+      "value": 814.8,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 265886.72,
+    "delta": {
+     "objective": -132126.398,
+     "percent": -33.2
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 814.8,
+      "delta": -543.2
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 5.0,
+      "delta": -4.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 814.8,
+      "limit": 814.8,
+      "unit": "hours"
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 6,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "157.4"
+      },
+      {
+       "id": "mid-market-support-follow-up",
+       "base": "86.4",
+       "value": "0"
+      },
+      {
+       "id": "small-business-onboarding",
+       "base": "12.6",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 814.8 in this run (hours).",
+     "Assumed revenue retained: 265886.72 currency, 132126.398 (33.2 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 6 of 12 items.",
+     "Used in full in this run: “success hours” (814.8 of 814.8 hours), “enterprise cap”."
+    ]
+   },
+   {
+    "index": 3,
+    "at": [
+     0,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 0.6,
+      "value": 814.8,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 271672.818,
+    "delta": {
+     "objective": -126340.3,
+     "percent": -31.74
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 814.8,
+      "delta": -543.2
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 4.0,
+      "delta": -5.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 814.8,
+      "limit": 814.8,
+      "unit": "hours"
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "107.4"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "300"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "228"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 814.8 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 271672.818 currency, 126340.3 (31.74 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 9 of 12 items.",
+     "Used in full in this run: “success hours” (814.8 of 814.8 hours), “enterprise cap”."
+    ]
+   },
+   {
+    "index": 4,
+    "at": [
+     0,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 0.6,
+      "value": 814.8,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 274366.778,
+    "delta": {
+     "objective": -123646.34,
+     "percent": -31.07
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 814.8,
+      "delta": -543.2
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 4.0,
+      "delta": -5.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 814.8,
+      "limit": 814.8,
+      "unit": "hours"
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "57.4"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "350"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "266"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 814.8 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 274366.778 currency, 123646.34 (31.07 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 9 of 12 items.",
+     "Used in full in this run: “success hours” (814.8 of 814.8 hours), “enterprise cap”."
+    ]
+   },
+   {
+    "index": 5,
+    "at": [
+     1,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 0.8,
+      "value": 1086.4,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 283548.6832,
+    "delta": {
+     "objective": -114464.4348,
+     "percent": -28.76
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1086.4,
+      "delta": -271.6
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1086.4,
+      "limit": 1086.4,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 10,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "78"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "78"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "138"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "150"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "114"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1086.4 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 283548.6832 currency, 114464.4348 (28.76 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 10 of 12 items.",
+     "Used in full in this run: “success hours” (1086.4 of 1086.4 hours), “onboarding floor”."
+    ]
+   },
+   {
+    "index": 6,
+    "at": [
+     1,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 0.8,
+      "value": 1086.4,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 318410.4944,
+    "delta": {
+     "objective": -79602.6236,
+     "percent": -20.0
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1086.4,
+      "delta": -271.6
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1086.4,
+      "limit": 1086.4,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "104"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "55.2"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "184"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "200"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "152"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1086.4 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 318410.4944 currency, 79602.6236 (20 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 9 of 12 items.",
+     "Used in full in this run: “success hours” (1086.4 of 1086.4 hours), “onboarding floor”, “enterprise cap”."
+    ]
+   },
+   {
+    "index": 7,
+    "at": [
+     1,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 0.8,
+      "value": 1086.4,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 337677.2936,
+    "delta": {
+     "objective": -60335.8244,
+     "percent": -15.16
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1086.4,
+      "delta": -271.6
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 7.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1086.4,
+      "limit": 1086.4,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 5,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "63.2"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "0"
+      },
+      {
+       "id": "mid-market-support-follow-up",
+       "base": "86.4",
+       "value": "0"
+      },
+      {
+       "id": "small-business-onboarding",
+       "base": "12.6",
+       "value": "27.28"
+      },
+      {
+       "id": "small-business-support-follow-up",
+       "base": "230",
+       "value": "165.92"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1086.4 in this run (hours).",
+     "Assumed revenue retained: 337677.2936 currency, 60335.8244 (15.16 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 5 of 12 items.",
+     "Used in full in this run: “success hours” (1086.4 of 1086.4 hours), “onboarding floor”, “enterprise cap”."
+    ]
+   },
+   {
+    "index": 8,
+    "at": [
+     1,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 0.8,
+      "value": 1086.4,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 350205.72,
+    "delta": {
+     "objective": -47807.398,
+     "percent": -12.01
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1086.4,
+      "delta": -271.6
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 5.0,
+      "delta": -4.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1086.4,
+      "limit": 1086.4,
+      "unit": "hours"
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "243.2"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "300"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "228"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1086.4 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 350205.72 currency, 47807.398 (12.01 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 9 of 12 items.",
+     "Used in full in this run: “success hours” (1086.4 of 1086.4 hours), “enterprise cap”."
+    ]
+   },
+   {
+    "index": 9,
+    "at": [
+     1,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 0.8,
+      "value": 1086.4,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 356670.58,
+    "delta": {
+     "objective": -41342.538,
+     "percent": -10.39
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1086.4,
+      "delta": -271.6
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 5.0,
+      "delta": -4.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1086.4,
+      "limit": 1086.4,
+      "unit": "hours"
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "193.2"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "350"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "266"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1086.4 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 356670.58 currency, 41342.538 (10.39 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 9 of 12 items.",
+     "Used in full in this run: “success hours” (1086.4 of 1086.4 hours), “enterprise cap”."
+    ]
+   },
+   {
+    "index": 10,
+    "at": [
+     2,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.0,
+      "value": 1358.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "demand",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 322074.64,
+    "delta": {
+     "objective": -75938.478,
+     "percent": -19.08
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1358.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 11.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1358.0,
+      "limit": 1358.0,
+      "unit": "hours"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "78"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "78"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "138"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "150"
+      },
+      {
+       "id": "mid-market-adoption-review",
+       "base": "0",
+       "value": "38"
+      }
+     ]
+    },
+    "summary": [
+     "“Hours each account group can use”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 322074.64 currency, 75938.478 (19.08 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 12 items.",
+     "Used in full in this run: “success hours” (1358 of 1358 hours)."
+    ]
+   },
+   {
+    "index": 11,
+    "at": [
+     2,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.0,
+      "value": 1358.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 364368.304,
+    "delta": {
+     "objective": -33644.814,
+     "percent": -8.45
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1358.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1358.0,
+      "limit": 1358.0,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 10,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "104"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "104"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "184"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "200"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "152"
+      }
+     ]
+    },
+    "summary": [
+     "“Hours each account group can use”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 364368.304 currency, 33644.814 (8.45 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 10 of 12 items.",
+     "Used in full in this run: “success hours” (1358 of 1358 hours), “onboarding floor”."
+    ]
+   },
+   {
+    "index": 12,
+    "at": [
+     2,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.0,
+      "value": 1358.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 398013.118,
+    "delta": {
+     "objective": 0.0,
+     "percent": 0.0
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1358.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1358.0,
+      "limit": 1358.0,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "This is the Base run, solved with the inputs as supplied.",
+     "Assumed revenue retained: 398013.118 currency (higher is better).",
+     "Used in full in this run: “success hours” (1358 of 1358 hours), “onboarding floor”, “enterprise cap”."
+    ]
+   },
+   {
+    "index": 13,
+    "at": [
+     2,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.0,
+      "value": 1358.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 418212.832,
+    "delta": {
+     "objective": 20199.714,
+     "percent": 5.08
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1358.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 7.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1358.0,
+      "limit": 1358.0,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "103"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "276"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "300"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "228"
+      }
+     ]
+    },
+    "summary": [
+     "“Hours each account group can use”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 418212.832 currency, 20199.714 (5.08 percent) above the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 9 of 12 items.",
+     "Used in full in this run: “success hours” (1358 of 1358 hours), “onboarding floor”, “enterprise cap”."
+    ]
+   },
+   {
+    "index": 14,
+    "at": [
+     2,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.0,
+      "value": 1358.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 433747.972,
+    "delta": {
+     "objective": 35734.854,
+     "percent": 8.98
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1358.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 7.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1358.0,
+      "limit": 1358.0,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "7"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "322"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "350"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "266"
+      }
+     ]
+    },
+    "summary": [
+     "“Hours each account group can use”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 433747.972 currency, 35734.854 (8.98 percent) above the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 9 of 12 items.",
+     "Used in full in this run: “success hours” (1358 of 1358 hours), “onboarding floor”, “enterprise cap”."
+    ]
+   },
+   {
+    "index": 15,
+    "at": [
+     3,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.2,
+      "value": 1629.6,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 334695.72,
+    "delta": {
+     "objective": -63317.398,
+     "percent": -15.91
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1482.0,
+      "delta": 124.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 12.0,
+      "delta": 3.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "success hours",
+      "activity": 1482.0,
+      "limit": 1629.6,
+      "unit": "hours"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 12,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "78"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "78"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "138"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "150"
+      },
+      {
+       "id": "mid-market-adoption-review",
+       "base": "0",
+       "value": "108"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1629.6 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 334695.72 currency, 63317.398 (15.91 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 12 of 12 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “success hours” (1482 of 1629.6 hours)."
+    ]
+   },
+   {
+    "index": 16,
+    "at": [
+     3,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.2,
+      "value": 1629.6,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 404678.048,
+    "delta": {
+     "objective": 6664.93,
+     "percent": 1.67
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1629.6,
+      "delta": 271.6
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1629.6,
+      "limit": 1629.6,
+      "unit": "hours"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 10,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "104"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "104"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "184"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "200"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "152"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1629.6 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 404678.048 currency, 6664.93 (1.67 percent) above the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 10 of 12 items.",
+     "Used in full in this run: “success hours” (1629.6 of 1629.6 hours)."
+    ]
+   },
+   {
+    "index": 17,
+    "at": [
+     3,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.2,
+      "value": 1629.6,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 445187.9248,
+    "delta": {
+     "objective": 47174.8068,
+     "percent": 11.85
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1629.6,
+      "delta": 271.6
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1629.6,
+      "limit": 1629.6,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "130"
+      },
+      {
+       "id": "mid-market-support-follow-up",
+       "base": "86.4",
+       "value": "280"
+      },
+      {
+       "id": "small-business-onboarding",
+       "base": "12.6",
+       "value": "5.92"
+      },
+      {
+       "id": "small-business-renewal-preparation",
+       "base": "0",
+       "value": "23.68"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1629.6 in this run (hours).",
+     "Assumed revenue retained: 445187.9248 currency, 47174.8068 (11.85 percent) above the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 12 items.",
+     "Used in full in this run: “success hours” (1629.6 of 1629.6 hours), “onboarding floor”."
+    ]
+   },
+   {
+    "index": 18,
+    "at": [
+     3,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.2,
+      "value": 1629.6,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 477615.7416,
+    "delta": {
+     "objective": 79602.6236,
+     "percent": 20.0
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1629.6,
+      "delta": 271.6
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1629.6,
+      "limit": 1629.6,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "156"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "82.8"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "276"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "300"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "228"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1629.6 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 477615.7416 currency, 79602.6236 (20 percent) above the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 9 of 12 items.",
+     "Used in full in this run: “success hours” (1629.6 of 1629.6 hours), “onboarding floor”, “enterprise cap”."
+    ]
+   },
+   {
+    "index": 19,
+    "at": [
+     3,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.2,
+      "value": 1629.6,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 498748.3704,
+    "delta": {
+     "objective": 100735.2524,
+     "percent": 25.31
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1629.6,
+      "delta": 271.6
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 7.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1629.6,
+      "limit": 1629.6,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "142.8"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "0"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "322"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "350"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "266"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1629.6 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 498748.3704 currency, 100735.2524 (25.31 percent) above the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 9 of 12 items.",
+     "Used in full in this run: “success hours” (1629.6 of 1629.6 hours), “onboarding floor”, “enterprise cap”."
+    ]
+   },
+   {
+    "index": 20,
+    "at": [
+     4,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.4,
+      "value": 1901.2,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 334695.72,
+    "delta": {
+     "objective": -63317.398,
+     "percent": -15.91
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1482.0,
+      "delta": 124.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 12.0,
+      "delta": 3.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "success hours",
+      "activity": 1482.0,
+      "limit": 1901.2,
+      "unit": "hours"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 12,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "78"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "78"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "138"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "150"
+      },
+      {
+       "id": "mid-market-adoption-review",
+       "base": "0",
+       "value": "108"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1901.2 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 334695.72 currency, 63317.398 (15.91 percent) below the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 12 of 12 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “success hours” (1482 of 1901.2 hours)."
+    ]
+   },
+   {
+    "index": 21,
+    "at": [
+     4,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.4,
+      "value": 1901.2,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 441026.552,
+    "delta": {
+     "objective": 43013.434,
+     "percent": 10.81
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1901.2,
+      "delta": 543.2
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 11.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1901.2,
+      "limit": 1901.2,
+      "unit": "hours"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "104"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "104"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "184"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "200"
+      },
+      {
+       "id": "mid-market-adoption-review",
+       "base": "0",
+       "value": "141.2"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1901.2 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 441026.552 currency, 43013.434 (10.81 percent) above the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 12 items.",
+     "Used in full in this run: “success hours” (1901.2 of 1901.2 hours)."
+    ]
+   },
+   {
+    "index": 22,
+    "at": [
+     4,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.4,
+      "value": 1901.2,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 486277.7456,
+    "delta": {
+     "objective": 88264.6276,
+     "percent": 22.18
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1901.2,
+      "delta": 543.2
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1901.2,
+      "limit": 1901.2,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "130"
+      },
+      {
+       "id": "mid-market-support-follow-up",
+       "base": "86.4",
+       "value": "280"
+      },
+      {
+       "id": "small-business-onboarding",
+       "base": "12.6",
+       "value": "60.24"
+      },
+      {
+       "id": "small-business-renewal-preparation",
+       "base": "0",
+       "value": "240.96"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1901.2 in this run (hours).",
+     "Assumed revenue retained: 486277.7456 currency, 88264.6276 (22.18 percent) above the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 12 items.",
+     "Used in full in this run: “success hours” (1901.2 of 1901.2 hours), “onboarding floor”."
+    ]
+   },
+   {
+    "index": 23,
+    "at": [
+     4,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.4,
+      "value": 1901.2,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 525949.04,
+    "delta": {
+     "objective": 127935.922,
+     "percent": 32.14
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1901.2,
+      "delta": 543.2
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 8.0,
+      "delta": -1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1901.2,
+      "limit": 1901.2,
+      "unit": "hours"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "156"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "156"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "276"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "300"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "228"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1901.2 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 525949.04 currency, 127935.922 (32.14 percent) above the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 9 of 12 items.",
+     "Used in full in this run: “success hours” (1901.2 of 1901.2 hours)."
+    ]
+   },
+   {
+    "index": 24,
+    "at": [
+     4,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "hours",
+      "amount": 1.4,
+      "value": 1901.2,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 12
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 557218.3652,
+    "delta": {
+     "objective": 159205.2472,
+     "percent": 40.0
+    },
+    "outputs": [
+     {
+      "id": "success_hours",
+      "name": "success hours used",
+      "unit": "hours",
+      "value": 1901.2,
+      "delta": 543.2
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "success hours",
+      "activity": 1901.2,
+      "limit": 1901.2,
+      "unit": "hours"
+     },
+     {
+      "name": "onboarding floor",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     },
+     {
+      "name": "enterprise cap",
+      "activity": null,
+      "limit": null,
+      "unit": null
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 12,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "enterprise-adoption-review",
+       "base": "130",
+       "value": "182"
+      },
+      {
+       "id": "enterprise-onboarding",
+       "base": "69",
+       "value": "96.6"
+      },
+      {
+       "id": "enterprise-renewal-preparation",
+       "base": "230",
+       "value": "322"
+      },
+      {
+       "id": "enterprise-support-follow-up",
+       "base": "250",
+       "value": "350"
+      },
+      {
+       "id": "mid-market-onboarding",
+       "base": "190",
+       "value": "266"
+      }
+     ]
+    },
+    "summary": [
+     "“Customer success hours”: 1358 in Base, 1901.2 in this run (hours).",
+     "“Hours each account group can use”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Assumed revenue retained: 557218.3652 currency, 159205.2472 (40 percent) above the 398013.118 of Base (higher is better).",
+     "The plan differs from the Base plan in 9 of 12 items.",
+     "Used in full in this run: “success hours” (1901.2 of 1901.2 hours), “onboarding floor”, “enterprise cap”."
+    ]
+   }
+  ],
+  "capital_decision": null
  }
 }

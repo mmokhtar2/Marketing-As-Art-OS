@@ -1,4 +1,5 @@
-// ORDI demo, phase 5C: the Dashboard, Decisions and Report tabs.
+// ORDI demo, phase 5C: the Dashboard, Decisions and Report tabs. The What-If tab beside them is also tested in
+// ordi-demo-what-if.test.ts.
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +26,7 @@ import { all, derive, ownWords, panelHtml, parse, shows, storedResult, textOf, u
 const REPO = path.resolve(__dirname, '../..');
 const SLUGS: IndustrySlug[] = [...WAVE_A, ...WAVE_B];
 const OPTIMISATION = ['allocate', 'schedule', 'route'];
-const NEW_TABS = ['dashboard', 'decisions'] as const;
+const NEW_TABS = ['dashboard', 'decisions', 'what-if'] as const;
 
 const pages = new Map<string, Promise<string>>();
 const page = (slug: string) => {
@@ -43,17 +44,17 @@ const entries = DEMO_SAMPLES.map((e) => [e.id, e] as const);
 const of = (capability: string) => entries.filter(([, e]) => e.sample.result.capability === capability);
 
 describe.each(SLUGS)('%s', (slug) => {
-  it('has three tabs, each tied to its panel, with the dashboard open', async () => {
+  it('has four tabs, each tied to its panel, with the dashboard open', async () => {
     const root = parse(await page(slug));
     const tabs = all(root, (n) => n.attrs.role === 'tab');
-    expect(tabs.map(textOf)).toEqual(['Dashboard', 'Decisions', 'Report']);
+    expect(tabs.map(textOf)).toEqual(['Dashboard', 'Decisions', 'Report', 'What-If']);
     expect(all(root, (n) => n.attrs.role === 'tablist')).toHaveLength(1);
-    expect(tabs.map((t) => t.attrs['aria-selected'])).toEqual(['true', 'false', 'false']);
-    expect(tabs.map((t) => t.attrs.tabindex)).toEqual(['0', '-1', '-1']);
+    expect(tabs.map((t) => t.attrs['aria-selected'])).toEqual(['true', 'false', 'false', 'false']);
+    expect(tabs.map((t) => t.attrs.tabindex)).toEqual(['0', '-1', '-1', '-1']);
     const panels = all(root, (n) => n.attrs.role === 'tabpanel');
     expect(panels.map((p) => p.attrs.id)).toEqual(tabs.map((t) => t.attrs['aria-controls']));
     expect(panels.map((p) => p.attrs['aria-labelledby'])).toEqual(tabs.map((t) => t.attrs.id));
-    expect(panels.map((p) => 'hidden' in p.attrs)).toEqual([false, true, true]);
+    expect(panels.map((p) => 'hidden' in p.attrs)).toEqual([false, true, true, true]);
   });
 
   it('keeps the report tab byte for byte the page as it was', async () => {
@@ -320,12 +321,13 @@ describe('which tab an address opens', () => {
     ['?tab=report', '', 'report'], ['?tab=nope', '', 'dashboard'], ['?x=1&tab=report', '', 'report'],
     ['', '#media_mix', 'report'], ['', '#dash-media_mix', 'dashboard'], ['', '#dec-media_mix', 'decisions'],
     ['?tab=decisions', '#media_mix', 'decisions'], ['', '#', 'dashboard'],
+    ['?tab=what-if', '', 'what-if'], ['', '#wi-title', 'what-if'],
   ])('%s%s opens %s', (search, hash, tab) => {
     expect(tabFor(search, hash)).toBe(tab);
   });
 
   it.each([
-    [0, 'ArrowRight', 1], [2, 'ArrowRight', 0], [0, 'ArrowLeft', 2], [1, 'Home', 0], [1, 'End', 2], [1, 'Enter', null],
+    [0, 'ArrowRight', 1], [3, 'ArrowRight', 0], [0, 'ArrowLeft', 3], [1, 'Home', 0], [1, 'End', 3], [1, 'Enter', null],
     [1, 'Tab', null],
   ])('from tab %d, %s moves to %s', (from, key, to) => {
     expect(nextTab(from, key, TABS.length)).toBe(to);

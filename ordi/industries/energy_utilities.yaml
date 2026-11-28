@@ -82,6 +82,20 @@ sensitivity:
     - {name: job durations, part: rows, where: {type: task}, field: duration}
     - {name: due times, part: rows, where: {type: task}, field: due}
     - {name: earliest start times, part: rows, where: {type: task}, field: release}
+# What-If tab: a grid of two inputs, every point solved ahead of time (ordi.core.whatif).
+what_if:
+  model: crew_schedule
+  objective_name: Priority-weighted lateness
+  objective_unit: weighted minutes
+  time_limit_s: 25
+  levers:
+    - {id: work, name: Work duration, unit: minutes, part: rows, where: {type: task}, field: duration, operation: scale, steps: [1, 1.1, 1.2, 1.3, 1.4]}
+    - {id: due, name: Time allowed until each due time, unit: minute of the day plan, part: rows, where: {type: task}, field: due, operation: scale, steps: [0.7, 0.85, 1, 1.15, 1.3]}
+  scenarios:
+    - {id: base, name: Base, description: "The inputs as supplied."}
+    - {id: storm_work, name: Demand shock, description: "Every work order takes 30 percent longer.", settings: {work: 1.3}}
+    - {id: tighter_targets, name: Tighter targets, description: "Every due time is 15 percent earlier.", settings: {due: 0.85}}
+    - {id: cautious, name: Cautious, description: "Work takes 20 percent longer and every due time is 15 percent earlier.", settings: {work: 1.2, due: 0.85}}
 copy:
   headline: Plan for load and stress the capacity margin
   disclaimer: Decision support only. Planning support only; not a grid operating tool.

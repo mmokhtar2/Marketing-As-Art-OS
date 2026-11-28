@@ -35,13 +35,16 @@ WAVE_B: dict[str, tuple[str, ...]] = {
 
 def build(industry: str, model: str) -> dict:
     """The stored example of one decision model: label, job and result."""
-    from ordi.core import compare, registry
+    from ordi.core import compare, registry, whatif
 
     made = sample(industry, model, seed=SEED)
     job = {"id": f"sample-{industry}-{model}-{SEED}", "capability": made["capability"], "industry": industry,
            "params": made["params"], "dataset": made["dataset"]}
     result = compare.attach(job, registry.run(job))       # a comparison only for allocate, schedule and route
     example = {"label": made["label"], "job": job, "result": result}
+    grid = whatif.build(job, result)       # the What-If runs, for the one model of the pack that has a grid
+    if grid:
+        example["what_if"] = grid
     if made["capability"] in ("predict", "causal"):
         example["job"] = dict(job, dataset=job["dataset"][:EXAMPLE_ROWS])
         example["job_note"] = (f"Only the first {EXAMPLE_ROWS} of {len(job['dataset'])} input rows are shown. "

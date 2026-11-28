@@ -87,6 +87,20 @@ sensitivity:
     - {name: job durations, part: rows, where: {type: task}, field: duration}
     - {name: due times, part: rows, where: {type: task}, field: due}
     - {name: earliest start times, part: rows, where: {type: task}, field: release}
+# What-If tab: a grid of two inputs, every point solved ahead of time (ordi.core.whatif).
+what_if:
+  model: maintenance_budget
+  objective_name: Priority points funded
+  objective_unit: points
+  constraint_units: {maintenance_budget: currency, contractor_time: contractor days}
+  levers:
+    - {id: budget, name: Maintenance budget, unit: currency, part: constraints, where: {name: maintenance_budget}, field: rhs, operation: scale, steps: [0.7, 0.85, 1, 1.15, 1.3]}
+    - {id: days, name: Contractor days, unit: days, part: constraints, where: {name: contractor_time}, field: rhs, operation: add, steps: [-40, -20, 0, 20, 40]}
+  scenarios:
+    - {id: base, name: Base, description: "The inputs as supplied."}
+    - {id: contractor_shortage, name: Contractor shortage, description: "Contractor days are 40 fewer.", settings: {days: -40}}
+    - {id: budget_cut, name: Budget cut, description: "The maintenance budget is 15 percent lower.", settings: {budget: 0.85}}
+    - {id: cautious, name: Cautious, description: "The budget is 15 percent lower and contractor days 20 fewer.", settings: {budget: 0.85, days: -20}}
 copy:
   headline: Forecast occupancy and plan maintenance work
   disclaimer: Decision support only. Priority scores and costs are your inputs. Not a property valuation.
