@@ -122,6 +122,19 @@ sensitivity:
     - {name: service minutes, part: rows, where: {type: stop}, field: service_time}
     - {name: vehicle capacity, part: rows, where: {type: vehicle}, field: capacity}
     - {name: stop demand, part: rows, where: {type: stop}, field: demand}
+# What-If tab: a grid of two inputs, every point solved ahead of time (ordi.core.whatif).
+what_if:
+  model: nurse_roster
+  objective_name: Roster score
+  objective_unit: penalty points
+  levers:
+    - {id: weekend, name: Nurses per weekend day shift, unit: nurses, part: rows, where: {id: [day6-early, day6-late, day7-early, day7-late]}, field: required, operation: add, steps: [-1, 0, 1, 2, 3]}
+    - {id: limit, name: Shifts allowed per nurse, unit: shifts, part: rows, where: {type: resource}, field: max_shifts, operation: add, steps: [-2, -1, 0, 1, 2]}
+  scenarios:
+    - {id: base, name: Base, description: "The inputs as supplied."}
+    - {id: weekend_surge, name: Demand shock, description: "Two more nurses on each weekend day shift.", settings: {weekend: 2}}
+    - {id: tighter_limit, name: Budget cut, description: "Each nurse may take one shift fewer.", settings: {limit: -1}}
+    - {id: cautious, name: Cautious, description: "One more nurse on each weekend day shift, and one shift fewer allowed per nurse.", settings: {weekend: 1, limit: -1}}
 copy:
   headline: Build rosters that respect coverage and rest rules
   disclaimer: Decision support only. Operational rostering only. No clinical decisions are made.

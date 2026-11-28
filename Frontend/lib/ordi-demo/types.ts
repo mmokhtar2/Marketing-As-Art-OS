@@ -1,4 +1,6 @@
 // The result contract of ordi/core/schema.py, as far as the demo reads it.
+import type { WhatIfBlock } from './what-if';
+
 export interface DemoResult {
   job_id: string;
   capability: string;
@@ -76,6 +78,8 @@ export interface DemoSample {
   result: DemoResult;
   /** The value built into the generated data of a treatment study. */
   planted_effect?: number;
+  /** One decision model of each industry also stores runs solved ahead of time for the What-If tab. */
+  what_if?: WhatIfBlock | null;
 }
 
 export interface DemoEntry {

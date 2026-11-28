@@ -898,5 +898,1989 @@
     "A person must review this before anything is done."
    ]
   }
+ },
+ "what_if": {
+  "label": "precomputed scenarios, not a live run",
+  "model": "nurse_roster",
+  "capability": "schedule",
+  "items": "shifts or jobs",
+  "config_hash": "1f367d769f93b4b3c0dfabb47e025920e322cbafb2eb6a7f903450582fb6926a",
+  "dataset_hash": "c35184c3c49ae009ea98d949bbb203b5910bc5b5614c53f0792f8a1ca16aff6f",
+  "provenance": "model_generated",
+  "objective": {
+   "name": "Roster score",
+   "unit": "penalty points",
+   "sense": "minimize"
+  },
+  "levers": [
+   {
+    "id": "weekend",
+    "name": "Nurses per weekend day shift",
+    "unit": "nurses",
+    "operation": "add",
+    "base_index": 1,
+    "steps": [
+     {
+      "amount": -1.0,
+      "value": 1.0
+     },
+     {
+      "amount": 0.0,
+      "value": 2.0
+     },
+     {
+      "amount": 1.0,
+      "value": 3.0
+     },
+     {
+      "amount": 2.0,
+      "value": 4.0
+     },
+     {
+      "amount": 3.0,
+      "value": 5.0
+     }
+    ]
+   },
+   {
+    "id": "limit",
+    "name": "Shifts allowed per nurse",
+    "unit": "shifts",
+    "operation": "add",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": -2.0,
+      "value": 3.0
+     },
+     {
+      "amount": -1.0,
+      "value": 4.0
+     },
+     {
+      "amount": 0.0,
+      "value": 5.0
+     },
+     {
+      "amount": 1.0,
+      "value": 6.0
+     },
+     {
+      "amount": 2.0,
+      "value": 7.0
+     }
+    ]
+   }
+  ],
+  "scenarios": [
+   {
+    "id": "base",
+    "name": "Base",
+    "description": "The inputs as supplied.",
+    "point": 7
+   },
+   {
+    "id": "weekend_surge",
+    "name": "Demand shock",
+    "description": "Two more nurses on each weekend day shift.",
+    "point": 17
+   },
+   {
+    "id": "tighter_limit",
+    "name": "Budget cut",
+    "description": "Each nurse may take one shift fewer.",
+    "point": 6
+   },
+   {
+    "id": "cautious",
+    "name": "Cautious",
+    "description": "One more nurse on each weekend day shift, and one shift fewer allowed per nurse.",
+    "point": 11
+   }
+  ],
+  "base_point": 7,
+  "solves": 25,
+  "points": [
+   {
+    "index": 0,
+    "at": [
+     0,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": -1.0,
+      "value": 1.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": -2.0,
+      "value": 3.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day1-early needs exactly 2",
+     "day1-late needs exactly 2",
+     "day1-night needs exactly 1",
+     "day2-early needs exactly 2",
+     "day2-late needs exactly 2"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 1 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 3 in this run (shifts).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day1-early needs exactly 2”.",
+     "Reported: “day1-late needs exactly 2”.",
+     "Reported: “day1-night needs exactly 1”.",
+     "Reported: “day2-early needs exactly 2”.",
+     "Reported: “day2-late needs exactly 2”."
+    ]
+   },
+   {
+    "index": 1,
+    "at": [
+     0,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": -1.0,
+      "value": 1.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": -1.0,
+      "value": 4.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -34.0,
+    "delta": {
+     "objective": 4.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 31.0,
+      "delta": -4.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 17.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "shifts allowed per person",
+      "activity": 1.0,
+      "limit": 10.0,
+      "unit": "people at their limit"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 8,
+     "examples": [
+      {
+       "id": "day1-late",
+       "base": "nurse-02 at 14, nurse-10 at 14",
+       "value": "nurse-02 at 14, nurse-04 at 14"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-07 at 38"
+      },
+      {
+       "id": "day3-early",
+       "base": "nurse-05 at 54, nurse-06 at 54",
+       "value": "nurse-03 at 54, nurse-06 at 54"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-10 at 62"
+      },
+      {
+       "id": "day6-early",
+       "base": "nurse-04 at 126, nurse-07 at 126",
+       "value": "nurse-07 at 126"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 1 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 4 in this run (shifts).",
+     "Roster score: -34 penalty points, 4 above the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 8 of 21 shifts or jobs.",
+     "Used in full in this run: “shifts allowed per person” (1 of 10 people at their limit)."
+    ]
+   },
+   {
+    "index": 2,
+    "at": [
+     0,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": -1.0,
+      "value": 1.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": 0.0,
+      "value": 5.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -34.0,
+    "delta": {
+     "objective": 4.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 31.0,
+      "delta": -4.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 17.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 10,
+     "examples": [
+      {
+       "id": "day1-late",
+       "base": "nurse-02 at 14, nurse-10 at 14",
+       "value": "nurse-02 at 14, nurse-04 at 14"
+      },
+      {
+       "id": "day1-night",
+       "base": "nurse-05 at 22",
+       "value": "nurse-03 at 22"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-10 at 38"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-07 at 62"
+      },
+      {
+       "id": "day4-early",
+       "base": "nurse-06 at 78, nurse-07 at 78",
+       "value": "nurse-07 at 78, nurse-08 at 78"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 1 in this run (nurses).",
+     "Roster score: -34 penalty points, 4 above the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 10 of 21 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 3,
+    "at": [
+     0,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": -1.0,
+      "value": 1.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": 1.0,
+      "value": 6.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -34.0,
+    "delta": {
+     "objective": 4.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 31.0,
+      "delta": -4.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 17.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 10,
+     "examples": [
+      {
+       "id": "day1-night",
+       "base": "nurse-05 at 22",
+       "value": "nurse-03 at 22"
+      },
+      {
+       "id": "day2-early",
+       "base": "nurse-08 at 30, nurse-09 at 30",
+       "value": "nurse-05 at 30, nurse-08 at 30"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-10 at 38"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-07 at 62"
+      },
+      {
+       "id": "day4-early",
+       "base": "nurse-06 at 78, nurse-07 at 78",
+       "value": "nurse-07 at 78, nurse-08 at 78"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 1 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 6 in this run (shifts).",
+     "Roster score: -34 penalty points, 4 above the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 10 of 21 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 4,
+    "at": [
+     0,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": -1.0,
+      "value": 1.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": 2.0,
+      "value": 7.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -34.0,
+    "delta": {
+     "objective": 4.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 31.0,
+      "delta": -4.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 17.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 8,
+     "examples": [
+      {
+       "id": "day1-late",
+       "base": "nurse-02 at 14, nurse-10 at 14",
+       "value": "nurse-02 at 14, nurse-07 at 14"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-06 at 38"
+      },
+      {
+       "id": "day3-early",
+       "base": "nurse-05 at 54, nurse-06 at 54",
+       "value": "nurse-03 at 54, nurse-06 at 54"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-10 at 62"
+      },
+      {
+       "id": "day6-early",
+       "base": "nurse-04 at 126, nurse-07 at 126",
+       "value": "nurse-07 at 126"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 1 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 7 in this run (shifts).",
+     "Roster score: -34 penalty points, 4 above the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 8 of 21 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 5,
+    "at": [
+     1,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 0.0,
+      "value": 2.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "limit",
+      "amount": -2.0,
+      "value": 3.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day1-early needs exactly 2",
+     "day1-late needs exactly 2",
+     "day1-night needs exactly 1",
+     "day2-night needs exactly 1",
+     "day3-early needs exactly 2"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Shifts allowed per nurse”: 5 in Base, 3 in this run (shifts).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day1-early needs exactly 2”.",
+     "Reported: “day1-late needs exactly 2”.",
+     "Reported: “day1-night needs exactly 1”.",
+     "Reported: “day2-night needs exactly 1”.",
+     "Reported: “day3-early needs exactly 2”."
+    ]
+   },
+   {
+    "index": 6,
+    "at": [
+     1,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 0.0,
+      "value": 2.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "limit",
+      "amount": -1.0,
+      "value": 4.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -38.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 35.0,
+      "delta": 0.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 15.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "shifts allowed per person",
+      "activity": 5.0,
+      "limit": 10.0,
+      "unit": "people at their limit"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 9,
+     "examples": [
+      {
+       "id": "day1-late",
+       "base": "nurse-02 at 14, nurse-10 at 14",
+       "value": "nurse-02 at 14, nurse-07 at 14"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-01 at 38, nurse-04 at 38"
+      },
+      {
+       "id": "day3-early",
+       "base": "nurse-05 at 54, nurse-06 at 54",
+       "value": "nurse-03 at 54, nurse-06 at 54"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-10 at 62"
+      },
+      {
+       "id": "day3-night",
+       "base": "nurse-05 at 70",
+       "value": "nurse-03 at 70"
+      }
+     ]
+    },
+    "summary": [
+     "“Shifts allowed per nurse”: 5 in Base, 4 in this run (shifts).",
+     "Roster score: -38 penalty points, the same as in Base.",
+     "The plan differs from the Base plan in 9 of 21 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "Used in full in this run: “shifts allowed per person” (5 of 10 people at their limit)."
+    ]
+   },
+   {
+    "index": 7,
+    "at": [
+     1,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 0.0,
+      "value": 2.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "limit",
+      "amount": 0.0,
+      "value": 5.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -38.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 35.0,
+      "delta": 0.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 15.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "This is the Base run, solved with the inputs as supplied.",
+     "Roster score: -38 penalty points (lower is better).",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 8,
+    "at": [
+     1,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 0.0,
+      "value": 2.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "limit",
+      "amount": 1.0,
+      "value": 6.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -38.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 35.0,
+      "delta": 0.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 15.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 6,
+     "examples": [
+      {
+       "id": "day1-night",
+       "base": "nurse-05 at 22",
+       "value": "nurse-03 at 22"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-07 at 38"
+      },
+      {
+       "id": "day3-early",
+       "base": "nurse-05 at 54, nurse-06 at 54",
+       "value": "nurse-03 at 54, nurse-05 at 54"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-08 at 62"
+      },
+      {
+       "id": "day6-late",
+       "base": "nurse-03 at 134, nurse-06 at 134",
+       "value": "nurse-06 at 134, nurse-10 at 134"
+      }
+     ]
+    },
+    "summary": [
+     "“Shifts allowed per nurse”: 5 in Base, 6 in this run (shifts).",
+     "Roster score: -38 penalty points, the same as in Base.",
+     "The plan differs from the Base plan in 6 of 21 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 9,
+    "at": [
+     1,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 0.0,
+      "value": 2.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "limit",
+      "amount": 2.0,
+      "value": 7.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -38.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 35.0,
+      "delta": 0.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 15.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 12,
+     "examples": [
+      {
+       "id": "day1-early",
+       "base": "nurse-01 at 6, nurse-09 at 6",
+       "value": "nurse-01 at 6, nurse-03 at 6"
+      },
+      {
+       "id": "day1-late",
+       "base": "nurse-02 at 14, nurse-10 at 14",
+       "value": "nurse-02 at 14, nurse-07 at 14"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-07 at 38"
+      },
+      {
+       "id": "day3-early",
+       "base": "nurse-05 at 54, nurse-06 at 54",
+       "value": "nurse-03 at 54, nurse-05 at 54"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-10 at 62"
+      }
+     ]
+    },
+    "summary": [
+     "“Shifts allowed per nurse”: 5 in Base, 7 in this run (shifts).",
+     "Roster score: -38 penalty points, the same as in Base.",
+     "The plan differs from the Base plan in 12 of 21 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 10,
+    "at": [
+     2,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 1.0,
+      "value": 3.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": -2.0,
+      "value": 3.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day1-late needs exactly 2",
+     "day1-night needs exactly 1",
+     "day2-early needs exactly 2",
+     "day2-late needs exactly 2",
+     "day4-early needs exactly 2"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 3 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 3 in this run (shifts).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day1-late needs exactly 2”.",
+     "Reported: “day1-night needs exactly 1”.",
+     "Reported: “day2-early needs exactly 2”.",
+     "Reported: “day2-late needs exactly 2”.",
+     "Reported: “day4-early needs exactly 2”."
+    ]
+   },
+   {
+    "index": 11,
+    "at": [
+     2,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 1.0,
+      "value": 3.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": -1.0,
+      "value": 4.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -40.0,
+    "delta": {
+     "objective": -2.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 39.0,
+      "delta": 4.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 13.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "shifts allowed per person",
+      "activity": 9.0,
+      "limit": 10.0,
+      "unit": "people at their limit"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "day1-night",
+       "base": "nurse-05 at 22",
+       "value": "nurse-03 at 22"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-06 at 38"
+      },
+      {
+       "id": "day3-early",
+       "base": "nurse-05 at 54, nurse-06 at 54",
+       "value": "nurse-03 at 54, nurse-06 at 54"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-07 at 62"
+      },
+      {
+       "id": "day4-early",
+       "base": "nurse-06 at 78, nurse-07 at 78",
+       "value": "nurse-07 at 78, nurse-08 at 78"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 3 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 4 in this run (shifts).",
+     "Roster score: -40 penalty points, 2 below the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 11 of 21 shifts or jobs.",
+     "Used in full in this run: “shifts allowed per person” (9 of 10 people at their limit)."
+    ]
+   },
+   {
+    "index": 12,
+    "at": [
+     2,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 1.0,
+      "value": 3.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": 0.0,
+      "value": 5.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -40.0,
+    "delta": {
+     "objective": -2.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 39.0,
+      "delta": 4.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 13.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 10,
+     "examples": [
+      {
+       "id": "day1-late",
+       "base": "nurse-02 at 14, nurse-10 at 14",
+       "value": "nurse-02 at 14, nurse-08 at 14"
+      },
+      {
+       "id": "day1-night",
+       "base": "nurse-05 at 22",
+       "value": "nurse-03 at 22"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-10 at 38"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-10 at 62"
+      },
+      {
+       "id": "day5-late",
+       "base": "nurse-03 at 110, nurse-08 at 110",
+       "value": "nurse-01 at 110, nurse-03 at 110"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 3 in this run (nurses).",
+     "Roster score: -40 penalty points, 2 below the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 10 of 21 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 13,
+    "at": [
+     2,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 1.0,
+      "value": 3.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": 1.0,
+      "value": 6.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -40.0,
+    "delta": {
+     "objective": -2.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 39.0,
+      "delta": 4.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 13.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "day1-early",
+       "base": "nurse-01 at 6, nurse-09 at 6",
+       "value": "nurse-01 at 6, nurse-03 at 6"
+      },
+      {
+       "id": "day1-late",
+       "base": "nurse-02 at 14, nurse-10 at 14",
+       "value": "nurse-02 at 14, nurse-08 at 14"
+      },
+      {
+       "id": "day1-night",
+       "base": "nurse-05 at 22",
+       "value": "nurse-03 at 22"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-10 at 38"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-07 at 62"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 3 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 6 in this run (shifts).",
+     "Roster score: -40 penalty points, 2 below the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 11 of 21 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 14,
+    "at": [
+     2,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 1.0,
+      "value": 3.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": 2.0,
+      "value": 7.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -40.0,
+    "delta": {
+     "objective": -2.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 39.0,
+      "delta": 4.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 13.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "day1-early",
+       "base": "nurse-01 at 6, nurse-09 at 6",
+       "value": "nurse-01 at 6, nurse-03 at 6"
+      },
+      {
+       "id": "day1-late",
+       "base": "nurse-02 at 14, nurse-10 at 14",
+       "value": "nurse-02 at 14, nurse-09 at 14"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-07 at 38"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-10 at 62"
+      },
+      {
+       "id": "day3-night",
+       "base": "nurse-05 at 70",
+       "value": "nurse-03 at 70"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 3 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 7 in this run (shifts).",
+     "Roster score: -40 penalty points, 2 below the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 11 of 21 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 15,
+    "at": [
+     3,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 2.0,
+      "value": 4.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": -2.0,
+      "value": 3.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day3-late needs exactly 2",
+     "day3-night needs exactly 1",
+     "day4-early needs exactly 2",
+     "day4-late needs exactly 2",
+     "day4-night needs exactly 1"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 4 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 3 in this run (shifts).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day3-late needs exactly 2”.",
+     "Reported: “day3-night needs exactly 1”.",
+     "Reported: “day4-early needs exactly 2”.",
+     "Reported: “day4-late needs exactly 2”.",
+     "Reported: “day4-night needs exactly 1”."
+    ]
+   },
+   {
+    "index": 16,
+    "at": [
+     3,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 2.0,
+      "value": 4.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": -1.0,
+      "value": 4.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day1-late needs exactly 2",
+     "day1-night needs exactly 1",
+     "day2-early needs exactly 2",
+     "day2-late needs exactly 2",
+     "day2-night needs exactly 1"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 4 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 4 in this run (shifts).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day1-late needs exactly 2”.",
+     "Reported: “day1-night needs exactly 1”.",
+     "Reported: “day2-early needs exactly 2”.",
+     "Reported: “day2-late needs exactly 2”.",
+     "Reported: “day2-night needs exactly 1”."
+    ]
+   },
+   {
+    "index": 17,
+    "at": [
+     3,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 2.0,
+      "value": 4.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": 0.0,
+      "value": 5.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": -3.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 43.0,
+      "delta": 8.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 12.0,
+      "delta": -3.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "shifts allowed per person",
+      "activity": 3.0,
+      "limit": 10.0,
+      "unit": "people at their limit"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 10,
+     "examples": [
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-07 at 38"
+      },
+      {
+       "id": "day3-early",
+       "base": "nurse-05 at 54, nurse-06 at 54",
+       "value": "nurse-03 at 54, nurse-06 at 54"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-08 at 62"
+      },
+      {
+       "id": "day3-night",
+       "base": "nurse-05 at 70",
+       "value": "nurse-03 at 70"
+      },
+      {
+       "id": "day5-late",
+       "base": "nurse-03 at 110, nurse-08 at 110",
+       "value": "nurse-01 at 110, nurse-03 at 110"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 4 in this run (nurses).",
+     "Roster score: -41 penalty points, 3 below the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 10 of 21 shifts or jobs.",
+     "Used in full in this run: “shifts allowed per person” (3 of 10 people at their limit)."
+    ]
+   },
+   {
+    "index": 18,
+    "at": [
+     3,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 2.0,
+      "value": 4.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": 1.0,
+      "value": 6.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": -3.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 43.0,
+      "delta": 8.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 12.0,
+      "delta": -3.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 12,
+     "examples": [
+      {
+       "id": "day1-late",
+       "base": "nurse-02 at 14, nurse-10 at 14",
+       "value": "nurse-02 at 14, nurse-07 at 14"
+      },
+      {
+       "id": "day1-night",
+       "base": "nurse-05 at 22",
+       "value": "nurse-03 at 22"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-10 at 38"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-07 at 62"
+      },
+      {
+       "id": "day4-early",
+       "base": "nurse-06 at 78, nurse-07 at 78",
+       "value": "nurse-06 at 78, nurse-08 at 78"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 4 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 6 in this run (shifts).",
+     "Roster score: -41 penalty points, 3 below the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 12 of 21 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 19,
+    "at": [
+     3,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 2.0,
+      "value": 4.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": 2.0,
+      "value": 7.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": -3.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 43.0,
+      "delta": 8.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 12.0,
+      "delta": -3.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 15,
+     "examples": [
+      {
+       "id": "day1-night",
+       "base": "nurse-05 at 22",
+       "value": "nurse-03 at 22"
+      },
+      {
+       "id": "day2-early",
+       "base": "nurse-08 at 30, nurse-09 at 30",
+       "value": "nurse-05 at 30, nurse-08 at 30"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-10 at 38"
+      },
+      {
+       "id": "day3-early",
+       "base": "nurse-05 at 54, nurse-06 at 54",
+       "value": "nurse-03 at 54, nurse-06 at 54"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-07 at 62"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 4 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 7 in this run (shifts).",
+     "Roster score: -41 penalty points, 3 below the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 15 of 21 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 20,
+    "at": [
+     4,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 3.0,
+      "value": 5.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": -2.0,
+      "value": 3.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day4-early needs exactly 2",
+     "day4-late needs exactly 2",
+     "day5-early needs exactly 2",
+     "day5-late needs exactly 2",
+     "day5-night needs exactly 1"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 5 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 3 in this run (shifts).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day4-early needs exactly 2”.",
+     "Reported: “day4-late needs exactly 2”.",
+     "Reported: “day5-early needs exactly 2”.",
+     "Reported: “day5-late needs exactly 2”.",
+     "Reported: “day5-night needs exactly 1”."
+    ]
+   },
+   {
+    "index": 21,
+    "at": [
+     4,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 3.0,
+      "value": 5.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": -1.0,
+      "value": 4.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day1-early needs exactly 2",
+     "day1-late needs exactly 2",
+     "day1-night needs exactly 1",
+     "day2-early needs exactly 2",
+     "day2-late needs exactly 2"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 5 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 4 in this run (shifts).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day1-early needs exactly 2”.",
+     "Reported: “day1-late needs exactly 2”.",
+     "Reported: “day1-night needs exactly 1”.",
+     "Reported: “day2-early needs exactly 2”.",
+     "Reported: “day2-late needs exactly 2”."
+    ]
+   },
+   {
+    "index": 22,
+    "at": [
+     4,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 3.0,
+      "value": 5.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": 0.0,
+      "value": 5.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": -3.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 47.0,
+      "delta": 12.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 12.0,
+      "delta": -3.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "shifts allowed per person",
+      "activity": 7.0,
+      "limit": 10.0,
+      "unit": "people at their limit"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 8,
+     "examples": [
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-07 at 38"
+      },
+      {
+       "id": "day3-early",
+       "base": "nurse-05 at 54, nurse-06 at 54",
+       "value": "nurse-03 at 54, nurse-06 at 54"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-08 at 62"
+      },
+      {
+       "id": "day5-late",
+       "base": "nurse-03 at 110, nurse-08 at 110",
+       "value": "nurse-03 at 110, nurse-06 at 110"
+      },
+      {
+       "id": "day6-early",
+       "base": "nurse-04 at 126, nurse-07 at 126",
+       "value": "nurse-03 at 126, nurse-04 at 126, nurse-05 at 126, nurse-07 at 126, nurse-10 at 126"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 5 in this run (nurses).",
+     "Roster score: -41 penalty points, 3 below the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 8 of 21 shifts or jobs.",
+     "Used in full in this run: “shifts allowed per person” (7 of 10 people at their limit)."
+    ]
+   },
+   {
+    "index": 23,
+    "at": [
+     4,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 3.0,
+      "value": 5.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": 1.0,
+      "value": 6.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": -3.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 47.0,
+      "delta": 12.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 11.0,
+      "delta": -4.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 12,
+     "examples": [
+      {
+       "id": "day1-night",
+       "base": "nurse-05 at 22",
+       "value": "nurse-03 at 22"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-10 at 38"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-07 at 62"
+      },
+      {
+       "id": "day4-early",
+       "base": "nurse-06 at 78, nurse-07 at 78",
+       "value": "nurse-06 at 78, nurse-08 at 78"
+      },
+      {
+       "id": "day4-late",
+       "base": "nurse-02 at 86, nurse-09 at 86",
+       "value": "nurse-07 at 86, nurse-09 at 86"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 5 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 6 in this run (shifts).",
+     "Roster score: -41 penalty points, 3 below the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 12 of 21 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 24,
+    "at": [
+     4,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "weekend",
+      "amount": 3.0,
+      "value": 5.0,
+      "values_changed": 4
+     },
+     {
+      "lever": "limit",
+      "amount": 2.0,
+      "value": 7.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": -3.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 47.0,
+      "delta": 12.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 12.0,
+      "delta": -3.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 21,
+     "items_changed": 10,
+     "examples": [
+      {
+       "id": "day1-late",
+       "base": "nurse-02 at 14, nurse-10 at 14",
+       "value": "nurse-02 at 14, nurse-07 at 14"
+      },
+      {
+       "id": "day2-late",
+       "base": "nurse-03 at 38, nurse-04 at 38",
+       "value": "nurse-04 at 38, nurse-10 at 38"
+      },
+      {
+       "id": "day3-early",
+       "base": "nurse-05 at 54, nurse-06 at 54",
+       "value": "nurse-03 at 54, nurse-06 at 54"
+      },
+      {
+       "id": "day3-late",
+       "base": "nurse-02 at 62, nurse-04 at 62",
+       "value": "nurse-04 at 62, nurse-07 at 62"
+      },
+      {
+       "id": "day4-early",
+       "base": "nurse-06 at 78, nurse-07 at 78",
+       "value": "nurse-07 at 78, nurse-08 at 78"
+      }
+     ]
+    },
+    "summary": [
+     "“Nurses per weekend day shift”: 2 in Base, 5 in this run (nurses).",
+     "“Shifts allowed per nurse”: 5 in Base, 7 in this run (shifts).",
+     "Roster score: -41 penalty points, 3 below the -38 of Base (lower is better).",
+     "The plan differs from the Base plan in 10 of 21 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   }
+  ],
+  "capital_decision": null
  }
 }

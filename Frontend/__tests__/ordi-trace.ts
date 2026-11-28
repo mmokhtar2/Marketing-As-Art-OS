@@ -65,7 +65,11 @@ export function panelHtml(html: string, tab: string): string {
 const stored = new Map<string, any>();
 export function storedResult(id: string, refusal: boolean): any {
   const file = path.join(REPO, 'docs/ordi', refusal ? 'refusals' : 'samples', `${id}.json`);
-  if (!stored.has(file)) stored.set(file, JSON.parse(fs.readFileSync(file, 'utf8')).result);
+  if (!stored.has(file)) {
+    const sample = JSON.parse(fs.readFileSync(file, 'utf8'));
+    // The What-If runs sit beside the result; their figures name paths under `what_if`.
+    stored.set(file, sample.what_if ? { ...sample.result, what_if: sample.what_if } : sample.result);
+  }
   return stored.get(file);
 }
 
@@ -80,6 +84,7 @@ export function derive(result: any, op: string, paths: string[]): number {
     return values[0].length;
   }
   if (!values.length || values.some((v) => typeof v !== 'number')) throw new Error(`no stored number at ${paths.join()}`);
+  if (op === 'diff' && values.length === 2) return values[0] - values[1];
   if (op === 'value' && values.length === 1) return values[0];
   if (op === 'percent' && values.length === 1) return values[0] * 100;
   if (op === 'min') return values.reduce((a, b) => (b < a ? b : a));
@@ -104,6 +109,23 @@ export function shows(text: string, value: number): boolean {
 
 const SPOKEN = ['aria-label', 'aria-description', 'aria-valuenow', 'aria-valuetext', 'title', 'alt', 'placeholder', 'value'];
 
+function sliderComplaints(result: any, lever: number, attrs: Record<string, string>): string[] {
+  const stored = result.what_if?.levers?.[lever];
+  if (!stored) return [`no stored lever ${lever}`];
+  const values: number[] = stored.steps.map((s: any) => s.value);
+  const found: string[] = [];
+  const at = Number(attrs.value);
+  if (Number(attrs.min) !== values[0] || Number(attrs.max) !== values[values.length - 1]) {
+    found.push(`the ends of slider ${lever} are not the first and last stored values`);
+  }
+  if (!(at >= values[0] && at <= values[values.length - 1])) found.push(`slider ${lever} is outside its stored values`);
+  const spoken = (attrs['aria-valuetext'] ?? '').replace(/,/g, '');
+  if (spoken !== `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 6, useGrouping: false }).format(at)} ${stored.unit}`) {
+    found.push(`slider ${lever} says "${attrs['aria-valuetext']}"`);
+  }
+  return found;
+}
+
 /**
  * Every complaint about the numbers of a rendered tab: a digit that is not inside a traced figure or a stored text, a
  * figure that does not follow from the stored result, a text that is not the stored one, a digit in a spoken attribute.
@@ -113,8 +135,15 @@ export function untraced(html: string): string[] {
   function walk(node: Node, sample: { id: string; refusal: boolean } | null) {
     const here = node.attrs['data-sample'] !== undefined
       ? { id: node.attrs['data-sample'], refusal: node.attrs['data-refusal'] !== undefined } : sample;
-    for (const name of SPOKEN) {
-      if (/\d/.test(node.attrs[name] ?? '')) found.push(`digits in ${name}: ${node.attrs[name]}`);
+    const lever = node.tag === 'input' && node.attrs.type === 'range' ? node.attrs['data-lever'] : undefined;
+    if (lever !== undefined) {
+      // A slider says its position and ends in figures: each must be a stored value of its lever, or lie between two.
+      found.push(...(here ? sliderComplaints(storedResult(here.id, here.refusal), Number(lever), node.attrs)
+        : ['a slider outside any sample']));
+    } else {
+      for (const name of SPOKEN) {
+        if (/\d/.test(node.attrs[name] ?? '')) found.push(`digits in ${name}: ${node.attrs[name]}`);
+      }
     }
     const num = node.attrs['data-num'];
     const text = node.attrs['data-text'];

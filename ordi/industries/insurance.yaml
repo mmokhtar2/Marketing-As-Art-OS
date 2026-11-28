@@ -70,6 +70,19 @@ sensitivity:
     - {name: preference weights, part: rows, where: {type: resource}, field: preferences}
     - {name: balance weight, part: params, field: objective.balance_weight}
     - {name: minimum rest hours, part: params, field: constraints.min_rest}
+# What-If tab: a grid of two inputs, every point solved ahead of time (ordi.core.whatif).
+what_if:
+  model: adjuster_roster
+  objective_name: Roster score
+  objective_unit: penalty points
+  levers:
+    - {id: demand, name: Adjusters required per shift, unit: adjusters, part: rows, where: {type: shift}, field: required, operation: scale, steps: [0.8, 1, 1.2, 1.4, 1.5]}
+    - {id: limit, name: Shifts allowed per adjuster, unit: shifts, part: rows, where: {type: resource}, field: max_shifts, operation: add, steps: [-2, -1, 0, 1, 2]}
+  scenarios:
+    - {id: base, name: Base, description: "The inputs as supplied."}
+    - {id: claims_surge, name: Demand shock, description: "Required adjusters are 40 percent higher, rounded per shift, with one more shift allowed.", settings: {demand: 1.4, limit: 1}}
+    - {id: tighter_limit, name: Budget cut, description: "Each adjuster may take one shift fewer.", settings: {limit: -1}}
+    - {id: cautious, name: Cautious, description: "Required adjusters are 20 percent higher, rounded per shift.", settings: {demand: 1.2}}
 copy:
   headline: Plan claims workload and adjuster cover
   disclaimer: Decision support only. Estimates help order a review queue; people make every claim decision.

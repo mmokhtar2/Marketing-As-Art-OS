@@ -121,6 +121,19 @@ sensitivity:
     - {name: service minutes, part: rows, where: {type: stop}, field: service_time}
     - {name: vehicle capacity, part: rows, where: {type: vehicle}, field: capacity}
     - {name: stop demand, part: rows, where: {type: stop}, field: demand}
+# What-If tab: a grid of two inputs, every point solved ahead of time (ordi.core.whatif).
+what_if:
+  model: delivery_routes
+  objective_name: Route cost
+  objective_unit: cost units
+  levers:
+    - {id: demand, name: Load per stop, unit: load units, part: rows, where: {type: stop}, field: demand, operation: scale, steps: [0.8, 0.9, 1, 1.15, 1.3]}
+    - {id: capacity, name: Vehicle capacity, unit: load units, part: rows, where: {type: vehicle}, field: capacity, operation: scale, steps: [0.7, 0.85, 1, 1.15, 1.3]}
+  scenarios:
+    - {id: base, name: Base, description: "The inputs as supplied."}
+    - {id: demand_shock, name: Demand shock, description: "Every stop's load is 30 percent higher.", settings: {demand: 1.3}}
+    - {id: smaller_vehicles, name: Budget cut, description: "Every vehicle carries 15 percent less.", settings: {capacity: 0.85}}
+    - {id: cautious, name: Cautious, description: "Plan for loads 15 percent higher on every stop.", settings: {demand: 1.15}}
 copy:
   headline: Place every job inside its time window
   disclaimer: Job scheduling does not add travel between jobs; the route model does. Travel times are estimates from straight lines.

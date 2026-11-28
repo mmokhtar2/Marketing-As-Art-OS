@@ -660,5 +660,2734 @@
     "A different plan can also be a tie between equally good plans, or a different search path."
    ]
   }
+ },
+ "what_if": {
+  "label": "precomputed scenarios, not a live run",
+  "model": "stock_budget",
+  "capability": "allocate",
+  "items": "items",
+  "config_hash": "10c69dd7d029d2ffedb634808d81f3213f8a8face81e428114bd91346da0aa76",
+  "dataset_hash": "a7fc60c55fdc6189e4dc8311839ad096b3935040c32dce16d86270059fd58e5d",
+  "provenance": "model_generated",
+  "objective": {
+   "name": "Stated margin",
+   "unit": "currency",
+   "sense": "maximize"
+  },
+  "levers": [
+   {
+    "id": "budget",
+    "name": "Purchase budget",
+    "unit": "currency",
+    "operation": "scale",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": 0.6,
+      "value": 17365.8
+     },
+     {
+      "amount": 0.8,
+      "value": 23154.4
+     },
+     {
+      "amount": 1.0,
+      "value": 28943.0
+     },
+     {
+      "amount": 1.2,
+      "value": 34731.6
+     },
+     {
+      "amount": 1.4,
+      "value": 40520.2
+     }
+    ]
+   },
+   {
+    "id": "demand",
+    "name": "Demand limit per item",
+    "unit": "percent of the supplied values",
+    "operation": "scale",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": 0.6,
+      "value": 60.0
+     },
+     {
+      "amount": 0.8,
+      "value": 80.0
+     },
+     {
+      "amount": 1.0,
+      "value": 100.0
+     },
+     {
+      "amount": 1.2,
+      "value": 120.0
+     },
+     {
+      "amount": 1.4,
+      "value": 140.0
+     }
+    ]
+   }
+  ],
+  "scenarios": [
+   {
+    "id": "base",
+    "name": "Base",
+    "description": "The inputs as supplied.",
+    "point": 12
+   },
+   {
+    "id": "demand_shock",
+    "name": "Demand shock",
+    "description": "Every demand limit is 40 percent lower.",
+    "point": 10
+   },
+   {
+    "id": "budget_cut",
+    "name": "Budget cut",
+    "description": "The purchase budget is 20 percent lower.",
+    "point": 7
+   },
+   {
+    "id": "cautious",
+    "name": "Cautious",
+    "description": "The purchase budget and every demand limit are 20 percent lower.",
+    "point": 6
+   }
+  ],
+  "base_point": 12,
+  "solves": 25,
+  "points": [
+   {
+    "index": 0,
+    "at": [
+     0,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.6,
+      "value": 17365.8,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 7842.19,
+    "delta": {
+     "objective": -5280.56,
+     "percent": -40.24
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 17345.87,
+      "delta": -11596.87
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 2544.0,
+      "delta": -1709.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 11.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 17345.87,
+      "limit": 17365.8,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 2544.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "63"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "38"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "69"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "28"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "15"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 17365.8 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Stated margin: 7842.19 currency, 5280.56 (40.24 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (17345.87 of 17365.8 currency), “shelf space” (2544 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 1,
+    "at": [
+     0,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.6,
+      "value": 17365.8,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 8412.36,
+    "delta": {
+     "objective": -4710.39,
+     "percent": -35.89
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 17361.36,
+      "delta": -11581.38
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 2553.0,
+      "delta": -1700.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 17361.36,
+      "limit": 17365.8,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 2553.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "84"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "51"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "65"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "0"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "20"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 17365.8 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Stated margin: 8412.36 currency, 4710.39 (35.89 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (17361.36 of 17365.8 currency), “shelf space” (2553 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 2,
+    "at": [
+     0,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.6,
+      "value": 17365.8,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 8955.29,
+    "delta": {
+     "objective": -4167.46,
+     "percent": -31.76
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 17362.15,
+      "delta": -11580.59
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 2583.0,
+      "delta": -1670.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 17362.15,
+      "limit": 17365.8,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 2583.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 6,
+     "examples": [
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "32"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "0"
+      },
+      {
+       "id": "electronics-sku-03",
+       "base": "28",
+       "value": "0"
+      },
+      {
+       "id": "home-sku-01",
+       "base": "155",
+       "value": "0"
+      },
+      {
+       "id": "home-sku-02",
+       "base": "108",
+       "value": "68"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 17365.8 in this run (currency).",
+     "Stated margin: 8955.29 currency, 4167.46 (31.76 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 6 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (17362.15 of 17365.8 currency), “shelf space” (2583 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 3,
+    "at": [
+     0,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.6,
+      "value": 17365.8,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 9451.01,
+    "delta": {
+     "objective": -3671.74,
+     "percent": -27.98
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 17348.65,
+      "delta": -11594.09
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 2621.0,
+      "delta": -1632.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 8.0,
+      "delta": -3.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 17348.65,
+      "limit": 17365.8,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 2621.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "127"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "76"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "2"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "0"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "31"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 17365.8 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Stated margin: 9451.01 currency, 3671.74 (27.98 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (17348.65 of 17365.8 currency), “shelf space” (2621 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 4,
+    "at": [
+     0,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.6,
+      "value": 17365.8,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 9831.89,
+    "delta": {
+     "objective": -3290.86,
+     "percent": -25.08
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 17357.62,
+      "delta": -11585.12
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 2472.0,
+      "delta": -1781.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 6.0,
+      "delta": -5.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 17357.62,
+      "limit": 17365.8,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 2472.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "148"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "63"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "0"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "0"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "36"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 17365.8 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Stated margin: 9831.89 currency, 3290.86 (25.08 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (17357.62 of 17365.8 currency), “shelf space” (2472 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 5,
+    "at": [
+     1,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.8,
+      "value": 23154.4,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 9838.38,
+    "delta": {
+     "objective": -3284.37,
+     "percent": -25.03
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 23153.44,
+      "delta": -5789.3
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 3258.0,
+      "delta": -995.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 14.0,
+      "delta": 3.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 23153.44,
+      "limit": 23154.4,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 3258.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "63"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "38"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "69"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "84"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "15"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 23154.4 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Stated margin: 9838.38 currency, 3284.37 (25.03 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 14 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (23153.44 of 23154.4 currency), “shelf space” (3258 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 6,
+    "at": [
+     1,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.8,
+      "value": 23154.4,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 10458.98,
+    "delta": {
+     "objective": -2663.77,
+     "percent": -20.3
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 23132.7,
+      "delta": -5810.04
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 3405.0,
+      "delta": -848.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 12.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 23132.7,
+      "limit": 23154.4,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 3405.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 12,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "84"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "51"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "91"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "38"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "20"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 23154.4 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Stated margin: 10458.98 currency, 2663.77 (20.3 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 12 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (23132.7 of 23154.4 currency), “shelf space” (3405 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 7,
+    "at": [
+     1,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.8,
+      "value": 23154.4,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 11072.0,
+    "delta": {
+     "objective": -2050.75,
+     "percent": -15.63
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 23137.3,
+      "delta": -5805.44
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 3401.0,
+      "delta": -852.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 23137.3,
+      "limit": 23154.4,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 3401.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "96"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "0"
+      },
+      {
+       "id": "electronics-sku-03",
+       "base": "28",
+       "value": "0"
+      },
+      {
+       "id": "home-sku-01",
+       "base": "155",
+       "value": "81"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 23154.4 in this run (currency).",
+     "Stated margin: 11072 currency, 2050.75 (15.63 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (23137.3 of 23154.4 currency), “shelf space” (3401 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 8,
+    "at": [
+     1,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.8,
+      "value": 23154.4,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 11585.28,
+    "delta": {
+     "objective": -1537.47,
+     "percent": -11.72
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 23127.83,
+      "delta": -5814.91
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 3401.0,
+      "delta": -852.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 8.0,
+      "delta": -3.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 23127.83,
+      "limit": 23154.4,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 3401.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "127"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "76"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "65"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "0"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "31"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 23154.4 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Stated margin: 11585.28 currency, 1537.47 (11.72 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (23127.83 of 23154.4 currency), “shelf space” (3401 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 9,
+    "at": [
+     1,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.8,
+      "value": 23154.4,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 12095.77,
+    "delta": {
+     "objective": -1026.98,
+     "percent": -7.83
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 23145.36,
+      "delta": -5797.38
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 3452.0,
+      "delta": -801.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 8.0,
+      "delta": -3.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 23145.36,
+      "limit": 23154.4,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 3452.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "148"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "89"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "34"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "0"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "36"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 23154.4 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Stated margin: 12095.77 currency, 1026.98 (7.83 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (23145.36 of 23154.4 currency), “shelf space” (3452 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 10,
+    "at": [
+     2,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 28943.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "demand",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 11353.08,
+    "delta": {
+     "objective": -1769.67,
+     "percent": -13.49
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 28942.55,
+      "delta": -0.19
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 4118.0,
+      "delta": -135.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 17.0,
+      "delta": 6.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 28942.55,
+      "limit": 28943.0,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 4118.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 17,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "63"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "38"
+      },
+      {
+       "id": "apparel-sku-04",
+       "base": "0",
+       "value": "72"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "69"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "84"
+      }
+     ]
+    },
+    "summary": [
+     "“Demand limit per item”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Stated margin: 11353.08 currency, 1769.67 (13.49 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 17 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (28942.55 of 28943 currency), “shelf space” (4118 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 11,
+    "at": [
+     2,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 28943.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 12478.87,
+    "delta": {
+     "objective": -643.88,
+     "percent": -4.91
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 28942.37,
+      "delta": -0.37
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 4139.0,
+      "delta": -114.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 12.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 28942.37,
+      "limit": 28943.0,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 4139.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 12,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "84"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "51"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "92"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "103"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "20"
+      }
+     ]
+    },
+    "summary": [
+     "“Demand limit per item”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Stated margin: 12478.87 currency, 643.88 (4.91 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 12 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (28942.37 of 28943 currency), “shelf space” (4139 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 12,
+    "at": [
+     2,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 28943.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 13122.75,
+    "delta": {
+     "objective": 0.0,
+     "percent": 0.0
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 28942.74,
+      "delta": 0.0
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 4253.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 11.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 28942.74,
+      "limit": 28943.0,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 4253.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "This is the Base run, solved with the inputs as supplied.",
+     "Stated margin: 13122.75 currency (higher is better).",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (28942.74 of 28943 currency), “shelf space” (4253 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 13,
+    "at": [
+     2,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 28943.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 13697.22,
+    "delta": {
+     "objective": 574.47,
+     "percent": 4.38
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 28926.13,
+      "delta": -16.61
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 4249.0,
+      "delta": -4.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 28926.13,
+      "limit": 28943.0,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 4249.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "127"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "76"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "129"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "0"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "31"
+      }
+     ]
+    },
+    "summary": [
+     "“Demand limit per item”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Stated margin: 13697.22 currency, 574.47 (4.38 percent) above the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (28926.13 of 28943 currency), “shelf space” (4249 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 14,
+    "at": [
+     2,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 28943.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 14217.89,
+    "delta": {
+     "objective": 1095.14,
+     "percent": 8.35
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 28906.74,
+      "delta": -36.0
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 4242.0,
+      "delta": -11.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 28906.74,
+      "limit": 28943.0,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 4242.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "148"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "89"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "97"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "0"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "36"
+      }
+     ]
+    },
+    "summary": [
+     "“Demand limit per item”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Stated margin: 14217.89 currency, 1095.14 (8.35 percent) above the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (28906.74 of 28943 currency), “shelf space” (4242 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 15,
+    "at": [
+     3,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.2,
+      "value": 34731.6,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 11772.15,
+    "delta": {
+     "objective": -1350.6,
+     "percent": -10.29
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 30793.82,
+      "delta": 1851.08
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 4436.0,
+      "delta": 183.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 18.0,
+      "delta": 7.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 30793.82,
+      "limit": 34731.6,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 4436.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 18,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "63"
+      },
+      {
+       "id": "apparel-sku-02",
+       "base": "0",
+       "value": "2"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "38"
+      },
+      {
+       "id": "apparel-sku-04",
+       "base": "0",
+       "value": "91"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "69"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 34731.6 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Stated margin: 11772.15 currency, 1350.6 (10.29 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 18 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (30793.82 of 34731.6 currency), “shelf space” (4436 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 16,
+    "at": [
+     3,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.2,
+      "value": 34731.6,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 14171.53,
+    "delta": {
+     "objective": 1048.78,
+     "percent": 7.99
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 34726.22,
+      "delta": 5783.48
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 5005.0,
+      "delta": 752.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 14.0,
+      "delta": 3.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 34726.22,
+      "limit": 34731.6,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 5005.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "84"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "51"
+      },
+      {
+       "id": "apparel-sku-04",
+       "base": "0",
+       "value": "45"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "92"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "112"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 34731.6 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Stated margin: 14171.53 currency, 1048.78 (7.99 percent) above the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 14 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (34726.22 of 34731.6 currency), “shelf space” (5005 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 17,
+    "at": [
+     3,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.2,
+      "value": 34731.6,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 15124.55,
+    "delta": {
+     "objective": 2001.8,
+     "percent": 15.25
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 34701.8,
+      "delta": 5759.06
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 4997.0,
+      "delta": 744.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 11.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 34701.8,
+      "limit": 34731.6,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 4997.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 3,
+     "examples": [
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "111"
+      },
+      {
+       "id": "electronics-sku-03",
+       "base": "28",
+       "value": "81"
+      },
+      {
+       "id": "home-sku-01",
+       "base": "155",
+       "value": "158"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 34731.6 in this run (currency).",
+     "Stated margin: 15124.55 currency, 2001.8 (15.25 percent) above the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 3 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (34701.8 of 34731.6 currency), “shelf space” (4997 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 18,
+    "at": [
+     3,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.2,
+      "value": 34731.6,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 15710.72,
+    "delta": {
+     "objective": 2587.97,
+     "percent": 19.72
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 34683.53,
+      "delta": 5740.79
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 4997.0,
+      "delta": 744.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 11.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 34683.53,
+      "limit": 34731.6,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 4997.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "127"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "76"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "138"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "56"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "31"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 34731.6 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Stated margin: 15710.72 currency, 2587.97 (19.72 percent) above the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (34683.53 of 34731.6 currency), “shelf space” (4997 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 19,
+    "at": [
+     3,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.2,
+      "value": 34731.6,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 16308.73,
+    "delta": {
+     "objective": 3185.98,
+     "percent": 24.28
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 34689.11,
+      "delta": 5746.37
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 5002.0,
+      "delta": 749.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": -1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 34689.11,
+      "limit": 34731.6,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 5002.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "148"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "89"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "160"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "0"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "36"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 34731.6 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Stated margin: 16308.73 currency, 3185.98 (24.28 percent) above the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (34689.11 of 34731.6 currency), “shelf space” (5002 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 20,
+    "at": [
+     4,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.4,
+      "value": 40520.2,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 11772.15,
+    "delta": {
+     "objective": -1350.6,
+     "percent": -10.29
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 30793.82,
+      "delta": 1851.08
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 4436.0,
+      "delta": 183.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 18.0,
+      "delta": 7.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 30793.82,
+      "limit": 40520.2,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 4436.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 18,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "63"
+      },
+      {
+       "id": "apparel-sku-02",
+       "base": "0",
+       "value": "2"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "38"
+      },
+      {
+       "id": "apparel-sku-04",
+       "base": "0",
+       "value": "91"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "69"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 40520.2 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Stated margin: 11772.15 currency, 1350.6 (10.29 percent) below the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 18 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (30793.82 of 40520.2 currency), “shelf space” (4436 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 21,
+    "at": [
+     4,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.4,
+      "value": 40520.2,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 14708.18,
+    "delta": {
+     "objective": 1585.43,
+     "percent": 12.08
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 38451.47,
+      "delta": 9508.73
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 4999.0,
+      "delta": 746.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 16.0,
+      "delta": 5.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 38451.47,
+      "limit": 40520.2,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 4999.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 17,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "84"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "51"
+      },
+      {
+       "id": "apparel-sku-04",
+       "base": "0",
+       "value": "122"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "92"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "82"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 40520.2 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Stated margin: 14708.18 currency, 1585.43 (12.08 percent) above the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 17 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (38451.47 of 40520.2 currency), “shelf space” (4999 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 22,
+    "at": [
+     4,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.4,
+      "value": 40520.2,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 16621.74,
+    "delta": {
+     "objective": 3498.99,
+     "percent": 26.66
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 40483.38,
+      "delta": 11540.64
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 5002.0,
+      "delta": 749.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 13.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 40483.38,
+      "limit": 40520.2,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 5002.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 7,
+     "examples": [
+      {
+       "id": "apparel-sku-04",
+       "base": "0",
+       "value": "55"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "119"
+      },
+      {
+       "id": "electronics-sku-03",
+       "base": "28",
+       "value": "133"
+      },
+      {
+       "id": "home-sku-01",
+       "base": "155",
+       "value": "158"
+      },
+      {
+       "id": "home-sku-03",
+       "base": "0",
+       "value": "30"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 40520.2 in this run (currency).",
+     "Stated margin: 16621.74 currency, 3498.99 (26.66 percent) above the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 7 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (40483.38 of 40520.2 currency), “shelf space” (5002 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 23,
+    "at": [
+     4,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.4,
+      "value": 40520.2,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 17597.25,
+    "delta": {
+     "objective": 4474.5,
+     "percent": 34.1
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 40492.04,
+      "delta": 11549.3
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 5000.0,
+      "delta": 747.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 11.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 40492.04,
+      "limit": 40520.2,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 5000.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "127"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "76"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "138"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "122"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "31"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 40520.2 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Stated margin: 17597.25 currency, 4474.5 (34.1 percent) above the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (40492.04 of 40520.2 currency), “shelf space” (5000 of 5006 volume units)."
+    ]
+   },
+   {
+    "index": 24,
+    "at": [
+     4,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.4,
+      "value": 40520.2,
+      "values_changed": 1
+     },
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 18
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 18220.34,
+    "delta": {
+     "objective": 5097.59,
+     "percent": 38.85
+    },
+    "outputs": [
+     {
+      "id": "purchase_budget",
+      "name": "purchase budget used",
+      "unit": "currency",
+      "value": 40520.13,
+      "delta": 11577.39
+     },
+     {
+      "id": "shelf_space",
+      "name": "shelf space used",
+      "unit": "volume units",
+      "value": 5005.0,
+      "delta": 752.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 11.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "purchase budget",
+      "activity": 40520.13,
+      "limit": 40520.2,
+      "unit": "currency"
+     },
+     {
+      "name": "shelf space",
+      "activity": 5005.0,
+      "limit": 5006.0,
+      "unit": "volume units"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "apparel-sku-01",
+       "base": "106",
+       "value": "148"
+      },
+      {
+       "id": "apparel-sku-03",
+       "base": "64",
+       "value": "89"
+      },
+      {
+       "id": "apparel-sku-05",
+       "base": "115",
+       "value": "161"
+      },
+      {
+       "id": "apparel-sku-06",
+       "base": "46",
+       "value": "66"
+      },
+      {
+       "id": "electronics-sku-01",
+       "base": "26",
+       "value": "36"
+      }
+     ]
+    },
+    "summary": [
+     "“Purchase budget”: 28943 in Base, 40520.2 in this run (currency).",
+     "“Demand limit per item”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Stated margin: 18220.34 currency, 5097.59 (38.85 percent) above the 13122.75 of Base (higher is better).",
+     "The plan differs from the Base plan in 11 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “purchase budget” (40520.13 of 40520.2 currency), “shelf space” (5005 of 5006 volume units)."
+    ]
+   }
+  ],
+  "capital_decision": null
  }
 }

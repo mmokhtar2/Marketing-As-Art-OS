@@ -144,6 +144,60 @@ sensitivity:
     - {name: service minutes, part: rows, where: {type: stop}, field: service_time}
     - {name: vehicle capacity, part: rows, where: {type: vehicle}, field: capacity}
     - {name: stop demand, part: rows, where: {type: stop}, field: demand}
+# What-If tab: a grid of two inputs, every point solved ahead of time (ordi.core.whatif).
+what_if:
+  model: capital_budget
+  objective_name: Stated net present value
+  objective_unit: currency
+  constraint_units: {capital_budget: currency, staff_capacity: staff}
+  levers:
+    - {id: capital, name: Capital budget, unit: currency, part: constraints, where: {name: capital_budget}, field: rhs, operation: scale, steps: [0.7, 0.85, 1, 1.15, 1.3]}
+    - {id: staff, name: Staff capacity, unit: staff, part: constraints, where: {name: staff_capacity}, field: rhs, operation: add, steps: [-16, -8, 0, 8, 16]}
+  scenarios:
+    - {id: base, name: Base, description: "The inputs as supplied."}
+    - {id: staff_shortage, name: Staff shortage, description: "Staff capacity is 16 lower.", settings: {staff: -16}}
+    - {id: budget_cut, name: Budget cut, description: "The capital budget is 15 percent lower.", settings: {capital: 0.85}}
+    - {id: cautious, name: Cautious, description: "The capital budget is 15 percent lower and staff capacity 8 lower.", settings: {capital: 0.85, staff: -8}}
+  capital_decision:
+    title: Capital Allocation Decision
+    total: 100
+    unit: million dollars
+    value_unit: assumed priority points
+    horizon_months: 12
+    note: >-
+      The points per million dollars, floors, ceilings and minimums are assumptions made for this demo, not market data or
+      measurements. One total is divided for the whole 12 months; spending month by month is not modelled. This is not
+      investment advice.
+    dimensions:
+      - {id: liquidity, name: Liquidity, value: 3, floor: 8, ceiling: 25}
+      - {id: credit, name: Credit, value: 6, floor: 8, ceiling: 20}
+      - {id: market, name: Market, value: 5, floor: 5, ceiling: 15}
+      - {id: operations, name: Operations, value: 7, floor: 8, ceiling: 18}
+      - {id: compliance, name: Compliance, value: 5.5, floor: 6, ceiling: 16}
+      - {id: technology, name: Technology, value: 8, floor: 6, ceiling: 20}
+      - {id: growth, name: Growth, value: 9, floor: 5, ceiling: 30}
+      - {id: reserves, name: Reserves, value: 2.5, floor: 6, ceiling: 20}
+      - {id: contingency, name: Contingency, value: 2, floor: 3, ceiling: 10}
+    policy:
+      - {id: buffer, name: "Liquidity, reserves and contingency together", dimensions: [liquidity, reserves, contingency], amount: 30}
+      - {id: compliance_minimum, name: Compliance, dimensions: [compliance], amount: 10}
+    alternatives:
+      - id: growth_first
+        name: Growth first
+        description: No policy minimum is applied; only each dimension's own floor and ceiling.
+      - id: resilience_first
+        name: Resilience first
+        description: Liquidity, reserves and contingency hold at least 45 between them, and compliance at least 12.
+        minimums:
+          - {id: buffer_high, name: "Liquidity, reserves and contingency together", dimensions: [liquidity, reserves, contingency], amount: 45}
+          - {id: compliance_high, name: Compliance, dimensions: [compliance], amount: 12}
+      - id: controls_first
+        name: Controls and operations first
+        description: The policy minimums, with compliance at least 14 and operations at least 16.
+        minimums:
+          - {id: buffer, name: "Liquidity, reserves and contingency together", dimensions: [liquidity, reserves, contingency], amount: 30}
+          - {id: compliance_most, name: Compliance, dimensions: [compliance], amount: 14}
+          - {id: operations_most, name: Operations, dimensions: [operations], amount: 16}
 copy:
   headline: Compare capital allocations under your own assumptions
   disclaimer: Decision support only. Not investment advice. Returns and risk are your assumptions.

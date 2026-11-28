@@ -116,6 +116,20 @@ sensitivity:
     - {name: service minutes, part: rows, where: {type: stop}, field: service_time}
     - {name: vehicle capacity, part: rows, where: {type: vehicle}, field: capacity}
     - {name: stop demand, part: rows, where: {type: stop}, field: demand}
+# What-If tab: a grid of two inputs, every point solved ahead of time (ordi.core.whatif).
+what_if:
+  model: stock_budget
+  objective_name: Stated margin
+  objective_unit: currency
+  constraint_units: {purchase_budget: currency, shelf_space: volume units}
+  levers:
+    - {id: budget, name: Purchase budget, unit: currency, part: constraints, where: {name: purchase_budget}, field: rhs, operation: scale, steps: [0.6, 0.8, 1, 1.2, 1.4]}
+    - {id: demand, name: Demand limit per item, unit: units, part: rows, field: upper, operation: scale, steps: [0.6, 0.8, 1, 1.2, 1.4]}
+  scenarios:
+    - {id: base, name: Base, description: "The inputs as supplied."}
+    - {id: demand_shock, name: Demand shock, description: "Every demand limit is 40 percent lower.", settings: {demand: 0.6}}
+    - {id: budget_cut, name: Budget cut, description: "The purchase budget is 20 percent lower.", settings: {budget: 0.8}}
+    - {id: cautious, name: Cautious, description: "The purchase budget and every demand limit are 20 percent lower.", settings: {budget: 0.8, demand: 0.8}}
 copy:
   headline: Stock the mix that earns the most within your budget
   disclaimer: Demand limits are inputs; this model does not forecast demand.

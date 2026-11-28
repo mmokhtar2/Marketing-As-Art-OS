@@ -9,6 +9,7 @@ import IndustryDemo from '@/components/ordi/IndustryDemo';
 import IndustryTabs from '@/components/ordi/IndustryTabs';
 import MotionControl from '@/components/ordi/MotionControl';
 import PrecomputedBar from '@/components/ordi/PrecomputedBar';
+import WhatIf from '@/components/ordi/WhatIf';
 import { INDUSTRIES, WAVE_A, WAVE_B, isIndustry } from '@/lib/ordi-demo/industries';
 import '@/components/ordi/ordi-theme.css';
 
@@ -39,6 +40,7 @@ export default async function Page({ params }: Props) {
         dashboard={<Dashboard slug={industry} />}
         decisions={<Decisions slug={industry} />}
         report={<IndustryDemo slug={industry} />}
+        whatIf={<WhatIf slug={industry} />}
       />
       <MotionControl />
     </div>

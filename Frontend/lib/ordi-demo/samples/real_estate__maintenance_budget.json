@@ -632,5 +632,2376 @@
     "A person must review this before anything is done."
    ]
   }
+ },
+ "what_if": {
+  "label": "precomputed scenarios, not a live run",
+  "model": "maintenance_budget",
+  "capability": "allocate",
+  "items": "items",
+  "config_hash": "8025ec2a405104449851e889f8452b21b3f5e5b77ca1a4655379e6018cde5aeb",
+  "dataset_hash": "b71b0e6be2e3f008311e466044710a7ac4ba0826fa2890844187097a017809b4",
+  "provenance": "model_generated",
+  "objective": {
+   "name": "Priority points funded",
+   "unit": "points",
+   "sense": "maximize"
+  },
+  "levers": [
+   {
+    "id": "budget",
+    "name": "Maintenance budget",
+    "unit": "currency",
+    "operation": "scale",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": 0.7,
+      "value": 116865.0
+     },
+     {
+      "amount": 0.85,
+      "value": 141907.5
+     },
+     {
+      "amount": 1.0,
+      "value": 166950.0
+     },
+     {
+      "amount": 1.15,
+      "value": 191992.5
+     },
+     {
+      "amount": 1.3,
+      "value": 217035.0
+     }
+    ]
+   },
+   {
+    "id": "days",
+    "name": "Contractor days",
+    "unit": "days",
+    "operation": "add",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": -40.0,
+      "value": 142.0
+     },
+     {
+      "amount": -20.0,
+      "value": 162.0
+     },
+     {
+      "amount": 0.0,
+      "value": 182.0
+     },
+     {
+      "amount": 20.0,
+      "value": 202.0
+     },
+     {
+      "amount": 40.0,
+      "value": 222.0
+     }
+    ]
+   }
+  ],
+  "scenarios": [
+   {
+    "id": "base",
+    "name": "Base",
+    "description": "The inputs as supplied.",
+    "point": 12
+   },
+   {
+    "id": "contractor_shortage",
+    "name": "Contractor shortage",
+    "description": "Contractor days are 40 fewer.",
+    "point": 10
+   },
+   {
+    "id": "budget_cut",
+    "name": "Budget cut",
+    "description": "The maintenance budget is 15 percent lower.",
+    "point": 7
+   },
+   {
+    "id": "cautious",
+    "name": "Cautious",
+    "description": "The budget is 15 percent lower and contractor days 20 fewer.",
+    "point": 6
+   }
+  ],
+  "base_point": 12,
+  "solves": 25,
+  "points": [
+   {
+    "index": 0,
+    "at": [
+     0,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.7,
+      "value": 116865.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": -40.0,
+      "value": 142.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 576.0,
+    "delta": {
+     "objective": -133.0,
+     "percent": -18.76
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 114500.0,
+      "delta": -52000.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 130.0,
+      "delta": -43.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 8.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 114500.0,
+      "limit": 116865.0,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 130.0,
+      "limit": 142.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "package-01",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-06",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-11",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-14",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 116865 in this run (currency).",
+     "“Contractor days”: 182 in Base, 142 in this run (days).",
+     "Priority points funded: 576 points, 133 (18.76 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (114500 of 116865 currency), “contractor time” (130 of 142 contractor days)."
+    ]
+   },
+   {
+    "index": 1,
+    "at": [
+     0,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.7,
+      "value": 116865.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": -20.0,
+      "value": 162.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 598.0,
+    "delta": {
+     "objective": -111.0,
+     "percent": -15.66
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 108000.0,
+      "delta": -58500.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 145.0,
+      "delta": -28.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 8.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 108000.0,
+      "limit": 116865.0,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 145.0,
+      "limit": 162.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "package-06",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-11",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 116865 in this run (currency).",
+     "“Contractor days”: 182 in Base, 162 in this run (days).",
+     "Priority points funded: 598 points, 111 (15.66 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (108000 of 116865 currency), “contractor time” (145 of 162 contractor days)."
+    ]
+   },
+   {
+    "index": 2,
+    "at": [
+     0,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.7,
+      "value": 116865.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": 0.0,
+      "value": 182.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 598.0,
+    "delta": {
+     "objective": -111.0,
+     "percent": -15.66
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 108000.0,
+      "delta": -58500.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 145.0,
+      "delta": -28.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 8.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 108000.0,
+      "limit": 116865.0,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 145.0,
+      "limit": 182.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "package-06",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-11",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 116865 in this run (currency).",
+     "Priority points funded: 598 points, 111 (15.66 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (108000 of 116865 currency), “contractor time” (145 of 182 contractor days)."
+    ]
+   },
+   {
+    "index": 3,
+    "at": [
+     0,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.7,
+      "value": 116865.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": 20.0,
+      "value": 202.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 598.0,
+    "delta": {
+     "objective": -111.0,
+     "percent": -15.66
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 108000.0,
+      "delta": -58500.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 145.0,
+      "delta": -28.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 8.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 108000.0,
+      "limit": 116865.0,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 145.0,
+      "limit": 202.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "package-06",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-11",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 116865 in this run (currency).",
+     "“Contractor days”: 182 in Base, 202 in this run (days).",
+     "Priority points funded: 598 points, 111 (15.66 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (108000 of 116865 currency), “contractor time” (145 of 202 contractor days)."
+    ]
+   },
+   {
+    "index": 4,
+    "at": [
+     0,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.7,
+      "value": 116865.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": 40.0,
+      "value": 222.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 598.0,
+    "delta": {
+     "objective": -111.0,
+     "percent": -15.66
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 108000.0,
+      "delta": -58500.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 145.0,
+      "delta": -28.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 8.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 108000.0,
+      "limit": 116865.0,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 145.0,
+      "limit": 222.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "package-06",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-11",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 116865 in this run (currency).",
+     "“Contractor days”: 182 in Base, 222 in this run (days).",
+     "Priority points funded: 598 points, 111 (15.66 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (108000 of 116865 currency), “contractor time” (145 of 222 contractor days)."
+    ]
+   },
+   {
+    "index": 5,
+    "at": [
+     1,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.85,
+      "value": 141907.5,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": -40.0,
+      "value": 142.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 618.0,
+    "delta": {
+     "objective": -91.0,
+     "percent": -12.83
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 133500.0,
+      "delta": -33000.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 117.0,
+      "delta": -56.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 8.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 133500.0,
+      "limit": 141907.5,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 117.0,
+      "limit": 142.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "package-01",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-11",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 141907.5 in this run (currency).",
+     "“Contractor days”: 182 in Base, 142 in this run (days).",
+     "Priority points funded: 618 points, 91 (12.83 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (133500 of 141907.5 currency), “contractor time” (117 of 142 contractor days)."
+    ]
+   },
+   {
+    "index": 6,
+    "at": [
+     1,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.85,
+      "value": 141907.5,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": -20.0,
+      "value": 162.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 629.0,
+    "delta": {
+     "objective": -80.0,
+     "percent": -11.28
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 138500.0,
+      "delta": -28000.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 156.0,
+      "delta": -17.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": -1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 138500.0,
+      "limit": 141907.5,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 156.0,
+      "limit": 162.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 3,
+     "examples": [
+      {
+       "id": "package-01",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-06",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-14",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 141907.5 in this run (currency).",
+     "“Contractor days”: 182 in Base, 162 in this run (days).",
+     "Priority points funded: 629 points, 80 (11.28 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 3 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (138500 of 141907.5 currency), “contractor time” (156 of 162 contractor days)."
+    ]
+   },
+   {
+    "index": 7,
+    "at": [
+     1,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.85,
+      "value": 141907.5,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": 0.0,
+      "value": 182.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 651.0,
+    "delta": {
+     "objective": -58.0,
+     "percent": -8.18
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 132000.0,
+      "delta": -34500.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 171.0,
+      "delta": -2.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": -1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 132000.0,
+      "limit": 141907.5,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 171.0,
+      "limit": 182.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 1,
+     "examples": [
+      {
+       "id": "package-06",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 141907.5 in this run (currency).",
+     "Priority points funded: 651 points, 58 (8.18 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 1 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (132000 of 141907.5 currency), “contractor time” (171 of 182 contractor days)."
+    ]
+   },
+   {
+    "index": 8,
+    "at": [
+     1,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.85,
+      "value": 141907.5,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": 20.0,
+      "value": 202.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 651.0,
+    "delta": {
+     "objective": -58.0,
+     "percent": -8.18
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 132000.0,
+      "delta": -34500.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 171.0,
+      "delta": -2.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": -1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 132000.0,
+      "limit": 141907.5,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 171.0,
+      "limit": 202.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 1,
+     "examples": [
+      {
+       "id": "package-06",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 141907.5 in this run (currency).",
+     "“Contractor days”: 182 in Base, 202 in this run (days).",
+     "Priority points funded: 651 points, 58 (8.18 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 1 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (132000 of 141907.5 currency), “contractor time” (171 of 202 contractor days)."
+    ]
+   },
+   {
+    "index": 9,
+    "at": [
+     1,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.85,
+      "value": 141907.5,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": 40.0,
+      "value": 222.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 651.0,
+    "delta": {
+     "objective": -58.0,
+     "percent": -8.18
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 132000.0,
+      "delta": -34500.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 171.0,
+      "delta": -2.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": -1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 132000.0,
+      "limit": 141907.5,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 171.0,
+      "limit": 222.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 1,
+     "examples": [
+      {
+       "id": "package-06",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 141907.5 in this run (currency).",
+     "“Contractor days”: 182 in Base, 222 in this run (days).",
+     "Priority points funded: 651 points, 58 (8.18 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 1 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (132000 of 141907.5 currency), “contractor time” (171 of 222 contractor days)."
+    ]
+   },
+   {
+    "index": 10,
+    "at": [
+     2,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 166950.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "days",
+      "amount": -40.0,
+      "value": 142.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 667.0,
+    "delta": {
+     "objective": -42.0,
+     "percent": -5.92
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 158500.0,
+      "delta": -8000.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 141.0,
+      "delta": -32.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": -1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 158500.0,
+      "limit": 166950.0,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 141.0,
+      "limit": 142.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 3,
+     "examples": [
+      {
+       "id": "package-01",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-04",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "package-11",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Contractor days”: 182 in Base, 142 in this run (days).",
+     "Priority points funded: 667 points, 42 (5.92 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 3 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (158500 of 166950 currency), “contractor time” (141 of 142 contractor days)."
+    ]
+   },
+   {
+    "index": 11,
+    "at": [
+     2,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 166950.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "days",
+      "amount": -20.0,
+      "value": 162.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 672.0,
+    "delta": {
+     "objective": -37.0,
+     "percent": -5.22
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 158000.0,
+      "delta": -8500.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 162.0,
+      "delta": -11.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "contractor time",
+      "activity": 162.0,
+      "limit": 162.0,
+      "unit": "contractor days"
+     }
+    ],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 158000.0,
+      "limit": 166950.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "package-11",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-14",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Contractor days”: 182 in Base, 162 in this run (days).",
+     "Priority points funded: 672 points, 37 (5.22 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "Used in full in this run: “contractor time” (162 of 162 contractor days).",
+     "Not used in full: “maintenance budget” (158000 of 166950 currency)."
+    ]
+   },
+   {
+    "index": 12,
+    "at": [
+     2,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 166950.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "days",
+      "amount": 0.0,
+      "value": 182.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 709.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": 0.0
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 166500.0,
+      "delta": 0.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 173.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 166500.0,
+      "limit": 166950.0,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 173.0,
+      "limit": 182.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "This is the Base run, solved with the inputs as supplied.",
+     "Priority points funded: 709 points (higher is better).",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (166500 of 166950 currency), “contractor time” (173 of 182 contractor days)."
+    ]
+   },
+   {
+    "index": 13,
+    "at": [
+     2,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 166950.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "days",
+      "amount": 20.0,
+      "value": 202.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 709.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": 0.0
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 166500.0,
+      "delta": 0.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 173.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 166500.0,
+      "limit": 166950.0,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 173.0,
+      "limit": 202.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "“Contractor days”: 182 in Base, 202 in this run (days).",
+     "Priority points funded: 709 points, the same as in Base.",
+     "The plan is the same as the Base plan.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (166500 of 166950 currency), “contractor time” (173 of 202 contractor days)."
+    ]
+   },
+   {
+    "index": 14,
+    "at": [
+     2,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 166950.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "days",
+      "amount": 40.0,
+      "value": 222.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 709.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": 0.0
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 166500.0,
+      "delta": 0.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 173.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 166500.0,
+      "limit": 166950.0,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 173.0,
+      "limit": 222.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "“Contractor days”: 182 in Base, 222 in this run (days).",
+     "Priority points funded: 709 points, the same as in Base.",
+     "The plan is the same as the Base plan.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (166500 of 166950 currency), “contractor time” (173 of 222 contractor days)."
+    ]
+   },
+   {
+    "index": 15,
+    "at": [
+     3,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.15,
+      "value": 191992.5,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": -40.0,
+      "value": 142.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 667.0,
+    "delta": {
+     "objective": -42.0,
+     "percent": -5.92
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 158500.0,
+      "delta": -8000.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 141.0,
+      "delta": -32.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": -1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 158500.0,
+      "limit": 191992.5,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 141.0,
+      "limit": 142.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 3,
+     "examples": [
+      {
+       "id": "package-01",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-04",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "package-11",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 191992.5 in this run (currency).",
+     "“Contractor days”: 182 in Base, 142 in this run (days).",
+     "Priority points funded: 667 points, 42 (5.92 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 3 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (158500 of 191992.5 currency), “contractor time” (141 of 142 contractor days)."
+    ]
+   },
+   {
+    "index": 16,
+    "at": [
+     3,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.15,
+      "value": 191992.5,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": -20.0,
+      "value": 162.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 706.0,
+    "delta": {
+     "objective": -3.0,
+     "percent": -0.42
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 189500.0,
+      "delta": 23000.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 162.0,
+      "delta": -11.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "contractor time",
+      "activity": 162.0,
+      "limit": 162.0,
+      "unit": "contractor days"
+     }
+    ],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 189500.0,
+      "limit": 191992.5,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "package-01",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-16",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 191992.5 in this run (currency).",
+     "“Contractor days”: 182 in Base, 162 in this run (days).",
+     "Priority points funded: 706 points, 3 (0.42 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "Used in full in this run: “contractor time” (162 of 162 contractor days).",
+     "Not used in full: “maintenance budget” (189500 of 191992.5 currency)."
+    ]
+   },
+   {
+    "index": 17,
+    "at": [
+     3,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.15,
+      "value": 191992.5,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": 0.0,
+      "value": 182.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 720.0,
+    "delta": {
+     "objective": 11.0,
+     "percent": 1.55
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 182500.0,
+      "delta": 16000.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 167.0,
+      "delta": -6.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 182500.0,
+      "limit": 191992.5,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 167.0,
+      "limit": 182.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "package-01",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-04",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 191992.5 in this run (currency).",
+     "Priority points funded: 720 points, 11 (1.55 percent) above the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (182500 of 191992.5 currency), “contractor time” (167 of 182 contractor days)."
+    ]
+   },
+   {
+    "index": 18,
+    "at": [
+     3,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.15,
+      "value": 191992.5,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": 20.0,
+      "value": 202.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 758.0,
+    "delta": {
+     "objective": 49.0,
+     "percent": 6.91
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 191500.0,
+      "delta": 25000.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 197.0,
+      "delta": 24.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 11.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 191500.0,
+      "limit": 191992.5,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 197.0,
+      "limit": 202.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 1,
+     "examples": [
+      {
+       "id": "package-04",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 191992.5 in this run (currency).",
+     "“Contractor days”: 182 in Base, 202 in this run (days).",
+     "Priority points funded: 758 points, 49 (6.91 percent) above the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 1 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (191500 of 191992.5 currency), “contractor time” (197 of 202 contractor days)."
+    ]
+   },
+   {
+    "index": 19,
+    "at": [
+     3,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.15,
+      "value": 191992.5,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": 40.0,
+      "value": 222.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 758.0,
+    "delta": {
+     "objective": 49.0,
+     "percent": 6.91
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 191500.0,
+      "delta": 25000.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 197.0,
+      "delta": 24.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 11.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 191500.0,
+      "limit": 191992.5,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 197.0,
+      "limit": 222.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 1,
+     "examples": [
+      {
+       "id": "package-04",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 191992.5 in this run (currency).",
+     "“Contractor days”: 182 in Base, 222 in this run (days).",
+     "Priority points funded: 758 points, 49 (6.91 percent) above the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 1 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (191500 of 191992.5 currency), “contractor time” (197 of 222 contractor days)."
+    ]
+   },
+   {
+    "index": 20,
+    "at": [
+     4,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.3,
+      "value": 217035.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": -40.0,
+      "value": 142.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 667.0,
+    "delta": {
+     "objective": -42.0,
+     "percent": -5.92
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 158500.0,
+      "delta": -8000.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 141.0,
+      "delta": -32.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": -1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 158500.0,
+      "limit": 217035.0,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 141.0,
+      "limit": 142.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 3,
+     "examples": [
+      {
+       "id": "package-01",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-04",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "package-11",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 217035 in this run (currency).",
+     "“Contractor days”: 182 in Base, 142 in this run (days).",
+     "Priority points funded: 667 points, 42 (5.92 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 3 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (158500 of 217035 currency), “contractor time” (141 of 142 contractor days)."
+    ]
+   },
+   {
+    "index": 21,
+    "at": [
+     4,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.3,
+      "value": 217035.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": -20.0,
+      "value": 162.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 706.0,
+    "delta": {
+     "objective": -3.0,
+     "percent": -0.42
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 189500.0,
+      "delta": 23000.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 162.0,
+      "delta": -11.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "contractor time",
+      "activity": 162.0,
+      "limit": 162.0,
+      "unit": "contractor days"
+     }
+    ],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 189500.0,
+      "limit": 217035.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "package-01",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-16",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 217035 in this run (currency).",
+     "“Contractor days”: 182 in Base, 162 in this run (days).",
+     "Priority points funded: 706 points, 3 (0.42 percent) below the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "Used in full in this run: “contractor time” (162 of 162 contractor days).",
+     "Not used in full: “maintenance budget” (189500 of 217035 currency)."
+    ]
+   },
+   {
+    "index": 22,
+    "at": [
+     4,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.3,
+      "value": 217035.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": 0.0,
+      "value": 182.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 736.0,
+    "delta": {
+     "objective": 27.0,
+     "percent": 3.81
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 198000.0,
+      "delta": 31500.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 182.0,
+      "delta": 9.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 11.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "contractor time",
+      "activity": 182.0,
+      "limit": 182.0,
+      "unit": "contractor days"
+     }
+    ],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 198000.0,
+      "limit": 217035.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 3,
+     "examples": [
+      {
+       "id": "package-01",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "package-04",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "package-14",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 217035 in this run (currency).",
+     "Priority points funded: 736 points, 27 (3.81 percent) above the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 3 of 18 items.",
+     "Used in full in this run: “contractor time” (182 of 182 contractor days).",
+     "Not used in full: “maintenance budget” (198000 of 217035 currency)."
+    ]
+   },
+   {
+    "index": 23,
+    "at": [
+     4,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.3,
+      "value": 217035.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": 20.0,
+      "value": 202.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 758.0,
+    "delta": {
+     "objective": 49.0,
+     "percent": 6.91
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 191500.0,
+      "delta": 25000.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 197.0,
+      "delta": 24.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 11.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 191500.0,
+      "limit": 217035.0,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 197.0,
+      "limit": 202.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 1,
+     "examples": [
+      {
+       "id": "package-04",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 217035 in this run (currency).",
+     "“Contractor days”: 182 in Base, 202 in this run (days).",
+     "Priority points funded: 758 points, 49 (6.91 percent) above the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 1 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (191500 of 217035 currency), “contractor time” (197 of 202 contractor days)."
+    ]
+   },
+   {
+    "index": 24,
+    "at": [
+     4,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.3,
+      "value": 217035.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "days",
+      "amount": 40.0,
+      "value": 222.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 774.0,
+    "delta": {
+     "objective": 65.0,
+     "percent": 9.17
+    },
+    "outputs": [
+     {
+      "id": "maintenance_budget",
+      "name": "maintenance budget used",
+      "unit": "currency",
+      "value": 207000.0,
+      "delta": 40500.0
+     },
+     {
+      "id": "contractor_time",
+      "name": "contractor time used",
+      "unit": "contractor days",
+      "value": 212.0,
+      "delta": 39.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 12.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "maintenance budget",
+      "activity": 207000.0,
+      "limit": 217035.0,
+      "unit": "currency"
+     },
+     {
+      "name": "contractor time",
+      "activity": 212.0,
+      "limit": 222.0,
+      "unit": "contractor days"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "package-04",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "package-14",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Maintenance budget”: 166950 in Base, 217035 in this run (currency).",
+     "“Contractor days”: 182 in Base, 222 in this run (days).",
+     "Priority points funded: 774 points, 65 (9.17 percent) above the 709 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “maintenance budget” (207000 of 217035 currency), “contractor time” (212 of 222 contractor days)."
+    ]
+   }
+  ],
+  "capital_decision": null
  }
 }

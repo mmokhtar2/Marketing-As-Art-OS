@@ -127,6 +127,20 @@ sensitivity:
     - {name: service minutes, part: rows, where: {type: stop}, field: service_time}
     - {name: vehicle capacity, part: rows, where: {type: vehicle}, field: capacity}
     - {name: stop demand, part: rows, where: {type: stop}, field: demand}
+# What-If tab: a grid of two inputs, every point solved ahead of time (ordi.core.whatif).
+what_if:
+  model: media_mix
+  objective_name: Assumed conversions
+  objective_unit: conversions
+  constraint_units: {media_budget: currency}
+  levers:
+    - {id: budget, name: Media budget, unit: currency, part: constraints, where: {name: media_budget}, field: rhs, operation: scale, steps: [0.6, 0.8, 1, 1.2, 1.4]}
+    - {id: capacity, name: Most each channel can take, unit: currency, part: rows, field: upper, operation: scale, steps: [0.6, 0.8, 1, 1.2, 1.4]}
+  scenarios:
+    - {id: base, name: Base, description: "The inputs as supplied."}
+    - {id: demand_shock, name: Demand shock, description: "Every channel can take 40 percent less.", settings: {capacity: 0.6}}
+    - {id: budget_cut, name: Budget cut, description: "The media budget is 20 percent lower.", settings: {budget: 0.8}}
+    - {id: cautious, name: Cautious, description: "The budget and what each channel can take are both 20 percent lower.", settings: {budget: 0.8, capacity: 0.8}}
 copy:
   headline: Split the media budget across channels
   disclaimer: Decision support only. In the budget and simulation models conversion rates are your inputs, not measurements.

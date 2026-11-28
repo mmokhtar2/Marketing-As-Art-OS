@@ -231,6 +231,30 @@ templates (`ordi/core/summary.py`) filled from the result; no language model is 
 summary that is not exactly what the templates give, any number or name the result does not hold, and causal words on
 a result that has not earned them.
 
+## What-If grids
+
+One decision model of each industry also stores runs solved ahead of time, under the sample's `what_if` block. The
+demo's What-If tab only chooses between them: nothing is solved, estimated or interpolated in the browser.
+
+    python -m ordi.benchmarks.what_if_samples             # each industry not already complete
+    python -m ordi.benchmarks.what_if_samples --verify    # solve every grid again and compare; writes nothing
+    node Frontend/lib/ordi-demo/sync-samples.mjs          # then copy to the frontend
+
+- Pack format (`what_if`): the `model`; two `levers`, each a change to the job's inputs (as in the stances) with five
+  `steps`, one of them unchanged; four `scenarios`, Base first, each a point of that grid. At most 25 runs.
+- Each run stores its lever values, status, objective, difference from Base, key outputs, the limits it uses in full,
+  the plan's changes against Base and sentences built from those figures (`ordi/core/whatif_contract.py`, which
+  refuses a block whose sentences or differences do not follow from its numbers). Solve times go to
+  `docs/ordi/phase5e_whatif_runs.json`.
+- Industries are written one at a time, so an interrupted run continues. A change to a grid, its job or its data
+  makes the stored block stale; a test fails until it is solved again.
+- Allocations and rosters are solved to a proven best plan. A route search proves no lower bound and says so. Its
+  feasibility proof is limited by the clock, so on a slower or busy machine a tight route point can end differently.
+- Financial services also stores a capital decision: one total over named dimensions, solved under a stated policy
+  and under at least three alternatives. The recommendation is the highest assumed value among the runs that meet the
+  policy. The values, floors and ceilings are assumptions in the pack, not data.
+- The worker does not call any of this, and no API serves it.
+
 ## Refusals
 
 Three stored results in `docs/ordi/refusals/` show a data gate refusing: a prediction (insurance, 240 labelled

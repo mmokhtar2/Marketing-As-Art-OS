@@ -101,6 +101,20 @@ sensitivity:
     - {name: machine hours, part: constraints, where: {name: machine_hours}, field: rhs}
     - {name: labour hours, part: constraints, where: {name: labour_hours}, field: rhs}
     - {name: margin of the largest product, part: rows, where: {id: "$largest"}, field: margin}
+# What-If tab: a grid of two inputs, every point solved ahead of time (ordi.core.whatif).
+what_if:
+  model: product_mix
+  objective_name: Stated margin
+  objective_unit: currency
+  constraint_units: {machine_hours: hours, labour_hours: hours}
+  levers:
+    - {id: machine, name: Machine hours, unit: hours, part: constraints, where: {name: machine_hours}, field: rhs, operation: scale, steps: [0.7, 0.85, 1, 1.15, 1.3]}
+    - {id: demand, name: Demand limit per product, unit: units, part: rows, field: upper, operation: scale, steps: [0.6, 0.8, 1, 1.2, 1.4]}
+  scenarios:
+    - {id: base, name: Base, description: "The inputs as supplied."}
+    - {id: demand_shock, name: Demand shock, description: "Every demand limit is 40 percent lower.", settings: {demand: 0.6}}
+    - {id: capacity_cut, name: Budget cut, description: "Machine hours are 15 percent lower.", settings: {machine: 0.85}}
+    - {id: cautious, name: Cautious, description: "Machine hours are 15 percent lower and demand limits 20 percent lower.", settings: {machine: 0.85, demand: 0.8}}
 copy:
   headline: Schedule the lines and stress output against downtime
   disclaimer: Decision support only. Run times, margins and demand limits are inputs.

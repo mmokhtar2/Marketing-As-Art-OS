@@ -1123,5 +1123,2241 @@
     "A different plan can also be a tie between equally good plans, or a different search path."
    ]
   }
+ },
+ "what_if": {
+  "label": "precomputed scenarios, not a live run",
+  "model": "delivery_routes",
+  "capability": "route",
+  "items": "stops",
+  "config_hash": "0b2a290e6a85655dc3a80871db1da6df30f7ef63b7122284cbc3347386d1171c",
+  "dataset_hash": "64696842178c3534d23dd97533a4fdc987061017945ff81f15c3ad87a867929a",
+  "provenance": "model_generated",
+  "objective": {
+   "name": "Route cost",
+   "unit": "cost units",
+   "sense": "minimize"
+  },
+  "levers": [
+   {
+    "id": "demand",
+    "name": "Load per stop",
+    "unit": "percent of the supplied values",
+    "operation": "scale",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": 0.8,
+      "value": 80.0
+     },
+     {
+      "amount": 0.9,
+      "value": 90.0
+     },
+     {
+      "amount": 1.0,
+      "value": 100.0
+     },
+     {
+      "amount": 1.15,
+      "value": 115.0
+     },
+     {
+      "amount": 1.3,
+      "value": 130.0
+     }
+    ]
+   },
+   {
+    "id": "capacity",
+    "name": "Vehicle capacity",
+    "unit": "load units",
+    "operation": "scale",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": 0.7,
+      "value": 50.4
+     },
+     {
+      "amount": 0.85,
+      "value": 61.2
+     },
+     {
+      "amount": 1.0,
+      "value": 72.0
+     },
+     {
+      "amount": 1.15,
+      "value": 82.8
+     },
+     {
+      "amount": 1.3,
+      "value": 93.6
+     }
+    ]
+   }
+  ],
+  "scenarios": [
+   {
+    "id": "base",
+    "name": "Base",
+    "description": "The inputs as supplied.",
+    "point": 12
+   },
+   {
+    "id": "demand_shock",
+    "name": "Demand shock",
+    "description": "Every stop's load is 30 percent higher.",
+    "point": 22
+   },
+   {
+    "id": "smaller_vehicles",
+    "name": "Budget cut",
+    "description": "Every vehicle carries 15 percent less.",
+    "point": 11
+   },
+   {
+    "id": "cautious",
+    "name": "Cautious",
+    "description": "Plan for loads 15 percent higher on every stop.",
+    "point": 17
+   }
+  ],
+  "base_point": 12,
+  "solves": 25,
+  "points": [
+   {
+    "index": 0,
+    "at": [
+     0,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.7,
+      "value": 50.4,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 148.456,
+    "delta": {
+     "objective": 12.628,
+     "percent": 9.3
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 118.456,
+      "delta": 7.628
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 6.0,
+      "delta": 1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "vehicle capacity",
+      "activity": 3.0,
+      "limit": 6.0,
+      "unit": "vehicles loaded to capacity"
+     },
+     {
+      "name": "vehicles available",
+      "activity": 6.0,
+      "limit": 6.0,
+      "unit": "vehicles"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 18,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-03",
+       "base": "after drop-26",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-08",
+       "base": "after depot-1",
+       "value": "after drop-22"
+      },
+      {
+       "id": "drop-09",
+       "base": "after drop-16",
+       "value": "after drop-15"
+      },
+      {
+       "id": "drop-10",
+       "base": "after drop-13",
+       "value": "after depot-2"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 50.4 in this run (load units).",
+     "Route cost: 148.456 cost units, 12.628 (9.3 percent) above the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 18 of 30 stops.",
+     "Used in full in this run: “vehicle capacity” (3 of 6 vehicles loaded to capacity), “vehicles available” (6 of 6 vehicles).",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 1,
+    "at": [
+     0,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.85,
+      "value": 61.2,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 134.953,
+    "delta": {
+     "objective": -0.875,
+     "percent": -0.64
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 109.953,
+      "delta": -0.875
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 5.0,
+      "delta": 0.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 17,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after drop-30"
+      },
+      {
+       "id": "drop-03",
+       "base": "after drop-26",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-04",
+       "base": "after drop-30",
+       "value": "after drop-17"
+      },
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after drop-21"
+      },
+      {
+       "id": "drop-08",
+       "base": "after depot-1",
+       "value": "after drop-22"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 61.2 in this run (load units).",
+     "Route cost: 134.953 cost units, 0.875 (0.64 percent) below the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 17 of 30 stops.",
+     "No limit listed for this model is used in full in this run.",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 2,
+    "at": [
+     0,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.0,
+      "value": 72.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 123.191,
+    "delta": {
+     "objective": -12.637,
+     "percent": -9.3
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 103.191,
+      "delta": -7.637
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 4.0,
+      "delta": -1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 13,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after drop-20"
+      },
+      {
+       "id": "drop-03",
+       "base": "after drop-26",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after drop-18"
+      },
+      {
+       "id": "drop-08",
+       "base": "after depot-1",
+       "value": "after drop-22"
+      },
+      {
+       "id": "drop-11",
+       "base": "after drop-24",
+       "value": "after depot-1"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Route cost: 123.191 cost units, 12.637 (9.3 percent) below the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 13 of 30 stops.",
+     "No limit listed for this model is used in full in this run.",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 3,
+    "at": [
+     0,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.15,
+      "value": 82.8,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 114.699,
+    "delta": {
+     "objective": -21.129,
+     "percent": -15.56
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 94.699,
+      "delta": -16.129
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 4.0,
+      "delta": -1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 13,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after drop-26"
+      },
+      {
+       "id": "drop-03",
+       "base": "after drop-26",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after drop-27"
+      },
+      {
+       "id": "drop-08",
+       "base": "after depot-1",
+       "value": "after drop-22"
+      },
+      {
+       "id": "drop-10",
+       "base": "after drop-13",
+       "value": "after depot-2"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 82.8 in this run (load units).",
+     "Route cost: 114.699 cost units, 21.129 (15.56 percent) below the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 13 of 30 stops.",
+     "No limit listed for this model is used in full in this run.",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 4,
+    "at": [
+     0,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.3,
+      "value": 93.6,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 109.298,
+    "delta": {
+     "objective": -26.53,
+     "percent": -19.53
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 94.298,
+      "delta": -16.53
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 3.0,
+      "delta": -2.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 17,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after drop-30"
+      },
+      {
+       "id": "drop-04",
+       "base": "after drop-30",
+       "value": "after drop-17"
+      },
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after drop-27"
+      },
+      {
+       "id": "drop-08",
+       "base": "after depot-1",
+       "value": "after drop-22"
+      },
+      {
+       "id": "drop-10",
+       "base": "after drop-13",
+       "value": "after drop-11"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 93.6 in this run (load units).",
+     "Route cost: 109.298 cost units, 26.53 (19.53 percent) below the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 17 of 30 stops.",
+     "No limit listed for this model is used in full in this run.",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 5,
+    "at": [
+     1,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.9,
+      "value": 90.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.7,
+      "value": 50.4,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 157.463,
+    "delta": {
+     "objective": 21.635,
+     "percent": 15.93
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 127.463,
+      "delta": 16.635
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 6.0,
+      "delta": 1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "vehicle capacity",
+      "activity": 1.0,
+      "limit": 6.0,
+      "unit": "vehicles loaded to capacity"
+     },
+     {
+      "name": "vehicles available",
+      "activity": 6.0,
+      "limit": 6.0,
+      "unit": "vehicles"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 15,
+     "examples": [
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after depot-2"
+      },
+      {
+       "id": "drop-10",
+       "base": "after drop-13",
+       "value": "after depot-2"
+      },
+      {
+       "id": "drop-11",
+       "base": "after drop-24",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-12",
+       "base": "after depot-2",
+       "value": "after drop-13"
+      },
+      {
+       "id": "drop-13",
+       "base": "after drop-12",
+       "value": "after depot-2"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 90 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 50.4 in this run (load units).",
+     "Route cost: 157.463 cost units, 21.635 (15.93 percent) above the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 15 of 30 stops.",
+     "Used in full in this run: “vehicle capacity” (1 of 6 vehicles loaded to capacity), “vehicles available” (6 of 6 vehicles).",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 6,
+    "at": [
+     1,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.9,
+      "value": 90.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.85,
+      "value": 61.2,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 140.322,
+    "delta": {
+     "objective": 4.494,
+     "percent": 3.31
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 115.322,
+      "delta": 4.494
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 5.0,
+      "delta": 0.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 21,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after drop-30"
+      },
+      {
+       "id": "drop-04",
+       "base": "after drop-30",
+       "value": "after drop-17"
+      },
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after drop-27"
+      },
+      {
+       "id": "drop-08",
+       "base": "after depot-1",
+       "value": "after drop-22"
+      },
+      {
+       "id": "drop-10",
+       "base": "after drop-13",
+       "value": "after drop-12"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 90 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 61.2 in this run (load units).",
+     "Route cost: 140.322 cost units, 4.494 (3.31 percent) above the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 21 of 30 stops.",
+     "No limit listed for this model is used in full in this run.",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 7,
+    "at": [
+     1,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.9,
+      "value": 90.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.0,
+      "value": 72.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 135.707,
+    "delta": {
+     "objective": -0.121,
+     "percent": -0.09
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 110.707,
+      "delta": -0.121
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 5.0,
+      "delta": 0.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after drop-20"
+      },
+      {
+       "id": "drop-03",
+       "base": "after drop-26",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after drop-18"
+      },
+      {
+       "id": "drop-08",
+       "base": "after depot-1",
+       "value": "after drop-22"
+      },
+      {
+       "id": "drop-10",
+       "base": "after drop-13",
+       "value": "after depot-2"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 90 in this run (percent of the supplied values).",
+     "Route cost: 135.707 cost units, 0.121 (0.09 percent) below the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 14 of 30 stops.",
+     "No limit listed for this model is used in full in this run.",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 8,
+    "at": [
+     1,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.9,
+      "value": 90.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.15,
+      "value": 82.8,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 115.664,
+    "delta": {
+     "objective": -20.164,
+     "percent": -14.85
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 95.664,
+      "delta": -15.164
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 4.0,
+      "delta": -1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "vehicle capacity",
+      "activity": 1.0,
+      "limit": 6.0,
+      "unit": "vehicles loaded to capacity"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after drop-26"
+      },
+      {
+       "id": "drop-03",
+       "base": "after drop-26",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after drop-27"
+      },
+      {
+       "id": "drop-08",
+       "base": "after depot-1",
+       "value": "after drop-22"
+      },
+      {
+       "id": "drop-10",
+       "base": "after drop-13",
+       "value": "after depot-2"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 90 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 82.8 in this run (load units).",
+     "Route cost: 115.664 cost units, 20.164 (14.85 percent) below the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 14 of 30 stops.",
+     "Used in full in this run: “vehicle capacity” (1 of 6 vehicles loaded to capacity).",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 9,
+    "at": [
+     1,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.9,
+      "value": 90.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.3,
+      "value": 93.6,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 114.699,
+    "delta": {
+     "objective": -21.129,
+     "percent": -15.56
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 94.699,
+      "delta": -16.129
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 4.0,
+      "delta": -1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 13,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after drop-26"
+      },
+      {
+       "id": "drop-03",
+       "base": "after drop-26",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after drop-27"
+      },
+      {
+       "id": "drop-08",
+       "base": "after depot-1",
+       "value": "after drop-22"
+      },
+      {
+       "id": "drop-10",
+       "base": "after drop-13",
+       "value": "after depot-2"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 90 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 93.6 in this run (load units).",
+     "Route cost: 114.699 cost units, 21.129 (15.56 percent) below the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 13 of 30 stops.",
+     "No limit listed for this model is used in full in this run.",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 10,
+    "at": [
+     2,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.7,
+      "value": 50.4,
+      "values_changed": 6
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "required stops need 317 and all vehicles together carry 302.4; each vehicle makes one trip"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Vehicle capacity”: 72 in Base, 50.4 in this run (load units).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “required stops need 317 and all vehicles together carry 302.4; each vehicle makes one trip”."
+    ]
+   },
+   {
+    "index": 11,
+    "at": [
+     2,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.85,
+      "value": 61.2,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 152.228,
+    "delta": {
+     "objective": 16.4,
+     "percent": 12.07
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 122.228,
+      "delta": 11.4
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 6.0,
+      "delta": 1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "vehicles available",
+      "activity": 6.0,
+      "limit": 6.0,
+      "unit": "vehicles"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after depot-2"
+      },
+      {
+       "id": "drop-09",
+       "base": "after drop-16",
+       "value": "after depot-2"
+      },
+      {
+       "id": "drop-10",
+       "base": "after drop-13",
+       "value": "after depot-2"
+      },
+      {
+       "id": "drop-11",
+       "base": "after drop-24",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-12",
+       "base": "after depot-2",
+       "value": "after drop-27"
+      }
+     ]
+    },
+    "summary": [
+     "“Vehicle capacity”: 72 in Base, 61.2 in this run (load units).",
+     "Route cost: 152.228 cost units, 16.4 (12.07 percent) above the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 11 of 30 stops.",
+     "Used in full in this run: “vehicles available” (6 of 6 vehicles).",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 12,
+    "at": [
+     2,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.0,
+      "value": 72.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 135.828,
+    "delta": {
+     "objective": 0.0,
+     "percent": 0.0
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 110.828,
+      "delta": 0.0
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 5.0,
+      "delta": 0.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "vehicle capacity",
+      "activity": 1.0,
+      "limit": 6.0,
+      "unit": "vehicles loaded to capacity"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "This is the Base run, solved with the inputs as supplied.",
+     "Route cost: 135.828 cost units (lower is better).",
+     "Used in full in this run: “vehicle capacity” (1 of 6 vehicles loaded to capacity).",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 13,
+    "at": [
+     2,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.15,
+      "value": 82.8,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 132.991,
+    "delta": {
+     "objective": -2.837,
+     "percent": -2.09
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 112.991,
+      "delta": 2.163
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 4.0,
+      "delta": -1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 17,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after drop-26"
+      },
+      {
+       "id": "drop-03",
+       "base": "after drop-26",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-05",
+       "base": "after drop-02",
+       "value": "after drop-25"
+      },
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after drop-27"
+      },
+      {
+       "id": "drop-08",
+       "base": "after depot-1",
+       "value": "after drop-22"
+      }
+     ]
+    },
+    "summary": [
+     "“Vehicle capacity”: 72 in Base, 82.8 in this run (load units).",
+     "Route cost: 132.991 cost units, 2.837 (2.09 percent) below the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 17 of 30 stops.",
+     "No limit listed for this model is used in full in this run.",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 14,
+    "at": [
+     2,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.3,
+      "value": 93.6,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 125.828,
+    "delta": {
+     "objective": -10.0,
+     "percent": -7.36
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 105.828,
+      "delta": -5.0
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 4.0,
+      "delta": -1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 19,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after drop-30"
+      },
+      {
+       "id": "drop-03",
+       "base": "after drop-26",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-04",
+       "base": "after drop-30",
+       "value": "after drop-17"
+      },
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-08",
+       "base": "after depot-1",
+       "value": "after drop-22"
+      }
+     ]
+    },
+    "summary": [
+     "“Vehicle capacity”: 72 in Base, 93.6 in this run (load units).",
+     "Route cost: 125.828 cost units, 10 (7.36 percent) below the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 19 of 30 stops.",
+     "No limit listed for this model is used in full in this run.",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 15,
+    "at": [
+     3,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.15,
+      "value": 115.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.7,
+      "value": 50.4,
+      "values_changed": 6
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "required stops need 364.55 and all vehicles together carry 302.4; each vehicle makes one trip"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Load per stop”: 100 in Base, 115 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 50.4 in this run (load units).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “required stops need 364.55 and all vehicles together carry 302.4; each vehicle makes one trip”."
+    ]
+   },
+   {
+    "index": 16,
+    "at": [
+     3,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.15,
+      "value": 115.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.85,
+      "value": 61.2,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 206.06,
+    "delta": {
+     "objective": 70.232,
+     "percent": 51.71
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 176.06,
+      "delta": 65.232
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 6.0,
+      "delta": 1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "vehicles available",
+      "activity": 6.0,
+      "limit": 6.0,
+      "unit": "vehicles"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 21,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after drop-26"
+      },
+      {
+       "id": "drop-02",
+       "base": "after drop-19",
+       "value": "after drop-27"
+      },
+      {
+       "id": "drop-03",
+       "base": "after drop-26",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-06",
+       "base": "after drop-23",
+       "value": "after drop-24"
+      },
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after drop-16"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 115 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 61.2 in this run (load units).",
+     "Route cost: 206.06 cost units, 70.232 (51.71 percent) above the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 21 of 30 stops.",
+     "Used in full in this run: “vehicles available” (6 of 6 vehicles).",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 17,
+    "at": [
+     3,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.15,
+      "value": 115.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.0,
+      "value": 72.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 152.228,
+    "delta": {
+     "objective": 16.4,
+     "percent": 12.07
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 122.228,
+      "delta": 11.4
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 6.0,
+      "delta": 1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "vehicles available",
+      "activity": 6.0,
+      "limit": 6.0,
+      "unit": "vehicles"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after depot-2"
+      },
+      {
+       "id": "drop-09",
+       "base": "after drop-16",
+       "value": "after depot-2"
+      },
+      {
+       "id": "drop-10",
+       "base": "after drop-13",
+       "value": "after depot-2"
+      },
+      {
+       "id": "drop-11",
+       "base": "after drop-24",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-12",
+       "base": "after depot-2",
+       "value": "after drop-27"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 115 in this run (percent of the supplied values).",
+     "Route cost: 152.228 cost units, 16.4 (12.07 percent) above the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 11 of 30 stops.",
+     "Used in full in this run: “vehicles available” (6 of 6 vehicles).",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 18,
+    "at": [
+     3,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.15,
+      "value": 115.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.15,
+      "value": 82.8,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 135.828,
+    "delta": {
+     "objective": 0.0,
+     "percent": 0.0
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 110.828,
+      "delta": 0.0
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 5.0,
+      "delta": 0.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "vehicle capacity",
+      "activity": 1.0,
+      "limit": 6.0,
+      "unit": "vehicles loaded to capacity"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 115 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 82.8 in this run (load units).",
+     "Route cost: 135.828 cost units, the same as in Base.",
+     "The plan is the same as the Base plan.",
+     "Used in full in this run: “vehicle capacity” (1 of 6 vehicles loaded to capacity).",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 19,
+    "at": [
+     3,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.15,
+      "value": 115.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.3,
+      "value": 93.6,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 131.806,
+    "delta": {
+     "objective": -4.022,
+     "percent": -2.96
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 111.806,
+      "delta": 0.978
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 4.0,
+      "delta": -1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after drop-26"
+      },
+      {
+       "id": "drop-03",
+       "base": "after drop-26",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after drop-14"
+      },
+      {
+       "id": "drop-08",
+       "base": "after depot-1",
+       "value": "after drop-22"
+      },
+      {
+       "id": "drop-09",
+       "base": "after drop-16",
+       "value": "after drop-27"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 115 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 93.6 in this run (load units).",
+     "Route cost: 131.806 cost units, 4.022 (2.96 percent) below the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 14 of 30 stops.",
+     "No limit listed for this model is used in full in this run.",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 20,
+    "at": [
+     4,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.7,
+      "value": 50.4,
+      "values_changed": 6
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "required stops need 412.1 and all vehicles together carry 302.4; each vehicle makes one trip"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Load per stop”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 50.4 in this run (load units).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “required stops need 412.1 and all vehicles together carry 302.4; each vehicle makes one trip”."
+    ]
+   },
+   {
+    "index": 21,
+    "at": [
+     4,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.85,
+      "value": 61.2,
+      "values_changed": 6
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "required stops need 412.1 and all vehicles together carry 367.2; each vehicle makes one trip"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Load per stop”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 61.2 in this run (load units).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “required stops need 412.1 and all vehicles together carry 367.2; each vehicle makes one trip”."
+    ]
+   },
+   {
+    "index": 22,
+    "at": [
+     4,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.0,
+      "value": 72.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 161.837,
+    "delta": {
+     "objective": 26.009,
+     "percent": 19.15
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 131.837,
+      "delta": 21.009
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 6.0,
+      "delta": 1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "vehicles available",
+      "activity": 6.0,
+      "limit": 6.0,
+      "unit": "vehicles"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 14,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after drop-26"
+      },
+      {
+       "id": "drop-03",
+       "base": "after drop-26",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-07",
+       "base": "after drop-09",
+       "value": "after drop-15"
+      },
+      {
+       "id": "drop-09",
+       "base": "after drop-16",
+       "value": "after drop-18"
+      },
+      {
+       "id": "drop-13",
+       "base": "after drop-12",
+       "value": "after depot-2"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "Route cost: 161.837 cost units, 26.009 (19.15 percent) above the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 14 of 30 stops.",
+     "Used in full in this run: “vehicles available” (6 of 6 vehicles).",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 23,
+    "at": [
+     4,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.15,
+      "value": 82.8,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 148.456,
+    "delta": {
+     "objective": 12.628,
+     "percent": 9.3
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 118.456,
+      "delta": 7.628
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 6.0,
+      "delta": 1.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "vehicles available",
+      "activity": 6.0,
+      "limit": 6.0,
+      "unit": "vehicles"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 18,
+     "examples": [
+      {
+       "id": "drop-01",
+       "base": "after drop-22",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-03",
+       "base": "after drop-26",
+       "value": "after depot-1"
+      },
+      {
+       "id": "drop-08",
+       "base": "after depot-1",
+       "value": "after drop-22"
+      },
+      {
+       "id": "drop-09",
+       "base": "after drop-16",
+       "value": "after drop-15"
+      },
+      {
+       "id": "drop-10",
+       "base": "after drop-13",
+       "value": "after depot-2"
+      }
+     ]
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 82.8 in this run (load units).",
+     "Route cost: 148.456 cost units, 12.628 (9.3 percent) above the 135.828 of Base (lower is better).",
+     "The plan differs from the Base plan in 18 of 30 stops.",
+     "Used in full in this run: “vehicles available” (6 of 6 vehicles).",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   },
+   {
+    "index": 24,
+    "at": [
+     4,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.3,
+      "value": 130.0,
+      "values_changed": 30
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.3,
+      "value": 93.6,
+      "values_changed": 6
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "feasible_search_budget",
+    "objective": 135.828,
+    "delta": {
+     "objective": 0.0,
+     "percent": 0.0
+    },
+    "outputs": [
+     {
+      "id": "distance",
+      "name": "distance travelled",
+      "unit": "km",
+      "value": 110.828,
+      "delta": 0.0
+     },
+     {
+      "id": "vehicles_used",
+      "name": "vehicles used",
+      "unit": "vehicles",
+      "value": 5.0,
+      "delta": 0.0
+     },
+     {
+      "id": "stops_served",
+      "name": "stops served",
+      "unit": "stops",
+      "value": 30.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "vehicle capacity",
+      "activity": 1.0,
+      "limit": 6.0,
+      "unit": "vehicles loaded to capacity"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 30,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "“Load per stop”: 100 in Base, 130 in this run (percent of the supplied values).",
+     "“Vehicle capacity”: 72 in Base, 93.6 in this run (load units).",
+     "Route cost: 135.828 cost units, the same as in Base.",
+     "The plan is the same as the Base plan.",
+     "Used in full in this run: “vehicle capacity” (1 of 6 vehicles loaded to capacity).",
+     "Not proven to be the cheapest plan: the routing search proves no lower bound."
+    ]
+   }
+  ],
+  "capital_decision": null
  }
 }

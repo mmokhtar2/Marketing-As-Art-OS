@@ -1,8 +1,26 @@
 /* The ORDI demo pages over the site's animated background (public/maa-cinema.html, mounted by app/layout.tsx).
-   The card and its gold hairline are the main site's own (public/landing.html), the serif is the stack of its
-   headings, and everything else is a token of app/globals.css. Every rule is scoped to .ordi-demo. */
+   The card is that page's own (its .card), the gold hairline and the serif stack are the main site's
+   (public/landing.html), and everything else is a token of app/globals.css. Every rule is scoped to .ordi-demo.
+   Contrast depends on the animation behind the cards: after changing a colour, the card, the scrim or the shadow,
+   run scripts/ordi-contrast.mjs again (a test compares its record with this file). */
 .ordi-demo {
-  --ordi-card: rgba(6, 10, 20, 0.78);
+  /* Thin enough for the animation to show through. */
+  --ordi-card: rgba(10, 16, 30, 0.46);
+  /* Behind tables, long paragraphs and boxed text only. With the card under it: 0.62. */
+  --ordi-scrim: rgba(10, 16, 30, 0.3);
+  /* A dark edge round every letter, which carries the text where a card lets a bright sky through: a soft pixel
+     under it, solid copies one pixel out in sixteen directions and half a pixel out in four, and a short fade. A blur
+     alone is too thin one pixel from a small letter's strokes. */
+  --ordi-edge: rgba(3, 6, 13, 0.9);
+  --ordi-halo:
+    0 0 1px var(--ordi-edge), -1px -1px 0 var(--ordi-edge), -1px 0 0 var(--ordi-edge),
+    -1px 1px 0 var(--ordi-edge), 0 -1px 0 var(--ordi-edge), 0 1px 0 var(--ordi-edge),
+    1px -1px 0 var(--ordi-edge), 1px 0 0 var(--ordi-edge), 1px 1px 0 var(--ordi-edge),
+    1px 0.5px 0 var(--ordi-edge), 1px -0.5px 0 var(--ordi-edge), -1px 0.5px 0 var(--ordi-edge),
+    -1px -0.5px 0 var(--ordi-edge), 0.5px 1px 0 var(--ordi-edge), 0.5px -1px 0 var(--ordi-edge),
+    -0.5px 1px 0 var(--ordi-edge), -0.5px -1px 0 var(--ordi-edge), 0.5px 0 0 var(--ordi-edge),
+    -0.5px 0 0 var(--ordi-edge), 0 0.5px 0 var(--ordi-edge), 0 -0.5px 0 var(--ordi-edge),
+    0 0 3px var(--ordi-edge);
   --ordi-hairline: rgba(232, 176, 75, 0.22);
   /* No font is loaded for this: where Cormorant Garamond is not installed, headings are set in Georgia. */
   --ordi-serif: 'Cormorant Garamond', Georgia, serif;
@@ -19,21 +37,34 @@
   /* Lighter than the site's warning ink, which falls short of AA on a highlighted row over a bright frame. */
   --maa-warning: #f4b878;
   color: var(--maa-text);
+  text-shadow: var(--ordi-halo);
   color-scheme: dark;
 }
 
-/* Cards: translucent, blurred, gold hairline. */
+/* Browsers take the shadow off buttons unless it is set on them. */
+.ordi-demo button { text-shadow: var(--ordi-halo); }
+
+/* Cards: translucent, lightly blurred, gold hairline. */
 .ordi-demo .rounded-maa-card,
 .ordi-demo nav[aria-label] a {
   background-color: var(--ordi-card);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }
 .ordi-demo .rounded-maa-card,
 .ordi-demo nav[aria-label] a:not([aria-current]) { border-color: var(--ordi-hairline); }
 /* A blurred card is its own layer, so the one holding an open tooltip comes forward. */
 .ordi-demo .rounded-maa-card:has([data-tooltip]),
 .ordi-demo .ordi-above { position: relative; z-index: 30; }
+
+/* A thin scrim behind blocks of text only. One inside another adds nothing. */
+.ordi-demo :is(.overflow-auto, p.text-sm, ul.text-sm, dl, .bg-maa-cell) {
+  background-color: var(--ordi-scrim);
+  border-radius: var(--maa-radius-chip);
+}
+.ordi-demo :is(.overflow-auto, p.text-sm, ul.text-sm, dl, .bg-maa-cell) :is(.overflow-auto, p.text-sm, ul.text-sm, dl, .bg-maa-cell) {
+  background-color: transparent;
+}
 
 .ordi-demo h1,
 .ordi-demo h2 {
@@ -71,9 +102,16 @@
   background-color: var(--ordi-tone);
 }
 .ordi-demo .ordi-swatch-off { background-color: transparent; box-shadow: inset 0 0 0 2px var(--ordi-tone); }
-.ordi-demo .ordi-track,
-.ordi-demo .ordi-plot { background-color: rgba(255, 255, 255, 0.05); }
-.ordi-demo .ordi-plot { border-radius: var(--maa-radius-chip); }
+.ordi-demo .ordi-track { background-color: rgba(255, 255, 255, 0.05); }
+/* A plot area is the card's own surface: it adds no fill, only the hairline. */
+.ordi-demo .ordi-plot {
+  background-color: transparent;
+  border: 1px solid var(--ordi-hairline);
+  border-radius: var(--maa-radius-chip);
+}
+/* Lines and bars keep a dark edge, as the letters do. */
+.ordi-demo .ordi-plot svg { filter: drop-shadow(0 0 1px var(--ordi-solid)) drop-shadow(0 0 2px var(--ordi-solid)); }
+.ordi-demo .ordi-mark.ordi-fill:not(.ordi-gap) { filter: drop-shadow(0 0 1px var(--ordi-solid)) drop-shadow(0 0 1px var(--ordi-solid)); }
 .ordi-demo .ordi-cross { background-color: rgba(255, 255, 255, 0.55); }
 .ordi-demo .ordi-gap { box-shadow: inset 0 0 0 1px var(--ordi-solid); }
 .ordi-demo .ordi-block-active { outline: 2px solid #fff; z-index: 1; }
@@ -90,6 +128,11 @@
   color: var(--maa-accent-light);
 }
 .ordi-demo .ordi-control[aria-disabled='true'] { cursor: default; opacity: 0.6; }
+
+/* What-If: the sliders, and the scenario menus, whose lists the system draws on its own light or dark ground. */
+.ordi-demo .ordi-range { accent-color: var(--maa-accent); }
+.ordi-demo .ordi-select { background-color: var(--ordi-solid); text-shadow: var(--ordi-halo); }
+.ordi-demo .ordi-select option { text-shadow: none; }
 
 /* The motion switch, drawn as the animation draws its own. */
 .ordi-demo .ordi-motion {

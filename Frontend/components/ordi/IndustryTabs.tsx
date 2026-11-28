@@ -1,6 +1,6 @@
 'use client';
-// Dashboard | Decisions | Report. The tab lives in ?tab=, so a link opens it. All three panels are in the page; the
-// inactive ones are hidden.
+// Dashboard | Decisions | Report | What-If. The tab lives in ?tab=, so a link opens it. All four panels are in the
+// page; the inactive ones are hidden.
 import React, { useEffect, useSyncExternalStore } from 'react';
 import { TabShown } from './tab-context';
 
@@ -8,6 +8,7 @@ export const TABS = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'decisions', label: 'Decisions' },
   { id: 'report', label: 'Report' },
+  { id: 'what-if', label: 'What-If' },
 ] as const;
 export type TabId = (typeof TABS)[number]['id'];
 const CHANGED = 'ordi-tab';
@@ -19,6 +20,7 @@ export function tabFor(search: string, hash: string): TabId {
   if (known) return known.id;
   const anchor = hash.replace(/^#/, '');
   if (!anchor || anchor.startsWith('dash-')) return 'dashboard';
+  if (anchor.startsWith('wi-')) return 'what-if';
   return anchor.startsWith('dec-') ? 'decisions' : 'report';
 }
 
@@ -37,9 +39,10 @@ function subscribe(onChange: () => void) {
   return () => events.forEach((name) => window.removeEventListener(name, onChange));
 }
 
-interface Props { dashboard: React.ReactNode; decisions: React.ReactNode; report: React.ReactNode }
+interface Props { dashboard: React.ReactNode; decisions: React.ReactNode; report: React.ReactNode; whatIf: React.ReactNode }
 
-export default function IndustryTabs(panels: Props) {
+export default function IndustryTabs({ whatIf, ...others }: Props) {
+  const panels: Record<TabId, React.ReactNode> = { ...others, 'what-if': whatIf };
   const active = useSyncExternalStore(
     subscribe, () => tabFor(window.location.search, window.location.hash), () => 'dashboard' as TabId);
 
@@ -68,12 +71,12 @@ export default function IndustryTabs(panels: Props) {
   return (
     <>
       <nav aria-label="Demo views" className="mx-auto w-full max-w-5xl px-4">
-        <div role="tablist" aria-label="Demo views" className="flex gap-1 rounded-maa-card border px-2">
+        <div role="tablist" aria-label="Demo views" className="flex gap-1 rounded-maa-card border px-1 sm:px-2">
           {TABS.map((tab, index) => (
             <button key={tab.id} type="button" role="tab" id={`ordi-tab-${tab.id}`} aria-selected={active === tab.id}
               aria-controls={`ordi-panel-${tab.id}`} tabIndex={active === tab.id ? 0 : -1}
               onClick={() => select(tab.id)} onKeyDown={(e) => onKeyDown(e, index)}
-              className={`min-w-0 flex-1 border-b-2 px-3 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 sm:flex-none sm:px-6 ${
+              className={`min-w-0 flex-auto whitespace-nowrap border-b-2 px-1 py-3 text-xs sm:text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 sm:flex-none sm:px-6 ${
                 active === tab.id ? 'ordi-tab-active text-maa-accent-light' : 'border-transparent text-maa-72'}`}>
               {tab.label}
             </button>
