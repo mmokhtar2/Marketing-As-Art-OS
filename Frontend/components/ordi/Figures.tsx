@@ -1,9 +1,16 @@
 // Every figure and stored sentence on the Dashboard and Decisions tabs is rendered here, with where it came from.
 import React from 'react';
+import { exact } from '@/lib/ordi-demo/chart-view';
 import { isFig, type Fig, type Part, type Txt } from '@/lib/ordi-demo/view-model';
 
 export function Num({ fig }: { fig: Fig }) {
   return <span data-num={JSON.stringify([fig.op, fig.paths])}>{fig.text}</span>;
+}
+
+/** The stored number in full, for tooltips and data tables. A derived figure is shown as Num shows it. */
+export function Exact({ fig }: { fig: Fig }) {
+  if (fig.op !== 'value') return <Num fig={fig} />;
+  return <span data-num={JSON.stringify([fig.op, fig.paths])} data-exact="">{exact(fig.value)}</span>;
 }
 
 export function Stored({ t }: { t: Txt }) {

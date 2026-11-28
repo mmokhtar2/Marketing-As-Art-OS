@@ -1,187 +1,71 @@
-// The Dashboard's pictures, in plain SVG and CSS. Positions are geometry; every figure shown as text is a Fig.
+// The Dashboard's blocks: a few words, the charts, and the tables that say more than a chart can. Every figure shown
+// as text is a Fig; Chart draws the pictures.
 import React from 'react';
+import type { ChartSpec } from '@/lib/ordi-demo/chart-view';
 import type {
-  AllocationView, BaselineView, ConstraintsView, ForecastView, PredictionView, RouteRow, RunView, SensitivityView,
-  SimulationView, StanceRow, TimelineView, TreatmentView, Fig,
+  AllocationView, BaselineView, ConstraintsView, ForecastView, PredictionView, RunView, SensitivityView,
+  SimulationView, StanceRow, TreatmentView, Fig,
 } from '@/lib/ordi-demo/view-model';
+import Chart from './Chart';
 import { Block, Num, Scroll, Stored, td, th } from './Figures';
 
-const WIDTH = 600;
-const HEIGHT = 220;
+const Drawn = ({ spec }: { spec?: ChartSpec }) => (spec ? <Chart spec={spec} /> : null);
 
-export function Forecast({ view, of }: { view: ForecastView; of: string }) {
-  const n = view.periods.length;
-  const x = (i: number) => (n === 1 ? WIDTH / 2 : 8 + (i * (WIDTH - 16)) / (n - 1));
-  const range = view.high.value - view.low.value || 1;
-  const y = (v: number) => 8 + (HEIGHT - 16) * (1 - (v - view.low.value) / range);
-  // Widest first, so the narrower band is drawn on top of it.
-  const bands = view.levels.map((_, k) => k).reverse().map((k) => ({
-    k,
-    points: [
-      ...view.periods.map((p, i) => `${x(i)},${y(p.bands[k].hi.value)}`),
-      ...view.periods.map((p, i) => `${x(i)},${y(p.bands[k].lo.value)}`).reverse(),
-    ].join(' '),
-  }));
+export function Forecast({ view, chart }: { view: ForecastView; chart?: ChartSpec }) {
   return (
     <Block title="Forecast">
       <p className="text-xs text-maa-72">
         <Stored t={view.series} />: line, point forecast
         {view.levels.map((level, k) => (
-          <React.Fragment key={k}>; {k === 0 ? 'darker' : 'lighter'} band, <Num fig={level} />% range</React.Fragment>
-        ))}. Vertical scale from <Num fig={view.low} /> to <Num fig={view.high} />.
+          <React.Fragment key={k}>; {k === 0 ? 'inner' : 'outer'} band, <Num fig={level} />% range</React.Fragment>
+        ))}.
       </p>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-auto w-full rounded-maa-chip bg-maa-cell" role="img"
-        aria-label="Forecast line with its two ranges. The figures are in the table below.">
-        {bands.map(({ k, points }) => (
-          <polygon key={k} data-band={k} points={points} fill="var(--maa-accent)" fillOpacity={k === 0 ? 0.35 : 0.18} />
-        ))}
-        {n === 1 ? <circle cx={x(0)} cy={y(view.periods[0].point.value)} r="4" fill="var(--maa-accent-light)" /> : (
-          <polyline points={view.periods.map((p, i) => `${x(i)},${y(p.point.value)}`).join(' ')} fill="none"
-            stroke="var(--maa-accent-light)" strokeWidth="2.5" />
-        )}
-      </svg>
-      <p className="flex justify-between gap-2 font-mono text-xs text-maa-62">
-        <Stored t={view.periods[0].time} /><Stored t={view.periods[n - 1].time} />
-      </p>
-      <details>
-        <summary className="cursor-pointer text-sm text-maa-72">Forecast figures</summary>
-        <Scroll label={`Forecast figures: ${of}`}>
-          <thead>
-            <tr>
-              <th scope="col" className={th}>period</th>
-              <th scope="col" className={th}>point</th>
-              {view.levels.map((level, k) => <th key={k} scope="col" className={th}><Num fig={level} />% range</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {view.periods.map((p, i) => (
-              <tr key={i}>
-                <th scope="row" className={`${td} whitespace-nowrap font-normal`}><Stored t={p.time} /></th>
-                <td className={td}><Num fig={p.point} /></td>
-                {p.bands.map((b, k) => <td key={k} className={td}><Num fig={b.lo} /> to <Num fig={b.hi} /></td>)}
-              </tr>
-            ))}
-          </tbody>
-        </Scroll>
-      </details>
+      <Drawn spec={chart} />
     </Block>
   );
 }
 
-function Bar({ share, strong }: { share: number; strong?: boolean }) {
-  return (
-    <span aria-hidden="true" className="block h-3 w-full overflow-hidden rounded-full bg-maa-cell">
-      <span className={`block h-full rounded-full ${strong ? 'ordi-fill' : 'ordi-fill-soft'}`}
-        style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }} />
-    </span>
-  );
-}
-
-export function Allocation({ view }: { view: AllocationView }) {
+export function Allocation({ view, chart, makeup }: {
+  view: AllocationView; chart?: ChartSpec; makeup?: ChartSpec;
+}) {
   return (
     <Block title="Allocation">
-      {view.yesNo ? (
-        <>
-          <p className="text-xs text-maa-72">Chosen from <Num fig={view.total} /> items:</p>
-          <ul className="flex flex-wrap gap-2">
-            {view.rows.map((row) => (
-              <li key={row.id.path} className="rounded-maa-chip border border-maa-accent px-2 py-1 font-mono text-xs">
-                <Stored t={row.id} />
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <ul className="space-y-1">
-          {view.rows.map((row) => (
-            <li key={row.id.path}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_6rem]">
-              <span className="min-w-0 break-words text-xs"><Stored t={row.id} /></span>
-              <span className="text-right font-mono text-xs sm:order-last"><Num fig={row.value} /></span>
-              <span className="col-span-2 sm:col-span-1"><Bar share={row.share} strong /></span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {view.yesNo && <p className="text-xs text-maa-72">Chosen from <Num fig={view.total} /> items.</p>}
       {view.rows.length === 0 && <p className="text-sm">Nothing is allocated.</p>}
+      <Drawn spec={chart} />
+      <Drawn spec={makeup} />
     </Block>
   );
 }
 
-export function Timeline({ view, of }: { view: TimelineView; of: string }) {
+export function Timeline({ chart }: { chart?: ChartSpec }) {
   return (
     <Block title="Schedule timeline">
-      <p className="text-xs text-maa-72">
-        Time in the units of the job, from <Num fig={view.from} /> to <Num fig={view.to} />. Each block is one
-        assignment.
-      </p>
-      <ul className="space-y-1" aria-hidden="true">
-        {view.lanes.map((lane) => (
-          <li key={lane.resource.path} className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)] items-center gap-2">
-            <span className="truncate font-mono text-xs"><Stored t={lane.resource} /></span>
-            <span className="relative block h-5 overflow-hidden rounded-maa-chip bg-maa-cell">
-              {lane.blocks.map((b) => (
-                <span key={b.demand.path} data-block="" className="ordi-fill absolute inset-y-0.5 rounded-sm ring-1 ring-inset ordi-gap"
-                  style={{ left: `${b.left * 100}%`, width: `${b.width * 100}%` }} />
-              ))}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <details>
-        <summary className="cursor-pointer text-sm text-maa-72">Assignments</summary>
-        <Scroll label={`Assignments: ${of}`}>
-          <thead>
-            <tr>{['resource', 'work', 'start', 'end'].map((c) => <th key={c} scope="col" className={th}>{c}</th>)}</tr>
-          </thead>
-          <tbody>
-            {view.lanes.flatMap((lane) => lane.blocks.map((b) => (
-              <tr key={`${lane.resource.path}-${b.demand.path}`}>
-                <td className={td}><Stored t={lane.resource} /></td>
-                <td className={td}><Stored t={b.demand} /></td>
-                <td className={td}><Num fig={b.start} /></td>
-                <td className={td}><Num fig={b.end} /></td>
-              </tr>
-            )))}
-          </tbody>
-        </Scroll>
-      </details>
+      <p className="text-xs text-maa-72">Time in the units of the job. Each block is one assignment.</p>
+      <Drawn spec={chart} />
     </Block>
   );
 }
 
-export function Routes({ rows, of }: { rows: RouteRow[]; of: string }) {
+export function Routes({ vehicles, stops }: { vehicles?: ChartSpec; stops?: ChartSpec }) {
   return (
     <Block title="Routes">
-      <Scroll label={`Routes: ${of}`}>
-        <thead>
-          <tr>
-            {['vehicle', 'stops', 'load', 'distance', 'back at minute'].map((c) => <th key={c} scope="col" className={th}>{c}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.vehicle.path}>
-              <th scope="row" className={`${td} font-normal`}><Stored t={r.vehicle} /></th>
-              <td className={td}><Num fig={r.stops} /></td>
-              <td className={td}><Num fig={r.load} /></td>
-              <td className={td}><Num fig={r.distance} /></td>
-              <td className={td}><Num fig={r.back} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </Scroll>
+      <Drawn spec={vehicles} />
+      <Drawn spec={stops} />
     </Block>
   );
 }
 
-export function Stances({ rows, total, unit, of }: { rows: StanceRow[]; total: Fig; unit: string; of: string }) {
+export function Stances({ rows, total, unit, of, chart }: {
+  rows: StanceRow[]; total: Fig; unit: string; of: string; chart?: ChartSpec;
+}) {
   return (
     <Block title="Scenario comparison">
       <p className="text-xs text-maa-72">
         Each setting is solved separately. Plan differences are counted against the recommended plan, over{' '}
         <Num fig={total} /> {unit}.
       </p>
+      <Drawn spec={chart} />
       <Scroll label={`Scenario comparison: ${of}`}>
         <thead>
           <tr>
@@ -206,28 +90,21 @@ export function Stances({ rows, total, unit, of }: { rows: StanceRow[]; total: F
   );
 }
 
-export function Baseline({ view }: { view: BaselineView }) {
-  const rows = [
-    { key: 'ours', name: <>Recommended plan</>, value: view.ours, share: view.bars?.ours, strong: true },
-    { key: 'theirs', name: <>Simple rule: <Stored t={view.rule} /></>, value: view.theirs, share: view.bars?.theirs, strong: false },
-  ];
+export function Baseline({ view, chart }: { view: BaselineView; chart?: ChartSpec }) {
   return (
     <Block title="Baseline comparison">
       <p className="text-xs text-maa-72">
         <span className="font-semibold"><Stored t={view.label} /></span>, under the same constraints (
         {view.sense === 'maximize' ? 'higher is better' : 'lower is better'}). <Stored t={view.description} />
       </p>
-      <ul className="space-y-2">
-        {rows.map((row) => (
-          <li key={row.key} className="space-y-1">
-            <p className="flex flex-wrap justify-between gap-x-3 text-xs">
-              <span>{row.name}</span>
-              <span className="font-mono">{row.value ? <Num fig={row.value} /> : 'no complete plan'}</span>
-            </p>
-            {row.share !== undefined && row.value && <Bar share={row.share} strong={row.strong} />}
-          </li>
-        ))}
-      </ul>
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+        <span>Recommended plan: <span className="font-mono"><Num fig={view.ours} /></span></span>
+        <span>
+          Simple rule: <Stored t={view.rule} />:{' '}
+          <span className="font-mono">{view.theirs ? <Num fig={view.theirs} /> : 'no complete plan'}</span>
+        </span>
+      </p>
+      <Drawn spec={chart} />
       <p className="text-sm">
         {view.improvement ? (
           <>
@@ -243,9 +120,10 @@ export function Baseline({ view }: { view: BaselineView }) {
   );
 }
 
-export function Constraints({ view, of }: { view: ConstraintsView; of: string }) {
+export function Constraints({ view, of, chart }: { view: ConstraintsView; of: string; chart?: ChartSpec }) {
   return (
     <Block title="Constraints check">
+      <Drawn spec={chart} />
       {view.rows.length > 0 && (
         <Scroll label={`Constraints: ${of}`}>
           <thead>
@@ -311,13 +189,14 @@ function Cell({ run, step, sign }: { run: RunView; step: Fig; sign: string }) {
   );
 }
 
-export function Sensitivity({ view }: { view: SensitivityView }) {
+export function Sensitivity({ view, chart }: { view: SensitivityView; chart?: ChartSpec }) {
   return (
     <Block title="Sensitivity">
       <p className="text-sm">
         The plan differs in <Num fig={view.changed} /> of <Num fig={view.runs} /> re-solves. Objective across them and
         the recommended plan: <Num fig={view.low} /> to <Num fig={view.high} />.
       </p>
+      <Drawn spec={chart} />
       <ul className="space-y-2">
         {view.rows.map((row) => (
           <li key={row.name.path} className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_9rem] sm:items-center">
@@ -332,18 +211,15 @@ export function Sensitivity({ view }: { view: SensitivityView }) {
   );
 }
 
-export function Simulation({ view, of }: { view: SimulationView; of: string }) {
+export function Simulation({ view, of, charts }: {
+  view: SimulationView; of: string; charts: { percentiles?: ChartSpec; thresholds?: ChartSpec; ranges?: ChartSpec };
+}) {
   return (
     <Block title="Risk percentiles">
       <p className="text-xs text-maa-72">
         <Stored t={view.metric} /> across <Num fig={view.samples} /> samples.
       </p>
-      <span aria-hidden="true" className="relative mx-2 block h-4 rounded-full bg-maa-cell">
-        {view.marks.map((mark) => (
-          <span key={mark.value.paths[0]} data-mark="" className="ordi-fill absolute inset-y-0 w-1 -translate-x-1/2 rounded-full"
-            style={{ left: `${mark.at * 100}%` }} />
-        ))}
-      </span>
+      <Drawn spec={charts.percentiles} />
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {view.marks.map((mark) => (
           <div key={mark.value.paths[0]} className="min-w-0 rounded-maa-chip border border-maa-soft p-2">
@@ -363,6 +239,8 @@ export function Simulation({ view, of }: { view: SimulationView; of: string }) {
           </li>
         ))}
       </ul>
+      <Drawn spec={charts.thresholds} />
+      <Drawn spec={charts.ranges} />
       {view.scenarios.length > 0 && (
         <Scroll label={`Stress scenarios: ${of}`}>
           <thead>
@@ -383,55 +261,30 @@ export function Simulation({ view, of }: { view: SimulationView; of: string }) {
   );
 }
 
-export function Prediction({ view, of }: { view: PredictionView; of: string }) {
+export function Prediction({ view, charts }: {
+  view: PredictionView; charts: { measures?: ChartSpec; calibration?: ChartSpec; drivers?: ChartSpec };
+}) {
   return (
     <Block title="Measured on later rows">
       <p className="text-xs text-maa-72">
         Models learned from earlier rows (<Num fig={view.trainRows} />) and were measured on later rows (
         <Num fig={view.testRows} />).
       </p>
-      <Scroll label={`Model measures: ${of}`}>
-        <thead>
-          <tr>
-            <th scope="col" className={th}>model</th>
-            {view.rows[0]?.measures.map((x) => <th key={x.name} scope="col" className={th}>{x.name}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {view.rows.map((row) => (
-            <tr key={row.model.path}>
-              <th scope="row" className={`${td} font-normal`}>
-                <Stored t={row.model} />{row.used && <span className="text-maa-accent-label"> (used)</span>}
-              </th>
-              {row.measures.map((x) => <td key={x.name} className={td}><Num fig={x.value} /></td>)}
-            </tr>
-          ))}
-        </tbody>
-      </Scroll>
-      {view.drivers.length > 0 && (
-        <>
-          <p className="text-sm">Inputs the model relies on most:</p>
-          <ol className="list-decimal pl-5 text-sm">
-            {view.drivers.map((d) => <li key={d.path}><Stored t={d} /></li>)}
-          </ol>
-        </>
-      )}
+      <Drawn spec={charts.measures} />
+      <Drawn spec={charts.calibration} />
+      <Drawn spec={charts.drivers} />
     </Block>
   );
 }
 
-export function Treatment({ view }: { view: TreatmentView }) {
+export function Treatment({ view, chart }: { view: TreatmentView; chart?: ChartSpec }) {
   return (
     <Block title={view.earned ? 'Causal estimate' : 'Difference between the groups'}>
       <p className="text-sm">
         Outcome <Stored t={view.outcome} /> by <Stored t={view.treatment} />: <Num fig={view.estimate} /> (
         <Num fig={view.level} />% interval <Num fig={view.low} /> to <Num fig={view.high} />).
       </p>
-      <span aria-hidden="true" className="relative block h-4 rounded-full bg-maa-cell">
-        <span className="ordi-fill-soft absolute inset-y-0 rounded-full"
-          style={{ left: `${view.scale.low * 100}%`, width: `${(view.scale.high - view.scale.low) * 100}%` }} />
-        <span className="ordi-fill absolute inset-y-0 w-1 -translate-x-1/2 rounded-full" style={{ left: `${view.scale.at * 100}%` }} />
-      </span>
+      <Drawn spec={chart} />
       <p className="text-xs text-maa-62">
         Without adjustment: <Num fig={view.plain} />. Rows used: <Num fig={view.rows} />. Rows left out because a value
         was missing: <Num fig={view.leftOut} />.

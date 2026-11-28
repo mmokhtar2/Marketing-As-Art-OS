@@ -7,6 +7,7 @@ import Dashboard from '@/components/ordi/Dashboard';
 import Decisions from '@/components/ordi/Decisions';
 import IndustryDemo from '@/components/ordi/IndustryDemo';
 import IndustryTabs from '@/components/ordi/IndustryTabs';
+import MotionControl from '@/components/ordi/MotionControl';
 import PrecomputedBar from '@/components/ordi/PrecomputedBar';
 import { INDUSTRIES, WAVE_A, WAVE_B, isIndustry } from '@/lib/ordi-demo/industries';
 import '@/components/ordi/ordi-theme.css';
@@ -32,13 +33,14 @@ export default async function Page({ params }: Props) {
   const { industry } = await params;
   if (!isIndustry(industry)) notFound();
   return (
-    <div className="ordi-demo flex w-full min-w-0 flex-col">
+    <div className="ordi-demo flex w-full min-w-0 flex-col pb-14">
       <PrecomputedBar />
       <IndustryTabs
         dashboard={<Dashboard slug={industry} />}
         decisions={<Decisions slug={industry} />}
         report={<IndustryDemo slug={industry} />}
       />
+      <MotionControl />
     </div>
   );
 }

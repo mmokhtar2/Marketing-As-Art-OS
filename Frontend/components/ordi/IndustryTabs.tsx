@@ -2,6 +2,7 @@
 // Dashboard | Decisions | Report. The tab lives in ?tab=, so a link opens it. All three panels are in the page; the
 // inactive ones are hidden.
 import React, { useEffect, useSyncExternalStore } from 'react';
+import { TabShown } from './tab-context';
 
 export const TABS = [
   { id: 'dashboard', label: 'Dashboard' },
@@ -67,12 +68,12 @@ export default function IndustryTabs(panels: Props) {
   return (
     <>
       <nav aria-label="Demo views" className="mx-auto w-full max-w-5xl px-4">
-        <div role="tablist" aria-label="Demo views" className="flex gap-1 border-b border-maa">
+        <div role="tablist" aria-label="Demo views" className="flex gap-1 rounded-maa-card border px-2">
           {TABS.map((tab, index) => (
             <button key={tab.id} type="button" role="tab" id={`ordi-tab-${tab.id}`} aria-selected={active === tab.id}
               aria-controls={`ordi-panel-${tab.id}`} tabIndex={active === tab.id ? 0 : -1}
               onClick={() => select(tab.id)} onKeyDown={(e) => onKeyDown(e, index)}
-              className={`-mb-px min-w-0 flex-1 border-b-2 px-3 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 sm:flex-none sm:px-6 ${
+              className={`min-w-0 flex-1 border-b-2 px-3 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 sm:flex-none sm:px-6 ${
                 active === tab.id ? 'ordi-tab-active text-maa-accent-light' : 'border-transparent text-maa-72'}`}>
               {tab.label}
             </button>
@@ -83,7 +84,7 @@ export default function IndustryTabs(panels: Props) {
         <div key={tab.id} role="tabpanel" id={`ordi-panel-${tab.id}`} aria-labelledby={`ordi-tab-${tab.id}`}
           hidden={active !== tab.id} tabIndex={0}
           className="focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2">
-          {panels[tab.id]}
+          <TabShown.Provider value={active === tab.id}>{panels[tab.id]}</TabShown.Provider>
         </div>
       ))}
     </>
