@@ -1,4 +1,5 @@
 'use client';
+import { BRAND_LOGO_URL } from '@/lib/brandLogo';
 import React, { useState, useTransition, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { login, signup, signupEarlyAccess } from './actions';
@@ -206,7 +207,7 @@ export default function LoginPage() {
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg"
+              src={BRAND_LOGO_URL}
               alt="Marketing As Art logo"
               className="h-10 w-10 rounded-full object-contain"
             />

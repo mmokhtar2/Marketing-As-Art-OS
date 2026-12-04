@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, Fingerprint, Zap, UploadCloud, ChevronRight, Sparkles, ArrowLeft, Menu, CheckCircle, AlertCircle, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
@@ -66,6 +66,25 @@ export default function UpdateBrandDNAPage() {
   const [uploading, setUploading]   = useState(false);
   const [uploadMsg, setUploadMsg]   = useState<string | null>(null);
   const [uploadErr, setUploadErr]   = useState<string | null>(null);
+
+  // Show the logo saved earlier, not only one uploaded during this visit.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        const { data } = await supabase
+          .from('user_profiles')
+          .select('logo_url')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        // Never overwrite a logo uploaded while this request was in flight.
+        if (!cancelled && data?.logo_url) setLogoUrl((current) => current ?? data.logo_url);
+      } catch { /* non-fatal: the upload control still works */ }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   // Guards against a double-click firing two concurrent /api/brand/analyze
   // calls, and lets the in-flight generation be cancelled (Part C4).

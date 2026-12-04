@@ -24,6 +24,7 @@
 //     them an empty shell defeats the entire purpose of building it.
 //
 // Nothing here needs client state, so it is a plain server component.
+import { BRAND_LOGO_URL } from '@/lib/brandLogo';
 import React from 'react';
 import Link from 'next/link';
 // NOTE: no brand icons from lucide-react. This build's lucide-react does not
@@ -65,7 +66,7 @@ function LinkedInMark({ size = 12 }: { size?: number }) {
 }
 
 const BG   = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/25.jpg';
-const LOGO = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg';
+const LOGO = BRAND_LOGO_URL;
 const FOUNDER_PHOTO = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/founder.png';
 
 // Founder biography, supplied verbatim by Mohamed Mokhtar (2026-09-24).

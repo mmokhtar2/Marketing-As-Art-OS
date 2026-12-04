@@ -10,15 +10,14 @@
 // dashboard is already accessible.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { BRAND_LOGO_URL } from '@/lib/brandLogo';
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
-const MAA_LOGO =
-  'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Brand%20Logo.jpg';
-const MAA_LOGO_SM =
-  'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg';
+const MAA_LOGO = BRAND_LOGO_URL;
+const MAA_LOGO_SM = BRAND_LOGO_URL;
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface BrandData {
