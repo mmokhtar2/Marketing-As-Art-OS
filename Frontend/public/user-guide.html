@@ -978,8 +978,8 @@ const LENS={
 
 const PLANS=[
  {id:'ea',n:'Early Access',price:'Free',sub:'3 days, no card',atu:250,rpm:10,note:'250 ATU is a hard ceiling. One generation of each output type.'},
- {id:'gr',n:'Growth',price:'$799',sub:'/ month, 7-day free trial, card required',atu:3500,rpm:30},
- {id:'pr',n:'Pro',price:'$1,899',sub:'/ month, 7-day free trial, card required',atu:9000,rpm:60},
+ {id:'gr',n:'Growth',price:'$799',sub:'/ month, 3-day free trial, card required',atu:3500,rpm:30},
+ {id:'pr',n:'Pro',price:'$1,899',sub:'/ month, 3-day free trial, card required',atu:9000,rpm:60},
  {id:'en',n:'Enterprise',price:'$5,000–15,000+',sub:'/ month, arranged with sales',atu:30000,rpm:300}];
 const ACTS=[
  {k:'strat',n:'Strategy generation',c:40,l:[1,2,5,INF],ex:2},
@@ -1032,7 +1032,7 @@ const KB=[
  {t:'What BIAA AI OS is',s:'Guide §1',go:'loop',k:'what is overview about product decision system loop brain',a:'A decision system for marketing, sales and growth teams. It reads your brand, channels and market, scores the options, recommends the next move with the reasoning attached, helps you build it, measures what happened and feeds the result into the next recommendation. It sits above your ad platforms, CRM, analytics and WhatsApp.'},
  {t:'Is it another AI content generator?',s:'Guide §16',go:'hero',k:'content generator chatgpt different compare replace',a:'No. Generation is a later step. The work is analysis, scoring and decision support, with the reasoning shown. It does not replace your current tools.'},
  {t:'Early Access',s:'Guide §2.2, §3',go:'planner',k:'early access free trial no card three days limited',a:'Early Access is free with no card and lasts 3 days. You get one generation of each output type and a hard ceiling of 250 ATU. It is a limited-time offer and can be closed to new accounts; if it is closed you will be asked to choose a plan.'},
- {t:'Pricing',s:'Guide §2.2',go:'planner',k:'price pricing cost plan plans subscription how much pay growth pro enterprise tier',a:'Growth is $799 per month and Pro is $1,899 per month, both with a 7-day free trial that requires a card. Enterprise is $5,000 to $15,000+ per month, arranged with the sales team. Early Access is free for 3 days.'},
+ {t:'Pricing',s:'Guide §2.2',go:'planner',k:'price pricing cost plan plans subscription how much pay growth pro enterprise tier',a:'Growth is $799 per month and Pro is $1,899 per month, both with a 3-day free trial that requires a card. Enterprise is $5,000 to $15,000+ per month, arranged with the sales team. Early Access is free for 3 days.'},
  {t:'What is an ATU?',s:'Guide §3.1, §17',go:'planner',k:'atu transaction unit credits tokens usage budget meter',a:'An AI Transaction Unit is the unit your monthly AI usage budget is measured in. Every AI action costs a fixed number: for example a strategy is 40, a campaign launch 18, a content generation 3 and a chat message 1. Budgets are 250 (Early Access), 3,500 (Growth), 9,000 (Pro) and 30,000 (Enterprise).'},
  {t:'Rate limits',s:'Guide §3.1, §3.5',go:'capacity',k:'rate limit requests per minute too many requests retry',a:'Requests per minute are 10 on Early Access, 30 on Growth, 60 on Pro and 300 on Enterprise. If you see “Too many requests”, wait a few seconds and retry.'},
  {t:'Onboarding and the Brand Brain',s:'Guide §2.3',go:'brain',k:'onboarding brand brain dna audience swot setup start begin',a:'Five steps in about one session: Brand DNA, Audience, SWOT workspace, Ecosystem Connect, then Initialize. The Brand Brain is added to every AI request so you never re-explain your business. Detailed answers make later recommendations more specific.'},
@@ -1200,8 +1200,8 @@ CH.planner=(p,i,n)=>{
 
 CH.tiers=(p,i,n)=>{
  const T=[['Early Access','Free','3 days, no card',['<b>250</b> ATU hard ceiling','<b>10</b> requests per minute','<b>1</b> brand workspace','One generation of each output type']],
-  ['Growth','$799','per month · 7-day free trial',['<b>3,500</b> ATU per month','<b>30</b> requests per minute','<b>13</b> connected integrations','WhatsApp Inbox, 2 strategies a month']],
-  ['Pro','$1,899','per month · 7-day free trial',['<b>9,000</b> ATU per month','<b>60</b> requests per minute','<b>5</b> workspaces, <b>17</b> integrations','CRM sync, Evolution, autonomous execution, 3 API keys']],
+  ['Growth','$799','per month · 3-day free trial',['<b>3,500</b> ATU per month','<b>30</b> requests per minute','<b>13</b> connected integrations','WhatsApp Inbox, 2 strategies a month']],
+  ['Pro','$1,899','per month · 3-day free trial',['<b>9,000</b> ATU per month','<b>60</b> requests per minute','<b>5</b> workspaces, <b>17</b> integrations','CRM sync, Evolution, autonomous execution, 3 API keys']],
   ['Enterprise','$5,000–15,000+','per month · arranged with sales',['<b>30,000</b> ATU per month','<b>300</b> requests per minute','Unlimited workspaces and integrations','White label, SSO, fine-tuning on your data, governance audit trail']]];
  return{html:head(i,n,'Pricing','A pricing ladder, <em>in the open.</em>','Four plans, one usage meter. Prices are list prices from the user guide.')+
  `<div class="tiers rv">${T.map(t=>`<div class="tier"><h3>${t[0]}</h3><div class="pr">${t[1]}<small>${t[2]}</small></div><ul>${t[3].map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
