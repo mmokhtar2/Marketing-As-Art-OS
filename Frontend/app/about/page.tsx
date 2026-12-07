@@ -65,7 +65,7 @@ function LinkedInMark({ size = 12 }: { size?: number }) {
 }
 
 const BG   = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/25.jpg';
-const LOGO = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg';
+const LOGO = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Brand%20Logo.jpg';
 const FOUNDER_PHOTO = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/founder.png';
 
 // Founder biography, supplied verbatim by Mohamed Mokhtar (2026-09-24).
@@ -101,7 +101,7 @@ const TEAM = [
     role: 'Founder & Chief Technology Architect',
     photo: FOUNDER_PHOTO,
     linkedin: 'https://www.linkedin.com/in/mohamed-mokhtarr',
-    bio: 'Founded Marketing As Art AI in 2026 to put marketing science, rather than model output, at the centre of marketing decisions. Designed and built the MAA OS architecture, and leads product and engineering.',
+    bio: 'Founded As Art AI in 2026 to put marketing science, rather than model output, at the centre of marketing decisions. Designed and built the MAA OS architecture, and leads product and engineering.',
   },
 ];
 
@@ -121,8 +121,8 @@ export default function AboutPage() {
       {/* Nav */}
       <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-10 py-4 bg-black/30 backdrop-blur-md border-b border-white/10">
         <Link href="/marketing" className="flex items-center gap-3">
-          <img src={LOGO} alt="Marketing As Art" className="w-9 h-9 rounded-lg object-cover border border-white/20" />
-          <span className="text-white font-black text-sm uppercase tracking-[0.2em]">Marketing As Art</span>
+          <img src={LOGO} alt="As Art AI" className="w-9 h-9 rounded-lg object-cover border border-white/20" />
+          <span className="text-white font-black text-sm uppercase tracking-[0.2em]">As Art AI</span>
         </Link>
         <div className="flex items-center gap-4">
           <Link href="/about" className="text-white text-xs font-bold uppercase tracking-widest">About</Link>
@@ -140,7 +140,7 @@ export default function AboutPage() {
         </div>
 
         <h1 className="text-5xl font-black italic tracking-tighter text-white leading-none mb-8">
-          About <span className="text-[#A855F7]">Marketing As Art</span>
+          About <span className="text-[#A855F7]">As Art AI</span>
         </h1>
 
         <div className="flex flex-col gap-5 text-[#DDD6FE]/75 text-base leading-relaxed">
@@ -197,7 +197,7 @@ export default function AboutPage() {
         {/* ── Team ── */}
         <h2 className="mt-20 text-3xl font-black italic tracking-tighter text-white mb-3">Our team</h2>
         <p className="text-white/45 text-sm mb-8">
-          Marketing As Art AI is currently a single-founder company.
+          As Art AI is currently a single-founder company.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
