@@ -81,6 +81,8 @@ const EXACT_PUBLIC_PATHS = [
   // (They previously had no route at all and 404'd; see MIGRATION_LOG.md D-010.)
   '/privacy',
   '/terms',
+  // Data-deletion instructions: Meta and Google app review read this URL signed-out.
+  '/data-delete',
   // Password reset. /forgot-password is for someone who cannot sign in, so it
   // must be reachable without a session. /reset-password is reached through
   // /auth/callback (which creates the session) but stays public so an expired
