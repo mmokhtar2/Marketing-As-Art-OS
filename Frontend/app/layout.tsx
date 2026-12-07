@@ -16,7 +16,7 @@ const LOGO_URL =
 const ORGANIZATION_JSONLD = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
-  name: 'Marketing As Art',
+  name: 'As Art AI',
   legalName: 'Marketing As Art AI LLC',
   url: `${SITE_URL}/`,
   logo: LOGO_URL,
