@@ -139,7 +139,12 @@ function isPublicPath(pathname: string): boolean {
     return true;
   }
 
-  if (EXACT_PUBLIC_PATHS.includes(pathname)) {
+  // The site serves every route with a trailing slash (next.config trailingSlash),
+  // so '/privacy' arrives here as '/privacy/'. Exact-match entries must compare
+  // the slash-less form or they never match and signed-out visitors (including
+  // Google's OAuth reviewer) are bounced to /login.
+  const exactPath = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  if (EXACT_PUBLIC_PATHS.includes(exactPath)) {
     return true;
   }
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
