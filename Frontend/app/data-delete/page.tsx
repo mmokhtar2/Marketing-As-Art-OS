@@ -9,11 +9,11 @@ const sections = [
   {
     id: "how",
     title: "How to Request Deletion of Your Data",
-    content: `Users of Marketing as Art (including users who signed in or connected accounts via Google or Meta) can request deletion of their account and associated data at any time using the methods below.
+    content: `Users of As Art AI (including users who signed in or connected accounts via Google or Meta) can request deletion of their account and associated data at any time using the methods below.
 
 1. Email request (primary method). Send an email to contact@biaaai.com with:
-   - Subject line: Data Deletion Request - Marketing as Art
-   - Details to include: the email address associated with your Marketing as Art account, the connected provider (for example Google or Meta, if applicable), and confirmation that you want your account and associated data deleted.
+   - Subject line: Data Deletion Request - As Art AI
+   - Details to include: the email address associated with your As Art AI account, the connected provider (for example Google or Meta, if applicable), and confirmation that you want your account and associated data deleted.
 
 2. In-app account removal (if available). If your account dashboard includes an account or data deletion option, you can start deletion directly from your settings and follow up with contact@biaaai.com if you need confirmation.
 
@@ -93,7 +93,7 @@ export default function DataDeletion() {
             Back to Home
           </button>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C8A96E]">Marketing as Art</span>
+            <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C8A96E]">As Art AI</span>
             <span className="text-gray-600">|</span>
             <span className="text-xs text-gray-500">Data Deletion Instructions</span>
           </div>
@@ -135,7 +135,7 @@ export default function DataDeletion() {
               <p className="text-sm text-gray-500">
                 Last updated: <span className="text-gray-400">{LAST_UPDATED}</span>
               </p>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-400">How to request deletion of your Marketing as Art account and associated data, including data from connected Google and Meta accounts.</p>
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-400">How to request deletion of your As Art AI account and associated data, including data from connected Google and Meta accounts.</p>
             </div>
 
             <div className="space-y-12">

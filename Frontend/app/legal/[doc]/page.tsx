@@ -78,7 +78,7 @@ const PRIVACY: Section[] = [
   {
     heading: 'Limited Use disclosure',
     paragraphs: [
-      "Marketing As Art's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
+      "As Art AI's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
       'Specifically: we use Google user data only to provide and improve the features you have enabled; we never sell Google user data; we do not use it, or transfer it to others, for advertising purposes of any kind; we do not transfer it to others except as necessary to provide the features you have enabled, to comply with applicable law, or as part of a merger or acquisition; and we do not allow humans to read it, except where you have given explicit consent for specific messages, where it is necessary for security purposes or to comply with applicable law, or where the data has been aggregated and de-identified.',
       'We do not use Google user data to train generalised artificial intelligence or machine-learning models, including any model that serves customers other than you.',
     ],
@@ -190,7 +190,7 @@ const TERMS: Section[] = [
   {
     heading: 'What the service does',
     paragraphs: [
-      'Marketing As Art is a marketing intelligence and automation platform. It helps you research markets and competitors, build brand and audience strategy, generate content, connect your existing marketing accounts, publish and schedule campaigns you approve, and report on results.',
+      'As Art AI is a marketing intelligence and automation platform. It helps you research markets and competitors, build brand and audience strategy, generate content, connect your existing marketing accounts, publish and schedule campaigns you approve, and report on results.',
       'We may add, change or remove features. If we remove something material to a paid plan, we will tell you in advance.',
     ],
   },
@@ -321,9 +321,9 @@ export async function generateMetadata({ params }: { params: Promise<{ doc: stri
   const { doc } = await params;
   const entry = DOCS[doc as DocKey];
   return {
-    title: entry ? `${entry.title} — Marketing As Art` : 'Marketing As Art',
+    title: entry ? `${entry.title} — As Art AI` : 'As Art AI',
     description: entry
-      ? `${entry.title} for the Marketing As Art marketing intelligence platform.`
+      ? `${entry.title} for the As Art AI marketing intelligence platform.`
       : undefined,
   };
 }
