@@ -12135,6 +12135,21 @@ async def meta_ad_accounts(current_user: dict = Depends(get_current_user)):
         # token's granular scopes, so read them there and fetch each account.
         if first_error.status_code != 400:
             raise
+        # System-user tokens (Facebook Login for Business) list ad accounts through
+        # the system user's assignments or the client business, not me/adaccounts.
+        candidates = ["me/assigned_ad_accounts"]
+        cbid = await _meta_client_business_id(access_token)
+        if cbid:
+            candidates += [f"{cbid}/owned_ad_accounts", f"{cbid}/client_ad_accounts"]
+        for path in candidates:
+            try:
+                found = await _meta_get(path, access_token, "listing ad accounts", fields=fields)
+            except HTTPException:
+                continue
+            rows = found.get("data", []) or []
+            if rows:
+                return {"status": "ok", "permission_demonstrated": "ads_read",
+                        "ad_accounts": rows}
         ids, granted = await _meta_granted_ad_account_ids(access_token)
         if not ids:
             raise HTTPException(
