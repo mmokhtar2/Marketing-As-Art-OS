@@ -8722,6 +8722,15 @@ class UserCalendarEvent(BaseModel):
     timezone: str = "UTC"
 
 
+def _google_error_reason(resp) -> str:
+    try:
+        e = (resp.json() or {}).get("error") or {}
+        reason = ((e.get("errors") or [{}])[0]).get("reason") or e.get("status") or ""
+        return f"{reason}: {e.get('message', '')}"[:300]
+    except Exception:
+        return (resp.text or "")[:200]
+
+
 @app.get("/api/oauth/google/calendar/events")
 async def user_calendar_events(max_results: int = 10, current_user: dict = Depends(get_current_user)):
     """Upcoming events from the signed-in user's own Google Calendar (calendar.events scope)."""
@@ -8751,7 +8760,10 @@ async def user_calendar_create(req: UserCalendarEvent, current_user: dict = Depe
         r = await c.post("https://www.googleapis.com/calendar/v3/calendars/primary/events", json=body,
                          headers={"Authorization": f"Bearer {token}"})
     if r.status_code not in (200, 201):
-        raise HTTPException(r.status_code, "Google Calendar request failed")
+        _gerr = _google_error_reason(r)
+        import logging as _lg
+        _lg.getLogger(__name__).warning("Google Calendar create failed: %s %s", r.status_code, _gerr)
+        raise HTTPException(r.status_code, f"Google Calendar request failed: {_gerr}")
     return {"status": "SUCCESS", "summary": req.summary, "html_link": r.json().get("htmlLink")}
 
 
