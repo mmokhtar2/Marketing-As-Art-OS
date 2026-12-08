@@ -1,123 +1,105 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-const LAST_UPDATED = "June 7, 2026";
-const COMPANY_NAME = "Marketing As Art OS";
-const COMPANY_SHORT = "MAA OS";
-const COMPANY_EMAIL = "contact@biaaai.com";
-const COMPANY_PHONE = "+971 58 585 5297";
-const COMPANY_WEBSITE = "https://www.biaaai.com";
-const JURISDICTION = "Dubai, United Arab Emirates";
+const LAST_UPDATED = "December 6, 2026";
 
 const sections = [
   {
     id: "introduction",
     title: "1. Introduction & Scope",
-    content: `Welcome to ${COMPANY_NAME} ("${COMPANY_SHORT}", "we", "our", or "us"). We are committed to protecting your privacy and ensuring the security of your personal data and corporate assets. 
+    content: `Marketing as Art ("we," "our," or "us"), operated by Marketing As Art AI LLC, provides creative marketing, content, and campaign workflows. This Privacy Policy explains how we collect, access, use, store, share, and delete information when you visit our website or use our application, including when you authenticate or connect third-party services such as Google and Meta.
 
-This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit and utilize our autonomous marketing operating system at ${COMPANY_WEBSITE} (the "Platform"). This policy applies to all visitors, registered users, enterprise clients, and data processed via our infrastructure.`,
+Service / Application: Marketing as Art
+Backend / OAuth callback host: https://marketing-as-art-backend.onrender.com
+Contact email: contact@biaaai.com`,
   },
   {
-    id: "compliance",
-    title: "2. Regulatory Compliance (UAE PDPL & GDPR)",
-    content: `As a company headquartered in ${JURISDICTION}, we process personal data in strict compliance with:
-    
-    (a) UAE Federal Decree-Law No. 45 of 2021 on Personal Data Protection (PDPL);
-    (b) General Data Protection Regulation (GDPR) rules for international users utilizing our proprietary 17-model NVIDIA AI stack.
-
-For the purpose of these regulations, ${COMPANY_NAME} acts as a Data Processor regarding the information uploaded by our enterprise clients ("User Content"), and a Data Controller regarding registration, billing, and system logs.`,
+    id: "collect",
+    title: "2. Information We Collect",
+    content: `- Account & Profile Information: Name, email address, profile picture, and authentication identifiers provided when you create an account or sign in via OAuth.
+- User-Provided Content & Campaign Data: Marketing briefs, prompts, creative assets, drafts, schedules, and configuration settings you create or upload inside Marketing as Art.
+- Third-Party OAuth & API Data (Google & Meta): When you explicitly authorize a connection, we access only the specific data permitted by the scopes you approve, such as basic profile/email identity for sign-in, or permitted marketing/account data needed to execute features you initiate in the app.
+- Technical, Diagnostic & Usage Data: IP address, browser/device type, request timestamps, error logs, and security telemetry used to keep the service reliable and secure.`,
   },
   {
-    id: "data_collection",
-    title: "3. Information We Collect",
-    content: `We collect information that you directly provide to us, as well as data automatically generated through your platform operations:
+    id: "use",
+    title: "3. How We Use Information",
+    content: `We use collected information solely to:
 
-3.1 Account & Identity Data: Full name, business email address, corporate phone number, company name, billing address, and account passwords.
-
-3.2 Operational Content & Inputs: Marketing copy, brand assets, target audience datasets, CRM schemas, and any text inputs routed to our ModelRouter or BrandMemoryManager for content orchestration.
-
-3.3 Telemetry & Machine Learning Logs: IP addresses, browser types, interaction logs with our AI agents, and diagnostic data processed via the NemotronScoringClient to track platform optimizations.`,
+- Authenticate users, maintain sessions, and deliver core Marketing as Art features.
+- Execute user-initiated actions (such as generating or managing marketing content and connected workflows).
+- Monitor uptime, debug errors, prevent abuse/fraud, and comply with legal obligations.
+- Communicate essential service, security, or policy updates.`,
   },
   {
-    id: "data_usage",
-    title: "4. How We Use Your Data",
-    content: `We use your data strictly to power our Arabic-native autonomous marketing workflows and maintain system stability:
+    id: "google",
+    title: "4. Google API Services User Data Policy & Limited Use Disclosure",
+    content: `Marketing as Art's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements:
 
-    - To deliver, manage, and optimize automated marketing outputs and lead generation funnels.
-    - To power contextual machine learning pipelines via the BrandMemoryManager (ensuring your brand voice remains consistent without bleeding into other client ecosystems).
-    - To process payments, handle subscriptions, and prevent platform exploitation.
-    - To comply with local UAE financial, export control, and cybersecurity laws.
-    
-We do not sell, rent, or trade your corporate information or brand assets to any third-party data brokers.`,
+- We only request the narrowest scopes necessary to power visible, user-facing features in Marketing as Art.
+- We do not use Google user data to serve advertisements (including retargeting, personalized, or interest-based advertising).
+- We do not allow humans to read Google user data unless you give affirmative consent for a specific purpose (such as troubleshooting a support ticket you opened), or where required for security, legal compliance, or aggregated/anonymized internal operations permitted by policy.
+- We do not use Google user data to train generalized (non-personalized) AI or machine-learning models.`,
   },
   {
-    id: "ai_processing",
-    title: "5. AI Pipelines & Brand Isolation",
-    content: `5.1 Processing Boundaries: Inputs processed through our five-layer ML architecture are strictly segregated. Your enterprise brand assets and localized datasets are completely isolated.
-
-5.2 Model Training Disclosures: We do not utilize your proprietary raw business inputs or personal data to train public models. Anonymized, aggregated system telemetry may be used solely to balance model routing parameters across our infrastructure cluster.`,
+    id: "meta",
+    title: "5. Meta Platform Data Handling",
+    content: `When you interact with Meta features or sign in/connect via Meta, we process data in accordance with applicable privacy laws and Meta's platform rules. You can review or revoke app permissions in your Meta account settings and request deletion of your data as described in our Data Deletion Instructions at https://www.biaaai.com/data-delete.`,
   },
   {
-    id: "data_sharing",
-    title: "6. Data Sharing & Third Parties",
-    content: `We only share personal data or system data with external entities under the following clear conditions:
-
-6.1 Essential Sub-processors: Specialized cloud hosting layers, secure billing channels (VAT-compliant aggregators), and foundational infrastructure nodes running our AI workloads.
-6.2 Legal Requirements: When compelled by the regulatory authorities or courts of Dubai, United Arab Emirates, or applicable international data privacy mandates.
-6.3 Corporate Transitions: In connection with any merger, sale of company assets, or financing acquisitions where user data is transferred as a fundamental business asset.`,
+    id: "sharing",
+    title: "6. Data Sharing, Storage & Security",
+    content: `- Service Providers / Subprocessors: We may share data with infrastructure and hosting providers (such as cloud hosting, database, and email/logging providers) strictly to operate Marketing as Art under confidentiality and data-protection obligations. We do not sell your personal information.
+- Security: We use HTTPS/TLS encryption in transit and apply access controls and standard security safeguards appropriate to the data processed. No internet transmission or storage system is 100% immune to risk.
+- Retention: We retain data only as long as needed to provide your account and services, resolve disputes, enforce agreements, or meet legal/security obligations, unless deleted earlier upon request.`,
   },
   {
-    id: "security",
-    title: "7. Data Security & Encryption",
-    content: `7.1 We employ industry-standard logical and physical security protocols tailored to enterprise software architectures. All transit layers are wrapped in advanced encryption protocols, and storage spaces feature isolated access permissions.
+    id: "rights",
+    title: "7. Your Rights, Revoking Access & Deletion",
+    content: `Depending on your location, you may have rights to access, correct, export, or delete your personal data, or object to/restrict certain processing.
 
-7.2 While we enforce comprehensive guardrails across our systems, no digital transmission or dynamic storage environment can provide a absolute guarantee of security. You are directly responsible for keeping your structural account passwords and API keys secure.`,
+- Revoke Google Access: Visit your Google Account permissions page at https://myaccount.google.com/permissions at any time to revoke Marketing as Art's access.
+- Revoke Meta Access: Visit your Facebook Apps and Websites settings at https://www.facebook.com/settings?tab=applications to remove access.
+- Delete Your Data: Follow the steps on our Data Deletion page at https://www.biaaai.com/data-delete or email contact@biaaai.com.`,
   },
   {
-    id: "retention",
-    title: "8. Data Retention & Deletion",
-    content: `8.1 Account Lifecycles: We retain your account data and configurations for as long as your enterprise subscription is active, or as long as necessary to fulfill the specific operational targets highlighted in this policy.
-
-8.2 Purge Timelines: If you terminate your account, cached files and operational configurations within our BrandMemoryManager systems are marked for deletion and purged securely within 30 days, save for transaction summaries required by UAE tax frameworks.`,
+    id: "children",
+    title: "8. Children's Privacy",
+    content: `Marketing as Art is not intended for children under 13 (or the minimum age of digital consent in your jurisdiction), and we do not knowingly collect personal data from children.`,
   },
   {
-    id: "user_rights",
-    title: "9. Your Data Rights",
-    content: `Depending on your geographic location or legal entity status under the UAE PDPL or GDPR, you possess the following rights regarding your personal data:
-
-    - Right of Access: The right to request copies of your stored data records.
-    - Right to Correction: The right to amend incorrect or incomplete personal elements.
-    - Right to Erasure: The right to demand deletion of specific processing logs.
-    - Right to Restriction: The right to request that we freeze certain handling actions.
-    - Right to Data Portability: The right to export structural account information in standard formats.
-
-To execute any of these operational controls, please initiate contact with our legal inbox at ${COMPANY_EMAIL}.`,
+    id: "changes",
+    title: "9. Changes to This Policy",
+    content: `We may update this Privacy Policy from time to time. When we make material changes, we will update the "Last Updated" date and, where required (including for changes to how Google user data is used), provide notice or request renewed consent.`,
   },
   {
-    id: "cookies",
-    title: "10. Cookies & Tracking Technologies",
-    content: `We use cookies and active local tokens to handle authorization sessions, preserve user theme adjustments, and review general platform metrics. You can choose to reject non-essential functional tokens via your local web browser adjustments, though doing so might disrupt certain automated actions on your dashboard.`,
-  },
-  {
-    id: "policy_changes",
-    title: "11. Changes to This Privacy Policy",
-    content: `${COMPANY_SHORT} preserves the authority to adjust or restructure this Privacy Policy at any point. When material changes are made, we will notify you by updating the timestamp at the top of this document or via a localized platform alert 14 days prior to implementation. Ongoing use of our platform post updates stands as structural consent to the revised terms.`,
-  },
-  {
-    id: "contact_privacy",
-    title: "12. Privacy Contact Information",
-    content: `For any privacy-centric concerns, data requests, or compliance inquiries, please coordinate with our local compliance team:
-
-    ${COMPANY_NAME}
-    Attention: Privacy & Compliance Desk
-    Email: ${COMPANY_EMAIL}
-    Phone: ${COMPANY_PHONE}
-    Address: ${JURISDICTION}
-    Website: ${COMPANY_WEBSITE}`,
+    id: "contact",
+    title: "10. Contact Us",
+    content: `Questions or privacy requests can be sent to contact@biaaai.com with the subject line "Privacy Request - Marketing as Art".`,
   },
 ];
+
+// Turn bare URLs and email addresses in plain section text into real links.
+function linkify(text: string): ReactNode[] {
+  const re = /(https?:\/\/[^\s)]*[^\s).,]|[\w.+-]+@[\w-]+\.[\w.-]*\w)/g;
+  return text.split(re).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const href = part.includes("@") && !part.startsWith("http") ? `mailto:${part}` : part;
+    return (
+      <a
+        key={i}
+        href={href}
+        target={href.startsWith("mailto:") ? undefined : "_blank"}
+        rel="noopener noreferrer"
+        className="text-[#C8A96E] underline underline-offset-2 hover:text-[#E8C97E]"
+      >
+        {part}
+      </a>
+    );
+  });
+}
 
 export default function PrivacyPolicy() {
   const router = useRouter();
@@ -128,8 +110,6 @@ export default function PrivacyPolicy() {
     const handleScroll = () => {
       const total = document.documentElement.scrollHeight - window.innerHeight;
       setScrollProgress(total > 0 ? (window.scrollY / total) * 100 : 0);
-
-      // Highlight active TOC item
       const offsets = sections.map((s) => {
         const el = document.getElementById(s.id);
         return { id: s.id, top: el ? el.getBoundingClientRect().top : Infinity };
@@ -145,13 +125,11 @@ export default function PrivacyPolicy() {
 
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-gray-200 font-sans">
-      {/* Scroll progress bar */}
-      <div 
+      <div
         className="fixed top-0 left-0 z-50 h-[2px] bg-gradient-to-r from-[#C8A96E] to-[#E8C97E] transition-all duration-150"
-        style={{ width: `${scrollProgress}%` }} 
+        style={{ width: `${scrollProgress}%` }}
       />
 
-      {/* Header */}
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#0A0A0A]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <button
@@ -159,12 +137,12 @@ export default function PrivacyPolicy() {
             className="flex items-center gap-2 text-sm text-gray-400 hover:text-[#C8A96E] transition-colors"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path d="M10 3L5 8L10 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M10 3L5 8L10 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             Back to Home
           </button>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C8A96E]">MAA OS</span>
+            <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C8A96E]">Marketing as Art</span>
             <span className="text-gray-600">|</span>
             <span className="text-xs text-gray-500">Privacy Policy</span>
           </div>
@@ -173,8 +151,6 @@ export default function PrivacyPolicy() {
 
       <div className="mx-auto max-w-7xl px-6 py-16">
         <div className="lg:grid lg:grid-cols-[280px_1fr] lg:gap-16">
-
-          {/* Sidebar TOC */}
           <aside className="hidden lg:block">
             <div className="sticky top-24">
               <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-[#C8A96E]">
@@ -198,53 +174,35 @@ export default function PrivacyPolicy() {
             </div>
           </aside>
 
-          {/* Main content */}
           <main>
-            {/* Hero */}
             <div className="mb-14 border-b border-white/[0.06] pb-12">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#C8A96E]/20 bg-[#C8A96E]/5 px-3 py-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#C8A96E]" />
                 <span className="text-xs text-[#C8A96E]">Data Protection</span>
               </div>
-              <h1 className="mb-3 text-4xl font-bold tracking-tight text-white">
-                Privacy Policy
-              </h1>
+              <h1 className="mb-3 text-4xl font-bold tracking-tight text-white">Privacy Policy</h1>
               <p className="text-sm text-gray-500">
                 Last updated: <span className="text-gray-400">{LAST_UPDATED}</span>
               </p>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-400">
-                This Privacy Policy establishes clear definitions regarding data collection, isolation safeguards, and processing compliance variables across the{" "}
-                <span className="text-[#C8A96E]">Marketing As Art OS</span> infrastructure.
-              </p>
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-400">How Marketing as Art collects, uses, stores, shares and deletes information, including data received from Google and Meta.</p>
             </div>
 
-            {/* Sections */}
             <div className="space-y-12">
               {sections.map((s) => (
                 <section key={s.id} id={s.id} className="scroll-mt-28">
-                  <h2 className="mb-4 flex items-center gap-3 text-lg font-semibold text-white">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#C8A96E]/10 text-xs font-bold text-[#C8A96E]">
-                      {s.title.split(".")[0]}
-                    </span>
-                    <span>{s.title.split(". ").slice(1).join(". ")}</span>
-                  </h2>
+                  <h2 className="mb-4 text-lg font-semibold text-white">{s.title}</h2>
                   <div className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-6">
                     <p className="whitespace-pre-line text-sm leading-relaxed text-gray-400">
-                      {s.content}
+                      {linkify(s.content)}
                     </p>
                   </div>
                 </section>
               ))}
             </div>
 
-            {/* Footer note */}
             <div className="mt-16 rounded-xl border border-[#C8A96E]/10 bg-[#C8A96E]/5 p-6 text-center">
-              <p className="text-sm text-gray-400">
-                By interacting with <span className="text-[#C8A96E] font-medium">Marketing As Art OS</span>, you affirm 
-                that you acknowledge and agree to the data handling methodologies detailed in this Privacy Policy.
-              </p>
-              <p className="mt-2 text-xs text-gray-600">
-                © {new Date().getFullYear()} Marketing As Art OS. All rights reserved. Dubai, UAE.
+              <p className="text-xs text-gray-600">
+                &copy; {new Date().getFullYear()} Marketing As Art AI LLC. All rights reserved.
               </p>
             </div>
           </main>

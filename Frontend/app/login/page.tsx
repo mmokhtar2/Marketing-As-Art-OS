@@ -206,12 +206,12 @@ export default function LoginPage() {
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg"
-              alt="Marketing As Art logo"
+              src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Brand%20Logo.jpg"
+              alt="As Art AI logo"
               className="h-10 w-10 rounded-full object-contain"
             />
             <h1 className="font-sora text-3xl font-semibold tracking-wide text-white maa-sm:text-2xl">
-              Marketing As Art
+              As Art AI
             </h1>
           </div>
           <p className="max-w-lg text-xs text-maa-55">
