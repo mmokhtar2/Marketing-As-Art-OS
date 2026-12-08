@@ -10613,17 +10613,24 @@ async def _store_oauth_token(provider: str, user_id: str, token_data: Dict):
     _oauth_tokens[cache_key] = {**token_data, "provider": provider, "user_id": user_id,
                                  "connected_at": datetime.utcnow().isoformat()}
     try:
+        # Only columns that exist on public.oauth_tokens. The previous row also
+        # sent token_type / connected_at / extra, which the table does not have,
+        # so every non-Google provider (Meta included) failed to persist and
+        # lived only in this process's memory until the next restart.
+        expires_in = token_data.get("expires_in")
         row = {
             "user_id": user_id,
             "provider": provider,
             "access_token": token_data.get("access_token", ""),
             "refresh_token": token_data.get("refresh_token", ""),
             "scope": token_data.get("scope", ""),
-            "token_type": token_data.get("token_type", "Bearer"),
-            "connected_at": datetime.utcnow().isoformat(),
-            "extra": json.dumps({k: v for k, v in token_data.items()
-                                  if k not in ("access_token", "refresh_token")}),
+            "updated_at": datetime.utcnow().isoformat(),
         }
+        if expires_in:
+            try:
+                row["expires_at"] = (datetime.utcnow() + timedelta(seconds=int(expires_in))).isoformat()
+            except (TypeError, ValueError):
+                pass
         supabase.table("oauth_tokens").upsert(row, on_conflict="user_id,provider").execute()
     except Exception as e:
         logger.warning(f"[OAuth] Supabase upsert failed for {provider}: {e}")
@@ -11621,7 +11628,10 @@ async def meta_oauth_assets(current_user: dict = Depends(get_current_user)):
             extra = json.loads(extra)
         except Exception:
             extra = {}
-    assets = (extra or {}).get("assets") or token.get("assets") or {"pages": [], "ad_accounts": []}
+    assets = (extra or {}).get("assets") or token.get("assets")
+    if not assets:
+        # Not persisted (oauth_tokens has no extra column): ask Graph directly.
+        assets = await _meta_fetch_assets(token.get("access_token", ""))
     return {"connected": True, "provider": "meta", **assets}
 
 
