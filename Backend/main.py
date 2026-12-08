@@ -12081,6 +12081,34 @@ async def meta_instagram_publish(req: MetaInstagramPublishRequest,
 
 # ── Ads ───────────────────────────────────────────────────────────────────────
 
+async def _meta_granted_ad_account_ids(access_token: str) -> List[str]:
+    """Ad account ids this token holds ads permissions on, from /debug_token.
+
+    Returns [] when the lookup is not possible; callers keep the original error.
+    """
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            r = await client.get(
+                f"https://graph.facebook.com/{META_GRAPH_VERSION}/debug_token",
+                params={"input_token": access_token,
+                        "access_token": f"{META_APP_ID}|{META_APP_SECRET}"},
+            )
+        scopes = ((r.json() or {}).get("data") or {}).get("granular_scopes") or []
+    except Exception as e:
+        logger.warning("[Meta] debug_token lookup failed: %s", e)
+        return []
+    ids: List[str] = []
+    for gs in scopes:
+        if gs.get("scope") in ("ads_read", "ads_management"):
+            for tid in gs.get("target_ids") or []:
+                tid = str(tid)
+                if re.fullmatch(r"[0-9]{1,32}", tid):
+                    tid = "act_" + tid
+                if _META_ID_RE.match(tid) and tid not in ids:
+                    ids.append(tid)
+    return ids
+
+
 @app.get("/api/meta/ads/accounts")
 async def meta_ad_accounts(current_user: dict = Depends(get_current_user)):
     """Ad accounts this customer granted.
@@ -12088,12 +12116,26 @@ async def meta_ad_accounts(current_user: dict = Depends(get_current_user)):
     DEMONSTRATES: ads_read, business_management
     """
     access_token = await _meta_user_token(current_user["id"])
-    data = await _meta_get(
-        "me/adaccounts", access_token, "listing ad accounts",
-        fields="id,account_id,name,account_status,currency,timezone_name,amount_spent",
-    )
-    return {"status": "ok", "permission_demonstrated": "ads_read",
-            "ad_accounts": data.get("data", []) or []}
+    fields = "id,account_id,name,account_status,currency,timezone_name,amount_spent"
+    try:
+        data = await _meta_get("me/adaccounts", access_token, "listing ad accounts", fields=fields)
+        return {"status": "ok", "permission_demonstrated": "ads_read",
+                "ad_accounts": data.get("data", []) or []}
+    except HTTPException as first_error:
+        # Tokens issued through Facebook Login for Business can refuse
+        # me/adaccounts (#200) while still holding ads_read on the specific
+        # ad accounts picked in the dialog. Those ids are listed in the
+        # token's granular scopes, so read them there and fetch each account.
+        if first_error.status_code != 400:
+            raise
+        ids = await _meta_granted_ad_account_ids(access_token)
+        if not ids:
+            raise first_error
+        accounts = []
+        for acct in ids:
+            accounts.append(await _meta_get(acct, access_token, "reading ad account", fields=fields))
+        return {"status": "ok", "permission_demonstrated": "ads_read",
+                "ad_accounts": accounts}
 
 
 @app.get("/api/meta/ads/{ad_account_id}/campaigns")
