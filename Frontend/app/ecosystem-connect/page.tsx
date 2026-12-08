@@ -38,9 +38,9 @@ const ACCESS: Record<string, { read: string; write: string }> = {
   instagram:     { read: 'profile (instagram_basic)', write: 'publish posts (instagram_content_publish)' },
   facebook:      { read: 'pages & engagement (pages_read_engagement)', write: 'manage page ads (pages_manage_ads)' },
   google_ads:    { read: 'campaigns & reports (adwords)', write: 'manage campaigns (adwords)' },
+  gcal:          { read: 'upcoming events (calendar.events)', write: 'create content & holiday calendar events (calendar.events)' },
   youtube:       { read: 'channel & videos (youtube.readonly)', write: 'none' },
-  ga4:           { read: 'reports (analytics)', write: 'properties & conversions (analytics.edit)' },
-  google_search: { read: 'performance & sitemaps (webmasters)', write: 'sitemaps & properties (webmasters)' },
+  ga4:           { read: 'reports (analytics)', write: 'none' },
   tiktok:        { read: 'profile, stats, videos (user.info.*, video.list)', write: 'none' },
   linkedin:      { read: 'profile (openid, profile, email)', write: 'post as member (w_member_social)' },
   twitter:       { read: 'tweets & profile (tweet.read, users.read)', write: 'post tweets (tweet.write)' },
@@ -51,7 +51,7 @@ const ACCESS: Record<string, { read: string; write: string }> = {
   snapchat_ads:  { read: 'ad accounts & reports (snapchat-marketing-api)', write: 'manage campaigns (snapchat-marketing-api)' },
 };
 
-const PLATFORMS = [
+const PLATFORMS: { category: string; items: Platform[] }[] = [
   {
     category: 'Advertising',
     items: [
@@ -140,7 +140,6 @@ const PLATFORMS = [
         color: '#000000', authType: 'oauth', backendProvider: 'shopline', needsHandle: true,
       },
       { id: 'woocommerce', name: 'WooCommerce',      sub: 'WordPress Store',  icon: '🛒', color: '#7F54B3', authType: 'api_key' },
-      { id: 'bigcommerce', name: 'BigCommerce',      sub: 'Online Store',     icon: '🏬', color: '#34313F', authType: 'coming_soon' },
     ]
   },
   {
@@ -153,10 +152,6 @@ const PLATFORMS = [
       { id: 'semrush',       name: 'SEMrush',              sub: 'SEO & Keywords',      icon: '🔎', color: '#FF642D', authType: 'api_key' },
       { id: 'meta_pixel',    name: 'Meta Pixel',           sub: 'Conversion Tracking', icon: '🎯', color: '#1877F2', authType: 'connected', note: 'Pixel configured server-side (NEXT_PUBLIC_META_PIXEL_ID) and loaded on the website' },
       { id: 'hotjar',        name: 'Hotjar',               sub: 'Heatmaps',            icon: '🔥', color: '#FF3C00', authType: 'api_key' },
-      {
-        id: 'google_search', name: 'Google Search Console', sub: 'SEO Performance', icon: '🌐',
-        color: '#4285F4', authType: 'oauth', backendProvider: 'google',
-      },
     ]
   },
   {
@@ -191,17 +186,12 @@ const PLATFORMS = [
         color: '#25D366', authType: 'connected',
         note: 'Connected via WABA token · WABA 1883731068950523',
       },
-      { id: 'slack',    name: 'Slack',    sub: 'Team Alerts & Briefings', icon: '💬', color: '#4A154B', authType: 'coming_soon' },
-      { id: 'telegram', name: 'Telegram', sub: 'Bot & Broadcasts',        icon: '✈️', color: '#2AABEE', authType: 'coming_soon' },
     ]
   },
   {
     category: 'Google Workspace',
     items: [
-      { id: 'gmail',    name: 'Gmail',                  sub: 'Email Delivery & Inbox',   icon: '✉️', color: '#EA4335', authType: 'coming_soon' },
-      { id: 'gcal',     name: 'Google Calendar',        sub: 'Scheduling & Reminders',   icon: '📅', color: '#4285F4', authType: 'coming_soon' },
-      { id: 'gsheets',  name: 'Google Sheets',          sub: 'Reports & Data Export',    icon: '📗', color: '#0F9D58', authType: 'coming_soon' },
-      { id: 'merchant', name: 'Google Merchant Center', sub: 'Product Feeds & Shopping', icon: '🛒', color: '#FBBC05', authType: 'coming_soon' },
+      { id: 'gcal', name: 'Google Calendar', sub: 'Content & Holiday Calendar', icon: '📅', color: '#4285F4', authType: 'oauth', backendProvider: 'google' },
     ]
   },
 ];
@@ -302,7 +292,7 @@ function EcosystemConnectContent() {
         const data = await res.json();
         if (data.connected) {
           setGoogleOAuthStatus('connected');
-          setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'google_search']));
+          setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'gcal']));
         } else {
           setGoogleOAuthStatus('disconnected');
         }
@@ -363,7 +353,7 @@ function EcosystemConnectContent() {
 
     if (oauthSuccess === 'google') {
       setGoogleOAuthStatus('connected');
-      setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'google_search']));
+      setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'gcal']));
       setOauthMessage('✓ Google account connected — Analytics, Ads, YouTube & Search Console active');
     } else if (oauthSuccess === 'snapchat') {
       setConnected(prev => new Set([...prev, 'snapchat_ads']));
@@ -526,6 +516,29 @@ function EcosystemConnectContent() {
     if (!postContent.trim() || !scheduleTime) return;
     if (!userId) { setActionMessage('✗ Your session has expired. Please sign in again.'); return; }
     setActionLoading(true);
+    if (platform.id === 'gcal') {
+      try {
+        const start = new Date(scheduleTime);
+        const end = new Date(start.getTime() + 60 * 60 * 1000);
+        const res = await authedFetch(`${BACKEND_URL}/api/oauth/google/calendar/events`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            summary: postContent.trim(),
+            description: 'Created from BIAA AI OS content calendar',
+            start_datetime: start.toISOString(),
+            end_datetime: end.toISOString(),
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        setActionMessage(res.ok ? `✓ Added to your Google Calendar: ${data.summary || postContent.trim()}` : `✗ Google Calendar: ${typeof data.detail === 'string' ? data.detail : res.statusText}`);
+      } catch {
+        setActionMessage('✗ Could not reach the calendar service.');
+      }
+      setActionLoading(false);
+      return;
+    }
     setActionMessage(`✗ Scheduling for ${platform.name} is not available yet — this feature is still being built.`);
     setActionLoading(false);
   };
@@ -617,6 +630,23 @@ function EcosystemConnectContent() {
         }
       } catch {
         setActionMessage(`✗ Could not reach the backend for ${platform.name}.`);
+      }
+      setActionLoading(false);
+      return;
+    }
+
+    if (platform.id === 'gcal') {
+      try {
+        const res = await authedFetch(`${BACKEND_URL}/api/oauth/google/calendar/events?max_results=10`, { cache: 'no-store' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setActionMessage(`✗ Google Calendar: ${typeof data.detail === 'string' ? data.detail : res.statusText}`);
+        } else {
+          setAnalyticsData({ upcoming_events: (data.events || []).length, events: data.events || [] });
+          setActionMessage('✓ Google Calendar — upcoming events');
+        }
+      } catch {
+        setActionMessage('✗ Could not reach the calendar service.');
       }
       setActionLoading(false);
       return;
