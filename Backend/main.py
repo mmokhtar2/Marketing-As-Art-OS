@@ -8454,7 +8454,7 @@ _oauth_tokens: Dict[str, Dict] = {}
 #   restricted    - adwords, content, webmasters     (full verification + CASA)
 GOOGLE_OAUTH_SCOPES = [
     "https://www.googleapis.com/auth/calendar.events",
-    "https://www.googleapis.com/auth/analytics",
+    "https://www.googleapis.com/auth/analytics.readonly",
     "https://www.googleapis.com/auth/adwords",
     "https://www.googleapis.com/auth/youtube.readonly",
     "openid",
