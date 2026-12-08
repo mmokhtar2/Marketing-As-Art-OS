@@ -34,9 +34,9 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as
 // Read = data we fetch; Write = changes we can make. "none" means the grant carries no write scope.
 // Google is one consent covering every Google tile at once; the tile shows its own part.
 const ACCESS: Record<string, { read: string; write: string }> = {
-  meta_ads:      { read: 'ad accounts & insights (ads_read), pages', write: 'manage ads (ads_management)' },
+  meta_ads:      { read: 'ad accounts & insights (ads_read), pages', write: 'none' },
   instagram:     { read: 'profile (instagram_basic)', write: 'publish posts (instagram_content_publish)' },
-  facebook:      { read: 'pages & engagement (pages_read_engagement)', write: 'manage page ads (pages_manage_ads)' },
+  facebook:      { read: 'pages & engagement (pages_read_engagement)', write: 'publish page posts (pages_manage_posts)' },
   gcal:          { read: 'upcoming events (calendar.events)', write: 'create content & holiday calendar events (calendar.events)' },
   youtube:       { read: 'channel & videos (youtube.readonly)', write: 'none' },
   ga4:           { read: 'reports (analytics)', write: 'none' },
@@ -1001,7 +1001,7 @@ function EcosystemConnectContent() {
         {googleOAuthStatus === 'connected' && (
           <div className="flex items-center gap-2 rounded-maa-card border border-maa-success bg-[rgba(74,168,110,0.08)] px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-success">
             <CheckCircle size={11} aria-hidden="true" />
-            Google connected · Gmail · Sheets · Analytics · Calendar · YouTube · Search Console
+            Google connected · Analytics · Calendar · YouTube
           </div>
         )}
 
