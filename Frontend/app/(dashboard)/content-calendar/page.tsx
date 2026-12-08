@@ -112,6 +112,32 @@ export default function ContentCalendar() {
     void load();
   }, [load]);
 
+  // Prefill the Facebook Page and Instagram business account the user granted
+  // to Meta, so nobody has to look up numeric ids by hand.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const r = await authedFetch(`${BACKEND}/api/oauth/meta/assets`, { cache: 'no-store' });
+        if (!r.ok) return;
+        const j = (await r.json()) as {
+          connected?: boolean;
+          pages?: { id: string; instagram_business_account?: { id: string } }[];
+        };
+        const page = j.pages?.[0];
+        if (!alive || !j.connected || !page) return;
+        setPageId((cur) => cur || page.id);
+        const ig = page.instagram_business_account?.id ?? j.pages?.find((x) => x.instagram_business_account)?.instagram_business_account?.id;
+        if (ig) setIgUserId((cur) => cur || ig);
+      } catch {
+        /* optional convenience: the fields stay editable */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const byDay = useMemo(() => {
     const map: Record<string, Post[]> = {};
     for (const post of posts) {
