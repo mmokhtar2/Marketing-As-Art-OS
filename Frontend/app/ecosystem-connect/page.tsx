@@ -38,9 +38,9 @@ const ACCESS: Record<string, { read: string; write: string }> = {
   instagram:     { read: 'profile (instagram_basic)', write: 'publish posts (instagram_content_publish)' },
   facebook:      { read: 'pages & engagement (pages_read_engagement)', write: 'manage page ads (pages_manage_ads)' },
   google_ads:    { read: 'campaigns & reports (adwords)', write: 'manage campaigns (adwords)' },
+  gcal:          { read: 'upcoming events (calendar.events)', write: 'create content & holiday calendar events (calendar.events)' },
   youtube:       { read: 'channel & videos (youtube.readonly)', write: 'none' },
-  ga4:           { read: 'reports (analytics)', write: 'properties & conversions (analytics.edit)' },
-  google_search: { read: 'performance & sitemaps (webmasters)', write: 'sitemaps & properties (webmasters)' },
+  ga4:           { read: 'reports (analytics)', write: 'none' },
   tiktok:        { read: 'profile, stats, videos (user.info.*, video.list)', write: 'none' },
   linkedin:      { read: 'profile (openid, profile, email)', write: 'post as member (w_member_social)' },
   twitter:       { read: 'tweets & profile (tweet.read, users.read)', write: 'post tweets (tweet.write)' },
@@ -140,7 +140,6 @@ const PLATFORMS: { category: string; items: Platform[] }[] = [
         color: '#000000', authType: 'oauth', backendProvider: 'shopline', needsHandle: true,
       },
       { id: 'woocommerce', name: 'WooCommerce',      sub: 'WordPress Store',  icon: '🛒', color: '#7F54B3', authType: 'api_key' },
-      { id: 'bigcommerce', name: 'BigCommerce',      sub: 'Online Store',     icon: '🏬', color: '#34313F', authType: 'coming_soon' },
     ]
   },
   {
@@ -153,10 +152,6 @@ const PLATFORMS: { category: string; items: Platform[] }[] = [
       { id: 'semrush',       name: 'SEMrush',              sub: 'SEO & Keywords',      icon: '🔎', color: '#FF642D', authType: 'api_key' },
       { id: 'meta_pixel',    name: 'Meta Pixel',           sub: 'Conversion Tracking', icon: '🎯', color: '#1877F2', authType: 'connected', note: 'Pixel configured server-side (NEXT_PUBLIC_META_PIXEL_ID) and loaded on the website' },
       { id: 'hotjar',        name: 'Hotjar',               sub: 'Heatmaps',            icon: '🔥', color: '#FF3C00', authType: 'api_key' },
-      {
-        id: 'google_search', name: 'Google Search Console', sub: 'SEO Performance', icon: '🌐',
-        color: '#4285F4', authType: 'oauth', backendProvider: 'google',
-      },
     ]
   },
   {
@@ -191,15 +186,12 @@ const PLATFORMS: { category: string; items: Platform[] }[] = [
         color: '#25D366', authType: 'connected',
         note: 'Connected via WABA token · WABA 1883731068950523',
       },
-      { id: 'slack',    name: 'Slack',    sub: 'Team Alerts & Briefings', icon: '💬', color: '#4A154B', authType: 'coming_soon' },
-      { id: 'telegram', name: 'Telegram', sub: 'Bot & Broadcasts',        icon: '✈️', color: '#2AABEE', authType: 'coming_soon' },
     ]
   },
   {
     category: 'Google Workspace',
     items: [
       { id: 'gcal', name: 'Google Calendar', sub: 'Content & Holiday Calendar', icon: '📅', color: '#4285F4', authType: 'oauth', backendProvider: 'google' },
-      { id: 'merchant', name: 'Google Merchant Center', sub: 'Product Feeds & Shopping', icon: '🛒', color: '#FBBC05', authType: 'coming_soon' },
     ]
   },
 ];
@@ -300,7 +292,7 @@ function EcosystemConnectContent() {
         const data = await res.json();
         if (data.connected) {
           setGoogleOAuthStatus('connected');
-          setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'google_search']));
+          setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'gcal']));
         } else {
           setGoogleOAuthStatus('disconnected');
         }
@@ -361,7 +353,7 @@ function EcosystemConnectContent() {
 
     if (oauthSuccess === 'google') {
       setGoogleOAuthStatus('connected');
-      setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'google_search']));
+      setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'gcal']));
       setOauthMessage('✓ Google account connected — Analytics, Ads, YouTube & Search Console active');
     } else if (oauthSuccess === 'snapchat') {
       setConnected(prev => new Set([...prev, 'snapchat_ads']));
