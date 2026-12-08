@@ -133,6 +133,7 @@ function isPublicPath(pathname: string): boolean {
     '/our-intelligence-impact',
     '/user-guide',
     '/faq',
+    '/BIAA-case-studies', // public case-study pages (static, no sign-in)
   ];
 
   if (explicitPublicPrefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
