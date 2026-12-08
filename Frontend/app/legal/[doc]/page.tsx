@@ -46,7 +46,7 @@ const PRIVACY: Section[] = [
   {
     heading: 'Who we are',
     paragraphs: [
-      `We, As Art AI (${COMPANY}), developed and operate BIAA AI OS (Business Intelligence OS) at https://www.biaaai.com/. We are the data controller for the personal data described in this policy. You can reach us at ${CONTACT}.`,
+      `We, ${COMPANY}, developed and operate BIAA AI OS (Business Intelligence OS) at https://www.biaaai.com/. We are the data controller for the personal data described in this policy. You can reach us at ${CONTACT}.`,
       `This policy explains what we collect, why, who we share it with, and how to get it deleted. It applies to the web application, our API, and the integrations you choose to connect.`,
     ],
   },
@@ -66,19 +66,16 @@ const PRIVACY: Section[] = [
       "When you connect a Google account, we request only the scopes listed below, and we only receive access after you have granted explicit OAuth 2.0 consent on Google's own consent screen. Each scope maps to a specific feature; we do not request a scope we do not use.",
     ],
     bullets: [
-      'Google Ads (adwords) — full read and write. We view your advertising accounts and, for the campaign management features you use, create and update campaigns, ad groups, ads and keywords, set budgets, and pull performance reporting. We request full access rather than read-only because managing campaigns on your behalf — not just reporting on them — is a core feature of the product.',
-      'Google Analytics (analytics, analytics.edit) — read and manage. We read GA4 reporting metrics (traffic, conversions, channel performance) for the property you select, and we configure GA4 properties, data streams and conversion events needed to track the campaigns we help you run.',
-      'Google Merchant Center (content) — full read and write. We read and update your product feeds, inventory and merchant account settings so your product catalog stays accurate across the platforms you sell on.',
-      'Google Search Console (webmasters) — full read and write. We read search performance and indexing data for sites you have verified, and we manage properties, sitemaps and URL inspection on your behalf.',
-      'YouTube (youtube.readonly) — read-only. We read your own channel and video metrics for the YouTube section of your reporting.',
-      'Google Sheets (spreadsheets) — we read a spreadsheet you nominate as a data source, and write campaign or lead exports to a spreadsheet you choose. We do not read or modify any other file in your Drive.',
-      'Google Calendar (calendar.events) — we create content-calendar and campaign-launch events that you schedule inside our product. We deliberately request calendar.events rather than full calendar access, so we cannot delete or share your calendars.',
+      'Google Analytics (analytics.readonly) — read-only. We read GA4 reporting metrics (traffic, conversions, channel and campaign performance) for the property you select, to measure campaigns and leads and to power your own decision views. We cannot change your Analytics configuration.',
+      'Google Calendar (calendar.events) — we list upcoming events and create content-calendar and holiday-campaign events that you schedule inside our product. We deliberately request calendar.events rather than full calendar access, so we cannot delete or share your calendars.',
+      'YouTube (youtube.readonly) — read-only. We read your own channel and video metrics to inform content planning.',
+      'Sign-in (openid, email, profile) — we read your name, email address and profile picture to identify your account and personalise your workspace.',
     ],
   },
   {
     heading: 'Limited Use disclosure',
     paragraphs: [
-      "As Art AI's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
+      "BIAA AI OS's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
       'Specifically: we use Google user data only to provide and improve the features you have enabled; we never sell Google user data; we do not use it, or transfer it to others, for advertising purposes of any kind; we do not transfer it to others except as necessary to provide the features you have enabled, to comply with applicable law, or as part of a merger or acquisition; and we do not allow humans to read it, except where you have given explicit consent for specific messages, where it is necessary for security purposes or to comply with applicable law, or where the data has been aggregated and de-identified.',
       'We do not use Google user data to train generalised artificial intelligence or machine-learning models, including any model that serves customers other than you.',
     ],
@@ -183,14 +180,14 @@ const TERMS: Section[] = [
   {
     heading: 'Agreement',
     paragraphs: [
-      `We, As Art AI (${COMPANY}), developed and operate BIAA AI OS (Business Intelligence OS) at https://www.biaaai.com/. These Terms of Service are an agreement between you and us ("we", "us") governing your use of BIAA AI OS, our API, and related services.`,
+      `We, ${COMPANY}, developed and operate BIAA AI OS (Business Intelligence OS) at https://www.biaaai.com/. These Terms of Service are an agreement between you and us ("we", "us") governing your use of BIAA AI OS, our API, and related services.`,
       'By creating an account or using the service you accept these terms. If you are accepting on behalf of a company, you confirm you have authority to bind it.',
     ],
   },
   {
     heading: 'What the service does',
     paragraphs: [
-      'As Art AI is a marketing intelligence and automation platform. It helps you research markets and competitors, build brand and audience strategy, generate content, connect your existing marketing accounts, publish and schedule campaigns you approve, and report on results.',
+      'BIAA AI OS is a marketing intelligence and automation platform. It helps you research markets and competitors, build brand and audience strategy, generate content, connect your existing marketing accounts, publish and schedule campaigns you approve, and report on results.',
       'We may add, change or remove features. If we remove something material to a paid plan, we will tell you in advance.',
     ],
   },
@@ -321,9 +318,9 @@ export async function generateMetadata({ params }: { params: Promise<{ doc: stri
   const { doc } = await params;
   const entry = DOCS[doc as DocKey];
   return {
-    title: entry ? `${entry.title} — As Art AI` : 'As Art AI',
+    title: entry ? `${entry.title} — BIAA AI OS` : 'BIAA AI OS',
     description: entry
-      ? `${entry.title} for the As Art AI marketing intelligence platform.`
+      ? `${entry.title} for the BIAA AI OS marketing intelligence platform.`
       : undefined,
   };
 }
