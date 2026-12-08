@@ -140,6 +140,7 @@ const PLATFORMS = [
         color: '#000000', authType: 'oauth', backendProvider: 'shopline', needsHandle: true,
       },
       { id: 'woocommerce', name: 'WooCommerce',      sub: 'WordPress Store',  icon: '🛒', color: '#7F54B3', authType: 'api_key' },
+      { id: 'bigcommerce', name: 'BigCommerce',      sub: 'Online Store',     icon: '🏬', color: '#34313F', authType: 'coming_soon' },
     ]
   },
   {
@@ -150,7 +151,7 @@ const PLATFORMS = [
         color: '#E37400', authType: 'oauth', backendProvider: 'google',
       },
       { id: 'semrush',       name: 'SEMrush',              sub: 'SEO & Keywords',      icon: '🔎', color: '#FF642D', authType: 'api_key' },
-      { id: 'meta_pixel',    name: 'Meta Pixel',           sub: 'Conversion Tracking', icon: '🎯', color: '#1877F2', authType: 'api_key' },
+      { id: 'meta_pixel',    name: 'Meta Pixel',           sub: 'Conversion Tracking', icon: '🎯', color: '#1877F2', authType: 'connected', note: 'Pixel configured server-side (NEXT_PUBLIC_META_PIXEL_ID) and loaded on the website' },
       { id: 'hotjar',        name: 'Hotjar',               sub: 'Heatmaps',            icon: '🔥', color: '#FF3C00', authType: 'api_key' },
       {
         id: 'google_search', name: 'Google Search Console', sub: 'SEO Performance', icon: '🌐',
@@ -190,6 +191,17 @@ const PLATFORMS = [
         color: '#25D366', authType: 'connected',
         note: 'Connected via WABA token · WABA 1883731068950523',
       },
+      { id: 'slack',    name: 'Slack',    sub: 'Team Alerts & Briefings', icon: '💬', color: '#4A154B', authType: 'coming_soon' },
+      { id: 'telegram', name: 'Telegram', sub: 'Bot & Broadcasts',        icon: '✈️', color: '#2AABEE', authType: 'coming_soon' },
+    ]
+  },
+  {
+    category: 'Google Workspace',
+    items: [
+      { id: 'gmail',    name: 'Gmail',                  sub: 'Email Delivery & Inbox',   icon: '✉️', color: '#EA4335', authType: 'coming_soon' },
+      { id: 'gcal',     name: 'Google Calendar',        sub: 'Scheduling & Reminders',   icon: '📅', color: '#4285F4', authType: 'coming_soon' },
+      { id: 'gsheets',  name: 'Google Sheets',          sub: 'Reports & Data Export',    icon: '📗', color: '#0F9D58', authType: 'coming_soon' },
+      { id: 'merchant', name: 'Google Merchant Center', sub: 'Product Feeds & Shopping', icon: '🛒', color: '#FBBC05', authType: 'coming_soon' },
     ]
   },
 ];
@@ -1331,7 +1343,7 @@ function EcosystemConnectContent() {
                     {Object.entries(analyticsData).slice(0, 12).map(([k, v]) => (
                       <div key={k} className="flex items-center justify-between rounded-maa-control border border-maa px-3 py-2">
                         <span className="font-mono text-[11px] capitalize text-maa-55">{k.replace(/_/g, ' ')}</span>
-                        <span className="font-sora text-[12px] text-white">{String(v)}</span>
+                        <span className="max-w-[60%] break-words text-right font-sora text-[12px] text-white">{Array.isArray(v) ? `${v.length} rows${v.length ? ' · ' + v.slice(0, 3).map((r) => (typeof r === 'object' && r !== null ? Object.values(r as Record<string, unknown>).map((x) => (typeof x === 'object' && x !== null ? JSON.stringify(x) : String(x))).join(' / ') : String(r))).join(' | ') : ''}` : (typeof v === 'object' && v !== null ? Object.entries(v as Record<string, unknown>).map(([a, b]) => `${a}: ${typeof b === 'object' && b !== null ? JSON.stringify(b) : String(b)}`).join(' · ') : String(v))}</span>
                       </div>
                     ))}
                   </div>
