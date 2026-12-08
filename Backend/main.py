@@ -705,6 +705,20 @@ def _start_scheduler():
 
     _scheduler = AsyncIOScheduler(timezone="UTC")
 
+    # ── Scheduled social posts — every minute ────────────────────────────────
+    # Publishes content-calendar posts whose time has come (app/api/posts.py).
+    from app.api.posts import run_due_posts as _run_due_posts
+    _scheduler.add_job(
+        _run_due_posts,
+        IntervalTrigger(minutes=1),
+        id="scheduled_posts_due",
+        name="Publish due scheduled posts",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=300,
+    )
+
     # ── Job 1: Lead Nurture Emails — daily at 09:00 UTC ─────────────────────
     # Sends follow-up emails to cold leads via Gmail API
     _scheduler.add_job(
@@ -10630,6 +10644,13 @@ async def _get_oauth_token(provider: str, user_id: str) -> Optional[Dict]:
     except Exception:
         pass
     return None
+
+
+# ── Content calendar: scheduled posts (GET/POST /api/posts...) ────────────────
+# app/api/posts.py was never mounted, so /api/posts answered 404 in production.
+from app.api import posts as _posts_api
+_posts_api.configure(_get_oauth_token)
+app.include_router(_posts_api.router, tags=["posts"])
 
 
 # ── Generic OAuth status endpoint ─────────────────────────────────────────────
