@@ -174,7 +174,8 @@ export default function AIChat() {
 
   // Scroll to bottom
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const list = bottomRef.current?.parentElement;
+    if (list) list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
   }, [active.messages, currentAI]);
 
   // Day 3.2: restore conversation on refresh via the persisted session_id,
@@ -484,7 +485,7 @@ export default function AIChat() {
       </aside>
 
       {/* ── Conversation column ───────────────────────────────────────────── */}
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-maa-card border border-maa bg-maa-panel">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-maa-card border border-maa bg-maa-panel maa-md:h-[78vh] maa-md:min-h-[460px] maa-md:flex-none">
 
         {/* Header */}
         <div className="shrink-0 border-b border-maa px-5 py-4">
@@ -583,7 +584,7 @@ export default function AIChat() {
                       ? 'border-maa bg-[rgba(255,255,255,0.06)] text-white'
                       : 'border-maa-accent bg-[rgba(232,176,75,0.06)] text-maa-72'
                   }`}
-                  style={{ whiteSpace: 'pre-wrap' }}
+                  style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
                 >
                   {m.content}
                 </div>
@@ -629,7 +630,7 @@ export default function AIChat() {
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-maa-accent bg-[rgba(232,176,75,0.08)]">
                 <Loader size={13} className="animate-spin text-maa-accent-label" aria-hidden="true" />
               </div>
-              <div className="max-w-2xl rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3 text-sm leading-relaxed text-maa-72" style={{ whiteSpace: 'pre-wrap' }}>
+              <div className="max-w-2xl rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3 text-sm leading-relaxed text-maa-72" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                 {currentAI || (
                   <span className="flex gap-1">
                     {[0, 1, 2].map(i => (
