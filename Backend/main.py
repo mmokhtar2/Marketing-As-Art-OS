@@ -36,6 +36,10 @@ from app.core.auth import get_current_user
 from app.core import db_guard
 db_guard.install()
 from app.services import provider_cooldown
+# httpx logs every request URL at INFO, and Graph calls carry access tokens and
+# the app secret in the query string. Keep them out of the logs.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 # Round 2 audit (Part C2) — shared resilient generation gateway (deadline
 # budget, circuit breaker, retries, JSON repair, structured logging). See
@@ -12081,7 +12085,7 @@ async def meta_instagram_publish(req: MetaInstagramPublishRequest,
 
 # ── Ads ───────────────────────────────────────────────────────────────────────
 
-async def _meta_granted_ad_account_ids(access_token: str) -> List[str]:
+async def _meta_granted_ad_account_ids(access_token: str):
     """Ad account ids this token holds ads permissions on, from /debug_token.
 
     Returns [] when the lookup is not possible; callers keep the original error.
@@ -12093,10 +12097,12 @@ async def _meta_granted_ad_account_ids(access_token: str) -> List[str]:
                 params={"input_token": access_token,
                         "access_token": f"{META_APP_ID}|{META_APP_SECRET}"},
             )
-        scopes = ((r.json() or {}).get("data") or {}).get("granular_scopes") or []
+        dbg = (r.json() or {}).get("data") or {}
+        scopes = dbg.get("granular_scopes") or []
+        all_names = [str(x) for x in (dbg.get("scopes") or [])]
     except Exception as e:
         logger.warning("[Meta] debug_token lookup failed: %s", e)
-        return []
+        return [], []
     ids: List[str] = []
     for gs in scopes:
         if gs.get("scope") in ("ads_read", "ads_management"):
@@ -12106,7 +12112,8 @@ async def _meta_granted_ad_account_ids(access_token: str) -> List[str]:
                     tid = "act_" + tid
                 if _META_ID_RE.match(tid) and tid not in ids:
                     ids.append(tid)
-    return ids
+    names = sorted(set(all_names) | {str(gs.get("scope")) for gs in scopes if gs.get("scope")})
+    return ids, names
 
 
 @app.get("/api/meta/ads/accounts")
@@ -12128,9 +12135,13 @@ async def meta_ad_accounts(current_user: dict = Depends(get_current_user)):
         # token's granular scopes, so read them there and fetch each account.
         if first_error.status_code != 400:
             raise
-        ids = await _meta_granted_ad_account_ids(access_token)
+        ids, granted = await _meta_granted_ad_account_ids(access_token)
         if not ids:
-            raise first_error
+            raise HTTPException(
+                400,
+                f"{first_error.detail} Permissions on this connection: "
+                f"{', '.join(granted) or 'none reported'}. Reconnect Meta and tick an ad account.",
+            )
         accounts = []
         for acct in ids:
             accounts.append(await _meta_get(acct, access_token, "reading ad account", fields=fields))
