@@ -8455,7 +8455,6 @@ _oauth_tokens: Dict[str, Dict] = {}
 GOOGLE_OAUTH_SCOPES = [
     "https://www.googleapis.com/auth/calendar.events",
     "https://www.googleapis.com/auth/analytics.readonly",
-    "https://www.googleapis.com/auth/adwords",
     "https://www.googleapis.com/auth/youtube.readonly",
     "openid",
     "email",
@@ -8754,6 +8753,27 @@ async def user_calendar_create(req: UserCalendarEvent, current_user: dict = Depe
     if r.status_code not in (200, 201):
         raise HTTPException(r.status_code, "Google Calendar request failed")
     return {"status": "SUCCESS", "summary": req.summary, "html_link": r.json().get("htmlLink")}
+
+
+@app.get("/api/oauth/google/youtube/channel")
+async def user_youtube_channel(current_user: dict = Depends(get_current_user)):
+    """The signed-in user's OWN YouTube channel and headline stats (youtube.readonly scope)."""
+    import httpx as _httpx
+    token = await _user_google_access_token(current_user["id"])
+    async with _httpx.AsyncClient(timeout=15) as c:
+        r = await c.get("https://www.googleapis.com/youtube/v3/channels",
+            params={"part": "snippet,statistics", "mine": "true"},
+            headers={"Authorization": f"Bearer {token}"})
+    if r.status_code != 200:
+        raise HTTPException(r.status_code, "YouTube request failed")
+    items = r.json().get("items", [])
+    if not items:
+        return {"status": "NO_CHANNEL", "note": "No YouTube channel is linked to this Google account."}
+    ch = items[0]
+    st = ch.get("statistics", {})
+    return {"status": "SUCCESS", "channel": (ch.get("snippet") or {}).get("title"),
+            "subscribers": None if st.get("hiddenSubscriberCount") else st.get("subscriberCount"),
+            "total_views": st.get("viewCount"), "videos": st.get("videoCount")}
 
 
 @app.delete("/api/oauth/google/disconnect")
@@ -10295,6 +10315,22 @@ async def save_integration_api_key(req: ApiKeyRequest, current_user: dict = Depe
     validated = False
     validation_note = "stored without live validation"
 
+    if provider == "meta_pixel" and not re.fullmatch(r"\d{8,20}", api_key):
+        raise HTTPException(400, "A Meta Pixel ID is 8-20 digits (Events Manager > Data sources).")
+
+    # One credential belongs to one account: refuse if another user already
+    # connected this exact key / pixel ID for the same provider.
+    _key_hash = hashlib.sha256(api_key.encode()).hexdigest()
+    try:
+        _dup = supabase.table("integration_keys").select("user_id")\
+            .eq("provider", provider).eq("api_key_hash", _key_hash).neq("user_id", uid).limit(1).execute()
+        if _dup.data:
+            raise HTTPException(409, "This credential is already connected to a different account.")
+    except HTTPException:
+        raise
+    except Exception as _dup_err:
+        logger.warning(f"[IntegrationKey] duplicate check skipped: {_dup_err}")
+
     # ── Validate against real APIs where possible ─────────────────────────────
     try:
         async with httpx.AsyncClient(timeout=10) as client:
@@ -10361,6 +10397,18 @@ async def save_integration_api_key(req: ApiKeyRequest, current_user: dict = Depe
         "validation_note": validation_note,
         "preview": api_key[:8] + "..." + api_key[-4:] if len(api_key) > 12 else "****",
     }
+
+
+@app.delete("/api/integrations/api-key/{provider}")
+async def delete_integration_api_key(provider: str, current_user: dict = Depends(get_current_user)):
+    """Disconnect an API-key integration for the signed-in user only."""
+    uid = current_user["id"]
+    try:
+        supabase.table("integration_keys").delete()\
+            .eq("user_id", uid).eq("provider", provider.lower().strip()).execute()
+    except Exception as e:
+        raise safe_error(e, 500, "Could not disconnect")
+    return {"status": "disconnected", "provider": provider.lower().strip()}
 
 
 @app.get("/api/integrations/status/{provider}")

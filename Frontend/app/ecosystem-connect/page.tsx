@@ -37,7 +37,6 @@ const ACCESS: Record<string, { read: string; write: string }> = {
   meta_ads:      { read: 'ad accounts & insights (ads_read), pages', write: 'manage ads (ads_management)' },
   instagram:     { read: 'profile (instagram_basic)', write: 'publish posts (instagram_content_publish)' },
   facebook:      { read: 'pages & engagement (pages_read_engagement)', write: 'manage page ads (pages_manage_ads)' },
-  google_ads:    { read: 'campaigns & reports (adwords)', write: 'manage campaigns (adwords)' },
   gcal:          { read: 'upcoming events (calendar.events)', write: 'create content & holiday calendar events (calendar.events)' },
   youtube:       { read: 'channel & videos (youtube.readonly)', write: 'none' },
   ga4:           { read: 'reports (analytics)', write: 'none' },
@@ -62,10 +61,6 @@ const PLATFORMS: { category: string; items: Platform[] }[] = [
         // authorization code was always discarded.
         id: 'meta_ads', name: 'Meta Ads', sub: 'Facebook & Instagram Ads', icon: '📘',
         color: '#1877F2', authType: 'oauth', backendProvider: 'meta', oauthSurface: 'ads',
-      },
-      {
-        id: 'google_ads', name: 'Google Ads', sub: 'Search & Display', icon: '🔍',
-        color: '#4285F4', authType: 'oauth', backendProvider: 'google',
       },
       {
         // Snapchat Marketing API via /api/auth/snapchat/* (SNAP_CLIENT_ID, SNAP_CLIENT_SECRET_KEY).
@@ -150,7 +145,7 @@ const PLATFORMS: { category: string; items: Platform[] }[] = [
         color: '#E37400', authType: 'oauth', backendProvider: 'google',
       },
       { id: 'semrush',       name: 'SEMrush',              sub: 'SEO & Keywords',      icon: '🔎', color: '#FF642D', authType: 'api_key' },
-      { id: 'meta_pixel',    name: 'Meta Pixel',           sub: 'Conversion Tracking', icon: '🎯', color: '#1877F2', authType: 'connected', note: 'Pixel configured server-side (NEXT_PUBLIC_META_PIXEL_ID) and loaded on the website' },
+      { id: 'meta_pixel',    name: 'Meta Pixel',           sub: 'Conversion Tracking', icon: '🎯', color: '#1877F2', authType: 'api_key', note: 'Enter your own Meta Pixel ID. It is stored for your account only.' },
       { id: 'hotjar',        name: 'Hotjar',               sub: 'Heatmaps',            icon: '🔥', color: '#FF3C00', authType: 'api_key' },
     ]
   },
@@ -292,7 +287,7 @@ function EcosystemConnectContent() {
         const data = await res.json();
         if (data.connected) {
           setGoogleOAuthStatus('connected');
-          setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'gcal']));
+          setConnected(prev => new Set([...prev, 'ga4', 'youtube', 'gcal']));
         } else {
           setGoogleOAuthStatus('disconnected');
         }
@@ -330,6 +325,19 @@ function EcosystemConnectContent() {
       salesforce: ['salesforce'],
       zoho: ['zoho'],
     };
+    const apiKeyProviders = ['meta_pixel', 'semrush', 'hotjar', 'mailchimp', 'klaviyo'];
+    await Promise.all(
+      apiKeyProviders.map(async (provider) => {
+        try {
+          const res = await authedFetch(`${BACKEND_URL}/api/integrations/status/${provider}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data.connected) setConnected(prev => new Set([...prev, provider]));
+        } catch {
+          /* one provider's status must not take down the rest */
+        }
+      })
+    );
     await Promise.all(
       Object.entries(providerTiles).map(async ([provider, tiles]) => {
         try {
@@ -353,8 +361,8 @@ function EcosystemConnectContent() {
 
     if (oauthSuccess === 'google') {
       setGoogleOAuthStatus('connected');
-      setConnected(prev => new Set([...prev, 'ga4', 'google_ads', 'youtube', 'gcal']));
-      setOauthMessage('✓ Google account connected — Analytics, Ads, YouTube & Search Console active');
+      setConnected(prev => new Set([...prev, 'ga4', 'youtube', 'gcal']));
+      setOauthMessage('✓ Google account connected — Analytics, Calendar & YouTube active');
     } else if (oauthSuccess === 'snapchat') {
       setConnected(prev => new Set([...prev, 'snapchat_ads']));
       setOauthMessage('✓ Snapchat Ads connected successfully');
@@ -395,6 +403,20 @@ function EcosystemConnectContent() {
     loadGoogleOAuthStatus(userId);
     loadProviderStatuses(userId);
   }, [searchParams, loadGoogleOAuthStatus, loadProviderStatuses, userId]);
+
+  // Connection state belongs to the signed-in user. When the user changes
+  // (sign out, then sign in as someone else) drop everything the previous
+  // user had so no tile, status or data carries over.
+  useEffect(() => {
+    return () => {
+      setConnected(new Set<string>());
+      setGoogleOAuthStatus('loading');
+      setAnalyticsData(null);
+      setActionModal(null);
+      setActionMessage('');
+      setOauthMessage(null);
+    };
+  }, [userId]);
 
   const currentCategory = PLATFORMS.find(p => p.category === activeCategory);
 
@@ -603,6 +625,25 @@ function EcosystemConnectContent() {
     // were therefore presenting website analytics as if it were their own ad,
     // video or search data. GA4 is the only Google source actually wired, so it
     // is the only tile allowed to claim one.
+    if (platform.id === 'youtube') {
+      try {
+        const res = await authedFetch(`${BACKEND_URL}/api/oauth/google/youtube/channel`, { cache: 'no-store' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setActionMessage(`✗ YouTube: ${typeof data.detail === 'string' ? data.detail : res.statusText}`);
+        } else if (data.status !== 'SUCCESS') {
+          setActionMessage(`⚠ YouTube: ${data.note || 'No channel data is available for this account.'}`);
+        } else {
+          setAnalyticsData(data as Record<string, unknown>);
+          setActionMessage('✓ YouTube — your channel');
+        }
+      } catch {
+        setActionMessage('✗ Could not reach the YouTube service.');
+      }
+      setActionLoading(false);
+      return;
+    }
+
     if (platform.backendProvider === 'google' && platform.id !== 'ga4') {
       setActionMessage(
         `✗ ${platform.name} analytics are not wired up yet. Only Google Analytics 4 has a live data source — showing GA4 figures here would mislabel website traffic as ${platform.name} data.`
@@ -892,7 +933,9 @@ function EcosystemConnectContent() {
     const url =
       id === 'shopify' || id === 'woocommerce'
         ? `${BACKEND_URL}/api/integrations/commerce/${id}`
-        : platform?.backendProvider
+        : platform?.authType === 'api_key'
+          ? `${BACKEND_URL}/api/integrations/api-key/${id}`
+          : platform?.backendProvider
           ? `${BACKEND_URL}/api/auth/${platform.backendProvider}/disconnect`
           : null;
     if (url) {
@@ -1111,11 +1154,12 @@ function EcosystemConnectContent() {
                           label={
                             platform.id === 'shopify' ? 'Admin API access token'
                               : platform.id === 'woocommerce' ? 'Consumer key'
-                                : `${platform.name} API key`
+                                : platform.id === 'meta_pixel' ? 'Meta Pixel ID'
+                                  : `${platform.name} API key`
                           }
-                          type="password"
+                          type={platform.id === 'meta_pixel' ? 'text' : 'password'}
                           autoComplete="off"
-                          placeholder={`Enter ${platform.name} key...`}
+                          placeholder={platform.id === 'meta_pixel' ? 'e.g. 123456789012345' : `Enter ${platform.name} key...`}
                           value={apiKeys[platform.id] || ''}
                           onChange={e => setApiKeys(prev => ({ ...prev, [platform.id]: e.target.value }))}
                           hint={
