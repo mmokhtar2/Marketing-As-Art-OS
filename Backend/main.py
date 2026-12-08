@@ -36,6 +36,7 @@ from app.core.auth import get_current_user
 from app.core import db_guard
 db_guard.install()
 from app.services import provider_cooldown
+from app.services import meta_ads as _meta_ads
 # httpx logs every request URL at INFO, and Graph calls carry access tokens and
 # the app secret in the query string. Keep them out of the logs.
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -11569,11 +11570,12 @@ async def _meta_fetch_assets(access_token: str) -> Dict:
                 params={"access_token": access_token, "fields": "id,name,instagram_business_account"},
             )
             assets["pages"] = (pages.json() or {}).get("data", []) or []
-            ads = await client.get(
-                f"https://graph.facebook.com/{META_GRAPH_VERSION}/me/adaccounts",
-                params={"access_token": access_token, "fields": "id,account_id,name,account_status"},
-            )
-            assets["ad_accounts"] = (ads.json() or {}).get("data", []) or []
+            try:
+                assets["ad_accounts"] = await _meta_ads.list_ad_accounts(
+                    access_token, version=META_GRAPH_VERSION, app_id=META_APP_ID or "",
+                    app_secret=META_APP_SECRET or "")
+            except _meta_ads.MetaAdAccountsError:
+                assets["ad_accounts"] = []
     except Exception as e:
         # Asset discovery is a convenience, not the connection itself.
         logger.warning("[OAuth] Meta asset discovery failed: %s", e)
@@ -12085,83 +12087,27 @@ async def meta_instagram_publish(req: MetaInstagramPublishRequest,
 
 # ── Ads ───────────────────────────────────────────────────────────────────────
 
-async def _meta_granted_ad_account_ids(access_token: str):
-    """Ad account ids this token holds ads permissions on, from /debug_token.
-
-    Returns [] when the lookup is not possible; callers keep the original error.
-    """
-    try:
-        async with httpx.AsyncClient(timeout=20) as client:
-            r = await client.get(
-                f"https://graph.facebook.com/{META_GRAPH_VERSION}/debug_token",
-                params={"input_token": access_token,
-                        "access_token": f"{META_APP_ID}|{META_APP_SECRET}"},
-            )
-        dbg = (r.json() or {}).get("data") or {}
-        scopes = dbg.get("granular_scopes") or []
-        all_names = [str(x) for x in (dbg.get("scopes") or [])]
-    except Exception as e:
-        logger.warning("[Meta] debug_token lookup failed: %s", e)
-        return [], []
-    ids: List[str] = []
-    for gs in scopes:
-        if gs.get("scope") in ("ads_read", "ads_management"):
-            for tid in gs.get("target_ids") or []:
-                tid = str(tid)
-                if re.fullmatch(r"[0-9]{1,32}", tid):
-                    tid = "act_" + tid
-                if _META_ID_RE.match(tid) and tid not in ids:
-                    ids.append(tid)
-    names = sorted(set(all_names) | {str(gs.get("scope")) for gs in scopes if gs.get("scope")})
-    return ids, names
-
-
 @app.get("/api/meta/ads/accounts")
 async def meta_ad_accounts(current_user: dict = Depends(get_current_user)):
     """Ad accounts this customer granted.
 
     DEMONSTRATES: ads_read, business_management
+
+    Only ads_read / ads_management matter here; Page, Instagram, Catalog and
+    Leads scopes are never checked. Meta's own error is returned with the
+    ad-related permissions the connection actually holds.
     """
     access_token = await _meta_user_token(current_user["id"])
-    fields = "id,account_id,name,account_status,currency,timezone_name,amount_spent"
     try:
-        data = await _meta_get("me/adaccounts", access_token, "listing ad accounts", fields=fields)
-        return {"status": "ok", "permission_demonstrated": "ads_read",
-                "ad_accounts": data.get("data", []) or []}
-    except HTTPException as first_error:
-        # Tokens issued through Facebook Login for Business can refuse
-        # me/adaccounts (#200) while still holding ads_read on the specific
-        # ad accounts picked in the dialog. Those ids are listed in the
-        # token's granular scopes, so read them there and fetch each account.
-        if first_error.status_code != 400:
-            raise
-        # System-user tokens (Facebook Login for Business) list ad accounts through
-        # the system user's assignments or the client business, not me/adaccounts.
-        candidates = ["me/assigned_ad_accounts"]
-        cbid = await _meta_client_business_id(access_token)
-        if cbid:
-            candidates += [f"{cbid}/owned_ad_accounts", f"{cbid}/client_ad_accounts"]
-        for path in candidates:
-            try:
-                found = await _meta_get(path, access_token, "listing ad accounts", fields=fields)
-            except HTTPException:
-                continue
-            rows = found.get("data", []) or []
-            if rows:
-                return {"status": "ok", "permission_demonstrated": "ads_read",
-                        "ad_accounts": rows}
-        ids, granted = await _meta_granted_ad_account_ids(access_token)
-        if not ids:
-            raise HTTPException(
-                400,
-                f"{first_error.detail} Permissions on this connection: "
-                f"{', '.join(granted) or 'none reported'}. Reconnect Meta and tick an ad account.",
-            )
-        accounts = []
-        for acct in ids:
-            accounts.append(await _meta_get(acct, access_token, "reading ad account", fields=fields))
-        return {"status": "ok", "permission_demonstrated": "ads_read",
-                "ad_accounts": accounts}
+        accounts = await _meta_ads.list_ad_accounts(
+            access_token, version=META_GRAPH_VERSION, app_id=META_APP_ID or "",
+            app_secret=META_APP_SECRET or "",
+            fields="id,account_id,name,account_status,currency,timezone_name,amount_spent",
+        )
+    except _meta_ads.MetaAdAccountsError as e:
+        raise HTTPException(e.http_status, e.user_message)
+    return {"status": "ok", "permission_demonstrated": "ads_read",
+            "ad_accounts": accounts}
 
 
 @app.get("/api/meta/ads/{ad_account_id}/campaigns")
