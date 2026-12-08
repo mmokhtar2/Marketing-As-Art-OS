@@ -8453,13 +8453,9 @@ _oauth_tokens: Dict[str, Dict] = {}
 #                   youtube.readonly, spreadsheets   (approval required)
 #   restricted    - adwords, content, webmasters     (full verification + CASA)
 GOOGLE_OAUTH_SCOPES = [
-    "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/calendar.events",
     "https://www.googleapis.com/auth/analytics",
-    "https://www.googleapis.com/auth/analytics.edit",
     "https://www.googleapis.com/auth/adwords",
-    "https://www.googleapis.com/auth/content",
-    "https://www.googleapis.com/auth/webmasters",
     "https://www.googleapis.com/auth/youtube.readonly",
     "openid",
     "email",
@@ -8696,6 +8692,68 @@ async def google_oauth_status(current_user: dict = Depends(get_current_user)):
         "has_sheets": "spreadsheets" in (token_data.get("scope") or ""),
         "has_analytics": "analytics" in (token_data.get("scope") or ""),
     }
+
+
+async def _user_google_access_token(uid: str) -> str:
+    """Access token for the signed-in user's OWN Google grant (oauth_tokens)."""
+    row = _oauth_tokens.get(uid)
+    if not row:
+        res = supabase.table("oauth_tokens").select("*").eq("user_id", uid).eq("provider", "google").limit(1).execute()
+        row = res.data[0] if res.data else None
+    if not row or not row.get("refresh_token"):
+        raise HTTPException(400, "Google is not connected for this account. Connect Google first.")
+    import httpx as _httpx
+    async with _httpx.AsyncClient(timeout=15) as c:
+        r = await c.post("https://oauth2.googleapis.com/token", data={
+            "client_id": os.getenv("GOOGLE_OAUTH_CLIENT_ID") or os.getenv("GOOGLE_CLIENT_ID", ""),
+            "client_secret": os.getenv("GOOGLE_OAUTH_CLIENT_SECRET") or os.getenv("GOOGLE_CLIENT_SECRET", ""),
+            "refresh_token": row["refresh_token"],
+            "grant_type": "refresh_token",
+        })
+    if r.status_code != 200:
+        raise HTTPException(401, "Google token refresh failed. Reconnect Google.")
+    return r.json()["access_token"]
+
+
+class UserCalendarEvent(BaseModel):
+    summary: str
+    description: Optional[str] = ""
+    start_datetime: str
+    end_datetime: str
+    timezone: str = "UTC"
+
+
+@app.get("/api/oauth/google/calendar/events")
+async def user_calendar_events(max_results: int = 10, current_user: dict = Depends(get_current_user)):
+    """Upcoming events from the signed-in user's own Google Calendar (calendar.events scope)."""
+    import httpx as _httpx
+    token = await _user_google_access_token(current_user["id"])
+    async with _httpx.AsyncClient(timeout=15) as c:
+        r = await c.get("https://www.googleapis.com/calendar/v3/calendars/primary/events",
+            params={"maxResults": min(max_results, 25), "orderBy": "startTime", "singleEvents": "true",
+                    "timeMin": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")},
+            headers={"Authorization": f"Bearer {token}"})
+    if r.status_code != 200:
+        raise HTTPException(r.status_code, "Google Calendar request failed")
+    return {"status": "SUCCESS", "events": [
+        {"summary": e.get("summary"), "start": (e.get("start") or {}).get("dateTime") or (e.get("start") or {}).get("date")}
+        for e in r.json().get("items", [])]}
+
+
+@app.post("/api/oauth/google/calendar/events")
+async def user_calendar_create(req: UserCalendarEvent, current_user: dict = Depends(get_current_user)):
+    """Create an event on the signed-in user's own Google Calendar (calendar.events scope)."""
+    import httpx as _httpx
+    token = await _user_google_access_token(current_user["id"])
+    body = {"summary": req.summary, "description": req.description or "",
+            "start": {"dateTime": req.start_datetime, "timeZone": req.timezone},
+            "end": {"dateTime": req.end_datetime, "timeZone": req.timezone}}
+    async with _httpx.AsyncClient(timeout=15) as c:
+        r = await c.post("https://www.googleapis.com/calendar/v3/calendars/primary/events", json=body,
+                         headers={"Authorization": f"Bearer {token}"})
+    if r.status_code not in (200, 201):
+        raise HTTPException(r.status_code, "Google Calendar request failed")
+    return {"status": "SUCCESS", "summary": req.summary, "html_link": r.json().get("htmlLink")}
 
 
 @app.delete("/api/oauth/google/disconnect")

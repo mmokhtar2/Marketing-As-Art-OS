@@ -51,7 +51,7 @@ const ACCESS: Record<string, { read: string; write: string }> = {
   snapchat_ads:  { read: 'ad accounts & reports (snapchat-marketing-api)', write: 'manage campaigns (snapchat-marketing-api)' },
 };
 
-const PLATFORMS = [
+const PLATFORMS: { category: string; items: Platform[] }[] = [
   {
     category: 'Advertising',
     items: [
@@ -198,9 +198,7 @@ const PLATFORMS = [
   {
     category: 'Google Workspace',
     items: [
-      { id: 'gmail',    name: 'Gmail',                  sub: 'Email Delivery & Inbox',   icon: '✉️', color: '#EA4335', authType: 'coming_soon' },
-      { id: 'gcal',     name: 'Google Calendar',        sub: 'Scheduling & Reminders',   icon: '📅', color: '#4285F4', authType: 'coming_soon' },
-      { id: 'gsheets',  name: 'Google Sheets',          sub: 'Reports & Data Export',    icon: '📗', color: '#0F9D58', authType: 'coming_soon' },
+      { id: 'gcal', name: 'Google Calendar', sub: 'Content & Holiday Calendar', icon: '📅', color: '#4285F4', authType: 'oauth', backendProvider: 'google' },
       { id: 'merchant', name: 'Google Merchant Center', sub: 'Product Feeds & Shopping', icon: '🛒', color: '#FBBC05', authType: 'coming_soon' },
     ]
   },
@@ -526,6 +524,29 @@ function EcosystemConnectContent() {
     if (!postContent.trim() || !scheduleTime) return;
     if (!userId) { setActionMessage('✗ Your session has expired. Please sign in again.'); return; }
     setActionLoading(true);
+    if (platform.id === 'gcal') {
+      try {
+        const start = new Date(scheduleTime);
+        const end = new Date(start.getTime() + 60 * 60 * 1000);
+        const res = await authedFetch(`${BACKEND_URL}/api/oauth/google/calendar/events`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            summary: postContent.trim(),
+            description: 'Created from BIAA AI OS content calendar',
+            start_datetime: start.toISOString(),
+            end_datetime: end.toISOString(),
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        setActionMessage(res.ok ? `✓ Added to your Google Calendar: ${data.summary || postContent.trim()}` : `✗ Google Calendar: ${typeof data.detail === 'string' ? data.detail : res.statusText}`);
+      } catch {
+        setActionMessage('✗ Could not reach the calendar service.');
+      }
+      setActionLoading(false);
+      return;
+    }
     setActionMessage(`✗ Scheduling for ${platform.name} is not available yet — this feature is still being built.`);
     setActionLoading(false);
   };
@@ -617,6 +638,23 @@ function EcosystemConnectContent() {
         }
       } catch {
         setActionMessage(`✗ Could not reach the backend for ${platform.name}.`);
+      }
+      setActionLoading(false);
+      return;
+    }
+
+    if (platform.id === 'gcal') {
+      try {
+        const res = await authedFetch(`${BACKEND_URL}/api/oauth/google/calendar/events?max_results=10`, { cache: 'no-store' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setActionMessage(`✗ Google Calendar: ${typeof data.detail === 'string' ? data.detail : res.statusText}`);
+        } else {
+          setAnalyticsData({ upcoming_events: (data.events || []).length, events: data.events || [] });
+          setActionMessage('✓ Google Calendar — upcoming events');
+        }
+      } catch {
+        setActionMessage('✗ Could not reach the calendar service.');
       }
       setActionLoading(false);
       return;
