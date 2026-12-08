@@ -124,7 +124,7 @@ def snapshot_hash(retrieval: RetrievalResult) -> str:
 
 
 def persist_trace(supabase, *, user_id: str, correlation_id: str,
-                  retrieval: RetrievalResult, phase1: Phase1Result,
+                  retrieval: RetrievalResult, phase1: Optional[Phase1Result],
                   llm_invoked: bool, brief: dict[str, Any],
                   phase2_composite: Optional[int] = None,
                   phase2_action: Optional[str] = None) -> None:
@@ -134,8 +134,8 @@ def persist_trace(supabase, *, user_id: str, correlation_id: str,
             "user_id": user_id,
             "correlation_id": correlation_id,
             "objective": retrieval.objective.value if retrieval.objective else None,
-            "kcs": phase1.coverage.score,
-            "phase1_passed": phase1.passed,
+            "kcs": phase1.coverage.score if phase1 is not None else None,
+            "phase1_passed": phase1.passed if phase1 is not None else None,
             "phase2_composite": phase2_composite,
             "phase2_action": phase2_action,
             "llm_invoked": llm_invoked,

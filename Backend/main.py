@@ -1406,7 +1406,7 @@ async def health():
         # classifier were never actually called on a request. These two report
         # WIRING, not construction.
         "router_wired": True,
-        "governance_mode": (__import__("os").getenv("MAA_GOVERNANCE_MODE", "shadow") or "shadow").lower(),
+        "governance_mode": (__import__("os").getenv("MAA_GOVERNANCE_MODE", "enhance") or "enhance").lower(),
         # False here means the zone router failed to import and the API is
         # serving main.py's shadowed fallback handlers instead.
         "zone_router_loaded": zone10_11_loaded,
