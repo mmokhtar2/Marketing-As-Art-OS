@@ -169,6 +169,8 @@ async def handle_event(event: dict) -> str:
     return "ignored"
 
 
+# The second path is the one registered on the Stripe dashboard.
+@router.post("/api/payments/webhook")
 @router.post("/webhooks/stripe")
 async def stripe_webhook(request: Request):
     secret = os.getenv("STRIPE_WEBHOOK_SECRET", "").strip()

@@ -84,8 +84,12 @@ async def create_checkout(req: CheckoutRequest, user: dict = Depends(get_current
     try:
         subs = await sb_rest("GET", "subscriptions", params={
             "user_id": f"eq.{user['id']}", "select": "status,dodo_sub_id", "limit": "1"})
-    except Exception:  # noqa: BLE001
-        subs = []
+    except Exception as e:  # noqa: BLE001
+        # Not knowing is not "no subscription": guessing could bill the account twice.
+        logger.error("[checkout] subscription lookup failed: %s", type(e).__name__)
+        raise HTTPException(503, detail={
+            "error": "account_lookup_failed", "retry": True,
+            "message": "We couldn't check your current subscription. Nothing was charged. Try again in a minute."})
     # One free trial per account. Without this, cancel-and-restart gave an
     # unlimited run of 3-day trials.
     if req.trial and subs:
@@ -102,6 +106,11 @@ async def create_checkout(req: CheckoutRequest, user: dict = Depends(get_current
     except payment_provider.PaymentsNotConfigured as e:
         # No provider connected yet: a clear 503 the pages show as "payments are being set up".
         raise HTTPException(503, detail={"error": "payments_not_configured", "message": str(e)})
+    except payment_provider.PaymentRefused as e:
+        raise HTTPException(502, detail={
+            "error": "payment_provider_refused", "code": e.code,
+            "message": "Stripe did not open the checkout. Nothing was charged. "
+                       f"Try again, or email support and quote code {e.code}."})
     return {"url": url, "plan": plan, "trial": req.trial,
             "trial_days": plans.TRIAL_DAYS if req.trial else 0, "card_required": True}
 

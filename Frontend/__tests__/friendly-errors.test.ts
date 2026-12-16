@@ -2,7 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  CAUSE_MESSAGES,
   FRIENDLY_MESSAGE,
+  UserMessageError,
   errorFromResponse,
   friendlyMessage,
   withSilentRetry,
@@ -16,6 +18,16 @@ describe('shared friendly error', () => {
     const msg = friendlyMessage(new Error('SWOT analysis failed: 422 {"critical_failures":["SW1"]} cid abc123'));
     expect(msg).toBe(FRIENDLY_MESSAGE);
     expect(msg).not.toMatch(/\d{3}|SW1|\{|correlation/i);
+  });
+
+  it('shows a typed cause with a next step and reference, and customer-written messages as is', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = new Response(JSON.stringify({ detail: { error: 'provider_timeout', correlation_id: 'abc123' } }), { status: 504 });
+    expect(friendlyMessage(await errorFromResponse(res))).toBe(`${CAUSE_MESSAGES.provider_timeout} Reference: abc123`);
+    expect(friendlyMessage(new UserMessageError('This account has already had a trial.'))).toBe(
+      'This account has already had a trial.');
+    const unknown = new Response(JSON.stringify({ detail: { error: 'toString' } }), { status: 500 });
+    expect(friendlyMessage(await errorFromResponse(unknown))).toBe(FRIENDLY_MESSAGE);
   });
 
   it('marks 5xx and retryable 422 as retryable, 400 as not', async () => {
