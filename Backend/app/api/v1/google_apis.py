@@ -262,20 +262,16 @@ SUPABASE_SECRET = os.getenv("SUPABASE_SECRET_KEY", "")
 # streams and conversion events for a connected brand, which readonly access
 # cannot do.
 GOOGLE_WORKSPACE_SCOPES = [
-    "https://www.googleapis.com/auth/gmail.send",
-    "https://www.googleapis.com/auth/gmail.readonly",
-    "https://www.googleapis.com/auth/calendar",
-    "https://www.googleapis.com/auth/spreadsheets",
-    "https://www.googleapis.com/auth/forms.responses.readonly",
-    "https://www.googleapis.com/auth/contacts.readonly",
-    "https://www.googleapis.com/auth/adwords",
-    "https://www.googleapis.com/auth/analytics",
-    "https://www.googleapis.com/auth/analytics.edit",
-    "https://www.googleapis.com/auth/content",
-    "https://www.googleapis.com/auth/webmasters",
-    "https://www.googleapis.com/auth/indexing",
-    "https://www.googleapis.com/auth/firebase.readonly",
-    "https://www.googleapis.com/auth/datastudio",
+    # 2026-12-16: narrowed to the scopes declared on the OAuth consent screen
+    # and requested by GOOGLE_OAUTH_SCOPES in main.py. This list previously
+    # asked for 14 scopes (gmail, adwords, content, webmasters, indexing, ...)
+    # that are not declared to Google and would fail verification.
+    "https://www.googleapis.com/auth/calendar.events",
+    "https://www.googleapis.com/auth/analytics.readonly",
+    "https://www.googleapis.com/auth/youtube.readonly",
+    "openid",
+    "email",
+    "profile",
 ]
 
 _GEMINI_BASE  = "https://generativelanguage.googleapis.com/v1beta"
