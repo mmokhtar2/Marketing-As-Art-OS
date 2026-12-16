@@ -33,7 +33,7 @@ const INTEGRATIONS = [
   {
     category: 'Messaging',
     items: [
-      { id: 'whatsapp', name: 'WhatsApp Business', icon: '💬', authType: 'connected', description: 'Customer Conversations — WABA 1883731068950523' },
+      { id: 'whatsapp', name: 'WhatsApp Business', icon: '💬', authType: 'connected', description: 'Customer conversations' },
       { id: 'sms',      name: 'SMS',               icon: '📱', authType: 'coming_soon', description: 'Text Marketing' },
       { id: 'telegram', name: 'Telegram',          icon: '✈️', authType: 'coming_soon', description: 'Bot & Broadcasts' },
     ],

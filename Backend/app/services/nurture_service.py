@@ -321,6 +321,25 @@ Output the message text only. No preamble, no explanation, no commentary."""
 # Dispatch engine (called by background worker or pg_cron proxy)
 # ─────────────────────────────────────────────
 
+async def _owner_is_operator(brand_id: Optional[str]) -> bool:
+    """True only when the brand belongs to an administrator account. Any doubt means False."""
+    from app.services import access
+    try:
+        row = db.table("brands").select("user_id").eq("id", brand_id).limit(1).execute()
+        owner = (row.data or [{}])[0].get("user_id")
+        user = db.auth.admin.get_user_by_id(owner).user if owner else None
+        return access.is_admin_email(getattr(user, "email", None))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+async def _send_nurture_whatsapp(brand_id, to, content, send) -> dict:
+    """The only WhatsApp number configured is the operator's: other workspaces must not send from it."""
+    if not await _owner_is_operator(brand_id):
+        return {"success": False, "error": "whatsapp_not_connected"}
+    return await send(to, content)
+
+
 async def dispatch_pending_steps(brand_id: Optional[str] = None) -> dict:
     """
     Process all nurture steps where scheduled_at <= NOW() and status='pending'.
@@ -359,7 +378,8 @@ async def dispatch_pending_steps(brand_id: Optional[str] = None) -> dict:
             if channel == "whatsapp":
                 wa_number = lead_data.get("whatsapp") or lead_data.get("phone")
                 if wa_number:
-                    wa_result = await send_whatsapp_message(wa_number, content)
+                    wa_result = await _send_nurture_whatsapp(
+                        step.get("brand_id"), wa_number, content, send_whatsapp_message)
                     success = wa_result.get("success", False)
                     message_id = wa_result.get("message_id")
 

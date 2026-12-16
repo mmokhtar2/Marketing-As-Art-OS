@@ -3,8 +3,6 @@ import { friendlyMessage } from '@/lib/friendlyError';
 import RetryButton from '@/components/RetryButton';
 /**
  * WhatsApp Inbox — Meta WhatsApp Business API
- * Phone Number ID : 1130281840172135
- * WABA ID        : 1883731068950523
  *
  * Backend endpoints (all require x-maa-access-key header):
  *   GET  /api/whatsapp/conversations          — list threads
@@ -205,7 +203,6 @@ export default function WhatsAppInbox() {
         body: JSON.stringify({
           to: activeContact.phone,
           body: outgoingBody,
-          phone_number_id: '1130281840172135',
         }),
       });
       if (!res.ok) {
