@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { createBrowserClient } from '@supabase/ssr';
 import { useEntitlements } from '@/components/entitlements/EntitlementsProvider';
 import {
   Menu, ChevronDown, ChevronRight, MoreVertical, X,
@@ -10,7 +11,7 @@ import {
   Rocket, Calendar, Play, Zap,
   BarChart3, TrendingUp, Filter,
   Database, ScrollText,
-  Settings, UserCog, ArrowUpRight,
+  Settings, UserCog, ArrowUpRight, LogOut,
   Users, FileText, Briefcase, PieChart, Sparkles
 } from 'lucide-react';
 
@@ -119,6 +120,15 @@ const menuSections = [
     ],
   },
   {
+    name: "🚀 SETUP",
+    links: [
+      { name: "02 · Brand DNA", href: "/brand-dna", icon: Sparkles },
+      { name: "03 · Audience", href: "/audience", icon: Users },
+      { name: "04 · SWOT", href: "/swot-workspace", icon: PieChart },
+      { name: "05 · Connect", href: "/ecosystem-connect", icon: Zap },
+    ],
+  },
+  {
     name: "⚙️ CONTROL LAYER",
     links: [
       { name: "Settings", href: "/settings", icon: Settings },
@@ -147,6 +157,16 @@ export default function Sidebar() {
 
   const closeMenu = () => setIsMasterMenuOpen(false);
   const toggleMenu = () => setIsMasterMenuOpen(v => !v);
+
+  const logOut = async () => {
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    await supabase.auth.signOut();
+    // A full load, so nothing from the signed-in session stays in memory.
+    window.location.assign('/login');
+  };
 
   // Appending pathname as a query param forces the iframe to reload with a fresh random slogan on every page transition
   const brandBlock = (
@@ -244,6 +264,13 @@ export default function Sidebar() {
           <div className="w-1.5 h-1.5 bg-[#FFB800] rounded-full animate-pulse shadow-[0_0_8px_rgba(255,184,0,1)]" />
           <span className="text-[8px] font-mono text-white/30 uppercase tracking-widest">Neural Core v1.02 Online</span>
         </div>
+        <button
+          onClick={logOut}
+          className="flex items-center gap-1.5 min-h-[32px] px-2 text-[10px] font-mono uppercase tracking-widest text-white/50 hover:text-white"
+        >
+          <LogOut size={12} aria-hidden="true" />
+          Log out
+        </button>
       </div>
     </div>
   );
