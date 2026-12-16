@@ -414,9 +414,11 @@ export default function AIChat() {
     setActiveId(id);
   };
   const deleteThread = (id: string) => {
-    if (threads.length === 1) return;
-    setThreads(prev => prev.filter(t => t.id !== id));
-    if (activeId === id) setActiveId(threads.find(t => t.id !== id)!.id);
+    // Deleting the only session leaves an empty one in its place.
+    const rest = threads.filter(t => t.id !== id);
+    const next = rest.length ? rest : [{ id: Date.now().toString(), title: 'New Session', messages: [] }];
+    setThreads(next);
+    if (activeId === id) setActiveId(next[0].id);
   };
 
   const modelLabel = ROUTE_LABELS[activeModel] ?? activeModel;
@@ -459,7 +461,7 @@ export default function AIChat() {
                   : 'border-transparent text-maa-45 hover:border-maa hover:text-maa-72'
               }`}>
               <span className="flex-1 truncate">{t.title}</span>
-              {threads.length > 1 && (
+              {(threads.length > 1 || t.messages.length > 0) && (
                 <button onClick={e => { e.stopPropagation(); deleteThread(t.id); }}
                   aria-label={`Delete session: ${t.title}`}
                   className="shrink-0 text-maa-38 opacity-0 transition-opacity hover:text-maa-warning group-hover:opacity-100">

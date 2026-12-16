@@ -368,11 +368,11 @@ export default function LandingPagesPage() {
     }
   };
 
-  const handleDelete = async (pageId: string) => {
-    if (!confirm('Archive this landing page?')) return;
+  const handleDelete = async (pageId: string, permanent: boolean) => {
+    if (!confirm(permanent ? 'Delete this draft permanently?' : 'Archive this landing page?')) return;
     setBusyId(pageId);
     try {
-      await authedFetch(`${BACKEND}/api/zone/landing-pages/${pageId}`, { method: 'DELETE' });
+      await authedFetch(`${BACKEND}/api/zone/landing-pages/${pageId}${permanent ? '?permanent=true' : ''}`, { method: 'DELETE' });
       await fetchPages();
     } finally {
       setBusyId(null);
@@ -534,9 +534,9 @@ export default function LandingPagesPage() {
                     variant="ghost"
                     size="sm"
                     className="ml-auto"
-                    onClick={() => handleDelete(page.id)}
+                    onClick={() => handleDelete(page.id, page.status === 'archived')}
                     disabled={busyId === page.id}
-                    aria-label={`Archive landing page ${page.campaign_name}`}
+                    aria-label={`${page.status === 'archived' ? 'Delete' : 'Archive'} landing page ${page.campaign_name}`}
                   >
                     <Trash2 size={12} aria-hidden="true" />
                   </MaaButton>
