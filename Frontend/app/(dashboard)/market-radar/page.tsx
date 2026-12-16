@@ -65,7 +65,7 @@ export default function MarketRadarPage() {
                 <div className="flex items-center justify-center gap-3 mb-2">
                   <div className={`w-2 h-2 rounded-full ${MARKET_RADAR_CONNECTED ? 'bg-[#38BDF8] animate-pulse shadow-[0_0_8px_#38BDF8]' : 'bg-white/20'}`}></div>
                   <span className="text-[10px] uppercase tracking-[0.4em] text-[#38BDF8] font-bold">
-                    {MARKET_RADAR_CONNECTED ? 'Live Intelligence' : 'Not Connected'}
+                    {MARKET_RADAR_CONNECTED ? 'Live Intelligence' : 'Connect your data'}
                   </span>
                 </div>
                 <h1 className="text-3xl font-black tracking-[0.3em] text-[#FFFFFF] uppercase">
@@ -130,7 +130,7 @@ export default function MarketRadarPage() {
                     <div key={i} className="p-4 rounded-xl border border-white/20 bg-white/10 backdrop-blur-[2px] hover:border-white/30 transition-all">
                       <p className="text-[9px] text-[#E0F2FE]/60 uppercase tracking-widest font-bold mb-2">{stat.label}</p>
                       <div className="flex items-end justify-between">
-                        <span className="text-lg font-black text-white/30">No data yet</span>
+                        <span className="text-lg font-black text-white/30">Nothing here yet</span>
                       </div>
                     </div>
                   ))}

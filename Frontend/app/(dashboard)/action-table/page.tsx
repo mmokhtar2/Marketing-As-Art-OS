@@ -73,7 +73,7 @@ export default function ActionTable() {
                 {actions.length === 0 && (
                   <tr>
                     <td colSpan={4} className="p-10 text-center text-[#CCFBF1]/40 uppercase tracking-widest">
-                      No data yet
+                      Nothing here yet
                     </td>
                   </tr>
                 )}

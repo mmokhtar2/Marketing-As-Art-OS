@@ -7,6 +7,7 @@ import { test, expect, type Page } from '@playwright/test';
 const BANNED = [
   'NOT COMPUTED',
   'NOT CONNECTED',
+  'NOT REPORTED',
   'LOCAL DEMO',
   'LOCAL SIMULATION',
   'COMING SOON',

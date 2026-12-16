@@ -398,7 +398,7 @@ export default function KPIMatrix() {
                 {!loading && matrixData.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-3 py-8 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-maa-38">
-                      {error ? `KPI data could not be loaded. ${error}` : '— No data available —'}
+                      {error ? `KPI data could not be loaded. ${error}` : 'Nothing to show yet. Connect a data source.'}
                     </td>
                   </tr>
                 )}

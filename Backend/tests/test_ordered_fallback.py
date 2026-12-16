@@ -111,7 +111,9 @@ def test_a_daily_quota_cools_the_whole_key_including_its_backup_model(monkeypatc
     with pytest.raises(main._FallbackExhausted):
         ask(models=(M, F))
     assert "openrouter" in w.calls and "openrouter-backup" not in w.calls     # same key, same daily quota
-    assert pc.STATE.cooling("openrouter", "anything") > 3600                  # until 00:00 UTC, not a minute
+    # Until 00:00 UTC, not a minute. Compared with midnight itself: a fixed floor fails late in the UTC day.
+    expected = max(pc.MIN_COOLDOWN_SECS, pc._until_utc_midnight(time.time()))
+    assert abs(pc.STATE.cooling("openrouter", "anything") - expected) < 30
 
 
 def test_a_per_minute_429_cools_only_that_model(monkeypatch):

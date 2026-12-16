@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { EmptyState } from '@/components/maa/FigureNote';
 import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
@@ -181,10 +182,12 @@ export default function Dashboard() {
             <div key={i} style={{ padding: 22, background: 'var(--maa-bg-cell)' }}>
               <div style={{ ...sora, fontSize: 11.5, fontWeight: 300, color: 'rgba(255,255,255,.5)' }}>{t.label}</div>
               <div style={{ ...mono, marginTop: 10, fontSize: 26, fontWeight: 400, color: t.valueColor }}>
-                {kpiLoading ? '…' : t.value ?? (kpiError ? 'UNAVAILABLE' : '—')}
+                {kpiLoading ? '…' : t.value ?? (kpiError ? 'UNAVAILABLE' : (
+                  <EmptyState href="/settings/integrations" action="Connect your data" />
+                ))}
               </div>
               <div style={{ ...mono, marginTop: 7, fontSize: 10, fontWeight: 400, color: t.delta ? t.deltaColor : 'rgba(255,255,255,.35)' }}>
-                {t.delta ?? (kpiLoading ? '' : 'NOT REPORTED')}
+                {t.delta}
               </div>
             </div>
           ))}

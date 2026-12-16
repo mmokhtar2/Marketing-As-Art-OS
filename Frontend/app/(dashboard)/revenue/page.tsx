@@ -183,7 +183,7 @@ export default function RevenueAttribution() {
                   <div className="text-xs font-mono text-red-400/80">Could not load channel attribution: {errorMessage}</div>
                 )}
                 {state === 'ok' && channels.length === 0 && (
-                  <div className="text-xs font-mono text-[#F5F3FF]/40">No data yet</div>
+                  <div className="text-xs font-mono text-[#F5F3FF]/40">Nothing here yet</div>
                 )}
                 {state === 'ok' && channels.length > 0 && (
                   <div className="space-y-6">
@@ -215,7 +215,7 @@ export default function RevenueAttribution() {
                       <p className="text-xs text-[#F5F3FF]/60 leading-relaxed font-mono italic">Blended return on advertising spend across all reporting channels.</p>
                     </>
                   ) : (
-                    <div className="text-sm font-mono text-[#F5F3FF]/40 uppercase">No data yet</div>
+                    <div className="text-sm font-mono text-[#F5F3FF]/40 uppercase">Nothing here yet</div>
                   )}
                 </div>
 

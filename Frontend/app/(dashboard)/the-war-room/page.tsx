@@ -701,7 +701,7 @@ export default function WarRoom() {
             // at some point. With kpis === null there is nothing cached, so the
             // pill must say so rather than implying stale-but-real figures.
             text: dataError
-              ? (kpis ? 'CACHED DATA · BACKEND UNREACHABLE' : 'NO DATA · BACKEND UNREACHABLE')
+              ? (kpis ? 'CACHED DATA · BACKEND UNREACHABLE' : 'BACKEND UNREACHABLE')
               : !kpis
                 ? 'CONNECTING · AWAITING DATA'
                 : `${wsStatus.toUpperCase()}${lastGood ? ` · UPDATED ${lastGood}` : ''}`,
@@ -1127,7 +1127,7 @@ export default function WarRoom() {
                         <span className="font-mono text-[10px] text-maa-45">{name}</span>
                         {state === 'none' ? (
                           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-maa-38">
-                            not connected
+                            connect to see
                           </span>
                         ) : (
                           <span
@@ -1302,7 +1302,7 @@ export default function WarRoom() {
                   return (
                     <li
                       key={key}
-                      aria-label={`${label}: ${kpi && kpi.value !== null ? fmt(key, kpi.value) : 'not computed'}`}
+                      aria-label={`${label}: ${kpi && kpi.value !== null ? fmt(key, kpi.value) : 'nothing yet'}`}
                       className="flex items-center justify-between rounded-maa-control border border-maa p-3"
                     >
                       <div className="flex items-center gap-2">

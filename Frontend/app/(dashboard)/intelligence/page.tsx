@@ -437,7 +437,7 @@ export default function IntelligencePage() {
           </p>
           <ul className="list-disc space-y-1 pl-4 text-[12px] leading-relaxed text-maa-55">
             <li>Signal volume and signal-class distribution are not tracked — no counted signal feed exists behind this screen.</li>
-            <li>Pipeline stage state is not reported by the backend; the strip above is a static literal.</li>
+            <li>The pipeline strip above is illustrative; live stage state is unavailable.</li>
             <li>Every result below is produced live by a language model from the parameters you enter — it is not a measurement of your market.</li>
             <li>Nothing is persisted between sessions unless you send it to the Strategy Engine.</li>
           </ul>

@@ -78,7 +78,7 @@ export default function FunnelIntelligence() {
                   <div className="flex justify-between items-center">
                     <div>
                       <h3 className="text-xs font-black uppercase text-[#6366F1] tracking-widest">{stage.name}</h3>
-                      <div className="text-lg font-black italic text-white/40">No data yet</div>
+                      <div className="text-lg font-black italic text-white/40">Nothing here yet</div>
                     </div>
                     <div className="text-right">
                       <div className="text-[10px] font-mono text-[#EEF2FF]/50 uppercase mb-1">Drop-off</div>

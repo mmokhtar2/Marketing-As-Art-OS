@@ -149,7 +149,7 @@ export default function SentimentPage() {
                                 </span>
                               </div>
                               <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden"
-                                   role="img" aria-label={`${t.tag}: velocity not computed`}>
+                                   role="img" aria-label={`${t.tag}: velocity unavailable`}>
                                 <div className="h-full bg-[#00D1FF] rounded-full" style={{ width: t.velocity ?? '0%' }} />
                               </div>
                             </div>

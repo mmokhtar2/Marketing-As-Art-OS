@@ -181,7 +181,7 @@ export default function IntegrationsPage() {
     if (st === 'loading')     return <span className="text-[10px] text-white/30 font-mono animate-pulse">checking…</span>;
     if (st === 'coming_soon') return <span className="text-[9px] font-bold uppercase tracking-widest text-white/20 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full">Soon</span>;
     if (st === 'connected')   return <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-green-400 bg-green-400/10 border border-green-400/30 px-2 py-0.5 rounded-full"><CheckCircle size={8}/> Connected</span>;
-    return <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-white/40 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full"><XCircle size={8}/> Not Connected</span>;
+    return <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-white/40 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full"><XCircle size={8}/> Connect</span>;
   }
 
   function AuthTypeBadge({ authType }: { authType: string }) {
