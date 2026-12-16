@@ -207,7 +207,7 @@ export default function Dashboard() {
             {liveLoading && <div style={{ ...sora, fontSize: 13, color: 'rgba(255,255,255,.4)' }}>Loading…</div>}
             {!liveLoading && liveError && (
               <div style={{ ...sora, fontSize: 13, color: 'rgba(255,255,255,.4)' }}>
-                NOT CONNECTED · backend feed unavailable
+                Live feed is unavailable right now. Refresh to retry.
               </div>
             )}
             {!liveLoading && !liveError && (liveCampaigns?.length ?? 0) === 0 && (

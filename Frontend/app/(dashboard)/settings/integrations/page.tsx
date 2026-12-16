@@ -76,7 +76,7 @@ type StatusMap = Record<string, 'connected' | 'disconnected' | 'loading'>;
 
 export default function IntegrationsPage() {
   const [statusMap, setStatusMap] = useState<StatusMap>({});
-  const [activeFilter, setActiveFilter] = useState<'ALL' | 'CONNECTED' | 'NOT CONNECTED' | 'ERRORS'>('ALL');
+  const [activeFilter, setActiveFilter] = useState<'ALL' | 'CONNECTED' | 'AVAILABLE' | 'ERRORS'>('ALL');
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -165,7 +165,7 @@ export default function IntegrationsPage() {
       if (q && !name.includes(q) && !item.description.toLowerCase().includes(q)) return false;
       const st = getStatus(item.id, item.authType);
       if (activeFilter === 'CONNECTED' && st !== 'connected') return false;
-      if (activeFilter === 'NOT CONNECTED' && st !== 'disconnected') return false;
+      if (activeFilter === 'AVAILABLE' && st !== 'disconnected') return false;
       return true;
     }),
   })).filter(cat => cat.items.length > 0);
@@ -251,7 +251,7 @@ export default function IntegrationsPage() {
 
             {/* Filter Tabs */}
             <div className="flex space-x-6 border-b border-white/20 pb-0 mb-6 text-sm font-medium tracking-wider">
-              {(['ALL', 'CONNECTED', 'NOT CONNECTED'] as const).map(tab => (
+              {(['ALL', 'CONNECTED', 'AVAILABLE'] as const).map(tab => (
                 <button
                   key={tab}
                   onClick={() => setActiveFilter(tab)}
@@ -263,7 +263,7 @@ export default function IntegrationsPage() {
                 >
                   {tab}
                   {tab === 'CONNECTED' && ` (${connectedCount})`}
-                  {tab === 'NOT CONNECTED' && ` (${disconnectedCount})`}
+                  {tab === 'AVAILABLE' && ` (${disconnectedCount})`}
                 </button>
               ))}
             </div>

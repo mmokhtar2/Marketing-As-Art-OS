@@ -1,5 +1,6 @@
 'use client';
 
+import { EmptyState } from '@/components/maa/FigureNote';
 import React from 'react';
 import { 
   Radar, 
@@ -113,7 +114,7 @@ export default function MarketRadarPage() {
                     <div className="flex-grow flex items-center justify-center">
                       <div className="text-center space-y-4">
                         <Radar className="w-16 h-16 text-[#38BDF8]/20 mx-auto mb-2" />
-                        <p className="text-[10px] text-[#E0F2FE]/50 tracking-[0.2em] uppercase">NOT CONNECTED · See /intelligence for real market signals</p>
+                        <p className="text-[10px] text-[#E0F2FE]/50 tracking-[0.2em] uppercase"><EmptyState message="Market signals live in Intelligence." href="/intelligence" action="Open Intelligence" /></p>
                       </div>
                     </div>
                   </div>
@@ -129,7 +130,7 @@ export default function MarketRadarPage() {
                     <div key={i} className="p-4 rounded-xl border border-white/20 bg-white/10 backdrop-blur-[2px] hover:border-white/30 transition-all">
                       <p className="text-[9px] text-[#E0F2FE]/60 uppercase tracking-widest font-bold mb-2">{stat.label}</p>
                       <div className="flex items-end justify-between">
-                        <span className="text-lg font-black text-white/30">NOT CONNECTED</span>
+                        <span className="text-lg font-black text-white/30">No data yet</span>
                       </div>
                     </div>
                   ))}
@@ -149,7 +150,7 @@ export default function MarketRadarPage() {
                   
                   <div className="flex-grow overflow-y-auto p-4 space-y-4 max-h-[600px] flex items-center justify-center">
                     <p className="text-[10px] text-[#E0F2FE]/40 uppercase tracking-widest text-center">
-                      NOT CONNECTED · No live signal feed wired to this page yet.
+                      <EmptyState message="Run an analysis to see market signals." href="/intelligence" action="Run an analysis" />
                     </p>
                   </div>
 

@@ -19,7 +19,7 @@ export type { MaaCardProps } from './Card';
 export { ScreenHeader, LiveStatusPill, LanguageToggle } from './ScreenHeader';
 export type { ScreenHeaderProps, LiveStatus } from './ScreenHeader';
 
-export { FigureNote, NotComputed } from './FigureNote';
+export { FigureNote, EmptyState, NotComputed } from './FigureNote';
 export type { FigureNoteKind, FigureNoteProps } from './FigureNote';
 
 export { MetricWall, MetricCell } from './MetricWall';

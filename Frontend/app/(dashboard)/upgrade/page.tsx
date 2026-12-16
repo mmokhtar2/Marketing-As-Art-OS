@@ -157,9 +157,6 @@ export default function Upgrade() {
                   your account. Outcome counts, usage totals and feature gaps all render as{' '}
                   <NotComputed /> rather than as estimated figures.
                 </p>
-                <div>
-                  <FigureNote kind="not-connected" prefix="ACCOUNT STATE" />
-                </div>
               </>
             )}
 

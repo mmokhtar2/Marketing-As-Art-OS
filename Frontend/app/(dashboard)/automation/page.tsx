@@ -250,7 +250,7 @@ export default function AutomationEngine() {
               ? { text: 'LOADING', tone: 'warning' }
               : engineOnline
                 ? { text: `${rules.length} RULES ACTIVE`, tone: 'success' }
-                : { text: 'NOT CONNECTED', tone: 'warning' }
+                : { text: 'Unavailable', tone: 'warning' }
           }
         />
 
@@ -298,7 +298,7 @@ export default function AutomationEngine() {
             {!loading && rules.length === 0 && (
               <MaaCard as="section">
                 <p className="text-center font-mono text-[11px] uppercase tracking-[0.16em] text-maa-45">
-                  {fetchError ? `NOT CONNECTED · ${fetchError}` : '— NO AUTOMATION RULES CONFIGURED —'}
+                  {fetchError ? `Automation rules could not be loaded. ${fetchError}` : '— NO AUTOMATION RULES CONFIGURED —'}
                 </p>
               </MaaCard>
             )}

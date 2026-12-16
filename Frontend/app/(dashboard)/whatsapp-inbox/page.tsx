@@ -256,7 +256,7 @@ export default function WhatsAppInbox() {
             text: connected
               ? `CONNECTED · ${contacts.length} THREADS`
               : loadError
-                ? 'NOT CONNECTED'
+                ? 'No data yet'
                 : 'CONNECTING',
             tone: connected ? 'success' : 'warning',
           }}
@@ -309,7 +309,7 @@ export default function WhatsAppInbox() {
                 <div className="flex h-32 items-center justify-center text-xs text-maa-38">Loading…</div>
               ) : filteredContacts.length === 0 ? (
                 <div className="flex h-32 items-center justify-center px-4 text-center text-xs text-maa-38">
-                  {loadError ? <span className="flex flex-col items-center">{`NOT CONNECTED · ${loadError}`}<RetryButton onRetry={() => void fetchConversations()} /></span> : 'No conversations yet'}
+                  {loadError ? <span className="flex flex-col items-center">{`Conversations could not be loaded. ${loadError}`}<RetryButton onRetry={() => void fetchConversations()} /></span> : 'No conversations yet'}
                 </div>
               ) : (
                 <ul>

@@ -240,7 +240,7 @@ export default function KPIMatrix() {
             loading
               ? { text: 'LOADING', tone: 'warning' }
               : error
-                ? { text: 'NOT CONNECTED', tone: 'warning' }
+                ? { text: 'Unavailable', tone: 'warning' }
                 : { text: `${matrixData.length} SOURCES · ${cards.length} METRICS`, tone: 'success' }
           }
         />
@@ -287,7 +287,7 @@ export default function KPIMatrix() {
         ) : !loading ? (
           <MaaCard className="text-center">
             <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-maa-45">
-              {error ? `Not connected · ${error}` : 'No KPI data recorded yet'}
+              {error ? `KPI data could not be loaded. ${error}` : 'No KPI data recorded yet'}
             </p>
           </MaaCard>
         ) : null}
@@ -398,7 +398,7 @@ export default function KPIMatrix() {
                 {!loading && matrixData.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-3 py-8 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-maa-38">
-                      {error ? `Not connected · ${error}` : '— No data available —'}
+                      {error ? `KPI data could not be loaded. ${error}` : '— No data available —'}
                     </td>
                   </tr>
                 )}

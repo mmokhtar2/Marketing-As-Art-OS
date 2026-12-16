@@ -1,5 +1,6 @@
 'use client';
 
+import { EmptyState } from '@/components/maa/FigureNote';
 import React from 'react';
 import { Rocket, Zap, TrendingUp, Activity, Target, Menu } from 'lucide-react';
 
@@ -44,7 +45,7 @@ const ExecuteButton = () => (
 const TrafficMix = () => (
   <div className="flex items-center gap-2">
     <div className="w-2 h-2 rounded-full bg-white/20" />
-    <span className="text-[10px] font-mono text-[#E0E7FF]/60">NOT CONNECTED</span>
+    <span className="text-[10px] font-mono text-[#E0E7FF]/60">No data yet</span>
   </div>
 );
 
@@ -102,7 +103,7 @@ export default function ExecutionPage() {
               </div>
               <div>
                 <h2 className="text-3xl font-black tracking-tighter text-[#F8FAFC]">EXECUTION</h2>
-                <p className="text-xs text-[#8B5CF6] font-mono tracking-widest">NOT CONNECTED · See /campaigns</p>
+                <p className="text-xs text-[#8B5CF6] font-mono tracking-widest"><EmptyState message="Your campaigns are managed in one place." href="/campaigns" action="Open Campaigns" /></p>
               </div>
             </div>
           </div>
@@ -113,7 +114,7 @@ export default function ExecutionPage() {
               <div className="text-[#8B5CF6] text-xs font-black tracking-[1px] mb-4">ACTIVE CAMPAIGNS</div>
               <div className="space-y-3">
                 <div className="bg-white/5 border border-white/10 p-4 rounded-2xl text-xs text-[#E0E7FF]/40">
-                  NOT CONNECTED · View real campaigns at /campaigns
+                  <EmptyState message="Your campaigns are managed in one place." href="/campaigns" action="Open Campaigns" />
                 </div>
               </div>
             </div>
@@ -150,7 +151,7 @@ export default function ExecutionPage() {
             <span>NEURAL CORE v1.02</span>
             <span className="flex items-center gap-1.5">
               <div className="w-2 h-2 bg-white/20 rounded-full" />
-              NOT CONNECTED
+              No data yet
             </span>
           </div>
         </div>
@@ -177,9 +178,9 @@ export default function ExecutionPage() {
             <div className="grid grid-cols-12 gap-6">
               {/* KPI Cards */}
               <div className="col-span-12 lg:col-span-8 grid grid-cols-3 gap-4">
-                <MetricCard label="ACTIVE AD SETS" value="—" trend="NOT CONNECTED" color="rose" />
-                <MetricCard label="TOTAL SPEND" value="—" trend="NOT CONNECTED" color="rose" />
-                <MetricCard label="AVG ROAS" value="—" trend="NOT CONNECTED" color="rose" />
+                <MetricCard label="ACTIVE AD SETS" value="No data yet" trend="" color="rose" />
+                <MetricCard label="TOTAL SPEND" value="No data yet" trend="" color="rose" />
+                <MetricCard label="AVG ROAS" value="No data yet" trend="" color="rose" />
               </div>
 
               {/* Brain Status / Intelligence */}
@@ -187,7 +188,7 @@ export default function ExecutionPage() {
                 <Panel className="text-center">
                   <div className="text-center py-6">
                     <div className="inline-flex items-center gap-3 text-4xl font-black text-white/30 tracking-tighter">
-                      NOT CONNECTED
+                      No data yet
                     </div>
                     <p className="text-xs text-[#E0E7FF]/60 uppercase tracking-widest mt-1">Optimization Confidence</p>
                   </div>
@@ -198,7 +199,7 @@ export default function ExecutionPage() {
               <div className="col-span-12">
                 <Card title="CAMPAIGN STREAM">
                   <div className="bg-white/5 border border-white/15 rounded-2xl p-6 h-96 flex items-center justify-center text-[#E0E7FF]/50 text-sm font-mono">
-                    NOT CONNECTED · Real, wired campaign management lives at /campaigns
+                    <EmptyState message="Create and manage campaigns here." href="/campaigns" action="Open Campaigns" />
                   </div>
                 </Card>
               </div>

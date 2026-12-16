@@ -94,7 +94,7 @@ export default function NeuralArchive() {
           )}
           {!loading && error && (
             <p className="text-white/30 text-sm font-mono text-center py-16">
-              NOT CONNECTED · brand memory service unavailable
+              Brand memory is unavailable right now. Refresh to retry.
             </p>
           )}
           {!loading && !error && filtered.length === 0 && (

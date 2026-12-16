@@ -1,5 +1,6 @@
 'use client';
 
+import { EmptyState } from '@/components/maa/FigureNote';
 import React from 'react';
 import { Fingerprint, BarChart3, Target, History, RefreshCw, Menu } from 'lucide-react';
 
@@ -60,7 +61,7 @@ export default function BaselineSnapshot() {
           {!BASELINE_CONNECTED && (
             <div className="p-4 border-2 border-amber-500/40 bg-amber-500/10 rounded-2xl">
               <p className="text-amber-400 font-mono text-xs leading-relaxed uppercase tracking-wide">
-                NOT CONNECTED · No baseline-metrics backend exists yet.
+                <EmptyState message="Connect your channels to set a baseline." href="/settings/integrations" action="Connect data" />
               </p>
             </div>
           )}
@@ -82,7 +83,7 @@ export default function BaselineSnapshot() {
                   </div>
 
                   <div className="text-[10px] font-black text-[#BAE6FD]/60 uppercase tracking-widest mb-2">{stat.label}</div>
-                  <div className="text-2xl font-black italic text-white/40">NOT CONNECTED</div>
+                  <div className="text-2xl font-black italic text-white/40">No data yet</div>
                 </div>
               ))}
             </div>
@@ -95,7 +96,7 @@ export default function BaselineSnapshot() {
 
               <div className="space-y-6 flex-1">
                 <p className="text-xs text-[#BAE6FD]/40 leading-relaxed italic border-l-2 border-white/20 pl-4">
-                  NOT CONNECTED · No baseline logic wired to this page yet.
+                  <EmptyState message="A baseline appears once your channels report data." href="/settings/integrations" action="Connect data" />
                 </p>
 
                 <div className="space-y-4 pt-6">
