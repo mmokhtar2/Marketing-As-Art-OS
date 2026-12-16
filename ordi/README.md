@@ -245,7 +245,7 @@ demo's What-If tab only chooses between them: nothing is solved, estimated or in
 - Each run stores its lever values, status, objective, difference from Base, key outputs, the limits it uses in full,
   the plan's changes against Base and sentences built from those figures (`ordi/core/whatif_contract.py`, which
   refuses a block whose sentences or differences do not follow from its numbers). Solve times go to
-  `docs/ordi/phase5e_whatif_runs.json`.
+  `ordi/fixtures/phase5e_whatif_runs.json`.
 - Industries are written one at a time, so an interrupted run continues. A change to a grid, its job or its data
   makes the stored block stale; a test fails until it is solved again.
 - Allocations and rosters are solved to a proven best plan. A route search proves no lower bound and says so. Its
@@ -257,7 +257,7 @@ demo's What-If tab only chooses between them: nothing is solved, estimated or in
 
 ## Refusals
 
-Three stored results in `docs/ordi/refusals/` show a data gate refusing: a prediction (insurance, 240 labelled
+Three stored results in `ordi/fixtures/refusals/` show a data gate refusing: a prediction (insurance, 240 labelled
 claims), a treatment study (marketing, 380 rows) and a forecast (real estate, 9 months). They are validated by both
 guards and copied to the frontend, and **no page shows them yet**.
 

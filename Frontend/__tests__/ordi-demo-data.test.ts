@@ -9,7 +9,7 @@ import { CAUSAL_PATTERN, DISCLAIMERS, causalTerms, earned } from '@/lib/ordi-dem
 import { planRow } from './ordi-plan';
 
 const REPO = path.resolve(__dirname, '../..');
-const DOCS = path.join(REPO, 'docs/ordi/samples');
+const DOCS = path.join(REPO, 'ordi/fixtures/samples');
 const COPIES = path.join(REPO, 'Frontend/lib/ordi-demo/samples');
 
 // Wave A shows every stored sample; wave B the capabilities of its plan row (see ordi-demo-wave-b.test.ts).
@@ -29,7 +29,7 @@ const clone = (id: string): any =>
 const CAUSAL_ID = 'ecommerce_retail__promotion_lift';
 
 describe('copied samples', () => {
-  it('are exactly the shown files of docs/ordi/samples, unchanged', () => {
+  it('are exactly the shown files of ordi/fixtures/samples, unchanged', () => {
     expect(shownFiles(DOCS).length).toBeGreaterThan(0);
     expect(fs.readdirSync(COPIES).sort()).toEqual(shownFiles(DOCS));
     for (const file of shownFiles(DOCS)) {
@@ -45,12 +45,12 @@ describe('copied samples', () => {
     }
   });
 
-  it('are never imported from docs/ by anything that ships', () => {
+  it('are never imported from docs/ or the fixtures by anything that ships', () => {
     const roots = ['Frontend/lib/ordi-demo', 'Frontend/components/ordi', 'Frontend/app/demo'];
     for (const root of roots) {
       for (const name of fs.readdirSync(path.join(REPO, root), { recursive: true }) as string[]) {
         if (!/\.tsx?$/.test(name)) continue;
-        expect(read(path.join(REPO, root, name)), name).not.toMatch(/from\s+['"][^'"]*docs\//);
+        expect(read(path.join(REPO, root, name)), name).not.toMatch(/from\s+['"][^'"]*(docs|fixtures)\//);
       }
     }
   });

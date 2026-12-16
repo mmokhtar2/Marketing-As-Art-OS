@@ -2,7 +2,7 @@
 
     python -m ordi.benchmarks.phase3_report
 
-Writes docs/ordi/phase3_resources.md and example results under docs/ordi/samples/. Every case runs in its own
+Writes docs/ordi/phase3_resources.md and example results under ordi/fixtures/samples/. Every case runs in its own
 process, as in the worker. The figures are measurements of one run on one machine: report them, never promise them.
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from ordi.datasets.synthetic import SAMPLES, sample
 
-DOCS = Path(__file__).resolve().parents[2] / "docs" / "ordi"
+DOCS = Path(__file__).resolve().parents[1] / "fixtures"
 SEED = 0
 EXAMPLE_ROWS = 20                       # a prediction example keeps only this many input rows
 ROUTE_SIZES = ((50, 6), (100, 10), (200, 20), (500, 60), (500, 100))         # stops, vehicles

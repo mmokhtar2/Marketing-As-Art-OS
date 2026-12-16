@@ -1,0 +1,820 @@
+{
+  "measured": "Chromium, WCAG 2.1 contrast of each text colour; see Frontend/scripts/ordi-contrast.mjs",
+  "quick": false,
+  "style": {
+    "rendered": {
+      "card": "rgba(10, 16, 30, 0.46)",
+      "blur": "blur(4px)",
+      "halo": "rgba(3, 6, 13, 0.9) 0px 0px 1px, rgba(3, 6, 13, 0.9) -1px -1px 0px, rgba(3, 6, 13, 0.9) -1px 0px 0px, rgba(3, 6, 13, 0.9) -1px 1px 0px, rgba(3, 6, 13, 0.9) 0px -1px 0px, rgba(3, 6, 13, 0.9) 0px 1px 0px, rgba(3, 6, 13, 0.9) 1px -1px 0px, rgba(3, 6, 13, 0.9) 1px 0px 0px, rgba(3, 6, 13, 0.9) 1px 1px 0px, rgba(3, 6, 13, 0.9) 1px 0.5px 0px, rgba(3, 6, 13, 0.9) 1px -0.5px 0px, rgba(3, 6, 13, 0.9) -1px 0.5px 0px, rgba(3, 6, 13, 0.9) -1px -0.5px 0px, rgba(3, 6, 13, 0.9) 0.5px 1px 0px, rgba(3, 6, 13, 0.9) 0.5px -1px 0px, rgba(3, 6, 13, 0.9) -0.5px 1px 0px, rgba(3, 6, 13, 0.9) -0.5px -1px 0px, rgba(3, 6, 13, 0.9) 0.5px 0px 0px, rgba(3, 6, 13, 0.9) -0.5px 0px 0px, rgba(3, 6, 13, 0.9) 0px 0.5px 0px, rgba(3, 6, 13, 0.9) 0px -0.5px 0px, rgba(3, 6, 13, 0.9) 0px 0px 3px"
+    },
+    "declared": {
+      "--ordi-card": "#0a101e75",
+      "--ordi-scrim": "#0a101e4d",
+      "--ordi-edge": "#03060de6",
+      "--ordi-halo": "0 0 1px #03060de6, -1px -1px 0 #03060de6, -1px 0 0 #03060de6, -1px 1px 0 #03060de6, 0 -1px 0 #03060de6, 0 1px 0 #03060de6, 1px -1px 0 #03060de6, 1px 0 0 #03060de6, 1px 1px 0 #03060de6, 1px .5px 0 #03060de6, 1px -.5px 0 #03060de6, -1px .5px 0 #03060de6, -1px -.5px 0 #03060de6, .5px 1px 0 #03060de6, .5px -1px 0 #03060de6, -.5px 1px 0 #03060de6, -.5px -1px 0 #03060de6, .5px 0 0 #03060de6, -.5px 0 0 #03060de6, 0 .5px 0 #03060de6, 0 -.5px 0 #03060de6, 0 0 3px #03060de6",
+      "--maa-text": "#fff",
+      "--maa-text-38": "#ffffffad",
+      "--maa-text-45": "#ffffffad",
+      "--maa-text-55": "#ffffffad",
+      "--maa-text-62": "#ffffffb3",
+      "--maa-text-72": "#fffc",
+      "--maa-accent-light": "#f6cd7d",
+      "--maa-accent-label": "#f0c574",
+      "--maa-success": "#7ce0a0",
+      "--maa-warning": "#f4b878"
+    }
+  },
+  "worstColour": {
+    "full": {
+      "desktop": {
+        "samples": 432,
+        "channelMax": [
+          250,
+          254,
+          241
+        ],
+        "brightestPixel": {
+          "L": 0.9513144111293343,
+          "rgb": [
+            243,
+            253,
+            232
+          ],
+          "at": [
+            226,
+            232
+          ],
+          "seed": 1,
+          "second": 32.5
+        }
+      },
+      "mobile": {
+        "samples": 432,
+        "channelMax": [
+          249,
+          250,
+          251
+        ],
+        "brightestPixel": {
+          "L": 0.9454737528938685,
+          "rgb": [
+            248,
+            249,
+            249
+          ],
+          "at": [
+            208,
+            722
+          ],
+          "seed": 6,
+          "second": 31.5
+        }
+      }
+    },
+    "calm": {
+      "desktop": {
+        "samples": 432,
+        "channelMax": [
+          249,
+          255,
+          243
+        ],
+        "brightestPixel": {
+          "L": 0.9634420822120093,
+          "rgb": [
+            243,
+            255,
+            231
+          ],
+          "at": [
+            1054,
+            214
+          ],
+          "seed": 3,
+          "second": 24
+        }
+      },
+      "mobile": {
+        "samples": 432,
+        "channelMax": [
+          253,
+          252,
+          252
+        ],
+        "brightestPixel": {
+          "L": 0.9715727487169861,
+          "rgb": [
+            253,
+            252,
+            246
+          ],
+          "at": [
+            142,
+            724
+          ],
+          "seed": 4,
+          "second": 30
+        }
+      }
+    },
+    "off": {
+      "desktop": {
+        "samples": 144,
+        "channelMax": [
+          74,
+          87,
+          119
+        ],
+        "brightestPixel": {
+          "L": 0.09604145364631728,
+          "rgb": [
+            74,
+            87,
+            119
+          ],
+          "at": [
+            862,
+            682
+          ],
+          "seed": 1,
+          "second": 0.5
+        }
+      },
+      "mobile": {
+        "samples": 144,
+        "channelMax": [
+          69,
+          82,
+          111
+        ],
+        "brightestPixel": {
+          "L": 0.0844749280212206,
+          "rgb": [
+            69,
+            82,
+            111
+          ],
+          "at": [
+            350,
+            684
+          ],
+          "seed": 1,
+          "second": 0.5
+        }
+      }
+    }
+  },
+  "flooded": {
+    "full": [
+      {
+        "colour": "rgba(255, 255, 255, 0.8) x0.60 (disabled control)",
+        "exempt": true,
+        "lines": 72,
+        "min": 2.66,
+        "minTypical": 3.87,
+        "minWithoutHalo": 1.86,
+        "below45": 72,
+        "below45WithoutHalo": 72,
+        "worstAt": "financial_services/dashboard/mobile/full: 12px/400 \"Show all\"",
+        "tokens": [
+          "--maa-text-72"
+        ]
+      },
+      {
+        "colour": "rgba(255, 255, 255, 0.7)",
+        "exempt": false,
+        "lines": 5405,
+        "min": 4.96,
+        "minTypical": 9.48,
+        "minWithoutHalo": 2.22,
+        "below45": 0,
+        "below45WithoutHalo": 5405,
+        "worstAt": "ecommerce_retail/what-if/mobile/full: 11px/400 \"34,731.6\"",
+        "tokens": [
+          "--maa-text-62"
+        ]
+      },
+      {
+        "colour": "rgb(255, 255, 255)",
+        "exempt": false,
+        "lines": 47303,
+        "min": 5.1,
+        "minTypical": 19.52,
+        "minWithoutHalo": 2.91,
+        "below45": 0,
+        "below45WithoutHalo": 7143,
+        "worstAt": "manufacturing/dashboard/desktop/full: 12px/400 \"availability:line-2: line-2 is only available at stated time\"",
+        "tokens": [
+          "--maa-text"
+        ]
+      },
+      {
+        "colour": "rgb(240, 197, 116)",
+        "exempt": false,
+        "lines": 2305,
+        "min": 5.21,
+        "minTypical": 12.47,
+        "minWithoutHalo": 1.81,
+        "below45": 0,
+        "below45WithoutHalo": 2305,
+        "worstAt": "financial_services/dashboard/desktop/full/rows highlighted: 12px/400 \"(\"",
+        "tokens": [
+          "--maa-accent-label"
+        ]
+      },
+      {
+        "colour": "rgb(246, 205, 125)",
+        "exempt": false,
+        "lines": 1492,
+        "min": 5.31,
+        "minTypical": 13.44,
+        "minWithoutHalo": 2.02,
+        "below45": 0,
+        "below45WithoutHalo": 1492,
+        "worstAt": "financial_services/what-if/mobile/full: 12px/400 \"6,220\"",
+        "tokens": [
+          "--maa-accent-light"
+        ]
+      },
+      {
+        "colour": "rgba(255, 255, 255, 0.68) (disabled control)",
+        "exempt": true,
+        "lines": 80,
+        "min": 5.59,
+        "minTypical": 9.24,
+        "minWithoutHalo": 2.32,
+        "below45": 0,
+        "below45WithoutHalo": 80,
+        "worstAt": "financial_services/dashboard/mobile/full: 14px/400 \"Run Analysis\"",
+        "tokens": [
+          "--maa-text-38",
+          "--maa-text-45",
+          "--maa-text-55"
+        ]
+      },
+      {
+        "colour": "rgba(255, 255, 255, 0.8)",
+        "exempt": false,
+        "lines": 12256,
+        "min": 5.68,
+        "minTypical": 12.57,
+        "minWithoutHalo": 2.43,
+        "below45": 0,
+        "below45WithoutHalo": 12256,
+        "worstAt": "financial_services/dashboard/mobile/full/rows highlighted: 12px/400 \"89.66\"",
+        "tokens": [
+          "--maa-text-72"
+        ]
+      },
+      {
+        "colour": "rgb(244, 184, 120)",
+        "exempt": false,
+        "lines": 6,
+        "min": 5.71,
+        "minTypical": 11.56,
+        "minWithoutHalo": 1.84,
+        "below45": 0,
+        "below45WithoutHalo": 6,
+        "worstAt": "insurance/decisions/mobile/full: 12px/400 \"not passed\"",
+        "tokens": [
+          "--maa-warning"
+        ]
+      },
+      {
+        "colour": "rgb(124, 224, 160)",
+        "exempt": false,
+        "lines": 1089,
+        "min": 6.02,
+        "minTypical": 12.55,
+        "minWithoutHalo": 2,
+        "below45": 0,
+        "below45WithoutHalo": 1089,
+        "worstAt": "financial_services/decisions/mobile/full: 12px/400 \"passed\"",
+        "tokens": [
+          "--maa-success"
+        ]
+      },
+      {
+        "colour": "rgb(246, 220, 154)",
+        "exempt": false,
+        "lines": 160,
+        "min": 14.02,
+        "minTypical": 15.08,
+        "minWithoutHalo": 12.26,
+        "below45": 0,
+        "below45WithoutHalo": 0,
+        "worstAt": "ecommerce_retail/dashboard/mobile/full: 10px/500 \"Motion: Full\"",
+        "tokens": []
+      }
+    ],
+    "calm": [
+      {
+        "colour": "rgba(255, 255, 255, 0.8) x0.60 (disabled control)",
+        "exempt": true,
+        "lines": 24,
+        "min": 2.65,
+        "minTypical": 3.87,
+        "minWithoutHalo": 1.85,
+        "below45": 24,
+        "below45WithoutHalo": 24,
+        "worstAt": "financial_services/dashboard/mobile/calm: 12px/400 \"Show all\"",
+        "tokens": [
+          "--maa-text-72"
+        ]
+      },
+      {
+        "colour": "rgba(255, 255, 255, 0.7)",
+        "exempt": false,
+        "lines": 2213,
+        "min": 5.05,
+        "minTypical": 9.58,
+        "minWithoutHalo": 2.2,
+        "below45": 0,
+        "below45WithoutHalo": 2213,
+        "worstAt": "healthcare_operations/what-if/mobile/calm: 12px/400 \"-34\"",
+        "tokens": [
+          "--maa-text-62"
+        ]
+      },
+      {
+        "colour": "rgb(240, 197, 116)",
+        "exempt": false,
+        "lines": 894,
+        "min": 5.21,
+        "minTypical": 12.47,
+        "minWithoutHalo": 1.79,
+        "below45": 0,
+        "below45WithoutHalo": 894,
+        "worstAt": "financial_services/dashboard/desktop/calm/rows highlighted: 12px/400 \"(\"",
+        "tokens": [
+          "--maa-accent-label"
+        ]
+      },
+      {
+        "colour": "rgb(246, 205, 125)",
+        "exempt": false,
+        "lines": 554,
+        "min": 5.29,
+        "minTypical": 13.44,
+        "minWithoutHalo": 2.02,
+        "below45": 0,
+        "below45WithoutHalo": 554,
+        "worstAt": "financial_services/what-if/mobile/calm: 12px/400 \"6,220\"",
+        "tokens": [
+          "--maa-accent-light"
+        ]
+      },
+      {
+        "colour": "rgba(255, 255, 255, 0.68) (disabled control)",
+        "exempt": true,
+        "lines": 24,
+        "min": 5.58,
+        "minTypical": 9.24,
+        "minWithoutHalo": 2.31,
+        "below45": 0,
+        "below45WithoutHalo": 24,
+        "worstAt": "financial_services/dashboard/mobile/calm: 14px/400 \"Run Analysis\"",
+        "tokens": [
+          "--maa-text-38",
+          "--maa-text-45",
+          "--maa-text-55"
+        ]
+      },
+      {
+        "colour": "rgba(255, 255, 255, 0.8)",
+        "exempt": false,
+        "lines": 5122,
+        "min": 5.67,
+        "minTypical": 12.57,
+        "minWithoutHalo": 2.39,
+        "below45": 0,
+        "below45WithoutHalo": 5122,
+        "worstAt": "financial_services/dashboard/mobile/calm/rows highlighted: 12px/400 \"89.66\"",
+        "tokens": [
+          "--maa-text-72"
+        ]
+      },
+      {
+        "colour": "rgb(124, 224, 160)",
+        "exempt": false,
+        "lines": 423,
+        "min": 6,
+        "minTypical": 12.55,
+        "minWithoutHalo": 1.97,
+        "below45": 0,
+        "below45WithoutHalo": 423,
+        "worstAt": "financial_services/decisions/mobile/calm: 12px/400 \"passed\"",
+        "tokens": [
+          "--maa-success"
+        ]
+      },
+      {
+        "colour": "rgb(255, 255, 255)",
+        "exempt": false,
+        "lines": 19200,
+        "min": 7.76,
+        "minTypical": 19.76,
+        "minWithoutHalo": 2.87,
+        "below45": 0,
+        "below45WithoutHalo": 2860,
+        "worstAt": "financial_services/dashboard/mobile/calm/rows highlighted: 12px/400 \"6,220\"",
+        "tokens": [
+          "--maa-text"
+        ]
+      },
+      {
+        "colour": "rgb(246, 220, 154)",
+        "exempt": false,
+        "lines": 48,
+        "min": 14.21,
+        "minTypical": 15.08,
+        "minWithoutHalo": 12.28,
+        "below45": 0,
+        "below45WithoutHalo": 0,
+        "worstAt": "financial_services/dashboard/desktop/calm: 10px/500 \"✦\"",
+        "tokens": []
+      }
+    ],
+    "off": [
+      {
+        "colour": "rgba(255, 255, 255, 0.8) x0.60 (disabled control)",
+        "exempt": true,
+        "lines": 24,
+        "min": 4.61,
+        "minTypical": 4.89,
+        "minWithoutHalo": 4.06,
+        "below45": 0,
+        "below45WithoutHalo": 24,
+        "worstAt": "financial_services/dashboard/mobile/off: 12px/400 \"Show all\"",
+        "tokens": [
+          "--maa-text-72"
+        ]
+      },
+      {
+        "colour": "rgba(255, 255, 255, 0.7)",
+        "exempt": false,
+        "lines": 2213,
+        "min": 6.36,
+        "minTypical": 9.74,
+        "minWithoutHalo": 5.73,
+        "below45": 0,
+        "below45WithoutHalo": 0,
+        "worstAt": "financial_services/dashboard/mobile/off: 12px/400 \"chosen\"",
+        "tokens": [
+          "--maa-text-62"
+        ]
+      },
+      {
+        "colour": "rgb(240, 197, 116)",
+        "exempt": false,
+        "lines": 894,
+        "min": 6.81,
+        "minTypical": 12.47,
+        "minWithoutHalo": 5.96,
+        "below45": 0,
+        "below45WithoutHalo": 0,
+        "worstAt": "financial_services/decisions/mobile/off: 14px/600 \"What to decide\"",
+        "tokens": [
+          "--maa-accent-label"
+        ]
+      },
+      {
+        "colour": "rgb(124, 224, 160)",
+        "exempt": false,
+        "lines": 423,
+        "min": 6.96,
+        "minTypical": 12.55,
+        "minWithoutHalo": 6.67,
+        "below45": 0,
+        "below45WithoutHalo": 0,
+        "worstAt": "logistics_supply_chain/decisions/mobile/off: 12px/400 \"passed\"",
+        "tokens": [
+          "--maa-success"
+        ]
+      },
+      {
+        "colour": "rgb(246, 205, 125)",
+        "exempt": false,
+        "lines": 554,
+        "min": 7.34,
+        "minTypical": 13.44,
+        "minWithoutHalo": 6.41,
+        "below45": 0,
+        "below45WithoutHalo": 0,
+        "worstAt": "logistics_supply_chain/dashboard/mobile/off: 25.6px/400 \"Extra staff hours study\"",
+        "tokens": [
+          "--maa-accent-light"
+        ]
+      },
+      {
+        "colour": "rgba(255, 255, 255, 0.8)",
+        "exempt": false,
+        "lines": 5122,
+        "min": 7.76,
+        "minTypical": 12.67,
+        "minWithoutHalo": 5.91,
+        "below45": 0,
+        "below45WithoutHalo": 0,
+        "worstAt": "financial_services/dashboard/mobile/off: 12px/400 \"Each setting is solved separately. Plan differences are coun\"",
+        "tokens": [
+          "--maa-text-72"
+        ]
+      },
+      {
+        "colour": "rgba(255, 255, 255, 0.68) (disabled control)",
+        "exempt": true,
+        "lines": 24,
+        "min": 8.54,
+        "minTypical": 9.24,
+        "minWithoutHalo": 6.52,
+        "below45": 0,
+        "below45WithoutHalo": 0,
+        "worstAt": "financial_services/dashboard/mobile/off: 14px/400 \"Run Analysis\"",
+        "tokens": [
+          "--maa-text-38",
+          "--maa-text-45",
+          "--maa-text-55"
+        ]
+      },
+      {
+        "colour": "rgb(255, 255, 255)",
+        "exempt": false,
+        "lines": 19200,
+        "min": 11.05,
+        "minTypical": 20.1,
+        "minWithoutHalo": 8.09,
+        "below45": 0,
+        "below45WithoutHalo": 0,
+        "worstAt": "financial_services/dashboard/mobile/off: 12px/400 \"assumed return of the largest holding\"",
+        "tokens": [
+          "--maa-text"
+        ]
+      },
+      {
+        "colour": "rgb(246, 220, 154)",
+        "exempt": false,
+        "lines": 48,
+        "min": 14.7,
+        "minTypical": 15.08,
+        "minWithoutHalo": 13.93,
+        "below45": 0,
+        "below45WithoutHalo": 0,
+        "worstAt": "financial_services/dashboard/desktop/off: 10px/500 \"✦\"",
+        "tokens": []
+      }
+    ]
+  },
+  "realFrames": {
+    "frames": [
+      {
+        "view": "financial_services/desktop/full",
+        "brightest": [
+          220,
+          212,
+          192
+        ]
+      },
+      {
+        "view": "financial_services/desktop/calm",
+        "brightest": [
+          226,
+          220,
+          210
+        ]
+      },
+      {
+        "view": "financial_services/desktop/off",
+        "brightest": [
+          74,
+          88,
+          119
+        ]
+      },
+      {
+        "view": "logistics_supply_chain/desktop/full",
+        "brightest": [
+          215,
+          208,
+          186
+        ]
+      },
+      {
+        "view": "logistics_supply_chain/desktop/calm",
+        "brightest": [
+          216,
+          208,
+          186
+        ]
+      },
+      {
+        "view": "logistics_supply_chain/desktop/off",
+        "brightest": [
+          58,
+          69,
+          92
+        ]
+      },
+      {
+        "view": "healthcare_operations/desktop/full",
+        "brightest": [
+          215,
+          208,
+          194
+        ]
+      },
+      {
+        "view": "healthcare_operations/desktop/calm",
+        "brightest": [
+          215,
+          208,
+          195
+        ]
+      },
+      {
+        "view": "healthcare_operations/desktop/off",
+        "brightest": [
+          65,
+          79,
+          110
+        ]
+      },
+      {
+        "view": "financial_services/mobile/full",
+        "brightest": [
+          219,
+          224,
+          231
+        ]
+      },
+      {
+        "view": "financial_services/mobile/calm",
+        "brightest": [
+          219,
+          225,
+          231
+        ]
+      },
+      {
+        "view": "financial_services/mobile/off",
+        "brightest": [
+          79,
+          93,
+          123
+        ]
+      },
+      {
+        "view": "logistics_supply_chain/mobile/full",
+        "brightest": [
+          218,
+          224,
+          231
+        ]
+      },
+      {
+        "view": "logistics_supply_chain/mobile/calm",
+        "brightest": [
+          218,
+          224,
+          230
+        ]
+      },
+      {
+        "view": "logistics_supply_chain/mobile/off",
+        "brightest": [
+          62,
+          73,
+          97
+        ]
+      },
+      {
+        "view": "healthcare_operations/mobile/full",
+        "brightest": [
+          230,
+          237,
+          244
+        ]
+      },
+      {
+        "view": "healthcare_operations/mobile/calm",
+        "brightest": [
+          239,
+          246,
+          249
+        ]
+      },
+      {
+        "view": "healthcare_operations/mobile/off",
+        "brightest": [
+          71,
+          83,
+          111
+        ]
+      }
+    ],
+    "colours": [
+      {
+        "colour": "rgba(255, 255, 255, 0.7)",
+        "exempt": false,
+        "lines": 615,
+        "min": 6.45,
+        "minTypical": 9.77,
+        "minWithoutHalo": 3.23,
+        "below45": 0,
+        "below45WithoutHalo": 4,
+        "worstAt": "healthcare_operations/dashboard/mobile/full/real frame: 12px/400 \"55.34\"",
+        "tokens": [
+          "--maa-text-62"
+        ]
+      },
+      {
+        "colour": "rgb(246, 205, 125)",
+        "exempt": false,
+        "lines": 339,
+        "min": 7.34,
+        "minTypical": 13.44,
+        "minWithoutHalo": 2.81,
+        "below45": 0,
+        "below45WithoutHalo": 6,
+        "worstAt": "logistics_supply_chain/dashboard/mobile/full/real frame: 25.6px/400 \"Delivery job schedule\"",
+        "tokens": [
+          "--maa-accent-light"
+        ]
+      },
+      {
+        "colour": "rgba(255, 255, 255, 0.8)",
+        "exempt": false,
+        "lines": 642,
+        "min": 7.82,
+        "minTypical": 12.67,
+        "minWithoutHalo": 3.01,
+        "below45": 0,
+        "below45WithoutHalo": 14,
+        "worstAt": "financial_services/dashboard/mobile/full/real frame: 12px/400 \"Causal estimate\"",
+        "tokens": [
+          "--maa-text-72"
+        ]
+      },
+      {
+        "colour": "rgb(240, 197, 116)",
+        "exempt": false,
+        "lines": 57,
+        "min": 8.82,
+        "minTypical": 12.49,
+        "minWithoutHalo": 3.42,
+        "below45": 0,
+        "below45WithoutHalo": 1,
+        "worstAt": "logistics_supply_chain/dashboard/mobile/full/real frame: 14px/600 \"Schedule timeline\"",
+        "tokens": [
+          "--maa-accent-label"
+        ]
+      },
+      {
+        "colour": "rgba(255, 255, 255, 0.68) (disabled control)",
+        "exempt": true,
+        "lines": 18,
+        "min": 8.84,
+        "minTypical": 9.24,
+        "minWithoutHalo": 7.22,
+        "below45": 0,
+        "below45WithoutHalo": 0,
+        "worstAt": "financial_services/dashboard/mobile/calm/real frame: 14px/400 \"Run Analysis\"",
+        "tokens": [
+          "--maa-text-38",
+          "--maa-text-45",
+          "--maa-text-55"
+        ]
+      },
+      {
+        "colour": "rgb(255, 255, 255)",
+        "exempt": false,
+        "lines": 852,
+        "min": 11.22,
+        "minTypical": 20.14,
+        "minWithoutHalo": 4.18,
+        "below45": 0,
+        "below45WithoutHalo": 1,
+        "worstAt": "logistics_supply_chain/dashboard/mobile/full/real frame: 12px/400 \"Solved to the proven best plan for these inputs\"",
+        "tokens": [
+          "--maa-text"
+        ]
+      },
+      {
+        "colour": "rgb(246, 220, 154)",
+        "exempt": false,
+        "lines": 36,
+        "min": 14.71,
+        "minTypical": 15.08,
+        "minWithoutHalo": 13.68,
+        "below45": 0,
+        "below45WithoutHalo": 0,
+        "worstAt": "financial_services/dashboard/desktop/full/real frame: 10px/500 \"Motion: Full\"",
+        "tokens": []
+      }
+    ]
+  },
+  "layout": {
+    "views": 128,
+    "sidewaysScroll": [],
+    "pageErrors": []
+  }
+}

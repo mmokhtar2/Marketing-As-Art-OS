@@ -1,0 +1,328 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-logistics_supply_chain-extra_staff-0",
+  "capability": "causal",
+  "industry": "logistics_supply_chain",
+  "params": {
+   "treatment": "extra_staff_hours",
+   "outcome": "orders_shipped",
+   "covariates": [
+    "forecast_volume",
+    "day_type"
+   ],
+   "design": "observational",
+   "model": "extra_staff",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "shift-00001",
+    "forecast_volume": 505.1,
+    "day_type": "normal",
+    "extra_staff_hours": 8.65,
+    "orders_shipped": 435.86
+   },
+   {
+    "id": "shift-00002",
+    "forecast_volume": 499.4,
+    "day_type": "normal",
+    "extra_staff_hours": 8.09,
+    "orders_shipped": 429.43
+   },
+   {
+    "id": "shift-00003",
+    "forecast_volume": 571.1,
+    "day_type": "peak",
+    "extra_staff_hours": 11.22,
+    "orders_shipped": 487.26
+   },
+   {
+    "id": "shift-00004",
+    "forecast_volume": 555.3,
+    "day_type": "peak",
+    "extra_staff_hours": 12.32,
+    "orders_shipped": 487.02
+   },
+   {
+    "id": "shift-00005",
+    "forecast_volume": 634.1,
+    "day_type": "normal",
+    "extra_staff_hours": 8.43,
+    "orders_shipped": 468.02
+   },
+   {
+    "id": "shift-00006",
+    "forecast_volume": 427.3,
+    "day_type": "peak",
+    "extra_staff_hours": 10.6,
+    "orders_shipped": 422.42
+   },
+   {
+    "id": "shift-00007",
+    "forecast_volume": 469.2,
+    "day_type": "peak",
+    "extra_staff_hours": 9.13,
+    "orders_shipped": 430.48
+   },
+   {
+    "id": "shift-00008",
+    "forecast_volume": 470.2,
+    "day_type": "normal",
+    "extra_staff_hours": 9.37,
+    "orders_shipped": 426.36
+   },
+   {
+    "id": "shift-00009",
+    "forecast_volume": 515.4,
+    "day_type": "peak",
+    "extra_staff_hours": 10.85,
+    "orders_shipped": 478.2
+   },
+   {
+    "id": "shift-00010",
+    "forecast_volume": 637.9,
+    "day_type": "peak",
+    "extra_staff_hours": 13.8,
+    "orders_shipped": 500.76
+   },
+   {
+    "id": "shift-00011",
+    "forecast_volume": 548.9,
+    "day_type": "normal",
+    "extra_staff_hours": 8.37,
+    "orders_shipped": 452.75
+   },
+   {
+    "id": "shift-00012",
+    "forecast_volume": null,
+    "day_type": "peak",
+    "extra_staff_hours": 7.11,
+    "orders_shipped": 480.72
+   },
+   {
+    "id": "shift-00013",
+    "forecast_volume": 538.2,
+    "day_type": "peak",
+    "extra_staff_hours": 15.73,
+    "orders_shipped": 459.8
+   },
+   {
+    "id": "shift-00014",
+    "forecast_volume": 506.8,
+    "day_type": "normal",
+    "extra_staff_hours": 11.52,
+    "orders_shipped": 456.01
+   },
+   {
+    "id": "shift-00015",
+    "forecast_volume": 562.1,
+    "day_type": "normal",
+    "extra_staff_hours": 7.69,
+    "orders_shipped": 439.2
+   },
+   {
+    "id": "shift-00016",
+    "forecast_volume": 468.2,
+    "day_type": "peak",
+    "extra_staff_hours": 11.41,
+    "orders_shipped": 433.85
+   },
+   {
+    "id": "shift-00017",
+    "forecast_volume": 669.9,
+    "day_type": "peak",
+    "extra_staff_hours": 12.51,
+    "orders_shipped": 536.15
+   },
+   {
+    "id": "shift-00018",
+    "forecast_volume": 579.5,
+    "day_type": "normal",
+    "extra_staff_hours": 8.52,
+    "orders_shipped": 455.81
+   },
+   {
+    "id": "shift-00019",
+    "forecast_volume": 464.0,
+    "day_type": "normal",
+    "extra_staff_hours": 6.92,
+    "orders_shipped": 401.75
+   },
+   {
+    "id": "shift-00020",
+    "forecast_volume": 677.4,
+    "day_type": "peak",
+    "extra_staff_hours": 12.04,
+    "orders_shipped": 518.78
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-logistics_supply_chain-extra_staff-0",
+  "capability": "causal",
+  "industry": "logistics_supply_chain",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 1500,
+   "dataset_hash": "4355736bcfda2eeb4c9b633e932294665ab1c3dfc6799f54b8287db3e9858f8e"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Unconfoundedness: no unmeasured factor is linked to both who was treated and the outcome. It cannot be tested from these rows.",
+   "Overlap: every kind of row could have been treated or not.",
+   "No interference: one row's treatment does not change another row's outcome.",
+   "Each covariate was measured before treatment, and the treatment is the same thing on every row.",
+   "The models of treatment and outcome are linear in the covariates and their squares; stronger shapes or combinations are missed."
+  ],
+  "constraints": [
+   "At least 1000 complete rows, and for a yes or no treatment 100 in each group.",
+   "The groups must overlap, and no covariate may be measured after treatment."
+  ],
+  "method": {
+   "name": "dowhy-econml",
+   "version": "dowhy 0.14, econml 0.17.1",
+   "solver_status": "estimated_and_checked"
+  },
+  "outputs": {
+   "claim": "causal",
+   "estimand": "average effect of one more unit",
+   "design": "observational",
+   "treatment": "extra_staff_hours",
+   "outcome": "orders_shipped",
+   "treatment_kind": "quantity",
+   "estimate": 3.418386,
+   "interval": {
+    "level": 95,
+    "low": 3.162421,
+    "high": 3.674352
+   },
+   "unadjusted": {
+    "difference": 9.149376,
+    "low": 8.666924,
+    "high": 9.631827
+   },
+   "estimator": "LinearDML",
+   "sample": {
+    "used": 1395,
+    "given": 1500,
+    "left_out_incomplete": 105
+   },
+   "overlap": {
+    "share_explained_by_covariates": 0.374249,
+    "limit": 0.9
+   },
+   "balance": [
+    {
+     "covariate": "forecast_volume",
+     "correlation_with_treatment": 0.518916
+    },
+    {
+     "covariate": "day_type=peak",
+     "correlation_with_treatment": 0.325814
+    }
+   ],
+   "covariates_used": [
+    "day_type",
+    "forecast_volume"
+   ],
+   "excluded": [],
+   "flagged": [],
+   "refutations": [
+    {
+     "name": "placebo_treatment",
+     "passed": true,
+     "detail": "every shuffled estimate was smaller, and they averaged near zero",
+     "runs": 20,
+     "mean": 0.086973,
+     "lowest": -0.115191,
+     "highest": 0.296973
+    },
+    {
+     "name": "random_common_cause",
+     "passed": true,
+     "detail": "adding a random column barely moved the estimate",
+     "runs": 20,
+     "mean": 3.418783,
+     "lowest": 3.400252,
+     "highest": 3.434368
+    },
+    {
+     "name": "data_subset",
+     "passed": true,
+     "detail": "every four fifths of the rows gave a similar estimate",
+     "runs": 20,
+     "mean": 3.410808,
+     "lowest": 3.297164,
+     "highest": 3.506984
+    }
+   ]
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "quantity": "estimate",
+     "level": 95,
+     "lo": 3.162421,
+     "hi": 3.674352
+    }
+   ],
+   "scenarios": null,
+   "n_samples": 20,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "complete rows",
+     "passed": true,
+     "detail": "have 1395, need at least 1000"
+    },
+    {
+     "name": "different treatment values",
+     "passed": true,
+     "detail": "have 822, need at least 10"
+    },
+    {
+     "name": "usable covariates",
+     "passed": true,
+     "detail": "have 2, need at least 1"
+    },
+    {
+     "name": "design checks",
+     "passed": true,
+     "detail": ""
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "Whether an unmeasured factor explains part of the difference is not known.",
+   "Whether the result holds for other people, places or times is not known.",
+   "Rows left out because a value was missing: 105. If values are missing for a reason linked to treatment, the figures are off.",
+   "For a quantity treatment, one average per unit is reported; the response may not be a line."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: estimated and checked.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nTreatment: “extra_staff_hours”. Outcome: “orders_shipped”. Rows used: 1395.\nEstimated average effect on “orders_shipped” of one more unit of “extra_staff_hours”: 3.418386 (95 percent interval 3.162421 to 3.674352).\nWithout any adjustment the difference is 9.149376.\nAll checks passed: a shuffled treatment, an added random column, and subsets of the rows.\nThis is a causal estimate only if the stated assumptions hold; the checks do not prove them.\nIt assumes no unmeasured factor links treatment and outcome, comparable groups, and no interference between rows.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "Estimated average effect on “orders_shipped” of one more unit of “extra_staff_hours”: 3.418386 (95 percent interval 3.162421 to 3.674352)."
+   ],
+   "decide": [
+    "Whether an effect anywhere in that interval would justify the cost of the action."
+   ],
+   "check": [
+    "This holds only if the listed assumptions hold; the checks do not prove them.",
+    "Rows used: 1395. Rows left out because a value was missing: 105.",
+    "Whether an unmeasured factor explains part of the difference is not known."
+   ]
+  }
+ },
+ "job_note": "Only the first 20 of 1500 input rows are shown. Rebuild the job with ordi.datasets.synthetic.sample('logistics_supply_chain', 'extra_staff', seed=0).",
+ "planted_effect": 3.5
+}

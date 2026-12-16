@@ -15,8 +15,8 @@ from ordi.tests.problems import run
 from ordi.tests.series import dated, forecast, seasonal
 
 ROOT = Path(__file__).resolve().parents[2]
-STORED = sorted((ROOT / "docs" / "ordi" / "samples").glob("*.json"))
-REFUSED = sorted((ROOT / "docs" / "ordi" / "refusals").glob("*.json"))
+STORED = sorted((ROOT / "ordi" / "fixtures" / "samples").glob("*.json"))
+REFUSED = sorted((ROOT / "ordi" / "fixtures" / "refusals").glob("*.json"))
 # The 95 percent intervals stored before the data was made noisier and incomplete (main at e2f68ab).
 EARLIER_WIDTH = {
     ("ecommerce_retail", "promotion_lift"): 4.259616 - 3.139775,
@@ -32,7 +32,7 @@ def read(path):
 
 
 def stored(industry, model):
-    return read(ROOT / "docs" / "ordi" / "samples" / f"{industry}__{model}.json")
+    return read(ROOT / "ordi" / "fixtures" / "samples" / f"{industry}__{model}.json")
 
 
 def solve(job):

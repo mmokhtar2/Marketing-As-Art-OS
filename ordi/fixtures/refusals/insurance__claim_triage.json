@@ -1,0 +1,280 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "refusal-insurance-claim_triage-0",
+  "capability": "predict",
+  "industry": "insurance",
+  "params": {
+   "target": "extended_handling",
+   "time_field": "date",
+   "id_field": "id",
+   "label_horizon_days": 30,
+   "model": "claim_triage",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "claim-00001",
+    "date": "2024-01-01",
+    "estimated_amount": 14432,
+    "missing_documents": 0,
+    "claim_line": "travel",
+    "report_delay_days": 13,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00002",
+    "date": "2024-01-01",
+    "estimated_amount": null,
+    "missing_documents": 0,
+    "claim_line": "travel",
+    "report_delay_days": null,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00003",
+    "date": "2024-01-01",
+    "estimated_amount": 706,
+    "missing_documents": 0,
+    "claim_line": "motor",
+    "report_delay_days": 25,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00004",
+    "date": "2024-01-01",
+    "estimated_amount": 8966,
+    "missing_documents": 0,
+    "claim_line": "travel",
+    "report_delay_days": 30,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00005",
+    "date": "2024-01-01",
+    "estimated_amount": 18385,
+    "missing_documents": 0,
+    "claim_line": "property",
+    "report_delay_days": 10,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00006",
+    "date": "2024-01-02",
+    "estimated_amount": 3348,
+    "missing_documents": 0,
+    "claim_line": "motor",
+    "report_delay_days": 38,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00007",
+    "date": "2024-01-02",
+    "estimated_amount": 1516,
+    "missing_documents": 0,
+    "claim_line": "motor",
+    "report_delay_days": 25,
+    "extended_handling": 1
+   },
+   {
+    "id": "claim-00008",
+    "date": "2024-01-02",
+    "estimated_amount": 13589,
+    "missing_documents": 0,
+    "claim_line": "travel",
+    "report_delay_days": 40,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00009",
+    "date": "2024-01-02",
+    "estimated_amount": 7114,
+    "missing_documents": 1,
+    "claim_line": "travel",
+    "report_delay_days": 47,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00010",
+    "date": "2024-01-03",
+    "estimated_amount": 1402,
+    "missing_documents": 0,
+    "claim_line": "motor",
+    "report_delay_days": 52,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00011",
+    "date": "2024-01-03",
+    "estimated_amount": 13728,
+    "missing_documents": 3,
+    "claim_line": "motor",
+    "report_delay_days": 5,
+    "extended_handling": 1
+   },
+   {
+    "id": "claim-00012",
+    "date": "2024-01-03",
+    "estimated_amount": 3540,
+    "missing_documents": 0,
+    "claim_line": "property",
+    "report_delay_days": null,
+    "extended_handling": 1
+   },
+   {
+    "id": "claim-00013",
+    "date": "2024-01-03",
+    "estimated_amount": 14338,
+    "missing_documents": 1,
+    "claim_line": "travel",
+    "report_delay_days": 20,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00014",
+    "date": "2024-01-04",
+    "estimated_amount": 5865,
+    "missing_documents": 0,
+    "claim_line": "motor",
+    "report_delay_days": 16,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00015",
+    "date": "2024-01-04",
+    "estimated_amount": 13032,
+    "missing_documents": 3,
+    "claim_line": "travel",
+    "report_delay_days": 48,
+    "extended_handling": 1
+   },
+   {
+    "id": "claim-00016",
+    "date": "2024-01-04",
+    "estimated_amount": 14347,
+    "missing_documents": 1,
+    "claim_line": "property",
+    "report_delay_days": 23,
+    "extended_handling": 1
+   },
+   {
+    "id": "claim-00017",
+    "date": "2024-01-04",
+    "estimated_amount": 18435,
+    "missing_documents": 0,
+    "claim_line": "travel",
+    "report_delay_days": 33,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00018",
+    "date": "2024-01-05",
+    "estimated_amount": 9332,
+    "missing_documents": 0,
+    "claim_line": "property",
+    "report_delay_days": 21,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00019",
+    "date": "2024-01-05",
+    "estimated_amount": 2338,
+    "missing_documents": 0,
+    "claim_line": "property",
+    "report_delay_days": 22,
+    "extended_handling": 0
+   },
+   {
+    "id": "claim-00020",
+    "date": "2024-01-05",
+    "estimated_amount": null,
+    "missing_documents": 0,
+    "claim_line": "travel",
+    "report_delay_days": 47,
+    "extended_handling": 0
+   }
+  ]
+ },
+ "result": {
+  "job_id": "refusal-insurance-claim_triage-0",
+  "capability": "predict",
+  "industry": "insurance",
+  "status": "insufficient_data",
+  "inputs": {
+   "data_window": null,
+   "row_count": 240,
+   "dataset_hash": "f1c20450a83f5871386b83a237fa7be46f5759939746db411d14aab38f3b70f7"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: No underwriting or claim denial decisions.",
+   "Guardrail: Fairness must be reviewed before any use.",
+   "Guardrail: No fairness review has been carried out on this demo.",
+   "Guardrail: Triage estimates must never be used to refuse, price or close a claim."
+  ],
+  "constraints": [],
+  "method": {
+   "name": "ordi-predict",
+   "version": "xgboost 3.2.0",
+   "solver_status": null
+  },
+  "outputs": {},
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": null,
+   "seed": null
+  },
+  "data_sufficiency": {
+   "level": "insufficient",
+   "checks": [
+    {
+     "name": "labelled rows",
+     "passed": false,
+     "detail": "have 240, need at least 500"
+    },
+    {
+     "name": "positive examples",
+     "passed": true,
+     "detail": "have 71, need at least 30"
+    },
+    {
+     "name": "negative examples",
+     "passed": true,
+     "detail": "have 169, need at least 30"
+    },
+    {
+     "name": "different times",
+     "passed": true,
+     "detail": "have 57, need at least 3"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "Provide at least 500 labelled rows (have 240).",
+   "No model was fitted. For observed figures only, send params.mode = 'describe'."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: not solved.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThere is not enough data to build a plan.\nNeeded: “Provide at least 500 labelled rows (have 240).”.\nNeeded: “No model was fitted. For observed figures only, send params.mode = 'describe'.”.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "Nothing was estimated or planned, because there is not enough data."
+   ],
+   "decide": [
+    "Whether to collect the missing data before deciding anything."
+   ],
+   "check": [
+    "From the data gate: “Provide at least 500 labelled rows (have 240).”",
+    "From the data gate: “No model was fitted. For observed figures only, send params.mode = 'describe'.”",
+    "A person must review this before anything is done."
+   ]
+  }
+ },
+ "job_note": "Only the first 20 of 240 input rows are shown. Rebuild the job with ordi.datasets.synthetic.refusal('insurance', 'claim_triage', seed=0)."
+}

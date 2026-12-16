@@ -1,0 +1,3523 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-financial_services-capital_budget-0",
+  "capability": "allocate",
+  "industry": "financial_services",
+  "params": {
+   "objective": {
+    "sense": "maximize",
+    "field": "npv"
+   },
+   "constraints": [
+    {
+     "name": "capital_budget",
+     "field": "capital",
+     "sense": "<=",
+     "rhs": 6480
+    },
+    {
+     "name": "staff_capacity",
+     "field": "staff",
+     "sense": "<=",
+     "rhs": 73
+    }
+   ],
+   "time_limit_s": 10,
+   "model": "capital_budget",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "project-01",
+    "type": "binary",
+    "capital": 1160,
+    "npv": 795,
+    "staff": 5
+   },
+   {
+    "id": "project-02",
+    "type": "binary",
+    "capital": 1360,
+    "npv": 220,
+    "staff": 4
+   },
+   {
+    "id": "project-03",
+    "type": "binary",
+    "capital": 330,
+    "npv": 65,
+    "staff": 5
+   },
+   {
+    "id": "project-04",
+    "type": "binary",
+    "capital": 950,
+    "npv": 810,
+    "staff": 11
+   },
+   {
+    "id": "project-05",
+    "type": "binary",
+    "capital": 520,
+    "npv": 765,
+    "staff": 8
+   },
+   {
+    "id": "project-06",
+    "type": "binary",
+    "capital": 1390,
+    "npv": 215,
+    "staff": 11
+   },
+   {
+    "id": "project-07",
+    "type": "binary",
+    "capital": 1100,
+    "npv": 455,
+    "staff": 3
+   },
+   {
+    "id": "project-08",
+    "type": "binary",
+    "capital": 1300,
+    "npv": 595,
+    "staff": 9
+   },
+   {
+    "id": "project-09",
+    "type": "binary",
+    "capital": 550,
+    "npv": 175,
+    "staff": 2
+   },
+   {
+    "id": "project-10",
+    "type": "binary",
+    "capital": 550,
+    "npv": 545,
+    "staff": 5
+   },
+   {
+    "id": "project-11",
+    "type": "binary",
+    "capital": 480,
+    "npv": 590,
+    "staff": 9
+   },
+   {
+    "id": "project-12",
+    "type": "binary",
+    "capital": 450,
+    "npv": 560,
+    "staff": 12
+   },
+   {
+    "id": "project-13",
+    "type": "binary",
+    "capital": 1280,
+    "npv": 715,
+    "staff": 11
+   },
+   {
+    "id": "project-14",
+    "type": "binary",
+    "capital": 490,
+    "npv": 65,
+    "staff": 10
+   },
+   {
+    "id": "project-15",
+    "type": "binary",
+    "capital": 950,
+    "npv": 65,
+    "staff": 3
+   },
+   {
+    "id": "project-16",
+    "type": "binary",
+    "capital": 530,
+    "npv": 870,
+    "staff": 6
+   },
+   {
+    "id": "project-17",
+    "type": "binary",
+    "capital": 300,
+    "npv": 570,
+    "staff": 6
+   },
+   {
+    "id": "project-18",
+    "type": "binary",
+    "capital": 710,
+    "npv": 100,
+    "staff": 2
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-financial_services-capital_budget-0",
+  "capability": "allocate",
+  "industry": "financial_services",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 18,
+   "dataset_hash": "02de643803fc2359ca440142a0574c4629834f05d0e025aefc9d7cbc05b5c62d"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "Amounts may take any value in range unless an item is marked integer or binary.",
+   "An item cannot be negative unless it gives a negative lower bound.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: This is not investment advice.",
+   "Guardrail: Attrition estimates are not credit, eligibility or pricing decisions."
+  ],
+  "constraints": [
+   "capital_budget: weighted total <= 6480",
+   "staff_capacity: weighted total <= 73"
+  ],
+  "method": {
+   "name": "pyomo+highs",
+   "version": "pyomo 6.11.0; highs 1.16.0",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem_class": "MIP",
+   "allocation": [
+    {
+     "id": "project-01",
+     "value": 1.0
+    },
+    {
+     "id": "project-02",
+     "value": 0.0
+    },
+    {
+     "id": "project-03",
+     "value": 0.0
+    },
+    {
+     "id": "project-04",
+     "value": 1.0
+    },
+    {
+     "id": "project-05",
+     "value": 1.0
+    },
+    {
+     "id": "project-06",
+     "value": 0.0
+    },
+    {
+     "id": "project-07",
+     "value": 0.0
+    },
+    {
+     "id": "project-08",
+     "value": 0.0
+    },
+    {
+     "id": "project-09",
+     "value": 0.0
+    },
+    {
+     "id": "project-10",
+     "value": 1.0
+    },
+    {
+     "id": "project-11",
+     "value": 1.0
+    },
+    {
+     "id": "project-12",
+     "value": 1.0
+    },
+    {
+     "id": "project-13",
+     "value": 1.0
+    },
+    {
+     "id": "project-14",
+     "value": 0.0
+    },
+    {
+     "id": "project-15",
+     "value": 0.0
+    },
+    {
+     "id": "project-16",
+     "value": 1.0
+    },
+    {
+     "id": "project-17",
+     "value": 1.0
+    },
+    {
+     "id": "project-18",
+     "value": 0.0
+    }
+   ],
+   "objective": {
+    "sense": "maximize",
+    "value": 6220.0,
+    "linear": 6220.0,
+    "risk": 0.0
+   },
+   "constraints": [
+    {
+     "name": "capital_budget",
+     "sense": "<=",
+     "rhs": 6480.0,
+     "share_limit": null,
+     "activity": 6220.0,
+     "slack": 260.0,
+     "binding": false,
+     "shadow_price": null
+    },
+    {
+     "name": "staff_capacity",
+     "sense": "<=",
+     "rhs": 73.0,
+     "share_limit": null,
+     "activity": 73.0,
+     "slack": 0.0,
+     "binding": true,
+     "shadow_price": null
+    }
+   ],
+   "mip_gap": 0.0,
+   "best_bound": 6220.0
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "items",
+     "passed": true,
+     "detail": "have 18, need at least 1"
+    },
+    {
+     "name": "objective_values",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "budget_or_capacity_constraints",
+     "passed": true,
+     "detail": "have 2, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the plan changes if the supplied figures differ from reality was not tested.",
+   "Shadow prices are not defined for integer problems."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 6220.\n“project-01” is allocated 1.\n“project-04” is allocated 1.\n“project-05” is allocated 1.\n“project-10” is allocated 1.\n“project-11” is allocated 1.\n“project-12” is allocated 1.\n“project-13” is allocated 1.\n“project-16” is allocated 1.\nSmaller allocations are listed in the result.\n“staff_capacity” is at its limit.\n“capital_budget” is not binding; its margin is 260.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "02de643803fc2359ca440142a0574c4629834f05d0e025aefc9d7cbc05b5c62d",
+   "items_total": 18,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "first-fit",
+    "rule_description": "Items are taken in the order listed whenever every constraint still holds, repeating until nothing more fits.",
+    "status": "feasible",
+    "sense": "maximize",
+    "ordi_objective": 6220.0,
+    "baseline_objective": 3045.0,
+    "improvement": 3175.0,
+    "improvement_percent": 104.27,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.allocate.baseline",
+    "checked_by": "ordi.capabilities.allocate.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Less capital and staff.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “capital_budget”",
+       "operation": "scale",
+       "amount": 0.85,
+       "values_changed": 1
+      },
+      {
+       "target": "“rhs” of constraint “staff_capacity”",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 1
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 5680.0,
+      "plan_changed": true,
+      "items_changed": 2
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 6220.0,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "More capital and staff.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “capital_budget”",
+       "operation": "scale",
+       "amount": 1.15,
+       "values_changed": 1
+      },
+      {
+       "target": "“rhs” of constraint “staff_capacity”",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 1
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 6675.0,
+      "plan_changed": true,
+      "items_changed": 1
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "capital budget",
+      "down": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “capital_budget”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 5745.0,
+        "plan_changed": true,
+        "items_changed": 3
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “capital_budget”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 6275.0,
+        "plan_changed": true,
+        "items_changed": 3
+       }
+      }
+     },
+     {
+      "name": "staff capacity",
+      "down": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “staff_capacity”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 5960.0,
+        "plan_changed": true,
+        "items_changed": 2
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “staff_capacity”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 6220.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "value of the largest funded project",
+      "down": {
+       "changes": [
+        {
+         "target": "“npv” of rows with id project-16",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 6133.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“npv” of rows with id project-16",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 6307.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     }
+    ],
+    "inputs_count": 3,
+    "runs": 6,
+    "changed_runs": 3,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 5745.0,
+    "objective_high": 6307.0
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended allocation has an objective of 6220; the aim is to maximize it.",
+    "Result vs a simple rule (first-fit), under the same constraints: the recommended plan is better by 3175 (104.27 percent), 6220 against 3045 for the rule."
+   ],
+   "decide": [
+    "Whether to go ahead with “project-01”.",
+    "Whether to go ahead with “project-04”.",
+    "Whether to go ahead with “project-05”.",
+    "Whether the limit “staff_capacity” should stay as it is; the plan reaches it.",
+    "Under the conservative settings the objective is 5680 and the plan differs in 2 of 18 items.",
+    "Under the balanced settings the objective is 6220 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 6675 and the plan differs in 1 of 18 items."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 3. Runs: 6. Runs with a different plan: 3.",
+    "Across those runs and the recommended plan the objective ran from 5745 to 6307.",
+    "The plan changed when this input moved: “capital budget”.",
+    "The plan changed when this input moved: “staff capacity”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
+ },
+ "what_if": {
+  "label": "precomputed scenarios, not a live run",
+  "model": "capital_budget",
+  "capability": "allocate",
+  "items": "items",
+  "config_hash": "b02c459ca854ab441b6f2c0eac4242258609c689ead9965822080018bf8002dc",
+  "dataset_hash": "02de643803fc2359ca440142a0574c4629834f05d0e025aefc9d7cbc05b5c62d",
+  "provenance": "model_generated",
+  "objective": {
+   "name": "Stated net present value",
+   "unit": "currency",
+   "sense": "maximize"
+  },
+  "levers": [
+   {
+    "id": "capital",
+    "name": "Capital budget",
+    "unit": "currency",
+    "operation": "scale",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": 0.7,
+      "value": 4536.0
+     },
+     {
+      "amount": 0.85,
+      "value": 5508.0
+     },
+     {
+      "amount": 1.0,
+      "value": 6480.0
+     },
+     {
+      "amount": 1.15,
+      "value": 7452.0
+     },
+     {
+      "amount": 1.3,
+      "value": 8424.0
+     }
+    ]
+   },
+   {
+    "id": "staff",
+    "name": "Staff capacity",
+    "unit": "staff",
+    "operation": "add",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": -16.0,
+      "value": 57.0
+     },
+     {
+      "amount": -8.0,
+      "value": 65.0
+     },
+     {
+      "amount": 0.0,
+      "value": 73.0
+     },
+     {
+      "amount": 8.0,
+      "value": 81.0
+     },
+     {
+      "amount": 16.0,
+      "value": 89.0
+     }
+    ]
+   }
+  ],
+  "scenarios": [
+   {
+    "id": "base",
+    "name": "Base",
+    "description": "The inputs as supplied.",
+    "point": 12
+   },
+   {
+    "id": "staff_shortage",
+    "name": "Staff shortage",
+    "description": "Staff capacity is 16 lower.",
+    "point": 10
+   },
+   {
+    "id": "budget_cut",
+    "name": "Budget cut",
+    "description": "The capital budget is 15 percent lower.",
+    "point": 7
+   },
+   {
+    "id": "cautious",
+    "name": "Cautious",
+    "description": "The capital budget is 15 percent lower and staff capacity 8 lower.",
+    "point": 6
+   }
+  ],
+  "base_point": 12,
+  "solves": 25,
+  "points": [
+   {
+    "index": 0,
+    "at": [
+     0,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 0.7,
+      "value": 4536.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": -16.0,
+      "value": 57.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 4960.0,
+    "delta": {
+     "objective": -1260.0,
+     "percent": -20.26
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 4390.0,
+      "delta": -1830.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 57.0,
+      "delta": -16.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 7.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "staff capacity",
+      "activity": 57.0,
+      "limit": 57.0,
+      "unit": "staff"
+     }
+    ],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 4390.0,
+      "limit": 4536.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "project-10",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 4536 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 57 in this run (staff).",
+     "Stated net present value: 4960 currency, 1260 (20.26 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "Used in full in this run: “staff capacity” (57 of 57 staff).",
+     "Not used in full: “capital budget” (4390 of 4536 currency)."
+    ]
+   },
+   {
+    "index": 1,
+    "at": [
+     0,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 0.7,
+      "value": 4536.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": -8.0,
+      "value": 65.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 4960.0,
+    "delta": {
+     "objective": -1260.0,
+     "percent": -20.26
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 4390.0,
+      "delta": -1830.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 57.0,
+      "delta": -16.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 7.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 4390.0,
+      "limit": 4536.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 57.0,
+      "limit": 65.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "project-10",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 4536 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 65 in this run (staff).",
+     "Stated net present value: 4960 currency, 1260 (20.26 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (4390 of 4536 currency), “staff capacity” (57 of 65 staff)."
+    ]
+   },
+   {
+    "index": 2,
+    "at": [
+     0,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 0.7,
+      "value": 4536.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": 0.0,
+      "value": 73.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 4960.0,
+    "delta": {
+     "objective": -1260.0,
+     "percent": -20.26
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 4390.0,
+      "delta": -1830.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 57.0,
+      "delta": -16.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 7.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 4390.0,
+      "limit": 4536.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 57.0,
+      "limit": 73.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "project-10",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 4536 in this run (currency).",
+     "Stated net present value: 4960 currency, 1260 (20.26 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (4390 of 4536 currency), “staff capacity” (57 of 73 staff)."
+    ]
+   },
+   {
+    "index": 3,
+    "at": [
+     0,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 0.7,
+      "value": 4536.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": 8.0,
+      "value": 81.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 4960.0,
+    "delta": {
+     "objective": -1260.0,
+     "percent": -20.26
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 4390.0,
+      "delta": -1830.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 57.0,
+      "delta": -16.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 7.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 4390.0,
+      "limit": 4536.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 57.0,
+      "limit": 81.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "project-10",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 4536 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 81 in this run (staff).",
+     "Stated net present value: 4960 currency, 1260 (20.26 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (4390 of 4536 currency), “staff capacity” (57 of 81 staff)."
+    ]
+   },
+   {
+    "index": 4,
+    "at": [
+     0,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 0.7,
+      "value": 4536.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": 16.0,
+      "value": 89.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 4960.0,
+    "delta": {
+     "objective": -1260.0,
+     "percent": -20.26
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 4390.0,
+      "delta": -1830.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 57.0,
+      "delta": -16.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 7.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 4390.0,
+      "limit": 4536.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 57.0,
+      "limit": 89.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "project-10",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 4536 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 89 in this run (staff).",
+     "Stated net present value: 4960 currency, 1260 (20.26 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (4390 of 4536 currency), “staff capacity” (57 of 89 staff)."
+    ]
+   },
+   {
+    "index": 5,
+    "at": [
+     1,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 0.85,
+      "value": 5508.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": -16.0,
+      "value": 57.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 5185.0,
+    "delta": {
+     "objective": -1035.0,
+     "percent": -16.64
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 5370.0,
+      "delta": -850.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 57.0,
+      "delta": -16.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "staff capacity",
+      "activity": 57.0,
+      "limit": 57.0,
+      "unit": "staff"
+     }
+    ],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 5370.0,
+      "limit": 5508.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "project-03",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-09",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-12",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 5508 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 57 in this run (staff).",
+     "Stated net present value: 5185 currency, 1035 (16.64 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 18 items.",
+     "Used in full in this run: “staff capacity” (57 of 57 staff).",
+     "Not used in full: “capital budget” (5370 of 5508 currency)."
+    ]
+   },
+   {
+    "index": 6,
+    "at": [
+     1,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 0.85,
+      "value": 5508.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": -8.0,
+      "value": 65.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 5680.0,
+    "delta": {
+     "objective": -540.0,
+     "percent": -8.68
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 5490.0,
+      "delta": -730.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 64.0,
+      "delta": -9.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 5490.0,
+      "limit": 5508.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 64.0,
+      "limit": 65.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "project-09",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 5508 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 65 in this run (staff).",
+     "Stated net present value: 5680 currency, 540 (8.68 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (5490 of 5508 currency), “staff capacity” (64 of 65 staff)."
+    ]
+   },
+   {
+    "index": 7,
+    "at": [
+     1,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 0.85,
+      "value": 5508.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": 0.0,
+      "value": 73.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 5680.0,
+    "delta": {
+     "objective": -540.0,
+     "percent": -8.68
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 5490.0,
+      "delta": -730.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 64.0,
+      "delta": -9.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 5490.0,
+      "limit": 5508.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 64.0,
+      "limit": 73.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "project-09",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 5508 in this run (currency).",
+     "Stated net present value: 5680 currency, 540 (8.68 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (5490 of 5508 currency), “staff capacity” (64 of 73 staff)."
+    ]
+   },
+   {
+    "index": 8,
+    "at": [
+     1,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 0.85,
+      "value": 5508.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": 8.0,
+      "value": 81.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 5680.0,
+    "delta": {
+     "objective": -540.0,
+     "percent": -8.68
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 5490.0,
+      "delta": -730.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 64.0,
+      "delta": -9.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 5490.0,
+      "limit": 5508.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 64.0,
+      "limit": 81.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "project-09",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 5508 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 81 in this run (staff).",
+     "Stated net present value: 5680 currency, 540 (8.68 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (5490 of 5508 currency), “staff capacity” (64 of 81 staff)."
+    ]
+   },
+   {
+    "index": 9,
+    "at": [
+     1,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 0.85,
+      "value": 5508.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": 16.0,
+      "value": 89.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 5680.0,
+    "delta": {
+     "objective": -540.0,
+     "percent": -8.68
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 5490.0,
+      "delta": -730.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 64.0,
+      "delta": -9.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 5490.0,
+      "limit": 5508.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 64.0,
+      "limit": 89.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "project-09",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 5508 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 89 in this run (staff).",
+     "Stated net present value: 5680 currency, 540 (8.68 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (5490 of 5508 currency), “staff capacity” (64 of 89 staff)."
+    ]
+   },
+   {
+    "index": 10,
+    "at": [
+     2,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.0,
+      "value": 6480.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "staff",
+      "amount": -16.0,
+      "value": 57.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 5575.0,
+    "delta": {
+     "objective": -645.0,
+     "percent": -10.37
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 6140.0,
+      "delta": -80.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 55.0,
+      "delta": -18.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 6140.0,
+      "limit": 6480.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 55.0,
+      "limit": 57.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "project-07",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-09",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-12",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Staff capacity”: 73 in Base, 57 in this run (staff).",
+     "Stated net present value: 5575 currency, 645 (10.37 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (6140 of 6480 currency), “staff capacity” (55 of 57 staff)."
+    ]
+   },
+   {
+    "index": 11,
+    "at": [
+     2,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.0,
+      "value": 6480.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "staff",
+      "amount": -8.0,
+      "value": 65.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 5960.0,
+    "delta": {
+     "objective": -260.0,
+     "percent": -4.18
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 6040.0,
+      "delta": -180.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 65.0,
+      "delta": -8.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "staff capacity",
+      "activity": 65.0,
+      "limit": 65.0,
+      "unit": "staff"
+     }
+    ],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 6040.0,
+      "limit": 6480.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "project-07",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Staff capacity”: 73 in Base, 65 in this run (staff).",
+     "Stated net present value: 5960 currency, 260 (4.18 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "Used in full in this run: “staff capacity” (65 of 65 staff).",
+     "Not used in full: “capital budget” (6040 of 6480 currency)."
+    ]
+   },
+   {
+    "index": 12,
+    "at": [
+     2,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.0,
+      "value": 6480.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "staff",
+      "amount": 0.0,
+      "value": 73.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 6220.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": 0.0
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 6220.0,
+      "delta": 0.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 73.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "staff capacity",
+      "activity": 73.0,
+      "limit": 73.0,
+      "unit": "staff"
+     }
+    ],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 6220.0,
+      "limit": 6480.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "This is the Base run, solved with the inputs as supplied.",
+     "Stated net present value: 6220 currency (higher is better).",
+     "Used in full in this run: “staff capacity” (73 of 73 staff).",
+     "Not used in full: “capital budget” (6220 of 6480 currency)."
+    ]
+   },
+   {
+    "index": 13,
+    "at": [
+     2,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.0,
+      "value": 6480.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "staff",
+      "amount": 8.0,
+      "value": 81.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 6220.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": 0.0
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 6220.0,
+      "delta": 0.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 73.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 6220.0,
+      "limit": 6480.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 73.0,
+      "limit": 81.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "“Staff capacity”: 73 in Base, 81 in this run (staff).",
+     "Stated net present value: 6220 currency, the same as in Base.",
+     "The plan is the same as the Base plan.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (6220 of 6480 currency), “staff capacity” (73 of 81 staff)."
+    ]
+   },
+   {
+    "index": 14,
+    "at": [
+     2,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.0,
+      "value": 6480.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "staff",
+      "amount": 16.0,
+      "value": 89.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 6220.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": 0.0
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 6220.0,
+      "delta": 0.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 73.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 6220.0,
+      "limit": 6480.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 73.0,
+      "limit": 89.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "“Staff capacity”: 73 in Base, 89 in this run (staff).",
+     "Stated net present value: 6220 currency, the same as in Base.",
+     "The plan is the same as the Base plan.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (6220 of 6480 currency), “staff capacity” (73 of 89 staff)."
+    ]
+   },
+   {
+    "index": 15,
+    "at": [
+     3,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.15,
+      "value": 7452.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": -16.0,
+      "value": 57.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 5700.0,
+    "delta": {
+     "objective": -520.0,
+     "percent": -8.36
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 6940.0,
+      "delta": 720.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 57.0,
+      "delta": -16.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "staff capacity",
+      "activity": 57.0,
+      "limit": 57.0,
+      "unit": "staff"
+     }
+    ],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 6940.0,
+      "limit": 7452.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "project-07",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-09",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-11",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "project-12",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 7452 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 57 in this run (staff).",
+     "Stated net present value: 5700 currency, 520 (8.36 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 18 items.",
+     "Used in full in this run: “staff capacity” (57 of 57 staff).",
+     "Not used in full: “capital budget” (6940 of 7452 currency)."
+    ]
+   },
+   {
+    "index": 16,
+    "at": [
+     3,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.15,
+      "value": 7452.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": -8.0,
+      "value": 65.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 6170.0,
+    "delta": {
+     "objective": -50.0,
+     "percent": -0.8
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 7440.0,
+      "delta": 1220.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 64.0,
+      "delta": -9.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 7440.0,
+      "limit": 7452.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 64.0,
+      "limit": 65.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 5,
+     "examples": [
+      {
+       "id": "project-07",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-08",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-09",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-12",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 7452 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 65 in this run (staff).",
+     "Stated net present value: 6170 currency, 50 (0.8 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 5 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (7440 of 7452 currency), “staff capacity” (64 of 65 staff)."
+    ]
+   },
+   {
+    "index": 17,
+    "at": [
+     3,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.15,
+      "value": 7452.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": 0.0,
+      "value": 73.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 6305.0,
+    "delta": {
+     "objective": 85.0,
+     "percent": 1.37
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 7320.0,
+      "delta": 1100.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 73.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "staff capacity",
+      "activity": 73.0,
+      "limit": 73.0,
+      "unit": "staff"
+     }
+    ],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 7320.0,
+      "limit": 7452.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 3,
+     "examples": [
+      {
+       "id": "project-07",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-09",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-10",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 7452 in this run (currency).",
+     "Stated net present value: 6305 currency, 85 (1.37 percent) above the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 3 of 18 items.",
+     "Used in full in this run: “staff capacity” (73 of 73 staff).",
+     "Not used in full: “capital budget” (7320 of 7452 currency)."
+    ]
+   },
+   {
+    "index": 18,
+    "at": [
+     3,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.15,
+      "value": 7452.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": 8.0,
+      "value": 81.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 6675.0,
+    "delta": {
+     "objective": 455.0,
+     "percent": 7.32
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 7320.0,
+      "delta": 1100.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 76.0,
+      "delta": 3.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 7320.0,
+      "limit": 7452.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 76.0,
+      "limit": 81.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 1,
+     "examples": [
+      {
+       "id": "project-07",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 7452 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 81 in this run (staff).",
+     "Stated net present value: 6675 currency, 455 (7.32 percent) above the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 1 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (7320 of 7452 currency), “staff capacity” (76 of 81 staff)."
+    ]
+   },
+   {
+    "index": 19,
+    "at": [
+     3,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.15,
+      "value": 7452.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": 16.0,
+      "value": 89.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 6675.0,
+    "delta": {
+     "objective": 455.0,
+     "percent": 7.32
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 7320.0,
+      "delta": 1100.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 76.0,
+      "delta": 3.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 7320.0,
+      "limit": 7452.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 76.0,
+      "limit": 89.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 1,
+     "examples": [
+      {
+       "id": "project-07",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 7452 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 89 in this run (staff).",
+     "Stated net present value: 6675 currency, 455 (7.32 percent) above the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 1 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (7320 of 7452 currency), “staff capacity” (76 of 89 staff)."
+    ]
+   },
+   {
+    "index": 20,
+    "at": [
+     4,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.3,
+      "value": 8424.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": -16.0,
+      "value": 57.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 5700.0,
+    "delta": {
+     "objective": -520.0,
+     "percent": -8.36
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 6940.0,
+      "delta": 720.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 57.0,
+      "delta": -16.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 9.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "staff capacity",
+      "activity": 57.0,
+      "limit": 57.0,
+      "unit": "staff"
+     }
+    ],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 6940.0,
+      "limit": 8424.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "project-07",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-09",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-11",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "project-12",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 8424 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 57 in this run (staff).",
+     "Stated net present value: 5700 currency, 520 (8.36 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 18 items.",
+     "Used in full in this run: “staff capacity” (57 of 57 staff).",
+     "Not used in full: “capital budget” (6940 of 8424 currency)."
+    ]
+   },
+   {
+    "index": 21,
+    "at": [
+     4,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.3,
+      "value": 8424.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": -8.0,
+      "value": 65.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 6170.0,
+    "delta": {
+     "objective": -50.0,
+     "percent": -0.8
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 7440.0,
+      "delta": 1220.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 64.0,
+      "delta": -9.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 7440.0,
+      "limit": 8424.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 64.0,
+      "limit": 65.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 5,
+     "examples": [
+      {
+       "id": "project-07",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-08",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-09",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-12",
+       "base": "1",
+       "value": "0"
+      },
+      {
+       "id": "project-13",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 8424 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 65 in this run (staff).",
+     "Stated net present value: 6170 currency, 50 (0.8 percent) below the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 5 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (7440 of 8424 currency), “staff capacity” (64 of 65 staff)."
+    ]
+   },
+   {
+    "index": 22,
+    "at": [
+     4,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.3,
+      "value": 8424.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": 0.0,
+      "value": 73.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 6710.0,
+    "delta": {
+     "objective": 490.0,
+     "percent": 7.88
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 8170.0,
+      "delta": 1950.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 73.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 10.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "staff capacity",
+      "activity": 73.0,
+      "limit": 73.0,
+      "unit": "staff"
+     }
+    ],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 8170.0,
+      "limit": 8424.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 3,
+     "examples": [
+      {
+       "id": "project-07",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-08",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-12",
+       "base": "1",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 8424 in this run (currency).",
+     "Stated net present value: 6710 currency, 490 (7.88 percent) above the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 3 of 18 items.",
+     "Used in full in this run: “staff capacity” (73 of 73 staff).",
+     "Not used in full: “capital budget” (8170 of 8424 currency)."
+    ]
+   },
+   {
+    "index": 23,
+    "at": [
+     4,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.3,
+      "value": 8424.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": 8.0,
+      "value": 81.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 6850.0,
+    "delta": {
+     "objective": 630.0,
+     "percent": 10.13
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 7870.0,
+      "delta": 1650.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 78.0,
+      "delta": 5.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 11.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 7870.0,
+      "limit": 8424.0,
+      "unit": "currency"
+     },
+     {
+      "name": "staff capacity",
+      "activity": 78.0,
+      "limit": 81.0,
+      "unit": "staff"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "project-07",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-09",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 8424 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 81 in this run (staff).",
+     "Stated net present value: 6850 currency, 630 (10.13 percent) above the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 18 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “capital budget” (7870 of 8424 currency), “staff capacity” (78 of 81 staff)."
+    ]
+   },
+   {
+    "index": 24,
+    "at": [
+     4,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "capital",
+      "amount": 1.3,
+      "value": 8424.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "staff",
+      "amount": 16.0,
+      "value": 89.0,
+      "values_changed": 1
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 7055.0,
+    "delta": {
+     "objective": 835.0,
+     "percent": 13.42
+    },
+    "outputs": [
+     {
+      "id": "capital_budget",
+      "name": "capital budget used",
+      "unit": "currency",
+      "value": 8400.0,
+      "delta": 2180.0
+     },
+     {
+      "id": "staff_capacity",
+      "name": "staff capacity used",
+      "unit": "staff",
+      "value": 89.0,
+      "delta": 16.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 12.0,
+      "delta": 3.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "staff capacity",
+      "activity": 89.0,
+      "limit": 89.0,
+      "unit": "staff"
+     }
+    ],
+    "room": [
+     {
+      "name": "capital budget",
+      "activity": 8400.0,
+      "limit": 8424.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 18,
+     "items_changed": 3,
+     "examples": [
+      {
+       "id": "project-03",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-08",
+       "base": "0",
+       "value": "1"
+      },
+      {
+       "id": "project-09",
+       "base": "0",
+       "value": "1"
+      }
+     ]
+    },
+    "summary": [
+     "“Capital budget”: 6480 in Base, 8424 in this run (currency).",
+     "“Staff capacity”: 73 in Base, 89 in this run (staff).",
+     "Stated net present value: 7055 currency, 835 (13.42 percent) above the 6220 of Base (higher is better).",
+     "The plan differs from the Base plan in 3 of 18 items.",
+     "Used in full in this run: “staff capacity” (89 of 89 staff).",
+     "Not used in full: “capital budget” (8400 of 8424 currency)."
+    ]
+   }
+  ],
+  "capital_decision": {
+   "title": "Capital Allocation Decision",
+   "total": 100.0,
+   "unit": "million dollars",
+   "value_unit": "assumed priority points",
+   "horizon_months": 12,
+   "note": "The points per million dollars, floors, ceilings and minimums are assumptions made for this demo, not market data or measurements. One total is divided for the whole 12 months; spending month by month is not modelled. This is not investment advice.",
+   "dimensions": [
+    {
+     "id": "liquidity",
+     "name": "Liquidity",
+     "value": 3.0,
+     "floor": 8.0,
+     "ceiling": 25.0
+    },
+    {
+     "id": "credit",
+     "name": "Credit",
+     "value": 6.0,
+     "floor": 8.0,
+     "ceiling": 20.0
+    },
+    {
+     "id": "market",
+     "name": "Market",
+     "value": 5.0,
+     "floor": 5.0,
+     "ceiling": 15.0
+    },
+    {
+     "id": "operations",
+     "name": "Operations",
+     "value": 7.0,
+     "floor": 8.0,
+     "ceiling": 18.0
+    },
+    {
+     "id": "compliance",
+     "name": "Compliance",
+     "value": 5.5,
+     "floor": 6.0,
+     "ceiling": 16.0
+    },
+    {
+     "id": "technology",
+     "name": "Technology",
+     "value": 8.0,
+     "floor": 6.0,
+     "ceiling": 20.0
+    },
+    {
+     "id": "growth",
+     "name": "Growth",
+     "value": 9.0,
+     "floor": 5.0,
+     "ceiling": 30.0
+    },
+    {
+     "id": "reserves",
+     "name": "Reserves",
+     "value": 2.5,
+     "floor": 6.0,
+     "ceiling": 20.0
+    },
+    {
+     "id": "contingency",
+     "name": "Contingency",
+     "value": 2.0,
+     "floor": 3.0,
+     "ceiling": 10.0
+    }
+   ],
+   "runs": [
+    {
+     "id": "policy",
+     "name": "Policy minimums",
+     "description": "Every policy minimum, and nothing more.",
+     "status": "succeeded",
+     "solver_status": "optimal",
+     "dataset_hash": "9f6120346e3e00e0ced2696492169bb55717e00489455e023a49793d4fdfe8f0",
+     "value": 610.0,
+     "value_delta": 0.0,
+     "shares": [
+      {
+       "id": "liquidity",
+       "amount": 21.0
+      },
+      {
+       "id": "credit",
+       "amount": 8.0
+      },
+      {
+       "id": "market",
+       "amount": 5.0
+      },
+      {
+       "id": "operations",
+       "amount": 8.0
+      },
+      {
+       "id": "compliance",
+       "amount": 10.0
+      },
+      {
+       "id": "technology",
+       "amount": 9.0
+      },
+      {
+       "id": "growth",
+       "amount": 30.0
+      },
+      {
+       "id": "reserves",
+       "amount": 6.0
+      },
+      {
+       "id": "contingency",
+       "amount": 3.0
+      }
+     ],
+     "share_deltas": [
+      {
+       "id": "liquidity",
+       "amount": 0.0
+      },
+      {
+       "id": "credit",
+       "amount": 0.0
+      },
+      {
+       "id": "market",
+       "amount": 0.0
+      },
+      {
+       "id": "operations",
+       "amount": 0.0
+      },
+      {
+       "id": "compliance",
+       "amount": 0.0
+      },
+      {
+       "id": "technology",
+       "amount": 0.0
+      },
+      {
+       "id": "growth",
+       "amount": 0.0
+      },
+      {
+       "id": "reserves",
+       "amount": 0.0
+      },
+      {
+       "id": "contingency",
+       "amount": 0.0
+      }
+     ],
+     "policy": [
+      {
+       "id": "buffer",
+       "name": "Liquidity, reserves and contingency together",
+       "amount": 30.0,
+       "minimum": 30.0,
+       "met": true
+      },
+      {
+       "id": "compliance_minimum",
+       "name": "Compliance",
+       "amount": 10.0,
+       "minimum": 10.0,
+       "met": true
+      }
+     ],
+     "meets_policy": true,
+     "summary": [
+      "This is the recommended allocation: 610 assumed priority points."
+     ]
+    },
+    {
+     "id": "growth_first",
+     "name": "Growth first",
+     "description": "No policy minimum is applied; only each dimension's own floor and ceiling.",
+     "status": "succeeded",
+     "solver_status": "optimal",
+     "dataset_hash": "9f6120346e3e00e0ced2696492169bb55717e00489455e023a49793d4fdfe8f0",
+     "value": 679.0,
+     "value_delta": 69.0,
+     "shares": [
+      {
+       "id": "liquidity",
+       "amount": 8.0
+      },
+      {
+       "id": "credit",
+       "amount": 8.0
+      },
+      {
+       "id": "market",
+       "amount": 5.0
+      },
+      {
+       "id": "operations",
+       "amount": 14.0
+      },
+      {
+       "id": "compliance",
+       "amount": 6.0
+      },
+      {
+       "id": "technology",
+       "amount": 20.0
+      },
+      {
+       "id": "growth",
+       "amount": 30.0
+      },
+      {
+       "id": "reserves",
+       "amount": 6.0
+      },
+      {
+       "id": "contingency",
+       "amount": 3.0
+      }
+     ],
+     "share_deltas": [
+      {
+       "id": "liquidity",
+       "amount": -13.0
+      },
+      {
+       "id": "credit",
+       "amount": 0.0
+      },
+      {
+       "id": "market",
+       "amount": 0.0
+      },
+      {
+       "id": "operations",
+       "amount": 6.0
+      },
+      {
+       "id": "compliance",
+       "amount": -4.0
+      },
+      {
+       "id": "technology",
+       "amount": 11.0
+      },
+      {
+       "id": "growth",
+       "amount": 0.0
+      },
+      {
+       "id": "reserves",
+       "amount": 0.0
+      },
+      {
+       "id": "contingency",
+       "amount": 0.0
+      }
+     ],
+     "policy": [
+      {
+       "id": "buffer",
+       "name": "Liquidity, reserves and contingency together",
+       "amount": 17.0,
+       "minimum": 30.0,
+       "met": false
+      },
+      {
+       "id": "compliance_minimum",
+       "name": "Compliance",
+       "amount": 6.0,
+       "minimum": 10.0,
+       "met": false
+      }
+     ],
+     "meets_policy": false,
+     "summary": [
+      "Assumed value: 679 assumed priority points, 69 more than the recommended allocation.",
+      "More than recommended (million dollars): “Operations” by 6, “Technology” by 11.",
+      "Less than recommended (million dollars): “Liquidity” by 13, “Compliance” by 4.",
+      "Does not meet the policy: “Liquidity, reserves and contingency together” is 17 million dollars, below the minimum of 30.",
+      "Does not meet the policy: “Compliance” is 6 million dollars, below the minimum of 10."
+     ]
+    },
+    {
+     "id": "resilience_first",
+     "name": "Resilience first",
+     "description": "Liquidity, reserves and contingency hold at least 45 between them, and compliance at least 12.",
+     "status": "succeeded",
+     "solver_status": "optimal",
+     "dataset_hash": "9f6120346e3e00e0ced2696492169bb55717e00489455e023a49793d4fdfe8f0",
+     "value": 510.5,
+     "value_delta": -99.5,
+     "shares": [
+      {
+       "id": "liquidity",
+       "amount": 25.0
+      },
+      {
+       "id": "credit",
+       "amount": 8.0
+      },
+      {
+       "id": "market",
+       "amount": 5.0
+      },
+      {
+       "id": "operations",
+       "amount": 8.0
+      },
+      {
+       "id": "compliance",
+       "amount": 12.0
+      },
+      {
+       "id": "technology",
+       "amount": 6.0
+      },
+      {
+       "id": "growth",
+       "amount": 16.0
+      },
+      {
+       "id": "reserves",
+       "amount": 17.0
+      },
+      {
+       "id": "contingency",
+       "amount": 3.0
+      }
+     ],
+     "share_deltas": [
+      {
+       "id": "liquidity",
+       "amount": 4.0
+      },
+      {
+       "id": "credit",
+       "amount": 0.0
+      },
+      {
+       "id": "market",
+       "amount": 0.0
+      },
+      {
+       "id": "operations",
+       "amount": 0.0
+      },
+      {
+       "id": "compliance",
+       "amount": 2.0
+      },
+      {
+       "id": "technology",
+       "amount": -3.0
+      },
+      {
+       "id": "growth",
+       "amount": -14.0
+      },
+      {
+       "id": "reserves",
+       "amount": 11.0
+      },
+      {
+       "id": "contingency",
+       "amount": 0.0
+      }
+     ],
+     "policy": [
+      {
+       "id": "buffer",
+       "name": "Liquidity, reserves and contingency together",
+       "amount": 45.0,
+       "minimum": 30.0,
+       "met": true
+      },
+      {
+       "id": "compliance_minimum",
+       "name": "Compliance",
+       "amount": 12.0,
+       "minimum": 10.0,
+       "met": true
+      }
+     ],
+     "meets_policy": true,
+     "summary": [
+      "Assumed value: 510.5 assumed priority points, 99.5 less than the recommended allocation.",
+      "More than recommended (million dollars): “Liquidity” by 4, “Compliance” by 2, “Reserves” by 11.",
+      "Less than recommended (million dollars): “Technology” by 3, “Growth” by 14.",
+      "Meets every policy minimum."
+     ]
+    },
+    {
+     "id": "controls_first",
+     "name": "Controls and operations first",
+     "description": "The policy minimums, with compliance at least 14 and operations at least 16.",
+     "status": "succeeded",
+     "solver_status": "optimal",
+     "dataset_hash": "9f6120346e3e00e0ced2696492169bb55717e00489455e023a49793d4fdfe8f0",
+     "value": 583.0,
+     "value_delta": -27.0,
+     "shares": [
+      {
+       "id": "liquidity",
+       "amount": 21.0
+      },
+      {
+       "id": "credit",
+       "amount": 8.0
+      },
+      {
+       "id": "market",
+       "amount": 5.0
+      },
+      {
+       "id": "operations",
+       "amount": 16.0
+      },
+      {
+       "id": "compliance",
+       "amount": 14.0
+      },
+      {
+       "id": "technology",
+       "amount": 6.0
+      },
+      {
+       "id": "growth",
+       "amount": 21.0
+      },
+      {
+       "id": "reserves",
+       "amount": 6.0
+      },
+      {
+       "id": "contingency",
+       "amount": 3.0
+      }
+     ],
+     "share_deltas": [
+      {
+       "id": "liquidity",
+       "amount": 0.0
+      },
+      {
+       "id": "credit",
+       "amount": 0.0
+      },
+      {
+       "id": "market",
+       "amount": 0.0
+      },
+      {
+       "id": "operations",
+       "amount": 8.0
+      },
+      {
+       "id": "compliance",
+       "amount": 4.0
+      },
+      {
+       "id": "technology",
+       "amount": -3.0
+      },
+      {
+       "id": "growth",
+       "amount": -9.0
+      },
+      {
+       "id": "reserves",
+       "amount": 0.0
+      },
+      {
+       "id": "contingency",
+       "amount": 0.0
+      }
+     ],
+     "policy": [
+      {
+       "id": "buffer",
+       "name": "Liquidity, reserves and contingency together",
+       "amount": 30.0,
+       "minimum": 30.0,
+       "met": true
+      },
+      {
+       "id": "compliance_minimum",
+       "name": "Compliance",
+       "amount": 14.0,
+       "minimum": 10.0,
+       "met": true
+      }
+     ],
+     "meets_policy": true,
+     "summary": [
+      "Assumed value: 583 assumed priority points, 27 less than the recommended allocation.",
+      "More than recommended (million dollars): “Operations” by 8, “Compliance” by 4.",
+      "Less than recommended (million dollars): “Technology” by 3, “Growth” by 9.",
+      "Meets every policy minimum."
+     ]
+    }
+   ],
+   "recommended": "policy",
+   "recommendation": [
+    "Recommended: “Policy minimums”. It has the highest assumed value, 610 assumed priority points, among the 3 of 4 solved allocations that meet every policy minimum.",
+    "Liquidity, reserves and contingency together: 30 million dollars, against a minimum of 30.",
+    "Compliance: 10 million dollars, against a minimum of 10."
+   ]
+  }
+ }
+}

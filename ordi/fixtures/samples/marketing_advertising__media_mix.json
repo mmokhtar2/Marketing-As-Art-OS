@@ -1,0 +1,2790 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-marketing_advertising-media_mix-0",
+  "capability": "allocate",
+  "industry": "marketing_advertising",
+  "params": {
+   "objective": {
+    "sense": "maximize",
+    "field": "conversions_per_unit"
+   },
+   "constraints": [
+    {
+     "name": "media_budget",
+     "sense": "<=",
+     "rhs": 118000
+    },
+    {
+     "name": "brand_floor",
+     "kind": "share",
+     "where": {
+      "objective_group": "brand"
+     },
+     "sense": ">=",
+     "share": 0.15
+    },
+    {
+     "name": "concentration_cap",
+     "kind": "share",
+     "where": {
+      "family": "paid_search"
+     },
+     "sense": "<=",
+     "share": 0.4
+    }
+   ],
+   "model": "media_mix",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "search-brand",
+    "family": "paid_search",
+    "objective_group": "brand",
+    "conversions_per_unit": 0.0303,
+    "upper": 17000
+   },
+   {
+    "id": "search-generic",
+    "family": "paid_search",
+    "objective_group": "performance",
+    "conversions_per_unit": 0.0169,
+    "upper": 16000
+   },
+   {
+    "id": "social-prospecting",
+    "family": "social",
+    "objective_group": "performance",
+    "conversions_per_unit": 0.014,
+    "upper": 25000
+   },
+   {
+    "id": "social-video",
+    "family": "social",
+    "objective_group": "brand",
+    "conversions_per_unit": 0.0283,
+    "upper": 38000
+   },
+   {
+    "id": "display-retargeting",
+    "family": "display",
+    "objective_group": "performance",
+    "conversions_per_unit": 0.0198,
+    "upper": 24000
+   },
+   {
+    "id": "connected-tv",
+    "family": "video",
+    "objective_group": "brand",
+    "conversions_per_unit": 0.0129,
+    "upper": 32000
+   },
+   {
+    "id": "affiliate",
+    "family": "partner",
+    "objective_group": "performance",
+    "conversions_per_unit": 0.0418,
+    "upper": 41000
+   },
+   {
+    "id": "audio",
+    "family": "audio",
+    "objective_group": "brand",
+    "conversions_per_unit": 0.0326,
+    "upper": 42000
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-marketing_advertising-media_mix-0",
+  "capability": "allocate",
+  "industry": "marketing_advertising",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 8,
+   "dataset_hash": "6968f78e0bc292799b6be0005e57f01ba3200617a8da51f9bbd3238d27acc881"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "Amounts may take any value in range unless an item is marked integer or binary.",
+   "An item cannot be negative unless it gives a negative lower bound.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: Conversion rates in the budget and simulation models are assumed inputs, not measurements.",
+   "Guardrail: Conclusions about what an action achieved require the data checks of a treatment study."
+  ],
+  "constraints": [
+   "media_budget: weighted total <= 118000",
+   "brand_floor: selected total >= 0.15 x total",
+   "concentration_cap: selected total <= 0.4 x total"
+  ],
+  "method": {
+   "name": "pyomo+highs",
+   "version": "pyomo 6.11.0; highs 1.16.0",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem_class": "LP",
+   "allocation": [
+    {
+     "id": "search-brand",
+     "value": 17000.0
+    },
+    {
+     "id": "search-generic",
+     "value": 0.0
+    },
+    {
+     "id": "social-prospecting",
+     "value": 0.0
+    },
+    {
+     "id": "social-video",
+     "value": 18000.0
+    },
+    {
+     "id": "display-retargeting",
+     "value": 0.0
+    },
+    {
+     "id": "connected-tv",
+     "value": 0.0
+    },
+    {
+     "id": "affiliate",
+     "value": 41000.0
+    },
+    {
+     "id": "audio",
+     "value": 42000.0
+    }
+   ],
+   "objective": {
+    "sense": "maximize",
+    "value": 4107.5,
+    "linear": 4107.5,
+    "risk": 0.0
+   },
+   "constraints": [
+    {
+     "name": "media_budget",
+     "sense": "<=",
+     "rhs": 118000.0,
+     "share_limit": null,
+     "activity": 118000.0,
+     "slack": 0.0,
+     "binding": true,
+     "shadow_price": 0.0283
+    },
+    {
+     "name": "brand_floor",
+     "sense": ">=",
+     "rhs": 0.0,
+     "share_limit": 0.15,
+     "activity": 59300.0,
+     "slack": 59300.0,
+     "binding": false,
+     "shadow_price": 0.0
+    },
+    {
+     "name": "concentration_cap",
+     "sense": "<=",
+     "rhs": 0.0,
+     "share_limit": 0.4,
+     "activity": -30200.0,
+     "slack": 30200.0,
+     "binding": false,
+     "shadow_price": 0.0
+    }
+   ],
+   "mip_gap": null,
+   "best_bound": null
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "items",
+     "passed": true,
+     "detail": "have 8, need at least 1"
+    },
+    {
+     "name": "objective_values",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "budget_or_capacity_constraints",
+     "passed": true,
+     "detail": "have 3, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the plan changes if the supplied figures differ from reality was not tested."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 4107.5.\n“audio” is allocated 42000.\n“affiliate” is allocated 41000.\n“social-video” is allocated 18000.\n“search-brand” is allocated 17000.\n“media_budget” is at its limit.\nAt the margin, raising the “media_budget” limit by one unit changes the objective by 0.0283.\n“brand_floor” is not binding; its margin is 59300.\n“concentration_cap” is not binding; its margin is 30200.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "6968f78e0bc292799b6be0005e57f01ba3200617a8da51f9bbd3238d27acc881",
+   "items_total": 8,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "proportional split",
+    "rule_description": "Every item gets the same fraction of its upper limit, with over-represented groups scaled down to keep the share rules; the largest fraction that keeps every limit is used.",
+    "status": "feasible",
+    "sense": "maximize",
+    "ordi_objective": 4107.5,
+    "baseline_objective": 3104.103289134,
+    "improvement": 1003.396710866,
+    "improvement_percent": 32.32,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.allocate.baseline",
+    "checked_by": "ordi.capabilities.allocate.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Less budget and room per channel.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “media_budget”",
+       "operation": "scale",
+       "amount": 0.85,
+       "values_changed": 1
+      },
+      {
+       "target": "“upper” of every row that has it",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 8
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 3529.78,
+      "plan_changed": true,
+      "items_changed": 4
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 4107.5,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "More budget and room per channel.",
+     "changes": [
+      {
+       "target": "“rhs” of constraint “media_budget”",
+       "operation": "scale",
+       "amount": 1.15,
+       "values_changed": 1
+      },
+      {
+       "target": "“upper” of every row that has it",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 8
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 4685.22,
+      "plan_changed": true,
+      "items_changed": 4
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "media budget",
+      "down": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “media_budget”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 3773.56,
+        "plan_changed": true,
+        "items_changed": 1
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“rhs” of constraint “media_budget”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 4441.44,
+        "plan_changed": true,
+        "items_changed": 1
+       }
+      }
+     },
+     {
+      "name": "brand share floor",
+      "down": {
+       "changes": [
+        {
+         "target": "“share” of constraint “brand_floor”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 4107.5,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“share” of constraint “brand_floor”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 4107.5,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "paid search share cap",
+      "down": {
+       "changes": [
+        {
+         "target": "“share” of constraint “concentration_cap”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 4107.5,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“share” of constraint “concentration_cap”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 4107.5,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "assumed conversion rate of the largest channel",
+      "down": {
+       "changes": [
+        {
+         "target": "“conversions_per_unit” of rows with id affiliate",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 3936.12,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“conversions_per_unit” of rows with id affiliate",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 4278.88,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     }
+    ],
+    "inputs_count": 4,
+    "runs": 8,
+    "changed_runs": 2,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 3773.56,
+    "objective_high": 4441.44
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended allocation has an objective of 4107.5; the aim is to maximize it.",
+    "Result vs a simple rule (proportional split), under the same constraints: the recommended plan is better by 1003.396711 (32.32 percent), 4107.5 against 3104.103289 for the rule."
+   ],
+   "decide": [
+    "Whether to act on the amount for “audio”: 42000.",
+    "Whether to act on the amount for “affiliate”: 41000.",
+    "Whether to act on the amount for “social-video”: 18000.",
+    "Whether the limit “media_budget” should stay as it is; the plan reaches it.",
+    "Under the conservative settings the objective is 3529.78 and the plan differs in 4 of 8 items.",
+    "Under the balanced settings the objective is 4107.5 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 4685.22 and the plan differs in 4 of 8 items."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 4. Runs: 8. Runs with a different plan: 2.",
+    "Across those runs and the recommended plan the objective ran from 3773.56 to 4441.44.",
+    "The plan changed when this input moved: “media budget”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
+ },
+ "what_if": {
+  "label": "precomputed scenarios, not a live run",
+  "model": "media_mix",
+  "capability": "allocate",
+  "items": "items",
+  "config_hash": "b1ad6780c9922d87e5f81a9981238b309517e5fdb085ef0b9d73c61b8e60ba4e",
+  "dataset_hash": "6968f78e0bc292799b6be0005e57f01ba3200617a8da51f9bbd3238d27acc881",
+  "provenance": "model_generated",
+  "objective": {
+   "name": "Assumed conversions",
+   "unit": "conversions",
+   "sense": "maximize"
+  },
+  "levers": [
+   {
+    "id": "budget",
+    "name": "Media budget",
+    "unit": "currency",
+    "operation": "scale",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": 0.6,
+      "value": 70800.0
+     },
+     {
+      "amount": 0.8,
+      "value": 94400.0
+     },
+     {
+      "amount": 1.0,
+      "value": 118000.0
+     },
+     {
+      "amount": 1.2,
+      "value": 141600.0
+     },
+     {
+      "amount": 1.4,
+      "value": 165200.0
+     }
+    ]
+   },
+   {
+    "id": "capacity",
+    "name": "Most each channel can take",
+    "unit": "percent of the supplied values",
+    "operation": "scale",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": 0.6,
+      "value": 60.0
+     },
+     {
+      "amount": 0.8,
+      "value": 80.0
+     },
+     {
+      "amount": 1.0,
+      "value": 100.0
+     },
+     {
+      "amount": 1.2,
+      "value": 120.0
+     },
+     {
+      "amount": 1.4,
+      "value": 140.0
+     }
+    ]
+   }
+  ],
+  "scenarios": [
+   {
+    "id": "base",
+    "name": "Base",
+    "description": "The inputs as supplied.",
+    "point": 12
+   },
+   {
+    "id": "demand_shock",
+    "name": "Demand shock",
+    "description": "Every channel can take 40 percent less.",
+    "point": 10
+   },
+   {
+    "id": "budget_cut",
+    "name": "Budget cut",
+    "description": "The media budget is 20 percent lower.",
+    "point": 7
+   },
+   {
+    "id": "cautious",
+    "name": "Cautious",
+    "description": "The budget and what each channel can take are both 20 percent lower.",
+    "point": 6
+   }
+  ],
+  "base_point": 12,
+  "solves": 25,
+  "points": [
+   {
+    "index": 0,
+    "at": [
+     0,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.6,
+      "value": 70800.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 2464.5,
+    "delta": {
+     "objective": -1643.0,
+     "percent": -40.0
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 70800.0,
+      "delta": -47200.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 4.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 70800.0,
+      "limit": 70800.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "24600"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "25200"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "10200"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "10800"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 70800 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Assumed conversions: 2464.5 conversions, 1643 (40 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 8 items.",
+     "Used in full in this run: “media budget” (70800 of 70800 currency)."
+    ]
+   },
+   {
+    "index": 1,
+    "at": [
+     0,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.6,
+      "value": 70800.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 2599.72,
+    "delta": {
+     "objective": -1507.78,
+     "percent": -36.71
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 70800.0,
+      "delta": -47200.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 3.0,
+      "delta": -1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 70800.0,
+      "limit": 70800.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "32800"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "33600"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "4400"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 70800 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Assumed conversions: 2599.72 conversions, 1507.78 (36.71 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 8 items.",
+     "Used in full in this run: “media budget” (70800 of 70800 currency)."
+    ]
+   },
+   {
+    "index": 2,
+    "at": [
+     0,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.6,
+      "value": 70800.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 2685.28,
+    "delta": {
+     "objective": -1422.22,
+     "percent": -34.62
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 70800.0,
+      "delta": -47200.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 2.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 70800.0,
+      "limit": 70800.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 3,
+     "examples": [
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "29800"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "0"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 70800 in this run (currency).",
+     "Assumed conversions: 2685.28 conversions, 1422.22 (34.62 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 3 of 8 items.",
+     "Used in full in this run: “media budget” (70800 of 70800 currency)."
+    ]
+   },
+   {
+    "index": 3,
+    "at": [
+     0,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.6,
+      "value": 70800.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 2760.72,
+    "delta": {
+     "objective": -1346.78,
+     "percent": -32.79
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 70800.0,
+      "delta": -47200.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 2.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 70800.0,
+      "limit": 70800.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "49200"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "21600"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "0"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 70800 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Assumed conversions: 2760.72 conversions, 1346.78 (32.79 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 8 items.",
+     "Used in full in this run: “media budget” (70800 of 70800 currency)."
+    ]
+   },
+   {
+    "index": 4,
+    "at": [
+     0,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.6,
+      "value": 70800.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 2836.16,
+    "delta": {
+     "objective": -1271.34,
+     "percent": -30.95
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 70800.0,
+      "delta": -47200.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 2.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 70800.0,
+      "limit": 70800.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "57400"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "13400"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "0"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 70800 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Assumed conversions: 2836.16 conversions, 1271.34 (30.95 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 8 items.",
+     "Used in full in this run: “media budget” (70800 of 70800 currency)."
+    ]
+   },
+   {
+    "index": 5,
+    "at": [
+     1,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.8,
+      "value": 94400.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 3033.78,
+    "delta": {
+     "objective": -1073.72,
+     "percent": -26.14
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 94400.0,
+      "delta": -23600.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 5.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 94400.0,
+      "limit": 94400.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 5,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "24600"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "25200"
+      },
+      {
+       "id": "display-retargeting",
+       "base": "0",
+       "value": "11600"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "10200"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "22800"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 94400 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Assumed conversions: 3033.78 conversions, 1073.72 (26.14 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 5 of 8 items.",
+     "Used in full in this run: “media budget” (94400 of 94400 currency)."
+    ]
+   },
+   {
+    "index": 6,
+    "at": [
+     1,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.8,
+      "value": 94400.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 3286.0,
+    "delta": {
+     "objective": -821.5,
+     "percent": -20.0
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 94400.0,
+      "delta": -23600.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 4.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 94400.0,
+      "limit": 94400.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "32800"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "33600"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "13600"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "14400"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 94400 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Assumed conversions: 3286 conversions, 821.5 (20 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 8 items.",
+     "Used in full in this run: “media budget” (94400 of 94400 currency)."
+    ]
+   },
+   {
+    "index": 7,
+    "at": [
+     1,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.8,
+      "value": 94400.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 3428.42,
+    "delta": {
+     "objective": -679.08,
+     "percent": -16.53
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 94400.0,
+      "delta": -23600.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 3.0,
+      "delta": -1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 94400.0,
+      "limit": 94400.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "11400"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 94400 in this run (currency).",
+     "Assumed conversions: 3428.42 conversions, 679.08 (16.53 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 8 items.",
+     "Used in full in this run: “media budget” (94400 of 94400 currency)."
+    ]
+   },
+   {
+    "index": 8,
+    "at": [
+     1,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.8,
+      "value": 94400.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 3530.08,
+    "delta": {
+     "objective": -577.42,
+     "percent": -14.06
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 94400.0,
+      "delta": -23600.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 2.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 94400.0,
+      "limit": 94400.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "49200"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "45200"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "0"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 94400 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Assumed conversions: 3530.08 conversions, 577.42 (14.06 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 8 items.",
+     "Used in full in this run: “media budget” (94400 of 94400 currency)."
+    ]
+   },
+   {
+    "index": 9,
+    "at": [
+     1,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 0.8,
+      "value": 94400.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 3605.52,
+    "delta": {
+     "objective": -501.98,
+     "percent": -12.22
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 94400.0,
+      "delta": -23600.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 2.0,
+      "delta": -2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 94400.0,
+      "limit": 94400.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "57400"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "37000"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "0"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 94400 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Assumed conversions: 3605.52 conversions, 501.98 (12.22 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 8 items.",
+     "Used in full in this run: “media budget” (94400 of 94400 currency)."
+    ]
+   },
+   {
+    "index": 10,
+    "at": [
+     2,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 118000.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 3408.26,
+    "delta": {
+     "objective": -699.24,
+     "percent": -17.02
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 118000.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 7.0,
+      "delta": 3.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 118000.0,
+      "limit": 118000.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 7,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "24600"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "25200"
+      },
+      {
+       "id": "display-retargeting",
+       "base": "0",
+       "value": "14400"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "10200"
+      },
+      {
+       "id": "search-generic",
+       "base": "0",
+       "value": "9600"
+      }
+     ]
+    },
+    "summary": [
+     "“Most each channel can take”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Assumed conversions: 3408.26 conversions, 699.24 (17.02 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 7 of 8 items.",
+     "Used in full in this run: “media budget” (118000 of 118000 currency)."
+    ]
+   },
+   {
+    "index": 11,
+    "at": [
+     2,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 118000.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 3889.28,
+    "delta": {
+     "objective": -218.22,
+     "percent": -5.31
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 118000.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 5.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 118000.0,
+      "limit": 118000.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 5,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "32800"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "33600"
+      },
+      {
+       "id": "display-retargeting",
+       "base": "0",
+       "value": "7600"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "13600"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "30400"
+      }
+     ]
+    },
+    "summary": [
+     "“Most each channel can take”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Assumed conversions: 3889.28 conversions, 218.22 (5.31 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 5 of 8 items.",
+     "Used in full in this run: “media budget” (118000 of 118000 currency)."
+    ]
+   },
+   {
+    "index": 12,
+    "at": [
+     2,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 118000.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 4107.5,
+    "delta": {
+     "objective": 0.0,
+     "percent": 0.0
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 118000.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 4.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 118000.0,
+      "limit": 118000.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "This is the Base run, solved with the inputs as supplied.",
+     "Assumed conversions: 4107.5 conversions (higher is better).",
+     "Used in full in this run: “media budget” (118000 of 118000 currency)."
+    ]
+   },
+   {
+    "index": 13,
+    "at": [
+     2,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 118000.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 4257.12,
+    "delta": {
+     "objective": 149.62,
+     "percent": 3.64
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 118000.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 3.0,
+      "delta": -1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 118000.0,
+      "limit": 118000.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "49200"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "50400"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "18400"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Most each channel can take”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Assumed conversions: 4257.12 conversions, 149.62 (3.64 percent) above the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 8 items.",
+     "Used in full in this run: “media budget” (118000 of 118000 currency)."
+    ]
+   },
+   {
+    "index": 14,
+    "at": [
+     2,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.0,
+      "value": 118000.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 4370.74,
+    "delta": {
+     "objective": 263.24,
+     "percent": 6.41
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 118000.0,
+      "delta": 0.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 3.0,
+      "delta": -1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 118000.0,
+      "limit": 118000.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "57400"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "58800"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "1800"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "0"
+      }
+     ]
+    },
+    "summary": [
+     "“Most each channel can take”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Assumed conversions: 4370.74 conversions, 263.24 (6.41 percent) above the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 8 items.",
+     "Used in full in this run: “media budget” (118000 of 118000 currency)."
+    ]
+   },
+   {
+    "index": 15,
+    "at": [
+     3,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.2,
+      "value": 141600.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 3709.14,
+    "delta": {
+     "objective": -398.36,
+     "percent": -9.7
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 141000.0,
+      "delta": 23000.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 8.0,
+      "delta": 4.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "media budget",
+      "activity": 141000.0,
+      "limit": 141600.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 8,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "24600"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "25200"
+      },
+      {
+       "id": "connected-tv",
+       "base": "0",
+       "value": "19200"
+      },
+      {
+       "id": "display-retargeting",
+       "base": "0",
+       "value": "14400"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "10200"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 141600 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Assumed conversions: 3709.14 conversions, 398.36 (9.7 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 8 of 8 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “media budget” (141000 of 141600 currency)."
+    ]
+   },
+   {
+    "index": 16,
+    "at": [
+     3,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.2,
+      "value": 141600.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 4321.76,
+    "delta": {
+     "objective": 214.26,
+     "percent": 5.22
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 141600.0,
+      "delta": 23600.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 6.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 141600.0,
+      "limit": 141600.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 6,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "32800"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "33600"
+      },
+      {
+       "id": "display-retargeting",
+       "base": "0",
+       "value": "19200"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "13600"
+      },
+      {
+       "id": "search-generic",
+       "base": "0",
+       "value": "12000"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 141600 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Assumed conversions: 4321.76 conversions, 214.26 (5.22 percent) above the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 6 of 8 items.",
+     "Used in full in this run: “media budget” (141600 of 141600 currency)."
+    ]
+   },
+   {
+    "index": 17,
+    "at": [
+     3,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.2,
+      "value": 141600.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 4744.78,
+    "delta": {
+     "objective": 637.28,
+     "percent": 15.52
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 141600.0,
+      "delta": 23600.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 5.0,
+      "delta": 1.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 141600.0,
+      "limit": 141600.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "display-retargeting",
+       "base": "0",
+       "value": "3600"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "38000"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 141600 in this run (currency).",
+     "Assumed conversions: 4744.78 conversions, 637.28 (15.52 percent) above the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 2 of 8 items.",
+     "Used in full in this run: “media budget” (141600 of 141600 currency)."
+    ]
+   },
+   {
+    "index": 18,
+    "at": [
+     3,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.2,
+      "value": 141600.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 4929.0,
+    "delta": {
+     "objective": 821.5,
+     "percent": 20.0
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 141600.0,
+      "delta": 23600.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 4.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 141600.0,
+      "limit": 141600.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "49200"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "50400"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "20400"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "21600"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 141600 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Assumed conversions: 4929 conversions, 821.5 (20 percent) above the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 8 items.",
+     "Used in full in this run: “media budget” (141600 of 141600 currency)."
+    ]
+   },
+   {
+    "index": 19,
+    "at": [
+     3,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.2,
+      "value": 141600.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 5082.62,
+    "delta": {
+     "objective": 975.12,
+     "percent": 23.74
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 141600.0,
+      "delta": 23600.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 4.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 141600.0,
+      "limit": 141600.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "57400"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "58800"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "23800"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "1600"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 141600 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Assumed conversions: 5082.62 conversions, 975.12 (23.74 percent) above the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 8 items.",
+     "Used in full in this run: “media budget” (141600 of 141600 currency)."
+    ]
+   },
+   {
+    "index": 20,
+    "at": [
+     4,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.4,
+      "value": 165200.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.6,
+      "value": 60.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 3709.14,
+    "delta": {
+     "objective": -398.36,
+     "percent": -9.7
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 141000.0,
+      "delta": 23000.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 8.0,
+      "delta": 4.0
+     }
+    ],
+    "binding": [],
+    "room": [
+     {
+      "name": "media budget",
+      "activity": 141000.0,
+      "limit": 165200.0,
+      "unit": "currency"
+     }
+    ],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 8,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "24600"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "25200"
+      },
+      {
+       "id": "connected-tv",
+       "base": "0",
+       "value": "19200"
+      },
+      {
+       "id": "display-retargeting",
+       "base": "0",
+       "value": "14400"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "10200"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 165200 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 60 in this run (percent of the supplied values).",
+     "Assumed conversions: 3709.14 conversions, 398.36 (9.7 percent) below the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 8 of 8 items.",
+     "No limit listed for this model is used in full in this run.",
+     "Not used in full: “media budget” (141000 of 165200 currency)."
+    ]
+   },
+   {
+    "index": 21,
+    "at": [
+     4,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.4,
+      "value": 165200.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 4651.4,
+    "delta": {
+     "objective": 543.9,
+     "percent": 13.24
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 165200.0,
+      "delta": 47200.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 8.0,
+      "delta": 4.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 165200.0,
+      "limit": 165200.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 8,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "32800"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "33600"
+      },
+      {
+       "id": "connected-tv",
+       "base": "0",
+       "value": "2800"
+      },
+      {
+       "id": "display-retargeting",
+       "base": "0",
+       "value": "19200"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "13600"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 165200 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Assumed conversions: 4651.4 conversions, 543.9 (13.24 percent) above the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 8 of 8 items.",
+     "Used in full in this run: “media budget” (165200 of 165200 currency)."
+    ]
+   },
+   {
+    "index": 22,
+    "at": [
+     4,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.4,
+      "value": 165200.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 5202.78,
+    "delta": {
+     "objective": 1095.28,
+     "percent": 26.67
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 165200.0,
+      "delta": 47200.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 6.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 165200.0,
+      "limit": 165200.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 3,
+     "examples": [
+      {
+       "id": "display-retargeting",
+       "base": "0",
+       "value": "24000"
+      },
+      {
+       "id": "search-generic",
+       "base": "0",
+       "value": "3200"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "38000"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 165200 in this run (currency).",
+     "Assumed conversions: 5202.78 conversions, 1095.28 (26.67 percent) above the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 3 of 8 items.",
+     "Used in full in this run: “media budget” (165200 of 165200 currency)."
+    ]
+   },
+   {
+    "index": 23,
+    "at": [
+     4,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.4,
+      "value": 165200.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 5596.88,
+    "delta": {
+     "objective": 1489.38,
+     "percent": 36.26
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 165200.0,
+      "delta": 47200.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 4.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 165200.0,
+      "limit": 165200.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "49200"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "50400"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "20400"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "45200"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 165200 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Assumed conversions: 5596.88 conversions, 1489.38 (36.26 percent) above the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 8 items.",
+     "Used in full in this run: “media budget” (165200 of 165200 currency)."
+    ]
+   },
+   {
+    "index": 24,
+    "at": [
+     4,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "budget",
+      "amount": 1.4,
+      "value": 165200.0,
+      "values_changed": 1
+     },
+     {
+      "lever": "capacity",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 8
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": 5750.5,
+    "delta": {
+     "objective": 1643.0,
+     "percent": 40.0
+    },
+    "outputs": [
+     {
+      "id": "media_budget",
+      "name": "media budget used",
+      "unit": "currency",
+      "value": 165200.0,
+      "delta": 47200.0
+     },
+     {
+      "id": "items_chosen",
+      "name": "items given an amount",
+      "unit": "items",
+      "value": 4.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "media budget",
+      "activity": 165200.0,
+      "limit": 165200.0,
+      "unit": "currency"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 8,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "affiliate",
+       "base": "41000",
+       "value": "57400"
+      },
+      {
+       "id": "audio",
+       "base": "42000",
+       "value": "58800"
+      },
+      {
+       "id": "search-brand",
+       "base": "17000",
+       "value": "23800"
+      },
+      {
+       "id": "social-video",
+       "base": "18000",
+       "value": "25200"
+      }
+     ]
+    },
+    "summary": [
+     "“Media budget”: 118000 in Base, 165200 in this run (currency).",
+     "“Most each channel can take”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Assumed conversions: 5750.5 conversions, 1643 (40 percent) above the 4107.5 of Base (higher is better).",
+     "The plan differs from the Base plan in 4 of 8 items.",
+     "Used in full in this run: “media budget” (165200 of 165200 currency)."
+    ]
+   }
+  ],
+  "capital_decision": null
+ }
+}

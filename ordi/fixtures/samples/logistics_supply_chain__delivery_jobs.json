@@ -1,0 +1,623 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-logistics_supply_chain-delivery_jobs-0",
+  "capability": "schedule",
+  "industry": "logistics_supply_chain",
+  "params": {
+   "problem": "intervals",
+   "objective": {
+    "tardiness_weight": 1,
+    "makespan_weight": 0
+   },
+   "time_limit_s": 5,
+   "model": "delivery_jobs",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "type": "resource",
+    "id": "van-1",
+    "available": [
+     [
+      0,
+      600
+     ]
+    ]
+   },
+   {
+    "type": "resource",
+    "id": "van-2",
+    "available": [
+     [
+      0,
+      600
+     ]
+    ]
+   },
+   {
+    "type": "resource",
+    "id": "van-3",
+    "available": [
+     [
+      0,
+      600
+     ]
+    ]
+   },
+   {
+    "type": "resource",
+    "id": "van-4",
+    "available": [
+     [
+      0,
+      600
+     ]
+    ]
+   },
+   {
+    "type": "task",
+    "id": "job-01",
+    "duration": 75,
+    "release": 75,
+    "due": 195,
+    "deadline": 600,
+    "priority": 3
+   },
+   {
+    "type": "task",
+    "id": "job-02",
+    "duration": 55,
+    "release": 165,
+    "due": 280,
+    "deadline": 600,
+    "priority": 3
+   },
+   {
+    "type": "task",
+    "id": "job-03",
+    "duration": 45,
+    "release": 135,
+    "due": 240,
+    "deadline": 600,
+    "priority": 2
+   },
+   {
+    "type": "task",
+    "id": "job-04",
+    "duration": 90,
+    "release": 180,
+    "due": 360,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "job-05",
+    "duration": 65,
+    "release": 150,
+    "due": 320,
+    "deadline": 600,
+    "priority": 2
+   },
+   {
+    "type": "task",
+    "id": "job-06",
+    "duration": 75,
+    "release": 105,
+    "due": 255,
+    "deadline": 600,
+    "priority": 2
+   },
+   {
+    "type": "task",
+    "id": "job-07",
+    "duration": 70,
+    "release": 75,
+    "due": 235,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "job-08",
+    "duration": 85,
+    "release": 90,
+    "due": 265,
+    "deadline": 600,
+    "priority": 2
+   },
+   {
+    "type": "task",
+    "id": "job-09",
+    "duration": 70,
+    "release": 150,
+    "due": 340,
+    "deadline": 600,
+    "priority": 3
+   },
+   {
+    "type": "task",
+    "id": "job-10",
+    "duration": 60,
+    "release": 105,
+    "due": 240,
+    "deadline": 600,
+    "priority": 2
+   },
+   {
+    "type": "task",
+    "id": "job-11",
+    "duration": 30,
+    "release": 135,
+    "due": 225,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "job-12",
+    "duration": 60,
+    "release": 120,
+    "due": 240,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "job-13",
+    "duration": 40,
+    "release": 75,
+    "due": 280,
+    "deadline": 600,
+    "priority": 3
+   },
+   {
+    "type": "task",
+    "id": "job-14",
+    "duration": 60,
+    "release": 45,
+    "due": 255,
+    "deadline": 600,
+    "priority": 3
+   },
+   {
+    "type": "task",
+    "id": "job-15",
+    "duration": 85,
+    "release": 165,
+    "due": 340,
+    "deadline": 600,
+    "priority": 1
+   },
+   {
+    "type": "task",
+    "id": "job-16",
+    "duration": 50,
+    "release": 180,
+    "due": 350,
+    "deadline": 600,
+    "priority": 3
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-logistics_supply_chain-delivery_jobs-0",
+  "capability": "schedule",
+  "industry": "logistics_supply_chain",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 20,
+   "dataset_hash": "bb54521f4ae7ed7bc1232e8d1ce1e567726f773c83036d1cee00844934eef157"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "All times are whole numbers in one unit; one resource does one thing at a time.",
+   "Costs, weights and priorities are used to three decimals."
+  ],
+  "constraints": [
+   "mandatory:job-01: job-01 must be scheduled",
+   "window:job-01: job-01 must run between its release and deadline",
+   "mandatory:job-02: job-02 must be scheduled",
+   "window:job-02: job-02 must run between its release and deadline",
+   "mandatory:job-03: job-03 must be scheduled",
+   "window:job-03: job-03 must run between its release and deadline",
+   "mandatory:job-04: job-04 must be scheduled",
+   "window:job-04: job-04 must run between its release and deadline",
+   "mandatory:job-05: job-05 must be scheduled",
+   "window:job-05: job-05 must run between its release and deadline",
+   "mandatory:job-06: job-06 must be scheduled",
+   "window:job-06: job-06 must run between its release and deadline",
+   "mandatory:job-07: job-07 must be scheduled",
+   "window:job-07: job-07 must run between its release and deadline",
+   "mandatory:job-08: job-08 must be scheduled",
+   "window:job-08: job-08 must run between its release and deadline",
+   "mandatory:job-09: job-09 must be scheduled",
+   "window:job-09: job-09 must run between its release and deadline",
+   "mandatory:job-10: job-10 must be scheduled",
+   "window:job-10: job-10 must run between its release and deadline",
+   "mandatory:job-11: job-11 must be scheduled",
+   "window:job-11: job-11 must run between its release and deadline",
+   "mandatory:job-12: job-12 must be scheduled",
+   "window:job-12: job-12 must run between its release and deadline",
+   "mandatory:job-13: job-13 must be scheduled",
+   "window:job-13: job-13 must run between its release and deadline",
+   "mandatory:job-14: job-14 must be scheduled",
+   "window:job-14: job-14 must run between its release and deadline",
+   "mandatory:job-15: job-15 must be scheduled",
+   "window:job-15: job-15 must run between its release and deadline",
+   "mandatory:job-16: job-16 must be scheduled",
+   "window:job-16: job-16 must run between its release and deadline",
+   "availability:van-1: van-1 is only available at stated times",
+   "availability:van-2: van-2 is only available at stated times",
+   "availability:van-3: van-3 is only available at stated times",
+   "availability:van-4: van-4 is only available at stated times"
+  ],
+  "method": {
+   "name": "ortools-cp-sat",
+   "version": "ortools 9.15.6755",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem": "intervals",
+   "assignments": [
+    {
+     "demand": "job-14",
+     "resource": "van-3",
+     "start": 45,
+     "end": 105
+    },
+    {
+     "demand": "job-01",
+     "resource": "van-4",
+     "start": 75,
+     "end": 150
+    },
+    {
+     "demand": "job-07",
+     "resource": "van-2",
+     "start": 75,
+     "end": 145
+    },
+    {
+     "demand": "job-13",
+     "resource": "van-1",
+     "start": 75,
+     "end": 115
+    },
+    {
+     "demand": "job-06",
+     "resource": "van-3",
+     "start": 105,
+     "end": 180
+    },
+    {
+     "demand": "job-03",
+     "resource": "van-1",
+     "start": 135,
+     "end": 180
+    },
+    {
+     "demand": "job-08",
+     "resource": "van-2",
+     "start": 145,
+     "end": 230
+    },
+    {
+     "demand": "job-12",
+     "resource": "van-4",
+     "start": 150,
+     "end": 210
+    },
+    {
+     "demand": "job-10",
+     "resource": "van-1",
+     "start": 180,
+     "end": 240
+    },
+    {
+     "demand": "job-11",
+     "resource": "van-3",
+     "start": 180,
+     "end": 210
+    },
+    {
+     "demand": "job-02",
+     "resource": "van-3",
+     "start": 210,
+     "end": 265
+    },
+    {
+     "demand": "job-09",
+     "resource": "van-4",
+     "start": 210,
+     "end": 280
+    },
+    {
+     "demand": "job-15",
+     "resource": "van-2",
+     "start": 230,
+     "end": 315
+    },
+    {
+     "demand": "job-05",
+     "resource": "van-1",
+     "start": 240,
+     "end": 305
+    },
+    {
+     "demand": "job-04",
+     "resource": "van-3",
+     "start": 265,
+     "end": 355
+    },
+    {
+     "demand": "job-16",
+     "resource": "van-4",
+     "start": 280,
+     "end": 330
+    }
+   ],
+   "objective": {
+    "sense": "minimize",
+    "value": 0.0
+   },
+   "best_bound": 0.0,
+   "soft_violations": [],
+   "partial": false
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "resources",
+     "passed": true,
+     "detail": "have 4, need at least 1"
+    },
+    {
+     "name": "demand",
+     "passed": true,
+     "detail": "have 16, need at least 1"
+    },
+    {
+     "name": "time_windows",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the schedule changes if durations, availability or demand differ was not tested."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe minimized objective value is 0.\n“job-14” runs on “van-3” from 45 to 105.\n“job-01” runs on “van-4” from 75 to 150.\n“job-07” runs on “van-2” from 75 to 145.\n“job-13” runs on “van-1” from 75 to 115.\n“job-06” runs on “van-3” from 105 to 180.\n“job-03” runs on “van-1” from 135 to 180.\n“job-08” runs on “van-2” from 145 to 230.\n“job-12” runs on “van-4” from 150 to 210.\nFurther assignments are listed in the result.\nNo soft preference was missed.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "bb54521f4ae7ed7bc1232e8d1ce1e567726f773c83036d1cee00844934eef157",
+   "items_total": 16,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "first-fit",
+    "rule_description": "In order of release time, each job goes to the eligible resource that can start it soonest; due times and priorities are not looked at.",
+    "status": "feasible",
+    "sense": "minimize",
+    "ordi_objective": 0.0,
+    "baseline_objective": 0.0,
+    "improvement": 0.0,
+    "improvement_percent": null,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.schedule.baseline",
+    "checked_by": "ordi.capabilities.schedule.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Jobs take longer.",
+     "changes": [
+      {
+       "target": "“duration” of rows with type task",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 16
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 16.0,
+      "plan_changed": true,
+      "items_changed": 12
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 0.0,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "Jobs take less time.",
+     "changes": [
+      {
+       "target": "“duration” of rows with type task",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 16
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 0.0,
+      "plan_changed": true,
+      "items_changed": 14
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "job durations",
+      "down": {
+       "changes": [
+        {
+         "target": "“duration” of rows with type task",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 16
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.0,
+        "plan_changed": true,
+        "items_changed": 14
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“duration” of rows with type task",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 16
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 16.0,
+        "plan_changed": true,
+        "items_changed": 12
+       }
+      }
+     },
+     {
+      "name": "due times",
+      "down": {
+       "changes": [
+        {
+         "target": "“due” of rows with type task",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 16
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_time_limit",
+        "objective": 72.0,
+        "plan_changed": true,
+        "items_changed": 14
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“due” of rows with type task",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 16
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.0,
+        "plan_changed": true,
+        "items_changed": 13
+       }
+      }
+     },
+     {
+      "name": "earliest start times",
+      "down": {
+       "changes": [
+        {
+         "target": "“release” of rows with type task",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 16
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.0,
+        "plan_changed": true,
+        "items_changed": 16
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“release” of rows with type task",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 16
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.0,
+        "plan_changed": true,
+        "items_changed": 16
+       }
+      }
+     }
+    ],
+    "inputs_count": 3,
+    "runs": 6,
+    "changed_runs": 6,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 0.0,
+    "objective_high": 72.0
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended schedule has an objective of 0; lower is better.",
+    "Result vs a simple rule (first-fit), under the same constraints: the objective is the same, 0."
+   ],
+   "decide": [
+    "Whether to adopt this schedule; no soft preference was missed.",
+    "Under the conservative settings the objective is 16 and the plan differs in 12 of 16 shifts or jobs.",
+    "Under the balanced settings the objective is 0 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 0 and the plan differs in 14 of 16 shifts or jobs."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 3. Runs: 6. Runs with a different plan: 6.",
+    "Across those runs and the recommended plan the objective ran from 0 to 72.",
+    "The plan changed when this input moved: “job durations”.",
+    "The plan changed when this input moved: “due times”.",
+    "The plan changed when this input moved: “earliest start times”.",
+    "A different plan can also be a tie between equally good plans, or a different search path."
+   ]
+  }
+ }
+}

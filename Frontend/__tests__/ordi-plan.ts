@@ -1,22 +1,13 @@
-// The industry table of plan section 6, read from the plan itself so the demo cannot drift from it.
+// The capabilities each wave B industry must show, kept apart from the code under test so the demo cannot drift.
 import fs from 'node:fs';
 import path from 'node:path';
 
-const NAMES: Record<string, string> = {
-  insurance: 'Insurance',
-  saas_technology: 'SaaS & Technology',
-  manufacturing: 'Manufacturing',
-  healthcare_operations: 'Healthcare Operations',
-  energy_utilities: 'Energy & Utilities',
-  real_estate: 'Real Estate',
-  marketing_advertising: 'Marketing & Advertising',
-};
+const rows: Record<string, string[]> = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../../ordi/fixtures/wave_b_capabilities.json'), 'utf8'),
+);
 
-const plan = fs.readFileSync(path.resolve(__dirname, '../../docs/ORDI_CLAUDE_CODE_PLAN.md'), 'utf8');
-
-/** The capabilities the plan lists for a wave B industry, sorted. */
+/** The capabilities listed for a wave B industry, sorted. */
 export function planRow(slug: string): string[] {
-  const row = plan.split(/\r?\n/).find((line) => line.startsWith(`| ${NAMES[slug]} |`));
-  if (!row) throw new Error(`No plan row for ${slug}`);
-  return row.split('|')[2].split('(')[0].split('+').map((word) => word.trim()).sort();
+  if (!rows[slug]) throw new Error(`No capability row for ${slug}`);
+  return [...rows[slug]].sort();
 }

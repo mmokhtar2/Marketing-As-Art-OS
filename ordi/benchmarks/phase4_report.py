@@ -2,7 +2,7 @@
 
     python -m ordi.benchmarks.phase4_report
 
-Writes docs/ordi/phase4_coverage.md, docs/ordi/phase4_resources.md and example results under docs/ordi/samples/.
+Writes docs/ordi/phase4_coverage.md, docs/ordi/phase4_resources.md and example results under ordi/fixtures/samples/.
 Everything is measured on generated data with a known effect: it says how the method behaves when its assumptions
 hold or are broken in these particular ways, and nothing about any real data set.
 """
@@ -21,7 +21,7 @@ from pathlib import Path
 
 from ordi.datasets.synthetic import PLANTED, sample
 
-DOCS = Path(__file__).resolve().parents[2] / "docs" / "ordi"
+DOCS = Path(__file__).resolve().parents[1] / "fixtures"
 SEED = 0
 EXAMPLE_ROWS = 20
 COVERAGE_SEEDS = 1000

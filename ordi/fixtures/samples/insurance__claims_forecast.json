@@ -1,0 +1,931 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-insurance-claims_forecast-0",
+  "capability": "forecast",
+  "industry": "insurance",
+  "params": {
+   "frequency": "daily",
+   "horizon": 14,
+   "series": "claims",
+   "model": "claims_forecast",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "date": "2026-01-05",
+    "value": 203.47
+   },
+   {
+    "date": "2026-01-06",
+    "value": 177.4
+   },
+   {
+    "date": "2026-01-07",
+    "value": 178.25
+   },
+   {
+    "date": "2026-01-08",
+    "value": 158.81
+   },
+   {
+    "date": "2026-01-09",
+    "value": 157.49
+   },
+   {
+    "date": "2026-01-10",
+    "value": 83.58
+   },
+   {
+    "date": "2026-01-11",
+    "value": 64.12
+   },
+   {
+    "date": "2026-01-12",
+    "value": 200.88
+   },
+   {
+    "date": "2026-01-13",
+    "value": 180.94
+   },
+   {
+    "date": "2026-01-14",
+    "value": 176.69
+   },
+   {
+    "date": "2026-01-15",
+    "value": 170.74
+   },
+   {
+    "date": "2026-01-16",
+    "value": 180.68
+   },
+   {
+    "date": "2026-01-17",
+    "value": 90.88
+   },
+   {
+    "date": "2026-01-18",
+    "value": 86.83
+   },
+   {
+    "date": "2026-01-19",
+    "value": 202.09
+   },
+   {
+    "date": "2026-01-20",
+    "value": 180.52
+   },
+   {
+    "date": "2026-01-21",
+    "value": 173.77
+   },
+   {
+    "date": "2026-01-22",
+    "value": 169.53
+   },
+   {
+    "date": "2026-01-23",
+    "value": 179.38
+   },
+   {
+    "date": "2026-01-24",
+    "value": 87.77
+   },
+   {
+    "date": "2026-01-25",
+    "value": 89.36
+   },
+   {
+    "date": "2026-01-26",
+    "value": 222.58
+   },
+   {
+    "date": "2026-01-27",
+    "value": 195.15
+   },
+   {
+    "date": "2026-01-28",
+    "value": 187.77
+   },
+   {
+    "date": "2026-01-29",
+    "value": 162.3
+   },
+   {
+    "date": "2026-01-30",
+    "value": 177.97
+   },
+   {
+    "date": "2026-01-31",
+    "value": 97.28
+   },
+   {
+    "date": "2026-02-01",
+    "value": 60.58
+   },
+   {
+    "date": "2026-02-02",
+    "value": 221.1
+   },
+   {
+    "date": "2026-02-03",
+    "value": 189.99
+   },
+   {
+    "date": "2026-02-04",
+    "value": 183.89
+   },
+   {
+    "date": "2026-02-05",
+    "value": 178.58
+   },
+   {
+    "date": "2026-02-06",
+    "value": 153.89
+   },
+   {
+    "date": "2026-02-07",
+    "value": 89.09
+   },
+   {
+    "date": "2026-02-08",
+    "value": 76.6
+   },
+   {
+    "date": "2026-02-09",
+    "value": 231.46
+   },
+   {
+    "date": "2026-02-10",
+    "value": 196.04
+   },
+   {
+    "date": "2026-02-11",
+    "value": 189.36
+   },
+   {
+    "date": "2026-02-12",
+    "value": 191.11
+   },
+   {
+    "date": "2026-02-13",
+    "value": 143.38
+   },
+   {
+    "date": "2026-02-14",
+    "value": 88.33
+   },
+   {
+    "date": "2026-02-15",
+    "value": 82.52
+   },
+   {
+    "date": "2026-02-16",
+    "value": 212.42
+   },
+   {
+    "date": "2026-02-17",
+    "value": 191.16
+   },
+   {
+    "date": "2026-02-18",
+    "value": 176.45
+   },
+   {
+    "date": "2026-02-19",
+    "value": 178.4
+   },
+   {
+    "date": "2026-02-20",
+    "value": 160.61
+   },
+   {
+    "date": "2026-02-21",
+    "value": 93.8
+   },
+   {
+    "date": "2026-02-22",
+    "value": 86.97
+   },
+   {
+    "date": "2026-02-23",
+    "value": 203.94
+   },
+   {
+    "date": "2026-02-24",
+    "value": 191.6
+   },
+   {
+    "date": "2026-02-25",
+    "value": 175.12
+   },
+   {
+    "date": "2026-02-26",
+    "value": 180.71
+   },
+   {
+    "date": "2026-02-27",
+    "value": 167.86
+   },
+   {
+    "date": "2026-02-28",
+    "value": 91.1
+   },
+   {
+    "date": "2026-03-01",
+    "value": 98.67
+   },
+   {
+    "date": "2026-03-02",
+    "value": 214.59
+   },
+   {
+    "date": "2026-03-03",
+    "value": 213.26
+   },
+   {
+    "date": "2026-03-04",
+    "value": 185.22
+   },
+   {
+    "date": "2026-03-05",
+    "value": 184.9
+   },
+   {
+    "date": "2026-03-06",
+    "value": 169.32
+   },
+   {
+    "date": "2026-03-07",
+    "value": 96.75
+   },
+   {
+    "date": "2026-03-08",
+    "value": 72.99
+   },
+   {
+    "date": "2026-03-09",
+    "value": 200.25
+   },
+   {
+    "date": "2026-03-10",
+    "value": 195.83
+   },
+   {
+    "date": "2026-03-11",
+    "value": 188.51
+   },
+   {
+    "date": "2026-03-12",
+    "value": 180.49
+   },
+   {
+    "date": "2026-03-13",
+    "value": 180.17
+   },
+   {
+    "date": "2026-03-14",
+    "value": 99.82
+   },
+   {
+    "date": "2026-03-15",
+    "value": 85.73
+   },
+   {
+    "date": "2026-03-16",
+    "value": 208.82
+   },
+   {
+    "date": "2026-03-17",
+    "value": 209.63
+   },
+   {
+    "date": "2026-03-18",
+    "value": 177.49
+   },
+   {
+    "date": "2026-03-19",
+    "value": 184.02
+   },
+   {
+    "date": "2026-03-20",
+    "value": 177.66
+   },
+   {
+    "date": "2026-03-21",
+    "value": 95.43
+   },
+   {
+    "date": "2026-03-22",
+    "value": 64.69
+   },
+   {
+    "date": "2026-03-23",
+    "value": 213.69
+   },
+   {
+    "date": "2026-03-24",
+    "value": 197.1
+   },
+   {
+    "date": "2026-03-25",
+    "value": 182.11
+   },
+   {
+    "date": "2026-03-26",
+    "value": 165.05
+   },
+   {
+    "date": "2026-03-27",
+    "value": 174.04
+   },
+   {
+    "date": "2026-03-28",
+    "value": 111.91
+   },
+   {
+    "date": "2026-03-29",
+    "value": 85.6
+   },
+   {
+    "date": "2026-03-30",
+    "value": 230.86
+   },
+   {
+    "date": "2026-03-31",
+    "value": 194.74
+   },
+   {
+    "date": "2026-04-01",
+    "value": 184.94
+   },
+   {
+    "date": "2026-04-02",
+    "value": 185.24
+   },
+   {
+    "date": "2026-04-03",
+    "value": 174.22
+   },
+   {
+    "date": "2026-04-04",
+    "value": 100.42
+   },
+   {
+    "date": "2026-04-05",
+    "value": 89.07
+   },
+   {
+    "date": "2026-04-06",
+    "value": 208.12
+   },
+   {
+    "date": "2026-04-07",
+    "value": 202.89
+   },
+   {
+    "date": "2026-04-08",
+    "value": 171.66
+   },
+   {
+    "date": "2026-04-09",
+    "value": 175.51
+   },
+   {
+    "date": "2026-04-10",
+    "value": 180.63
+   },
+   {
+    "date": "2026-04-11",
+    "value": 100.48
+   },
+   {
+    "date": "2026-04-12",
+    "value": 95.43
+   },
+   {
+    "date": "2026-04-13",
+    "value": 222.62
+   },
+   {
+    "date": "2026-04-14",
+    "value": 211.75
+   },
+   {
+    "date": "2026-04-15",
+    "value": 196.83
+   },
+   {
+    "date": "2026-04-16",
+    "value": 184.11
+   },
+   {
+    "date": "2026-04-17",
+    "value": 180.29
+   },
+   {
+    "date": "2026-04-18",
+    "value": 108.35
+   },
+   {
+    "date": "2026-04-19",
+    "value": 86.77
+   },
+   {
+    "date": "2026-04-20",
+    "value": 216.54
+   },
+   {
+    "date": "2026-04-21",
+    "value": 198.26
+   },
+   {
+    "date": "2026-04-22",
+    "value": 177.95
+   },
+   {
+    "date": "2026-04-23",
+    "value": 176.85
+   },
+   {
+    "date": "2026-04-24",
+    "value": 168.93
+   },
+   {
+    "date": "2026-04-25",
+    "value": 115.78
+   },
+   {
+    "date": "2026-04-26",
+    "value": 81.9
+   },
+   {
+    "date": "2026-04-27",
+    "value": 226.18
+   },
+   {
+    "date": "2026-04-28",
+    "value": 189.56
+   },
+   {
+    "date": "2026-04-29",
+    "value": 191.24
+   },
+   {
+    "date": "2026-04-30",
+    "value": 176.16
+   },
+   {
+    "date": "2026-05-01",
+    "value": 193.65
+   },
+   {
+    "date": "2026-05-02",
+    "value": 94.06
+   },
+   {
+    "date": "2026-05-03",
+    "value": 87.25
+   },
+   {
+    "date": "2026-05-04",
+    "value": 221.12
+   },
+   {
+    "date": "2026-05-05",
+    "value": 212.56
+   },
+   {
+    "date": "2026-05-06",
+    "value": 190.31
+   },
+   {
+    "date": "2026-05-07",
+    "value": 195.1
+   },
+   {
+    "date": "2026-05-08",
+    "value": 177.79
+   },
+   {
+    "date": "2026-05-09",
+    "value": 101.32
+   },
+   {
+    "date": "2026-05-10",
+    "value": 90.67
+   },
+   {
+    "date": "2026-05-11",
+    "value": 216.54
+   },
+   {
+    "date": "2026-05-12",
+    "value": 220.23
+   },
+   {
+    "date": "2026-05-13",
+    "value": 203.96
+   },
+   {
+    "date": "2026-05-14",
+    "value": 180.7
+   },
+   {
+    "date": "2026-05-15",
+    "value": 180.74
+   },
+   {
+    "date": "2026-05-16",
+    "value": 114.64
+   },
+   {
+    "date": "2026-05-17",
+    "value": 104.65
+   },
+   {
+    "date": "2026-05-18",
+    "value": 225.1
+   },
+   {
+    "date": "2026-05-19",
+    "value": 208.32
+   },
+   {
+    "date": "2026-05-20",
+    "value": 187.08
+   },
+   {
+    "date": "2026-05-21",
+    "value": 188.65
+   },
+   {
+    "date": "2026-05-22",
+    "value": 181.6
+   },
+   {
+    "date": "2026-05-23",
+    "value": 128.93
+   },
+   {
+    "date": "2026-05-24",
+    "value": 99.81
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-insurance-claims_forecast-0",
+  "capability": "forecast",
+  "industry": "insurance",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 140,
+   "dataset_hash": "2a077b560a351ba1017979fe77064581d1578536d3649f32cc33922e5298b753"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "The pattern in the history is assumed to continue; no outside event is modelled.",
+   "The series is daily with a season of 7 periods.",
+   "The history was never negative, so the forecast is not allowed below zero.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: No underwriting or claim denial decisions.",
+   "Guardrail: Fairness must be reviewed before any use.",
+   "Guardrail: No fairness review has been carried out on this demo.",
+   "Guardrail: Triage estimates must never be used to refuse, price or close a claim."
+  ],
+  "constraints": [
+   "Horizon 14 periods; interval levels [80, 95]"
+  ],
+  "method": {
+   "name": "auto_ets",
+   "version": "statsforecast 2.1.1",
+   "solver_status": "selected_by_backtest"
+  },
+  "outputs": {
+   "series": "claims",
+   "frequency": "daily",
+   "season_length": 7,
+   "horizon": 14,
+   "levels": [
+    80,
+    95
+   ],
+   "observations": 140,
+   "forecast": [
+    {
+     "time": "2026-05-25",
+     "point": 227.776064,
+     "lo_80": 216.249366,
+     "hi_80": 239.302761,
+     "lo_95": 210.147501,
+     "hi_95": 245.404626
+    },
+    {
+     "time": "2026-05-26",
+     "point": 210.778709,
+     "lo_80": 199.251892,
+     "hi_80": 222.305527,
+     "lo_95": 193.149963,
+     "hi_95": 228.407455
+    },
+    {
+     "time": "2026-05-27",
+     "point": 197.201808,
+     "lo_80": 185.67453,
+     "hi_80": 208.729085,
+     "lo_95": 179.572358,
+     "hi_95": 214.831257
+    },
+    {
+     "time": "2026-05-28",
+     "point": 191.918337,
+     "lo_80": 180.39004,
+     "hi_80": 203.446633,
+     "lo_95": 174.287329,
+     "hi_95": 209.549345
+    },
+    {
+     "time": "2026-05-29",
+     "point": 186.731019,
+     "lo_80": 175.200925,
+     "hi_80": 198.261114,
+     "lo_95": 169.097262,
+     "hi_95": 204.364777
+    },
+    {
+     "time": "2026-05-30",
+     "point": 113.325817,
+     "lo_80": 101.792926,
+     "hi_80": 124.858707,
+     "lo_95": 95.687783,
+     "hi_95": 130.963851
+    },
+    {
+     "time": "2026-05-31",
+     "point": 98.658428,
+     "lo_80": 87.121524,
+     "hi_80": 110.195331,
+     "lo_95": 81.014256,
+     "hi_95": 116.302599
+    },
+    {
+     "time": "2026-06-01",
+     "point": 230.582473,
+     "lo_80": 219.040121,
+     "hi_80": 242.124825,
+     "lo_95": 212.929969,
+     "hi_95": 248.234977
+    },
+    {
+     "time": "2026-06-02",
+     "point": 213.585119,
+     "lo_80": 202.035666,
+     "hi_80": 225.134571,
+     "lo_95": 195.921756,
+     "hi_95": 231.248481
+    },
+    {
+     "time": "2026-06-03",
+     "point": 200.008217,
+     "lo_80": 188.449796,
+     "hi_80": 211.566638,
+     "lo_95": 182.331137,
+     "hi_95": 217.685297
+    },
+    {
+     "time": "2026-06-04",
+     "point": 194.724746,
+     "lo_80": 183.155273,
+     "hi_80": 206.294219,
+     "lo_95": 177.030764,
+     "hi_95": 212.418728
+    },
+    {
+     "time": "2026-06-05",
+     "point": 189.537429,
+     "lo_80": 177.954608,
+     "hi_80": 201.120249,
+     "lo_95": 171.823033,
+     "hi_95": 207.251824
+    },
+    {
+     "time": "2026-06-06",
+     "point": 116.132226,
+     "lo_80": 104.533552,
+     "hi_80": 127.7309,
+     "lo_95": 98.393584,
+     "hi_95": 133.870868
+    },
+    {
+     "time": "2026-06-07",
+     "point": 101.464837,
+     "lo_80": 89.847595,
+     "hi_80": 113.082079,
+     "lo_95": 83.697798,
+     "hi_95": 119.231876
+    }
+   ],
+   "model_used": "auto_ets",
+   "baseline": {
+    "model": "auto_ets",
+    "mae": 7.086081,
+    "mase": 0.766382,
+    "smape": 4.9301
+   },
+   "comparison": [
+    {
+     "model": "seasonal_naive",
+     "mae": 9.535429,
+     "mase": 1.029786,
+     "smape": 6.6429,
+     "windows": 5,
+     "points": 70
+    },
+    {
+     "model": "auto_ets",
+     "mae": 7.086081,
+     "mase": 0.766382,
+     "smape": 4.9301,
+     "windows": 5,
+     "points": 70
+    }
+   ],
+   "coverage": [
+    {
+     "model": "seasonal_naive",
+     "level": 80,
+     "nominal": 0.8,
+     "observed": 0.9,
+     "points": 70
+    },
+    {
+     "model": "seasonal_naive",
+     "level": 95,
+     "nominal": 0.95,
+     "observed": 0.9714,
+     "points": 70
+    },
+    {
+     "model": "auto_ets",
+     "level": 80,
+     "nominal": 0.8,
+     "observed": 0.8,
+     "points": 70
+    },
+    {
+     "model": "auto_ets",
+     "level": 95,
+     "nominal": 0.95,
+     "observed": 0.9571,
+     "points": 70
+    }
+   ],
+   "backtest": {
+    "windows": 5,
+    "horizon": 14,
+    "failed_models": {}
+   },
+   "selection_metric": "mase",
+   "interval_widening": 1.0,
+   "chronos": {
+    "status": "unavailable",
+    "detail": "the model packages are not installed (torch)"
+   },
+   "fallback_reason": "Chronos-2 was unavailable: the model packages are not installed (torch)"
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "level": 80,
+     "lower": [
+      216.249366,
+      199.251892,
+      185.67453,
+      180.39004,
+      175.200925,
+      101.792926,
+      87.121524,
+      219.040121,
+      202.035666,
+      188.449796,
+      183.155273,
+      177.954608,
+      104.533552,
+      89.847595
+     ],
+     "upper": [
+      239.302761,
+      222.305527,
+      208.729085,
+      203.446633,
+      198.261114,
+      124.858707,
+      110.195331,
+      242.124825,
+      225.134571,
+      211.566638,
+      206.294219,
+      201.120249,
+      127.7309,
+      113.082079
+     ]
+    },
+    {
+     "level": 95,
+     "lower": [
+      210.147501,
+      193.149963,
+      179.572358,
+      174.287329,
+      169.097262,
+      95.687783,
+      81.014256,
+      212.929969,
+      195.921756,
+      182.331137,
+      177.030764,
+      171.823033,
+      98.393584,
+      83.697798
+     ],
+     "upper": [
+      245.404626,
+      228.407455,
+      214.831257,
+      209.549345,
+      204.364777,
+      130.963851,
+      116.302599,
+      248.234977,
+      231.248481,
+      217.685297,
+      212.418728,
+      207.251824,
+      133.870868,
+      119.231876
+     ]
+    }
+   ],
+   "scenarios": null,
+   "n_samples": null,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "observations",
+     "passed": true,
+     "detail": "have 140, need at least 24"
+    },
+    {
+     "name": "seasonal cycles",
+     "passed": true,
+     "detail": "have 20, need at least 2"
+    },
+    {
+     "name": "share of missing periods",
+     "passed": true,
+     "detail": "0 of 140 missing, at most 5% allowed"
+    },
+    {
+     "name": "longest gap",
+     "passed": true,
+     "detail": "0 periods, at most 2 allowed"
+    }
+   ]
+  },
+  "fallback_used": true,
+  "unknowns": [
+   "Accuracy on future periods is unknown; the backtest describes the past only.",
+   "The model was chosen on the same backtest that is reported, so its error is likely optimistic.",
+   "Chronos-2 was unavailable: the model packages are not installed (torch)"
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: selected by backtest.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe forecast uses “auto_ets”.\n“2026-05-25”: 227.776064, between 210.147501 and 245.404626 at the 95 percent level.\n“2026-05-26”: 210.778709, between 193.149963 and 228.407455 at the 95 percent level.\n“2026-05-27”: 197.201808, between 179.572358 and 214.831257 at the 95 percent level.\n“2026-05-28”: 191.918337, between 174.287329 and 209.549345 at the 95 percent level.\n“2026-05-29”: 186.731019, between 169.097262 and 204.364777 at the 95 percent level.\n“2026-05-30”: 113.325817, between 95.687783 and 130.963851 at the 95 percent level.\n“2026-05-31”: 98.658428, between 81.014256 and 116.302599 at the 95 percent level.\n“2026-06-01”: 230.582473, between 212.929969 and 248.234977 at the 95 percent level.\nLater periods are listed in the result.\nBacktest error (MASE) of “seasonal_naive”: 1.029786.\nBacktest error (MASE) of “auto_ets”: 0.766382.\nOn the backtest, the 80 percent interval of “auto_ets” contained a share of 0.8 of 70 outcomes.\nOn the backtest, the 95 percent interval of “auto_ets” contained a share of 0.9571 of 70 outcomes.\nFallback: “Chronos-2 was unavailable: the model packages are not installed (torch)”.\nThese are model estimates, not measurements.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The forecast of “claims” is 227.776064 for “2026-05-25” and 101.464837 for “2026-06-07”."
+   ],
+   "decide": [
+    "Whether plans for “2026-05-25” can cope with anything from 210.147501 to 245.404626, the 95 percent range.",
+    "Whether plans for “2026-06-07” can cope with anything from 83.697798 to 119.231876, the 95 percent range."
+   ],
+   "check": [
+    "Backtest error (MASE) of the model used, “auto_ets”: 0.766382.",
+    "On the backtest the 80 percent range held a share of 0.8 of outcomes.",
+    "On the backtest the 95 percent range held a share of 0.9571 of outcomes.",
+    "A simpler method was used: “Chronos-2 was unavailable: the model packages are not installed (torch)”.",
+    "Whether the past pattern will continue is not known.",
+    "These figures are model estimates, not measurements.",
+    "A person must review this before anything is done."
+   ]
+  }
+ }
+}

@@ -2,7 +2,7 @@
 
     python -m ordi.benchmarks.solve_times [--runs 20]
 
-Writes docs/ordi/phase1_solve_times.md and docs/ordi/samples/*.json. The times are measurements of one run on one
+Writes docs/ordi/phase1_solve_times.md and ordi/fixtures/samples/*.json. The times are measurements of one run on one
 machine: report them, never promise them (plan section 7).
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 from ordi.core import registry
 from ordi.datasets.synthetic import SAMPLES, sample
 
-DOCS = Path(__file__).resolve().parents[2] / "docs" / "ordi"
+DOCS = Path(__file__).resolve().parents[1] / "fixtures"
 
 
 def percentile(values: list[float], fraction: float) -> float:
