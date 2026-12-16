@@ -38,7 +38,7 @@ const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[
   const data = await res.json();
   const payload = data?.data ?? null;
   if (!payload) throw new Error('SWOT analysis returned no data.');
-  return { payload, keptPrevious: Boolean(data?.kept_previous || payload?.kept_previous) };
+  return { payload, keptPrevious: Boolean(data?.kept_previous || payload?.kept_previous), cachedFrom: payload?.cached_from as string | undefined };
 };
 
 type VerifiedItem = { text: string; source: string; inferred: boolean; confidence: number | null; sources: number | null };
@@ -146,11 +146,13 @@ export default function SWOTWorkspace() {
 
     let raw: any = null;
     let kept = false;
+    let cachedFrom: string | undefined;
     let failure: string | null = null;
     try {
       const out = await withSilentRetry(() => callNvidiaSWOT(brandName, industry, competitors, brandId, rerun && hadResult));
       raw = out.payload;
       kept = out.keptPrevious;
+      cachedFrom = out.cachedFrom;
     } catch (e: any) {
       failure = friendlyMessage(e);   // technical detail goes to the console only
     }
@@ -195,7 +197,7 @@ export default function SWOTWorkspace() {
     setSwotData(finalSwot);
     setPipeline({ wake: 'done', intel: 'done', analyze: 'done', verify: 'done', synthesize: 'done' });
     setDetail(kept ? '' : 'Strategic SWOT generated from live analysis');
-    setKeptNote(kept ? KEPT_PREVIOUS_NOTE : null);
+    setKeptNote(kept ? (cachedFrom ? `Cached from ${new Date(cachedFrom).toLocaleDateString()}. ${KEPT_PREVIOUS_NOTE}` : KEPT_PREVIOUS_NOTE) : null);
     setResultSource('live');
     setLoading(false);
   };

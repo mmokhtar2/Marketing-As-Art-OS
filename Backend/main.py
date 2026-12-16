@@ -13491,11 +13491,15 @@ async def _swot_analyze_core(req: SWOTRequest, current_user: dict, ctx: dict):
     profile = await _load_brand_profile(brand_id, owner_id)
     logger.info("[swot] stage profile loaded at %.1fs", time.monotonic() - _req_t0)
     competitors = req.competitors or [{"name": n} for n in profile.get("competitor_names", [])]
-    await _save_brand_profile(brand_id, owner_id, {
-        "brand_name": req.brand_name, "industry": req.industry,
-        "competitors": competitors,
-        "competitor_names": [c.get("name", "") for c in competitors if c.get("name")],
-    })
+    ctx["input_key"] = _input_key(brand_id, brand_name=req.brand_name, industry=req.industry,
+                                  competitors=[{"name": c.get("name", ""), "url": c.get("url", "")}
+                                               for c in competitors])
+    # A run never rewrites the workspace brand; it only fills what nobody has filled yet.
+    _fill = {"brand_name": "" if req.brand_name == "My Brand" else req.brand_name,
+             "industry": "" if req.industry == "General" else req.industry,
+             "competitors": competitors,
+             "competitor_names": [c.get("name", "") for c in competitors if c.get("name")]}
+    await _save_brand_profile(brand_id, owner_id, {k: v for k, v in _fill.items() if not profile.get(k)})
 
     # Sony-pilot guards. The vocabulary is everything THIS brand said about itself; wording from any other industry
     # or brand that is not in it is a leak (regenerate, never display). `prev` is the last SWOT that passed the gate
@@ -13506,7 +13510,8 @@ async def _swot_analyze_core(req: SWOTRequest, current_user: dict, ctx: dict):
         _vocab = None   # too little to judge what is foreign to this brand; the other guards still apply
     ctx["brand_id"] = brand_id
     ctx["comp_names"], ctx["vocab"] = _comp_names, _vocab
-    ctx["prev"] = await _swot_previous_valid(brand_id, owner_id, _comp_names, _vocab)
+    ctx["prev"] = await _swot_previous_valid(brand_id, owner_id, _comp_names, _vocab,
+                                             input_key=ctx["input_key"])
     logger.info("[swot] stage previous result read at %.1fs (found=%s)", time.monotonic() - _req_t0, bool(ctx["prev"]))
     _prev = ctx["prev"]
     _rerun = bool(req.rerun and _prev)
@@ -13757,6 +13762,7 @@ async def _swot_analyze_core(req: SWOTRequest, current_user: dict, ctx: dict):
                        extra_checks=fnd_swot.swot_checks(swot_data, _comp_names, _vocab))
 
     # Off the event loop and bounded: the response is not held up by a slow save, and a failed save is not an error.
+    swot_data["input_key"] = ctx["input_key"]
     await _db_call(lambda: supabase_request("POST", "swot_history", {
         "user_id": owner_id,
         "brand_id": brand_id,
@@ -13770,22 +13776,38 @@ async def _swot_analyze_core(req: SWOTRequest, current_user: dict, ctx: dict):
     return {"success": True, "data": swot_data, "brand_id": brand_id}
 
 
+def _input_key(workspace_id: Optional[str], **inputs: Any) -> str:
+    """Identity of one analysis request: the workspace plus every input the user can change. A saved result is
+    only ever offered again for the same key. Spelling case, spacing and list order do not make a new request."""
+    def norm(v: Any) -> Any:
+        if isinstance(v, dict):
+            return {k: norm(x) for k, x in v.items()}
+        if isinstance(v, (list, tuple)):
+            return sorted((norm(x) for x in v), key=lambda x: json.dumps(x, sort_keys=True))
+        return " ".join(str(v or "").split()).lower()
+    raw = json.dumps({"workspace": str(workspace_id or ""), **norm(inputs)}, sort_keys=True)
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
 async def _swot_previous_valid(brand_id: Optional[str], owner_id: str, comp_names: list, vocab: Optional[str],
-                               timeout: float = None) -> Optional[dict]:
-    """The last saved SWOT for this brand that still passes today's guards (cleaned the same way), or None.
+                               timeout: float = None, input_key: str = "") -> Optional[dict]:
+    """The last saved SWOT for this brand AND these inputs that still passes today's guards (cleaned the same way), or None.
     Older results saved before the guards existed are cleaned here; one that still fails is not used."""
     # With no brand id (the brand lookup itself was slow) the caller's own most recent row is used; the filter is
     # still the verified user id, so another tenant's result can never be returned.
-    _q = (f"swot_history?brand_id=eq.{brand_id}&user_id=eq.{owner_id}&order=created_at.desc&limit=1" if brand_id
-          else f"swot_history?user_id=eq.{owner_id}&order=created_at.desc&limit=1")
+    _q = (f"swot_history?brand_id=eq.{brand_id}&user_id=eq.{owner_id}&order=created_at.desc&limit=10" if brand_id
+          else f"swot_history?user_id=eq.{owner_id}&order=created_at.desc&limit=10")
     rows = await _db_call(lambda: supabase_request("GET", _q), timeout=timeout, default=None, what="previous SWOT lookup")
     if rows is None:
         return None
-    data = (rows[0].get("swot_data") if isinstance(rows, list) and rows and isinstance(rows[0], dict) else None)
-    if not isinstance(data, dict):
+    match = next((r for r in (rows if isinstance(rows, list) else []) if input_key and isinstance(r, dict)
+                  and isinstance(r.get("swot_data"), dict) and r["swot_data"].get("input_key") == input_key), None)
+    if not match:
         return None
+    data = match["swot_data"]
     import copy as _copy
     data = _copy.deepcopy(data)
+    data["cached_from"] = match.get("created_at")
     fnd_swot.shape_swot(data, comp_names)
     fnd_swot.enforce_swot(data, comp_names, vocab)
     fnd_swot.clean_secondary(data, comp_names, vocab)
@@ -13822,7 +13844,7 @@ async def swot_analyze(req: SWOTRequest, current_user: dict = Depends(get_curren
         try:
             prev = ctx["prev"] = await asyncio.wait_for(_swot_previous_valid(
                 ctx.get("brand_id"), current_user["id"], ctx.get("comp_names") or [], ctx.get("vocab"),
-                timeout=_SWOT_PREV_FALLBACK_SECS - 0.5), timeout=_SWOT_PREV_FALLBACK_SECS - 0.2)
+                timeout=_SWOT_PREV_FALLBACK_SECS - 0.5, input_key=ctx.get("input_key") or ""), timeout=_SWOT_PREV_FALLBACK_SECS - 0.2)
         except asyncio.TimeoutError:
             prev = None
     if not prev:
@@ -13847,6 +13869,23 @@ class MarketOpportunityRequest(BaseModel):
     data_sources: List[str] = []
     brand_id: Optional[str] = None
     user_email: Optional[str] = None
+
+def _typed_inputs(req: "MarketOpportunityRequest") -> dict:
+    """The fields the user actually filled on this run (the model defaults are not an input)."""
+    typed = {"brand_name": "" if req.brand_name == "My Brand" else req.brand_name.strip(),
+             "industry": "" if req.industry == "General" else req.industry.strip(),
+             "target_market": req.target_market.strip(), "competitors": req.competitor_urls}
+    return {k: v for k, v in typed.items() if v}
+
+
+def _with_typed_inputs(ai_context: dict, typed: dict) -> dict:
+    """The saved brand with this run's typed fields on top; older answers cannot override them."""
+    ctx = {**(ai_context or {}), **typed}
+    if "target_market" in typed:
+        ctx.pop("audience_geographic", None)
+        ctx["interview"] = {k: v for k, v in (ctx.get("interview") or {}).items() if k != "target_markets"}
+    return ctx
+
 
 class SimulateRequest(BaseModel):
     opportunity_id: Optional[str] = None
@@ -13909,6 +13948,13 @@ async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user
     # then Brand DNA, then this request). The currency follows the FIRST
     # canonical market, so a UK/US/UAE/global brand is not framed in AED.
     profile_obj, _ai_ctx = await _brand_profile_object(brand_id, owner_id, req.dict())
+    _typed = _typed_inputs(req)
+    if _typed.get("competitors"):   # a typed URL of a saved competitor keeps the saved name
+        _saved = {_competitor_match_key(c.get("name") or c.get("url") or ""): c
+                  for c in (_ai_ctx.get("competitors") or []) if isinstance(c, dict)}
+        _typed["competitors"] = [_saved.get(_competitor_match_key(u), u) for u in _typed["competitors"]]
+    if _typed:
+        profile_obj = fnd_brand.from_ai_context(_with_typed_inputs(_ai_ctx, _typed), brand_id, req.dict())
     _canonical_markets = profile_obj.markets
     currency = "AED" if (_canonical_markets and _canonical_markets[0].lower()
                          in {"uae", "saudi arabia", "gcc", "mena"}) else "USD"
@@ -13916,7 +13962,7 @@ async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user
     if interview_inputs_used:
         logger.info("[market_opportunity] brand_id=%s inputs_used(interview)=%s", brand_id, interview_inputs_used)
     _interview_markets = interview_ctx.get("markets", {}).get("target_markets")
-    target_market = ", ".join(_canonical_markets) or req.target_market or (
+    target_market = req.target_market or ", ".join(_canonical_markets) or (
         ", ".join(_interview_markets) if _interview_markets else "not stated")
     _interview_competitors = interview_ctx.get("competitors", {}).get("competitors")
     competitor_list = req.competitor_urls or _interview_competitors or []
@@ -13984,7 +14030,7 @@ async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user
 BRAND: {profile_obj.name or req.brand_name}
 INDUSTRY: {profile_obj.industry or req.industry}
 MARKETS (name no other place): {target_market}
-COMPETITORS: {", ".join(c["name"] for c in profile_obj.competitors) or (", ".join(competitor_list) if competitor_list else "Not specified")}
+COMPETITORS: {", ".join(req.competitor_urls or [c["name"] for c in profile_obj.competitors] or competitor_list) or "Not specified"}
 If you include a competitor beyond the ones named above, set "added_by_system": true and a one-line
 "added_reason" on it.{_fact_sheet_block}
 {f"USER-STATED PROFILE (from the onboarding interview): {_interview_block}" if _interview_block else ""}
@@ -14057,7 +14103,11 @@ Give at least 4 pain_points and 3 to 5 opportunities."""
             "user_id": current_user["id"],
             "brand_name": req.brand_name,
             "brand_id": brand_id,   # the resolved brand, so /latest finds the row
-            "analysis_data": analysis.get("customer_voice", {}),
+            "analysis_data": {**analysis.get("customer_voice", {}), "_inputs": {
+                "key": _input_key(brand_id, brand_name=req.brand_name, industry=req.industry,
+                                  target_market=req.target_market, competitor_urls=req.competitor_urls),
+                "brand_name": profile_obj.name or req.brand_name, "target_market": target_market,
+                "competitor_urls": req.competitor_urls}},
             "opportunities": analysis.get("opportunities", []),
             "competitor_scores": analysis.get("competitor_scores", []),
             # The column exists and was always written before W7 removed the
@@ -14302,11 +14352,14 @@ async def market_opportunity_latest(
         results = supabase_request("GET", "market_opportunity_analyses?" + "&".join(q_parts))
         if results and len(results) > 0:
             rec = results[0]
+            voice = dict(rec.get("analysis_data") or {})
+            inputs = voice.pop("_inputs", None)
             return {
+                "inputs": inputs,
                 "has_analysis": True,
                 "record_id": rec.get("id"),
                 "created_at": rec.get("created_at"),
-                "customer_voice": rec.get("analysis_data", {}),
+                "customer_voice": voice,
                 "opportunities": rec.get("opportunities", []),
                 "competitor_scores": rec.get("competitor_scores", []),
                 "market_size_aed": rec.get("market_size_aed", 0)
