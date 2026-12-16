@@ -511,9 +511,9 @@ export default function MarketOpportunityPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          brand_name: brandName || 'Marketing As Art',
-          industry: industry || 'Marketing & Advertising',
-          target_market: targetMarket || 'UAE SME decision-makers',
+          brand_name: brandName,
+          industry,
+          target_market: targetMarket,
           competitor_urls: competitorUrls,
           data_sources: dataSources,
           brand_id: brandId,

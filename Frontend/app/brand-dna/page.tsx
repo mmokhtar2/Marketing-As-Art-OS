@@ -2,6 +2,7 @@
 import { friendlyMessage } from '@/lib/friendlyError';
 import FriendlyError from '@/components/FriendlyError';
 import { stripBullet } from '@/lib/copy';
+import { authedFetch } from '@/lib/api/authedFetch';
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   Fingerprint, UploadCloud, ChevronRight, Target, Camera, Sparkles,
@@ -330,6 +331,24 @@ export default function BrandDNAPage() {
   // real contrast until at least one competitor is known; pre-filled from
   // a prior SWOT run on this brand, if any, when the backend returns it). ──
   const [knownCompetitors, setKnownCompetitors] = useState<{ name: string; url: string }[]>([]);
+  // Anything already saved on the workspace brand fills the form, so it never opens blank.
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await authedFetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com'}/api/workspace/brand`);
+        if (!res.ok) return;
+        const b = await res.json() as { name: string; industry: string; slogan: string; product_service: string; markets: string[]; competitors: { name: string; url: string }[] };
+        setBrandName(v => v || b.name);
+        setSlogan(v => v || b.slogan);
+        if (b.industry) setIndustry(b.industry);
+        setProductService(v => v || b.product_service);
+        setTargetMarket(v => v || b.markets.join(', '));
+        setKnownCompetitors(v => (v.length ? v : b.competitors));
+      } catch { /* a new workspace starts empty */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const addCompetitor = () => setKnownCompetitors(prev => [...prev, { name: '', url: '' }]);
   const updateCompetitor = (i: number, field: 'name' | 'url', v: string) =>
     setKnownCompetitors(prev => prev.map((c, idx) => idx === i ? { ...c, [field]: v } : c));

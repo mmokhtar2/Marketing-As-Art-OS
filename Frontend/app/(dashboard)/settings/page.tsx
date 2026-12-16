@@ -118,7 +118,7 @@ export default function SettingsOverviewPage() {
     }
   };
 
-  const workspaceName = brand?.brandName || 'Marketing As Art';
+  const workspaceName = brand?.brandName || 'Your workspace';
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-maa-bg px-8 py-8 maa-md:px-4 maa-md:py-6">
