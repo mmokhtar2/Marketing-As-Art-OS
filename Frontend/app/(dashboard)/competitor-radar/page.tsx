@@ -278,6 +278,7 @@ export default function CompetitorRadarPage() {
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [analysedAt, setAnalysedAt] = useState<Date | null>(null);
+  const [cachedFrom, setCachedFrom] = useState<string | null>(null);
   // Guards against a double-click firing two concurrent analyses, and lets
   // the in-flight request be cancelled (Round 2 remediation, Part C4).
   const guardRef = useRef(new GenerationGuard());
@@ -303,8 +304,12 @@ export default function CompetitorRadarPage() {
         // real user owns, so the ownership lookup answered 404 for everyone.
         // No id is sent now: the server resolves the caller's own brand.
       }, 1, signal);
-      setResult(res.data ?? null);
-      setAnalysedAt(new Date());
+      const data = res.data ?? null;
+      setResult(data);
+      // A kept previous result is shown with its own date, never as a run made now.
+      const cached = (data as { cached_from?: string } | null)?.cached_from ?? null;
+      setCachedFrom(cached);
+      setAnalysedAt(cached ? null : new Date());
     } catch (err) {
       if (isAbortError(err)) return; // cancelled by the user — no error to show
       // Technical detail stays in the console; the panel shows one friendly line.
@@ -368,6 +373,12 @@ export default function CompetitorRadarPage() {
               <> Last run {analysedAt.toLocaleTimeString()}.</>
             ) : null}
           </p>
+          {cachedFrom ? (
+            <p role="status" data-testid="cached-from" className="text-[12px] leading-relaxed text-maa-72">
+              Cached from {new Date(cachedFrom).toLocaleDateString()}: the new run did not finish.{' '}
+              <button type="button" onClick={run} disabled={running} className="underline">Re-run</button>
+            </p>
+          ) : null}
 
           <div className="flex flex-wrap items-center gap-3">
             <FigureNote kind="not-connected" prefix="RESULTS NOT RETAINED" />

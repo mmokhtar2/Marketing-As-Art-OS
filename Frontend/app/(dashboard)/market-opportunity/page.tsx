@@ -209,10 +209,6 @@ const ANALYZE_STEPS = [
   'Detecting market & blue-ocean gaps…',
   'Ranking opportunities by ROI…',
 ];
-const DATA_SOURCE_OPTIONS = [
-  'Google Reviews', 'Instagram Comments', 'TikTok Comments', 'X / Twitter',
-  'App Store', 'Google Play', 'Support Tickets', 'Surveys / NPS',
-];
 const CATEGORY_COLOR: Record<string, string> = {
   Product: 'border-maa-strong bg-maa-cell',
   Marketing: 'border-[rgba(141,124,232,0.30)] bg-[rgba(141,124,232,0.05)]',
@@ -387,7 +383,6 @@ export default function MarketOpportunityPage() {
   const [targetMarket, setTargetMarket] = useState('');
   const [competitorUrls, setCompetitorUrls] = useState<string[]>([]);
   const [competitorInput, setCompetitorInput] = useState('');
-  const [dataSources, setDataSources] = useState<string[]>(['Google Reviews', 'Instagram Comments']);
 
   // Analysis state
   const [analysis, setAnalysis] = useState<AnalysisResult>(EMPTY_ANALYSIS);
@@ -423,6 +418,9 @@ export default function MarketOpportunityPage() {
   const [simError, setSimError] = useState<string | null>(null);
 
   // Action center
+  // Set when the result on screen was loaded from storage, not produced by this run.
+  const [cachedFrom, setCachedFrom] = useState<{ at: string; forInputs: string } | null>(null);
+
   const [savedActions, setSavedActions] = useState<Record<string, boolean>>({});
 
   const loadLatest = useCallback(async () => {
@@ -451,7 +449,12 @@ export default function MarketOpportunityPage() {
         return;
       }
       setStaleNotice(null);
-      setAnalysis(normalizeAnalysis(rest));
+      const { inputs, ...body } = rest;
+      setAnalysis(normalizeAnalysis(body));
+      setCachedFrom(data.has_analysis && created_at ? {
+        at: created_at,
+        forInputs: [inputs?.brand_name, inputs?.target_market, ...(inputs?.competitor_urls ?? [])].filter(Boolean).join(' · '),
+      } : null);
     } catch {
       setError('Could not load the latest market opportunity analysis.');
     } finally {
@@ -498,8 +501,6 @@ export default function MarketOpportunityPage() {
     setCompetitorInput('');
   };
   const removeCompetitorUrl = (url: string) => setCompetitorUrls(prev => prev.filter(u => u !== url));
-  const toggleDataSource = (src: string) =>
-    setDataSources(prev => prev.includes(src) ? prev.filter(s => s !== src) : [...prev, src]);
 
   const runAnalysis = async () => {
     const signal = analyzeGuardRef.current.start();
@@ -515,7 +516,6 @@ export default function MarketOpportunityPage() {
           industry,
           target_market: targetMarket,
           competitor_urls: competitorUrls,
-          data_sources: dataSources,
           brand_id: brandId,
           user_id: userId,
         }),
@@ -532,6 +532,8 @@ export default function MarketOpportunityPage() {
       }
       const { status: _status, model_used: _model, ...rest } = data;
       setAnalysis(normalizeAnalysis(rest));
+      setCachedFrom(null);
+      setStaleNotice(null);
       setKanbanStatuses({});
       if (rest.opportunities?.length) setSelectedOppId(rest.opportunities[0].id);
     } catch (err) {
@@ -694,25 +696,6 @@ export default function MarketOpportunityPage() {
             )}
           </div>
 
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-55">Data Sources</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {DATA_SOURCE_OPTIONS.map(src => {
-                const on = dataSources.includes(src);
-                return (
-                  <button key={src} type="button" onClick={() => toggleDataSource(src)} aria-pressed={on}
-                    className={`rounded-maa-chip border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-all ${
-                      on
-                        ? 'border-maa-accent bg-[rgba(232,176,75,0.10)] text-maa-accent-label'
-                        : 'border-maa bg-maa-cell text-maa-45 hover:text-white'
-                    }`}>
-                    {src}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <div className="flex items-center gap-3">
             <MaaButton onClick={runAnalysis} disabled={analyzing}>
               {analyzing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
@@ -728,6 +711,12 @@ export default function MarketOpportunityPage() {
 
         {analyzeError && <ErrorRetry message={analyzeError} onRetry={runAnalysis} />}
         {error && <ErrorRetry message={error} onRetry={loadLatest} />}
+        {!error && cachedFrom && (
+          <div role="status" data-testid="cached-from" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-maa bg-maa-cell px-4 py-3 text-sm text-maa-72">
+            <span>Cached from {new Date(cachedFrom.at).toLocaleDateString()}{cachedFrom.forInputs ? ` for ${cachedFrom.forInputs}` : ''}.</span>
+            <MaaButton size="sm" onClick={runAnalysis} disabled={analyzing}>Re-run</MaaButton>
+          </div>
+        )}
         {!error && staleNotice && (
           <div
             role="status"
