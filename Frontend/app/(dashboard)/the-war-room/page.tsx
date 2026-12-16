@@ -1170,7 +1170,7 @@ export default function WarRoom() {
                 {
                   kicker: 'WHAT HAPPENS NEXT',
                   body: brain
-                    ? 'Generate an insight below for a written read grounded in your brand brain, or connect an ads or analytics source to start measuring performance.'
+                    ? 'Connect an ads or analytics source to start measuring performance, then generate an insight from your numbers.'
                     : 'Build your brand brain from onboarding so this dashboard has brand intelligence to reason from, then connect a performance source.',
                 },
               ]}
@@ -1187,7 +1187,7 @@ export default function WarRoom() {
                     variant="ghost"
                     size="sm"
                     onClick={regenerate}
-                    disabled={insightLoading}
+                    disabled={insightLoading || !anyKpiMeasured}
                     aria-label="Regenerate with a different analytical angle"
                   >
                     <RefreshCw size={10} aria-hidden /> Regenerate
@@ -1196,7 +1196,7 @@ export default function WarRoom() {
                     variant="cta"
                     size="sm"
                     onClick={() => generateInsight()}
-                    disabled={insightLoading}
+                    disabled={insightLoading || !anyKpiMeasured}
                     aria-label="Generate AI insight from current KPIs"
                   >
                     {insightLoading
@@ -1217,13 +1217,16 @@ export default function WarRoom() {
                 )}
                 {insight ? (
                   <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-maa-72">{insight}</p>
-                ) : !insightLoading ? (
+                ) : insightLoading ? null : anyKpiMeasured ? (
                   <p className="text-[12px] text-maa-38">
-                    {brain
-                      ? 'Click Generate insight for a written read grounded in your brand brain and any connected metrics.'
-                      : 'Click Generate insight. With no brand brain built and no metric connected, it will say there is not enough data rather than estimate.'}
+                    Click Generate insight for a written read of your connected metrics.
                   </p>
-                ) : null}
+                ) : (
+                  <p className="text-[12px] text-maa-55">
+                    Insights are written from your own numbers.{' '}
+                    <a href="/settings/integrations" className="text-maa-accent-label underline">Connect a data source</a>
+                  </p>
+                )}
               </div>
             </MaaCard>
           </div>
