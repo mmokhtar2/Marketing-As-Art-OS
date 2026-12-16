@@ -31,7 +31,26 @@ import { MaaButton, MaaCard } from '@/components/maa';
 
 const COMPANY = 'Marketing As Art AI LLC';
 const CONTACT = 'contact@biaaai.com';
-const EFFECTIVE = '20 November 2026';
+const EFFECTIVE = '16 December 2026';
+
+/** Renders plain text, turning any http(s) URL into a real hyperlink. */
+function renderRich(text: string) {
+  return text.split(/(https?:\/\/[^\s]*[^\s.,;:)])/g).map((part, i) =>
+    i % 2 === 1 ? (
+      <a
+        key={i}
+        href={part}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="underline underline-offset-2"
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
 
 type Section = {
   heading: string;
@@ -68,7 +87,7 @@ const PRIVACY: Section[] = [
     bullets: [
       'Google Analytics (analytics.readonly) — read-only. We read GA4 reporting metrics (traffic, conversions, channel and campaign performance) for the property you select, to measure campaigns and leads and to power your own decision views. We cannot change your Analytics configuration.',
       'Google Calendar (calendar.events) — we list upcoming events and create content-calendar and holiday-campaign events that you schedule inside our product. We deliberately request calendar.events rather than full calendar access, so we cannot delete or share your calendars.',
-      'YouTube (youtube.readonly) — read-only. We read your own channel and video metrics to inform content planning.',
+      'YouTube (youtube.readonly) — read-only. The YouTube features use YouTube API Services to read publicly available YouTube data, such as video search results and public channel information, for content and competitor research. We never post, upload, edit or delete anything on a YouTube account. See "YouTube API Services" below.',
       'Sign-in (openid, email, profile) — we read your name, email address and profile picture to identify your account and personalise your workspace.',
     ],
   },
@@ -78,6 +97,15 @@ const PRIVACY: Section[] = [
       "BIAA AI OS's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
       'Specifically: we use Google user data only to provide and improve the features you have enabled; we never sell Google user data; we do not use it, or transfer it to others, for advertising purposes of any kind; we do not transfer it to others except as necessary to provide the features you have enabled, to comply with applicable law, or as part of a merger or acquisition; and we do not allow humans to read it, except where you have given explicit consent for specific messages, where it is necessary for security purposes or to comply with applicable law, or where the data has been aggregated and de-identified.',
       'We do not use Google user data to train generalised artificial intelligence or machine-learning models, including any model that serves customers other than you.',
+    ],
+  },
+  {
+    heading: 'YouTube API Services',
+    paragraphs: [
+      'BIAA AI OS uses YouTube API Services. By using these features you are also agreeing to be bound by the YouTube Terms of Service (https://www.youtube.com/t/terms). Google\u2019s Privacy Policy (https://policies.google.com/privacy) applies to data handled through YouTube API Services.',
+      'We do not offer an API, MCP server, connector or AI-agent interface that gives access to YouTube data or to functionality from YouTube API Services. No external API (including the Neural OS API), MCP connector or outside AI agent can read YouTube data through our application.',
+      'We do not publish to YouTube or take actions on your channel. If that ever changes, we will ask for your specific, express consent before each action, and you will keep final control over what is published.',
+      `We delete all stored YouTube data within 7 calendar days of any of the following: you disconnect Google from the Ecosystem Connect screen; you delete your account; or you ask us to delete your data by emailing ${CONTACT}. You can also revoke our access at any time at https://myaccount.google.com/permissions.`,
     ],
   },
   {
@@ -124,8 +152,8 @@ const PRIVACY: Section[] = [
     heading: 'Where data is stored, and for how long',
     paragraphs: [
       'Data is stored on infrastructure operated by the providers above, which may process it outside your country of residence. Where data leaves the EEA or UK, we rely on the transfer mechanisms offered by those providers, including Standard Contractual Clauses.',
-      'We keep your account data for as long as your account is active. When you delete your account, we delete or irreversibly anonymise your personal data within 30 days, except where we must retain records to meet legal, tax or accounting obligations. Backups are purged on their normal rotation.',
-      'Data from a connected platform is deleted when you disconnect that platform, as described below.',
+      'We keep your account data for as long as your account is active. When you delete your account, we delete or irreversibly anonymise your personal data within 30 days, except where we must retain records to meet legal, tax or accounting obligations. Backups are purged on their normal rotation. YouTube API data is the exception: we delete it within 7 calendar days of an account deletion.',
+      'Data from a connected platform is deleted when you disconnect that platform, as described below. YouTube data is deleted within 7 calendar days of disconnection at the latest.',
     ],
   },
   {
@@ -137,16 +165,16 @@ const PRIVACY: Section[] = [
   {
     heading: 'Disconnecting and deleting',
     paragraphs: [
-      'You can disconnect any platform at any time from the in-app Ecosystem Connect screen. Disconnecting a platform there immediately revokes our access and deletes the stored OAuth tokens and cached asset data we held for that connection.',
+      'You can disconnect any platform at any time from the in-app Ecosystem Connect screen. Disconnecting a platform there immediately revokes our access and deletes the stored OAuth tokens and cached asset data we held for that connection. Stored YouTube data is deleted within 7 calendar days at the latest.',
       'For Google specifically, you can also revoke our access at any time directly from your Google Account, at https://myaccount.google.com/permissions, without needing to use our product. For Meta, you can do the same from Meta Business Settings. Revoking access on the provider\'s side immediately invalidates the connection; we still recommend also disconnecting from the Ecosystem Connect screen so the corresponding stored tokens and cached data are removed from our systems straight away rather than on their normal refresh cycle.',
-      `To delete your entire account and all associated data, email ${CONTACT} from your account address. We will confirm and complete the deletion within 30 days.`,
+      `To delete your entire account and all associated data, email ${CONTACT} from your account address. We will confirm and complete the deletion within 30 days, and we delete any stored YouTube data within 7 calendar days of your request.`,
     ],
   },
   {
     heading: 'Your rights',
     paragraphs: [
       'Depending on where you live, you may have the right to access the personal data we hold about you, correct it, delete it, restrict or object to how we process it, receive a portable copy, and withdraw consent at any time. You also have the right to complain to your local data protection authority.',
-      `To exercise any of these, email ${CONTACT}. We will respond within 30 days and will not charge you or degrade your service for asking.`,
+      `To exercise any of these, email ${CONTACT}. We will respond within 30 days and will not charge you or degrade your service for asking. Requests to delete YouTube data are completed within 7 calendar days.`,
     ],
   },
   {
@@ -229,6 +257,7 @@ const TERMS: Section[] = [
     heading: 'Connected platforms',
     paragraphs: [
       'The service connects to third-party platforms including Google, Meta, LinkedIn, TikTok, X, Pinterest, HubSpot, Salesforce, Zoho and others. Your use of each remains governed by that platform’s own terms and policies, and you must comply with them, including their advertising and content rules.',
+      'Some features use YouTube API Services. By using the service you agree to be bound by the YouTube Terms of Service (https://www.youtube.com/t/terms). Google\u2019s Privacy Policy (https://policies.google.com/privacy) applies to data you connect from Google.',
       'When you authorise a connection you are instructing us to act on those accounts on your behalf, within the permissions you grant. You are responsible for the campaigns, posts and messages published through the service, including any ad spend they incur.',
       'A platform may change or withdraw its API, or suspend your account there, at any time. That can disable features here, and it is outside our control.',
     ],
@@ -351,19 +380,19 @@ export default async function LegalDocPage({ params }: { params: Promise<{ doc: 
               </h2>
               {section.paragraphs?.map((p, i) => (
                 <p key={i} className="text-[14px] leading-relaxed text-maa-72">
-                  {p}
+                  {renderRich(p)}
                 </p>
               ))}
               {section.bullets ? (
                 <ul className="flex list-disc flex-col gap-2 pl-5 text-[14px] leading-relaxed text-maa-72">
                   {section.bullets.map((b, i) => (
-                    <li key={i}>{b}</li>
+                    <li key={i}>{renderRich(b)}</li>
                   ))}
                 </ul>
               ) : null}
               {section.paragraphsAfter?.map((p, i) => (
                 <p key={`a${i}`} className="text-[14px] leading-relaxed text-maa-72">
-                  {p}
+                  {renderRich(p)}
                 </p>
               ))}
             </section>
@@ -375,7 +404,7 @@ export default async function LegalDocPage({ params }: { params: Promise<{ doc: 
               {COMPANY} —{' '}
               <a
                 href={`mailto:${CONTACT}`}
-                className="text-maa-accent-light underline underline-offset-2"
+                className="underline underline-offset-2"
               >
                 {CONTACT}
               </a>
