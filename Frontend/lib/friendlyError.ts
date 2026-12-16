@@ -43,7 +43,9 @@ export async function errorFromResponse(res: Response, label = 'request'): Promi
   try { body = await res.json(); } catch { /* not JSON */ }
   const detail = body?.detail;
   const flagged = typeof detail === 'object' && detail !== null && detail.retry === true;
-  const retryable = flagged || res.status >= 500 || [408, 409, 422, 425, 429].includes(res.status);
+  // A provider_timeout already used the whole request window: retrying silently would double the wait.
+  const retryable = detail?.error !== 'provider_timeout' &&
+    (flagged || res.status >= 500 || [408, 409, 422, 425, 429].includes(res.status));
   const technical = `${label} failed: ${res.status} ${typeof detail === 'string' ? detail : JSON.stringify(detail ?? '')}`;
   return new FriendlyApiError(res.status, retryable, technical, detail?.error, detail?.correlation_id);
 }
