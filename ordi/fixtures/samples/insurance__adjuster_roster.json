@@ -1,0 +1,2843 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-insurance-adjuster_roster-0",
+  "capability": "schedule",
+  "industry": "insurance",
+  "params": {
+   "problem": "rostering",
+   "constraints": {
+    "min_rest": 11
+   },
+   "objective": {
+    "preference_weight": 1,
+    "balance_weight": 2,
+    "cost_weight": 0
+   },
+   "time_limit_s": 5,
+   "model": "adjuster_roster",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "type": "resource",
+    "id": "adjuster-01",
+    "max_shifts": 5,
+    "skills": [
+     "large-loss"
+    ],
+    "preferences": {
+     "day6-morning": -2,
+     "day5-large-loss": -2,
+     "day2-large-loss": -2,
+     "day1-large-loss": -1,
+     "day2-morning": -2,
+     "day5-afternoon": 1
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-02",
+    "max_shifts": 5,
+    "skills": [
+     "large-loss"
+    ],
+    "preferences": {
+     "day5-morning": 2,
+     "day3-afternoon": 2,
+     "day1-morning": 2,
+     "day5-afternoon": -1,
+     "day3-large-loss": -1,
+     "day2-large-loss": 2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-03",
+    "max_shifts": 5,
+    "skills": [
+     "large-loss"
+    ],
+    "preferences": {
+     "day1-afternoon": -2,
+     "day3-morning": 2,
+     "day2-afternoon": 2,
+     "day5-morning": -2,
+     "day2-morning": 1,
+     "day4-large-loss": 1
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-04",
+    "max_shifts": 5,
+    "skills": [
+     "large-loss"
+    ],
+    "preferences": {
+     "day2-afternoon": 2,
+     "day1-large-loss": 1,
+     "day3-large-loss": 2,
+     "day6-afternoon": 2,
+     "day4-afternoon": 2,
+     "day1-afternoon": 1
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-05",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day2-afternoon": 2,
+     "day7-morning": -1,
+     "day5-morning": -2,
+     "day7-afternoon": -2,
+     "day2-large-loss": -1,
+     "day5-afternoon": 2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-06",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day2-large-loss": -1,
+     "day4-large-loss": -2,
+     "day1-morning": 2,
+     "day5-large-loss": -2,
+     "day4-morning": 1,
+     "day2-afternoon": -2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-07",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day6-afternoon": -2,
+     "day2-morning": 2,
+     "day5-morning": -2,
+     "day3-morning": -2,
+     "day3-afternoon": -1,
+     "day2-large-loss": -2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-08",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day3-large-loss": 2,
+     "day1-large-loss": -1,
+     "day7-morning": 2,
+     "day4-large-loss": -1,
+     "day7-afternoon": -2,
+     "day2-morning": 2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-09",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day1-afternoon": 2,
+     "day5-morning": -1,
+     "day7-morning": 1,
+     "day3-morning": 2,
+     "day7-afternoon": 1,
+     "day6-morning": 2
+    }
+   },
+   {
+    "type": "resource",
+    "id": "adjuster-10",
+    "max_shifts": 5,
+    "skills": [],
+    "preferences": {
+     "day6-morning": 2,
+     "day4-morning": 1,
+     "day6-afternoon": 2,
+     "day4-large-loss": 2,
+     "day2-large-loss": 1,
+     "day5-large-loss": -2
+    }
+   },
+   {
+    "type": "shift",
+    "id": "day1-morning",
+    "start": 8,
+    "end": 14,
+    "required": 3
+   },
+   {
+    "type": "shift",
+    "id": "day1-afternoon",
+    "start": 14,
+    "end": 20,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day1-large-loss",
+    "start": 9,
+    "end": 17,
+    "required": 1,
+    "skill": "large-loss"
+   },
+   {
+    "type": "shift",
+    "id": "day2-morning",
+    "start": 32,
+    "end": 38,
+    "required": 3
+   },
+   {
+    "type": "shift",
+    "id": "day2-afternoon",
+    "start": 38,
+    "end": 44,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day2-large-loss",
+    "start": 33,
+    "end": 41,
+    "required": 1,
+    "skill": "large-loss"
+   },
+   {
+    "type": "shift",
+    "id": "day3-morning",
+    "start": 56,
+    "end": 62,
+    "required": 3
+   },
+   {
+    "type": "shift",
+    "id": "day3-afternoon",
+    "start": 62,
+    "end": 68,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day3-large-loss",
+    "start": 57,
+    "end": 65,
+    "required": 1,
+    "skill": "large-loss"
+   },
+   {
+    "type": "shift",
+    "id": "day4-morning",
+    "start": 80,
+    "end": 86,
+    "required": 3
+   },
+   {
+    "type": "shift",
+    "id": "day4-afternoon",
+    "start": 86,
+    "end": 92,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day4-large-loss",
+    "start": 81,
+    "end": 89,
+    "required": 1,
+    "skill": "large-loss"
+   },
+   {
+    "type": "shift",
+    "id": "day5-morning",
+    "start": 104,
+    "end": 110,
+    "required": 3
+   },
+   {
+    "type": "shift",
+    "id": "day5-afternoon",
+    "start": 110,
+    "end": 116,
+    "required": 2
+   },
+   {
+    "type": "shift",
+    "id": "day5-large-loss",
+    "start": 105,
+    "end": 113,
+    "required": 1,
+    "skill": "large-loss"
+   },
+   {
+    "type": "shift",
+    "id": "day6-morning",
+    "start": 128,
+    "end": 134,
+    "required": 1
+   },
+   {
+    "type": "shift",
+    "id": "day6-afternoon",
+    "start": 134,
+    "end": 140,
+    "required": 1
+   },
+   {
+    "type": "shift",
+    "id": "day7-morning",
+    "start": 152,
+    "end": 158,
+    "required": 1
+   },
+   {
+    "type": "shift",
+    "id": "day7-afternoon",
+    "start": 158,
+    "end": 164,
+    "required": 1
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-insurance-adjuster_roster-0",
+  "capability": "schedule",
+  "industry": "insurance",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 29,
+   "dataset_hash": "ec3bbba7043c9eca26f469fce5f177e411d47762aef9c483540dd0eba0a3fc10"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "All times are whole numbers in one unit; one resource does one thing at a time.",
+   "Costs, weights and priorities are used to three decimals.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: No underwriting or claim denial decisions.",
+   "Guardrail: Fairness must be reviewed before any use.",
+   "Guardrail: No fairness review has been carried out on this demo.",
+   "Guardrail: Triage estimates must never be used to refuse, price or close a claim."
+  ],
+  "constraints": [
+   "coverage:day1-morning: day1-morning needs exactly 3",
+   "coverage:day1-afternoon: day1-afternoon needs exactly 2",
+   "coverage:day1-large-loss: day1-large-loss needs exactly 1",
+   "skill:day1-large-loss: day1-large-loss requires the skill large-loss",
+   "coverage:day2-morning: day2-morning needs exactly 3",
+   "coverage:day2-afternoon: day2-afternoon needs exactly 2",
+   "coverage:day2-large-loss: day2-large-loss needs exactly 1",
+   "skill:day2-large-loss: day2-large-loss requires the skill large-loss",
+   "coverage:day3-morning: day3-morning needs exactly 3",
+   "coverage:day3-afternoon: day3-afternoon needs exactly 2",
+   "coverage:day3-large-loss: day3-large-loss needs exactly 1",
+   "skill:day3-large-loss: day3-large-loss requires the skill large-loss",
+   "coverage:day4-morning: day4-morning needs exactly 3",
+   "coverage:day4-afternoon: day4-afternoon needs exactly 2",
+   "coverage:day4-large-loss: day4-large-loss needs exactly 1",
+   "skill:day4-large-loss: day4-large-loss requires the skill large-loss",
+   "coverage:day5-morning: day5-morning needs exactly 3",
+   "coverage:day5-afternoon: day5-afternoon needs exactly 2",
+   "coverage:day5-large-loss: day5-large-loss needs exactly 1",
+   "skill:day5-large-loss: day5-large-loss requires the skill large-loss",
+   "coverage:day6-morning: day6-morning needs exactly 1",
+   "coverage:day6-afternoon: day6-afternoon needs exactly 1",
+   "coverage:day7-morning: day7-morning needs exactly 1",
+   "coverage:day7-afternoon: day7-afternoon needs exactly 1",
+   "max_shifts:adjuster-01: adjuster-01 has a limit on the number of shifts",
+   "rest:adjuster-01: adjuster-01 needs 11 time units between shifts",
+   "max_shifts:adjuster-02: adjuster-02 has a limit on the number of shifts",
+   "rest:adjuster-02: adjuster-02 needs 11 time units between shifts",
+   "max_shifts:adjuster-03: adjuster-03 has a limit on the number of shifts",
+   "rest:adjuster-03: adjuster-03 needs 11 time units between shifts",
+   "max_shifts:adjuster-04: adjuster-04 has a limit on the number of shifts",
+   "rest:adjuster-04: adjuster-04 needs 11 time units between shifts",
+   "max_shifts:adjuster-05: adjuster-05 has a limit on the number of shifts",
+   "rest:adjuster-05: adjuster-05 needs 11 time units between shifts",
+   "max_shifts:adjuster-06: adjuster-06 has a limit on the number of shifts",
+   "rest:adjuster-06: adjuster-06 needs 11 time units between shifts",
+   "max_shifts:adjuster-07: adjuster-07 has a limit on the number of shifts",
+   "rest:adjuster-07: adjuster-07 needs 11 time units between shifts",
+   "max_shifts:adjuster-08: adjuster-08 has a limit on the number of shifts",
+   "rest:adjuster-08: adjuster-08 needs 11 time units between shifts",
+   "max_shifts:adjuster-09: adjuster-09 has a limit on the number of shifts",
+   "rest:adjuster-09: adjuster-09 needs 11 time units between shifts",
+   "max_shifts:adjuster-10: adjuster-10 has a limit on the number of shifts",
+   "rest:adjuster-10: adjuster-10 needs 11 time units between shifts"
+  ],
+  "method": {
+   "name": "ortools-cp-sat",
+   "version": "ortools 9.15.6755",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem": "rostering",
+   "assignments": [
+    {
+     "demand": "day1-morning",
+     "resource": "adjuster-02",
+     "start": 8,
+     "end": 14
+    },
+    {
+     "demand": "day1-morning",
+     "resource": "adjuster-06",
+     "start": 8,
+     "end": 14
+    },
+    {
+     "demand": "day1-morning",
+     "resource": "adjuster-07",
+     "start": 8,
+     "end": 14
+    },
+    {
+     "demand": "day1-large-loss",
+     "resource": "adjuster-04",
+     "start": 9,
+     "end": 17
+    },
+    {
+     "demand": "day1-afternoon",
+     "resource": "adjuster-01",
+     "start": 14,
+     "end": 20
+    },
+    {
+     "demand": "day1-afternoon",
+     "resource": "adjuster-09",
+     "start": 14,
+     "end": 20
+    },
+    {
+     "demand": "day2-morning",
+     "resource": "adjuster-03",
+     "start": 32,
+     "end": 38
+    },
+    {
+     "demand": "day2-morning",
+     "resource": "adjuster-07",
+     "start": 32,
+     "end": 38
+    },
+    {
+     "demand": "day2-morning",
+     "resource": "adjuster-08",
+     "start": 32,
+     "end": 38
+    },
+    {
+     "demand": "day2-large-loss",
+     "resource": "adjuster-02",
+     "start": 33,
+     "end": 41
+    },
+    {
+     "demand": "day2-afternoon",
+     "resource": "adjuster-04",
+     "start": 38,
+     "end": 44
+    },
+    {
+     "demand": "day2-afternoon",
+     "resource": "adjuster-05",
+     "start": 38,
+     "end": 44
+    },
+    {
+     "demand": "day3-morning",
+     "resource": "adjuster-03",
+     "start": 56,
+     "end": 62
+    },
+    {
+     "demand": "day3-morning",
+     "resource": "adjuster-05",
+     "start": 56,
+     "end": 62
+    },
+    {
+     "demand": "day3-morning",
+     "resource": "adjuster-09",
+     "start": 56,
+     "end": 62
+    },
+    {
+     "demand": "day3-large-loss",
+     "resource": "adjuster-04",
+     "start": 57,
+     "end": 65
+    },
+    {
+     "demand": "day3-afternoon",
+     "resource": "adjuster-02",
+     "start": 62,
+     "end": 68
+    },
+    {
+     "demand": "day3-afternoon",
+     "resource": "adjuster-06",
+     "start": 62,
+     "end": 68
+    },
+    {
+     "demand": "day4-morning",
+     "resource": "adjuster-01",
+     "start": 80,
+     "end": 86
+    },
+    {
+     "demand": "day4-morning",
+     "resource": "adjuster-06",
+     "start": 80,
+     "end": 86
+    },
+    {
+     "demand": "day4-morning",
+     "resource": "adjuster-10",
+     "start": 80,
+     "end": 86
+    },
+    {
+     "demand": "day4-large-loss",
+     "resource": "adjuster-03",
+     "start": 81,
+     "end": 89
+    },
+    {
+     "demand": "day4-afternoon",
+     "resource": "adjuster-04",
+     "start": 86,
+     "end": 92
+    },
+    {
+     "demand": "day4-afternoon",
+     "resource": "adjuster-07",
+     "start": 86,
+     "end": 92
+    },
+    {
+     "demand": "day5-morning",
+     "resource": "adjuster-02",
+     "start": 104,
+     "end": 110
+    },
+    {
+     "demand": "day5-morning",
+     "resource": "adjuster-08",
+     "start": 104,
+     "end": 110
+    },
+    {
+     "demand": "day5-morning",
+     "resource": "adjuster-10",
+     "start": 104,
+     "end": 110
+    },
+    {
+     "demand": "day5-large-loss",
+     "resource": "adjuster-03",
+     "start": 105,
+     "end": 113
+    },
+    {
+     "demand": "day5-afternoon",
+     "resource": "adjuster-01",
+     "start": 110,
+     "end": 116
+    },
+    {
+     "demand": "day5-afternoon",
+     "resource": "adjuster-05",
+     "start": 110,
+     "end": 116
+    },
+    {
+     "demand": "day6-morning",
+     "resource": "adjuster-09",
+     "start": 128,
+     "end": 134
+    },
+    {
+     "demand": "day6-afternoon",
+     "resource": "adjuster-10",
+     "start": 134,
+     "end": 140
+    },
+    {
+     "demand": "day7-morning",
+     "resource": "adjuster-08",
+     "start": 152,
+     "end": 158
+    },
+    {
+     "demand": "day7-afternoon",
+     "resource": "adjuster-09",
+     "start": 158,
+     "end": 164
+    }
+   ],
+   "objective": {
+    "sense": "minimize",
+    "value": -41.0
+   },
+   "best_bound": -41.0,
+   "soft_violations": [
+    "adjuster-03 does not get preferred day2-afternoon",
+    "adjuster-04 does not get preferred day1-afternoon",
+    "adjuster-04 does not get preferred day6-afternoon",
+    "adjuster-08 does not get preferred day3-large-loss",
+    "adjuster-09 does not get preferred day7-morning",
+    "adjuster-10 does not get preferred day2-large-loss",
+    "adjuster-10 does not get preferred day4-large-loss",
+    "adjuster-10 does not get preferred day6-morning"
+   ],
+   "partial": false
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "resources",
+     "passed": true,
+     "detail": "have 10, need at least 1"
+    },
+    {
+     "name": "demand",
+     "passed": true,
+     "detail": "have 19, need at least 1"
+    },
+    {
+     "name": "time_windows",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the schedule changes if durations, availability or demand differ was not tested."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe minimized objective value is -41.\n“day1-morning” runs on “adjuster-02” from 8 to 14.\n“day1-morning” runs on “adjuster-06” from 8 to 14.\n“day1-morning” runs on “adjuster-07” from 8 to 14.\n“day1-large-loss” runs on “adjuster-04” from 9 to 17.\n“day1-afternoon” runs on “adjuster-01” from 14 to 20.\n“day1-afternoon” runs on “adjuster-09” from 14 to 20.\n“day2-morning” runs on “adjuster-03” from 32 to 38.\n“day2-morning” runs on “adjuster-07” from 32 to 38.\nFurther assignments are listed in the result.\nNot fully met: “adjuster-03 does not get preferred day2-afternoon”.\nNot fully met: “adjuster-04 does not get preferred day1-afternoon”.\nNot fully met: “adjuster-04 does not get preferred day6-afternoon”.\nNot fully met: “adjuster-08 does not get preferred day3-large-loss”.\nNot fully met: “adjuster-09 does not get preferred day7-morning”.\nNot fully met: “adjuster-10 does not get preferred day2-large-loss”.\nNot fully met: “adjuster-10 does not get preferred day4-large-loss”.\nNot fully met: “adjuster-10 does not get preferred day6-morning”.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "ec3bbba7043c9eca26f469fce5f177e411d47762aef9c483540dd0eba0a3fc10",
+   "items_total": 19,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "first-fit",
+    "rule_description": "Shifts needing a skill are filled first, then the rest by start time; each place goes to the first listed person who may take it under every hard rule.",
+    "status": "feasible",
+    "sense": "minimize",
+    "ordi_objective": -41.0,
+    "baseline_objective": 10.0,
+    "improvement": 51.0,
+    "improvement_percent": null,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.schedule.baseline",
+    "checked_by": "ordi.capabilities.schedule.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "One shift fewer per adjuster and longer rest.",
+     "changes": [
+      {
+       "target": "“max_shifts” of rows with type resource",
+       "operation": "add",
+       "amount": -1.0,
+       "values_changed": 10
+      },
+      {
+       "target": "setting “constraints.min_rest”",
+       "operation": "add",
+       "amount": 2.0,
+       "values_changed": 1
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": -41.0,
+      "plan_changed": true,
+      "items_changed": 4
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": -41.0,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "One shift more per adjuster.",
+     "changes": [
+      {
+       "target": "“max_shifts” of rows with type resource",
+       "operation": "add",
+       "amount": 1.0,
+       "values_changed": 10
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": -41.0,
+      "plan_changed": true,
+      "items_changed": 5
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "preference weights",
+      "down": {
+       "changes": [
+        {
+         "target": "“preferences” of rows with type resource",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 60
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -36.7,
+        "plan_changed": true,
+        "items_changed": 3
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“preferences” of rows with type resource",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 60
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -45.3,
+        "plan_changed": true,
+        "items_changed": 7
+       }
+      }
+     },
+     {
+      "name": "balance weight",
+      "down": {
+       "changes": [
+        {
+         "target": "setting “objective.balance_weight”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -41.2,
+        "plan_changed": true,
+        "items_changed": 6
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "setting “objective.balance_weight”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -40.8,
+        "plan_changed": true,
+        "items_changed": 5
+       }
+      }
+     },
+     {
+      "name": "minimum rest hours",
+      "down": {
+       "changes": [
+        {
+         "target": "setting “constraints.min_rest”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -41.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "setting “constraints.min_rest”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": -41.0,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     }
+    ],
+    "inputs_count": 3,
+    "runs": 6,
+    "changed_runs": 4,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": -45.3,
+    "objective_high": -36.7
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended schedule has an objective of -41; lower is better.",
+    "Result vs a simple rule (first-fit), under the same constraints: the recommended plan is better by 51, -41 against 10 for the rule."
+   ],
+   "decide": [
+    "Whether this missed preference is acceptable: “adjuster-03 does not get preferred day2-afternoon”.",
+    "Whether this missed preference is acceptable: “adjuster-04 does not get preferred day1-afternoon”.",
+    "Whether this missed preference is acceptable: “adjuster-04 does not get preferred day6-afternoon”.",
+    "Under the conservative settings the objective is -41 and the plan differs in 4 of 19 shifts or jobs.",
+    "Under the balanced settings the objective is -41 and the plan is unchanged.",
+    "Under the aggressive settings the objective is -41 and the plan differs in 5 of 19 shifts or jobs."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 3. Runs: 6. Runs with a different plan: 4.",
+    "Across those runs and the recommended plan the objective ran from -45.3 to -36.7.",
+    "The plan changed when this input moved: “preference weights”.",
+    "The plan changed when this input moved: “balance weight”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
+ },
+ "what_if": {
+  "label": "precomputed scenarios, not a live run",
+  "model": "adjuster_roster",
+  "capability": "schedule",
+  "items": "shifts or jobs",
+  "config_hash": "4709624140af80e9e598a68ed9f5fc996e12a594c99b2884e3c11bec644b8650",
+  "dataset_hash": "ec3bbba7043c9eca26f469fce5f177e411d47762aef9c483540dd0eba0a3fc10",
+  "provenance": "model_generated",
+  "objective": {
+   "name": "Roster score",
+   "unit": "penalty points",
+   "sense": "minimize"
+  },
+  "levers": [
+   {
+    "id": "demand",
+    "name": "Adjusters required per shift",
+    "unit": "percent of the supplied values",
+    "operation": "scale",
+    "base_index": 1,
+    "steps": [
+     {
+      "amount": 0.8,
+      "value": 80.0
+     },
+     {
+      "amount": 1.0,
+      "value": 100.0
+     },
+     {
+      "amount": 1.2,
+      "value": 120.0
+     },
+     {
+      "amount": 1.4,
+      "value": 140.0
+     },
+     {
+      "amount": 1.5,
+      "value": 150.0
+     }
+    ]
+   },
+   {
+    "id": "limit",
+    "name": "Shifts allowed per adjuster",
+    "unit": "shifts",
+    "operation": "add",
+    "base_index": 2,
+    "steps": [
+     {
+      "amount": -2.0,
+      "value": 3.0
+     },
+     {
+      "amount": -1.0,
+      "value": 4.0
+     },
+     {
+      "amount": 0.0,
+      "value": 5.0
+     },
+     {
+      "amount": 1.0,
+      "value": 6.0
+     },
+     {
+      "amount": 2.0,
+      "value": 7.0
+     }
+    ]
+   }
+  ],
+  "scenarios": [
+   {
+    "id": "base",
+    "name": "Base",
+    "description": "The inputs as supplied.",
+    "point": 7
+   },
+   {
+    "id": "claims_surge",
+    "name": "Demand shock",
+    "description": "Required adjusters are 40 percent higher, rounded per shift, with one more shift allowed.",
+    "point": 18
+   },
+   {
+    "id": "tighter_limit",
+    "name": "Budget cut",
+    "description": "Each adjuster may take one shift fewer.",
+    "point": 6
+   },
+   {
+    "id": "cautious",
+    "name": "Cautious",
+    "description": "Required adjusters are 20 percent higher, rounded per shift.",
+    "point": 12
+   }
+  ],
+  "base_point": 7,
+  "solves": 25,
+  "points": [
+   {
+    "index": 0,
+    "at": [
+     0,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 5
+     },
+     {
+      "lever": "limit",
+      "amount": -2.0,
+      "value": 3.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -36.0,
+    "delta": {
+     "objective": 5.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 29.0,
+      "delta": -5.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 12.0,
+      "delta": 4.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "shifts allowed per person",
+      "activity": 9.0,
+      "limit": 10.0,
+      "unit": "people at their limit"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 10,
+     "examples": [
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-06 at 8, adjuster-07 at 8"
+      },
+      {
+       "id": "day2-afternoon",
+       "base": "adjuster-04 at 38, adjuster-05 at 38",
+       "value": "adjuster-03 at 38, adjuster-05 at 38"
+      },
+      {
+       "id": "day2-morning",
+       "base": "adjuster-03 at 32, adjuster-07 at 32, adjuster-08 at 32",
+       "value": "adjuster-07 at 32, adjuster-08 at 32"
+      },
+      {
+       "id": "day3-afternoon",
+       "base": "adjuster-02 at 62, adjuster-06 at 62",
+       "value": "adjuster-02 at 62, adjuster-05 at 62"
+      },
+      {
+       "id": "day3-morning",
+       "base": "adjuster-03 at 56, adjuster-05 at 56, adjuster-09 at 56",
+       "value": "adjuster-03 at 56, adjuster-09 at 56"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 3 in this run (shifts).",
+     "Roster score: -36 penalty points, 5 above the -41 of Base (lower is better).",
+     "The plan differs from the Base plan in 10 of 19 shifts or jobs.",
+     "Used in full in this run: “shifts allowed per person” (9 of 10 people at their limit)."
+    ]
+   },
+   {
+    "index": 1,
+    "at": [
+     0,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 5
+     },
+     {
+      "lever": "limit",
+      "amount": -1.0,
+      "value": 4.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -38.0,
+    "delta": {
+     "objective": 3.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 29.0,
+      "delta": -5.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 10.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "shifts allowed per person",
+      "activity": 3.0,
+      "limit": 10.0,
+      "unit": "people at their limit"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 8,
+     "examples": [
+      {
+       "id": "day1-afternoon",
+       "base": "adjuster-01 at 14, adjuster-09 at 14",
+       "value": "adjuster-05 at 14, adjuster-09 at 14"
+      },
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-02 at 8, adjuster-06 at 8"
+      },
+      {
+       "id": "day2-afternoon",
+       "base": "adjuster-04 at 38, adjuster-05 at 38",
+       "value": "adjuster-03 at 38, adjuster-05 at 38"
+      },
+      {
+       "id": "day2-morning",
+       "base": "adjuster-03 at 32, adjuster-07 at 32, adjuster-08 at 32",
+       "value": "adjuster-07 at 32, adjuster-08 at 32"
+      },
+      {
+       "id": "day3-afternoon",
+       "base": "adjuster-02 at 62, adjuster-06 at 62",
+       "value": "adjuster-01 at 62, adjuster-02 at 62"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 4 in this run (shifts).",
+     "Roster score: -38 penalty points, 3 above the -41 of Base (lower is better).",
+     "The plan differs from the Base plan in 8 of 19 shifts or jobs.",
+     "Used in full in this run: “shifts allowed per person” (3 of 10 people at their limit)."
+    ]
+   },
+   {
+    "index": 2,
+    "at": [
+     0,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 5
+     },
+     {
+      "lever": "limit",
+      "amount": 0.0,
+      "value": 5.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -38.0,
+    "delta": {
+     "objective": 3.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 29.0,
+      "delta": -5.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 10.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 8,
+     "examples": [
+      {
+       "id": "day1-afternoon",
+       "base": "adjuster-01 at 14, adjuster-09 at 14",
+       "value": "adjuster-05 at 14, adjuster-09 at 14"
+      },
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-02 at 8, adjuster-06 at 8"
+      },
+      {
+       "id": "day2-afternoon",
+       "base": "adjuster-04 at 38, adjuster-05 at 38",
+       "value": "adjuster-03 at 38, adjuster-05 at 38"
+      },
+      {
+       "id": "day2-morning",
+       "base": "adjuster-03 at 32, adjuster-07 at 32, adjuster-08 at 32",
+       "value": "adjuster-07 at 32, adjuster-08 at 32"
+      },
+      {
+       "id": "day3-afternoon",
+       "base": "adjuster-02 at 62, adjuster-06 at 62",
+       "value": "adjuster-01 at 62, adjuster-02 at 62"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "Roster score: -38 penalty points, 3 above the -41 of Base (lower is better).",
+     "The plan differs from the Base plan in 8 of 19 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 3,
+    "at": [
+     0,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 5
+     },
+     {
+      "lever": "limit",
+      "amount": 1.0,
+      "value": 6.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -38.0,
+    "delta": {
+     "objective": 3.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 29.0,
+      "delta": -5.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 10.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 8,
+     "examples": [
+      {
+       "id": "day1-afternoon",
+       "base": "adjuster-01 at 14, adjuster-09 at 14",
+       "value": "adjuster-07 at 14, adjuster-09 at 14"
+      },
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-02 at 8, adjuster-06 at 8"
+      },
+      {
+       "id": "day2-afternoon",
+       "base": "adjuster-04 at 38, adjuster-05 at 38",
+       "value": "adjuster-03 at 38, adjuster-05 at 38"
+      },
+      {
+       "id": "day2-morning",
+       "base": "adjuster-03 at 32, adjuster-07 at 32, adjuster-08 at 32",
+       "value": "adjuster-07 at 32, adjuster-08 at 32"
+      },
+      {
+       "id": "day3-morning",
+       "base": "adjuster-03 at 56, adjuster-05 at 56, adjuster-09 at 56",
+       "value": "adjuster-03 at 56, adjuster-09 at 56"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 6 in this run (shifts).",
+     "Roster score: -38 penalty points, 3 above the -41 of Base (lower is better).",
+     "The plan differs from the Base plan in 8 of 19 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 4,
+    "at": [
+     0,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 0.8,
+      "value": 80.0,
+      "values_changed": 5
+     },
+     {
+      "lever": "limit",
+      "amount": 2.0,
+      "value": 7.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -38.0,
+    "delta": {
+     "objective": 3.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 29.0,
+      "delta": -5.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 10.0,
+      "delta": 2.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 7,
+     "examples": [
+      {
+       "id": "day1-afternoon",
+       "base": "adjuster-01 at 14, adjuster-09 at 14",
+       "value": "adjuster-05 at 14, adjuster-09 at 14"
+      },
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-02 at 8, adjuster-06 at 8"
+      },
+      {
+       "id": "day2-morning",
+       "base": "adjuster-03 at 32, adjuster-07 at 32, adjuster-08 at 32",
+       "value": "adjuster-07 at 32, adjuster-08 at 32"
+      },
+      {
+       "id": "day3-afternoon",
+       "base": "adjuster-02 at 62, adjuster-06 at 62",
+       "value": "adjuster-01 at 62, adjuster-02 at 62"
+      },
+      {
+       "id": "day3-morning",
+       "base": "adjuster-03 at 56, adjuster-05 at 56, adjuster-09 at 56",
+       "value": "adjuster-03 at 56, adjuster-09 at 56"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 80 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 7 in this run (shifts).",
+     "Roster score: -38 penalty points, 3 above the -41 of Base (lower is better).",
+     "The plan differs from the Base plan in 7 of 19 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 5,
+    "at": [
+     1,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "limit",
+      "amount": -2.0,
+      "value": 3.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day1-morning needs exactly 3",
+     "day1-afternoon needs exactly 2",
+     "day2-morning needs exactly 3",
+     "day2-afternoon needs exactly 2",
+     "day3-morning needs exactly 3"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Shifts allowed per adjuster”: 5 in Base, 3 in this run (shifts).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day1-morning needs exactly 3”.",
+     "Reported: “day1-afternoon needs exactly 2”.",
+     "Reported: “day2-morning needs exactly 3”.",
+     "Reported: “day2-afternoon needs exactly 2”.",
+     "Reported: “day3-morning needs exactly 3”."
+    ]
+   },
+   {
+    "index": 6,
+    "at": [
+     1,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "limit",
+      "amount": -1.0,
+      "value": 4.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 34.0,
+      "delta": 0.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 8.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "shifts allowed per person",
+      "activity": 4.0,
+      "limit": 10.0,
+      "unit": "people at their limit"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 4,
+     "examples": [
+      {
+       "id": "day1-afternoon",
+       "base": "adjuster-01 at 14, adjuster-09 at 14",
+       "value": "adjuster-05 at 14, adjuster-09 at 14"
+      },
+      {
+       "id": "day3-afternoon",
+       "base": "adjuster-02 at 62, adjuster-06 at 62",
+       "value": "adjuster-01 at 62, adjuster-02 at 62"
+      },
+      {
+       "id": "day3-morning",
+       "base": "adjuster-03 at 56, adjuster-05 at 56, adjuster-09 at 56",
+       "value": "adjuster-03 at 56, adjuster-09 at 56, adjuster-10 at 56"
+      },
+      {
+       "id": "day5-morning",
+       "base": "adjuster-02 at 104, adjuster-08 at 104, adjuster-10 at 104",
+       "value": "adjuster-02 at 104, adjuster-06 at 104, adjuster-08 at 104"
+      }
+     ]
+    },
+    "summary": [
+     "“Shifts allowed per adjuster”: 5 in Base, 4 in this run (shifts).",
+     "Roster score: -41 penalty points, the same as in Base.",
+     "The plan differs from the Base plan in 4 of 19 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "Used in full in this run: “shifts allowed per person” (4 of 10 people at their limit)."
+    ]
+   },
+   {
+    "index": 7,
+    "at": [
+     1,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "limit",
+      "amount": 0.0,
+      "value": 5.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 34.0,
+      "delta": 0.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 8.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 0,
+     "examples": []
+    },
+    "summary": [
+     "This is the Base run, solved with the inputs as supplied.",
+     "Roster score: -41 penalty points (lower is better).",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 8,
+    "at": [
+     1,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "limit",
+      "amount": 1.0,
+      "value": 6.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 34.0,
+      "delta": 0.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 8.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 5,
+     "examples": [
+      {
+       "id": "day3-afternoon",
+       "base": "adjuster-02 at 62, adjuster-06 at 62",
+       "value": "adjuster-02 at 62, adjuster-05 at 62"
+      },
+      {
+       "id": "day3-morning",
+       "base": "adjuster-03 at 56, adjuster-05 at 56, adjuster-09 at 56",
+       "value": "adjuster-03 at 56, adjuster-09 at 56, adjuster-10 at 56"
+      },
+      {
+       "id": "day4-afternoon",
+       "base": "adjuster-04 at 86, adjuster-07 at 86",
+       "value": "adjuster-01 at 86, adjuster-04 at 86"
+      },
+      {
+       "id": "day4-morning",
+       "base": "adjuster-01 at 80, adjuster-06 at 80, adjuster-10 at 80",
+       "value": "adjuster-06 at 80, adjuster-07 at 80, adjuster-10 at 80"
+      },
+      {
+       "id": "day5-morning",
+       "base": "adjuster-02 at 104, adjuster-08 at 104, adjuster-10 at 104",
+       "value": "adjuster-02 at 104, adjuster-06 at 104, adjuster-08 at 104"
+      }
+     ]
+    },
+    "summary": [
+     "“Shifts allowed per adjuster”: 5 in Base, 6 in this run (shifts).",
+     "Roster score: -41 penalty points, the same as in Base.",
+     "The plan differs from the Base plan in 5 of 19 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 9,
+    "at": [
+     1,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.0,
+      "value": 100.0,
+      "values_changed": 0
+     },
+     {
+      "lever": "limit",
+      "amount": 2.0,
+      "value": 7.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 34.0,
+      "delta": 0.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 8.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 2,
+     "examples": [
+      {
+       "id": "day4-afternoon",
+       "base": "adjuster-04 at 86, adjuster-07 at 86",
+       "value": "adjuster-01 at 86, adjuster-04 at 86"
+      },
+      {
+       "id": "day4-morning",
+       "base": "adjuster-01 at 80, adjuster-06 at 80, adjuster-10 at 80",
+       "value": "adjuster-06 at 80, adjuster-07 at 80, adjuster-10 at 80"
+      }
+     ]
+    },
+    "summary": [
+     "“Shifts allowed per adjuster”: 5 in Base, 7 in this run (shifts).",
+     "Roster score: -41 penalty points, the same as in Base.",
+     "The plan differs from the Base plan in 2 of 19 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 10,
+    "at": [
+     2,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 5
+     },
+     {
+      "lever": "limit",
+      "amount": -2.0,
+      "value": 3.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day1-morning needs exactly 4",
+     "day1-afternoon needs exactly 2",
+     "day1-large-loss needs exactly 1",
+     "day2-morning needs exactly 4",
+     "day2-afternoon needs exactly 2"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 3 in this run (shifts).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day1-morning needs exactly 4”.",
+     "Reported: “day1-afternoon needs exactly 2”.",
+     "Reported: “day1-large-loss needs exactly 1”.",
+     "Reported: “day2-morning needs exactly 4”.",
+     "Reported: “day2-afternoon needs exactly 2”."
+    ]
+   },
+   {
+    "index": 11,
+    "at": [
+     2,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 5
+     },
+     {
+      "lever": "limit",
+      "amount": -1.0,
+      "value": 4.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 39.0,
+      "delta": 5.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 8.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "shifts allowed per person",
+      "activity": 9.0,
+      "limit": 10.0,
+      "unit": "people at their limit"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 6,
+     "examples": [
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-02 at 8, adjuster-05 at 8, adjuster-06 at 8, adjuster-07 at 8"
+      },
+      {
+       "id": "day2-morning",
+       "base": "adjuster-03 at 32, adjuster-07 at 32, adjuster-08 at 32",
+       "value": "adjuster-03 at 32, adjuster-06 at 32, adjuster-07 at 32, adjuster-08 at 32"
+      },
+      {
+       "id": "day3-afternoon",
+       "base": "adjuster-02 at 62, adjuster-06 at 62",
+       "value": "adjuster-01 at 62, adjuster-02 at 62"
+      },
+      {
+       "id": "day3-morning",
+       "base": "adjuster-03 at 56, adjuster-05 at 56, adjuster-09 at 56",
+       "value": "adjuster-03 at 56, adjuster-05 at 56, adjuster-09 at 56, adjuster-10 at 56"
+      },
+      {
+       "id": "day4-morning",
+       "base": "adjuster-01 at 80, adjuster-06 at 80, adjuster-10 at 80",
+       "value": "adjuster-01 at 80, adjuster-06 at 80, adjuster-08 at 80, adjuster-10 at 80"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 4 in this run (shifts).",
+     "Roster score: -41 penalty points, the same as in Base.",
+     "The plan differs from the Base plan in 6 of 19 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "Used in full in this run: “shifts allowed per person” (9 of 10 people at their limit)."
+    ]
+   },
+   {
+    "index": 12,
+    "at": [
+     2,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 5
+     },
+     {
+      "lever": "limit",
+      "amount": 0.0,
+      "value": 5.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 39.0,
+      "delta": 5.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 8.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 7,
+     "examples": [
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-02 at 8, adjuster-05 at 8, adjuster-06 at 8, adjuster-07 at 8"
+      },
+      {
+       "id": "day2-morning",
+       "base": "adjuster-03 at 32, adjuster-07 at 32, adjuster-08 at 32",
+       "value": "adjuster-03 at 32, adjuster-06 at 32, adjuster-07 at 32, adjuster-08 at 32"
+      },
+      {
+       "id": "day3-afternoon",
+       "base": "adjuster-02 at 62, adjuster-06 at 62",
+       "value": "adjuster-01 at 62, adjuster-02 at 62"
+      },
+      {
+       "id": "day3-morning",
+       "base": "adjuster-03 at 56, adjuster-05 at 56, adjuster-09 at 56",
+       "value": "adjuster-03 at 56, adjuster-05 at 56, adjuster-09 at 56, adjuster-10 at 56"
+      },
+      {
+       "id": "day4-afternoon",
+       "base": "adjuster-04 at 86, adjuster-07 at 86",
+       "value": "adjuster-01 at 86, adjuster-04 at 86"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "Roster score: -41 penalty points, the same as in Base.",
+     "The plan differs from the Base plan in 7 of 19 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 13,
+    "at": [
+     2,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 5
+     },
+     {
+      "lever": "limit",
+      "amount": 1.0,
+      "value": 6.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 39.0,
+      "delta": 5.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 8.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 7,
+     "examples": [
+      {
+       "id": "day1-afternoon",
+       "base": "adjuster-01 at 14, adjuster-09 at 14",
+       "value": "adjuster-07 at 14, adjuster-09 at 14"
+      },
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-01 at 8, adjuster-02 at 8, adjuster-05 at 8, adjuster-06 at 8"
+      },
+      {
+       "id": "day2-morning",
+       "base": "adjuster-03 at 32, adjuster-07 at 32, adjuster-08 at 32",
+       "value": "adjuster-03 at 32, adjuster-06 at 32, adjuster-07 at 32, adjuster-08 at 32"
+      },
+      {
+       "id": "day3-afternoon",
+       "base": "adjuster-02 at 62, adjuster-06 at 62",
+       "value": "adjuster-02 at 62, adjuster-05 at 62"
+      },
+      {
+       "id": "day3-morning",
+       "base": "adjuster-03 at 56, adjuster-05 at 56, adjuster-09 at 56",
+       "value": "adjuster-01 at 56, adjuster-03 at 56, adjuster-09 at 56, adjuster-10 at 56"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 6 in this run (shifts).",
+     "Roster score: -41 penalty points, the same as in Base.",
+     "The plan differs from the Base plan in 7 of 19 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 14,
+    "at": [
+     2,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.2,
+      "value": 120.0,
+      "values_changed": 5
+     },
+     {
+      "lever": "limit",
+      "amount": 2.0,
+      "value": 7.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -41.0,
+    "delta": {
+     "objective": 0.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 39.0,
+      "delta": 5.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 8.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 6,
+     "examples": [
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8, adjuster-08 at 8"
+      },
+      {
+       "id": "day2-morning",
+       "base": "adjuster-03 at 32, adjuster-07 at 32, adjuster-08 at 32",
+       "value": "adjuster-03 at 32, adjuster-06 at 32, adjuster-07 at 32, adjuster-08 at 32"
+      },
+      {
+       "id": "day3-afternoon",
+       "base": "adjuster-02 at 62, adjuster-06 at 62",
+       "value": "adjuster-01 at 62, adjuster-02 at 62"
+      },
+      {
+       "id": "day3-morning",
+       "base": "adjuster-03 at 56, adjuster-05 at 56, adjuster-09 at 56",
+       "value": "adjuster-03 at 56, adjuster-05 at 56, adjuster-09 at 56, adjuster-10 at 56"
+      },
+      {
+       "id": "day4-morning",
+       "base": "adjuster-01 at 80, adjuster-06 at 80, adjuster-10 at 80",
+       "value": "adjuster-01 at 80, adjuster-05 at 80, adjuster-06 at 80, adjuster-10 at 80"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 120 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 7 in this run (shifts).",
+     "Roster score: -41 penalty points, the same as in Base.",
+     "The plan differs from the Base plan in 6 of 19 shifts or jobs.",
+     "A different plan with the same objective is another plan that scores equally.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 15,
+    "at": [
+     3,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 10
+     },
+     {
+      "lever": "limit",
+      "amount": -2.0,
+      "value": 3.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day2-afternoon needs exactly 3",
+     "day2-large-loss needs exactly 1",
+     "day3-morning needs exactly 4",
+     "day3-afternoon needs exactly 3",
+     "day3-large-loss needs exactly 1"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 3 in this run (shifts).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day2-afternoon needs exactly 3”.",
+     "Reported: “day2-large-loss needs exactly 1”.",
+     "Reported: “day3-morning needs exactly 4”.",
+     "Reported: “day3-afternoon needs exactly 3”.",
+     "Reported: “day3-large-loss needs exactly 1”."
+    ]
+   },
+   {
+    "index": 16,
+    "at": [
+     3,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 10
+     },
+     {
+      "lever": "limit",
+      "amount": -1.0,
+      "value": 4.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day1-morning needs exactly 4",
+     "day1-afternoon needs exactly 3",
+     "day2-morning needs exactly 4",
+     "day2-afternoon needs exactly 3",
+     "day3-morning needs exactly 4"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 4 in this run (shifts).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day1-morning needs exactly 4”.",
+     "Reported: “day1-afternoon needs exactly 3”.",
+     "Reported: “day2-morning needs exactly 4”.",
+     "Reported: “day2-afternoon needs exactly 3”.",
+     "Reported: “day3-morning needs exactly 4”."
+    ]
+   },
+   {
+    "index": 17,
+    "at": [
+     3,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 10
+     },
+     {
+      "lever": "limit",
+      "amount": 0.0,
+      "value": 5.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -42.0,
+    "delta": {
+     "objective": -1.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 44.0,
+      "delta": 10.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 8.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "shifts allowed per person",
+      "activity": 4.0,
+      "limit": 10.0,
+      "unit": "people at their limit"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 11,
+     "examples": [
+      {
+       "id": "day1-afternoon",
+       "base": "adjuster-01 at 14, adjuster-09 at 14",
+       "value": "adjuster-01 at 14, adjuster-07 at 14, adjuster-09 at 14"
+      },
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-02 at 8, adjuster-03 at 8, adjuster-05 at 8, adjuster-06 at 8"
+      },
+      {
+       "id": "day2-afternoon",
+       "base": "adjuster-04 at 38, adjuster-05 at 38",
+       "value": "adjuster-03 at 38, adjuster-04 at 38, adjuster-05 at 38"
+      },
+      {
+       "id": "day2-morning",
+       "base": "adjuster-03 at 32, adjuster-07 at 32, adjuster-08 at 32",
+       "value": "adjuster-06 at 32, adjuster-07 at 32, adjuster-08 at 32, adjuster-10 at 32"
+      },
+      {
+       "id": "day3-afternoon",
+       "base": "adjuster-02 at 62, adjuster-06 at 62",
+       "value": "adjuster-02 at 62, adjuster-06 at 62, adjuster-08 at 62"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "Roster score: -42 penalty points, 1 below the -41 of Base (lower is better).",
+     "The plan differs from the Base plan in 11 of 19 shifts or jobs.",
+     "Used in full in this run: “shifts allowed per person” (4 of 10 people at their limit)."
+    ]
+   },
+   {
+    "index": 18,
+    "at": [
+     3,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 10
+     },
+     {
+      "lever": "limit",
+      "amount": 1.0,
+      "value": 6.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -42.0,
+    "delta": {
+     "objective": -1.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 44.0,
+      "delta": 10.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 8.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 10,
+     "examples": [
+      {
+       "id": "day1-afternoon",
+       "base": "adjuster-01 at 14, adjuster-09 at 14",
+       "value": "adjuster-01 at 14, adjuster-08 at 14, adjuster-09 at 14"
+      },
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-02 at 8, adjuster-05 at 8, adjuster-06 at 8, adjuster-07 at 8"
+      },
+      {
+       "id": "day2-afternoon",
+       "base": "adjuster-04 at 38, adjuster-05 at 38",
+       "value": "adjuster-03 at 38, adjuster-04 at 38, adjuster-05 at 38"
+      },
+      {
+       "id": "day2-morning",
+       "base": "adjuster-03 at 32, adjuster-07 at 32, adjuster-08 at 32",
+       "value": "adjuster-06 at 32, adjuster-07 at 32, adjuster-08 at 32, adjuster-09 at 32"
+      },
+      {
+       "id": "day3-afternoon",
+       "base": "adjuster-02 at 62, adjuster-06 at 62",
+       "value": "adjuster-01 at 62, adjuster-02 at 62, adjuster-10 at 62"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 6 in this run (shifts).",
+     "Roster score: -42 penalty points, 1 below the -41 of Base (lower is better).",
+     "The plan differs from the Base plan in 10 of 19 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 19,
+    "at": [
+     3,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.4,
+      "value": 140.0,
+      "values_changed": 10
+     },
+     {
+      "lever": "limit",
+      "amount": 2.0,
+      "value": 7.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -42.0,
+    "delta": {
+     "objective": -1.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 44.0,
+      "delta": 10.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 8.0,
+      "delta": 0.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 10,
+     "examples": [
+      {
+       "id": "day1-afternoon",
+       "base": "adjuster-01 at 14, adjuster-09 at 14",
+       "value": "adjuster-01 at 14, adjuster-07 at 14, adjuster-09 at 14"
+      },
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-02 at 8, adjuster-05 at 8, adjuster-06 at 8, adjuster-08 at 8"
+      },
+      {
+       "id": "day2-afternoon",
+       "base": "adjuster-04 at 38, adjuster-05 at 38",
+       "value": "adjuster-03 at 38, adjuster-04 at 38, adjuster-05 at 38"
+      },
+      {
+       "id": "day2-morning",
+       "base": "adjuster-03 at 32, adjuster-07 at 32, adjuster-08 at 32",
+       "value": "adjuster-07 at 32, adjuster-08 at 32, adjuster-09 at 32, adjuster-10 at 32"
+      },
+      {
+       "id": "day3-afternoon",
+       "base": "adjuster-02 at 62, adjuster-06 at 62",
+       "value": "adjuster-02 at 62, adjuster-05 at 62, adjuster-10 at 62"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 140 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 7 in this run (shifts).",
+     "Roster score: -42 penalty points, 1 below the -41 of Base (lower is better).",
+     "The plan differs from the Base plan in 10 of 19 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   },
+   {
+    "index": 20,
+    "at": [
+     4,
+     0
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.5,
+      "value": 150.0,
+      "values_changed": 19
+     },
+     {
+      "lever": "limit",
+      "amount": -2.0,
+      "value": 3.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day1-morning needs exactly 5",
+     "day1-afternoon needs exactly 3",
+     "day2-morning needs exactly 5",
+     "day2-afternoon needs exactly 3",
+     "day2-large-loss needs exactly 2"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 150 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 3 in this run (shifts).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day1-morning needs exactly 5”.",
+     "Reported: “day1-afternoon needs exactly 3”.",
+     "Reported: “day2-morning needs exactly 5”.",
+     "Reported: “day2-afternoon needs exactly 3”.",
+     "Reported: “day2-large-loss needs exactly 2”."
+    ]
+   },
+   {
+    "index": 21,
+    "at": [
+     4,
+     1
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.5,
+      "value": 150.0,
+      "values_changed": 19
+     },
+     {
+      "lever": "limit",
+      "amount": -1.0,
+      "value": 4.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day2-afternoon needs exactly 3",
+     "day2-large-loss needs exactly 2",
+     "day3-morning needs exactly 5",
+     "day3-afternoon needs exactly 3",
+     "day3-large-loss needs exactly 2"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 150 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 4 in this run (shifts).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day2-afternoon needs exactly 3”.",
+     "Reported: “day2-large-loss needs exactly 2”.",
+     "Reported: “day3-morning needs exactly 5”.",
+     "Reported: “day3-afternoon needs exactly 3”.",
+     "Reported: “day3-large-loss needs exactly 2”."
+    ]
+   },
+   {
+    "index": 22,
+    "at": [
+     4,
+     2
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.5,
+      "value": 150.0,
+      "values_changed": 19
+     },
+     {
+      "lever": "limit",
+      "amount": 0.0,
+      "value": 5.0,
+      "values_changed": 0
+     }
+    ],
+    "status": "infeasible",
+    "solver_status": "infeasible",
+    "objective": null,
+    "delta": null,
+    "outputs": [],
+    "binding": [],
+    "room": [],
+    "conflicts": [
+     "day1-morning needs exactly 5",
+     "day1-afternoon needs exactly 3",
+     "day2-morning needs exactly 5",
+     "day2-afternoon needs exactly 3",
+     "day3-morning needs exactly 5"
+    ],
+    "notes": [],
+    "plan": null,
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 150 in this run (percent of the supplied values).",
+     "No plan meets every rule at these settings, so no objective is given.",
+     "Reported: “day1-morning needs exactly 5”.",
+     "Reported: “day1-afternoon needs exactly 3”.",
+     "Reported: “day2-morning needs exactly 5”.",
+     "Reported: “day2-afternoon needs exactly 3”.",
+     "Reported: “day3-morning needs exactly 5”."
+    ]
+   },
+   {
+    "index": 23,
+    "at": [
+     4,
+     3
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.5,
+      "value": 150.0,
+      "values_changed": 19
+     },
+     {
+      "lever": "limit",
+      "amount": 1.0,
+      "value": 6.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -39.0,
+    "delta": {
+     "objective": 2.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 58.0,
+      "delta": 24.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 11.0,
+      "delta": 3.0
+     }
+    ],
+    "binding": [
+     {
+      "name": "shifts allowed per person",
+      "activity": 8.0,
+      "limit": 10.0,
+      "unit": "people at their limit"
+     }
+    ],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 19,
+     "examples": [
+      {
+       "id": "day1-afternoon",
+       "base": "adjuster-01 at 14, adjuster-09 at 14",
+       "value": "adjuster-07 at 14, adjuster-08 at 14, adjuster-09 at 14"
+      },
+      {
+       "id": "day1-large-loss",
+       "base": "adjuster-04 at 9",
+       "value": "adjuster-03 at 9, adjuster-04 at 9"
+      },
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-01 at 8, adjuster-02 at 8, adjuster-05 at 8, adjuster-06 at 8, adjuster-10 at 8"
+      },
+      {
+       "id": "day2-afternoon",
+       "base": "adjuster-04 at 38, adjuster-05 at 38",
+       "value": "adjuster-03 at 38, adjuster-04 at 38, adjuster-05 at 38"
+      },
+      {
+       "id": "day2-large-loss",
+       "base": "adjuster-02 at 33",
+       "value": "adjuster-01 at 33, adjuster-02 at 33"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 150 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 6 in this run (shifts).",
+     "Roster score: -39 penalty points, 2 above the -41 of Base (lower is better).",
+     "The plan differs from the Base plan in 19 of 19 shifts or jobs.",
+     "Used in full in this run: “shifts allowed per person” (8 of 10 people at their limit)."
+    ]
+   },
+   {
+    "index": 24,
+    "at": [
+     4,
+     4
+    ],
+    "settings": [
+     {
+      "lever": "demand",
+      "amount": 1.5,
+      "value": 150.0,
+      "values_changed": 19
+     },
+     {
+      "lever": "limit",
+      "amount": 2.0,
+      "value": 7.0,
+      "values_changed": 10
+     }
+    ],
+    "status": "succeeded",
+    "solver_status": "optimal",
+    "objective": -39.0,
+    "delta": {
+     "objective": 2.0,
+     "percent": null
+    },
+    "outputs": [
+     {
+      "id": "assignments",
+      "name": "assignments made",
+      "unit": "assignments",
+      "value": 58.0,
+      "delta": 24.0
+     },
+     {
+      "id": "soft_violations",
+      "name": "preferences not met",
+      "unit": "preferences",
+      "value": 11.0,
+      "delta": 3.0
+     }
+    ],
+    "binding": [],
+    "room": [],
+    "conflicts": [],
+    "notes": [],
+    "plan": {
+     "items_total": 19,
+     "items_changed": 19,
+     "examples": [
+      {
+       "id": "day1-afternoon",
+       "base": "adjuster-01 at 14, adjuster-09 at 14",
+       "value": "adjuster-01 at 14, adjuster-08 at 14, adjuster-09 at 14"
+      },
+      {
+       "id": "day1-large-loss",
+       "base": "adjuster-04 at 9",
+       "value": "adjuster-03 at 9, adjuster-04 at 9"
+      },
+      {
+       "id": "day1-morning",
+       "base": "adjuster-02 at 8, adjuster-06 at 8, adjuster-07 at 8",
+       "value": "adjuster-02 at 8, adjuster-05 at 8, adjuster-06 at 8, adjuster-07 at 8, adjuster-10 at 8"
+      },
+      {
+       "id": "day2-afternoon",
+       "base": "adjuster-04 at 38, adjuster-05 at 38",
+       "value": "adjuster-01 at 38, adjuster-03 at 38, adjuster-05 at 38"
+      },
+      {
+       "id": "day2-large-loss",
+       "base": "adjuster-02 at 33",
+       "value": "adjuster-02 at 33, adjuster-04 at 33"
+      }
+     ]
+    },
+    "summary": [
+     "“Adjusters required per shift”: 100 in Base, 150 in this run (percent of the supplied values).",
+     "“Shifts allowed per adjuster”: 5 in Base, 7 in this run (shifts).",
+     "Roster score: -39 penalty points, 2 above the -41 of Base (lower is better).",
+     "The plan differs from the Base plan in 19 of 19 shifts or jobs.",
+     "No limit listed for this model is used in full in this run."
+    ]
+   }
+  ],
+  "capital_decision": null
+ }
+}

@@ -1,4 +1,4 @@
-"""Write the stored results of the Wave B demo pages to docs/ordi/samples/.
+"""Write the stored results of the Wave B demo pages to ordi/fixtures/samples/.
 
     python -m ordi.benchmarks.wave_b_samples [industry ...]
 
@@ -17,7 +17,7 @@ from pathlib import Path
 from ordi.datasets.synthetic import PLANTED, sample
 from ordi.worker.main import THREAD_SETTINGS
 
-SAMPLES = Path(__file__).resolve().parents[2] / "docs" / "ordi" / "samples"
+SAMPLES = Path(__file__).resolve().parents[1] / "fixtures" / "samples"
 SEED = 0
 EXAMPLE_ROWS = 20          # prediction and treatment examples keep only this many input rows
 

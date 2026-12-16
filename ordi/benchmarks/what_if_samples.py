@@ -8,7 +8,7 @@
 Each industry runs in its own process with one maths-library thread, as a worker job does, and its sample is written
 as soon as it finishes, so an interrupted run continues where it stopped. An industry is complete when its stored
 block was made from the pack's present grid and the sample's present inputs. The stored result is not touched.
-Solve times, which differ from run to run, go to docs/ordi/phase5e_whatif_runs.json and not into the samples.
+Solve times, which differ from run to run, go to ordi/fixtures/phase5e_whatif_runs.json and not into the samples.
 All data is SYNTHETIC DEMO DATA.
 """
 from __future__ import annotations

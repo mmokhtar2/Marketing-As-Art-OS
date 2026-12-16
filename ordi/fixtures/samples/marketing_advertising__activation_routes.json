@@ -1,0 +1,818 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-marketing_advertising-activation_routes-0",
+  "capability": "route",
+  "industry": "marketing_advertising",
+  "params": {
+   "speed_kmh": 28,
+   "detour_factor": 1.3,
+   "time_limit_s": 20,
+   "model": "activation_routes",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "type": "depot",
+    "id": "depot-1",
+    "window": [
+     0,
+     540
+    ],
+    "lat": 9.9874,
+    "lon": 20.02033
+   },
+   {
+    "type": "vehicle",
+    "id": "team-1",
+    "capacity": 207,
+    "shift": [
+     0,
+     540
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "vehicle",
+    "id": "team-2",
+    "capacity": 207,
+    "shift": [
+     0,
+     540
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "vehicle",
+    "id": "team-3",
+    "capacity": 207,
+    "shift": [
+     0,
+     540
+    ],
+    "start_depot": "depot-1",
+    "fixed_cost": 5,
+    "cost_per_distance": 1
+   },
+   {
+    "type": "stop",
+    "id": "venue-01",
+    "demand": 37,
+    "service_time": 22,
+    "lat": 10.03093,
+    "lon": 19.99191
+   },
+   {
+    "type": "stop",
+    "id": "venue-02",
+    "demand": 13,
+    "service_time": 23,
+    "lat": 9.99726,
+    "lon": 19.95994,
+    "window": [
+     75,
+     285
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "venue-03",
+    "demand": 13,
+    "service_time": 21,
+    "lat": 9.97097,
+    "lon": 20.04246,
+    "drop_penalty": 25
+   },
+   {
+    "type": "stop",
+    "id": "venue-04",
+    "demand": 27,
+    "service_time": 29,
+    "lat": 9.97389,
+    "lon": 20.01975,
+    "window": [
+     135,
+     345
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "venue-05",
+    "demand": 21,
+    "service_time": 30,
+    "lat": 10.03185,
+    "lon": 20.0033
+   },
+   {
+    "type": "stop",
+    "id": "venue-06",
+    "demand": 27,
+    "service_time": 26,
+    "lat": 10.03496,
+    "lon": 19.9762,
+    "window": [
+     90,
+     300
+    ],
+    "drop_penalty": 54
+   },
+   {
+    "type": "stop",
+    "id": "venue-07",
+    "demand": 14,
+    "service_time": 30,
+    "lat": 10.05031,
+    "lon": 19.94049
+   },
+   {
+    "type": "stop",
+    "id": "venue-08",
+    "demand": 23,
+    "service_time": 21,
+    "lat": 10.0126,
+    "lon": 20.00815,
+    "window": [
+     225,
+     435
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "venue-09",
+    "demand": 30,
+    "service_time": 24,
+    "lat": 9.94147,
+    "lon": 19.96829,
+    "drop_penalty": 53
+   },
+   {
+    "type": "stop",
+    "id": "venue-10",
+    "demand": 17,
+    "service_time": 22,
+    "lat": 10.04795,
+    "lon": 19.98376,
+    "window": [
+     225,
+     435
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "venue-11",
+    "demand": 36,
+    "service_time": 21,
+    "lat": 10.02763,
+    "lon": 19.94516
+   },
+   {
+    "type": "stop",
+    "id": "venue-12",
+    "demand": 32,
+    "service_time": 20,
+    "lat": 9.99854,
+    "lon": 19.94112,
+    "window": [
+     45,
+     255
+    ],
+    "drop_penalty": 29
+   },
+   {
+    "type": "stop",
+    "id": "venue-13",
+    "demand": 36,
+    "service_time": 29,
+    "lat": 10.05958,
+    "lon": 20.00003
+   },
+   {
+    "type": "stop",
+    "id": "venue-14",
+    "demand": 26,
+    "service_time": 26,
+    "lat": 9.94724,
+    "lon": 20.03425,
+    "window": [
+     225,
+     435
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "venue-15",
+    "demand": 37,
+    "service_time": 25,
+    "lat": 10.02388,
+    "lon": 20.00821,
+    "drop_penalty": 28
+   },
+   {
+    "type": "stop",
+    "id": "venue-16",
+    "demand": 19,
+    "service_time": 26,
+    "lat": 10.05613,
+    "lon": 20.0483,
+    "window": [
+     150,
+     360
+    ]
+   },
+   {
+    "type": "stop",
+    "id": "venue-17",
+    "demand": 40,
+    "service_time": 26,
+    "lat": 9.94378,
+    "lon": 19.99141
+   },
+   {
+    "type": "stop",
+    "id": "venue-18",
+    "demand": 12,
+    "service_time": 26,
+    "lat": 10.0235,
+    "lon": 20.01125,
+    "window": [
+     105,
+     315
+    ],
+    "drop_penalty": 54
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-marketing_advertising-activation_routes-0",
+  "capability": "route",
+  "industry": "marketing_advertising",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 22,
+   "dataset_hash": "c19382da0a0039237a67ba9e52f91436a8884dffcb1752375004fdf3e77e97e9"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "An average speed of 28 km per hour.",
+   "Distances are great-circle straight lines, multiplied by a detour factor of 1.3; real road distances differ.",
+   "Travel times and distances are treated as exact and the same at every time of day.",
+   "Each vehicle makes at most one trip, leaves as early as its hours and depot allow, and may wait.",
+   "A time window limits when service starts. Travel minutes are rounded up.",
+   "Costs, distances and quantities are used to three decimals.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: Conversion rates in the budget and simulation models are assumed inputs, not measurements.",
+   "Guardrail: Conclusions about what an action achieved require the data checks of a treatment study."
+  ],
+  "constraints": [
+   "serve:venue-01: stop venue-01 must be served",
+   "serve:venue-02: stop venue-02 must be served",
+   "window:venue-02: service at venue-02 starts between minute 75 and minute 285",
+   "serve:venue-04: stop venue-04 must be served",
+   "window:venue-04: service at venue-04 starts between minute 135 and minute 345",
+   "serve:venue-05: stop venue-05 must be served",
+   "serve:venue-07: stop venue-07 must be served",
+   "serve:venue-08: stop venue-08 must be served",
+   "window:venue-08: service at venue-08 starts between minute 225 and minute 435",
+   "serve:venue-10: stop venue-10 must be served",
+   "window:venue-10: service at venue-10 starts between minute 225 and minute 435",
+   "serve:venue-11: stop venue-11 must be served",
+   "serve:venue-13: stop venue-13 must be served",
+   "serve:venue-14: stop venue-14 must be served",
+   "window:venue-14: service at venue-14 starts between minute 225 and minute 435",
+   "serve:venue-16: stop venue-16 must be served",
+   "window:venue-16: service at venue-16 starts between minute 150 and minute 360",
+   "serve:venue-17: stop venue-17 must be served",
+   "capacity:team-1: vehicle team-1 carries at most 207",
+   "shift:team-1: vehicle team-1 leaves at minute 0 and is back by minute 540",
+   "capacity:team-2: vehicle team-2 carries at most 207",
+   "shift:team-2: vehicle team-2 leaves at minute 0 and is back by minute 540",
+   "capacity:team-3: vehicle team-3 carries at most 207",
+   "shift:team-3: vehicle team-3 leaves at minute 0 and is back by minute 540"
+  ],
+  "method": {
+   "name": "ortools-routing",
+   "version": "ortools 9.15.6755",
+   "solver_status": "feasible_search_budget"
+  },
+  "outputs": {
+   "routes": [
+    {
+     "vehicle": "team-1",
+     "start_depot": "depot-1",
+     "end_depot": "depot-1",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "venue-16",
+       "arrival": 23,
+       "service_start": 150,
+       "departure": 176,
+       "load_after": 19.0,
+       "distance_from_previous": 10.703
+      },
+      {
+       "stop": "venue-13",
+       "arrival": 191,
+       "service_start": 191,
+       "departure": 220,
+       "load_after": 55.0,
+       "distance_from_previous": 6.888
+      },
+      {
+       "stop": "venue-10",
+       "arrival": 227,
+       "service_start": 227,
+       "departure": 249,
+       "load_after": 72.0,
+       "distance_from_previous": 2.862
+      },
+      {
+       "stop": "venue-01",
+       "arrival": 255,
+       "service_start": 255,
+       "departure": 277,
+       "load_after": 109.0,
+       "distance_from_previous": 2.72
+      },
+      {
+       "stop": "venue-05",
+       "arrival": 281,
+       "service_start": 281,
+       "departure": 311,
+       "load_after": 130.0,
+       "distance_from_previous": 1.627
+      },
+      {
+       "stop": "venue-18",
+       "arrival": 315,
+       "service_start": 315,
+       "departure": 341,
+       "load_after": 142.0,
+       "distance_from_previous": 1.655
+      },
+      {
+       "stop": "venue-15",
+       "arrival": 342,
+       "service_start": 342,
+       "departure": 367,
+       "load_after": 179.0,
+       "distance_from_previous": 0.436
+      },
+      {
+       "stop": "venue-08",
+       "arrival": 371,
+       "service_start": 371,
+       "departure": 392,
+       "load_after": 202.0,
+       "distance_from_previous": 1.631
+      }
+     ],
+     "stop_count": 8,
+     "return_arrival": 401,
+     "load": 202.0,
+     "distance": 32.556,
+     "cost": 37.556
+    },
+    {
+     "vehicle": "team-2",
+     "start_depot": "depot-1",
+     "end_depot": "depot-1",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "venue-06",
+       "arrival": 20,
+       "service_start": 90,
+       "departure": 116,
+       "load_after": 27.0,
+       "distance_from_previous": 9.313
+      },
+      {
+       "stop": "venue-07",
+       "arrival": 128,
+       "service_start": 128,
+       "departure": 158,
+       "load_after": 41.0,
+       "distance_from_previous": 5.546
+      },
+      {
+       "stop": "venue-11",
+       "arrival": 166,
+       "service_start": 166,
+       "departure": 187,
+       "load_after": 77.0,
+       "distance_from_previous": 3.345
+      },
+      {
+       "stop": "venue-12",
+       "arrival": 197,
+       "service_start": 197,
+       "departure": 217,
+       "load_after": 109.0,
+       "distance_from_previous": 4.244
+      },
+      {
+       "stop": "venue-02",
+       "arrival": 223,
+       "service_start": 223,
+       "departure": 246,
+       "load_after": 122.0,
+       "distance_from_previous": 2.686
+      },
+      {
+       "stop": "venue-09",
+       "arrival": 264,
+       "service_start": 264,
+       "departure": 288,
+       "load_after": 152.0,
+       "distance_from_previous": 8.152
+      },
+      {
+       "stop": "venue-17",
+       "arrival": 296,
+       "service_start": 296,
+       "departure": 322,
+       "load_after": 192.0,
+       "distance_from_previous": 3.309
+      }
+     ],
+     "stop_count": 7,
+     "return_arrival": 339,
+     "load": 192.0,
+     "distance": 44.126,
+     "cost": 49.126
+    },
+    {
+     "vehicle": "team-3",
+     "start_depot": "depot-1",
+     "end_depot": "depot-1",
+     "departure": 0,
+     "stops": [
+      {
+       "stop": "venue-04",
+       "arrival": 5,
+       "service_start": 135,
+       "departure": 164,
+       "load_after": 27.0,
+       "distance_from_previous": 1.955
+      },
+      {
+       "stop": "venue-14",
+       "arrival": 174,
+       "service_start": 225,
+       "departure": 251,
+       "load_after": 53.0,
+       "distance_from_previous": 4.371
+      },
+      {
+       "stop": "venue-03",
+       "arrival": 259,
+       "service_start": 259,
+       "departure": 280,
+       "load_after": 66.0,
+       "distance_from_previous": 3.624
+      }
+     ],
+     "stop_count": 3,
+     "return_arrival": 289,
+     "load": 66.0,
+     "distance": 13.895,
+     "cost": 18.895
+    }
+   ],
+   "unserved": [],
+   "totals": {
+    "distance": 90.577,
+    "cost": 105.577,
+    "penalty": 0,
+    "objective": 105.577,
+    "vehicles_used": 3,
+    "stops_served": 18,
+    "stops_total": 18
+   },
+   "distance_unit": "km",
+   "time_unit": "minutes",
+   "partial": false,
+   "gap": null,
+   "gap_note": "Not known: the routing search proves no lower bound.",
+   "search": {
+    "solution_limit": 555,
+    "time_limit_s": 20.0,
+    "stopped_by": "search_budget",
+    "reproducible": true
+   }
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "depots",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "vehicles",
+     "passed": true,
+     "detail": "have 3, need at least 1"
+    },
+    {
+     "name": "stops",
+     "passed": true,
+     "detail": "have 18, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the plan holds if traffic, service times or demand differ was not tested.",
+   "Driver breaks, loading order and road restrictions are not modelled.",
+   "How far this plan is from the cheapest possible one is not known."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: feasible search budget.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe plan serves 18 of 18 stops; vehicles used: 3.\nTotal distance is 90.577 (“km”); travel and vehicle cost is 105.577.\n“team-1”: stops 8, load 202, distance 32.556, back at minute 401.\n“team-2”: stops 7, load 192, distance 44.126, back at minute 339.\n“team-3”: stops 3, load 66, distance 13.895, back at minute 289.\nEvery route passed an independent check of capacity, time windows and depot rules.\nHow far this plan is from the cheapest possible one is not known.\nTravel times are treated as exact.",
+  "comparison": {
+   "dataset_hash": "c19382da0a0039237a67ba9e52f91436a8884dffcb1752375004fdf3e77e97e9",
+   "items_total": 18,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "nearest-neighbour",
+    "rule_description": "Vehicles are filled one at a time; each goes to the closest stop it can still serve inside the time window, load, distance and hours; costs and penalties are not looked at.",
+    "status": "feasible",
+    "sense": "minimize",
+    "ordi_objective": 105.577,
+    "baseline_objective": 135.943,
+    "improvement": 30.366,
+    "improvement_percent": 22.34,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.route.baseline",
+    "checked_by": "ordi.capabilities.route.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Slower travel and longer stops.",
+     "changes": [
+      {
+       "target": "setting “speed_kmh”",
+       "operation": "scale",
+       "amount": 0.85,
+       "values_changed": 1
+      },
+      {
+       "target": "“service_time” of rows with type stop",
+       "operation": "scale",
+       "amount": 1.15,
+       "values_changed": 18
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "feasible_search_budget",
+      "objective": 106.14,
+      "plan_changed": true,
+      "items_changed": 14
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "feasible_search_budget",
+      "objective": 105.577,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "Faster travel and shorter stops.",
+     "changes": [
+      {
+       "target": "setting “speed_kmh”",
+       "operation": "scale",
+       "amount": 1.1,
+       "values_changed": 1
+      },
+      {
+       "target": "“service_time” of rows with type stop",
+       "operation": "scale",
+       "amount": 0.9,
+       "values_changed": 18
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "feasible_search_budget",
+      "objective": 105.577,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "travel speed",
+      "down": {
+       "changes": [
+        {
+         "target": "setting “speed_kmh”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 106.14,
+        "plan_changed": true,
+        "items_changed": 14
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "setting “speed_kmh”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 105.577,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "service minutes",
+      "down": {
+       "changes": [
+        {
+         "target": "“service_time” of rows with type stop",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 18
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 105.577,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“service_time” of rows with type stop",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 18
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 106.14,
+        "plan_changed": true,
+        "items_changed": 14
+       }
+      }
+     },
+     {
+      "name": "vehicle capacity",
+      "down": {
+       "changes": [
+        {
+         "target": "“capacity” of rows with type vehicle",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 3
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 108.287,
+        "plan_changed": true,
+        "items_changed": 14
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“capacity” of rows with type vehicle",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 3
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 104.071,
+        "plan_changed": true,
+        "items_changed": 6
+       }
+      }
+     },
+     {
+      "name": "stop demand",
+      "down": {
+       "changes": [
+        {
+         "target": "“demand” of rows with type stop",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 18
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 98.833,
+        "plan_changed": true,
+        "items_changed": 6
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“demand” of rows with type stop",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 18
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "feasible_search_budget",
+        "objective": 108.287,
+        "plan_changed": true,
+        "items_changed": 17
+       }
+      }
+     }
+    ],
+    "inputs_count": 4,
+    "runs": 8,
+    "changed_runs": 6,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 98.833,
+    "objective_high": 108.287
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended routes serve 18 of 18 stops. Vehicles used: 3. Cost plus penalties is 105.577; lower is better.",
+    "Result vs a simple rule (nearest-neighbour), under the same constraints: the recommended plan is better by 30.366 (22.34 percent), 105.577 against 135.943 for the rule."
+   ],
+   "decide": [
+    "Whether to adopt these routes.",
+    "Under the conservative settings the objective is 106.14 and the plan differs in 14 of 18 stops.",
+    "Under the balanced settings the objective is 105.577 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 105.577 and the plan is unchanged."
+   ],
+   "check": [
+    "Travel times are treated as exact; check them against real journeys.",
+    "How far these routes are from the cheapest possible ones is not known.",
+    "The plan satisfies every hard constraint but was not proven optimal.",
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 4. Runs: 8. Runs with a different plan: 6.",
+    "Across those runs and the recommended plan the objective ran from 98.833 to 108.287.",
+    "The plan changed when this input moved: “travel speed”.",
+    "The plan changed when this input moved: “service minutes”.",
+    "The plan changed when this input moved: “vehicle capacity”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
+ }
+}

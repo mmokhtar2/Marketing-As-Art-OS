@@ -1,0 +1,346 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-marketing_advertising-outreach_response-0",
+  "capability": "causal",
+  "industry": "marketing_advertising",
+  "params": {
+   "treatment": "contacted",
+   "outcome": "spend",
+   "covariates": [
+    "engagement_score",
+    "months_as_customer"
+   ],
+   "design": "observational",
+   "model": "outreach_response",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "contact-00001",
+    "engagement_score": 0.219,
+    "months_as_customer": 42,
+    "contacted": 0,
+    "spend": 67.89
+   },
+   {
+    "id": "contact-00002",
+    "engagement_score": null,
+    "months_as_customer": 26,
+    "contacted": 1,
+    "spend": 66.83
+   },
+   {
+    "id": "contact-00003",
+    "engagement_score": -0.555,
+    "months_as_customer": 26,
+    "contacted": 0,
+    "spend": 35.93
+   },
+   {
+    "id": "contact-00004",
+    "engagement_score": 1.041,
+    "months_as_customer": 56,
+    "contacted": 1,
+    "spend": 55.54
+   },
+   {
+    "id": "contact-00005",
+    "engagement_score": -0.528,
+    "months_as_customer": 31,
+    "contacted": 0,
+    "spend": 41.94
+   },
+   {
+    "id": "contact-00006",
+    "engagement_score": 0.882,
+    "months_as_customer": 6,
+    "contacted": 1,
+    "spend": 65.25
+   },
+   {
+    "id": "contact-00007",
+    "engagement_score": 0.407,
+    "months_as_customer": 51,
+    "contacted": 0,
+    "spend": 50.31
+   },
+   {
+    "id": "contact-00008",
+    "engagement_score": 0.686,
+    "months_as_customer": 43,
+    "contacted": 0,
+    "spend": 39.8
+   },
+   {
+    "id": "contact-00009",
+    "engagement_score": -0.699,
+    "months_as_customer": 38,
+    "contacted": 0,
+    "spend": 18.51
+   },
+   {
+    "id": "contact-00010",
+    "engagement_score": 1.5,
+    "months_as_customer": 30,
+    "contacted": 1,
+    "spend": 45.21
+   },
+   {
+    "id": "contact-00011",
+    "engagement_score": -0.446,
+    "months_as_customer": 22,
+    "contacted": 1,
+    "spend": 44.65
+   },
+   {
+    "id": "contact-00012",
+    "engagement_score": 0.485,
+    "months_as_customer": 4,
+    "contacted": 1,
+    "spend": 41.05
+   },
+   {
+    "id": "contact-00013",
+    "engagement_score": 0.093,
+    "months_as_customer": 52,
+    "contacted": 1,
+    "spend": 71.36
+   },
+   {
+    "id": "contact-00014",
+    "engagement_score": -0.338,
+    "months_as_customer": 50,
+    "contacted": 1,
+    "spend": 38.94
+   },
+   {
+    "id": "contact-00015",
+    "engagement_score": 0.769,
+    "months_as_customer": 21,
+    "contacted": 1,
+    "spend": 76.3
+   },
+   {
+    "id": "contact-00016",
+    "engagement_score": -0.714,
+    "months_as_customer": 40,
+    "contacted": 0,
+    "spend": 35.45
+   },
+   {
+    "id": "contact-00017",
+    "engagement_score": 0.863,
+    "months_as_customer": 55,
+    "contacted": 0,
+    "spend": 60.82
+   },
+   {
+    "id": "contact-00018",
+    "engagement_score": 0.597,
+    "months_as_customer": 31,
+    "contacted": 1,
+    "spend": 61.85
+   },
+   {
+    "id": "contact-00019",
+    "engagement_score": 1.055,
+    "months_as_customer": 4,
+    "contacted": 1,
+    "spend": 52.35
+   },
+   {
+    "id": "contact-00020",
+    "engagement_score": 0.171,
+    "months_as_customer": 33,
+    "contacted": 1,
+    "spend": 53.84
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-marketing_advertising-outreach_response-0",
+  "capability": "causal",
+  "industry": "marketing_advertising",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 1500,
+   "dataset_hash": "2c57b1cba5caefe82969e1a0984c5edc7f30725cbc65052a6e5bd160b58b01c6"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Unconfoundedness: no unmeasured factor is linked to both who was treated and the outcome. It cannot be tested from these rows.",
+   "Overlap: every kind of row could have been treated or not.",
+   "No interference: one row's treatment does not change another row's outcome.",
+   "Each covariate was measured before treatment, and the treatment is the same thing on every row.",
+   "The models of treatment and outcome are linear in the covariates and their squares; stronger shapes or combinations are missed.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: Conversion rates in the budget and simulation models are assumed inputs, not measurements.",
+   "Guardrail: Conclusions about what an action achieved require the data checks of a treatment study."
+  ],
+  "constraints": [
+   "At least 1000 complete rows, and for a yes or no treatment 100 in each group.",
+   "The groups must overlap, and no covariate may be measured after treatment."
+  ],
+  "method": {
+   "name": "dowhy-econml",
+   "version": "dowhy 0.14, econml 0.17.1",
+   "solver_status": "estimated_and_checked"
+  },
+  "outputs": {
+   "claim": "causal",
+   "estimand": "average treatment effect",
+   "design": "observational",
+   "treatment": "contacted",
+   "outcome": "spend",
+   "treatment_kind": "yes or no",
+   "estimate": 5.93626,
+   "interval": {
+    "level": 95,
+    "low": 4.270278,
+    "high": 7.602242
+   },
+   "unadjusted": {
+    "difference": 12.045452,
+    "low": 10.283788,
+    "high": 13.807116
+   },
+   "estimator": "LinearDRLearner",
+   "sample": {
+    "used": 1395,
+    "given": 1500,
+    "left_out_incomplete": 105,
+    "treated": 627,
+    "control": 768
+   },
+   "overlap": {
+    "range": [
+     0.05,
+     0.95
+    ],
+    "share_outside": 0.0,
+    "lowest": 0.081005,
+    "highest": 0.948183
+   },
+   "balance": [
+    {
+     "covariate": "engagement_score",
+     "standardised_difference": 0.736902,
+     "weighted_difference": -0.051739
+    },
+    {
+     "covariate": "months_as_customer",
+     "standardised_difference": 0.036873,
+     "weighted_difference": -0.026712
+    }
+   ],
+   "covariates_used": [
+    "engagement_score",
+    "months_as_customer"
+   ],
+   "excluded": [],
+   "flagged": [],
+   "refutations": [
+    {
+     "name": "placebo_treatment",
+     "passed": true,
+     "detail": "every shuffled estimate was smaller, and they averaged near zero",
+     "runs": 20,
+     "mean": 0.049537,
+     "lowest": -1.710663,
+     "highest": 1.21855
+    },
+    {
+     "name": "random_common_cause",
+     "passed": true,
+     "detail": "adding a random column barely moved the estimate",
+     "runs": 20,
+     "mean": 5.946265,
+     "lowest": 5.854223,
+     "highest": 6.079362
+    },
+    {
+     "name": "data_subset",
+     "passed": true,
+     "detail": "every four fifths of the rows gave a similar estimate",
+     "runs": 20,
+     "mean": 5.708585,
+     "lowest": 3.856902,
+     "highest": 6.345413
+    }
+   ]
+  },
+  "uncertainty": {
+   "intervals": [
+    {
+     "quantity": "estimate",
+     "level": 95,
+     "lo": 4.270278,
+     "hi": 7.602242
+    }
+   ],
+   "scenarios": null,
+   "n_samples": 20,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "complete rows",
+     "passed": true,
+     "detail": "have 1395, need at least 1000"
+    },
+    {
+     "name": "treated rows",
+     "passed": true,
+     "detail": "have 627, need at least 100"
+    },
+    {
+     "name": "control rows",
+     "passed": true,
+     "detail": "have 768, need at least 100"
+    },
+    {
+     "name": "usable covariates",
+     "passed": true,
+     "detail": "have 2, need at least 1"
+    },
+    {
+     "name": "design checks",
+     "passed": true,
+     "detail": ""
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "Whether an unmeasured factor explains part of the difference is not known.",
+   "Whether the result holds for other people, places or times is not known.",
+   "Rows left out because a value was missing: 105. If values are missing for a reason linked to treatment, the figures are off."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: estimated and checked.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nTreatment: “contacted”. Outcome: “spend”. Rows used: 1395.\nEstimated average effect of “contacted” on “spend”: 5.93626 (95 percent interval 4.270278 to 7.602242).\nWithout any adjustment the difference is 12.045452.\nAll checks passed: a shuffled treatment, an added random column, and subsets of the rows.\nThis is a causal estimate only if the stated assumptions hold; the checks do not prove them.\nIt assumes no unmeasured factor links treatment and outcome, comparable groups, and no interference between rows.",
+  "comparison": null,
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "Estimated average effect of “contacted” on “spend”: 5.93626 (95 percent interval 4.270278 to 7.602242)."
+   ],
+   "decide": [
+    "Whether an effect anywhere in that interval would justify the cost of the action."
+   ],
+   "check": [
+    "This holds only if the listed assumptions hold; the checks do not prove them.",
+    "Rows used: 1395. Rows left out because a value was missing: 105.",
+    "Whether an unmeasured factor explains part of the difference is not known.",
+    "A person must review this before anything is done."
+   ]
+  }
+ },
+ "job_note": "Only the first 20 of 1500 input rows are shown. Rebuild the job with ordi.datasets.synthetic.sample('marketing_advertising', 'outreach_response', seed=0).",
+ "planted_effect": 6.0
+}

@@ -1,10 +1,10 @@
-// Copies the demo samples from docs/ordi/samples into this folder and writes generated.ts, the list the app imports.
+// Copies the demo samples from ordi/fixtures/samples into this folder and writes generated.ts, the list the app imports.
 // Wave A industries show every stored sample. Wave B industries show the capabilities of their row in plan section 6.
-// The refusals of docs/ordi/refusals are all copied too; they are checked with the samples but shown on no page yet.
+// The refusals of ordi/fixtures/refusals are all copied too; they are checked with the samples but shown on no page yet.
 // Run from anywhere:   node Frontend/lib/ordi-demo/sync-samples.mjs
 // Check only:          node Frontend/lib/ordi-demo/sync-samples.mjs --check   (exit 1 if the copies are stale)
 // The copies are committed, so a build needs nothing outside Frontend/. __tests__/ordi-demo-data.test.ts fails
-// when they differ from docs/.
+// when they differ from the fixtures.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,9 +20,9 @@ const WAVE_B = {
   marketing_advertising: ['forecast', 'allocate', 'causal'],
 };
 const here = path.dirname(fileURLToPath(import.meta.url));
-const source = path.resolve(here, '../../../docs/ordi/samples');
+const source = path.resolve(here, '../../../ordi/fixtures/samples');
 const target = path.join(here, 'samples');
-const refusalSource = path.resolve(here, '../../../docs/ordi/refusals');
+const refusalSource = path.resolve(here, '../../../ordi/fixtures/refusals');
 const refusalTarget = path.join(here, 'refusals');
 const check = process.argv.includes('--check');
 const unix = (text) => text.replace(/\r\n/g, '\n');

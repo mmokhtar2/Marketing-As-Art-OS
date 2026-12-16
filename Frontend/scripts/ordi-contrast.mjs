@@ -1,7 +1,7 @@
 // Measures, in Chromium, the contrast of the text on the ORDI demo pages over the animated background.
 //
 //   npm run build && npx next start -p 3917
-//   node scripts/ordi-contrast.mjs --base http://localhost:3917 --out ../docs/ordi/phase5e_contrast.json
+//   node scripts/ordi-contrast.mjs --base http://localhost:3917 --out ../ordi/fixtures/phase5e_contrast.json
 //
 // 1. Sample. The animation (public/maa-cinema.html) is run on a controlled clock with a seeded random source, its
 //    effects are triggered, and both of its canvases are read many times, blurred as a card blurs them. The brightest

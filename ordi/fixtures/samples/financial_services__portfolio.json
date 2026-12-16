@@ -1,0 +1,461 @@
+{
+ "label": "SYNTHETIC DEMO DATA",
+ "job": {
+  "id": "sample-financial_services-portfolio-0",
+  "capability": "allocate",
+  "industry": "financial_services",
+  "params": {
+   "objective": {
+    "sense": "maximize",
+    "field": "expected_return",
+    "risk": {
+     "aversion": 3,
+     "covariance": {
+      "cash": {
+       "cash": 2.5e-05,
+       "government-bonds": 5.326e-05,
+       "corporate-bonds": 6.649e-05,
+       "domestic-equity": 0.00016562,
+       "foreign-equity": 0.00022861,
+       "real-assets": 0.00015685,
+       "private-credit": 6.181e-05,
+       "commodities": 0.00023516
+      },
+      "government-bonds": {
+       "government-bonds": 0.0025,
+       "corporate-bonds": 0.00105352,
+       "domestic-equity": 0.00262396,
+       "foreign-equity": 0.00362198,
+       "real-assets": 0.002485,
+       "private-credit": 0.00097927,
+       "commodities": 0.00372574
+      },
+      "corporate-bonds": {
+       "corporate-bonds": 0.0049,
+       "domestic-equity": 0.00327576,
+       "foreign-equity": 0.00452168,
+       "real-assets": 0.00310228,
+       "private-credit": 0.00122252,
+       "commodities": 0.00465123
+      },
+      "domestic-equity": {
+       "domestic-equity": 0.0289,
+       "foreign-equity": 0.01126195,
+       "real-assets": 0.0077267,
+       "private-credit": 0.00304488,
+       "commodities": 0.01158459
+      },
+      "foreign-equity": {
+       "foreign-equity": 0.0361,
+       "real-assets": 0.01066554,
+       "private-credit": 0.004203,
+       "commodities": 0.01599077
+      },
+      "real-assets": {
+       "real-assets": 0.0169,
+       "private-credit": 0.00288363,
+       "commodities": 0.0109711
+      },
+      "private-credit": {
+       "private-credit": 0.01,
+       "commodities": 0.00432341
+      },
+      "commodities": {
+       "commodities": 0.0484
+      }
+     }
+    }
+   },
+   "constraints": [
+    {
+     "name": "fully_invested",
+     "sense": "==",
+     "rhs": 1
+    }
+   ],
+   "model": "portfolio",
+   "seed": 0,
+   "synthetic": true
+  },
+  "dataset": [
+   {
+    "id": "cash",
+    "expected_return": 0.017,
+    "upper": 0.35
+   },
+   {
+    "id": "government-bonds",
+    "expected_return": 0.0302,
+    "upper": 0.35
+   },
+   {
+    "id": "corporate-bonds",
+    "expected_return": 0.0484,
+    "upper": 0.35
+   },
+   {
+    "id": "domestic-equity",
+    "expected_return": 0.0822,
+    "upper": 0.35
+   },
+   {
+    "id": "foreign-equity",
+    "expected_return": 0.1031,
+    "upper": 0.35
+   },
+   {
+    "id": "real-assets",
+    "expected_return": 0.0754,
+    "upper": 0.35
+   },
+   {
+    "id": "private-credit",
+    "expected_return": 0.0513,
+    "upper": 0.35
+   },
+   {
+    "id": "commodities",
+    "expected_return": 0.0904,
+    "upper": 0.35
+   }
+  ]
+ },
+ "result": {
+  "job_id": "sample-financial_services-portfolio-0",
+  "capability": "allocate",
+  "industry": "financial_services",
+  "status": "succeeded",
+  "inputs": {
+   "data_window": null,
+   "row_count": 8,
+   "dataset_hash": "397d532b9650393d0aaddc1481bf2a823227f1cc4d064674bf8accd3cb3d0ad2"
+  },
+  "assumptions": [
+   "SYNTHETIC DEMO DATA: the input is generated, not customer or market data.",
+   "Inputs are treated as exact; no uncertainty was sampled.",
+   "Amounts may take any value in range unless an item is marked integer or binary.",
+   "An item cannot be negative unless it gives a negative lower bound.",
+   "Guardrail: human review is required before acting on this plan.",
+   "Guardrail: decision support only; no automated decisions.",
+   "Guardrail: This is not investment advice.",
+   "Guardrail: Attrition estimates are not credit, eligibility or pricing decisions."
+  ],
+  "constraints": [
+   "fully_invested: weighted total == 1"
+  ],
+  "method": {
+   "name": "pyomo+highs",
+   "version": "pyomo 6.11.0; highs 1.16.0",
+   "solver_status": "optimal"
+  },
+  "outputs": {
+   "problem_class": "QP",
+   "allocation": [
+    {
+     "id": "cash",
+     "value": 0.0
+    },
+    {
+     "id": "government-bonds",
+     "value": 0.0
+    },
+    {
+     "id": "corporate-bonds",
+     "value": 0.2677483153
+    },
+    {
+     "id": "domestic-equity",
+     "value": 0.1296059023
+    },
+    {
+     "id": "foreign-equity",
+     "value": 0.1795169604
+    },
+    {
+     "id": "real-assets",
+     "value": 0.1983180824
+    },
+    {
+     "id": "private-credit",
+     "value": 0.183647479
+    },
+    {
+     "id": "commodities",
+     "value": 0.0411632605
+    }
+   ],
+   "objective": {
+    "sense": "maximize",
+    "value": 0.048569776,
+    "linear": 0.07021628,
+    "risk": 0.021646504
+   },
+   "constraints": [
+    {
+     "name": "fully_invested",
+     "sense": "==",
+     "rhs": 1.0,
+     "share_limit": null,
+     "activity": 1.0,
+     "slack": 0.0,
+     "binding": true,
+     "shadow_price": 0.026923
+    }
+   ],
+   "mip_gap": null,
+   "best_bound": null
+  },
+  "uncertainty": {
+   "intervals": null,
+   "scenarios": null,
+   "n_samples": 0,
+   "seed": 0
+  },
+  "data_sufficiency": {
+   "level": "sufficient",
+   "checks": [
+    {
+     "name": "items",
+     "passed": true,
+     "detail": "have 8, need at least 1"
+    },
+    {
+     "name": "objective_values",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    },
+    {
+     "name": "budget_or_capacity_constraints",
+     "passed": true,
+     "detail": "have 1, need at least 1"
+    }
+   ]
+  },
+  "fallback_used": false,
+  "unknowns": [
+   "How the plan changes if the supplied figures differ from reality was not tested."
+  ],
+  "provenance": "model_generated",
+  "explanation": "Solver status: optimal.\nSYNTHETIC DEMO DATA: these figures are generated, not real.\nThe maximized objective is 0.04857.\n“corporate-bonds” is allocated 0.267748.\n“real-assets” is allocated 0.198318.\n“private-credit” is allocated 0.183647.\n“foreign-equity” is allocated 0.179517.\n“domestic-equity” is allocated 0.129606.\n“commodities” is allocated 0.041163.\n“fully_invested” is at its limit.\nAt the margin, raising the “fully_invested” limit by one unit changes the objective by 0.026923.\nThese figures treat the inputs as exact.",
+  "comparison": {
+   "dataset_hash": "397d532b9650393d0aaddc1481bf2a823227f1cc4d064674bf8accd3cb3d0ad2",
+   "items_total": 8,
+   "baseline": {
+    "label": "vs a simple rule",
+    "rule": "proportional split",
+    "rule_description": "Every item gets the same fraction of its upper limit, with over-represented groups scaled down to keep the share rules; the largest fraction that keeps every limit is used.",
+    "status": "feasible",
+    "sense": "maximize",
+    "ordi_objective": 0.048569776,
+    "baseline_objective": 0.044554799,
+    "improvement": 0.004014977,
+    "improvement_percent": 9.01,
+    "unmet": 0,
+    "computed_by": "ordi.capabilities.allocate.baseline",
+    "checked_by": "ordi.capabilities.allocate.check",
+    "provenance": "model_generated"
+   },
+   "stances": [
+    {
+     "name": "conservative",
+     "description": "Twice the weight on variance.",
+     "changes": [
+      {
+       "target": "setting “objective.risk.aversion”",
+       "operation": "scale",
+       "amount": 2.0,
+       "values_changed": 1
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 0.033622177,
+      "plan_changed": true,
+      "items_changed": 7
+     }
+    },
+    {
+     "name": "balanced",
+     "description": "The inputs as supplied.",
+     "changes": [],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 0.048569776,
+      "plan_changed": false,
+      "items_changed": 0
+     }
+    },
+    {
+     "name": "aggressive",
+     "description": "Half the weight on variance.",
+     "changes": [
+      {
+       "target": "setting “objective.risk.aversion”",
+       "operation": "scale",
+       "amount": 0.5,
+       "values_changed": 1
+      }
+     ],
+     "run": {
+      "status": "succeeded",
+      "solver_status": "optimal",
+      "objective": 0.064388346,
+      "plan_changed": true,
+      "items_changed": 6
+     }
+    }
+   ],
+   "sensitivity": {
+    "step_percent": 10,
+    "inputs": [
+     {
+      "name": "weight on variance",
+      "down": {
+       "changes": [
+        {
+         "target": "setting “objective.risk.aversion”",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.050851493,
+        "plan_changed": true,
+        "items_changed": 6
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "setting “objective.risk.aversion”",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.046500908,
+        "plan_changed": true,
+        "items_changed": 6
+       }
+      }
+     },
+     {
+      "name": "largest weight allowed",
+      "down": {
+       "changes": [
+        {
+         "target": "“upper” of every row that has it",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 8
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.048569776,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“upper” of every row that has it",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 8
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.048569776,
+        "plan_changed": false,
+        "items_changed": 0
+       }
+      }
+     },
+     {
+      "name": "assumed return of the largest holding",
+      "down": {
+       "changes": [
+        {
+         "target": "“expected_return” of rows with id foreign-equity",
+         "operation": "scale",
+         "amount": 0.9,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.047064177,
+        "plan_changed": true,
+        "items_changed": 6
+       }
+      },
+      "up": {
+       "changes": [
+        {
+         "target": "“expected_return” of rows with id foreign-equity",
+         "operation": "scale",
+         "amount": 1.1,
+         "values_changed": 1
+        }
+       ],
+       "run": {
+        "status": "succeeded",
+        "solver_status": "optimal",
+        "objective": 0.050765817,
+        "plan_changed": true,
+        "items_changed": 6
+       }
+      }
+     }
+    ],
+    "inputs_count": 3,
+    "runs": 6,
+    "changed_runs": 4,
+    "unsolved_runs": 0,
+    "not_applied_runs": 0,
+    "plan_changes": true,
+    "objective_low": 0.046500908,
+    "objective_high": 0.050851493
+   },
+   "provenance": "model_generated"
+  },
+  "plain_summary": {
+   "shows": [
+    "SYNTHETIC DEMO DATA: these figures are generated, not real.",
+    "The recommended allocation has an objective of 0.04857; the aim is to maximize it.",
+    "Result vs a simple rule (proportional split), under the same constraints: the recommended plan is better by 0.004015 (9.01 percent), 0.04857 against 0.044555 for the rule."
+   ],
+   "decide": [
+    "Whether to act on the amount for “corporate-bonds”: 0.267748.",
+    "Whether to act on the amount for “real-assets”: 0.198318.",
+    "Whether to act on the amount for “private-credit”: 0.183647.",
+    "Under the conservative settings the objective is 0.033622 and the plan differs in 7 of 8 items.",
+    "Under the balanced settings the objective is 0.04857 and the plan is unchanged.",
+    "Under the aggressive settings the objective is 0.064388 and the plan differs in 6 of 8 items."
+   ],
+   "check": [
+    "The inputs are treated as exact; check them first.",
+    "Each listed input was moved down and up by 10 percent and solved again. Inputs: 3. Runs: 6. Runs with a different plan: 4.",
+    "Across those runs and the recommended plan the objective ran from 0.046501 to 0.050851.",
+    "The plan changed when this input moved: “weight on variance”.",
+    "The plan changed when this input moved: “assumed return of the largest holding”.",
+    "A different plan can also be a tie between equally good plans, or a different search path.",
+    "A person must review this before anything is done."
+   ]
+  }
+ }
+}

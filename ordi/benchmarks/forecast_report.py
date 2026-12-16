@@ -3,7 +3,7 @@
     python -m ordi.benchmarks.forecast_report
 
 Writes docs/ordi/phase2_backtests.md, docs/ordi/phase2_resources_measured.md and example results under
-docs/ordi/samples/. Each sample runs in its own process, as it does in the worker. Chronos-2 appears only if it
+ordi/fixtures/samples/. Each sample runs in its own process, as it does in the worker. Chronos-2 appears only if it
 is installed with its files present; nothing is downloaded.
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from ordi.datasets.synthetic import SAMPLES, sample
 
-DOCS = Path(__file__).resolve().parents[2] / "docs" / "ordi"
+DOCS = Path(__file__).resolve().parents[1] / "fixtures"
 SEED = 0
 
 

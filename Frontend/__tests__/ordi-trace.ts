@@ -64,7 +64,7 @@ export function panelHtml(html: string, tab: string): string {
 
 const stored = new Map<string, any>();
 export function storedResult(id: string, refusal: boolean): any {
-  const file = path.join(REPO, 'docs/ordi', refusal ? 'refusals' : 'samples', `${id}.json`);
+  const file = path.join(REPO, 'ordi/fixtures', refusal ? 'refusals' : 'samples', `${id}.json`);
   if (!stored.has(file)) {
     const sample = JSON.parse(fs.readFileSync(file, 'utf8'));
     // The What-If runs sit beside the result; their figures name paths under `what_if`.
