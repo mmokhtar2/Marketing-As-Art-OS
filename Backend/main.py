@@ -5,6 +5,7 @@ import base64
 import io
 import json
 import asyncio
+import functools
 import hashlib
 import hmac
 import secrets
@@ -1188,12 +1189,45 @@ def _attach_provider_chain(output: Any) -> None:
         output.setdefault("fallback_used", bool(first_ok))
 
 
+def _failure_cause(exc: Optional[BaseException]) -> str:
+    """The typed cause the UI explains: capacity, timeout, daily quota or unusable output."""
+    text = str(exc or "")
+    if "per day" in text.lower() or "(TPD)" in text or "(RPD)" in text:
+        return "quota_exhausted"
+    if isinstance(exc, ValueError):
+        return "bad_output"
+    if exc is not None and (provider_cooldown.is_slow(exc) or "time budget" in text):
+        return "provider_timeout"
+    return "provider_capacity"
+
+
+# No engine request may outlive the browser and the host proxy (both give up near 90-100 s).
+ENGINE_DEADLINE_SECS = float(os.getenv("ENGINE_DEADLINE_SECS", "88"))
+
+
+def engine_deadline(fn):
+    """Answer a typed, retryable 504 when an engine runs too long. A 4xx/5xx releases the usage reservation."""
+    @functools.wraps(fn)
+    async def bounded(*args, **kwargs):
+        try:
+            return await asyncio.wait_for(fn(*args, **kwargs), timeout=ENGINE_DEADLINE_SECS)
+        except asyncio.TimeoutError:
+            cid = uuid.uuid4().hex[:12]
+            logger.error("[%s] %s exceeded the %.0fs engine deadline", cid, fn.__name__, ENGINE_DEADLINE_SECS)
+            raise HTTPException(status_code=504, detail={
+                "error": "provider_timeout", "retry": True, "correlation_id": cid,
+                "message": "The AI providers took too long to answer. Please try again."})
+    return bounded
+
+
 def _provider_down_http(fe: BaseException) -> HTTPException:
     """All providers failed: one friendly, retryable 502 with a correlation id.
     The provider detail goes to the log, never to the user."""
     cid = uuid.uuid4().hex[:12]
-    logger.error("[%s] every provider failed: %r", cid, getattr(fe, "last_exc", fe))
+    cause = _failure_cause(getattr(fe, "last_exc", fe))
+    logger.error("[%s] every provider failed (%s): %r", cid, cause, getattr(fe, "last_exc", fe))
     return HTTPException(status_code=502, detail={
+        "error": cause,
         "message": "We couldn't generate this right now because no AI provider returned a usable result. "
                    "Please try again.", "retry": True, "disclosure": "NOT COMPUTED", "correlation_id": cid})
 
@@ -5192,6 +5226,7 @@ async def run_governed(*, user_id: str, feature: str, task_type: str,
 # STRATEGY ENGINE
 # ─────────────────────────────────────────────
 @app.post("/api/strategy/generate")
+@engine_deadline
 async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(get_current_user)):
     await _enforce_inspection_inference_budget(current_user)
     # Audit fix (2026-08-17): previously had no auth; req.user_id (fully
@@ -5893,6 +5928,7 @@ async def _verify_arabic_posts(posts: list) -> None:
 
 
 @app.post("/api/content/generate")
+@engine_deadline
 async def generate_content(req: ContentRequest, current_user: dict = Depends(get_current_user)):
     await _enforce_inspection_inference_budget(current_user)
     owner_id = current_user["id"]
@@ -6043,6 +6079,7 @@ async def get_intelligence_latest(req: IntelligenceLatestRequest, current_user: 
     return {"status": "SUCCESS", "summary": "", "insights": [], "trends": []}
 
 @app.post("/api/intelligence/analyze")
+@engine_deadline
 async def analyze_intelligence(req: IntelligenceAnalyzeRequest, current_user: dict = Depends(get_current_user)):
     await _enforce_inspection_inference_budget(current_user)
     # Audit fix (2026-08-17): identity previously trusted from req.user_id
@@ -6208,6 +6245,7 @@ async def _load_latest_strategy_ledger(owner_id: str, brand_name: str) -> Option
 
 
 @app.post("/api/intelligence/predict")
+@engine_deadline
 async def predict_intelligence(req: IntelligencePredictRequest, current_user: dict = Depends(get_current_user)):
     """W1.5 / IN2: every predicted number (reach, engagement, leads, revenue)
     is read from the Plan Ledger. The model writes the qualitative
@@ -6817,6 +6855,7 @@ class ForecastScenarioRequest(BaseModel):
 
 
 @app.post("/api/forecast/scenario")
+@engine_deadline
 async def forecast_scenario(req: ForecastScenarioRequest, current_user: dict = Depends(get_current_user)):
     """Deterministic scenario projection for the live slider UI in
     Frontend/app/(dashboard)/forecast/page.tsx. Real AI calls are too slow to
@@ -13200,6 +13239,7 @@ class SimulateRequest(BaseModel):
 # looking for "the fallback". If the models fail, the endpoint now says so.
 
 @app.post("/api/market-opportunity/analyze")
+@engine_deadline
 async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user: dict = Depends(get_current_user)):
     await _enforce_inspection_inference_budget(current_user)
     """Deep market opportunity analysis using DeepSeek + Nemotron scoring.
@@ -13564,6 +13604,7 @@ async def onboarding_build_status(job_id: str, current_user: dict = Depends(get_
 
 
 @app.post("/api/market-opportunity/simulate")
+@engine_deadline
 async def market_opportunity_simulate(req: SimulateRequest, request: Request = None,
                                       current_user: dict = Depends(get_current_user)):
     """W7.1 / W7.2 (MO1, MO2). The simulator is arithmetic on the Plan Ledger.

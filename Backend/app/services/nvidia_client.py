@@ -58,7 +58,7 @@ NVIDIA_BASE = "https://integrate.api.nvidia.com/v1"
 MODEL_GLM      = _os.getenv("MODEL_GLM",      "z-ai/glm-5.3")                     # Arabic NLU / intent extraction
 MODEL_NEMO     = _os.getenv("MODEL_NEMO",     "nvidia/nemotron-3-ultra-550b-a55b")  # Scoring, win probability
 MODEL_GPT_OSS  = _os.getenv("MODEL_GPT_OSS",  "nvidia/nemotron-3.5-bolt-e4b")               # Summaries, messages
-MODEL_DEEPSEEK = _os.getenv("MODEL_DEEPSEEK", "mistralai/mistral-nemotron")        # B2B company analysis (was deepseek-v3.2 = 404)
+MODEL_DEEPSEEK = _os.getenv("MODEL_DEEPSEEK", "nvidia/nemotron-3.5-bolt-e4b")        # B2B company analysis (was deepseek-v3.2 = 404)
 MODEL_MAIN     = _MODEL_MAIN        # General generation
 
 

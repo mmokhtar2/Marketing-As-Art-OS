@@ -35,7 +35,7 @@ NURTURE_SEQUENCE_TYPE = os.getenv("NURTURE_SEQUENCE_TYPE", "lead_nurture")
 # /api/chat/message, where "Reply with exactly: PERSISTENCE OK" returned
 # exactly "PERSISTENCE OK" and nothing else. Copy is generated with it; the
 # reasoning models keep the jobs they are actually good at (planning, scoring).
-MODEL_COPY = os.getenv("MODEL_COPY", "mistralai/mistral-nemotron")
+MODEL_COPY = os.getenv("MODEL_COPY", "nvidia/nemotron-3.5-bolt-e4b")
 
 from app.services.supabase_client import db
 from app.services.nvidia_client import (
