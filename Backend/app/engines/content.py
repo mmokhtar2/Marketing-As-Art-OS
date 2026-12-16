@@ -25,7 +25,7 @@ NIM_BASE  = "https://integrate.api.nvidia.com/v1"
 CHAT_URL  = f"{NIM_BASE}/chat/completions"
 
 MODEL_PRIMARY  = _MODEL_MAIN
-MODEL_FALLBACK = "meta/llama3-8b-instruct"
+MODEL_FALLBACK = "nvidia/nemotron-3.5-bolt-e4b"
 MODEL_STRATEGY = "nvidia/nemotron-3-ultra-550b-a55b"
 
 # ─── Platform specs ────────────────────────────────────────────────────────────

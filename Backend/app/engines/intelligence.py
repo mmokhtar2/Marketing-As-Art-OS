@@ -83,7 +83,7 @@ class IntelligenceEngine:
 
     MODEL_PRIMARY  = _MODEL_MAIN
     MODEL_RESEARCH = "nvidia/nemotron-3-ultra-550b-a55b"
-    MODEL_FAST     = "meta/llama3-8b-instruct"
+    MODEL_FAST     = "nvidia/nemotron-3.5-bolt-e4b"
 
     # ── get_latest_intelligence ───────────────────────────────────────────────
     def get_latest_intelligence(self, brand_name: str, user_id: Optional[str] = None) -> dict:

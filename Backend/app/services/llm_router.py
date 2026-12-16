@@ -58,6 +58,12 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
+from app.services import provider_cooldown
+
+# How long the NVIDIA primary is waited on before the backups take over. Callers pass 30-90 s; with NVIDIA
+# timing out, honouring that put every strategy run near 150 s.
+PRIMARY_ATTEMPT_SECS = float(os.getenv("NVIDIA_ATTEMPT_SECS", "25"))
+
 logger = logging.getLogger(__name__)
 
 
@@ -114,7 +120,7 @@ PROVIDERS: List[Dict[str, Any]] = [
         # replaced by mistralai/mistral-nemotron (measured 5/5, ~2s, 2026-09-16).
         "models": _models(
             "NVIDIA_MODELS",
-            "nvidia/nemotron-3-ultra-550b-a55b,mistralai/mistral-nemotron",
+            "nvidia/nemotron-3-ultra-550b-a55b",
         ),
         # Generous enough for NVIDIA to genuinely win, bounded enough that
         # failure is detected while the backup can still run.
@@ -194,7 +200,7 @@ PROVIDERS: List[Dict[str, Any]] = [
         # via the already-materialized PROVIDERS[0] entry, since this list
         # is still being constructed at this point).
         "models": _models("NVIDIA_MODELS_2",
-                           os.getenv("NVIDIA_MODELS", "nvidia/nemotron-3-ultra-550b-a55b,mistralai/mistral-nemotron")),
+                           os.getenv("NVIDIA_MODELS", "nvidia/nemotron-3-ultra-550b-a55b")),
         "max_attempt_secs": float(os.getenv("NVIDIA_ATTEMPT_SECS", "45")),
     },
     {
@@ -323,6 +329,7 @@ async def generate(
     max_attempt_secs: float = 60.0,
     min_attempt_secs: float = 12.0,
     validator=None,
+    skip: frozenset = frozenset(),
 ) -> Dict[str, Any]:
     """Try every configured provider/model until one returns usable content.
 
@@ -338,7 +345,8 @@ async def generate(
     plan: List[tuple] = []
     for provider in configured_providers():
         for model in provider["models"]:
-            plan.append((provider, model))
+            if (provider["name"].split("-")[0], model) not in skip:
+                plan.append((provider, model))
 
     if not plan:
         return {"ok": False, "attempts": [],
@@ -355,6 +363,10 @@ async def generate(
             attempts.append({"provider": provider["name"], "model": model,
                              "ok": False, "reason": "not attempted (time budget spent)"})
             continue
+        if provider_cooldown.STATE.cooling(provider["name"], model) > 0:
+            attempts.append({"provider": provider["name"], "model": model,
+                             "ok": False, "reason": "skipped (cooling down)"})
+            continue
         # Per-PROVIDER cap takes precedence over the global one: NVIDIA is the
         # primary and gets a longer window, the backups are capped tighter so
         # they cannot themselves starve the chain. Still bounded by an equal
@@ -364,6 +376,13 @@ async def generate(
         allowance = min(provider_cap, max(min_attempt_secs, remaining))
 
         result = await _call_one(provider, model, messages, temperature, max_tokens, allowance)
+        if result.get("http") == 429:
+            provider_cooldown.STATE.rate_limited(
+                provider["name"], model, RuntimeError(f"Error code: 429 {result.get('reason')}"))
+        elif str(result.get("reason", "")).startswith("timed out"):
+            provider_cooldown.STATE.timed_out_model(provider["name"], model)
+        elif result.get("ok"):
+            provider_cooldown.STATE.succeeded(provider["name"], model)
 
         if result.get("ok") and validator is not None:
             try:
@@ -442,6 +461,7 @@ def generate_sync(
     max_tokens: int = 2048,
     total_budget_secs: float = 60.0,
     max_attempt_secs: float = 30.0,
+    skip: frozenset = frozenset(),
 ) -> Dict[str, Any]:
     """Blocking wrapper around generate().
 
@@ -452,7 +472,7 @@ def generate_sync(
     async def _run():
         return await generate(
             messages, temperature=temperature, max_tokens=max_tokens,
-            total_budget_secs=total_budget_secs, max_attempt_secs=max_attempt_secs,
+            total_budget_secs=total_budget_secs, max_attempt_secs=max_attempt_secs, skip=skip,
         )
 
     try:
@@ -494,19 +514,28 @@ def nim_chat_with_backup(
         payload.update(extra)
 
     nvidia_error = None
+    unreachable = False     # slow or unreachable: asking again through the backup chain only spends time
     try:
+        if provider_cooldown.STATE.cooling("nvidia", model) > 0:
+            unreachable = True
+            raise RuntimeError("skipped, cooling down after repeated timeouts")
         resp = _requests.post(
             chat_url,
             headers={"Authorization": f"Bearer {os.getenv('NVIDIA_API_KEY', '')}",
                      "Content-Type": "application/json", "Accept": "application/json"},
-            json=payload, timeout=timeout,
+            json=payload, timeout=min(timeout, PRIMARY_ATTEMPT_SECS),
         )
         resp.raise_for_status()
         data = resp.json()
         content = (((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
         if content:
+            provider_cooldown.STATE.succeeded("nvidia", model)
             return data
         nvidia_error = "model returned no content"
+    except (_requests.exceptions.Timeout, _requests.exceptions.ConnectionError) as exc:
+        unreachable = True
+        provider_cooldown.STATE.timed_out_model("nvidia", model)
+        nvidia_error = f"{type(exc).__name__}: {str(exc)[:200]}"
     except Exception as exc:
         nvidia_error = f"{type(exc).__name__}: {str(exc)[:200]}"
 
@@ -514,7 +543,8 @@ def nim_chat_with_backup(
         raise RuntimeError(f"NVIDIA call failed and no backup provider is configured: {nvidia_error}")
 
     logger.warning("[BACKUP] NVIDIA failed for %s (%s) — trying backup providers", model, nvidia_error)
-    result = generate_sync(messages, temperature=temperature, max_tokens=max_tokens)
+    result = generate_sync(messages, temperature=temperature, max_tokens=max_tokens,
+                           skip=frozenset({("nvidia", model)}) if unreachable else frozenset())
     if not result.get("ok"):
         raise RuntimeError(
             f"All providers failed. NVIDIA: {nvidia_error}. Backups: "

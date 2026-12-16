@@ -172,7 +172,7 @@ class StrategyEngine:
     MODEL_PRIMARY  = _MODEL_MAIN
     MODEL_STRATEGY = "nvidia/nemotron-3-ultra-550b-a55b"
     MODEL_SCORE    = "nvidia/nemotron-3-ultra-550b-a55b"
-    MODEL_FALLBACK = "meta/llama3-8b-instruct"
+    MODEL_FALLBACK = "nvidia/nemotron-3.5-bolt-e4b"
 
     def generate_strategy(self, data: dict) -> dict:
         """
