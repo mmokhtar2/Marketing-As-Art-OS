@@ -10,6 +10,7 @@
  * 2026-10-02). Pricing pages import from here; none of them may hard-code a
  * price or a checkout link again.
  */
+import { UserMessageError } from '@/lib/friendlyError';
 import { MAA_CONSTANTS } from '@/lib/supabase';
 import { authedFetch } from '@/lib/api/authedFetch';
 
@@ -124,11 +125,14 @@ export interface CheckoutResult {
  */
 /** Not a failure: the plan change was accepted and there is no checkout page
  *  to go to. Carried as an Error so existing callers surface the message. */
-export class PlanChangeNotice extends Error {}
+export class PlanChangeNotice extends UserMessageError {}
 
 /** No payment provider is connected yet. Not a crash: the caller shows the message and the
  *  customer continues with Early Access. */
-export class PaymentsNotConfiguredNotice extends Error {}
+export class PaymentsNotConfiguredNotice extends UserMessageError {}
+
+/** A checkout failure whose message is written for the customer and may be shown as is. */
+export class CheckoutError extends UserMessageError {}
 
 /**
  * Change the plan of an account that is already subscribed. Upgrades charge
@@ -182,11 +186,11 @@ export async function startCheckout(plan: PaidPlanId, trial: boolean): Promise<v
     body: JSON.stringify({ plan, trial }),
   });
   if (res.status === 401) {
-    throw new Error('Please sign in again to continue to checkout.');
+    throw new CheckoutError('Please sign in again to continue to checkout.');
   }
   const body = (await res.json().catch(() => ({}))) as CheckoutResult & { detail?: { error?: string; message?: string } };
   if (res.status === 409 && body.detail?.error === 'trial_used') {
-    throw new Error(body.detail.message ?? 'This account has already had a trial.');
+    throw new CheckoutError(body.detail.message ?? 'This account has already had a trial.');
   }
   if (res.status === 409 && body.detail?.error === 'already_subscribed') {
     // Already a paying account: move the existing subscription to this plan.
@@ -199,7 +203,10 @@ export async function startCheckout(plan: PaidPlanId, trial: boolean): Promise<v
     );
   }
   if (!res.ok || !body.url) {
-    throw new Error('Checkout is unavailable right now. Please try again in a moment.');
+    throw new CheckoutError(
+      body.detail?.message ??
+        `Checkout did not open (error ${res.status}). Nothing was charged. Please try again in a moment.`,
+    );
   }
   window.location.assign(body.url);
 }

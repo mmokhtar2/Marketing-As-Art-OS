@@ -36,7 +36,12 @@ def _key() -> str:
     # never reads it unless that switch is set.
     if os.getenv("STRIPE_MODE", "").strip().lower() == "test":
         return os.getenv("STRIPE_TEST_SECRET_KEY", "").strip()
-    return os.getenv("STRIPE_SECRET_KEY", "").strip()
+    for name in ("STRIPE_SECRET_KEY", "STRIPE_API_KEY"):
+        value = os.getenv(name, "").strip()
+        # Secret (sk_) or restricted (rk_) keys only: a publishable key cannot create a session.
+        if value.startswith(("sk_", "rk_")):
+            return value
+    return ""
 
 
 def price_ids() -> dict:
@@ -107,13 +112,20 @@ class StripeProvider:
             r = httpx.post(f"{API}/checkout/sessions", data=form, headers=self._headers(), timeout=15)
         except httpx.HTTPError as e:
             logger.error("[stripe] checkout request failed: %s", type(e).__name__)
-            raise payment_provider.PaymentsNotConfigured("Payments are temporarily unavailable.") from e
+            raise payment_provider.PaymentRefused("stripe_unreachable") from e
         if r.status_code >= 400:
-            logger.error("[stripe] checkout refused: HTTP %s", r.status_code)
-            raise payment_provider.PaymentsNotConfigured("Payments are temporarily unavailable.")
+            try:
+                err = r.json().get("error") or {}
+            except ValueError:
+                err = {}
+            code = err.get("code") or err.get("type") or f"http_{r.status_code}"
+            # Code and parameter name only: Stripe's message text can echo part of a key.
+            logger.error("[stripe] checkout refused: HTTP %s code=%s param=%s",
+                         r.status_code, code, err.get("param"))
+            raise payment_provider.PaymentRefused(code)
         url = r.json().get("url")
         if not url:
-            raise payment_provider.PaymentsNotConfigured("Stripe returned no checkout URL.")
+            raise payment_provider.PaymentRefused("no_checkout_url")
         return url
 
     async def change_plan(self, subscription_id: str, plan: str, *, at_period_end: bool) -> None:
@@ -144,11 +156,13 @@ class StripeProvider:
 
 
 def register_if_configured() -> bool:
-    """Register StripeProvider when STRIPE_SECRET_KEY is set; otherwise keep the
+    """Register StripeProvider when a secret key is set; otherwise keep the
     placeholder (routes answer 503 payments_not_configured)."""
     if not configured():
-        logger.info("[stripe] STRIPE_SECRET_KEY not set: payments stay on the placeholder")
+        logger.warning("[stripe] no secret key (STRIPE_SECRET_KEY or STRIPE_API_KEY): "
+                       "payments stay on the placeholder")
         return False
     payment_provider.register(StripeProvider())
-    logger.info("[stripe] provider registered")
+    logger.info("[stripe] provider registered (%s mode)",
+                "test" if _key().split("_")[1:2] == ["test"] else "live")
     return True

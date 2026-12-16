@@ -1,8 +1,9 @@
 /**
  * Shared "no user-visible errors" helpers for the engine pages.
  *
- * Users only ever see FRIENDLY_MESSAGE (plain sentence, no status codes, JSON or
- * correlation ids). Technical detail goes to the console only. Transient failures
+ * Users see either a sentence written for them (UserMessageError), a typed cause
+ * with its next step and a support reference (CAUSE_MESSAGES), or FRIENDLY_MESSAGE.
+ * Raw status text and JSON never reach the UI; technical detail goes to the console. Transient failures
  * (5xx, 408/425/429, timeouts, network drops, quality-gate 422s that the backend
  * marks retryable) are retried once silently before anything is shown.
  */
@@ -10,14 +11,29 @@
 export const FRIENDLY_MESSAGE =
   "We couldn't finish that just now. This is usually temporary — please try again.";
 
+/** An error whose message is written for the customer and may be shown as is. */
+export class UserMessageError extends Error {}
+
+/** Failure causes the backend names in `detail.error`, each with what happened and what to do next. */
+export const CAUSE_MESSAGES: Record<string, string> = {
+  provider_capacity: 'The AI providers are at capacity right now. Nothing was charged. Try again in a few minutes.',
+  provider_timeout: 'The AI providers took too long to answer. Nothing was charged. Please try again.',
+  quota_exhausted: "Today's AI provider quota is used up. Nothing was charged. Try again later.",
+  bad_output: 'The model returned an unusable answer, so nothing was saved or charged. Please run it again.',
+};
+
 export class FriendlyApiError extends Error {
   status: number;
   retryable: boolean;
-  constructor(status: number, retryable: boolean, technical: string) {
+  code?: string;
+  ref?: string;
+  constructor(status: number, retryable: boolean, technical: string, code?: string, ref?: string) {
     super(technical);
     this.name = 'FriendlyApiError';
     this.status = status;
     this.retryable = retryable;
+    this.code = code;
+    this.ref = ref;
   }
 }
 
@@ -27,9 +43,11 @@ export async function errorFromResponse(res: Response, label = 'request'): Promi
   try { body = await res.json(); } catch { /* not JSON */ }
   const detail = body?.detail;
   const flagged = typeof detail === 'object' && detail !== null && detail.retry === true;
-  const retryable = flagged || res.status >= 500 || [408, 409, 422, 425, 429].includes(res.status);
+  // A provider_timeout already used the whole request window: retrying silently would double the wait.
+  const retryable = detail?.error !== 'provider_timeout' &&
+    (flagged || res.status >= 500 || [408, 409, 422, 425, 429].includes(res.status));
   const technical = `${label} failed: ${res.status} ${typeof detail === 'string' ? detail : JSON.stringify(detail ?? '')}`;
-  return new FriendlyApiError(res.status, retryable, technical);
+  return new FriendlyApiError(res.status, retryable, technical, detail?.error, detail?.correlation_id);
 }
 
 export function isTransient(e: unknown): boolean {
@@ -50,8 +68,13 @@ export async function withSilentRetry<T>(fn: () => Promise<T>, delayMs = 1200): 
   }
 }
 
-/** The only string a page should ever render for a failure. */
+/** The only source of the text a page renders for a failure. */
 export function friendlyMessage(e: unknown, fallback = FRIENDLY_MESSAGE): string {
   if (e) console.error('[engine] failed:', (e as any)?.message ?? e);
+  if (e instanceof UserMessageError) return e.message;
+  if (e instanceof FriendlyApiError && e.code && Object.hasOwn(CAUSE_MESSAGES, e.code)) {
+    const ref = e.ref?.replace(/[^\w-]/g, '').slice(0, 24);
+    return ref ? `${CAUSE_MESSAGES[e.code]} Reference: ${ref}` : CAUSE_MESSAGES[e.code];
+  }
   return fallback;
 }

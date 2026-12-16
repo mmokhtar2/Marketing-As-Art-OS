@@ -27,6 +27,14 @@ class PaymentsNotConfigured(Exception):
     """No payment provider is connected yet."""
 
 
+class PaymentRefused(Exception):
+    """The provider is connected but did not create the checkout. `code` is the provider's error code."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
 class PlanChangeError(Exception):
     """The payment provider did not accept the plan change."""
 
