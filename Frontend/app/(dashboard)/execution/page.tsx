@@ -45,7 +45,7 @@ const ExecuteButton = () => (
 const TrafficMix = () => (
   <div className="flex items-center gap-2">
     <div className="w-2 h-2 rounded-full bg-white/20" />
-    <span className="text-[10px] font-mono text-[#E0E7FF]/60">No data yet</span>
+    <span className="text-[10px] font-mono text-[#E0E7FF]/60">Nothing here yet</span>
   </div>
 );
 
@@ -151,7 +151,7 @@ export default function ExecutionPage() {
             <span>NEURAL CORE v1.02</span>
             <span className="flex items-center gap-1.5">
               <div className="w-2 h-2 bg-white/20 rounded-full" />
-              No data yet
+              Nothing here yet
             </span>
           </div>
         </div>
@@ -178,9 +178,9 @@ export default function ExecutionPage() {
             <div className="grid grid-cols-12 gap-6">
               {/* KPI Cards */}
               <div className="col-span-12 lg:col-span-8 grid grid-cols-3 gap-4">
-                <MetricCard label="ACTIVE AD SETS" value="No data yet" trend="" color="rose" />
-                <MetricCard label="TOTAL SPEND" value="No data yet" trend="" color="rose" />
-                <MetricCard label="AVG ROAS" value="No data yet" trend="" color="rose" />
+                <MetricCard label="ACTIVE AD SETS" value="Nothing here yet" trend="" color="rose" />
+                <MetricCard label="TOTAL SPEND" value="Nothing here yet" trend="" color="rose" />
+                <MetricCard label="AVG ROAS" value="Nothing here yet" trend="" color="rose" />
               </div>
 
               {/* Brain Status / Intelligence */}
@@ -188,7 +188,7 @@ export default function ExecutionPage() {
                 <Panel className="text-center">
                   <div className="text-center py-6">
                     <div className="inline-flex items-center gap-3 text-4xl font-black text-white/30 tracking-tighter">
-                      No data yet
+                      Nothing here yet
                     </div>
                     <p className="text-xs text-[#E0E7FF]/60 uppercase tracking-widest mt-1">Optimization Confidence</p>
                   </div>

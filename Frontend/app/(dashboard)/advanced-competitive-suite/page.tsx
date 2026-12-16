@@ -76,7 +76,7 @@ export default function AdvancedCompetitiveSuite() {
                   <span className="absolute bottom-[-25px] text-[9px] uppercase font-mono text-[#E0E7FF]/60 tracking-[0.2em]">Value Perception</span>
                   <span className="absolute left-[-45px] rotate-[-90deg] text-[9px] uppercase font-mono text-[#E0E7FF]/60 tracking-[0.2em]">Innovation Scale</span>
                </div>
-               <span className="text-xs font-mono text-white/30 uppercase tracking-widest z-10">No data yet</span>
+               <span className="text-xs font-mono text-white/30 uppercase tracking-widest z-10">Nothing here yet</span>
             </div>
 
             {/* Strategy Heatmap Sidebar - Minimum Blur */}
@@ -89,7 +89,7 @@ export default function AdvancedCompetitiveSuite() {
                     {['Ad-Spend Strategy', 'Content Velocity', 'Feature Parity', 'Price Dominance'].map((item, i) => (
                       <div key={i} className="flex justify-between items-center text-xs">
                         <span className="text-[#E0E7FF]/70 tracking-wider font-mono">{item}</span>
-                        <span className="font-black uppercase tracking-tighter text-white/30">No data yet</span>
+                        <span className="font-black uppercase tracking-tighter text-white/30">Nothing here yet</span>
                       </div>
                     ))}
                   </div>

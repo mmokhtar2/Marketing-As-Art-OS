@@ -37,7 +37,7 @@ const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[
   if (!res.ok) throw await errorFromResponse(res, "SWOT analysis");
   const data = await res.json();
   const payload = data?.data ?? null;
-  if (!payload) throw new Error('SWOT analysis returned no data.');
+  if (!payload) throw new Error('SWOT analysis came back empty. Run it again.');
   return { payload, keptPrevious: Boolean(data?.kept_previous || payload?.kept_previous), cachedFrom: payload?.cached_from as string | undefined };
 };
 

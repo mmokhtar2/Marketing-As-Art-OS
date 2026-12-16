@@ -253,7 +253,7 @@ export default function WhatsAppInbox() {
             text: connected
               ? `CONNECTED · ${contacts.length} THREADS`
               : loadError
-                ? 'No data yet'
+                ? 'Nothing here yet'
                 : 'CONNECTING',
             tone: connected ? 'success' : 'warning',
           }}

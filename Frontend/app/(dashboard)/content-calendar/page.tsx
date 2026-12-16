@@ -299,7 +299,7 @@ export default function ContentCalendar() {
                       />
                       <span>
                         {info.label}
-                        {!info.supported ? ` — ${info.reason}` : info.needs_reconnect ? ' — reconnect required' : !info.connected ? ' — not connected' : ''}
+                        {!info.supported ? ` — ${info.reason}` : info.needs_reconnect ? ' — reconnect required' : !info.connected ? ' — connect first' : ''}
                       </span>
                     </label>
                   );

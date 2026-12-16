@@ -83,7 +83,7 @@ export default function BaselineSnapshot() {
                   </div>
 
                   <div className="text-[10px] font-black text-[#BAE6FD]/60 uppercase tracking-widest mb-2">{stat.label}</div>
-                  <div className="text-2xl font-black italic text-white/40">No data yet</div>
+                  <div className="text-2xl font-black italic text-white/40">Nothing here yet</div>
                 </div>
               ))}
             </div>
@@ -106,7 +106,7 @@ export default function BaselineSnapshot() {
                   </div>
                   <div className="flex justify-between text-[10px] font-mono border-b border-white/10 pb-2 uppercase tracking-widest text-[#BAE6FD]/50">
                     <span>API Sync Status</span>
-                    <span className="text-white/30 font-bold">Not Connected</span>
+                    <span className="text-white/30 font-bold"><a href="/settings/integrations">Connect</a></span>
                   </div>
                 </div>
               </div>

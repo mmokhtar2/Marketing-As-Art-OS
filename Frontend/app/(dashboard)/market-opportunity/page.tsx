@@ -645,7 +645,7 @@ export default function MarketOpportunityPage() {
 
         <p className="-mt-4 text-[12px] leading-relaxed text-maa-45">
           {analysis.opportunities.length > 0
-            ? `${analysis.opportunities.length} opportunities · ${analysis.competitor_scores.length} competitors scored · AED market size ${fmtAED(analysis.market_size_aed)}`
+            ? `${analysis.opportunities.length} opportunities · ${analysis.competitor_scores.length} competitors scored${analysis.market_size_aed > 0 ? ` · market size ${fmtAED(analysis.market_size_aed)}` : ''}`
             : 'Run an analysis to generate real customer & competitor intelligence · تحليل حقيقي بالذكاء الاصطناعي'}
         </p>
 

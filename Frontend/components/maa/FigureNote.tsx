@@ -87,5 +87,5 @@ export function FigureNote({ kind, prefix, className = '' }: FigureNoteProps) {
  * never filled with a number, a zero or a dash.
  */
 export function NotComputed({ className = '' }: { className?: string }) {
-  return <span className={`text-[13px] font-normal normal-case tracking-normal text-maa-55 ${className}`}>No data yet</span>;
+  return <span className={`text-[13px] font-normal normal-case tracking-normal text-maa-55 ${className}`}>Nothing here yet</span>;
 }

@@ -58,7 +58,7 @@ export default function ActivityPage() {
                     <NotComputed /> No activity recorded
                   </p>
                   <p className="text-xs text-[#E0F2FE]/50">
-                    The activity log is not connected to a live source. An empty
+                    The activity log has no live source. An empty
                     list here means &ldquo;not recorded&rdquo;, not &ldquo;nothing happened&rdquo;.
                   </p>
                   <FigureNote kind="not-connected" />
