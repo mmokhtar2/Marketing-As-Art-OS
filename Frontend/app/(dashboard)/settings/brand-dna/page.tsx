@@ -1,7 +1,7 @@
 'use client';
 
 import { friendlyMessage } from '@/lib/friendlyError';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, Fingerprint, Zap, UploadCloud, ChevronRight, Sparkles, ArrowLeft, Menu, CheckCircle, AlertCircle, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
@@ -47,15 +47,20 @@ function BrandDNAResult({ data }: { data: Record<string, unknown> }) {
   );
 }
 
+interface WorkspaceBrand {
+  name: string; industry: string; slogan: string; tone: string; product_service: string;
+  markets: string[]; colors: string[]; competitors: { name: string; url: string }[];
+}
+
 export default function UpdateBrandDNAPage() {
   const router = useRouter();
 
-  const [brandName, setBrandName]         = useState('Marketing As Art');
-  const [slogan, setSlogan]               = useState("We don't spray and pray. We paint with precision.");
-  const [industry, setIndustry]           = useState('Marketing & Creative Agency');
+  const [brandName, setBrandName]         = useState('');
+  const [slogan, setSlogan]               = useState('');
+  const [industry, setIndustry]           = useState('');
   const [tone, setTone]                   = useState('Bold & Disruptive');
-  const [productService, setProductService] = useState('Full-service AI-powered marketing OS for MENA brands');
-  const [targetMarket, setTargetMarket]   = useState('MENA startups & SMEs seeking data-driven growth');
+  const [productService, setProductService] = useState('');
+  const [targetMarket, setTargetMarket]   = useState('');
   const [fileName, setFileName]           = useState<string | null>(null);
 
   const [loading, setLoading]   = useState(false);
@@ -67,6 +72,44 @@ export default function UpdateBrandDNAPage() {
   const [uploading, setUploading]   = useState(false);
   const [uploadMsg, setUploadMsg]   = useState<string | null>(null);
   const [uploadErr, setUploadErr]   = useState<string | null>(null);
+
+  const [competitors, setCompetitors] = useState('');
+  const [colors, setColors]           = useState<string[]>([]);
+  const [savedMsg, setSavedMsg]       = useState<string | null>(null);
+
+  // The form opens with the saved workspace brand, never with example values.
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await authedFetch(`${BACKEND}/api/workspace/brand`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const b = (await res.json()) as WorkspaceBrand;
+        setBrandName(b.name); setIndustry(b.industry); setSlogan(b.slogan);
+        setTargetMarket(b.markets.join(', ')); setProductService(b.product_service);
+        setCompetitors(b.competitors.map(c => c.name || c.url).join(', '));
+        setColors(b.colors);
+        if (b.tone) setTone(b.tone);
+      } catch (e) {
+        setError(friendlyMessage(e));
+      }
+    })();
+  }, []);
+
+  const saveDetails = async () => {
+    setSavedMsg(null);
+    const list = (v: string) => v.split(',').map(x => x.trim()).filter(Boolean);
+    const res = await authedFetch(`${BACKEND}/api/workspace/brand`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: brandName, industry, markets: list(targetMarket),
+        competitors: list(competitors).map(v => (v.includes('.') ? { url: v } : { name: v })),
+      }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(extractErrorMessage(body, `Error ${res.status}`));
+    setSavedMsg('Brand details saved.');
+  };
 
   // Guards against a double-click firing two concurrent /api/brand/analyze
   // calls, and lets the in-flight generation be cancelled (Part C4).
@@ -147,6 +190,7 @@ export default function UpdateBrandDNAPage() {
     setSuccess(false);
 
     try {
+      await saveDetails();
       const { data: { user } } = await supabase.auth.getUser();
       const userId = user?.id || 'anonymous';
 
@@ -157,7 +201,7 @@ export default function UpdateBrandDNAPage() {
           brand_name:      brandName,
           industry,
           tone,
-          colors:          ['#F97316', '#FFEDD5', '#7C2D12', '#FFF7ED'],
+          colors,
           product_service: productService || slogan,
           target_market:   targetMarket,
           user_id:         userId,
@@ -267,7 +311,7 @@ export default function UpdateBrandDNAPage() {
                 onChange={(e) => setIndustry(e.target.value)}
                 className="w-full bg-white/10 border border-white/20 rounded-2xl px-4 py-3 text-[#FFF7ED] font-bold focus:border-[#F97316]/50 outline-none transition-all text-sm"
               >
-                {INDUSTRY_OPTIONS.map(o => <option key={o} value={o} className="bg-black">{o}</option>)}
+                {[...new Set([industry, ...INDUSTRY_OPTIONS])].map(o => <option key={o} value={o} className="bg-black">{o}</option>)}
               </select>
             </div>
             <div className="space-y-1">
@@ -296,10 +340,29 @@ export default function UpdateBrandDNAPage() {
                 type="text"
                 value={targetMarket}
                 onChange={(e) => setTargetMarket(e.target.value)}
-                placeholder="Who are your customers?"
+                placeholder="Markets you sell in, separated by commas"
                 className="w-full bg-white/10 border border-white/20 rounded-2xl px-4 py-3 text-[#FFF7ED] font-bold focus:border-[#F97316]/50 outline-none transition-all text-sm placeholder:text-white/20"
               />
             </div>
+            <div className="space-y-1">
+              <label className="text-[9px] text-[#FFEDD5]/50 uppercase font-bold ml-2">Competitors</label>
+              <input
+                type="text"
+                value={competitors}
+                onChange={(e) => setCompetitors(e.target.value)}
+                placeholder="Names or websites, separated by commas"
+                className="w-full bg-white/10 border border-white/20 rounded-2xl px-4 py-3 text-[#FFF7ED] font-bold focus:border-[#F97316]/50 outline-none transition-all text-sm placeholder:text-white/20"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => { setError(null); saveDetails().catch(e => setError(friendlyMessage(e))); }}
+              disabled={!brandName.trim()}
+              className="text-[#F97316] text-[10px] font-black uppercase tracking-[0.2em] disabled:opacity-40"
+            >
+              Save details
+            </button>
+            {savedMsg && <p role="status" className="text-[11px] text-green-400">{savedMsg}</p>}
           </div>
         </div>
 

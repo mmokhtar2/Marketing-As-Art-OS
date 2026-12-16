@@ -4213,6 +4213,82 @@ async def list_brands(current_user: dict = Depends(get_current_user)):
     return {"brands": [{"id": r["id"], "name": r.get("name") or "My brand"} for r in rows]}
 
 
+# ── The workspace brand: one record (`brands`) that the forms write and every engine and header reads ──
+class WorkspaceCompetitor(BaseModel):
+    name: str = ""
+    url: str = ""
+
+class WorkspaceBrand(BaseModel):
+    name: str
+    industry: str = ""
+    markets: List[str] = []
+    competitors: List[WorkspaceCompetitor] = []
+
+def _workspace_brand_view(brand_id: str, column_name: str, ai_context: Optional[dict]) -> dict:
+    """The stored brand. A field nobody has filled is empty, never a default."""
+    ctx = ai_context or {}
+    interview = {k: (v.get("value") if isinstance(v, dict) else v)
+                 for k, v in (ctx.get("interview") or {}).items()}
+    markets = ctx.get("target_market") or interview.get("target_markets") or []
+    if isinstance(markets, str):
+        markets = [m.strip() for m in markets.split(",") if m.strip()]
+    competitors = []
+    for c in (ctx.get("competitors") or interview.get("competitors") or []):
+        c = c if isinstance(c, dict) else ({"url": c} if "." in str(c) else {"name": str(c)})
+        if c.get("name") or c.get("url"):
+            competitors.append({"name": c.get("name") or "", "url": c.get("url") or ""})
+    return {
+        "brand_id": brand_id,
+        "name": ctx.get("brand_name") or ("" if column_name == "My brand" else column_name or ""),
+        "industry": ctx.get("industry") or "",
+        "markets": markets,
+        "competitors": competitors,
+        **{k: ctx.get(k) or "" for k in ("tone", "slogan", "product_service")},
+        "colors": ctx.get("colors") or [],
+    }
+
+def _read_workspace_row(owner_id: str) -> Optional[dict]:
+    rows = (supabase.table(BRAND_TABLE).select("id,name,ai_context")
+            .eq("user_id", owner_id).limit(1).execute()).data
+    return rows[0] if rows else None
+
+@app.get("/api/workspace/brand")
+async def get_workspace_brand(current_user: dict = Depends(get_current_user)):
+    brand_id = await _get_or_create_brand_id(current_user["id"], "")
+    row = await _db_call(lambda: _read_workspace_row(current_user["id"]), default=None, what="workspace brand")
+    if not brand_id or row is None:
+        raise HTTPException(502, detail="Could not load your brand. Please retry.")
+    return _workspace_brand_view(row["id"], row.get("name") or "", row.get("ai_context"))
+
+@app.put("/api/workspace/brand")
+async def put_workspace_brand(req: WorkspaceBrand, current_user: dict = Depends(get_current_user)):
+    owner_id = current_user["id"]
+    name = req.name.strip()
+    if not name:
+        raise HTTPException(422, detail="Brand name is required.")
+    brand_id = await _get_or_create_brand_id(owner_id, name)
+    row = await _db_call(lambda: _read_workspace_row(owner_id), default=None, what="workspace brand")
+    if not brand_id or row is None:
+        raise HTTPException(502, detail="Could not load your brand. Please retry.")
+    competitors = [{"name": c.name.strip(), "url": c.url.strip()}
+                   for c in req.competitors if c.name.strip() or c.url.strip()]
+    ctx = dict(row.get("ai_context") or {})
+    ctx.update({"brand_name": name, "industry": req.industry.strip(),
+                "target_market": ", ".join(m.strip() for m in req.markets if m.strip()),
+                "competitors": competitors,
+                "competitor_names": [c["name"] or c["url"] for c in competitors]})
+    # an older interview answer must not bring back a market or competitor the user just removed
+    ctx["interview"] = {k: v for k, v in (ctx.get("interview") or {}).items()
+                        if k not in ("competitors", "target_markets")}
+    saved = await _db_call(
+        lambda: supabase.table(BRAND_TABLE).update({"name": name, "ai_context": ctx})
+        .eq("id", row["id"]).eq("user_id", owner_id).execute().data,
+        default=None, what="workspace brand save")
+    if not saved:
+        raise HTTPException(502, detail="Your brand was not saved. Please retry.")
+    return _workspace_brand_view(row["id"], name, ctx)
+
+
 async def _regenerate_once_on_gate_block(core, *args):
     """Run `core`; when the Quality Gate blocks the result, run it once more with a different model order. Only the
     second attempt may fall back to the cached last-valid result (see _ALLOW_CACHED_CTX)."""
@@ -7652,6 +7728,13 @@ async def get_brand_memory(current_user: dict = Depends(get_current_user)):
         q = supabase.table(BRAND_PROFILE_TABLE).select("*").eq("user_id", owner_id)\
             .order("updated_at", desc=True).limit(1)
         result = q.execute()
+        workspace = _read_workspace_row(owner_id)
+        view = _workspace_brand_view(workspace["id"], workspace.get("name") or "",
+                                     workspace.get("ai_context")) if workspace else {}
+        if view.get("name"):
+            row = {**(result.data[0] if result.data else {}), "brand_name": view["name"],
+                   "industry": view["industry"], "target_market": ", ".join(view["markets"])}
+            result.data = [row]
         if not result.data:
             return {"brand_name": None, "brand_voice": None, "positioning": None,
                     "campaign_history": None, "disclosure": "NOT COMPUTED"}
