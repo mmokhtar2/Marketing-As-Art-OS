@@ -1,15 +1,17 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * The §9 data-truthfulness contract defines exactly five disclosure chips.
- * Anything else on screen that reads like a disclosure is drift.
+ * Disclosure contract (16 Dec 2026): no "NOT ..." tags anywhere. A missing figure
+ * is a friendly empty state; sample or simulated data carries "Sample data".
  */
-const DISCLOSURE_CHIPS = [
+const BANNED = [
+  'NOT COMPUTED',
   'NOT CONNECTED',
   'LOCAL DEMO',
   'LOCAL SIMULATION',
-  'FORECAST INPUT',
-  'NOT COMPUTED',
+  'COMING SOON',
+  'MOCK DATA',
+  'PLACEHOLDER',
 ] as const;
 
 const CRITICAL_SCREENS = [
@@ -49,21 +51,13 @@ test.describe('critical screens render', () => {
 
 test.describe('disclosure vocabulary', () => {
   for (const route of CRITICAL_SCREENS) {
-    test(`${route} uses only the five contracted chips`, async ({ page }) => {
+    test(`${route} shows no retired or off-contract labels`, async ({ page }) => {
       await page.goto(route, { waitUntil: 'domcontentloaded' });
       await page.waitForLoadState('networkidle').catch(() => undefined);
-      const body = (await page.locator('body').innerText().catch(() => '')) || '';
-
-      // Near-miss wordings that have appeared before and mean the same thing to
-      // a reader while sitting outside the contract.
-      const nearMisses = ['NO DATA', 'COMING SOON', 'MOCK DATA', 'SAMPLE DATA', 'DEMO DATA', 'PLACEHOLDER'];
-      for (const phrase of nearMisses) {
-        expect(body.toUpperCase(), `${route} shows off-contract disclosure "${phrase}"`).not.toContain(phrase);
+      const body = ((await page.locator('body').innerText().catch(() => '')) || '').toUpperCase();
+      for (const phrase of BANNED) {
+        expect(body, `${route} shows "${phrase}"`).not.toContain(phrase);
       }
-
-      // Whatever chips it does show must be from the contracted set.
-      const shown = DISCLOSURE_CHIPS.filter((c) => body.toUpperCase().includes(c));
-      for (const chip of shown) expect(DISCLOSURE_CHIPS).toContain(chip);
     });
   }
 });
