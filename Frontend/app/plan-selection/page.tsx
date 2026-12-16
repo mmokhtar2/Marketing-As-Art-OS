@@ -304,7 +304,6 @@ export default function PlanSelectionPage() {
             <h2 className="font-mono text-[11px] uppercase tracking-[0.3em] text-maa-accent-label">
               Why Growth Is Recommended
             </h2>
-            <FigureNote kind="not-connected" prefix="FIT SCORE" />
           </div>
 
           <p className="mt-3 max-w-3xl text-[12px] leading-relaxed text-maa-55">

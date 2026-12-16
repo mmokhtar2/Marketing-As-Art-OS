@@ -1,5 +1,6 @@
 'use client';
 
+import { EmptyState } from '@/components/maa/FigureNote';
 import React from 'react';
 import { Radar, Hexagon, Layers, Compass, Zap, Target, Menu } from 'lucide-react';
 
@@ -62,7 +63,7 @@ export default function AdvancedCompetitiveSuite() {
           {!COMPETITIVE_SUITE_CONNECTED && (
             <div className="p-4 border-2 border-amber-500/40 bg-amber-500/10 rounded-2xl">
               <p className="text-amber-400 font-mono text-xs leading-relaxed uppercase tracking-wide">
-                NOT CONNECTED · No competitor-positioning backend exists for this page. See /intelligence for real competitor analysis.
+                <EmptyState message="See competitor analysis for your market." href="/intelligence" action="Open Intelligence" />
               </p>
             </div>
           )}
@@ -75,7 +76,7 @@ export default function AdvancedCompetitiveSuite() {
                   <span className="absolute bottom-[-25px] text-[9px] uppercase font-mono text-[#E0E7FF]/60 tracking-[0.2em]">Value Perception</span>
                   <span className="absolute left-[-45px] rotate-[-90deg] text-[9px] uppercase font-mono text-[#E0E7FF]/60 tracking-[0.2em]">Innovation Scale</span>
                </div>
-               <span className="text-xs font-mono text-white/30 uppercase tracking-widest z-10">NOT CONNECTED</span>
+               <span className="text-xs font-mono text-white/30 uppercase tracking-widest z-10">No data yet</span>
             </div>
 
             {/* Strategy Heatmap Sidebar - Minimum Blur */}
@@ -88,7 +89,7 @@ export default function AdvancedCompetitiveSuite() {
                     {['Ad-Spend Strategy', 'Content Velocity', 'Feature Parity', 'Price Dominance'].map((item, i) => (
                       <div key={i} className="flex justify-between items-center text-xs">
                         <span className="text-[#E0E7FF]/70 tracking-wider font-mono">{item}</span>
-                        <span className="font-black uppercase tracking-tighter text-white/30">NOT CONNECTED</span>
+                        <span className="font-black uppercase tracking-tighter text-white/30">No data yet</span>
                       </div>
                     ))}
                   </div>
@@ -99,7 +100,7 @@ export default function AdvancedCompetitiveSuite() {
                     <Target size={14}/> Gap Analysis
                   </h3>
                   <p className="text-xs text-[#E0E7FF]/40 italic leading-relaxed font-light">
-                    NOT CONNECTED · No gap-analysis backend wired to this page.
+                    <EmptyState message="Gap analysis starts with a competitor analysis." href="/intelligence" action="Run an analysis" />
                   </p>
                </div>
             </div>

@@ -1221,7 +1221,7 @@ export default function WarRoom() {
                   <p className="text-[12px] text-maa-38">
                     {brain
                       ? 'Click Generate insight for a written read grounded in your brand brain and any connected metrics.'
-                      : 'Click Generate insight. With no brand brain built and no metric connected, it will report NOT COMPUTED rather than estimate.'}
+                      : 'Click Generate insight. With no brand brain built and no metric connected, it will say there is not enough data rather than estimate.'}
                   </p>
                 ) : null}
               </div>

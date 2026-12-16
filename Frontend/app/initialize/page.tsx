@@ -293,7 +293,7 @@ export default function InitializePage() {
                 {phase === 'running'
                   ? 'Building — this takes a couple of minutes'
                   : phase === 'done'
-                    ? (partial ? 'Ready — some panels will show NOT COMPUTED' : 'Ready')
+                    ? (partial ? 'Ready — some panels will fill in after you connect data' : 'Ready')
                     : 'You can enter the dashboard, but it will be empty until a build succeeds'}
               </span>
             </div>

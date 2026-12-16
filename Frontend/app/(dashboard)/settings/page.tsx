@@ -196,7 +196,7 @@ export default function SettingsOverviewPage() {
                 </div>
                 <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-maa-accent-label">
                   <Shield className="h-3 w-3" aria-hidden="true" />
-                  {userId ? 'Account verified' : 'Not connected'}
+                  {userId ? 'Account verified' : 'Sign in to verify'}
                 </p>
                 <div className="flex flex-col gap-2">
                   <MaaButton href="/brand-dna" variant="ghost" size="sm">

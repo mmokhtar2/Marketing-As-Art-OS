@@ -1,5 +1,6 @@
 'use client';
 
+import { EmptyState } from '@/components/maa/FigureNote';
 import React from 'react';
 import { Target, Zap, Cpu, ArrowRightCircle, ListChecks } from 'lucide-react';
 
@@ -52,7 +53,7 @@ export default function ActionTable() {
           {!ACTION_TABLE_CONNECTED && (
             <div className="p-4 border-2 border-amber-500/40 bg-amber-500/10 rounded-2xl">
               <p className="text-amber-400 font-mono text-xs leading-relaxed uppercase tracking-wide">
-                NOT CONNECTED · This table has no backend source yet. See /market-opportunity for the real AI Action Center.
+                <EmptyState message="Your AI Action Center has the live action list." href="/market-opportunity" action="Open Action Center" />
               </p>
             </div>
           )}
@@ -72,7 +73,7 @@ export default function ActionTable() {
                 {actions.length === 0 && (
                   <tr>
                     <td colSpan={4} className="p-10 text-center text-[#CCFBF1]/40 uppercase tracking-widest">
-                      NOT CONNECTED
+                      No data yet
                     </td>
                   </tr>
                 )}

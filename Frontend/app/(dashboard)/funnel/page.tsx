@@ -1,5 +1,6 @@
 'use client';
 
+import { EmptyState } from '@/components/maa/FigureNote';
 import React from 'react';
 import { Filter, AlertTriangle, Menu } from 'lucide-react';
 
@@ -60,7 +61,7 @@ export default function FunnelIntelligence() {
           {!FUNNEL_CONNECTED && (
             <div className="p-4 border-2 border-amber-500/40 bg-amber-500/10 rounded-2xl">
               <p className="text-amber-400 font-mono text-xs leading-relaxed uppercase tracking-wide">
-                NOT CONNECTED · No funnel-stage backend exists yet.
+                <EmptyState message="Connect your channels to see your funnel." href="/settings/integrations" action="Connect data" />
               </p>
             </div>
           )}
@@ -77,7 +78,7 @@ export default function FunnelIntelligence() {
                   <div className="flex justify-between items-center">
                     <div>
                       <h3 className="text-xs font-black uppercase text-[#6366F1] tracking-widest">{stage.name}</h3>
-                      <div className="text-lg font-black italic text-white/40">NOT CONNECTED</div>
+                      <div className="text-lg font-black italic text-white/40">No data yet</div>
                     </div>
                     <div className="text-right">
                       <div className="text-[10px] font-mono text-[#EEF2FF]/50 uppercase mb-1">Drop-off</div>
@@ -93,7 +94,7 @@ export default function FunnelIntelligence() {
               <h3 className="text-sm font-black uppercase tracking-widest text-[#EEF2FF]/70">Neural Leak Diagnosis</h3>
               <div className="space-y-6">
                 <div className="p-6 bg-white/5 border border-white/10 rounded-2xl">
-                  <p className="text-xs text-[#EEF2FF]/40 leading-relaxed">NOT CONNECTED · No leak-diagnosis backend wired to this page yet.</p>
+                  <p className="text-xs text-[#EEF2FF]/40 leading-relaxed"><EmptyState message="Leak diagnosis needs funnel data." href="/settings/integrations" action="Connect data" /></p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">

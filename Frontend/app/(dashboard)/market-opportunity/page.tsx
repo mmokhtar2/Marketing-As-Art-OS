@@ -446,8 +446,8 @@ export default function MarketOpportunityPage() {
       if (!freshness.fresh) {
         setAnalysis(EMPTY_ANALYSIS);
         setStaleNotice(freshness.ageDays === Number.POSITIVE_INFINITY
-          ? 'NOT COMPUTED — this analysis carries no timestamp, so its validity cannot be established.'
-          : `NOT COMPUTED — this analysis is ${freshness.ageDays} days old and market knowledge expires at ${freshness.maxAgeDays} days. Re-run the analysis to get current figures.`);
+          ? 'This analysis has no date, so its validity cannot be established. Re-run it to get a current result.'
+          : `This analysis is ${freshness.ageDays} days old and market knowledge expires at ${freshness.maxAgeDays} days. Re-run the analysis to get current figures.`);
         return;
       }
       setStaleNotice(null);
