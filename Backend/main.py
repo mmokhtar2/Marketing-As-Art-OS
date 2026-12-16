@@ -727,6 +727,14 @@ def _start_scheduler():
 
     # ── Job 1: Lead Nurture Emails — daily at 09:00 UTC ─────────────────────
     # Sends follow-up emails to cold leads via Gmail API
+    # Daily KPI snapshot: /api/changes diffs consecutive rows.
+    from app.services.scheduler_lock import with_lock as _with_lock
+    _scheduler.add_job(
+        _with_lock("kpi_snapshot_daily", _cron_kpi_snapshot, 900),
+        CronTrigger(hour=0, minute=10),
+        id="kpi_snapshot_daily",
+        replace_existing=True,
+    )
     _scheduler.add_job(
         _cron_lead_nurture,
         CronTrigger(hour=9, minute=0),
@@ -9869,13 +9877,12 @@ async def promote_lead(lead_id: str, req: Request, current_user: dict = Depends(
 
     try:
         # Fetch lead
-        lead_# IDOR FIX (pre-launch, P0): fetched a lead by id with no owner check,
+        # IDOR FIX (pre-launch, P0): fetched a lead by id with no owner check,
         # so any authenticated user could read another tenant's lead — including
         # its PII — by enumerating ids. Now scoped to the verified caller.
         # SCHEMA FIX: `leads` is brand-scoped; ownership proven via businesses.user_id.
         _row = await _require_row_brand_owner("leads", lead_id, current_user)
-        result = SimpleNamespace(data=[_row])
-        lead = lead_result.data[0] if lead_result.data else {}
+        lead = _row
 
         deal = {
             "lead_id":    lead_id,
@@ -9929,7 +9936,7 @@ async def zone_revenue_attribution(
         if brand_id:
             # Narrowing only: must be a brand the caller already owns,
             # so this can never widen the result set.
-            if brand_id not in _owned:
+            if brand_id not in await _owned_brand_ids(current_user):
                 raise HTTPException(status_code=403, detail="You do not have access to this brand")
             q = q.eq("brand_id", brand_id)
         result = q.execute()
@@ -10696,6 +10703,513 @@ async def _get_oauth_token(provider: str, user_id: str) -> Optional[Dict]:
         pass
     return None
 
+
+
+# ─────────────────────────────────────────────
+# RESTORED ROUTES — removed by commit ef87e2c while pages still called them
+# ─────────────────────────────────────────────
+
+@app.get("/api/chat/history")
+async def chat_history(
+    session_id: str = Query(...),
+    limit: int = Query(40, ge=1, le=200),
+    current_user: dict = Depends(get_current_user),
+):
+    """Conversation restore for the chat page.
+
+    BUILT 2026-09-21. Frontend/app/(dashboard)/chat/page.tsx has always called
+    this on mount to restore a thread after refresh. The route did not exist,
+    so every load 404'd and the page silently started a fresh "New Session"
+    thread -- observed live in the browser.
+
+    Scoped to the caller's own user_id as well as the session_id, so a guessed
+    or leaked session id cannot read another tenant's conversation. Returns an
+    empty list for an unknown session rather than an error: a brand-new
+    session legitimately has no history, and the page treats both the same.
+    """
+    try:
+        rows = (
+            supabase.table("chat_messages")
+            .select("role,content,created_at")
+            .eq("user_id", current_user["id"])
+            .eq("session_id", session_id)
+            .order("created_at", desc=False)
+            .limit(limit)
+            .execute()
+        ).data or []
+        return {"status": "ok", "messages": rows}
+    except Exception as e:
+        print(f"[WARN] chat_history query failed: {e}")
+        # Reported honestly. The page treats a non-ok response as "could not
+        # restore" and starts fresh -- it never shows invented turns.
+        return {"status": "error", "error": "Chat history unavailable", "messages": []}
+
+
+def _money(value) -> float:
+    """Coerce a money-ish value to a float, tolerating the real column type.
+
+    SCHEMA REALITY (checked against the live database, 2026-09-16):
+    `campaigns.budget` is **text**, not numeric. It is filled from free-form
+    user input, so it legitimately holds "5000", "AED 5,000", "$12,000/mo" or
+    "". A plain float() raises ValueError on every one of those except the
+    first, and because each endpoint wraps its body in try/except, ONE badly
+    formatted budget string turned the whole screen into status="error" for
+    that tenant. Three endpoints were doing exactly that.
+
+    `campaigns.revenue` is numeric and needs none of this, but it costs
+    nothing to send both through the same function.
+
+    A value with no digits returns 0.0, which callers treat as "no spend
+    recorded" and report as not-computable. It never guesses a figure.
+    """
+    if value is None:
+        return 0.0
+    if isinstance(value, (int, float)):
+        return float(value)
+    import re as _re
+    m = _re.search(r"-?\d+(?:[\d,]*\d)?(?:\.\d+)?", str(value))
+    if not m:
+        return 0.0
+    try:
+        return float(m.group(0).replace(",", ""))
+    except ValueError:
+        return 0.0
+
+
+def _roi_action(roas: Optional[float], spend: float, revenue: float) -> str:
+    """Deterministic recommendation. Deliberately NOT a model call.
+
+    A recommendation that changes between identical inputs is not a
+    recommendation, and asking a model to rank numbers it cannot verify is how
+    invented figures get in. These thresholds are stated so the user can
+    disagree with them.
+    """
+    if spend <= 0:
+        return ("No spend recorded — revenue cannot be attributed to budget. "
+                "Set this campaign's budget to make ROI computable.")
+    if revenue <= 0:
+        return "No revenue recorded against spend. Review targeting or pause."
+    if roas is None:
+        return "Not computable."
+    if roas >= 3.0:
+        return "Outperforming — strongest candidate for additional budget."
+    if roas >= 1.5:
+        return "Profitable — hold budget and test incremental increases."
+    if roas >= 1.0:
+        return "Breaking even — improve creative or targeting before scaling."
+    return "Losing money on every unit of spend — reduce or pause."
+
+
+@app.get("/api/analytics/roi-cards")
+async def analytics_roi_cards(
+    limit: int = Query(12, ge=1, le=50),
+    current_user: dict = Depends(get_current_user),
+):
+    """Campaigns ranked by return on spend, from this tenant's own rows.
+
+    Source: `campaigns` (id, name, platform, budget, revenue), scoped by
+    user_id from the verified JWT — the same source and the same scoping as
+    /api/analytics/attribution, so the two screens can never disagree.
+
+    Ranking is by ROAS (revenue / spend) descending. Campaigns with no spend
+    cannot have an ROI, so they are NOT ranked above or below the ones that
+    can — they are returned with roas=null and sorted last, carrying the
+    reason. Ranking a campaign by a number that does not exist is exactly the
+    failure mode §9 exists to prevent.
+    """
+    try:
+        owner_id = current_user["id"]
+        rows = (supabase.table("campaigns")
+                .select("id,name,platform,budget,revenue")
+                .eq("user_id", owner_id).limit(500).execute()).data or []
+        if not rows:
+            return {"status": "no_data", "cards": [],
+                    "reason": "No campaigns recorded for this account yet."}
+
+        cards = []
+        for r in rows:
+            spend = _money(r.get("budget"))
+            revenue = _money(r.get("revenue"))
+            roas = round(revenue / spend, 2) if spend > 0 else None
+            cards.append({
+                "campaign_id": str(r.get("id") or ""),
+                "name": r.get("name") or "(unnamed campaign)",
+                "platform": r.get("platform") or "Other",
+                "revenue": revenue,
+                "spend": spend,
+                "roas": roas,
+                "roi_pct": round((revenue - spend) / spend * 100, 1) if spend > 0 else None,
+                "recommended_action": _roi_action(roas, spend, revenue),
+            })
+
+        # Computable first, ranked by ROAS. Non-computable last, ranked by
+        # revenue purely so the order is stable — they carry roas=null so the
+        # UI cannot mistake that for a low score.
+        cards.sort(key=lambda c: (c["roas"] is None,
+                                  -(c["roas"] if c["roas"] is not None else 0),
+                                  -c["revenue"]))
+        for i, c in enumerate(cards, start=1):
+            c["rank"] = i
+
+        ranked = [c for c in cards if c["roas"] is not None]
+        return {
+            "status": "ok",
+            "cards": cards[:limit],
+            "total_campaigns": len(cards),
+            "ranked_on_roas": len(ranked),
+            "not_computable": len(cards) - len(ranked),
+            "note": (None if not (len(cards) - len(ranked)) else
+                     f"{len(cards) - len(ranked)} campaign(s) have no recorded budget, "
+                     "so their ROI cannot be computed and they are not ranked on it."),
+        }
+    except Exception as e:
+        logger.error(f"[analytics] roi-cards failed: {e}")
+        return {"status": "error", "cards": [],
+                "error": f"ROI cards query failed: {type(e).__name__}"}
+
+
+@app.get("/api/analytics/funnel")
+async def analytics_funnel(current_user: dict = Depends(get_current_user)):
+    """Per-channel funnel counts, from this tenant's own deals and leads.
+
+    Source: `deals` (stage, source_platform) and `leads`, both brand-scoped —
+    neither table has a user_id column (see the SCHEMA FIX notes on
+    zone_pipeline / zone_leads, where filtering on user_id raised Postgres
+    42703 in production). Ownership therefore runs through _owned_brand_ids.
+
+    The lead stage is only added for channels where a lead actually carries a
+    recognisable source field. Leads with no source are counted separately as
+    `unattributed_leads` rather than being assigned to a channel — putting
+    them in "direct" would invent an attribution the data does not support.
+    """
+    # CANONICAL STAGE VOCABULARY (2026-09-16). These are the values `deals.stage`
+    # actually holds: app/engines/crm_engine.py PIPELINE_STAGES, which is also
+    # the column default ('new_lead') and what the live /api/zone/pipeline
+    # router returns. An earlier capitalised list here ("Prospect", "Won", …)
+    # matched nothing in the database, so every deal fell into no bucket and
+    # the funnel silently reported a channel total with no stages under it.
+    #
+    # "lead" is prepended because this endpoint adds a lead stage on top of the
+    # deal stages; it is not a deals.stage value.
+    STAGES = ["lead", "new_lead", "contacted", "qualified", "proposal",
+              "negotiation", "won", "lost"]
+    try:
+        owned = await _owned_brand_ids(current_user) or ["__none__"]
+
+        deals = (supabase.table("deals").select("stage,source_platform")
+                 .in_("brand_id", owned).limit(2000).execute()).data or []
+        try:
+            leads = (supabase.table("leads").select("*")
+                     .in_("brand_id", owned).limit(2000).execute()).data or []
+        except Exception:
+            leads = []
+
+        channels: dict = {}
+
+        def _bucket(name: str) -> dict:
+            return channels.setdefault(name, {s: 0 for s in STAGES})
+
+        for d in deals:
+            ch = d.get("source_platform") or "direct"
+            stage = d.get("stage") or "Prospect"
+            b = _bucket(ch)
+            # Unknown stage values are still counted, under their own key, rather
+            # than dropped — an unrecognised stage is data, not noise.
+            b[stage] = b.get(stage, 0) + 1
+
+        unattributed = 0
+        for l in leads:
+            ch = l.get("source_platform") or l.get("source") or l.get("platform")
+            if not ch:
+                unattributed += 1
+                continue
+            _bucket(ch)["lead"] += 1
+
+        funnel = [
+            {"channel": ch,
+             "stages": {k: v for k, v in stages.items() if v},
+             "total": sum(stages.values())}
+            for ch, stages in channels.items()
+        ]
+        funnel.sort(key=lambda c: -c["total"])
+        funnel = [c for c in funnel if c["total"] > 0]
+
+        if not funnel:
+            return {"status": "no_data", "funnel": [], "stage_order": STAGES,
+                    "unattributed_leads": unattributed,
+                    "reason": ("No deals or attributable leads recorded for this "
+                               "account yet.")}
+        return {"status": "ok", "funnel": funnel, "stage_order": STAGES,
+                "unattributed_leads": unattributed,
+                "note": (None if not unattributed else
+                         f"{unattributed} lead(s) carry no source field and are "
+                         "counted separately rather than attributed to a channel.")}
+    except Exception as e:
+        logger.error(f"[analytics] funnel failed: {e}")
+        return {"status": "error", "funnel": [],
+                "error": f"Funnel query failed: {type(e).__name__}"}
+
+
+_FORECAST_HORIZON_DAYS = int(os.getenv("FORECAST_HORIZON_DAYS", "30"))
+
+
+@app.get("/api/forecast/accuracy-trend")
+async def forecast_accuracy_trend(
+    limit: int = Query(24, ge=1, le=100),
+    current_user: dict = Depends(get_current_user),
+):
+    """Forecast-vs-actuals accuracy over time for the signed-in account.
+
+    Returns only snapshots that have actually been scored against real
+    revenue. `sample_size` is the number of campaign rows the actual was
+    summed from, so the confidence in each bar is inspectable rather than
+    implied.
+    """
+    owner_id = current_user["id"]
+    try:
+        rows = (supabase.table("forecast_snapshots")
+                .select("accuracy,sample_size,created_at,scored_at,"
+                        "predicted_revenue,actual_revenue")
+                .eq("user_id", owner_id)
+                .not_.is_("accuracy", "null")
+                .order("created_at", desc=False)
+                .limit(limit).execute()).data or []
+    except Exception as e:
+        logger.error(f"[forecast] accuracy-trend query failed: {e}")
+        return {"status": "error", "trend": [],
+                "error": ("Accuracy history unavailable — the forecast_snapshots "
+                          "table may not exist yet (migration 011).")}
+
+    if not rows:
+        return {
+            "status": "insufficient_history",
+            "trend": [],
+            "horizon_days": _FORECAST_HORIZON_DAYS,
+            "reason": (
+                "No forecast has been scored against actuals yet. Accuracy is "
+                f"measured {_FORECAST_HORIZON_DAYS} days after a forecast is made, "
+                "by comparing it with the revenue actually recorded since. The "
+                "first point appears once a forecast reaches that age and real "
+                "revenue exists to compare it with."
+            ),
+        }
+
+    trend = [{
+        "accuracy": float(r.get("accuracy") or 0),
+        "sample_size": int(r.get("sample_size") or 0),
+        "created_at": r.get("created_at"),
+        "predicted_revenue": r.get("predicted_revenue"),
+        "actual_revenue": r.get("actual_revenue"),
+    } for r in rows]
+
+    accs = [p["accuracy"] for p in trend]
+    return {
+        "status": "ok",
+        "trend": trend,
+        "points": len(trend),
+        "horizon_days": _FORECAST_HORIZON_DAYS,
+        "mean_accuracy": round(sum(accs) / len(accs), 1),
+    }
+
+
+# Metrics that are genuinely derivable today. Extend this map as real sources
+# are connected — the snapshot, the diff and the UI all pick up new entries
+# automatically, with history starting from the first snapshot that has them.
+_SNAPSHOT_METRIC_META = {
+    "conversions": {
+        "label": "Successful operations",
+        "area": "Execution",
+        "higher_is_better": True,
+        "unit": "count",
+    },
+    "campaign_health": {
+        "label": "Campaign health",
+        "area": "Execution",
+        "higher_is_better": True,
+        "unit": "percent",
+    },
+}
+
+
+def _derive_snapshot_metrics(owner_id: str) -> dict:
+    """Compute the metrics that are genuinely measurable for one tenant.
+
+    Mirrors the real half of /api/analytics/kpis. Returns only values that are
+    actually derived from this tenant's own rows; anything not measured is
+    omitted entirely rather than stored as 0/None, so it can never later be
+    diffed into a fake change.
+    """
+    logs = (supabase.table("logs").select("status")
+            .eq("user_id", owner_id)
+            .order("timestamp", desc=True).limit(500).execute()).data or []
+    if not logs:
+        # No events is not "zero conversions" — it is nothing to measure.
+        return {}
+    success = sum(1 for l in logs if l.get("status") == "SUCCESS")
+    return {
+        "conversions": success,
+        "campaign_health": round((success / len(logs)) * 100, 1),
+    }
+
+
+async def _cron_kpi_snapshot():
+    """Daily — persist one KPI snapshot per tenant so deltas become possible."""
+    try:
+        print("[CRON] Capturing KPI snapshots...")
+        written = 0
+        for owner_id, _brand_id in await _all_tenant_ids():
+            try:
+                metrics = _derive_snapshot_metrics(owner_id)
+                if not metrics:
+                    continue  # nothing measurable for this tenant today
+                supabase.table("kpi_snapshots").insert({
+                    "user_id": owner_id,
+                    "metrics": metrics,
+                    "captured_at": datetime.utcnow().isoformat(),
+                }).execute()
+                written += 1
+            except Exception as inner:
+                logger.error(f"[cron] kpi snapshot failed for tenant {owner_id}: {inner}")
+        print(f"[CRON] KPI snapshots written: {written}")
+    except Exception as e:
+        logger.error(f"[cron] kpi snapshot job failed: {e}")
+
+
+def _diff_snapshots(previous: dict, current: dict) -> dict:
+    """Diff two snapshot rows into a change list. Pure function, no I/O."""
+    prev_metrics = previous.get("metrics") or {}
+    curr_metrics = current.get("metrics") or {}
+
+    changes, quiet, new_metrics = [], [], []
+
+    for key, curr_value in curr_metrics.items():
+        meta = _SNAPSHOT_METRIC_META.get(key, {})
+        label = meta.get("label", key.replace("_", " ").capitalize())
+
+        if key not in prev_metrics:
+            # First time this metric was ever captured. Not a change.
+            new_metrics.append({
+                "metric": key, "label": label,
+                "area": meta.get("area"), "unit": meta.get("unit"),
+                "current": curr_value,
+                "note": "First measurement — no prior value to compare against.",
+            })
+            continue
+
+        prev_value = prev_metrics[key]
+        try:
+            delta = round(float(curr_value) - float(prev_value), 2)
+        except (TypeError, ValueError):
+            continue
+
+        if delta == 0:
+            quiet.append({"metric": key, "label": label, "value": curr_value})
+            continue
+
+        # Undefined rather than infinite when the baseline is zero.
+        delta_percent = (
+            round((delta / float(prev_value)) * 100, 1)
+            if prev_value not in (0, None) else None
+        )
+
+        higher_is_better = meta.get("higher_is_better")
+        if higher_is_better is None:
+            direction = "changed"
+        else:
+            improved = (delta > 0) == bool(higher_is_better)
+            direction = "improved" if improved else "degraded"
+
+        changes.append({
+            "metric": key,
+            "label": label,
+            "area": meta.get("area"),
+            "unit": meta.get("unit"),
+            "previous": prev_value,
+            "current": curr_value,
+            "delta": delta,
+            "delta_percent": delta_percent,
+            "direction": direction,
+        })
+
+    # Largest relative movement first; absent percentages sort last.
+    changes.sort(key=lambda c: abs(c["delta_percent"]) if c["delta_percent"] is not None else -1,
+                 reverse=True)
+
+    return {"changes": changes, "quiet": quiet, "new_metrics": new_metrics}
+
+
+@app.get("/api/changes")
+async def get_changes(current_user: dict = Depends(get_current_user)):
+    """Period-over-period change for /what-changed.
+
+    Diffs the caller's two most recent KPI snapshots. Returns an explicit
+    insufficient_history status rather than an empty change list when there is
+    not yet enough history — "nothing to compare" and "nothing changed" are
+    different claims and must not render identically.
+    """
+    owner_id = current_user["id"]
+    try:
+        rows = (supabase.table("kpi_snapshots")
+                .select("captured_at,metrics")
+                .eq("user_id", owner_id)
+                .order("captured_at", desc=True)
+                .limit(2).execute()).data or []
+    except Exception as e:
+        raise safe_error(e, 500)
+
+    if len(rows) < 2:
+        return {
+            "status": "insufficient_history",
+            "snapshots_available": len(rows),
+            "snapshots_required": 2,
+            "changes": [], "quiet": [], "new_metrics": [],
+            "window": None,
+            "note": (
+                "Change detection needs at least two snapshots. Snapshots are "
+                "captured daily at 00:10 UTC; the first comparison becomes "
+                "available one day after the first capture."
+            ),
+        }
+
+    current, previous = rows[0], rows[1]
+    result = _diff_snapshots(previous, current)
+    result.update({
+        "status": "ok",
+        "window": {"from": previous.get("captured_at"), "to": current.get("captured_at")},
+        "snapshots_available": len(rows),
+    })
+    return result
+
+
+@app.post("/api/changes/snapshot")
+async def capture_change_snapshot(current_user: dict = Depends(get_current_user)):
+    """Capture a KPI snapshot for the caller now, outside the daily cron.
+
+    Lets a tenant start accumulating history immediately instead of waiting for
+    the next 00:10 UTC run.
+    """
+    owner_id = current_user["id"]
+    try:
+        metrics = _derive_snapshot_metrics(owner_id)
+        if not metrics:
+            return {
+                "status": "nothing_to_capture",
+                "note": "No measurable activity for this account — no snapshot written.",
+            }
+        supabase.table("kpi_snapshots").insert({
+            "user_id": owner_id,
+            "metrics": metrics,
+            "captured_at": datetime.utcnow().isoformat(),
+        }).execute()
+        return {"status": "captured", "metrics": metrics}
+    except Exception as e:
+        raise safe_error(e, 500)
+
+
+from app.api.api_keys import router as api_keys_router
+from app.api.commerce import router as commerce_router
+app.include_router(api_keys_router, tags=["api-keys"])
+app.include_router(commerce_router)
 
 # ── Content calendar: scheduled posts (GET/POST /api/posts...) ────────────────
 # app/api/posts.py was never mounted, so /api/posts answered 404 in production.
