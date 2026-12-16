@@ -1,0 +1,9 @@
+{
+  "insurance": ["forecast", "schedule", "predict"],
+  "saas_technology": ["forecast", "allocate", "causal"],
+  "manufacturing": ["schedule", "allocate", "simulate"],
+  "healthcare_operations": ["forecast", "schedule", "simulate"],
+  "energy_utilities": ["forecast", "schedule", "simulate"],
+  "real_estate": ["forecast", "allocate", "schedule"],
+  "marketing_advertising": ["forecast", "allocate", "causal"]
+}

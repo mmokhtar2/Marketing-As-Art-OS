@@ -12,7 +12,7 @@ from ordi.core.explain import number
 from ordi.datasets.synthetic import sample
 
 ROOT = Path(__file__).resolve().parents[2]
-SAMPLES = ROOT / "docs" / "ordi" / "samples"
+SAMPLES = ROOT / "ordi" / "fixtures" / "samples"
 INDUSTRIES = packs.names()
 # Allocations are solved to a proven best plan in well under a second each, so a whole grid can be solved again here.
 # Schedules and routes take longer; for them the stored points of the four scenarios are solved again.

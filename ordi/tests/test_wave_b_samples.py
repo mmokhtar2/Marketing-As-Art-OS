@@ -12,12 +12,8 @@ from ordi.core.schema import ResultContract
 from ordi.datasets.synthetic import LABEL, PLANTED, sample
 
 ROOT = Path(__file__).resolve().parents[2]
-SAMPLES = ROOT / "docs" / "ordi" / "samples"
+SAMPLES = ROOT / "ordi" / "fixtures" / "samples"
 UNMEASURED = "Whether an unmeasured factor explains part of the difference is not known."
-PLAN_NAMES = {
-    "insurance": "Insurance", "saas_technology": "SaaS & Technology", "manufacturing": "Manufacturing",
-    "healthcare_operations": "Healthcare Operations", "energy_utilities": "Energy & Utilities",
-    "real_estate": "Real Estate", "marketing_advertising": "Marketing & Advertising"}
 STORED = sorted(SAMPLES.glob("*.json"))
 SHOWN = [(industry, model) for industry, models in WAVE_B.items() for model in models]
 
@@ -27,9 +23,8 @@ def read(industry, model):
 
 
 def plan_row(industry):
-    plan = (ROOT / "docs" / "ORDI_CLAUDE_CODE_PLAN.md").read_text(encoding="utf-8")
-    line = next(x for x in plan.splitlines() if x.startswith(f"| {PLAN_NAMES[industry]} |"))
-    return sorted(w.strip() for w in line.split("|")[2].split("(")[0].split("+"))
+    rows = json.loads((ROOT / "ordi" / "fixtures" / "wave_b_capabilities.json").read_text(encoding="utf-8"))
+    return sorted(rows[industry])
 
 
 @pytest.mark.parametrize("path", STORED, ids=lambda p: p.stem)

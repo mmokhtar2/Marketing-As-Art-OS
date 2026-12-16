@@ -5,7 +5,7 @@
 The host keeps a throwaway PostgreSQL with the queue migration behind the test suite's REST stand-in. Each
 scenario starts one container from <image>, which runs `Worker.run_forever` against that queue. The container
 reaches nothing else: no real project, URL or key. ORDI_ENABLED is never set: the driver builds the worker's
-settings and switches them on in memory only. Writes docs/ordi/realmodel_measurements.json (merged by scenario).
+settings and switches them on in memory only. Writes ordi/fixtures/realmodel_measurements.json (merged by scenario).
 
 Memory figures, all from Linux inside the container:
     supervisor peak  the largest resident size the worker saw for the job's processes (what its limit acts on)
@@ -25,7 +25,7 @@ from dataclasses import replace
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-OUT = REPO / "docs" / "ordi" / "realmodel_measurements.json"
+OUT = REPO / "ordi" / "fixtures" / "realmodel_measurements.json"
 MARK = "REALMODEL "
 
 

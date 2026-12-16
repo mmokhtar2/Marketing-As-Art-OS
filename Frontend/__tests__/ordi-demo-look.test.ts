@@ -224,7 +224,7 @@ interface Record5E {
   realFrames: { frames: unknown[]; colours: Row[] };
   layout: { views: number; sidewaysScroll: unknown[]; pageErrors: unknown[] };
 }
-const record = (): Record5E => JSON.parse(read('../docs/ordi/phase5e_contrast.json'));
+const record = (): Record5E => JSON.parse(read('../ordi/fixtures/phase5e_contrast.json'));
 const MODE_NAMES = ['full', 'calm', 'off'];
 const INKS = ['--maa-text', '--maa-text-38', '--maa-text-45', '--maa-text-55', '--maa-text-62', '--maa-text-72',
   '--maa-accent-light', '--maa-accent-label', '--maa-success', '--maa-warning'];

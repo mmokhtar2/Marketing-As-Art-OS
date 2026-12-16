@@ -1,4 +1,4 @@
-"""Write every stored demo result: all decision models to docs/ordi/samples/ and the refusals to docs/ordi/refusals/.
+"""Write every stored demo result: all decision models to ordi/fixtures/samples/ and the refusals to ordi/fixtures/refusals/.
 
     python -m ordi.benchmarks.demo_samples                          # everything
     python -m ordi.benchmarks.demo_samples insurance                # one industry

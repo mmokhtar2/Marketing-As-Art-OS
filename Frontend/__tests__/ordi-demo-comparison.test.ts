@@ -98,11 +98,11 @@ describe('a sample whose comparison or summary does not hold together', () => {
 describe('refusals', () => {
   const clone = (i: number): any => JSON.parse(JSON.stringify(REFUSAL_SAMPLES[i].sample));
 
-  it('are the files of docs/ordi/refusals, unchanged', () => {
-    const files = fs.readdirSync(path.join(REPO, 'docs/ordi/refusals')).sort();
+  it('are the files of ordi/fixtures/refusals, unchanged', () => {
+    const files = fs.readdirSync(path.join(REPO, 'ordi/fixtures/refusals')).sort();
     expect(fs.readdirSync(path.join(REPO, 'Frontend/lib/ordi-demo/refusals')).sort()).toEqual(files);
     for (const file of files) {
-      expect(read(`Frontend/lib/ordi-demo/refusals/${file}`), file).toBe(read(`docs/ordi/refusals/${file}`));
+      expect(read(`Frontend/lib/ordi-demo/refusals/${file}`), file).toBe(read(`ordi/fixtures/refusals/${file}`));
     }
     expect(REFUSAL_SAMPLES.map((e) => `${e.id}.json`)).toEqual(files);
   });
