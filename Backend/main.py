@@ -7908,13 +7908,32 @@ async def get_kpi_matrix(current_user: dict = Depends(get_current_user)):
 # ─────────────────────────────────────────────
 # INSIGHTS (streaming)
 # ─────────────────────────────────────────────
+def _measured_kpis(kpis: Optional[dict]) -> dict:
+    """Only the metrics that carry a value. A null never reaches a prompt."""
+    measured = {}
+    for name, entry in (kpis or {}).items():
+        if name == "last_updated":
+            continue
+        if isinstance(entry, dict):
+            if "value" in entry and entry["value"] is None:
+                continue
+            entry = {k: v for k, v in entry.items() if v not in (None, "", [], {})}
+        if entry not in (None, "", [], {}):
+            measured[name] = entry
+    return measured
+
 @app.post("/api/insights/generate")
 async def generate_insight(req: InsightRequest, current_user: dict = Depends(get_current_user)):
+    kpis = _measured_kpis(req.kpis)
+    if not kpis:
+        raise HTTPException(422, detail={
+            "code": "no_kpis",
+            "message": "Connect a data source to generate an insight from your metrics."})
     await _enforce_inspection_inference_budget(current_user)
     model    = req.model or MODEL_STRATEGY
     messages = [
         {"role": "system", "content": "Elite marketing intelligence AI. Sharp, actionable insights."},
-        {"role": "user",   "content": f"KPIs:\n{json.dumps(req.kpis, indent=2)}\n\nTASK: {req.prompt}"},
+        {"role": "user",   "content": f"KPIs:\n{json.dumps(kpis, indent=2)}\n\nTASK: {req.prompt}"},
     ]
     async def stream():
         try:
@@ -10239,8 +10258,9 @@ async def zone_landing_page_status(page_id: str, req: LandingPageStatusRequest, 
 
 
 @app.delete("/api/zone/landing-pages/{page_id}")
-async def zone_landing_page_delete(page_id: str, current_user: dict = Depends(get_current_user)):
-    """Soft delete — archives the page rather than removing it."""
+async def zone_landing_page_delete(page_id: str, permanent: bool = False,
+                                   current_user: dict = Depends(get_current_user)):
+    """Archives the page. With permanent=true, removes a page that is already archived."""
     try:
         # IDOR FIX (pre-launch, P0): see the status route above — archiving
         # filtered on `id` alone under the service-role key, so any user could
@@ -10248,10 +10268,14 @@ async def zone_landing_page_delete(page_id: str, current_user: dict = Depends(ge
         # SCHEMA FIX: `landing_pages` is brand-scoped. Prove ownership first,
         # then target the row by id.
         await _require_row_brand_owner("landing_pages", page_id, current_user)
-        result = supabase.table("landing_pages").update({
-            "status": "archived",
-            "updated_at": datetime.now().isoformat(),
-        }).eq("id", page_id).execute()
+        if permanent:
+            result = supabase.table("landing_pages").delete()\
+                .eq("id", page_id).eq("status", "archived").execute()
+        else:
+            result = supabase.table("landing_pages").update({
+                "status": "archived",
+                "updated_at": datetime.now().isoformat(),
+            }).eq("id", page_id).execute()
     except HTTPException:
         # A 404/403 from the ownership check is a DELIBERATE answer, not a
         # failure. Letting it fall into the generic handler below converted
@@ -10263,7 +10287,7 @@ async def zone_landing_page_delete(page_id: str, current_user: dict = Depends(ge
         raise safe_error(e, 500)
     if not result.data:
         raise HTTPException(status_code=404, detail="Landing page not found")
-    return {"page_id": page_id, "status": "archived"}
+    return {"page_id": page_id, "status": "deleted" if permanent else "archived"}
 
 
 @app.post("/api/zone/landing-pages/{page_id}/duplicate")
