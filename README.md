@@ -1,4 +1,4 @@
-# Marketing As Art OS
+# BUSINESS INTELLIGENCE AS ART OS
 
 AI marketing operating system: brand DNA, strategy, content, campaigns, CRM,
 WhatsApp inbox, forecasting and automation, with bilingual Arabic / English
