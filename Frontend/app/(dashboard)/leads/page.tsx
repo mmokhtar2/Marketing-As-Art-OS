@@ -450,8 +450,7 @@ export default function LeadsPage() {
                 <li>Conversation signals from the WhatsApp thread</li>
               </ul>
               <p className="mt-3 text-[12px] leading-relaxed text-maa-45">
-                Scores come from <code className="font-mono">POST /api/zone/leads/&#123;id&#125;/score</code>. Input
-                weights are not exposed by the backend, so no weighting breakdown is shown here.
+                Lead scores come from the scoring model, using the details recorded for each lead.
               </p>
               <div className="mt-2.5">
                 <FigureNote kind="not-computed" prefix="INPUT WEIGHTS" />

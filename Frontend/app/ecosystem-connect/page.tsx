@@ -179,7 +179,7 @@ const PLATFORMS: { category: string; items: Platform[] }[] = [
       {
         id: 'whatsapp', name: 'WhatsApp Business', sub: 'Customer Conversations & Nurture', icon: '💬',
         color: '#25D366', authType: 'connected',
-        note: 'Connected via WABA token · WABA 1883731068950523',
+        note: 'Connected via WhatsApp Business',
       },
     ]
   },

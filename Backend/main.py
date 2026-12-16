@@ -31,6 +31,7 @@ from supabase import create_client, Client
 
 # Phase 2 — inbound Supabase JWT verification dependency (see app/core/auth.py)
 from app.core.auth import get_current_user
+from app.api.ops import require_admin
 
 # Bounded Supabase timeouts + short retry with backoff for every Supabase HTTP call (one patch
 # covers supabase-py and direct httpx calls), plus an eval-only call/row meter. See app/core/db_guard.py.
@@ -3626,8 +3627,9 @@ async def get_wa_conversation(phone_number: str, current_user: dict = Depends(ge
         return {"messages": []}
 
 
+# Sends from the operator's business number, so administrators only until each workspace connects its own.
 @app.post("/api/whatsapp/send")
-async def api_send_wa_message(req: WaSendMessageRequest, current_user: dict = Depends(get_current_user)):
+async def api_send_wa_message(req: WaSendMessageRequest, current_user: dict = Depends(require_admin)):
     """Send a WhatsApp message via Meta Business API and log it.
     Audit fix (2026-08-17): previously had no authentication, letting any
     caller send arbitrary messages from the business's WhatsApp number to
@@ -9428,7 +9430,7 @@ class EmailSendRequest(BaseModel):
 
 
 @app.post("/api/email/send")
-async def send_email(req: EmailSendRequest, current_user: dict = Depends(get_current_user)):
+async def send_email(req: EmailSendRequest, current_user: dict = Depends(require_admin)):
     """
     Send an email from a custom @marketingasart.art address via Resend.
     Requires domain to be verified in Resend dashboard (see /api/email/domain/records).
@@ -9495,7 +9497,7 @@ async def add_email_domain(domain: str = "marketingasart.art", current_user: dic
 
 
 @app.get("/api/email/domain/records")
-async def get_domain_records(domain: str = "marketingasart.art", current_user: dict = Depends(get_current_user)):
+async def get_domain_records(domain: str = "marketingasart.art", current_user: dict = Depends(require_admin)):
     """Retrieve DNS records needed to verify a sending domain in Resend.
 
     Audit fix (2026-08-17): previously had NO auth dependency — any

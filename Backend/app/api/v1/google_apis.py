@@ -66,6 +66,7 @@ from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, HTTPException, Query, Depends
 from pydantic import BaseModel
 
+from app.api.ops import require_admin
 from app.core.auth import get_current_user
 
 
@@ -1224,7 +1225,7 @@ async def kg_search(
 
 # ─── 15. Search Console API (replaces deprecated Custom Search) ───────────────
 @router.post("/search-console/performance")
-async def search_console_performance(req: SearchConsoleRequest, current_user: dict = Depends(get_current_user)):
+async def search_console_performance(req: SearchConsoleRequest, current_user: dict = Depends(require_admin)):
     """
     Google Search Console — search performance data for verified sites.
     FREE: 200 req/day, 25,000 rows per response.
@@ -1258,7 +1259,7 @@ async def search_console_performance(req: SearchConsoleRequest, current_user: di
 
 
 @router.get("/search-console/sites")
-async def search_console_sites(current_user: dict = Depends(get_current_user)):
+async def search_console_sites(current_user: dict = Depends(require_admin)):
     """List all GSC-verified sites. FREE."""
     token = await _refresh_token()
     async with httpx.AsyncClient(timeout=15) as c:
@@ -1275,7 +1276,7 @@ async def search_console_sites(current_user: dict = Depends(get_current_user)):
 async def search_console_inspect(
     url: str = Query(...),
     site_url: str = Query(...),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """URL Inspection — index status, AMP validity, Core Web Vitals. FREE."""
     token = await _refresh_token()
@@ -1295,7 +1296,7 @@ async def search_console_inspect(
 async def indexing_submit(
     req: UrlRequest,
     notification_type: str = Query("URL_UPDATED"),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """
     Force Google to crawl/index a URL immediately. FREE: 200 submissions/day.
@@ -1321,7 +1322,7 @@ async def indexing_submit(
 @router.get("/ads/campaigns")
 async def ads_campaigns(
     customer_id: Optional[str] = Query(None),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """
     List Google Ads campaigns with 30-day metrics. API is FREE (you pay for ad spend only).
@@ -1379,7 +1380,7 @@ async def ads_campaigns(
 async def ads_leads(
     customer_id: Optional[str] = Query(None),
     limit: int = Query(50, le=200),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """Lead form submissions from Google Ads. API FREE. Mission: Auto-import to MAA CRM."""
     cid = (customer_id or GOOGLE_ADS_CUSTOMER_ID or "").replace("-", "")
@@ -1418,7 +1419,7 @@ async def ads_leads(
 
 # ─── 18. Analytics Data API ───────────────────────────────────────────────────
 @router.post("/analytics/report")
-async def analytics_report(req: AnalyticsRequest, current_user: dict = Depends(get_current_user)):
+async def analytics_report(req: AnalyticsRequest, current_user: dict = Depends(require_admin)):
     """
     GA4 report via Analytics Data API v1. FREE.
     Mission: Campaign attribution, user behavior, conversions in MAA War Room.
@@ -1463,7 +1464,7 @@ async def analytics_report(req: AnalyticsRequest, current_user: dict = Depends(g
 async def merchant_products(
     merchant_id: str = Query(...),
     max_results: int = Query(50, le=250),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """
     List products from Google Merchant Center. API is FREE.
@@ -1534,7 +1535,7 @@ def _require_gmail_enabled():
 
 # ─── 21. Gmail API ────────────────────────────────────────────────────────────
 @router.post("/gmail/send")
-async def gmail_send(req: EmailRequest, current_user: dict = Depends(get_current_user)):
+async def gmail_send(req: EmailRequest, current_user: dict = Depends(require_admin)):
     """
     Send email via Gmail API. FREE.
     Mission: Lead nurture sequences, campaign notifications, CRM email automation.
@@ -1564,7 +1565,7 @@ async def gmail_send(req: EmailRequest, current_user: dict = Depends(get_current
 async def gmail_inbox(
     max_results: int = Query(20, le=100),
     q: str = Query("is:unread"),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """
     List Gmail inbox messages. FREE. Mission: Monitor lead replies, track campaign responses.
@@ -1602,7 +1603,7 @@ async def gmail_inbox(
 
 # ─── 22. Google Calendar API ─────────────────────────────────────────────────
 @router.post("/calendar/events/create")
-async def calendar_create_event(req: CalendarEventRequest, current_user: dict = Depends(get_current_user)):
+async def calendar_create_event(req: CalendarEventRequest, current_user: dict = Depends(require_admin)):
     """
     Create a calendar event. FREE: 1M requests/day.
     Mission: Schedule client reviews, campaign launches, team meetings from MAA OS.
@@ -1640,7 +1641,7 @@ async def calendar_create_event(req: CalendarEventRequest, current_user: dict = 
 @router.get("/calendar/events")
 async def calendar_list_events(
     max_results: int = Query(20, le=100),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """List upcoming calendar events. FREE."""
     token = await _refresh_token()
@@ -1677,7 +1678,7 @@ async def calendar_list_events(
 @router.get("/forms/responses")
 async def forms_responses(
     form_id: str = Query(...),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """
     Retrieve Google Form responses (lead capture data). FREE: unlimited responses.
@@ -1711,7 +1712,7 @@ async def forms_responses(
 @router.get("/people/contacts")
 async def people_contacts(
     max_results: int = Query(50, le=200),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """
     Retrieve Google Contacts via People API. FREE.
@@ -1753,7 +1754,7 @@ async def sheets_write(
     spreadsheet_id: str = Query(...),
     range: str = Query("Sheet1!A1"),
     values: List[List[Any]] = None,
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """
     Write data to Google Sheets. FREE: 300 writes/min.
@@ -1778,7 +1779,7 @@ async def sheets_write(
 async def sheets_read(
     spreadsheet_id: str = Query(...),
     range: str = Query("Sheet1"),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """Read from Google Sheets. FREE."""
     token = await _refresh_token()
@@ -1800,7 +1801,7 @@ async def sheets_read(
 @router.get("/firebase/ml/models")
 async def firebase_ml_models(
     project_id: str = Query("marketing-as-art-os"),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """
     List ML models deployed to Firebase ML. FREE on Firebase Spark plan.
@@ -1844,7 +1845,7 @@ async def firebase_ml_create_model(
     display_name: str = Query(...),
     tags: Optional[str] = Query(None),
     project_id: str = Query("marketing-as-art-os"),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """
     Register a new ML model slot in Firebase ML. FREE.
@@ -1949,7 +1950,7 @@ async def adexperience_violating_sites():
 @router.get("/datastudio/assets")
 async def datastudio_assets(
     asset_type: str = Query("REPORT"),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     """
     List Looker Studio (Data Studio) reports and data sources. FREE.
@@ -2059,7 +2060,7 @@ async def detect_language(req: TextRequest, current_user: dict = Depends(get_cur
 
 # ─── 27. OAuth Token Refresh ─────────────────────────────────────────────────
 @router.post("/auth/refresh")
-async def refresh_token_endpoint(current_user: dict = Depends(get_current_user)):
+async def refresh_token_endpoint(current_user: dict = Depends(require_admin)):
     """Refresh Google OAuth2 token. FREE utility — keeps all OAuth APIs alive.
 
     Audit fix: previously returned `token[:20] + "..."` -- a truncated but
@@ -2077,116 +2078,10 @@ async def refresh_token_endpoint(current_user: dict = Depends(get_current_user))
 
 # ─── Status Health Check ─────────────────────────────────────────────────────
 @router.get("/status")
-async def google_apis_status():
-    """
-    Full status of all confirmed free Google API endpoints.
-    17 Google Cloud APIs enabled in project: marketing-as-art-os
-    """
-    oauth_ready = bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET and GOOGLE_ADS_REFRESH)
-    return {
-        "status": "OK",
-        "timestamp": _now(),
-        "confirmed_free_apis_enabled": 17,
-        "last_verified": "2026-06-12",
-        "gcp_project": "marketing-as-art-os",
-        "groups": {
-            "gemini_ai_stack": {
-                "status": "ACTIVE" if GEMINI_API_KEY else "MISSING_KEY",
-                "cost": "FREE — 1,500 req/day Flash, no billing",
-                "endpoints": [
-                    "/gemini/generate", "/gemini/vision", "/gemini/embed",
-                    "/gemini/analyze", "/gemini/grounding", "/gemini/files/analyze",
-                    "/gemini/live/models",
-                    "/nlp/sentiment", "/nlp/entities", "/nlp/classify",
-                ],
-                "note": "All NLP routes through Gemini — Cloud NL API (PAID) fully removed",
-            },
-            "intelligence_research": {
-                "status": "READY",
-                "cost": "FREE — all endpoints",
-                "endpoints": [
-                    "/pagespeed/analyze",
-                    "/youtube/search", "/youtube/channel",
-                    "/crux/analyze",
-                    "/kg/search",
-                    "/search-console/performance", "/search-console/sites", "/search-console/inspect",
-                    "/indexing/submit",
-                    "/adexperience/site", "/adexperience/violating-sites",
-                ],
-            },
-            "campaign_lead_ops": {
-                "status": "READY" if oauth_ready else "NEEDS_OAUTH",
-                "cost": "FREE — API access only; ad spend is separate",
-                "endpoints": [
-                    "/ads/campaigns", "/ads/leads",
-                    "/analytics/report",
-                    "/merchant/products",
-                ],
-            },
-            "crm_workspace": {
-                "status": "READY" if oauth_ready else "NEEDS_OAUTH",
-                "cost": "FREE — all Google Workspace APIs",
-                "endpoints": [
-                    "/gmail/send", "/gmail/inbox",
-                    "/calendar/events/create", "/calendar/events",
-                    "/forms/responses",
-                    "/people/contacts",
-                    "/sheets/write", "/sheets/read",
-                ],
-            },
-            "ml_analytics_platform": {
-                "status": "READY" if oauth_ready else "NEEDS_OAUTH",
-                "cost": "FREE — Firebase Spark plan + Looker Studio free",
-                "endpoints": [
-                    "/firebase/ml/models", "/firebase/ml/models/create",
-                    "/datastudio/assets", "/datastudio/report/embed",
-                ],
-            },
-            "language_auth": {
-                "status": "READY",
-                "cost": "FREE — 500K chars/month Translate; Gemini fallback always free",
-                "endpoints": ["/translate/text", "/translate/detect", "/auth/refresh"],
-            },
-        },
-        "removed_apis": [
-            "Web Risk API — confirmed PAID (not free as initially documented)",
-            "Cloud Natural Language API — PAID, replaced by Gemini NLP (free)",
-            "Custom Search JSON API — DEPRECATED Jan 2027, replaced by Search Console",
-            "Safe Browsing v4 — DEPRECATED, removed",
-            "AMP URL API — DEPRECATED, removed",
-            "Google Places API — PAID subscription",
-        ],
-        "credentials": {
-            "GEMINI_API_KEY": "SET" if GEMINI_API_KEY else "MISSING",
-            "GOOGLE_CLOUD_API_KEY": "SET" if GOOGLE_CLOUD_API_KEY else "MISSING",
-            "YOUTUBE_API_KEY": "SET" if YOUTUBE_API_KEY else "MISSING",
-            "GOOGLE_CLIENT_ID": "SET" if GOOGLE_CLIENT_ID else "MISSING",
-            "GOOGLE_CLIENT_SECRET": "SET" if GOOGLE_CLIENT_SECRET else "MISSING",
-            "GOOGLE_ADS_REFRESH_TOKEN": "SET" if GOOGLE_ADS_REFRESH else "MISSING",
-            "GOOGLE_ADS_DEVELOPER_TOKEN": "SET" if GOOGLE_ADS_DEV_TOKEN else "MISSING",
-            "GOOGLE_ADS_CUSTOMER_ID": "SET" if GOOGLE_ADS_CUSTOMER_ID else "MISSING",
-            "GOOGLE_ANALYTICS_PROPERTY_ID": "SET" if GA_PROPERTY_ID else "MISSING",
-        },
-        "all_17_enabled_apis": [
-            "Gemini API (Generative Language API)",
-            "PageSpeed Insights API",
-            "YouTube Data API v3",
-            "Knowledge Graph Search API",
-            "Chrome UX Report API",
-            "Google Search Console API",
-            "Google Indexing API",
-            "Ad Experience Report API",
-            "Google Ads API",
-            "Google Analytics API (GA4)",
-            "Content API for Shopping (Merchant Center)",
-            "Gmail API",
-            "Google Calendar API",
-            "Google Forms API",
-            "People API (Google Contacts)",
-            "Google Sheets API",
-            "Firebase ML API",
-        ],
-    }
+async def google_apis_status(admin: dict = Depends(require_admin)):
+    """Administrators only, and only OK or degraded: no project name, key map or quota."""
+    ready = all([GEMINI_API_KEY, GOOGLE_CLOUD_API_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET])
+    return {"status": "OK" if ready else "degraded", "timestamp": _now()}
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
