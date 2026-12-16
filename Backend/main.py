@@ -3102,12 +3102,13 @@ async def health():
 
 
 @app.get("/api/system/generation-health")
-async def generation_gateway_health(limit: int = Query(100, ge=1, le=500)):
+async def generation_gateway_health(limit: int = Query(100, ge=1, le=500),
+                                    admin: dict = Depends(require_admin)):
     """
     Round 2 audit (Part C2) — minimal observability surface for the shared
     generation_gateway. No stored secrets/prompts are exposed here, only
     provider/model/latency/outcome metadata, so this intentionally carries
-    the same no-auth posture as /health rather than requiring a login just
+    (superseded: administrators only) the same posture as /health rather than requiring a login just
     to see whether a provider is currently circuit-broken.
 
     Lets anyone diagnosing a "generation failed" report see, without a log
