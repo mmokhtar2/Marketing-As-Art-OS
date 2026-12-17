@@ -72,9 +72,9 @@ export async function withSilentRetry<T>(fn: () => Promise<T>, delayMs = 1200): 
 export function friendlyMessage(e: unknown, fallback = FRIENDLY_MESSAGE): string {
   if (e) console.error('[engine] failed:', (e as any)?.message ?? e);
   if (e instanceof UserMessageError) return e.message;
-  if (e instanceof FriendlyApiError && e.code && Object.hasOwn(CAUSE_MESSAGES, e.code)) {
-    const ref = e.ref?.replace(/[^\w-]/g, '').slice(0, 24);
-    return ref ? `${CAUSE_MESSAGES[e.code]} Reference: ${ref}` : CAUSE_MESSAGES[e.code];
-  }
-  return fallback;
+  if (!(e instanceof FriendlyApiError)) return fallback;
+  const sentence = e.code && Object.hasOwn(CAUSE_MESSAGES, e.code) ? CAUSE_MESSAGES[e.code] : fallback;
+  // The reference lets support find the server log line; it carries no technical detail.
+  const ref = e.ref?.replace(/[^\w-]/g, '').slice(0, 24);
+  return ref ? `${sentence} Reference: ${ref}` : sentence;
 }

@@ -61,6 +61,7 @@ async function apiFetch<T>(endpoint: string, payload: object, retries = 2, signa
         body:JSON.stringify(payload),
         signal,
       });
+      const copy = res.clone();
       const body = await res.json().catch(()=>({}));
       // Honest-failure contract (Part C4): a non-2xx response (including the
       // governance-refusal shape `{detail:{error, validation, reason}}`
@@ -69,7 +70,7 @@ async function apiFetch<T>(endpoint: string, payload: object, retries = 2, signa
       // generated. Previously this only checked `!res.ok` and did
       // `new Error(detail)` on a detail OBJECT, which stringified to
       // "[object Object]" instead of the real message.
-      if (!res.ok) throw new Error(extractErrorMessage(body, `Error ${res.status}`));
+      if (!res.ok) throw await errorFromResponse(copy, 'engine');
       if (isNotComputedBody(body)) throw new Error(extractErrorMessage(body, `Error ${res.status}`));
       return body as T;
     } catch (err) {

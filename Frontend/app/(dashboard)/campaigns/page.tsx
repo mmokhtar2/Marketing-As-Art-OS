@@ -31,7 +31,7 @@
 
 import { engineFetch } from '@/lib/engineJob';
 import { PRODUCT_NAME } from "@/lib/brand";
-import { friendlyMessage } from '@/lib/friendlyError';
+import { errorFromResponse, friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import PostVisual, { type PostVisualAsset } from '@/components/campaigns/PostVisual';
 import { IMAGE_GENERATION_ENABLED } from '@/lib/features';
@@ -86,10 +86,7 @@ async function apiFetch<T>(
         },
       });
       if (!res.ok) {
-        const errorText = await res.text();
-        console.error(`❌ API Error [${res.status}] at ${url}:`, errorText);
-        if (res.status === 429) throw new Error('Rate limit reached — please wait a moment and retry.');
-        throw new Error(errorText || `HTTP ${res.status}`);
+        throw await errorFromResponse(res, url);
       }
       return (await res.json()) as T;
     } catch (err) {
@@ -846,12 +843,13 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
         }),
         signal: abortRef.current.signal,
       });
+      const copy = res.clone();
       const body = await res.json().catch(() => ({}));
       // Honest-failure contract (Part C4): a non-2xx response — including
       // the governance-refusal shape {detail:{error, validation, reason}}
       // this endpoint raises on a blocked generation — must render its real
       // message rather than stringifying the detail object.
-      if (!res.ok) throw new Error(extractErrorMessage(body, `Error ${res.status}`));
+      if (!res.ok) throw await errorFromResponse(copy, 'engine');
       if (isNotComputedBody(body)) throw new Error(extractErrorMessage(body, 'Content generation failed — no AI provider returned a usable result.'));
       const pieces: ContentPiece[] = body.content?.posts ?? body.content?.content_pieces ?? body.content_pieces ?? [];
       if (!pieces.length) throw new Error('No content returned — try again');
