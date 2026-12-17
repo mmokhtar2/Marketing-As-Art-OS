@@ -1,5 +1,6 @@
 'use client';
-import { friendlyMessage } from '@/lib/friendlyError';
+import { engineFetch, resumeEngineRun } from '@/lib/engineJob';
+import { errorFromResponse, friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   TrendingUp, Activity, Zap, Sparkles,
@@ -82,7 +83,7 @@ async function apiFetch<T>(
   for (let attempt = 0; attempt <= retries; attempt++) {
     if (signal?.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
     try {
-      const res = await authedFetch(`${BACKEND}${endpoint}`, {
+      const res = await (endpoint === '/api/intelligence/analyze' ? engineFetch : authedFetch)(`${BACKEND}${endpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -192,6 +193,20 @@ export default function IntelligencePage() {
 
   // ── Validate minimum required fields ──
   const canAnalyze = Boolean(form.brand_name && (form.industry || form.market_segment));
+
+  // A run that was still going when the page was reloaded.
+  useEffect(() => {
+    const resumed = resumeEngineRun('intelligence');
+    if (!resumed) return;
+    setLoadingAnalysis(true);
+    resumed
+      .then(async (res) => {
+        if (!res.ok) throw await errorFromResponse(res, 'resumed analysis');
+        setAnalysis((await res.json()) as AnalysisResult);
+      })
+      .catch((err) => setErrorAnalysis(friendlyMessage(err)))
+      .finally(() => setLoadingAnalysis(false));
+  }, []);
 
   // ── 1. DeepSeek — Market Analysis + Trends + Sentiment ──
   const handleAnalyze = useCallback(async () => {

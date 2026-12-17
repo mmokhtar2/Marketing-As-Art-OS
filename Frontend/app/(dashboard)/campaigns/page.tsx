@@ -29,6 +29,7 @@
  *  - Spend-impacting actions (launch) require explicit checkbox confirmation
  */
 
+import { engineFetch } from '@/lib/engineJob';
 import { PRODUCT_NAME } from "@/lib/brand";
 import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -76,7 +77,7 @@ async function apiFetch<T>(
   let lastErr: Error = new Error('Unknown');
   for (let i = 0; i <= retries; i++) {
     try {
-      const res = await fetch(url, {
+      const res = await engineFetch(url, {
         ...opts,
         headers: {
           'Content-Type': 'application/json',
