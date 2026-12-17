@@ -885,7 +885,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
           end_date:       campaignEnd   || undefined,
           content_pieces: content,
         }),
-      });
+      }, 0);
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
       fetchCampaigns();

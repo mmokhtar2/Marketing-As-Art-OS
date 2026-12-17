@@ -232,7 +232,7 @@ export default function IntelligencePage() {
         // 404 — the id never existed on this provider. The server chooses the
         // model per role and falls back across providers; a client-supplied id
         // bypasses that and pins the request to a string that was never valid.
-      }, 2, signal);
+      }, 0, signal);
       setAnalysis(data);
       setActiveTab('trends');
     } catch (err) {
