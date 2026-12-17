@@ -1475,6 +1475,12 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
             last_exc = e
             if c.family == "openrouter":
                 or_spent += time.monotonic() - _t0
+            if provider_cooldown.is_slow(e) and deadline - time.monotonic() < 2 * _MIN_ATTEMPT_SECS:
+                # One attempt is left: give it to Groq, the fast backup (found live: a slow NVIDIA and then a
+                # slow OpenRouter used the whole 30 s and Groq was never tried).
+                _next = candidates.index(c) + 1
+                candidates[_next:] = sorted(candidates[_next:], key=lambda x: (                    # the other key's same model stays first: it is skipped for free
+                    0 if (x.family, x.model) == (c.family, c.model) else 1 if x.family == "groq" else 2))
             _record_provider_attempt(c.label, f"failed ({type(e).__name__})")
             logger.warning("chat_with_fallback: provider/model %s failed: %r", c.label, e)
             if not injected:
