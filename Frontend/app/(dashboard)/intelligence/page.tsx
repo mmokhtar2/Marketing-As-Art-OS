@@ -92,13 +92,14 @@ async function apiFetch<T>(
         body: JSON.stringify(payload),
         signal,
       });
+      const copy = res.clone();
       const body = await res.json().catch(() => ({}));
       // Honest-failure contract (Part C4): a non-2xx response, OR a 200
       // carrying an explicit "not computed" disclosure, both mean nothing
       // usable was generated. Previously this did `new Error(detail)` on a
       // detail OBJECT, which stringifies as "[object Object]" rather than
       // the real reason.
-      if (!res.ok) throw new Error(extractErrorMessage(body, `HTTP ${res.status}`));
+      if (!res.ok) throw await errorFromResponse(copy, 'engine');
       if (isNotComputedBody(body)) throw new Error(extractErrorMessage(body, `HTTP ${res.status}`));
       return body as T;
     } catch (err) {

@@ -137,7 +137,7 @@ describe('global: raw errors never reach the UI; the correlation id stays in the
       expect(read(...parts)).toMatch(/<FriendlyError[^>]*onRetry=/);
     },
   );
-  it('every API failure maps to the friendly message; the correlation id only reaches the console', async () => {
+  it('every API failure maps to the friendly message; only an opaque reference is added for support', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     for (const status of [400, 401, 403, 404, 408, 409, 422, 429, 500, 502, 503, 504]) {
       const res = new Response(
@@ -146,8 +146,9 @@ describe('global: raw errors never reach the UI; the correlation id stays in the
       );
       const err = await errorFromResponse(res, 'SWOT analysis');
       const shown = friendlyMessage(err);
-      expect(shown).toBe(FRIENDLY_MESSAGE);
-      expect(shown).not.toMatch(/abc123def456|SW1|\d{3}|\{|correlation/i);
+      // The opaque support reference is shown (ORDER #3); nothing else from the response is.
+      expect(shown).toBe(`${FRIENDLY_MESSAGE} Reference: abc123def456`);
+      expect(shown).not.toMatch(/SW1|\{|correlation/i);
       expect(spy.mock.calls.flat().join(' ')).toContain('abc123def456'); // technical detail went to the console
     }
     spy.mockRestore();
