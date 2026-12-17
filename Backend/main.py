@@ -9561,22 +9561,24 @@ async def list_storage_files(current_user: dict = Depends(get_current_user)):
 
 # ═════════════════════════════════════════════════════════════════════════════
 # EMAIL API — Send from custom domain via Resend
-# Addresses: mmokhtar@marketingasart.art, onboarding@marketingasart.art, contact@marketingasart.art
+# Addresses: mmokhtar@, onboarding@ and contact@biaaai.com
 # ═════════════════════════════════════════════════════════════════════════════
 
 ALLOWED_FROM_ADDRESSES = {
-    "mmokhtar@marketingasart.art",
-    "onboarding@marketingasart.art",
-    "contact@marketingasart.art",
+    "mmokhtar@biaaai.com",
+    "onboarding@biaaai.com",
+    "contact@biaaai.com",
 }
+
+from app.core.brand import PRODUCT_NAME
 
 class EmailSendRequest(BaseModel):
     to: str                                          # recipient email
     subject: str
     html: str                                        # HTML body
     text: Optional[str] = None                       # plain-text fallback
-    from_name: Optional[str] = "Marketing As Art"
-    from_address: Optional[str] = "contact@marketingasart.art"
+    from_name: Optional[str] = PRODUCT_NAME
+    from_address: Optional[str] = "contact@biaaai.com"
     reply_to: Optional[str] = "contact@marketingasart.art"
 
 

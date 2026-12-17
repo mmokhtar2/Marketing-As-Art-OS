@@ -4,6 +4,7 @@ Generates 5-step sequences per lead (WA + Email + Retargeting), stores in nurtur
 Dispatches pending steps (called by pg_cron or background task).
 """
 from __future__ import annotations
+from app.core.brand import PRODUCT_NAME
 import asyncio
 import os
 from datetime import datetime, timedelta
@@ -391,7 +392,7 @@ async def dispatch_pending_steps(brand_id: Optional[str] = None) -> dict:
                             "https://api.resend.com/emails",
                             headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
                             json={
-                                "from": "noreply@maaos.io",
+                                "from": f"{PRODUCT_NAME} <onboarding@biaaai.com>",
                                 "to": [email],
                                 "subject": f"Message from {step.get('brand_id', 'MAA')}",
                                 "text": content,
