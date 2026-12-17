@@ -40,12 +40,20 @@ const surfaces: [string, string][] = [
 describe("claims registry matches the code", () => {
   it("systems, connectors and routes", () => {
     expect(CLAIMS.systems).toBe(MAA_SYSTEMS.length);
-    const catalog = read("app/ecosystem-connect/page.tsx").split(/^const PLATFORMS/m)[1].split(/^\];/m)[0];
+    const catalog = read("lib/platforms.ts").split(/^export const PLATFORMS/m)[1].split(/^\];/m)[0];
     expect(CLAIMS.connectors).toBe(catalog.match(/\bid: '[a-z0-9_]+'/g)!.length);
     const hrefs = new Set(read("components/Sidebar.tsx").match(/href: "\/[^"]*"/g));
     hrefs.delete('href: "/admin"');
     hrefs.delete('href: "/upgrade"');
     expect(CLAIMS.routes).toBe(hrefs.size);
+  });
+
+  it("never hard-codes a connected platform, and both pages share one status loader", () => {
+    expect(read("lib/platforms.ts")).not.toContain("authType: 'connected'");
+    for (const page of ["app/ecosystem-connect/page.tsx", "app/(dashboard)/settings/integrations/page.tsx"]) {
+      expect(read(page), page).toContain("fetchConnectedTiles(");
+      expect(read(page), page).toContain("@/lib/platforms");
+    }
   });
 
   it("engines, models, APIs and gates exist in the backend", () => {
