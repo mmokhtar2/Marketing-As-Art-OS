@@ -9,6 +9,7 @@ browser cannot read the body that tells the user why they were stopped.
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 
@@ -16,7 +17,7 @@ from fastapi import HTTPException
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 
 from app.services import access, api_keys
 
@@ -49,6 +50,14 @@ def client_ip(request: Request) -> str:
 
 def _enabled() -> bool:
     return (os.getenv("MAA_ACCESS_CONTROL", "1") or "1").strip().lower() not in {"0", "false", "off"}
+
+
+def _reports_failure(body: bytes) -> bool:
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return False
+    return isinstance(data, dict) and str(data.get("status", "")).lower() in ("error", "failed")
 
 
 class AccessControlMiddleware(BaseHTTPMiddleware):
@@ -147,7 +156,16 @@ class AccessControlMiddleware(BaseHTTPMiddleware):
         except Exception:
             await access.release_usage(decision.reservation_id)
             raise
-        if response.status_code >= 400:
+        failed = response.status_code >= 400
+        if not failed and response.headers.get("content-type", "").startswith("application/json"):
+            # Some engines report failure in a 200 body. Read it, then rebuild
+            # the response with the same bytes, status and headers.
+            body = b"".join([chunk async for chunk in response.body_iterator])
+            failed = _reports_failure(body)
+            rebuilt = Response(content=body, status_code=response.status_code, background=response.background)
+            rebuilt.raw_headers = response.raw_headers
+            response = rebuilt
+        if failed:
             # The user got nothing: give the reservation back so a failed call
             # never consumes a one-per-output-type allowance or quota.
             await access.release_usage(decision.reservation_id)
