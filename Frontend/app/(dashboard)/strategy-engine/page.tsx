@@ -1,4 +1,5 @@
 'use client';
+import EngineEta from '@/components/maa/EngineEta';
 import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
@@ -637,7 +638,7 @@ export default function StrategyEngine() {
                   {isArabic?'نيموترون يبني خطتك المفصلة الكاملة بالعربية...':'Neural OS building your deeply detailed week-by-week strategy...'}
                 </p>
                 <p className="text-maa-accent-label text-xs mt-1">
-                  {isArabic?'تحليل السوق الخليجي · قد يستغرق 45-60 ثانية':'MENA market calibration · full detail mode · ~45-60 seconds'}
+                  {isArabic?'تحليل السوق الخليجي · ':'MENA market calibration · full detail mode · '}<EngineEta feature="strategy" arabic={isArabic} />
                 </p>
               </div>
             </div>

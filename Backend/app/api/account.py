@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from app.core.auth import get_current_user
 from app.services import access, payment_provider, plans
+from app.services import engine_timing
 
 logger = logging.getLogger("maa.account")
 router = APIRouter()
@@ -39,6 +40,11 @@ async def account_bootstrap(user: dict = Depends(get_current_user)):
 @router.get("/api/entitlements/me")
 async def entitlements_me(user: dict = Depends(get_current_user)):
     return await access.entitlements_for(user)
+
+
+@router.get("/api/engines/eta")
+async def engine_eta(feature: str, user: dict = Depends(get_current_user)):
+    return engine_timing.estimate(feature)
 
 
 @router.get("/api/entitlements/config")

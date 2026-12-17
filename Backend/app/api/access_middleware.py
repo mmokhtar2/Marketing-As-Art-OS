@@ -12,14 +12,17 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 
 from fastapi import HTTPException
+
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 from app.services import access, api_keys
+from app.services import engine_timing
 
 logger = logging.getLogger("maa.access.http")
 
@@ -151,6 +154,7 @@ class AccessControlMiddleware(BaseHTTPMiddleware):
                 headers["Retry-After"] = str(retry_after)
             return JSONResponse(status_code=decision.status, content=decision.body, headers=headers)
 
+        started = time.monotonic()
         try:
             response = await call_next(request)
         except Exception:
@@ -169,6 +173,8 @@ class AccessControlMiddleware(BaseHTTPMiddleware):
             # The user got nothing: give the reservation back so a failed call
             # never consumes a one-per-output-type allowance or quota.
             await access.release_usage(decision.reservation_id)
+        elif response.status_code == 200:
+            engine_timing.record(feature, time.monotonic() - started)
         response.headers["X-MAA-Plan"] = decision.plan
         response.headers["X-MAA-Feature"] = feature
         return response
