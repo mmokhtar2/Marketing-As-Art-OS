@@ -1,7 +1,8 @@
 'use client';
+import { engineFetch, resumeEngineRun } from '@/lib/engineJob';
 import EngineCapacity from '@/components/maa/EngineCapacity';
 import EngineEta from '@/components/maa/EngineEta';
-import { friendlyMessage } from '@/lib/friendlyError';
+import { errorFromResponse, friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Cpu, Zap, Target, BrainCircuit, BarChart3, ChevronRight,
@@ -50,7 +51,7 @@ async function apiFetch<T>(endpoint: string, payload: object, retries = 2, signa
   for (let attempt = 0; attempt <= retries; attempt++) {
     if (signal?.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
     try {
-      const res = await fetch(`${BACKEND}${endpoint}`, {
+      const res = await engineFetch(`${BACKEND}${endpoint}`, {
         method:'POST',
         headers:{
           'Content-Type':'application/json',
@@ -324,6 +325,23 @@ export default function StrategyEngine() {
     { id:'framework'as const, label: isArabic?'إطار القياس':'Framework',     icon: BarChart3 },
     { id:'dominance'as const, label: isArabic?'السيطرة السوقية':'Dominance',  icon: Target },
   ];
+
+  // A run that was still going when the page was reloaded.
+  useEffect(() => {
+    const resumed = resumeEngineRun('strategy');
+    if (!resumed) return;
+    setLoading(true);
+    resumed
+      .then(async (res) => {
+        if (!res.ok) throw await errorFromResponse(res, 'resumed strategy');
+        const body = await res.json();
+        if (isNotComputedBody(body)) throw new Error('empty result');
+        setStrategy((body.strategy || body) as StrategyData);
+        setActiveSection('weeks');
+      })
+      .catch((err) => setError(friendlyMessage(err)))
+      .finally(() => setLoading(false));
+  }, []);
 
   const handleGenerate = async () => {
     if (!form.brand_name || !form.goals) {
