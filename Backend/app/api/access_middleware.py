@@ -9,6 +9,7 @@ browser cannot read the body that tells the user why they were stopped.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -158,7 +159,8 @@ class AccessControlMiddleware(BaseHTTPMiddleware):
         try:
             response = await call_next(request)
         except BaseException:     # a cancelled run is not charged either
-            await access.release_usage(decision.reservation_id)
+            # Shielded: in a cancelled request a plain await is cancelled before the refund is written.
+            await asyncio.shield(access.release_usage(decision.reservation_id))
             raise
         failed = response.status_code >= 400
         if not failed and response.headers.get("content-type", "").startswith("application/json"):

@@ -1212,7 +1212,7 @@ def _failure_cause(exc: Optional[BaseException]) -> str:
 
 
 # No engine request may outlive the browser and the host proxy (both give up near 90-100 s).
-ENGINE_DEADLINE_SECS = float(os.getenv("ENGINE_DEADLINE_SECS", "88"))
+ENGINE_DEADLINE_SECS = float(os.getenv("ENGINE_DEADLINE_SECS", "80"))
 
 
 def engine_deadline(fn):
@@ -1441,6 +1441,10 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
                 _record_provider_attempt(c.label, f"skipped (only {_left_tokens} output tokens left this minute)")
                 continue
         attempt_timeout = min(remaining, max(_MIN_ATTEMPT_SECS, remaining * (0.6 if attempts == 0 else 0.5)))
+        if c.family == "nvidia" and c is not candidates[-1]:
+            # The large NVIDIA model regularly runs past 25 s (found live: Strategy timed out while the
+            # backups answer in under 10 s). Keep the rest of the budget for them.
+            attempt_timeout = min(attempt_timeout, float(os.getenv("NVIDIA_ATTEMPT_SECS", "25")))
         if c.family == "openrouter":
             # OpenRouter's free models time out far more often than they answer. One attempt is at most 20 s, and
             # all OpenRouter attempts together take at most a fixed share of the request budget, so they can never
