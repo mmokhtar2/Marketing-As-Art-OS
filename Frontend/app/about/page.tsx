@@ -24,6 +24,7 @@
 //     them an empty shell defeats the entire purpose of building it.
 //
 // Nothing here needs client state, so it is a plain server component.
+import { PRODUCT_NAME } from "@/lib/brand";
 import React from 'react';
 import Link from 'next/link';
 // NOTE: no brand icons from lucide-react. This build's lucide-react does not
@@ -74,20 +75,20 @@ const FOUNDER_PHOTO = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/objec
 // Apostrophes are escaped as &apos; because next build runs ESLint and
 // react/no-unescaped-entities fails a raw ' in JSX text.
 const FOUNDER_STORY = [
-  'Mohamed Mokhtar is the Founder and Chief Technology Architect of Marketing As Art AI LLC (MAA AI). '
+  'Mohamed Mokhtar is the Founder and Chief Technology Architect of Marketing As Art AI LLC. '
   + 'Over the past two years, working entirely solo and without external financing, he designed and built '
-  + 'MAA OS, incorporating the company in 2026. It is a Scientific Marketing Intelligence System that '
+  + `${PRODUCT_NAME}, incorporating the company in 2026. It is a Scientific Marketing Intelligence System that `
   + 'inverts the usual approach to AI marketing tools: instead of asking a language model to originate '
-  + 'strategy, MAA OS '
-  + 'derives every decision deterministically from a 1,000+-page in-house scientific knowledge base, drawn '
+  + `strategy, ${PRODUCT_NAME} `
+  + 'derives every decision deterministically from an in-house scientific knowledge base, drawn '
   + 'from nine world-class institutions, and uses the model only to communicate an already-validated decision.',
 
   'The system runs on NVIDIA NIM and the Nemotron model family as its inference backbone, with Google '
-  + 'Cloud\u2019s Gemini stack handling auxiliary NLP. MAA AI is a verified Meta Tech Provider, has a signed '
+  + 'Cloud\u2019s Gemini stack handling auxiliary NLP. The company is a verified Meta Tech Provider, has a signed '
   + 'partnership with SHOPLINE opening a path to 600,000+ merchants globally, and holds active partnerships '
   + 'with Snowflake and Google Cloud.',
 
-  'Before founding MAA AI, Mohamed spent over 12 years in senior operations and customer experience '
+  'Before founding the company, Mohamed spent over 12 years in senior operations and customer experience '
   + 'leadership across telecom, insurance, government, and BPO sectors in the UAE and Egypt, specializing in '
   + 'turning complex service operations into data-driven, measurable systems. He is a Six Sigma Black Belt '
   + '(ASQ), a Google Cloud Innovator, and has completed 50+ professional certifications spanning AI, data '
@@ -101,7 +102,7 @@ const TEAM = [
     role: 'Founder & Chief Technology Architect',
     photo: FOUNDER_PHOTO,
     linkedin: 'https://www.linkedin.com/in/mohamed-mokhtarr',
-    bio: 'Founded As Art AI in 2026 to put marketing science, rather than model output, at the centre of marketing decisions. Designed and built the MAA OS architecture, and leads product and engineering.',
+    bio: `Founded Marketing As Art AI LLC in 2026 to put marketing science, rather than model output, at the centre of marketing decisions. Designed and built the ${PRODUCT_NAME} architecture, and leads product and engineering.`,
   },
 ];
 
@@ -109,7 +110,7 @@ export const metadata = {
   title: 'About Marketing As Art AI LLC',
   description:
     'Marketing As Art AI LLC was founded in 2026 and is registered in New Mexico, USA. '
-    + 'We build MAA OS, a marketing intelligence platform for brands in the Middle East and North Africa.',
+    + `We build ${PRODUCT_NAME}, a marketing intelligence platform for brands in the Middle East and North Africa.`,
 };
 
 export default function AboutPage() {
@@ -121,8 +122,8 @@ export default function AboutPage() {
       {/* Nav */}
       <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-10 py-4 bg-black/30 backdrop-blur-md border-b border-white/10">
         <Link href="/marketing" className="flex items-center gap-3">
-          <img src={LOGO} alt="As Art AI" className="w-9 h-9 rounded-lg object-cover border border-white/20" />
-          <span className="text-white font-black text-sm uppercase tracking-[0.2em]">As Art AI</span>
+          <img src={LOGO} alt={`${PRODUCT_NAME}`} className="w-9 h-9 rounded-lg object-cover border border-white/20" />
+          <span className="text-white font-black text-sm uppercase tracking-[0.2em]">{PRODUCT_NAME}</span>
         </Link>
         <div className="flex items-center gap-4">
           <Link href="/about" className="text-white text-xs font-bold uppercase tracking-widest">About</Link>
@@ -140,13 +141,13 @@ export default function AboutPage() {
         </div>
 
         <h1 className="text-5xl font-black italic tracking-tighter text-white leading-none mb-8">
-          About <span className="text-[#A855F7]">As Art AI</span>
+          About <span className="text-[#A855F7]">{PRODUCT_NAME}</span>
         </h1>
 
         <div className="flex flex-col gap-5 text-[#DDD6FE]/75 text-base leading-relaxed">
           <p>
             Marketing As Art AI LLC was founded in 2026 and is registered in the State of
-            New Mexico, United States. We build MAA OS, a marketing intelligence platform
+            New Mexico, United States. We build {PRODUCT_NAME}, a marketing intelligence platform
             for brands operating in the Middle East and North Africa.
           </p>
           <p>
@@ -197,7 +198,7 @@ export default function AboutPage() {
         {/* ── Team ── */}
         <h2 className="mt-20 text-3xl font-black italic tracking-tighter text-white mb-3">Our team</h2>
         <p className="text-white/45 text-sm mb-8">
-          As Art AI is currently a single-founder company.
+          Marketing As Art AI LLC is currently a single-founder company.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

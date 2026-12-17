@@ -1,5 +1,5 @@
 /**
- * MAA OS — Entitlements client (Day 1, step 1.5 | WS1).
+ * BIAA AI OS — Entitlements client (Day 1, step 1.5 | WS1).
  * Single source: backend /api/entitlements/me (config table in Supabase).
  * The backend's structured 402/403 is the enforcement authority; this layer
  * renders precise gated states and routes users to /upgrade.

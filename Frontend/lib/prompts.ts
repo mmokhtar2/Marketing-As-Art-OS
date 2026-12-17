@@ -1,15 +1,16 @@
 /**
- * MAA OS — AI Prompt Templates
+ * BIAA AI OS — AI Prompt Templates
  * All prompts inject BRAND_CONTEXT fetched via getBrandContext() from api.ts.
  * Usage: const ctx = await getBrandContext(); SYSTEM_PROMPT(ctx)
  */
+import { PRODUCT_NAME } from "@/lib/brand";
 import { getBrandContext, type BrandContext } from '@/lib/api';
 
 // Re-export for convenience
 export { getBrandContext };
 
 export const SYSTEM_PROMPT = (context: BrandContext | null) => `
-YOU ARE THE MAA OS VIRTUAL CMO FOR ${(context as any)?.brandName?.toUpperCase() || 'THE BRAND'}.
+YOU ARE THE ${PRODUCT_NAME} VIRTUAL CMO FOR ${(context as any)?.brandName?.toUpperCase() || 'THE BRAND'}.
 
 BRAND IDENTITY:
 - Voice: ${context?.brandVoice || 'Professional'}

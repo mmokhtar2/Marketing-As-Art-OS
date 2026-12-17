@@ -1,4 +1,5 @@
 'use client';
+import { PRODUCT_NAME } from "@/lib/brand";
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -174,7 +175,7 @@ export default function Sidebar() {
       <iframe
         key={pathname}
         src={`/name and slogan beside.html?path=${encodeURIComponent(pathname)}`}
-        title="BIAA AI OS Brand"
+        title={`${PRODUCT_NAME} Brand`}
         scrolling="no"
         className="w-full h-full border-0 absolute inset-0 bg-transparent overflow-hidden"
         style={{ background: 'transparent', backgroundColor: 'transparent' }}

@@ -177,7 +177,7 @@ class StrategyEngine:
     def generate_strategy(self, data: dict) -> dict:
         """
         ML-layer enhanced generation.
-        Detects MAA OS target (T1-T6) + horizon, loads matching corpus strategy
+        Detects BIAA AI OS target (T1-T6) + horizon, loads matching corpus strategy
         (STR-001 to STR-012), injects institutional foundations into prompt,
         and returns institution-grounded strategy with citations + MENA adaptation.
         """
@@ -227,7 +227,7 @@ class StrategyEngine:
         )
 
         user_msg = "\n".join([
-            "You are a Senior Marketing Strategist (20 yrs) with Marketing As Art OS expertise.",
+            "You are a Senior Marketing Strategist (20 yrs) with BIAA AI OS expertise.",
             "Generate a SPECIFIC, ACTIONABLE, INSTITUTION-GROUNDED marketing strategy.",
             "",
             "BRAND BRIEF",

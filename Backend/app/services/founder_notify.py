@@ -23,6 +23,7 @@ No recipient is written in code: addresses and chat ids come from the
 environment only.
 """
 from __future__ import annotations
+from app.core.brand import PRODUCT_NAME
 
 import hashlib
 import logging
@@ -96,7 +97,7 @@ def configured_channels() -> dict[str, list[str]]:
 
 
 def _from_address() -> str:
-    return (os.getenv("MAA_NOTIFY_FROM") or "MAA OS <onboarding@biaaai.com>").strip()
+    return (os.getenv("MAA_NOTIFY_FROM") or f"{PRODUCT_NAME} <onboarding@biaaai.com>").strip()
 
 
 def _admin_url(user_id: str = "") -> str:
@@ -338,25 +339,25 @@ def build_message(event: str, profile: dict, details: Optional[dict] = None) -> 
     details = details or {}
     lines = [_line("Customer", email), _line("Plan", profile.get("plan_tier"))]
     if event == EVENT_CREATED:
-        subject = f"MAA OS: new sign-up — {email}"
+        subject = f"{PRODUCT_NAME}: new sign-up — {email}"
         lines.append(_line("Signed up", profile.get("created_at")))
     elif event == EVENT_CONFIRMED:
-        subject = f"MAA OS: email confirmed — {email}"
+        subject = f"{PRODUCT_NAME}: email confirmed — {email}"
         lines.append(_line("Confirmed", profile.get("email_confirmed_at")))
     elif event == EVENT_ONBOARDED:
-        subject = f"MAA OS: ACTION NEEDED — {email} finished onboarding"
+        subject = f"{PRODUCT_NAME}: ACTION NEEDED — {email} finished onboarding"
         lines += [_line("Name", details.get("name")), _line("Brand", details.get("brand")),
                   _line("Website", details.get("website")),
                   _line("Connected", ", ".join(details.get("connected") or [])),
                   "This account is waiting for you to build and approve its workspace."]
     elif event == EVENT_REPLY:
-        subject = f"MAA OS: {email} answered your question"
+        subject = f"{PRODUCT_NAME}: {email} answered your question"
         lines += [_line("Question", details.get("question")), _line("Answer", details.get("answer"))]
     elif event == EVENT_REMINDER:
-        subject = f"MAA OS: REMINDER — {email} waiting {details.get('hours', '?')}h for approval"
+        subject = f"{PRODUCT_NAME}: REMINDER — {email} waiting {details.get('hours', '?')}h for approval"
         lines.append(_line("Waiting since", profile.get("review_requested_at")))
     else:
-        subject = "MAA OS: test notification"
+        subject = f"{PRODUCT_NAME}: test notification"
         lines = ["This is a test of the founder notification channels."]
     lines.append(f"Admin: {_admin_url(str(profile.get('user_id') or ''))}")
     return subject, "\n".join(lines)

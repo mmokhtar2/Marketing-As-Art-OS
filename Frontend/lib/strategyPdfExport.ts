@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@/lib/brand";
 /**
  * Strategy report rendering — shared by the Strategy Engine's on-screen UI
  * and its PDF export.
@@ -89,7 +90,7 @@ export const CH_COLORS: Record<string,string> = {
 };
 
 export const MAA_LOGO  = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Brand%20Logo.jpg';
-export const SYSTEM_NAME = 'BIAA AI OS';
+export const SYSTEM_NAME = PRODUCT_NAME;
 export const SYSTEM_SLOGAN = 'Science Leads. Intelligence Decides. Technology Executes.';
 export const MAA_COLOR = '#F97316';
 
@@ -373,7 +374,7 @@ p,li,td,th,.lh-tagline,.cover-title,.cover-brand,.cover-exec,.meta-val,.week-foc
 <body>
 <div class="letterhead">
   <div class="lh-left">
-    <img class="lh-logo" src="${MAA_LOGO}" alt="BIAA AI OS"/>
+    <img class="lh-logo" src="${MAA_LOGO}" alt="${PRODUCT_NAME}"/>
     <div>
       <div class="lh-name">${SYSTEM_NAME}</div>
       <div class="lh-tagline">${SYSTEM_SLOGAN}</div>
@@ -445,7 +446,7 @@ p,li,td,th,.lh-tagline,.cover-title,.cover-brand,.cover-exec,.meta-val,.week-foc
 </div>
 <div class="pdf-footer">
   <div class="footer-logo-row">
-    <img class="footer-logo" src="${MAA_LOGO}" alt="BIAA AI OS"/>
+    <img class="footer-logo" src="${MAA_LOGO}" alt="${PRODUCT_NAME}"/>
     <span>${SYSTEM_NAME} — Intelligence Report</span>
   </div>
   <span>contact@biaaai.com · www.biaaai.com</span>

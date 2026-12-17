@@ -1,4 +1,4 @@
-// app/coming-soon/page.tsx -- MAA OS Coming Soon Page
+// app/coming-soon/page.tsx -- BIAA AI OS Coming Soon Page
 //
 // Moved off "/" (2026-08-19): the real marketing landing page now serves the
 // root. It is a self-contained static page at Frontend/public/landing.html,
@@ -8,6 +8,7 @@
 // placeholder. This file is kept only so the Coming Soon page isn't lost.
 'use client';
 
+import { PRODUCT_NAME } from "@/lib/brand";
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
@@ -176,7 +177,7 @@ export default function ComingSoonPage() {
                 textTransform: 'uppercase' as const,
               }}
             >
-              Marketing As Art
+              {PRODUCT_NAME}
             </span>
             <span
               style={{
@@ -253,7 +254,7 @@ export default function ComingSoonPage() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={ZPRO_IMG}
-            alt="Marketing As Art — Intelligence in Motion"
+            alt={`${PRODUCT_NAME} — Intelligence in Motion`}
             style={{
               width: 'clamp(180px, 28vw, 280px)',
               height: 'clamp(180px, 28vw, 280px)',
@@ -446,7 +447,7 @@ export default function ComingSoonPage() {
             textTransform: 'uppercase' as const,
           }}
         >
-          © {new Date().getFullYear()} Marketing As Art
+          © {new Date().getFullYear()} {PRODUCT_NAME}
         </span>
       </div>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { PRODUCT_NAME } from "@/lib/brand";
 import { useMemo, useState } from "react";
 
 type QA = { q: string; a: string };
@@ -15,11 +16,11 @@ const GROUPS: Group[] = [
     label: "Getting started",
     blurb: "What the platform is and how you begin.",
     items: [
-      { q: "What is BIAAAIOS?", a: "BIAAAIOS (Business Intelligence As Art OS), built by As Art AI, is an AI operating system for marketing and business intelligence. It connects to your real accounts, learns your brand, and turns that knowledge into governed research, strategy, content and publishing. Its loop is: Understand, Discover, Decide, Create, Learn, Succeed." },
+      { q: `What is ${PRODUCT_NAME}?`, a: `${PRODUCT_NAME}, operated by Marketing As Art AI LLC, is an AI operating system for marketing and business intelligence. It connects to your real accounts, learns your brand, and turns that knowledge into governed research, strategy, content and publishing. Its loop is: Understand, Discover, Decide, Create, Learn, Succeed.` },
       { q: "Who is it for?", a: "SMEs and mid-market companies, agencies and enterprise marketing teams, with a focus on the UAE, Saudi Arabia and the wider MENA region. It also supports global teams working in 12 native languages." },
       { q: "How do I get started?", a: "Create an account, connect the platforms you use in Ecosystem Connect, and tell us about your brand. We build your workspace and brand profile, then send your login and dedicated workspace link, usually within 12 to 24 hours, so you never open an empty dashboard." },
       { q: "Do I need a credit card to try it?", a: "No. Requesting early access needs no card. It lasts 3 days, each output type can be generated once, and it is a limited-time offer. Choosing a paid plan's 3-day free trial does require card details." },
-      { q: "Is the platform live?", a: "Yes. BIAAAIOS has been in public beta since 1 July 2026. Features are shipped continuously, and we say plainly in the product when something is still in review or rolling out." },
+      { q: "Is the platform live?", a: `Yes. ${PRODUCT_NAME} has been in public beta since 1 July 2026. Features are shipped continuously, and we say plainly in the product when something is still in review or rolling out.` },
       { q: "Which languages are supported?", a: "12 native languages with global localization, including Arabic and English. Content is generated natively in the target language, not machine-translated afterwards." },
     ],
   },
@@ -57,7 +58,7 @@ const GROUPS: Group[] = [
     blurb: "How the intelligence works and why you can trust it.",
     items: [
       { q: "Which AI models does it use?", a: "A multi-model orchestration layer built on NVIDIA-hosted models as primary, with automatic fallbacks so outputs keep flowing if a provider is slow or rate-limited. Model choice per task is handled by the platform." },
-      { q: "How is this different from a general chatbot?", a: "General LLMs guess. BIAAAIOS grounds outputs in a Scientific Knowledge Base of 1,000+ documents of evidence-based marketing research, and passes them through validation gates before you see them. The aim is governed marketing science, not generic text." },
+      { q: "How is this different from a general chatbot?", a: `General LLMs guess. ${PRODUCT_NAME} grounds outputs in a Scientific Knowledge Base of evidence-based marketing research, and passes them through validation gates before you see them. The aim is governed marketing science, not generic text.` },
       { q: "What are the validation gates?", a: "A 10-gate quality and evidence check on outputs: relevance to the objective, evidence support, consistency with Brand DNA, factual and compliance checks, and more. Gates currently enhance outputs and are being extended in later phases." },
       { q: "Can I see why it recommended something?", a: "Yes. Recommendations are designed to be explainable: you can see the objective, the evidence and the reasoning behind them." },
       { q: "Will the AI post without my approval?", a: "No. You choose between review-first and auto-schedule workflows. Nothing is published to your accounts unless you have connected them and approved the content or the schedule." },
@@ -94,9 +95,9 @@ const GROUPS: Group[] = [
     label: "For investors",
     blurb: "Straight answers about the company.",
     items: [
-      { q: "What is the company?", a: "Marketing As Art AI LLC (brand: As Art AI / AAAI), a New Mexico LLC with operations in Dubai, UAE. Our public tagline is 'Science Leads. Intelligence Decides. Technology Executes.'" },
+      { q: "What is the company?", a: "Marketing As Art AI LLC, a New Mexico LLC with operations in Dubai, UAE. Our public tagline is 'Science Leads. Intelligence Decides. Technology Executes.'" },
       { q: "What stage are you at?", a: "Product built and live in beta since 1 July 2026, pre-revenue and pre-seed. We are converting early usage into our first paying customers and design-partner pilots." },
-      { q: "What is the moat?", a: "The governance layer: a 1,000+ document Scientific Knowledge Base, validation gates and an orchestration engine that stop LLMs guessing with brand budgets, plus deep MENA and multilingual execution." },
+      { q: "What is the moat?", a: "The governance layer: a Scientific Knowledge Base, validation gates and an orchestration engine that stop LLMs guessing with brand budgets, plus deep MENA and multilingual execution." },
       { q: "What is the market?", a: "MENA digital marketing is a $12B+ market within a far larger global marketing technology market. Many MENA enterprises run fragmented marketing stacks; a survey of 10 UAE companies found all of them spending significantly on fragmentation." },
       { q: "What is the business model?", a: "Direct SaaS subscriptions (Growth, Pro, Enterprise), plus a revenue share through SHOPLINE for the merchant app. See Plans & billing for pricing." },
       { q: "Are you raising?", a: "We are raising a pre-seed round. Terms, use of funds and the data room are shared directly. Book a call or email " + CONTACT + "." },
@@ -170,7 +171,7 @@ export default function FaqPage() {
             Home
           </a>
           <div className="flex items-center gap-2 text-xs">
-            <span className="font-semibold uppercase tracking-[0.2em] text-[#f0c574]">BIAAAIOS</span>
+            <span className="font-semibold uppercase tracking-[0.2em] text-[#f0c574]">{PRODUCT_NAME}</span>
             <span className="text-slate-600">|</span>
             <span className="text-slate-500">FAQ</span>
           </div>
@@ -186,7 +187,7 @@ export default function FaqPage() {
           </div>
           <h1 className="mb-3 text-4xl font-bold tracking-tight text-white sm:text-5xl">Frequently asked questions</h1>
           <p className="mx-auto max-w-2xl text-sm leading-relaxed text-slate-400">
-            Everything users, investors and partners ask about <span className="text-[#f0c574]">BIAAAIOS</span>: what it does, how connections and publishing work, plans, security, and how to work with us.
+            Everything users, investors and partners ask about <span className="text-[#f0c574]">{PRODUCT_NAME}</span>: what it does, how connections and publishing work, plans, security, and how to work with us.
           </p>
           <div className="mx-auto mt-7 max-w-xl">
             <input

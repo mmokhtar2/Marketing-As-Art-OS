@@ -29,6 +29,7 @@
  *  - Spend-impacting actions (launch) require explicit checkbox confirmation
  */
 
+import { PRODUCT_NAME } from "@/lib/brand";
 import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import PostVisual, { type PostVisualAsset } from '@/components/campaigns/PostVisual';
@@ -690,7 +691,7 @@ function exportContentPDF(pieces: ContentPiece[], platform: string, brand: strin
   .footer{margin-top:48px;border-top:1px solid #eee;padding-top:16px;font-size:9px;color:#bbb;text-transform:uppercase;letter-spacing:1px;display:flex;justify-content:space-between}
 </style></head><body>
 <div class="header">
-  <div><div class="brand">Marketing As Art OS</div><div class="sub">${platform} Content Package — ${brand || 'Your Brand'}</div></div>
+  <div><div class="brand">${PRODUCT_NAME}</div><div class="sub">${platform} Content Package — ${brand || 'Your Brand'}</div></div>
   <div class="meta">Generated: ${date}<br/>Posts: ${pieces.length}</div>
 </div>
 ${pieces.map((piece, i) => {
@@ -712,7 +713,7 @@ ${pieces.map((piece, i) => {
   </div>
 </div>`;
 }).join('')}
-<div class="footer"><span>MAA OS — Content Engine</span><span>Confidential</span></div>
+<div class="footer"><span>${PRODUCT_NAME} — Content Engine</span><span>Confidential</span></div>
 </body></html>`;
   const w = window.open('', '_blank');
   if (!w) return;

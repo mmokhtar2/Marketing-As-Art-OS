@@ -1,5 +1,6 @@
 'use client';
 
+import { PRODUCT_NAME } from "@/lib/brand";
 import { friendlyMessage } from '@/lib/friendlyError';
 import RetryButton from '@/components/RetryButton';
 import React from 'react';
@@ -160,7 +161,7 @@ export default function PlanSelectionPage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg"
-              alt="Marketing As Art logo"
+              alt={`${PRODUCT_NAME} logo`}
               className="h-10 w-10 rounded-maa-chip object-cover"
             />
             <div className="text-left">

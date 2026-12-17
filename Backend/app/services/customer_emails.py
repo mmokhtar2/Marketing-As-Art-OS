@@ -12,6 +12,7 @@ Rules (task file T03/T04):
     (`render` raises), so an email cannot go out with a hole in it.
 """
 from __future__ import annotations
+from app.core.brand import PRODUCT_NAME
 
 import html
 import logging
@@ -23,7 +24,7 @@ import httpx
 
 logger = logging.getLogger("maa.customer_emails")
 
-SIGN_OFF = "The Marketing As Art team"
+SIGN_OFF = f"The {PRODUCT_NAME} team"
 
 
 def app_url() -> str:
@@ -32,7 +33,7 @@ def app_url() -> str:
 
 def _from_address() -> str:
     return (os.getenv("MAA_CUSTOMER_EMAIL_FROM")
-            or "Marketing As Art <onboarding@biaaai.com>").strip()
+            or f"{PRODUCT_NAME} <onboarding@biaaai.com>").strip()
 
 
 def _reply_to() -> str:
@@ -44,7 +45,7 @@ def _reply_to() -> str:
 # list of paragraphs; values are HTML-escaped before they are inserted.
 TEMPLATES: dict[str, dict[str, Any]] = {
     "workspace_ready": {
-        "subject": "Your MAA OS workspace is ready",
+        "subject": f"Your {PRODUCT_NAME} workspace is ready",
         "paragraphs": [
             "Hello {greeting_name},",
             "We have reviewed your account and built your workspace. It is open now.",
@@ -65,7 +66,7 @@ TEMPLATES: dict[str, dict[str, Any]] = {
     },
     # T04 lifecycle emails.
     "trial_ending": {
-        "subject": "Your MAA OS trial ends on {trial_end_date}",
+        "subject": f"Your {PRODUCT_NAME} trial ends on {{trial_end_date}}",
         "paragraphs": [
             "Hello {greeting_name},",
             "Your {plan_label} trial ends on {trial_end_date}. Your plan continues after that "
@@ -74,7 +75,7 @@ TEMPLATES: dict[str, dict[str, Any]] = {
         ],
     },
     "payment_failed": {
-        "subject": "Your MAA OS payment did not go through",
+        "subject": f"Your {PRODUCT_NAME} payment did not go through",
         "paragraphs": [
             "Hello {greeting_name},",
             "We could not take the payment for your {plan_label} plan.",
@@ -84,7 +85,7 @@ TEMPLATES: dict[str, dict[str, Any]] = {
         ],
     },
     "cancellation_confirmed": {
-        "subject": "Your MAA OS plan is cancelled",
+        "subject": f"Your {PRODUCT_NAME} plan is cancelled",
         "paragraphs": [
             "Hello {greeting_name},",
             "Your {plan_label} plan is cancelled. You keep full access until {access_until}.",

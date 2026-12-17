@@ -72,7 +72,7 @@ def _groq_client():
     "/api/v1/process-prompt",
     response_model=PromptResponse,
     operation_id="process_prompt",
-    summary="Send a prompt to the Marketing As Art connector model",
+    summary="Send a prompt to the BIAA AI OS connector model",
     tags=["connector"],
 )
 async def process_prompt(data: PromptRequest, request: Request) -> PromptResponse:
@@ -130,8 +130,8 @@ def attach_connector(app) -> bool:
     try:
         mcp = FastApiMCP(
             app,
-            name="Marketing As Art",
-            description="Marketing As Art OS connector.",
+            name="BIAA AI OS",
+            description="BIAA AI OS connector.",
             include_operations=["process_prompt"],
         )
         # TRANSPORT (fixed 2026-09-26).

@@ -4,7 +4,7 @@
  * Deprecated stale-link redirect stub.
  *
  * /auth/signup/payment-confirm was an implementation artifact from earlier onboarding
- * work. The canonical MAA OS architecture map defines this page as a
+ * work. The canonical BIAA AI OS architecture map defines this page as a
  * top-level product route. Reconciled 2026-08-17 — real functionality now
  * lives at /payment-confirm. This stub exists only so old bookmarks/links do not 404.
  */

@@ -697,7 +697,7 @@ _scheduler: Optional[Any] = None  # type: AsyncIOScheduler | None
 
 
 def _start_scheduler():
-    """Start APScheduler with all MAA OS cron jobs."""
+    """Start APScheduler with all BIAA AI OS cron jobs."""
     global _scheduler
     if not _HAS_APSCHEDULER:
         print("[WARN] APScheduler not available — skipping cron jobs setup")
@@ -1079,7 +1079,7 @@ async def _prewarm_model_cache():
     print("[CACHE] Pre-warming model cache...")
     prewarm_prompts = [
         ("daily_briefing", MODEL_STRATEGY,
-         [{"role": "system", "content": "MAA AI CMO. Sharp, concise daily brief."},
+         [{"role": "system", "content": "BIAA AI OS CMO. Sharp, concise daily brief."},
           {"role": "user", "content": f"Brief for {datetime.utcnow().strftime('%A, %B %d %Y')}. TOP PRIORITIES, MARKET PULSE, BOLD MOVE. Under 200 words."}],
          0.5),
         ("strategy_template", MODEL_MAIN,
@@ -2486,7 +2486,7 @@ def _parse_age_range(text: str) -> Optional[tuple]:
 # these appear in output generated FOR a tenant's brand, the hardcoded-
 # fallback class of bug (P0-A) has recurred — this is the regression guard.
 FORBIDDEN_OTHER_TENANT_TERMS = [
-    "marketing as art", "maa os", "arabic-first", "arabic/english",
+    "marketing as art", "maa os", "biaa ai os", "arabic-first", "arabic/english",
     "mena market", "mena digital marketing", "blue ocean",
     "ai-powered marketing automation", "ai marketing operating system",
     "3x faster than", "limited ai integration", "uae government",
@@ -6839,7 +6839,7 @@ async def chat_message(req: ChatRequest, current_user: dict = Depends(get_curren
     # Larger models (70B) reliably exceed this limit on the first response token.
     model = MODEL_FAST  # meta/llama3-8b-instruct — fast, reliable
 
-    system_prompt = f"""You are the MAA (Marketing As Art) AI — an expert marketing strategist, CMO, and campaign advisor.
+    system_prompt = f"""You are the BIAA AI OS — an expert marketing strategist, CMO, and campaign advisor.
 You help brands grow through data-driven marketing strategy, creative campaigns, and competitive intelligence.
 Be specific, actionable, and concise. Use the brand context below when relevant.
 
@@ -8043,7 +8043,7 @@ async def daily_briefing(current_user: dict = Depends(get_current_user)):
     # fallback (audit/round2/generation-inventory.md §7). Routed through
     # generation_gateway with MODEL_STRATEGY plus Groq/OpenRouter candidates.
     result = await generation_gateway.run(
-        [{"role": "system", "content": "MAA AI CMO. Sharp, concise daily brief."},
+        [{"role": "system", "content": "BIAA AI OS CMO. Sharp, concise daily brief."},
          {"role": "user", "content": f"Brief for {today}. TOP PRIORITIES, MARKET PULSE, BOLD MOVE. Under 200 words."}],
         _gateway_candidates((MODEL_STRATEGY,)),
         max_tokens=512, temperature=0.5, total_deadline=40.0,
@@ -9031,7 +9031,7 @@ async def export_user_data(current_user: dict = Depends(get_current_user)):
             "user_id": user_id,
             "exported_at": datetime.utcnow().isoformat() + "Z",
             "regulation": "UAE PDPL (Personal Data Protection Law)",
-            "data_controller": "Marketing As Art OS — mohamedwafaey02@gmail.com",
+            "data_controller": "BIAA AI OS — mohamedwafaey02@gmail.com",
         }
     }
 
@@ -13922,7 +13922,7 @@ async def market_opportunity_analyze(req: MarketOpportunityRequest, current_user
     marketing analysis) though it should still be scoped for data hygiene.
     """
     # Tenant-framing fix (2026-11-08): this prompt told the model it was
-    # "the Chief Market Intelligence Officer for Marketing As Art OS, the
+    # "the Chief Market Intelligence Officer for BIAA AI OS, the
     # AI-native marketing platform for MENA/UAE" for EVERY brand analysed
     # through this endpoint, and hardcoded AED as the only currency,
     # regardless of the brand's actual target market (e.g. the Gymshark

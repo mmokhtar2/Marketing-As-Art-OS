@@ -1,4 +1,5 @@
 'use client';
+import { PRODUCT_NAME } from "@/lib/brand";
 import React, { useState, useTransition, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { login, signup, signupEarlyAccess } from './actions';
@@ -207,11 +208,11 @@ export default function LoginPage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/Brand%20Logo.jpg"
-              alt="As Art AI logo"
+              alt={`${PRODUCT_NAME} logo`}
               className="h-10 w-10 rounded-full object-contain"
             />
             <h1 className="font-sora text-3xl font-semibold tracking-wide text-white maa-sm:text-2xl">
-              As Art AI
+              {PRODUCT_NAME}
             </h1>
           </div>
           <p className="max-w-lg text-xs text-maa-55">
@@ -342,7 +343,7 @@ function EarlyAccessCard({
           <div className="flex-1">
             <h2 className="font-sora text-lg tracking-wide text-maa-accent-light">Join the Founding Circle</h2>
             <p className="mt-2 max-w-sm text-xs leading-relaxed text-maa-55">
-              Skip plan selection — get instant access to the full MAA OS. Build your Brand DNA, define your audience, and start dominating your market today.
+              Skip plan selection — get instant access to the full {PRODUCT_NAME}. Build your Brand DNA, define your audience, and start dominating your market today.
             </p>
             <ul className="mt-4 flex flex-wrap gap-2">
               {['Full Platform Access', 'Brand DNA Setup', 'No Plan Required'].map((tag) => (

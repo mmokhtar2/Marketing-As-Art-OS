@@ -1,5 +1,6 @@
 'use client';
 
+import { PRODUCT_NAME } from "@/lib/brand";
 import { friendlyMessage } from '@/lib/friendlyError';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MaaButton, MaaCard, ScreenHeader } from '@/components/maa';
@@ -415,7 +416,7 @@ export default function InterviewPage() {
 
       <div className="mt-6">
         <p className="text-xs opacity-70">
-          Everything on this page is stated by you. BIAA AI OS does not estimate these figures. Where a source
+          Everything on this page is stated by you. {PRODUCT_NAME} does not estimate these figures. Where a source
           can be connected (ad accounts, analytics, CRM), connect it in Settings and measured data will replace
           what you stated.
         </p>

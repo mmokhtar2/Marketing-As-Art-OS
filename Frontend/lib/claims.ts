@@ -36,6 +36,36 @@ export const ENGINE_MODULES = [
 /** Languages the interface actually ships in. */
 export const LANGUAGES = ["en", "ar"] as const;
 
+/**
+ * External API hosts the backend sends requests to. Sign-in-only hosts, our own
+ * domains and links shown to users are not counted.
+ */
+export const API_HOSTS = [
+  ...[
+    "adexperiencereport", "analyticsadmin", "analyticsdata", "chromeuxreport", "datastudio",
+    "firebaseml", "forms", "generativelanguage", "gmail", "googleads", "indexing", "kgsearch",
+    "merchantapi", "people", "searchconsole", "sheets", "translation", "www",
+  ].map((s) => `${s}.googleapis.com`),
+  "integrate.api.nvidia.com", "ai.api.nvidia.com", "openrouter.ai", "api.groq.com",
+  "api-inference.huggingface.co", "graph.facebook.com", "api.linkedin.com", "login.salesforce.com",
+  "api.hubapi.com", "www.zohoapis", "api.resend.com", "api.telegram.org", "api.twilio.com",
+  "api.stripe.com", "serpapi.com", "api.apify.com", "api.semrush.com", "api.dataforseo.com",
+  "api.twitter.com", "api.pinterest.com", "open.tiktokapis.com", "business-api.tiktok.com",
+  "a.klaviyo.com", "itunes.apple.com",
+] as const;
+
+/** Gates that can block or reroute an output. Calibration is recorded only, so it is not listed. */
+export const VALIDATION_GATES = [
+  "coverage_kcs", "objective_alignment", "standards_alignment", "authority_conflict",
+  "feasibility_budget", "dba_presence", "schema_completeness", "factual_fidelity",
+  "cep_distinctiveness",
+] as const;
+
+/** OR/DI capability folders under ordi/capabilities; what-if is the eighth model. */
+export const DECISION_CAPABILITIES = [
+  "allocate", "causal", "forecast", "predict", "route", "schedule", "simulate",
+] as const;
+
 export const CLAIMS = {
   aiModels: AI_MODELS.length,
   aiVendors: 7,
@@ -44,4 +74,10 @@ export const CLAIMS = {
   connectors: 23,
   routes: 28,
   languages: LANGUAGES.length,
+  integratedApis: API_HOSTS.length,
+  referenceStrategies: 12,
+  validationGates: VALIDATION_GATES.length,
+  decisionModels: DECISION_CAPABILITIES.length + 1,
+  departments: 18,
+  kpis: 36,
 } as const;

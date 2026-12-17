@@ -1,4 +1,5 @@
 'use client';
+import { PRODUCT_NAME } from "@/lib/brand";
 import React, { useState, useEffect, useCallback } from 'react';
 import { CheckCircle, ArrowRight, Activity, Lock, Unlock, Info, Send, Calendar as CalendarIcon, BarChart2, X, Loader } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -547,7 +548,7 @@ function EcosystemConnectContent() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             summary: postContent.trim(),
-            description: 'Created from BIAA AI OS content calendar',
+            description: `Created from ${PRODUCT_NAME} content calendar`,
             start_datetime: start.toISOString(),
             end_datetime: end.toISOString(),
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',

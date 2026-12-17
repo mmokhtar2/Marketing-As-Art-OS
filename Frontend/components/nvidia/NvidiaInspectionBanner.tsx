@@ -61,7 +61,7 @@ export default function NvidiaInspectionBanner({ productName }: { productName: s
           <p className="text-white/70 leading-relaxed max-w-3xl">
             This page is the actual production {productName} interface, generating real output
             against the MAA-SKB (our in-house Scientific Knowledge Base) through the same governed
-            pipeline every customer request runs through: five in-house ML layers, ten validation
+            pipeline every customer request runs through: nine validation
             gates, and NVIDIA-hosted multi-model inference — not a mockup or a static screenshot.
           </p>
           <div className="grid gap-1.5">

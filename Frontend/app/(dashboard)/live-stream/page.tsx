@@ -16,6 +16,7 @@
  * a disclosure chip rather than a fabricated "INSIDE BAND".
  */
 
+import { PRODUCT_NAME } from "@/lib/brand";
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import {
@@ -160,7 +161,7 @@ export default function LiveStream() {
   }, []);
 
   const displayLogs: ActivityLog[] = logs.length > 0 ? logs : [
-    { id: '0', event_type: 'default', description: 'MAA OS Neural Layer Online — Waiting for activity…', created_at: new Date().toISOString() },
+    { id: '0', event_type: 'default', description: `${PRODUCT_NAME} Neural Layer Online — Waiting for activity…`, created_at: new Date().toISOString() },
   ];
 
   // ── Derived, from REAL fetched rows only ──────────────────────────────────

@@ -7,7 +7,7 @@ import os as _os
 _MODEL_MAIN = _os.getenv("MODEL_MAIN", "nvidia/nemotron-3-ultra-550b-a55b")
 
 
-# SYSTEM IDENTITY: MAA AI Orchestrator
+# SYSTEM IDENTITY: BIAA AI OS Orchestrator
 client = OpenAI(
   base_url = "https://integrate.api.nvidia.com/v1",
   api_key = os.getenv("NVIDIA_API_KEY", "")
@@ -17,7 +17,7 @@ def generate_marketing_strategy(prompt):
     completion = client.chat.completions.create(
       model=_MODEL_MAIN,
       messages=[
-          {"role": "system", "content": "You are the MAA OS Virtual CMO. Your goal is strategic orchestration for luxury EMEA markets using Lean Six Sigma logic."},
+          {"role": "system", "content": "You are the BIAA AI OS Virtual CMO. Your goal is strategic orchestration for luxury EMEA markets using Lean Six Sigma logic."},
           {"role": "user", "content": prompt}
       ],
       temperature=0.2,

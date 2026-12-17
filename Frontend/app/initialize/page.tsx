@@ -1,5 +1,6 @@
 'use client';
 
+import { PRODUCT_NAME } from "@/lib/brand";
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { MaaButton, MaaCard, FigureNote, SteppedTimeline, NotComputed } from '@/components/maa';
@@ -195,7 +196,7 @@ export default function InitializePage() {
             Building your brand brain
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-maa-62">
-            Marketing As Art is analysing your brand and assembling the intelligence your
+            {PRODUCT_NAME} is analysing your brand and assembling the intelligence your
             dashboard runs on. Each step below reflects the actual job — a step that fails
             says so and produces nothing rather than filling the gap.
           </p>
