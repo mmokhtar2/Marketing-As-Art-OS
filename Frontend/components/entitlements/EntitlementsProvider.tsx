@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * MAA OS — Entitlements context (Day 1, step 1.5 | WS1).
+ * BIAA AI OS — Entitlements context (Day 1, step 1.5 | WS1).
  * Server-layout pattern for a client app: tier + feature matrix fetched ONCE
  * per session at dashboard mount, shared via context, and mirrored into the
  * maa_tier cookie so middleware can route-gate without extra fetches.

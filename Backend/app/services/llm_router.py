@@ -252,7 +252,7 @@ async def _call_one(
     if provider["name"] == "openrouter":
         # OpenRouter asks callers to identify themselves; harmless elsewhere.
         headers["HTTP-Referer"] = os.getenv("PUBLIC_APP_URL", "https://www.biaaai.com")
-        headers["X-Title"] = "Marketing As Art"
+        headers["X-Title"] = "BIAA AI OS"
 
     payload = {
         "model": model,

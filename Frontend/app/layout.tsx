@@ -1,5 +1,6 @@
 'use client';
 
+import { PRODUCT_NAME } from "@/lib/brand";
 import React, { useEffect, useRef } from 'react';
 import './globals.css';
 // Side-effect import: registers the self-hosted @font-face rules for Sora,
@@ -16,7 +17,7 @@ const LOGO_URL =
 const ORGANIZATION_JSONLD = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
-  name: 'BIAA AI OS',
+  name: PRODUCT_NAME,
   legalName: 'Marketing As Art AI LLC',
   url: `${SITE_URL}/`,
   logo: LOGO_URL,

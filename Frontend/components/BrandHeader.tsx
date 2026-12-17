@@ -1,5 +1,6 @@
 'use client';
 
+import { PRODUCT_NAME } from "@/lib/brand";
 import { useState, useEffect } from 'react';
 
 const slogans = [
@@ -34,7 +35,7 @@ export default function BrandHeader() {
     <div className="absolute top-6 left-6 z-50">
       <div className="flex items-center gap-3">
         <img src={icon} className="w-8 h-8 rounded" />
-        <h1 className="text-lg font-bold tracking-widest">MAA OS</h1>
+        <h1 className="text-lg font-bold tracking-widest">{PRODUCT_NAME}</h1>
       </div>
       <p className="text-[10px] text-white/40 mt-1">{slogan}</p>
     </div>

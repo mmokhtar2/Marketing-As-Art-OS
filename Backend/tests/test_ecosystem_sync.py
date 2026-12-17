@@ -7,7 +7,13 @@ from fastapi.testclient import TestClient
 
 import main
 
-PAGE = pathlib.Path(__file__).resolve().parents[2] / "Frontend" / "app" / "ecosystem-connect" / "page.tsx"
+FRONTEND = pathlib.Path(__file__).resolve().parents[2] / "Frontend"
+
+
+def _page_and_catalogue() -> str:
+    """The page, followed by the shared connector catalogue it renders."""
+    return "\n".join((FRONTEND / f).read_text(encoding="utf-8")
+                     for f in ("app/ecosystem-connect/page.tsx", "lib/platforms.ts"))
 
 
 @pytest.fixture
@@ -18,24 +24,24 @@ def client():
 
 
 def test_every_provider_on_the_page_has_an_auth_route():
-    text = PAGE.read_text(encoding="utf-8")
+    text = _page_and_catalogue()
     providers = set(re.findall(r"backendProvider: '([a-z_]+)'", text))
     assert providers, "no OAuth tiles found"
     assert providers - {"shopline"} <= main._AUTH_PROVIDERS, providers - main._AUTH_PROVIDERS
 
 
 def test_no_coming_soon_tiles_on_the_page():
-    text = PAGE.read_text(encoding="utf-8")
+    text = _page_and_catalogue()
     assert not re.search(r"authType: 'coming_soon'", text)
 
 
 def test_tiktok_ads_is_not_offered_without_credentials():
     assert "tiktok_ads" not in main._AUTH_PROVIDERS
-    assert "backendProvider: 'tiktok_ads'" not in PAGE.read_text(encoding="utf-8")
+    assert "backendProvider: 'tiktok_ads'" not in _page_and_catalogue()
 
 
 def test_every_tile_that_asks_for_access_states_read_and_write():
-    text = PAGE.read_text(encoding="utf-8")
+    text = _page_and_catalogue()
     ids = set(re.findall(r"id: '([a-z0-9_]+)'[^\n]*\n?[^\n]*authType: 'oauth'", text))
     block = text.split("const ACCESS", 1)[1].split("const PLATFORMS", 1)[0]
     for tile in ids - {"shopline"}:

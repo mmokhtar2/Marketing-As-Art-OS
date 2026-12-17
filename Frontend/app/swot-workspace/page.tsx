@@ -32,7 +32,7 @@ const callNvidiaSWOT = async (brand: string, industry: string, competitors: any[
   // of throwing. The caller's catch never ran, `usedFallback` stayed false,
   // and the hardcoded MAA-OS SWOT below was rendered and labelled
   // "generated from live analysis" for whatever brand the user typed.
-  // Observed live against a real estate brand: every bullet described MAA OS.
+  // Observed live against a real estate brand: every bullet described BIAA AI OS.
   // A non-OK response must fail loudly.
   if (!res.ok) throw await errorFromResponse(res, "SWOT analysis");
   const data = await res.json();
@@ -206,7 +206,7 @@ export default function SWOTWorkspace() {
     void markStepComplete('swot-workspace');
     sessionStorage.setItem('maa_swot_data', JSON.stringify({ swot: swotData, brand: brandName, industry }));
     // Reconciled 2026-08-17: Ecosystem Connect is a required Onboarding
-    // Engine step per the MAA OS architecture map, not an optional/orphaned
+    // Engine step per the BIAA AI OS architecture map, not an optional/orphaned
     // page. Route through it as the next onboarding step.
     router.push('/ecosystem-connect');
   };

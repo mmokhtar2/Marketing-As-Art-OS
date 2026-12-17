@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@/lib/brand";
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MaaButton, MaaCard } from '@/components/maa';
@@ -65,7 +66,7 @@ const PRIVACY: Section[] = [
   {
     heading: 'Who we are',
     paragraphs: [
-      `We, ${COMPANY}, developed and operate BIAA AI OS (Business Intelligence OS) at https://www.biaaai.com/. We are the data controller for the personal data described in this policy. You can reach us at ${CONTACT}.`,
+      `We, ${COMPANY}, developed and operate ${PRODUCT_NAME} (Business Intelligence OS) at https://www.biaaai.com/. We are the data controller for the personal data described in this policy. You can reach us at ${CONTACT}.`,
       `This policy explains what we collect, why, who we share it with, and how to get it deleted. It applies to the web application, our API, and the integrations you choose to connect.`,
     ],
   },
@@ -94,7 +95,7 @@ const PRIVACY: Section[] = [
   {
     heading: 'Limited Use disclosure',
     paragraphs: [
-      "BIAA AI OS's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
+      `${PRODUCT_NAME}'s use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.`,
       'Specifically: we use Google user data only to provide and improve the features you have enabled; we never sell Google user data; we do not use it, or transfer it to others, for advertising purposes of any kind; we do not transfer it to others except as necessary to provide the features you have enabled, to comply with applicable law, or as part of a merger or acquisition; and we do not allow humans to read it, except where you have given explicit consent for specific messages, where it is necessary for security purposes or to comply with applicable law, or where the data has been aggregated and de-identified.',
       'We do not use Google user data to train generalised artificial intelligence or machine-learning models, including any model that serves customers other than you.',
     ],
@@ -102,7 +103,7 @@ const PRIVACY: Section[] = [
   {
     heading: 'YouTube API Services',
     paragraphs: [
-      'BIAA AI OS uses YouTube API Services. By using these features you are also agreeing to be bound by the YouTube Terms of Service (https://www.youtube.com/t/terms). Google\u2019s Privacy Policy (https://policies.google.com/privacy) applies to data handled through YouTube API Services.',
+      `${PRODUCT_NAME} uses YouTube API Services. By using these features you are also agreeing to be bound by the YouTube Terms of Service (https://www.youtube.com/t/terms). Google\u2019s Privacy Policy (https://policies.google.com/privacy) applies to data handled through YouTube API Services.`,
       'We do not offer an API, MCP server, connector or AI-agent interface that gives access to YouTube data or to functionality from YouTube API Services. No external API (including the Neural OS API), MCP connector or outside AI agent can read YouTube data through our application.',
       'We do not publish to YouTube or take actions on your channel. If that ever changes, we will ask for your specific, express consent before each action, and you will keep final control over what is published.',
       `We delete all stored YouTube data within 7 calendar days of any of the following: you disconnect Google from the Ecosystem Connect screen; you delete your account; or you ask us to delete your data by emailing ${CONTACT}. You can also revoke our access at any time at https://myaccount.google.com/permissions.`,
@@ -208,14 +209,14 @@ const TERMS: Section[] = [
   {
     heading: 'Agreement',
     paragraphs: [
-      `We, ${COMPANY}, developed and operate BIAA AI OS (Business Intelligence OS) at https://www.biaaai.com/. These Terms of Service are an agreement between you and us ("we", "us") governing your use of BIAA AI OS, our API, and related services.`,
+      `We, ${COMPANY}, developed and operate ${PRODUCT_NAME} (Business Intelligence OS) at https://www.biaaai.com/. These Terms of Service are an agreement between you and us ("we", "us") governing your use of ${PRODUCT_NAME}, our API, and related services.`,
       'By creating an account or using the service you accept these terms. If you are accepting on behalf of a company, you confirm you have authority to bind it.',
     ],
   },
   {
     heading: 'What the service does',
     paragraphs: [
-      'BIAA AI OS is a marketing intelligence and automation platform. It helps you research markets and competitors, build brand and audience strategy, generate content, connect your existing marketing accounts, publish and schedule campaigns you approve, and report on results.',
+      `${PRODUCT_NAME} is a marketing intelligence and automation platform. It helps you research markets and competitors, build brand and audience strategy, generate content, connect your existing marketing accounts, publish and schedule campaigns you approve, and report on results.`,
       'We may add, change or remove features. If we remove something material to a paid plan, we will tell you in advance.',
     ],
   },
@@ -347,9 +348,9 @@ export async function generateMetadata({ params }: { params: Promise<{ doc: stri
   const { doc } = await params;
   const entry = DOCS[doc as DocKey];
   return {
-    title: entry ? `${entry.title} — BIAA AI OS` : 'BIAA AI OS',
+    title: entry ? `${entry.title} — ${PRODUCT_NAME}` : PRODUCT_NAME,
     description: entry
-      ? `${entry.title} for the BIAA AI OS marketing intelligence platform.`
+      ? `${entry.title} for the ${PRODUCT_NAME} marketing intelligence platform.`
       : undefined,
   };
 }

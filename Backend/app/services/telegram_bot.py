@@ -20,6 +20,7 @@ TELEGRAM_WEBHOOK_SECRET. The token is never logged, stored or sent: errors keep
 the exception type only, and `scrub` removes it from any outgoing text.
 """
 from __future__ import annotations
+from app.core.brand import PRODUCT_NAME
 
 import logging
 import os
@@ -42,7 +43,7 @@ NOT_AVAILABLE = "not available"
 _local_updates: set[str] = set()
 
 HELP = (
-    "MAA OS bot — commands\n"
+    f"{PRODUCT_NAME} bot — commands\n"
     "Read:\n"
     "/status — service health, version, scheduled jobs, errors (24h)\n"
     "/signups — sign-ups in the last 24h and 7d, the last five\n"
@@ -572,7 +573,7 @@ async def notify_critical(kind: str, message: str, ref: str, dedupe_key: str) ->
     """Critical errors (from alerts.record_error). Never muted; at most one per
     error kind per 5 minutes, like the existing alert webhook."""
     bucket = f"{dedupe_key}:{int(time.time() // 300)}"
-    await notify_event("critical_error", f"MAA OS: CRITICAL — {kind}",
+    await notify_event("critical_error", f"{PRODUCT_NAME}: CRITICAL — {kind}",
                        f"{message[:300]}\nRef: {ref}", key=bucket, critical=True)
 
 
@@ -584,5 +585,5 @@ async def daily_digest(now: Optional[datetime] = None) -> dict:
     body = "\n\n".join([await cmd_signups(now), await cmd_pending(now), await cmd_payments(now),
                         (await cmd_status(now)).split("\n", 2)[-1]])
     day = (now + timedelta(hours=4)).date().isoformat()          # Dubai date
-    out = await notify_event("daily_digest", f"MAA OS daily digest — {day}", body, key=day)
+    out = await notify_event("daily_digest", f"{PRODUCT_NAME} daily digest — {day}", body, key=day)
     return {"sent": sum(1 for r in out if r.get("status") == "sent")}

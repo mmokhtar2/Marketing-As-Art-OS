@@ -1,5 +1,5 @@
 """
-MAA OS — Snowflake Connected Application integration.
+BIAA AI OS — Snowflake Connected Application integration.
 
 WHY THIS EXISTS
 ---------------
@@ -77,7 +77,7 @@ DEFAULT_CSID = "MarketingAsArt_MAAOS"
 PARTNER_CSID = os.getenv("SNOWFLAKE_PARTNER_CSID", DEFAULT_CSID).strip() or DEFAULT_CSID
 
 # Tool Name as submitted alongside the CSID in the SPN Dashboard.
-PARTNER_TOOL_NAME = os.getenv("SNOWFLAKE_PARTNER_TOOL_NAME", "MAA OS").strip()
+PARTNER_TOOL_NAME = os.getenv("SNOWFLAKE_PARTNER_TOOL_NAME", "BIAA AI OS").strip()
 
 # Section 3a of the same guide: "Partners are required to implement a process to
 # keep the embedded drivers as current as possible. Snowflake releases a new
@@ -145,7 +145,7 @@ def assert_read_only(sql: str) -> str:
 class SnowflakeCredentials(BaseModel):
     """Connection details supplied by the customer for their own account."""
     account: str = Field(..., description="Snowflake account identifier, e.g. ab12345.eu-west-1")
-    user: str = Field(..., description="Service user created for MAA OS")
+    user: str = Field(..., description="Service user created for BIAA AI OS")
     private_key: str = Field(..., description="PEM-encoded private key for key-pair auth")
     private_key_passphrase: Optional[str] = None
     role: Optional[str] = Field(None, description="Read-only role, e.g. MAA_OS_READER")

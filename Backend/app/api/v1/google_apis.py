@@ -1,5 +1,5 @@
 """
-MAA OS — Google APIs Integration Module (v3 — Final Confirmed Free)
+BIAA AI OS — Google APIs Integration Module (v3 — Final Confirmed Free)
 ====================================================================
 Last updated: 2026-06-12
 Confirmed enabled in Google Cloud Console project: marketing-as-art-os
@@ -590,7 +590,7 @@ async def gemini_generate(req: GeminiRequest, current_user: dict = Depends(get_c
     """
     Generate text with Gemini 2.5 Flash (free tier — 1,500 req/day, no billing).
     Arabic and English natively supported.
-    Mission: Core AI backbone for all MAA OS content and strategy pipelines.
+    Mission: Core AI backbone for all BIAA AI OS content and strategy pipelines.
     """
     _require_gemini()
     sys = ""
@@ -712,9 +712,9 @@ async def gemini_embed(req: EmbedRequest, current_user: dict = Depends(get_curre
 async def gemini_analyze(req: GeminiRequest, current_user: dict = Depends(get_current_user)):
     """
     Deep marketing/SWOT/competitive analysis via Gemini Flash (free).
-    Returns structured JSON. Mission: Power all MAA OS strategy and intelligence modules.
+    Returns structured JSON. Mission: Power all BIAA AI OS strategy and intelligence modules.
     """
-    req.prompt = f"""You are MAA OS — a MENA-focused marketing intelligence system.
+    req.prompt = f"""You are BIAA AI OS — a MENA-focused marketing intelligence system.
 Analyze the following and return ONLY a structured JSON object:
 
 Input: {req.prompt}
@@ -1326,7 +1326,7 @@ async def ads_campaigns(
 ):
     """
     List Google Ads campaigns with 30-day metrics. API is FREE (you pay for ad spend only).
-    Mission: Live campaign performance in MAA OS War Room dashboard.
+    Mission: Live campaign performance in BIAA AI OS War Room dashboard.
     """
     cid = (customer_id or GOOGLE_ADS_CUSTOMER_ID or "").replace("-", "")
     if not cid:
@@ -1606,7 +1606,7 @@ async def gmail_inbox(
 async def calendar_create_event(req: CalendarEventRequest, current_user: dict = Depends(require_admin)):
     """
     Create a calendar event. FREE: 1M requests/day.
-    Mission: Schedule client reviews, campaign launches, team meetings from MAA OS.
+    Mission: Schedule client reviews, campaign launches, team meetings from BIAA AI OS.
     """
     token = await _refresh_token()
     event = {
@@ -1805,7 +1805,7 @@ async def firebase_ml_models(
 ):
     """
     List ML models deployed to Firebase ML. FREE on Firebase Spark plan.
-    Mission: Manage custom TensorFlow Lite models for MAA OS mobile AI features —
+    Mission: Manage custom TensorFlow Lite models for BIAA AI OS mobile AI features —
     powers on-device inference for Arabic NLP, brand scoring, and lead qualification
     without round-tripping to the cloud, reducing latency for MENA mobile users.
     """
@@ -1836,7 +1836,7 @@ async def firebase_ml_models(
         "model_count": len(models),
         "models": models,
         "free_tier": "Firebase Spark plan — ML model hosting free",
-        "use_case": "Deploy custom TFLite models for MAA OS mobile AI (Arabic NLP, lead scoring)",
+        "use_case": "Deploy custom TFLite models for BIAA AI OS mobile AI (Arabic NLP, lead scoring)",
     }
 
 
@@ -1849,7 +1849,7 @@ async def firebase_ml_create_model(
 ):
     """
     Register a new ML model slot in Firebase ML. FREE.
-    Mission: Prepare deployment pipeline for MAA OS custom-trained brand scoring models.
+    Mission: Prepare deployment pipeline for BIAA AI OS custom-trained brand scoring models.
     """
     token = await _refresh_token()
     payload: Dict[str, Any] = {"displayName": display_name}
@@ -1920,7 +1920,7 @@ async def adexperience_violating_sites():
     """
     List all sites currently failing Better Ads Standards. FREE.
     Mission: Mass competitor audit — identify which competitor sites have ad experience
-    issues that MAA OS clients can exploit in their own campaigns.
+    issues that BIAA AI OS clients can exploit in their own campaigns.
     """
     _require_key("GOOGLE_CLOUD_API_KEY", GOOGLE_CLOUD_API_KEY)
     async with httpx.AsyncClient(timeout=15) as c:
@@ -1954,8 +1954,8 @@ async def datastudio_assets(
 ):
     """
     List Looker Studio (Data Studio) reports and data sources. FREE.
-    Mission: Programmatically manage MAA OS client reporting dashboards.
-    List, access, and embed Looker Studio reports inside the MAA OS War Room —
+    Mission: Programmatically manage BIAA AI OS client reporting dashboards.
+    List, access, and embed Looker Studio reports inside the BIAA AI OS War Room —
     giving clients live campaign dashboards without leaving the platform.
     asset_type: REPORT | DATA_SOURCE
     """
@@ -1996,7 +1996,7 @@ async def datastudio_assets(
 async def datastudio_embed_url(report_id: str = Query(...)):
     """
     Generate an embeddable Looker Studio URL for a report. FREE.
-    Mission: Embed live Google Analytics / Ads dashboards directly into MAA OS client portal.
+    Mission: Embed live Google Analytics / Ads dashboards directly into BIAA AI OS client portal.
     """
     embed_url = f"https://lookerstudio.google.com/embed/reporting/{report_id}/page/p_placeholder"
     return {
@@ -2004,7 +2004,7 @@ async def datastudio_embed_url(report_id: str = Query(...)):
         "report_id": report_id,
         "embed_url": embed_url,
         "iframe_html": f'<iframe width="100%" height="600" src="{embed_url}" frameborder="0" allowfullscreen sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>',
-        "note": "Use iframe_html to embed this report inside any MAA OS frontend page",
+        "note": "Use iframe_html to embed this report inside any BIAA AI OS frontend page",
     }
 
 

@@ -1,6 +1,7 @@
 // app/marketing/page.tsx
 'use client';
 
+import { PRODUCT_NAME } from "@/lib/brand";
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -25,7 +26,7 @@ export default function LandingPage() {
           <div className="relative w-9 h-9 rounded-lg overflow-hidden border border-white/20">
             <Image src={LOGO} alt="MAA" fill className="object-cover" />
           </div>
-          <span className="text-white font-black text-sm uppercase tracking-[0.2em]">Marketing As Art</span>
+          <span className="text-white font-black text-sm uppercase tracking-[0.2em]">{PRODUCT_NAME}</span>
         </div>
         <div className="flex items-center gap-4">
           {/* Added 2026-09-24. The Google for Startups review asked for company

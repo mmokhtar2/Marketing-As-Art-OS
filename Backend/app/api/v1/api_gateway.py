@@ -72,7 +72,7 @@ class ContentRequest(BaseModel):
     platform: str
     prompt: str
     # v2 optional fields
-    brand_name: Optional[str] = "MAA OS"
+    brand_name: Optional[str] = "BIAA AI OS"
     campaign_context: Optional[str] = None
 
 class CampaignRequest(BaseModel):
@@ -149,7 +149,7 @@ async def generate_letterhead(
     request: LetterheadRequest,
     current_user: dict = Depends(get_current_user),
 ):
-    """Generate a branded MAA OS letterhead PDF/HTML document."""
+    """Generate a branded BIAA AI OS letterhead PDF/HTML document."""
     result = content_engine.generate_letterhead_pdf(
         brand_name=request.brand_name,
         document_title=request.document_title,

@@ -22,7 +22,7 @@ MAX_RETRIES = 2
 FRIENDLY_BLOCK = ("We couldn't produce a result that passed our quality checks. "
                   "Nothing was saved. Please try again.")
 
-_DEFAULT_FORBIDDEN = ["Agent Core", "Arabic AI marketing", "MAA OS", "AI marketing OS", "blue ocean",
+_DEFAULT_FORBIDDEN = ["Agent Core", "Arabic AI marketing", "MAA OS", "BIAA AI OS", "AI marketing OS", "blue ocean",
                       "known at generation time", "LOCAL DEMO", "BANDED IN BROWSER", "+ inferred", "- inferred"]
 _GULF_TERMS = ["MENA", "Gulf", "GCC", "Dubai", "Riyadh", "Saudi", "Abu Dhabi", "Doha", "Kuwait"]
 _GULF_MARKETS = {"uae", "united arab emirates", "saudi arabia", "ksa", "gcc", "mena", "qatar", "kuwait",

@@ -2,77 +2,12 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { CheckCircle, XCircle, AlertCircle, RefreshCw, ExternalLink, Lock, Unlock, Settings2 } from 'lucide-react';
-import { authedFetch } from '@/lib/api/authedFetch';
+import { fetchConnectedTiles } from '@/lib/connections';
+import { PLATFORMS } from '@/lib/platforms';
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
+const INTEGRATIONS = PLATFORMS;
 
-// ── Integration catalogue ─────────────────────────────────────────────────────
-const INTEGRATIONS = [
-  {
-    category: 'Advertising',
-    items: [
-      { id: 'meta_ads',     name: 'Meta Ads',          icon: '📘', authType: 'oauth',     description: 'Facebook & Instagram Ads' },
-      { id: 'google_ads',   name: 'Google Ads',         icon: '🔍', authType: 'oauth',     description: 'Search & Display Network' },
-      { id: 'tiktok_ads',   name: 'TikTok Ads',         icon: '🎵', authType: 'coming_soon', description: 'Short-form Video Ads' },
-      { id: 'linkedin_ads', name: 'LinkedIn Ads',        icon: '💼', authType: 'oauth',     description: 'B2B Sponsored Content' },
-      { id: 'twitter_ads',  name: 'X / Twitter Ads',    icon: '🐦', authType: 'coming_soon', description: 'Promoted Tweets' },
-    ],
-  },
-  {
-    category: 'Social Channels',
-    items: [
-      { id: 'instagram', name: 'Instagram',     icon: '📸', authType: 'oauth',     description: 'Posts, Stories & Reels' },
-      { id: 'facebook',  name: 'Facebook',      icon: '👍', authType: 'connected', description: 'Pages & Groups — connected via access token' },
-      { id: 'tiktok',   name: 'TikTok',         icon: '🎵', authType: 'oauth',     description: 'Short-form Video' },
-      { id: 'youtube',  name: 'YouTube',         icon: '▶️', authType: 'oauth',     description: 'Video & Shorts' },
-      { id: 'linkedin', name: 'LinkedIn',        icon: '💼', authType: 'connected', description: 'Professional Network — connected via access token' },
-      { id: 'twitter',  name: 'X / Twitter',    icon: '🐦', authType: 'oauth',     description: 'Tweets & Spaces' },
-      { id: 'pinterest', name: 'Pinterest',     icon: '📌', authType: 'oauth',     description: 'Visual Discovery' },
-    ],
-  },
-  {
-    category: 'Messaging',
-    items: [
-      { id: 'whatsapp', name: 'WhatsApp Business', icon: '💬', authType: 'connected', description: 'Customer conversations' },
-      { id: 'sms',      name: 'SMS',               icon: '📱', authType: 'coming_soon', description: 'Text Marketing' },
-      { id: 'telegram', name: 'Telegram',          icon: '✈️', authType: 'coming_soon', description: 'Bot & Broadcasts' },
-    ],
-  },
-  {
-    category: 'Analytics & SEO',
-    items: [
-      { id: 'ga4',           name: 'Google Analytics 4',    icon: '📊', authType: 'oauth',    description: 'Website Traffic' },
-      { id: 'google_search', name: 'Google Search Console', icon: '🌐', authType: 'oauth',    description: 'SEO Performance' },
-      { id: 'semrush',       name: 'SEMrush',               icon: '🔎', authType: 'api_key',  description: 'SEO & Keywords' },
-      { id: 'meta_pixel',    name: 'Meta Pixel',            icon: '🎯', authType: 'api_key',  description: 'Conversion Tracking' },
-      { id: 'hotjar',        name: 'Hotjar',                icon: '🔥', authType: 'api_key',  description: 'Heatmaps & Recordings' },
-    ],
-  },
-  {
-    category: 'E-Commerce',
-    items: [
-      { id: 'shopify',     name: 'Shopify',     icon: '🛍️', authType: 'api_key',     description: 'Online Store' },
-      { id: 'woocommerce', name: 'WooCommerce', icon: '🛒', authType: 'api_key',     description: 'WordPress Store' },
-      { id: 'amazon',      name: 'Amazon',      icon: '📦', authType: 'coming_soon', description: 'Marketplace' },
-      { id: 'noon',        name: 'Noon',        icon: '🟡', authType: 'coming_soon', description: 'MENA Marketplace' },
-    ],
-  },
-  {
-    category: 'CRM & Email',
-    items: [
-      { id: 'hubspot',    name: 'HubSpot',    icon: '🧲', authType: 'api_key',  description: 'CRM & Marketing Hub' },
-      { id: 'mailchimp',  name: 'Mailchimp',  icon: '✉️', authType: 'api_key',  description: 'Email Campaigns' },
-      { id: 'klaviyo',    name: 'Klaviyo',    icon: '📧', authType: 'api_key',  description: 'Email & SMS' },
-      { id: 'salesforce', name: 'Salesforce', icon: '☁️', authType: 'oauth',    description: 'Enterprise CRM' },
-      { id: 'zoho',       name: 'Zoho CRM',   icon: '🔷', authType: 'oauth',    description: 'CRM Platform' },
-    ],
-  },
-];
-
-// IDs that are always considered connected (server-side tokens in .env)
-const SERVER_CONNECTED = new Set<string>(); // nothing is connected by default
-
-type StatusMap = Record<string, 'connected' | 'disconnected' | 'loading'>;
+type StatusMap = Record<string, 'connected' | 'disconnected'>;
 
 export default function IntegrationsPage() {
   const [statusMap, setStatusMap] = useState<StatusMap>({});
@@ -84,78 +19,17 @@ export default function IntegrationsPage() {
 
   const checkStatuses = useCallback(async () => {
     setRefreshing(true);
-    const userId = typeof window !== 'undefined'
-      ? (localStorage.getItem('maa_user_id') || 'anonymous')
-      : 'anonymous';
-
-    const results: StatusMap = {};
-
-    // Server-pre-connected items
-    SERVER_CONNECTED.forEach(id => { results[id] = 'connected'; });
-
-    // Check Google OAuth
-    try {
-      const r = await authedFetch(`${BACKEND_URL}/api/auth/google/status?user_id=${userId}`);
-      if (r.ok) {
-        const d = await r.json();
-        if (d.connected) {
-          ['ga4', 'google_ads', 'youtube', 'google_search'].forEach(id => { results[id] = 'connected'; });
-        }
-      }
-    } catch { /* silent */ }
-
-    // OAuth providers — check via /api/auth/{provider}/status
-    const oauthProviders: Record<string, string> = {
-      tiktok: 'tiktok', twitter: 'twitter', pinterest: 'pinterest',
-      salesforce: 'salesforce', zoho: 'zoho', hubspot: 'hubspot',
-      instagram: 'facebook', // Instagram uses Facebook token
-      meta_ads: 'facebook',
-      linkedin_ads: 'linkedin',
-      facebook: 'facebook',
-      linkedin: 'linkedin',
-    };
-    await Promise.allSettled(Object.entries(oauthProviders).map(async ([id, provider]) => {
-      if (results[id] === 'connected') return;
-      try {
-        const r = await authedFetch(`${BACKEND_URL}/api/auth/${provider}/status?user_id=${userId}`);
-        if (r.ok) {
-          const d = await r.json();
-          results[id] = d.connected ? 'connected' : 'disconnected';
-        } else {
-          results[id] = 'disconnected';
-        }
-      } catch {
-        results[id] = 'disconnected';
-      }
-    }));
-
-    // API-key providers — check via /api/integrations/status/:provider
-    const apiKeyProviders = ['semrush', 'shopify', 'woocommerce', 'mailchimp', 'klaviyo', 'meta_pixel', 'hotjar'];
-    await Promise.allSettled(apiKeyProviders.map(async (id) => {
-      if (results[id] === 'connected') return;
-      try {
-        const r = await authedFetch(`${BACKEND_URL}/api/integrations/status/${id}?user_id=${userId}`);
-        if (r.ok) {
-          const d = await r.json();
-          results[id] = d.connected ? 'connected' : 'disconnected';
-        } else {
-          results[id] = 'disconnected';
-        }
-      } catch {
-        results[id] = 'disconnected';
-      }
-    }));
-
-    setStatusMap(results);
+    const connected = await fetchConnectedTiles();
+    setStatusMap(Object.fromEntries(
+      PLATFORMS.flatMap(c => c.items).map(i => [i.id, connected.has(i.id) ? 'connected' : 'disconnected']),
+    ));
     setRefreshing(false);
   }, []);
 
   useEffect(() => { checkStatuses(); }, [checkStatuses]);
 
   const getStatus = (id: string, authType: string): 'connected' | 'disconnected' | 'coming_soon' | 'loading' => {
-    if (authType === 'coming_soon') return 'coming_soon';
-    // Never assume a connection: only a server status check can say 'connected'.
-    if (authType === 'connected') return statusMap[id] ?? 'disconnected';
+    if (authType === 'coming_soon' || authType === 'managed') return 'coming_soon';
     return statusMap[id] ?? 'loading';
   };
 
@@ -165,7 +39,7 @@ export default function IntegrationsPage() {
     items: cat.items.filter(item => {
       const name = item.name.toLowerCase();
       const q = search.toLowerCase();
-      if (q && !name.includes(q) && !item.description.toLowerCase().includes(q)) return false;
+      if (q && !name.includes(q) && !item.sub.toLowerCase().includes(q)) return false;
       const st = getStatus(item.id, item.authType);
       if (activeFilter === 'CONNECTED' && st !== 'connected') return false;
       if (activeFilter === 'AVAILABLE' && st !== 'disconnected') return false;
@@ -182,13 +56,13 @@ export default function IntegrationsPage() {
   function StatusBadge({ id, authType }: { id: string; authType: string }) {
     const st = getStatus(id, authType);
     if (st === 'loading')     return <span className="text-[10px] text-white/30 font-mono animate-pulse">checking…</span>;
-    if (st === 'coming_soon') return <span className="text-[9px] font-bold uppercase tracking-widest text-white/20 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full">Soon</span>;
+    if (st === 'coming_soon') return <span className="text-[9px] font-bold uppercase tracking-widest text-white/20 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full">{authType === 'managed' ? 'Managed setup' : 'Soon'}</span>;
     if (st === 'connected')   return <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-green-400 bg-green-400/10 border border-green-400/30 px-2 py-0.5 rounded-full"><CheckCircle size={8}/> Connected</span>;
     return <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-white/40 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full"><XCircle size={8}/> Connect</span>;
   }
 
   function AuthTypeBadge({ authType }: { authType: string }) {
-    if (authType === 'oauth' || authType === 'connected') return <span className="text-[8px] text-[#8B5CF6]/70 flex items-center gap-0.5"><Unlock size={7}/> OAuth</span>;
+    if (authType === 'oauth') return <span className="text-[8px] text-[#8B5CF6]/70 flex items-center gap-0.5"><Unlock size={7}/> OAuth</span>;
     if (authType === 'api_key') return <span className="text-[8px] text-amber-400/70 flex items-center gap-0.5"><Lock size={7}/> API Key</span>;
     return null;
   }
@@ -300,7 +174,7 @@ export default function IntegrationsPage() {
                             <span className="text-xl">{item.icon}</span>
                             <div>
                               <p className="font-semibold text-white text-sm">{item.name}</p>
-                              <p className="text-[9px] text-white/30 mt-0.5">{item.description}</p>
+                              <p className="text-[9px] text-white/30 mt-0.5">{item.sub}</p>
                             </div>
                           </div>
 
@@ -317,7 +191,7 @@ export default function IntegrationsPage() {
                           {/* Action */}
                           <div className="w-1/4 flex justify-end">
                             {st === 'coming_soon' ? (
-                              <span className="text-[9px] text-white/20 font-mono uppercase">Coming Soon</span>
+                              <span className="text-[9px] text-white/20 font-mono uppercase">{item.authType === 'managed' ? 'With our team' : 'Coming Soon'}</span>
                             ) : st === 'connected' ? (
                               <button
                                 onClick={goToEcosystem}

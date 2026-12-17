@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * MAA OS — Gated UI state (Day 1, step 1.5 | WS1).
+ * BIAA AI OS — Gated UI state (Day 1, step 1.5 | WS1).
  * Wrap any tier-gated surface:
  *
  *   <GatedFeature featureKey="deep_research" requiredTier="growth">

@@ -244,7 +244,7 @@ def test_approve_by_an_admin_opens_the_account_and_sends_one_email(env):
     assert len(env.customer_mail) == 1
     mail = env.customer_mail[0]
     assert mail["to"] == ["pending@example.com"]
-    assert mail["subject"] == "Your MAA OS workspace is ready"
+    assert mail["subject"] == "Your BIAA AI OS workspace is ready"
     assert mail["text"] and mail["html"]
     # A second approval changes nothing and sends nothing.
     assert env.post("/api/admin/accounts/u-pending/approve", headers=H("tok-admin")).status_code == 409
