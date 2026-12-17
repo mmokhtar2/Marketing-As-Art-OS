@@ -368,7 +368,7 @@ export default function IntelligencePage() {
     },
     {
       kicker: 'WHY IT MATTERS',
-      body: analysis?.sentiment
+      body: analysis?.sentiment?.label && Number.isFinite(analysis.sentiment.overall_score)
         ? `Market sentiment reads ${analysis.sentiment.label} at ${(analysis.sentiment.overall_score * 100).toFixed(0)} on a −100…+100 scale.`
         : 'Sentiment has not been computed, so the significance of the signals is not established.',
       ...(analysis?.sentiment ? {} : { note: 'not-connected' as const }),
