@@ -61,7 +61,7 @@ def _reports_failure(body: bytes) -> bool:
         data = json.loads(body)
     except ValueError:
         return False
-    return isinstance(data, dict) and str(data.get("status", "")).lower() in ("error", "failed")
+    return isinstance(data, dict) and str(data.get("status", "")).lower() in ("error", "failed", "no_data")
 
 
 class AccessControlMiddleware(BaseHTTPMiddleware):

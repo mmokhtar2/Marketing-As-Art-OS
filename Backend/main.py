@@ -6968,13 +6968,13 @@ Return ONLY valid JSON:
 # ─────────────────────────────────────────────
 @app.post("/api/forecast/predict")
 async def predict_forecast(req: IntelligencePredictRequest, current_user: dict = Depends(get_current_user)):
-    return await predict_intelligence(req)
+    return await predict_intelligence(req, current_user=current_user)
 
 @app.get("/api/forecast/predict")
 async def predict_forecast_get(current_user: dict = Depends(get_current_user)):
     """GET handler for forecast — calls predict with default params (used by Forecast page on load)."""
     req = IntelligencePredictRequest()
-    return await predict_intelligence(req)
+    return await predict_intelligence(req, current_user=current_user)
 
 
 class ForecastScenarioRequest(BaseModel):
