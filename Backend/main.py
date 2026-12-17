@@ -3207,6 +3207,8 @@ except ImportError as _e:
 try:
     from app.api.account import router as account_router
     app.include_router(account_router, tags=["account"])
+    from app.api.jobs import router as jobs_router
+    app.include_router(jobs_router, tags=["jobs"])
     print("[OK] Account/Plans loaded: /api/plans, /api/account/bootstrap, "
           "/api/entitlements/me, /api/payments/checkout")
 except ImportError as _e:

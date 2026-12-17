@@ -157,7 +157,7 @@ class AccessControlMiddleware(BaseHTTPMiddleware):
         started = time.monotonic()
         try:
             response = await call_next(request)
-        except Exception:
+        except BaseException:     # a cancelled run is not charged either
             await access.release_usage(decision.reservation_id)
             raise
         failed = response.status_code >= 400
