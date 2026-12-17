@@ -784,7 +784,11 @@ export default function BrandDNAPage() {
               <p role="alert" className="mt-3 text-[11px] text-maa-warning">{logoError}</p>
             )}
             {logoUrl && !logoError && (
-              <p className="mt-3 text-[11px] text-maa-success">Logo saved to your profile.</p>
+              <div className="mt-3 flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={logoUrl} alt="Your logo" className="h-16 w-16 rounded-lg bg-white object-contain" />
+                <p className="text-[11px] text-maa-success">Logo saved to your profile.</p>
+              </div>
             )}
 
             {/* Re-upload option */}
