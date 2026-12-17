@@ -150,6 +150,16 @@ export default function Sidebar() {
     setIsMasterMenuOpen(false);
   }, [pathname]);
 
+  const [email, setEmail] = useState<string | null>(null);
+  useEffect(() => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) return;
+    createBrowserClient(url, key).auth.getUser()
+      .then(({ data }) => setEmail(data.user?.email ?? null))
+      .catch(() => setEmail(null));
+  }, []);
+
   const toggleGroup = (title: string) => {
     setOpenGroups(prev =>
       prev.includes(title) ? prev.filter(t => t !== title) : [...prev, title]
@@ -260,6 +270,14 @@ export default function Sidebar() {
 
   const footerBlock = (
     <div className="p-4 border-t border-white/5 bg-transparent mt-auto">
+      {email && (
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="truncate text-[10px] font-mono text-white/50" title={email}>{email}</span>
+          <Link href="/settings" className="shrink-0 text-[10px] font-mono uppercase tracking-widest text-white/50 hover:text-white">
+            Account
+          </Link>
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-1.5 h-1.5 bg-[#FFB800] rounded-full animate-pulse shadow-[0_0_8px_rgba(255,184,0,1)]" />

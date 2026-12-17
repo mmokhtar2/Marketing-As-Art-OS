@@ -1,4 +1,5 @@
 'use client';
+import { EmptyState } from '@/components/maa/FigureNote';
 import React, { useState, useEffect } from 'react';
 import { Terminal, CheckCircle, AlertTriangle, Zap, Filter, RefreshCw, Menu, ChevronDown, ChevronUp } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
@@ -115,6 +116,7 @@ export default function MissionLogs() {
               <div className="flex flex-col items-center justify-center h-64 gap-4 text-white/30">
                 <Terminal size={40} />
                 <p className="text-sm">No mission logs yet. AI actions will appear here after use.</p>
+                <EmptyState href="/strategy-engine" action="Run your first analysis" />
               </div>
             ) : (
               <div className="space-y-8">

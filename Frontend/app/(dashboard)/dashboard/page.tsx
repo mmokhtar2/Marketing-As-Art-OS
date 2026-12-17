@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { EmptyState } from '@/components/maa/FigureNote';
+import { SetupChecklist } from '@/components/maa/SetupChecklist';
 import { authedFetch } from '@/lib/api/authedFetch';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
@@ -164,6 +165,8 @@ export default function Dashboard() {
                   : 'LIVE · CONNECTED'}
           </span>
         </div>
+
+        <SetupChecklist />
 
         {/* KPI tiles — real data from /api/analytics/kpis, never fabricated */}
         <div
