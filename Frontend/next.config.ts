@@ -1,15 +1,12 @@
 import type { NextConfig } from 'next';
 
-// Minimal config — pages use plain <img> tags (no next/image usage found in
-// the codebase), so no remotePatterns are required for the Supabase storage
-// domain at this time. Add them here if next/image is adopted later:
-//
-// images: {
-//   remotePatterns: [
-//     { protocol: 'https', hostname: 'ftqbsvzwcwnvonyobgmn.supabase.co' },
-//   ],
-// },
 const nextConfig: NextConfig = {
+  // next/image refuses remote hosts that are not listed here.
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: 'ftqbsvzwcwnvonyobgmn.supabase.co', pathname: '/storage/v1/object/public/maa-images/**' },
+    ],
+  },
   trailingSlash: true,
   // Serve the marketing landing page at "/" (2026-08-19).
   //

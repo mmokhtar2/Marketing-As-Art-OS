@@ -1,5 +1,6 @@
 'use client';
 
+import { BRAND_LOGO_URL } from '@/lib/brandLogo';
 import { PRODUCT_NAME } from "@/lib/brand";
 import React, { useEffect, useRef } from 'react';
 import './globals.css';
@@ -11,8 +12,7 @@ import CookieConsent from '@/components/CookieConsent';
 import { ANALYTICS_LOADER } from '@/lib/analytics';
 
 const SITE_URL = 'https://www.biaaai.com';
-const LOGO_URL =
-  'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo-mark.jpg';
+const LOGO_URL = BRAND_LOGO_URL;
 
 const ORGANIZATION_JSONLD = {
   '@context': 'https://schema.org',

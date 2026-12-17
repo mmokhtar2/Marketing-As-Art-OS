@@ -1,6 +1,7 @@
 // app/marketing/page.tsx
 'use client';
 
+import { BRAND_LOGO_URL } from '@/lib/brandLogo';
 import { PRODUCT_NAME } from "@/lib/brand";
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
@@ -8,7 +9,7 @@ import Link from 'next/link';
 import { Zap, Rocket, Crown, ArrowRight, Shield, BrainCircuit, TrendingUp, Globe } from 'lucide-react';
 
 const BG = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/25.jpg';
-const LOGO = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg';
+const LOGO = BRAND_LOGO_URL;
 
 export default function LandingPage() {
   const [mounted, setMounted] = useState(false);

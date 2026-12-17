@@ -1,5 +1,6 @@
 'use client';
 
+import { BRAND_LOGO_URL } from '@/lib/brandLogo';
 import { PRODUCT_NAME } from "@/lib/brand";
 import { friendlyMessage } from '@/lib/friendlyError';
 import RetryButton from '@/components/RetryButton';
@@ -160,7 +161,7 @@ export default function PlanSelectionPage() {
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/logo88.jpg"
+              src={BRAND_LOGO_URL}
               alt={`${PRODUCT_NAME} logo`}
               className="h-10 w-10 rounded-maa-chip object-cover"
             />
