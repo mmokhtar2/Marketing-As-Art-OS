@@ -862,7 +862,8 @@ async def _owned_brand_ids(current_user: dict) -> list:
     """Brand ids this caller owns. An empty list means "owns nothing" and
     callers must treat it as "match nothing", never as "no filter"."""
     try:
-        res = supabase.table(BRAND_TABLE).select("id").eq("user_id", current_user["id"]).execute()
+        query = supabase.table(BRAND_TABLE).select("id").eq("user_id", current_user["id"])
+        res = await asyncio.to_thread(query.execute)
         return [r["id"] for r in (res.data or []) if r.get("id")]
     except Exception as e:
         logger.error(f"[tenant] could not resolve owned brands: {e}")
@@ -7762,8 +7763,8 @@ async def get_brand_memory(current_user: dict = Depends(get_current_user)):
         # system-wide. Now reads the table onboarding actually populates.
         q = supabase.table(BRAND_PROFILE_TABLE).select("*").eq("user_id", owner_id)\
             .order("updated_at", desc=True).limit(1)
-        result = q.execute()
-        workspace = _read_workspace_row(owner_id)
+        result = await asyncio.to_thread(q.execute)
+        workspace = await asyncio.to_thread(_read_workspace_row, owner_id)
         view = _workspace_brand_view(workspace["id"], workspace.get("name") or "",
                                      workspace.get("ai_context")) if workspace else {}
         if view.get("name"):
@@ -8870,8 +8871,9 @@ async def google_oauth_status(current_user: dict = Depends(get_current_user)):
     if not token_data:
         # Check Supabase (tokens may have been stored in a previous session)
         try:
-            result = supabase.table("oauth_tokens").select("*")\
-                .eq("user_id", uid).eq("provider", "google").limit(1).execute()
+            query = supabase.table("oauth_tokens").select("*")\
+                .eq("user_id", uid).eq("provider", "google").limit(1)
+            result = await asyncio.to_thread(query.execute)
             if result.data:
                 token_data = result.data[0]
                 _oauth_tokens[uid] = token_data  # cache locally
@@ -10078,7 +10080,7 @@ async def zone_revenue_attribution(
             if brand_id not in await _owned_brand_ids(current_user):
                 raise HTTPException(status_code=403, detail="You do not have access to this brand")
             q = q.eq("brand_id", brand_id)
-        result = q.execute()
+        result = await asyncio.to_thread(q.execute)
         rows = result.data or []
         attribution: dict = {}
         for row in rows:
@@ -10637,8 +10639,9 @@ async def get_integration_status(provider: str, current_user: dict = Depends(get
     """Check if an API-key integration is configured for a user."""
     uid = current_user["id"]  # identity resolved from the verified session, never from a client-supplied query param
     try:
-        result = supabase.table("integration_keys").select("provider,validated,api_key_preview,updated_at")\
-            .eq("user_id", uid).eq("provider", provider.lower()).limit(1).execute()
+        query = supabase.table("integration_keys").select("provider,validated,api_key_preview,updated_at")\
+            .eq("user_id", uid).eq("provider", provider.lower()).limit(1)
+        result = await asyncio.to_thread(query.execute)
         if result.data:
             row = result.data[0]
             return {"connected": True, "provider": provider, **row}
@@ -10838,8 +10841,9 @@ async def _get_oauth_token(provider: str, user_id: str) -> Optional[Dict]:
     if cache_key in _oauth_tokens:
         return _oauth_tokens[cache_key]
     try:
-        result = supabase.table("oauth_tokens").select("*")\
-            .eq("user_id", uid).eq("provider", provider).limit(1).execute()
+        query = supabase.table("oauth_tokens").select("*")\
+            .eq("user_id", uid).eq("provider", provider).limit(1)
+        result = await asyncio.to_thread(query.execute)
         if result.data:
             _oauth_tokens[cache_key] = result.data[0]
             return result.data[0]

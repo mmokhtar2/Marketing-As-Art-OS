@@ -61,7 +61,7 @@ export default function RevenueAttribution() {
       return;
     }
     let cancelled = false;
-    authedFetch(`${BACKEND_URL}/api/zone/revenue/attribution?brand_id=${encodeURIComponent(brandId)}`)
+    authedFetch(`${BACKEND_URL}/api/zone/revenue/attribution?brand_id=${encodeURIComponent(brandId)}`, { signal: AbortSignal.timeout(20000) })
       .then((r) => r.json())
       .then((data) => {
         if (cancelled) return;
@@ -86,7 +86,7 @@ export default function RevenueAttribution() {
 
   useEffect(() => {
     let cancelled = false;
-    authedFetch(`${BACKEND_URL}/api/integrations/commerce/summary?days=30`)
+    authedFetch(`${BACKEND_URL}/api/integrations/commerce/summary?days=30`, { signal: AbortSignal.timeout(20000) })
       .then(async (res) => {
         if (cancelled) return;
         if (!res.ok) { setStores('error'); return; }

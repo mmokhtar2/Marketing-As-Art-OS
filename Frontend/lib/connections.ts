@@ -19,20 +19,30 @@ export const PROVIDER_TILES: Record<string, string[]> = {
 
 const API_KEY_PROVIDERS = ["shopify", "woocommerce", "meta_pixel", "semrush", "hotjar", "mailchimp", "klaviyo"];
 
-async function isConnected(path: string): Promise<boolean> {
+export const STATUS_TIMEOUT_MS = 15000;
+
+/** null = the status could not be read (error or timeout), which is not "disconnected". */
+async function isConnected(path: string): Promise<boolean | null> {
   try {
-    const res = await authedFetch(`${BACKEND_URL}${path}`);
-    return res.ok && Boolean((await res.json()).connected);
+    const res = await authedFetch(`${BACKEND_URL}${path}`, { signal: AbortSignal.timeout(STATUS_TIMEOUT_MS) });
+    return res.ok ? Boolean((await res.json()).connected) : null;
   } catch {
-    return false; // one provider's status must not take down the rest
+    return null; // one provider's status must not take down the rest
   }
 }
 
-/** Ask the backend what is connected. `onFound` fires as each answer arrives. */
-export async function fetchConnectedTiles(onFound?: (tiles: string[]) => void): Promise<Set<string>> {
+export type TileState = 'connected' | 'disconnected' | 'unavailable';
+
+/** Ask the backend what is connected. `onAnswer` fires as each answer arrives. */
+export async function fetchConnectedTiles(
+  onFound?: (tiles: string[]) => void,
+  onAnswer?: (tiles: string[], state: TileState) => void,
+): Promise<Set<string>> {
   const found = new Set<string>();
   const check = async (path: string, tiles: string[]) => {
-    if (!(await isConnected(path))) return;
+    const connected = await isConnected(path);
+    onAnswer?.(tiles, connected === null ? 'unavailable' : connected ? 'connected' : 'disconnected');
+    if (!connected) return;
     tiles.forEach((t) => found.add(t));
     onFound?.(tiles);
   };

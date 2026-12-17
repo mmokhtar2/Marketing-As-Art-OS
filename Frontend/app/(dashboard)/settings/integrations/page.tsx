@@ -2,12 +2,12 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { CheckCircle, XCircle, AlertCircle, RefreshCw, ExternalLink, Lock, Unlock, Settings2 } from 'lucide-react';
-import { fetchConnectedTiles } from '@/lib/connections';
+import { fetchConnectedTiles, type TileState } from '@/lib/connections';
 import { PLATFORMS } from '@/lib/platforms';
 
 const INTEGRATIONS = PLATFORMS;
 
-type StatusMap = Record<string, 'connected' | 'disconnected'>;
+type StatusMap = Record<string, TileState>;
 
 export default function IntegrationsPage() {
   const [statusMap, setStatusMap] = useState<StatusMap>({});
@@ -19,16 +19,21 @@ export default function IntegrationsPage() {
 
   const checkStatuses = useCallback(async () => {
     setRefreshing(true);
-    const connected = await fetchConnectedTiles();
-    setStatusMap(Object.fromEntries(
-      PLATFORMS.flatMap(c => c.items).map(i => [i.id, connected.has(i.id) ? 'connected' : 'disconnected']),
-    ));
+    setStatusMap({});
+    // Each tile shows as soon as its provider answers; none waits for the slowest.
+    await fetchConnectedTiles(undefined, (tiles, state) =>
+      setStatusMap(prev => ({ ...prev, ...Object.fromEntries(tiles.map(t => [t, state])) })));
+    // Tiles with no status endpoint have nothing to wait for.
+    setStatusMap(prev => ({
+      ...Object.fromEntries(PLATFORMS.flatMap(c => c.items).map(i => [i.id, 'disconnected' as TileState])),
+      ...prev,
+    }));
     setRefreshing(false);
   }, []);
 
   useEffect(() => { checkStatuses(); }, [checkStatuses]);
 
-  const getStatus = (id: string, authType: string): 'connected' | 'disconnected' | 'coming_soon' | 'loading' => {
+  const getStatus = (id: string, authType: string): TileState | 'coming_soon' | 'loading' => {
     if (authType === 'coming_soon' || authType === 'managed') return 'coming_soon';
     return statusMap[id] ?? 'loading';
   };
@@ -56,6 +61,7 @@ export default function IntegrationsPage() {
   function StatusBadge({ id, authType }: { id: string; authType: string }) {
     const st = getStatus(id, authType);
     if (st === 'loading')     return <span className="text-[10px] text-white/30 font-mono animate-pulse">checking…</span>;
+    if (st === 'unavailable') return <button type="button" onClick={(e) => { e.stopPropagation(); checkStatuses(); }} className="text-[9px] font-bold uppercase tracking-widest text-amber-400 bg-amber-400/10 border border-amber-400/30 px-2 py-0.5 rounded-full">Unavailable · Retry</button>;
     if (st === 'coming_soon') return <span className="text-[9px] font-bold uppercase tracking-widest text-white/20 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full">{authType === 'managed' ? 'Managed setup' : 'Soon'}</span>;
     if (st === 'connected')   return <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-green-400 bg-green-400/10 border border-green-400/30 px-2 py-0.5 rounded-full"><CheckCircle size={8}/> Connected</span>;
     return <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest text-white/40 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full"><XCircle size={8}/> Connect</span>;
