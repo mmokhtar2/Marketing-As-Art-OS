@@ -1,4 +1,5 @@
 'use client';
+import EngineCapacity from '@/components/maa/EngineCapacity';
 import EngineEta from '@/components/maa/EngineEta';
 import { friendlyMessage } from '@/lib/friendlyError';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
@@ -604,6 +605,7 @@ export default function StrategyEngine() {
                     <RefreshCw size={16} />
                   </button>
                 )}
+                <EngineCapacity arabic={isArabic} />
                 <button onClick={handleGenerate} disabled={loading}
                   className="px-7 py-3 bg-[rgba(232,176,75,0.10)] text-black font-medium uppercase tracking-widest text-sm rounded-maa-control hover:bg-[#14B8A6] active:scale-95 transition-all disabled:opacity-60 flex items-center gap-3 shadow-[0_0_30px_rgba(45,212,191,0.35)]">
                   {loading?<><Sparkles size={16} className="animate-spin"/>{isArabic?'جاري التوليد...':'Generating...'}</>:<><Zap size={16}/>{isArabic?'توليد الاستراتيجية':'Generate Strategy'}</>}

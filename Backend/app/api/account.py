@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from app.core.auth import get_current_user
 from app.services import access, payment_provider, plans
-from app.services import engine_timing
+from app.services import engine_timing, provider_cooldown
 
 logger = logging.getLogger("maa.account")
 router = APIRouter()
@@ -45,6 +45,11 @@ async def entitlements_me(user: dict = Depends(get_current_user)):
 @router.get("/api/engines/eta")
 async def engine_eta(feature: str, user: dict = Depends(get_current_user)):
     return engine_timing.estimate(feature)
+
+
+@router.get("/api/engines/capacity")
+async def engine_capacity(user: dict = Depends(get_current_user)):
+    return provider_cooldown.STATE.capacity()
 
 
 @router.get("/api/entitlements/config")

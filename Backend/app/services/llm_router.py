@@ -383,6 +383,8 @@ async def generate(
             provider_cooldown.STATE.timed_out_model(provider["name"], model)
         elif result.get("ok"):
             provider_cooldown.STATE.succeeded(provider["name"], model)
+        else:
+            provider_cooldown.STATE.failed()
 
         if result.get("ok") and validator is not None:
             try:
@@ -538,6 +540,8 @@ def nim_chat_with_backup(
         nvidia_error = f"{type(exc).__name__}: {str(exc)[:200]}"
     except Exception as exc:
         nvidia_error = f"{type(exc).__name__}: {str(exc)[:200]}"
+        if not unreachable:
+            provider_cooldown.STATE.failed()
 
     if not [p for p in configured_providers() if p["name"] != "nvidia"]:
         raise RuntimeError(f"NVIDIA call failed and no backup provider is configured: {nvidia_error}")

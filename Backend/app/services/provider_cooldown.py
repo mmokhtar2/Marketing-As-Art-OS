@@ -104,6 +104,10 @@ def retry_after(exc: BaseException, now: Optional[float] = None) -> Tuple[float,
     return max(MIN_COOLDOWN_SECS, min(MAX_COOLDOWN_SECS, seconds)), daily
 
 
+CAPACITY_WINDOW_SECS = 900.0
+CAPACITY_MIN_CALLS = 5
+
+
 class ProviderState:
     """Which accounts (and, for per-minute limits, which models of an account) are cooling down."""
 
@@ -112,6 +116,7 @@ class ProviderState:
         self._lock = threading.Lock()
         self._until: Dict[Tuple[str, str], Tuple[float, str]] = {}      # (account, scope) -> (epoch, reason)
         self._slow: Dict[str, List[float]] = {}
+        self._outcomes: List[Tuple[float, bool]] = []       # recent calls, for the capacity indicator
 
     def cooling(self, account: str, model: str = "") -> float:
         """Seconds left on the account's cooldown (whole key, or this model), 0 when it may be called."""
@@ -120,7 +125,28 @@ class ProviderState:
             left = max((self._until.get((account, scope), (0.0, ""))[0] - now for scope in ("*", model)), default=0.0)
         return max(0.0, left)
 
+    def _note(self, ok: bool) -> None:
+        now = self._clock()
+        with self._lock:
+            self._outcomes = [o for o in self._outcomes[-199:] if now - o[0] < CAPACITY_WINDOW_SECS] + [(now, ok)]
+
+    def failed(self) -> None:
+        """A call that failed for a reason with no cooldown of its own."""
+        self._note(False)
+
+    def capacity(self) -> dict:
+        """Success rate of recent model calls; "unknown" until there are enough to judge."""
+        now = self._clock()
+        with self._lock:
+            recent = [ok for t, ok in self._outcomes if now - t < CAPACITY_WINDOW_SECS]
+        if len(recent) < CAPACITY_MIN_CALLS:
+            return {"level": "unknown", "calls": len(recent), "success_rate": None}
+        rate = sum(recent) / len(recent)
+        level = "good" if rate >= 0.8 else "limited" if rate >= 0.4 else "low"
+        return {"level": level, "calls": len(recent), "success_rate": round(rate, 2)}
+
     def rate_limited(self, account: str, model: str, exc: BaseException) -> float:
+        self._note(False)
         seconds, daily = retry_after(exc, self._clock())
         scope = "*" if daily or not model else model
         with self._lock:
@@ -144,6 +170,7 @@ class ProviderState:
         """A timeout of ONE model (OpenRouter's free models time out far more often than the key itself fails): after
         `threshold` timeouts within MODEL_TIMEOUT_WINDOW_SECS that model alone is skipped for `cooldown` seconds.
         Returns the cooldown it triggered (0 below the threshold)."""
+        self._note(False)
         now = self._clock()
         slot = f"{account}|{model}"
         with self._lock:
@@ -156,6 +183,7 @@ class ProviderState:
         return 0.0
 
     def succeeded(self, account: str, model: str = "") -> None:
+        self._note(True)
         with self._lock:
             self._slow.pop(account, None)
             if model:
@@ -165,6 +193,7 @@ class ProviderState:
         with self._lock:
             self._until.clear()
             self._slow.clear()
+            self._outcomes.clear()
 
     def snapshot(self) -> List[dict]:
         now = self._clock()
