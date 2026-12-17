@@ -111,6 +111,8 @@ export default function IntegrationsPage() {
       instagram: 'facebook', // Instagram uses Facebook token
       meta_ads: 'facebook',
       linkedin_ads: 'linkedin',
+      facebook: 'facebook',
+      linkedin: 'linkedin',
     };
     await Promise.allSettled(Object.entries(oauthProviders).map(async ([id, provider]) => {
       if (results[id] === 'connected') return;
@@ -152,7 +154,8 @@ export default function IntegrationsPage() {
 
   const getStatus = (id: string, authType: string): 'connected' | 'disconnected' | 'coming_soon' | 'loading' => {
     if (authType === 'coming_soon') return 'coming_soon';
-    if (authType === 'connected') return 'connected';
+    // Never assume a connection: only a server status check can say 'connected'.
+    if (authType === 'connected') return statusMap[id] ?? 'disconnected';
     return statusMap[id] ?? 'loading';
   };
 
