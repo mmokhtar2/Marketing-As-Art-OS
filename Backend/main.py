@@ -10634,6 +10634,27 @@ async def delete_integration_api_key(provider: str, current_user: dict = Depends
     return {"status": "disconnected", "provider": provider.lower().strip()}
 
 
+@app.get("/api/integrations/status")
+async def get_all_integration_status(current_user: dict = Depends(get_current_user)):
+    """Everything the caller has connected, in one call (two reads). A read that
+    fails is a 502, never an empty list that would look like "not connected"."""
+    uid = current_user["id"]
+
+    def _providers(table: str) -> list:
+        rows = supabase.table(table).select("provider").eq("user_id", uid).execute().data
+        return [r["provider"] for r in (rows or []) if r.get("provider")]
+
+    try:
+        oauth, keys = await asyncio.gather(
+            asyncio.to_thread(_providers, "oauth_tokens"),
+            asyncio.to_thread(_providers, "integration_keys"),
+        )
+    except Exception as e:
+        logger.warning("integration status read failed: %s", e)
+        raise HTTPException(502, detail="Could not read your connections. Please retry.")
+    return {"connected": sorted(set(oauth) | set(keys))}
+
+
 @app.get("/api/integrations/status/{provider}")
 async def get_integration_status(provider: str, current_user: dict = Depends(get_current_user)):
     """Check if an API-key integration is configured for a user."""
