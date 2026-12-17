@@ -356,7 +356,7 @@ export default function StrategyEngine() {
     try {
       let intelCtx = ''; let personaCtx = '';
       try {
-        const intel = await apiFetch<{ summary?:string; personas?:string }>('/api/intelligence/latest', { brand_name: form.brand_name }, 2, signal);
+        const intel = await apiFetch<{ summary?:string; personas?:string }>('/api/intelligence/latest', { brand_name: form.brand_name }, 0, AbortSignal.any([signal, AbortSignal.timeout(8000)]));
         intelCtx   = (intel as {summary?:string}).summary || '';
         personaCtx = (intel as {personas?:string}).personas || '';
       } catch (_) {}
@@ -371,7 +371,7 @@ export default function StrategyEngine() {
         custom_prompt_override: buildDeepStrategyPrompt({ ...form, intelligence_context: intelCtx, persona_context: personaCtx }, isArabic),
       };
 
-      const res = await apiFetch<any>('/api/strategy/generate', payload, 2, signal);
+      const res = await apiFetch<any>('/api/strategy/generate', payload, 0, signal)   // one run per click; Retry is the button;
       const base: StrategyData = (res as {strategy:StrategyData}).strategy || (res as StrategyData);
       // Tag language for PDF export
       base._language = form.language;
