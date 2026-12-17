@@ -4181,6 +4181,40 @@ async def get_brand_profile(current_user: dict = Depends(get_current_user)):
     }
 
 
+@app.get("/api/account/checklist")
+async def account_checklist(current_user: dict = Depends(get_current_user)):
+    """First-run checklist, computed from this user's rows. ``done`` is None
+    when a check could not be read, so the UI never reports it either way."""
+    uid = current_user["id"]
+
+    def _has(table: str, column: str, not_empty: str = "") -> bool:
+        query = supabase.table(table).select(column).eq("user_id", uid)
+        if not_empty:
+            query = query.neq(not_empty, "{}")
+        return bool(query.limit(1).execute().data)
+
+    checks = {
+        "brand": [("brand_dna", "id"), ("brands", "id", "ai_context")],
+        "connect": [("oauth_tokens", "provider"), ("integration_keys", "id")],
+        "first_run": [("strategies", "id"), ("campaigns", "id"), ("onboarding_builds", "id")],
+    }
+
+    def _evaluate(sources):
+        unreadable = False
+        for source in sources:
+            try:
+                if _has(*source):
+                    return True
+            except Exception as exc:
+                logger.warning("checklist read failed for %s: %s", source[0], exc)
+                unreadable = True
+        return None if unreadable else False
+
+    loop = asyncio.get_event_loop()
+    results = await asyncio.gather(*(loop.run_in_executor(None, _evaluate, s) for s in checks.values()))
+    return {"steps": [{"id": k, "done": v} for k, v in zip(checks, results)]}
+
+
 @app.get("/api/brands")
 async def list_brands(current_user: dict = Depends(get_current_user)):
     """List the caller's own brand(s). Round 2 remediation (live-bug fix,

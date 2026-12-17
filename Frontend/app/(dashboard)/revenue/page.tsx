@@ -1,5 +1,6 @@
 'use client';
 
+import { EmptyState } from '@/components/maa/FigureNote';
 import { friendlyMessage } from '@/lib/friendlyError';
 import RetryButton from '@/components/RetryButton';
 import React, { useEffect, useState } from 'react';
@@ -158,7 +159,7 @@ export default function RevenueAttribution() {
                   </>
                 )}
                 {state === 'no_data' && (
-                  <div className="text-sm font-mono text-[#F5F3FF]/50 uppercase tracking-widest">No campaign revenue recorded yet</div>
+                  <div className="text-sm font-mono text-[#F5F3FF]/50 uppercase tracking-widest">No campaign revenue recorded yet <EmptyState href="/campaigns" action="Start a campaign" /></div>
                 )}
                 {state === 'error' && (
                   <div className="text-sm font-mono text-red-400 uppercase tracking-widest">Revenue could not be loaded. {errorMessage}</div>
