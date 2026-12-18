@@ -31,10 +31,21 @@ export default defineConfig({
   // suite had never actually run in CI -- every invocation either hit "no
   // tests found" (wrong testDir) or would have failed to connect once that
   // was fixed. Playwright starts/stops this server itself around the run.
-  webServer: {
-    command: 'npm run start',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: 'npm run start',
+      url: 'http://localhost:3000',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    // Stand-in for Supabase so tests can present a signed-in user (the sign-in
+    // middleware validates the session server-side). The build must be made with
+    // NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329 for this to be the one it asks.
+    {
+      command: 'node e2e/support/stub-supabase.mjs',
+      url: 'http://127.0.0.1:54329/health',
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
+  ],
 });
