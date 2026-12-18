@@ -54,6 +54,7 @@ export interface UseOwnedBrandResult {
 }
 
 const ACTIVE_BRAND_KEY = 'maa_active_brand';
+const BRAND_LIST_KEY = 'maa_owned_brands';   // last good list, so a screen can start at once and refresh behind it
 
 /** Every screen mounts its own copy of this hook, so the selection has to live
  *  outside React state to hold across navigation. Storage can be unavailable
@@ -89,6 +90,7 @@ export function useOwnedBrand(): UseOwnedBrandResult {
       const list: OwnedBrand[] = Array.isArray(data?.brands)
         ? data.brands.filter((b: OwnedBrand) => b && typeof b.id === 'string')
         : [];
+      try { window.sessionStorage.setItem(BRAND_LIST_KEY, JSON.stringify(list)); } catch { /* storage unavailable */ }
       setBrands(list);
       setBrandId((prev: string | null) => {
         const wanted = prev ?? readStoredBrand();
@@ -104,6 +106,15 @@ export function useOwnedBrand(): UseOwnedBrandResult {
   }, []);
 
   useEffect(() => {
+    try {
+      const cached = JSON.parse(window.sessionStorage.getItem(BRAND_LIST_KEY) || 'null') as OwnedBrand[] | null;
+      if (Array.isArray(cached) && cached.length) {
+        const wanted = readStoredBrand();
+        setBrands(cached);
+        setBrandId(wanted && cached.some((b) => b.id === wanted) ? wanted : cached[0].id);
+        setLoading(false);
+      }
+    } catch { /* no cache: wait for the server */ }
     void load();
   }, [load]);
 

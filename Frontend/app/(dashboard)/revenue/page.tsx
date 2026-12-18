@@ -148,7 +148,7 @@ export default function RevenueAttribution() {
               </h1>
               <div className="text-center mt-3">
                 {state === 'loading' && (
-                  <div className="text-sm font-mono text-[#F5F3FF]/50 uppercase tracking-widest">Loading…</div>
+                  <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-2 animate-pulse"><div className="h-3 w-2/3 rounded bg-white/10" /><div className="h-3 w-1/2 rounded bg-white/10" /><div className="h-3 w-3/4 rounded bg-white/10" /></div>
                 )}
                 {state === 'ok' && (
                   <>
@@ -175,7 +175,7 @@ export default function RevenueAttribution() {
               <div className="col-span-12 lg:col-span-8 bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-3xl p-8">
                 <h3 className="text-xs font-black uppercase tracking-widest text-[#F5F3FF]/70 mb-8">Channel Efficiency Matrix</h3>
                 {state === 'loading' && (
-                  <div className="text-xs font-mono text-[#F5F3FF]/40">Loading channel data…</div>
+                  <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-2 animate-pulse"><div className="h-3 w-2/3 rounded bg-white/10" /><div className="h-3 w-1/2 rounded bg-white/10" /><div className="h-3 w-3/4 rounded bg-white/10" /></div>
                 )}
                 {state === 'no_data' && (
                   <div className="text-xs font-mono text-[#F5F3FF]/40">No channel revenue has been recorded for this brand yet. Data will appear here once campaigns start reporting spend and revenue.</div>
@@ -225,7 +225,7 @@ export default function RevenueAttribution() {
                     card that had no action behind it. */}
                 <div className="bg-white/10 backdrop-blur-[2px] border border-white/20 rounded-2xl p-8">
                   <h3 className="text-[10px] font-black text-[#8B5CF6] uppercase tracking-widest mb-5">Store sales · last 30 days</h3>
-                  {stores === 'loading' && <div className="text-xs font-mono text-[#F5F3FF]/40">Loading…</div>}
+                  {stores === 'loading' && <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-2 animate-pulse"><div className="h-3 w-2/3 rounded bg-white/10" /><div className="h-3 w-1/2 rounded bg-white/10" /><div className="h-3 w-3/4 rounded bg-white/10" /></div>}
                   {stores === 'error' && <div className="text-xs font-mono text-red-400/80">Store sales could not be loaded.</div>}
                   {Array.isArray(stores) && stores.length === 0 && (
                     <div className="text-xs font-mono text-[#F5F3FF]/40 leading-relaxed">
