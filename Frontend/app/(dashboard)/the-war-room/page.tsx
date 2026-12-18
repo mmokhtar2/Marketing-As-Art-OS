@@ -21,6 +21,7 @@
  */
 
 'use client';
+import Markdown from '@/components/Markdown';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Shield, Activity, TrendingUp, TrendingDown, AlertTriangle, Zap,
@@ -968,9 +969,9 @@ export default function WarRoom() {
                   <Loader size={12} className="animate-spin" aria-hidden /> Generating intelligence brief…
                 </p>
               ) : briefing ? (
-                <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-maa-72">
-                  {briefing}
-                </p>
+                <div className="text-[13px] leading-relaxed text-maa-72">
+                  <Markdown>{briefing}</Markdown>
+                </div>
               ) : (
                 <div className="flex flex-col gap-2">
                   <FigureNote kind="not-computed" prefix="DECISION BRIEF" />
@@ -1216,7 +1217,7 @@ export default function WarRoom() {
                   </p>
                 )}
                 {insight ? (
-                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-maa-72">{insight}</p>
+                  <div className="text-[13px] leading-relaxed text-maa-72"><Markdown>{insight}</Markdown></div>
                 ) : insightLoading ? null : anyKpiMeasured ? (
                   <p className="text-[12px] text-maa-38">
                     Click Generate insight for a written read of your connected metrics.
