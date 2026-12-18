@@ -84,7 +84,7 @@ const nouns: [string, RegExp, number][] = [
   ["systems", /(\d+)\+? [Ss]ystems\b/g, CLAIMS.systems],
   ["connectors", /(\d+)\+? [Cc]onnectors\b|(\d+) موص[ّ]?ل/gi, CLAIMS.connectors],
   ["routes", /(\d+)\+? [Rr]outes\b|(\d+) مسار/g, CLAIMS.routes],
-  ["languages", /(\d+)\+? [Ll]anguages\b/g, CLAIMS.languages],
+  ["languages", /(\d+)\+? (?:native )?[Ll]anguages\b/g, CLAIMS.languages],
   ["APIs", /(\d+)\+? (?:[Ll]ive |LIVE |[Ii]ntegrated |INTEGRATED )?(?:APIs\b|APIS\b|data sources)|(\d+) واجهة برمجية/g, CLAIMS.integratedApis],
   ["strategies", /(\d+)\+? [Rr]eference strategies/g, CLAIMS.referenceStrategies],
   ["gates", /(\d+)\+? (?:[Vv]alidation )?gates\b|(\d+) بوابات/g, CLAIMS.validationGates],

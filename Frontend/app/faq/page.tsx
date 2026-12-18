@@ -17,11 +17,11 @@ const GROUPS: Group[] = [
     blurb: "What the platform is and how you begin.",
     items: [
       { q: `What is ${PRODUCT_NAME}?`, a: `${PRODUCT_NAME}, operated by Marketing As Art AI LLC, is an AI operating system for marketing and business intelligence. It connects to your real accounts, learns your brand, and turns that knowledge into governed research, strategy, content and publishing. Its loop is: Understand, Discover, Decide, Create, Learn, Succeed.` },
-      { q: "Who is it for?", a: "SMEs and mid-market companies, agencies and enterprise marketing teams, with a focus on the UAE, Saudi Arabia and the wider MENA region. It also supports global teams working in 12 native languages." },
+      { q: "Who is it for?", a: "SMEs and mid-market companies, agencies and enterprise marketing teams, with a focus on the UAE, Saudi Arabia and the wider MENA region. It also supports global teams working in Arabic and English." },
       { q: "How do I get started?", a: "Create an account, connect the platforms you use in Ecosystem Connect, and tell us about your brand. We build your workspace and brand profile, then send your login and dedicated workspace link, usually within 12 to 24 hours, so you never open an empty dashboard." },
       { q: "Do I need a credit card to try it?", a: "No. Requesting early access needs no card. It lasts 3 days, each output type can be generated once, and it is a limited-time offer. Choosing a paid plan's 3-day free trial does require card details." },
       { q: "Is the platform live?", a: `Yes. ${PRODUCT_NAME} has been in public beta since 1 July 2026. Features are shipped continuously, and we say plainly in the product when something is still in review or rolling out.` },
-      { q: "Which languages are supported?", a: "12 native languages with global localization, including Arabic and English. Content is generated natively in the target language, not machine-translated afterwards." },
+      { q: "Which languages are supported?", a: "Arabic and English. Content is generated natively in the target language, not machine-translated afterwards." },
     ],
   },
   {
