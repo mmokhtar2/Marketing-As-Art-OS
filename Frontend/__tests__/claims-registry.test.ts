@@ -135,6 +135,15 @@ describe("public and in-app copy", () => {
   });
 });
 
+describe("app pages use the one product name", () => {
+  const pages = ["app/privacy/page.tsx", "app/terms/page.tsx", "app/login/page.tsx", "app/faq/page.tsx", "app/layout.tsx"];
+  it.each(pages)("%s", (f) => {
+    const body = readFileSync(join(__dirname, "..", f), "utf8");
+    // The legal entity keeps its registered name.
+    expect(body.match(/Marketing as Art|MAA OS|MAA AI|BIAAAIOS|Marketing As Art(?! AI LLC)/)?.[0], f).toBeUndefined();
+  });
+});
+
 describe("no hard-coded model count in a stat tile", () => {
   it("a ['<number>','… Models'] tile must come from CLAIMS", () => {
     const hits = surfaces.filter(([, t]) => /\[\s*'\d+'\s*,\s*'(?:NVIDIA |AI )?Models'/.test(t)).map(([n]) => n);

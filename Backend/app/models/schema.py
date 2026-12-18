@@ -8,7 +8,7 @@ class VisionAnalysisRequest(BaseModel):
 
 class BrandDNA(BaseModel):
     id: str
-    brand_name: str = "Marketing As Art AI"
+    brand_name: str = "BIAA AI OS"
     mission_statement: str
     brand_voice: str
     target_revenue: float = 1200000.0
