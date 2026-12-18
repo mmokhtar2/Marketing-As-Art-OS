@@ -1,5 +1,6 @@
 'use client';
 
+import BackendWarmup from '@/components/BackendWarmup';
 import { BRAND_LOGO_URL } from '@/lib/brandLogo';
 import { PRODUCT_NAME } from "@/lib/brand";
 import React, { useEffect, useRef, useState } from 'react';
@@ -110,6 +111,7 @@ export default function RootLayout({
         </button>
 
         <CookieConsent />
+        <BackendWarmup />
       </body>
     </html>
   );
