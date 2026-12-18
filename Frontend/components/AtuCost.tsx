@@ -27,7 +27,7 @@ export function AtuCost({ feature, className = '' }: { feature: string; classNam
   }, [feature]);
   if (atu === null) return null;
   return (
-    <span className={`font-mono text-[10px] uppercase tracking-[0.14em] text-maa-45 ${className}`} data-testid={`atu-cost-${feature}`}>
+    <span className={`shrink-0 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.14em] text-maa-45 ${className}`} data-testid={`atu-cost-${feature}`}>
       Uses {atu} ATU · refunded if the run fails
     </span>
   );
