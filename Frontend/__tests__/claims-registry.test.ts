@@ -150,3 +150,19 @@ describe("no hard-coded model count in a stat tile", () => {
     expect(hits).toEqual([]);
   });
 });
+
+describe("plans and FAQ promise only what exists", () => {
+  const read = (p: string) => require("fs").readFileSync(require("path").join(__dirname, "..", p), "utf8");
+  const text = [read("lib/plans.ts"), read("app/faq/page.tsx")].join("\n");
+  it("never promises team seats, invites or multi-user access", () => {
+    expect(text).not.toMatch(/team seats?|seats|invite|multi-?user|collaborators?/i);
+  });
+  it("never says unqualified 'Unlimited' (usage is bounded by the ATU budget)", () => {
+    expect(text).not.toMatch(/unlimited/i);
+  });
+  it("enterprise-only extras are marked by agreement", () => {
+    for (const k of ["White-label", "SSO / Azure AD", "Dedicated infrastructure"]) {
+      expect(text).toMatch(new RegExp(k + "[^']*by agreement"));
+    }
+  });
+});
