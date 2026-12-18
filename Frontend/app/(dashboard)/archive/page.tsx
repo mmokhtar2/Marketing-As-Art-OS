@@ -3,8 +3,7 @@ import { friendlyMessage } from '@/lib/friendlyError';
 import RetryButton from '@/components/RetryButton';
 import React, { useState, useEffect } from 'react';
 import { Archive, Search, ChevronDown, ChevronUp, RefreshCw, Zap } from 'lucide-react';
-import { createClient } from '@supabase/supabase-js';
-import { MAA_CONSTANTS } from '@/lib/supabase';
+import { MAA_CONSTANTS, supabase } from '@/lib/supabase';
 import {
   ScreenHeader,
   MaaCard,
@@ -14,11 +13,6 @@ import {
   type MetricCellData,
 } from '@/components/maa';
 import { authedFetch } from '@/lib/api/authedFetch';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 type Strategy  = { id: string; brand_name: string; strategy_data: Record<string, unknown>; created_at: string; };
 type Campaign  = { id: string; name: string; platform: string; content: string; status: string; brand_id: string; timestamp: string; };
@@ -89,6 +83,8 @@ export default function ArchivePage() {
       supabase.from('strategies').select('*').order('created_at', { ascending: false }).limit(50),
       supabase.from('campaigns').select('*').order('timestamp', { ascending: false }).limit(50),
     ]);
+    // The shared client carries the signed-in session, so row-level security returns this account's rows.
+    if (strats.error || camps.error) console.error('[archive] read failed:', strats.error?.message ?? camps.error?.message);
     setStrategies(strats.data || []);
     setCampaigns(camps.data || []);
     setLoading(false);
