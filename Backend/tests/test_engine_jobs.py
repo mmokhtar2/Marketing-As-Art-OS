@@ -83,3 +83,25 @@ def test_a_run_past_the_cap_ends_in_a_typed_error(monkeypatch):
         assert out["result"]["detail"]["retry"] is True
 
     _run(steps)
+
+
+def test_overlong_input_is_rejected_422_before_the_engine_runs():
+    CALLS.update(n=0, fail=False, sleep=0.0)
+
+    async def go():
+        transport = httpx.ASGITransport(app=_app())
+        async with httpx.AsyncClient(transport=transport, base_url="http://t",
+                                     headers={"authorization": "Bearer t"}) as c:
+            for payload, field in (({"brand_name": "X" * 201}, "brand_name"),
+                                   ({"goal": "Y" * 2001}, "goal"),
+                                   ({"nested": {"competitor": ["Z" * 201]}}, "competitor")):
+                r = await c.post("/api/jobs", json={"engine": "strategy", "payload": payload, "key": "k" * 10 + field})
+                assert r.status_code == 422, payload
+                d = r.json()["detail"]
+                assert d["error"] == "input_too_long" and d["field"] == field and "characters" in d["message"]
+            ok = await c.post("/api/jobs", json={"engine": "strategy", "payload": {"x": 1, "brand_name": "X" * 200, "goal": "Y" * 2000}, "key": "okkeyokkey"})
+            assert ok.status_code == 200
+
+    asyncio.run(go())
+    # the three rejected inputs never reached the engine route (so nothing was reserved)
+    assert CALLS["n"] <= 1
