@@ -19,6 +19,7 @@ export const CAUSE_MESSAGES: Record<string, string> = {
   provider_capacity: 'The AI providers are at capacity right now. Nothing was charged. Try again in a few minutes.',
   provider_timeout: 'The AI providers took too long to answer. Nothing was charged. Please try again.',
   quota_exhausted: "Today's AI provider quota is used up. Nothing was charged. Try again later.",
+  input_too_long: 'One of your entries is too long, so nothing was run or charged. Shorten the brand name or other fields and try again.',
   bad_output: 'The model returned an unusable answer, so nothing was saved or charged. Please run it again.',
 };
 
@@ -44,7 +45,7 @@ export async function errorFromResponse(res: Response, label = 'request'): Promi
   const detail = body?.detail;
   const flagged = typeof detail === 'object' && detail !== null && detail.retry === true;
   // A provider_timeout already used the whole request window: retrying silently would double the wait.
-  const retryable = detail?.error !== 'provider_timeout' &&
+  const retryable = detail?.error !== 'provider_timeout' && detail?.error !== 'input_too_long' &&
     (flagged || res.status >= 500 || [408, 409, 422, 425, 429].includes(res.status));
   const technical = `${label} failed: ${res.status} ${typeof detail === 'string' ? detail : JSON.stringify(detail ?? '')}`;
   return new FriendlyApiError(res.status, retryable, technical, detail?.error, detail?.correlation_id);

@@ -105,3 +105,32 @@ def test_overlong_input_is_rejected_422_before_the_engine_runs():
     asyncio.run(go())
     # the three rejected inputs never reached the engine route (so nothing was reserved)
     assert CALLS["n"] <= 1
+
+
+def test_cancel_before_completion_is_idempotent_and_finished_jobs_are_untouched():
+    CALLS.update(n=0, fail=False, sleep=0.5)
+
+    async def go():
+        transport = httpx.ASGITransport(app=_app())
+        async with httpx.AsyncClient(transport=transport, base_url="http://t",
+                                     headers={"authorization": "Bearer t"}) as c:
+            j = (await c.post("/api/jobs", json={"engine": "strategy", "payload": {"x": 1}, "key": "cancelkey1"})).json()
+            await asyncio.sleep(0.05)
+            first = (await c.delete(f"/api/jobs/{j['job_id']}")).json()
+            assert first["status"] == "FAILED" and first["http_status"] == 499
+            assert first["result"]["detail"]["error"] == "cancelled"
+            again = (await c.delete(f"/api/jobs/{j['job_id']}")).json()      # idempotent
+            assert again["status"] == "FAILED" and again["http_status"] == 499
+            CALLS["sleep"] = 0.0
+            done = (await c.post("/api/jobs", json={"engine": "strategy", "payload": {"x": 2}, "key": "finishkey1"})).json()
+            for _ in range(100):
+                done = (await c.get(f"/api/jobs/{done['job_id']}")).json()
+                if done["status"] != "RUNNING":
+                    break
+                await asyncio.sleep(0.02)
+            assert done["status"] == "DONE"
+            after = (await c.delete(f"/api/jobs/{done['job_id']}")).json()   # finished: no change
+            assert after["status"] == "DONE" and after["http_status"] in (None, 200)
+            assert (await c.delete("/api/jobs/doesnotexist")).status_code == 404
+
+    asyncio.run(go())

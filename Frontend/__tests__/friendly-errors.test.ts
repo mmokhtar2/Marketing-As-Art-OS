@@ -75,3 +75,13 @@ describe("friendlyDetail", () => {
     expect(_fd("x".repeat(400), 400)).toBe(_FM);
   });
 });
+
+describe("input_too_long (server length cap)", () => {
+  it("shows its own sentence and is never retried silently", async () => {
+    const { errorFromResponse, friendlyMessage, CAUSE_MESSAGES, isTransient } = await import("@/lib/friendlyError");
+    const res = new Response(JSON.stringify({ detail: { error: "input_too_long", message: "x", retry: false } }), { status: 422 });
+    const err = await errorFromResponse(res, "analysis");
+    expect(isTransient(err)).toBe(false);
+    expect(friendlyMessage(err)).toContain(CAUSE_MESSAGES.input_too_long);
+  });
+});
