@@ -2,7 +2,7 @@
 
 import { BRAND_LOGO_URL } from '@/lib/brandLogo';
 import { PRODUCT_NAME } from "@/lib/brand";
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './globals.css';
 // Side-effect import: registers the self-hosted @font-face rules for Sora,
 // IBM Plex Mono and IBM Plex Sans Arabic. See app/fonts.ts.
@@ -30,6 +30,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  // Motion: off by default for people who asked their OS for reduced motion; a saved choice wins.
+  const [motionOff, setMotionOff] = useState(false);
+  useEffect(() => {
+    const saved = window.localStorage.getItem('maa-motion');
+    setMotionOff(saved ? saved === 'off' : window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }, []);
+  const toggleMotion = () => {
+    const next = !motionOff;
+    setMotionOff(next);
+    window.localStorage.setItem('maa-motion', next ? 'off' : 'on');
+  };
 
   // Relay mouse movement and click pulses from main window to background canvas iframe
   useEffect(() => {
@@ -73,20 +84,30 @@ export default function RootLayout({
       <body className="relative bg-transparent text-[#e9ecf3] min-h-screen overflow-x-hidden">
         
         {/* ── Global Cinematic Ambient Background Engine ── */}
-        <iframe
+        {!motionOff && <iframe
           ref={iframeRef}
           src="/maa-cinema.html"
           title="MAA Cinema Ambient Layer"
           className="fixed inset-0 w-full h-full border-0 pointer-events-none -z-10"
           style={{ background: 'transparent', backgroundColor: 'transparent' }}
           scrolling="no"
-        />
+        />}
 
         <BrandContextProvider>
           <div className="relative z-10 flex min-h-screen bg-transparent">
             {children}
           </div>
         </BrandContextProvider>
+
+        <button
+          type="button"
+          onClick={toggleMotion}
+          aria-pressed={motionOff}
+          aria-label={motionOff ? 'Turn background motion on' : 'Turn background motion off'}
+          className="fixed bottom-3 right-3 z-40 rounded-full border border-white/10 bg-black/40 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 backdrop-blur hover:text-white"
+        >
+          Motion: {motionOff ? 'off' : 'on'}
+        </button>
 
         <CookieConsent />
       </body>
