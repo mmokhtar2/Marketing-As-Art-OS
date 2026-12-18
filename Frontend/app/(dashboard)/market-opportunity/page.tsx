@@ -697,7 +697,7 @@ export default function MarketOpportunityPage() {
             )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
 <AtuCost feature="market_opportunity" />
             <MaaButton onClick={runAnalysis} disabled={analyzing}>
               {analyzing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}

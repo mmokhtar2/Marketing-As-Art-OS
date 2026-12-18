@@ -620,7 +620,7 @@ export default function StrategyEngine() {
                     className={`px-4 py-2 rounded-maa-control text-[10px] font-bold uppercase border transition-all ${form.timeframe===t?'bg-[rgba(232,176,75,0.10)] border-maa-accent text-maa-accent-label':'bg-maa-glass-soft border-maa text-maa-45 hover:text-white'}`}>{t}</button>
                 ))}
               </div>
-              <div className="ml-auto flex items-center gap-3">
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
                 {strategy && (
                   <button onClick={()=>{setStrategy(null);setStrategyScore(null);setCompetitorInsights(null);setCampaignSuccess(null);}}
                     className="p-3 bg-maa-glass border border-maa text-maa-55 rounded-maa-control hover:text-white transition-colors">
