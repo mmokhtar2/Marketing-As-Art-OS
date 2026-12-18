@@ -5457,13 +5457,14 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
         return gate
 
     try:
-        parsed, _gate = await fnd_contract.generate_gated(_produce, _finalize)
+        parsed, _gate = await fnd_contract.generate_gated(_produce, _finalize, budget_secs=_STRATEGY_GATE_SECS, return_draft=True)
     except fnd_gate.GateBlocked as gb:
         raise _gate_blocked_http(gb, "strategy")
     except _FallbackExhausted as fe:
         raise _provider_down_http(fe)
     gov = _box["gov"]
     parsed = gov.output
+    _is_draft = bool(isinstance(_gate, dict) and _gate.get("draft"))
     await _save_content_pillars_index(brand_id, owner_id, parsed)
     # Part A1.8: attach the engine that really generated this plan (like `_ledger` and
     # `_quality_gate`) so the PDF/UI Engine field and any reloaded strategy carry it.
@@ -5482,6 +5483,9 @@ async def generate_strategy(req: StrategyRequest, current_user: dict = Depends(g
     log_event("strategy", f"Generated: {req.brand_name}", "SUCCESS", owner_id)
     return {
         "status": "SUCCESS",
+        "draft": _is_draft,
+        "draft_reason": ("The quality checks did not pass and there was no time left to regenerate. "
+                         "Review this draft before using it.") if _is_draft else None,
         "ledger": (parsed.get("ledger") if isinstance(parsed, dict) else None),  # W1.5 public view
         "strategy": parsed,
         "quality_score": round(gov.judge_score, 3) if isinstance(gov.judge_score, float) else None,
@@ -5521,6 +5525,9 @@ async def _inline_strategy_with_raw(req) -> tuple:
     """Returns (parsed_dict, raw_text) for the quality gate."""
     result = await _inline_strategy(req)
     return result, json.dumps(result)[:800]
+
+_STRATEGY_GATE_SECS = float(os.getenv("STRATEGY_GATE_SECS", "68"))   # the engine deadline is 80 s
+
 
 def _build_ledger_for_strategy_request(req: StrategyRequest, interview_ctx: Optional[dict]) -> tuple:
     """Part A1: the inline Strategy Engine fallback's own ledger build —

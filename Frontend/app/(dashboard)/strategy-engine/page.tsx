@@ -377,6 +377,7 @@ export default function StrategyEngine() {
       base._language = form.language;
       // Day 2 (2.5): thread quality-gate metadata from the pipeline into the badge
       if (res?.quality_score !== undefined) base._quality_score = res.quality_score;
+      if (res?.draft) (base as any)._draft_reason = res.draft_reason || 'Draft: the quality checks did not finish.';
       // Part A1.8: Backend/main.py's generate_strategy now attaches
       // _model_used/_complexity directly onto the strategy dict (same
       // object as `base` here), from the governed pipeline's
@@ -777,6 +778,9 @@ export default function StrategyEngine() {
                   </h3>
                   {strategy._model_used && (
                     <span className="text-[9px] text-maa-38 font-mono hidden lg:block">{strategy._model_used.split('/').pop()}</span>
+                  )}
+                  {(strategy as any)._draft_reason && (
+                    <span role="status" title={(strategy as any)._draft_reason} className="text-[9px] font-mono tracking-widest text-[#F59E0B]">DRAFT</span>
                   )}
                   <QualityScoreBadge score={strategy._quality_score} modelUsed={strategy._model_used} complexity={strategy._complexity} compact />
                   {/* PDF Export */}
