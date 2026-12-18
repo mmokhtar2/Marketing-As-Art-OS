@@ -7782,8 +7782,12 @@ async def get_brand_memory(current_user: dict = Depends(get_current_user)):
         # system-wide. Now reads the table onboarding actually populates.
         q = supabase.table(BRAND_PROFILE_TABLE).select("*").eq("user_id", owner_id)\
             .order("updated_at", desc=True).limit(1)
-        result = await asyncio.to_thread(q.execute)
-        workspace = await asyncio.to_thread(_read_workspace_row, owner_id)
+        # The two reads are independent; run them concurrently (was sequential,
+        # ~2x the Supabase round-trip on every page that loads brand context).
+        result, workspace = await asyncio.gather(
+            asyncio.to_thread(q.execute),
+            asyncio.to_thread(_read_workspace_row, owner_id),
+        )
         view = _workspace_brand_view(workspace["id"], workspace.get("name") or "",
                                      workspace.get("ai_context")) if workspace else {}
         if view.get("name"):
