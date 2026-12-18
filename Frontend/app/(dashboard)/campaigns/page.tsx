@@ -49,6 +49,7 @@ import {
   ScreenHeader, MaaCard, MaaButton, MaaField, MetricWall, FigureNote, NotComputed,
 } from '@/components/maa';
 import { extractErrorMessage, isAbortError, isNotComputedBody } from '@/lib/api/generation';
+import { AtuCost } from '@/components/AtuCost';
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
 
 // Pulls the real Supabase access token for the current session (if any) and
@@ -1096,6 +1097,7 @@ export default function CampaignsPage({ inspectionMode = false }: { inspectionMo
                       </MaaButton>
                     </>
                   )}
+<AtuCost feature="campaign" />
                   <MaaButton onClick={handleGenerate} disabled={loading}>
                     {loading ? <><Sparkles size={13} className="animate-spin" aria-hidden="true" />Generating…</> : <><Zap size={13} aria-hidden="true" />Generate Content</>}
                   </MaaButton>
