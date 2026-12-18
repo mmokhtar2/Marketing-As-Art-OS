@@ -372,8 +372,11 @@ export default function LandingPagesPage() {
     if (!confirm(permanent ? 'Delete this draft permanently?' : 'Archive this landing page?')) return;
     setBusyId(pageId);
     try {
-      await authedFetch(`${BACKEND}/api/zone/landing-pages/${pageId}${permanent ? '?permanent=true' : ''}`, { method: 'DELETE' });
+      const res = await authedFetch(`${BACKEND}/api/zone/landing-pages/${pageId}${permanent ? '?permanent=true' : ''}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`delete failed: ${res.status}`);
       await fetchPages();
+    } catch (e) {
+      setLoadError(friendlyMessage(e, permanent ? 'That page could not be deleted. Please try again.' : 'That page could not be archived. Please try again.'));
     } finally {
       setBusyId(null);
     }
