@@ -72,18 +72,10 @@ export default function GrowthForecast() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [projections, setProjections] = useState<ForecastProjection[]>([
-    { year: '2024 (Actual)', val: 40, rev: '$480K' },
-    { year: '2025 (Pred)', val: 65, rev: '$1.2M' },
-    { year: '2026 (Pred)', val: 85, rev: '$2.8M' },
-    { year: '2027 (Pred)', val: 100, rev: '$5.4M' }
-  ]);
-  const [confidence, setConfidence] = useState<number>(94);
-  const [variables, setVariables] = useState<DynamicVariable[]>([
-    { name: 'Ad Spend Velocity', status: 'Tracked' },
-    { name: 'Market Sentiment', status: 'Tracked' },
-    { name: 'Seasonal Volatility', status: 'Tracked' }
-  ]);
+  // No invented numbers: until the backend returns a real scenario nothing is drawn.
+  const [projections, setProjections] = useState<ForecastProjection[]>([]);
+  const [confidence, setConfidence] = useState<number>(0);
+  const [variables, setVariables] = useState<DynamicVariable[]>([]);
 
   // Day 4.2: scenario sliders
   const [budgetMultiplier, setBudgetMultiplier] = useState(1.0);
@@ -198,18 +190,22 @@ export default function GrowthForecast() {
           </p>
         ) : null}
 
-        {/* Only the values that genuinely have no source get chipped. */}
-        {isUsingPlaceholders && (
-          <MaaCard highlighted className="flex flex-col gap-2.5">
-            <FigureNote kind="local-simulation" className="self-start" />
-            <p className="text-[12px] leading-relaxed text-maa-72">
-              The scenario endpoint has not returned projections in this session, so the
-              curve and confidence figure below are placeholder estimates, not model
-              output. Move a slider to request a live scenario.
+        {isUsingPlaceholders ? (
+          <MaaCard className="flex flex-col items-start gap-3">
+            <p className="font-sora text-[15px] text-white">
+              {loading ? 'Loading your forecast…' : 'No forecast yet'}
             </p>
+            {!loading && (
+              <>
+                <p className="text-[12px] leading-relaxed text-maa-72">
+                  A forecast needs real revenue. Connect a store or add campaign revenue and the curve,
+                  confidence and sliders appear here. Nothing is shown until then.
+                </p>
+                <MaaButton href="/settings/integrations">Connect a data source</MaaButton>
+              </>
+            )}
           </MaaCard>
-        )}
-
+        ) : (
         <div className="grid grid-cols-12 gap-3.5">
           {/* ── Projected revenue curve + sliders ── */}
           <div className="col-span-12 lg:col-span-8">
@@ -374,6 +370,7 @@ export default function GrowthForecast() {
             )}
           </div>
         </div>
+        )}
 
       </div>
     </div>
