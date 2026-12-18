@@ -78,3 +78,19 @@ export function friendlyMessage(e: unknown, fallback = FRIENDLY_MESSAGE): string
   const ref = e.ref?.replace(/[^\w-]/g, '').slice(0, 24);
   return ref ? `${sentence} Reference: ${ref}` : sentence;
 }
+
+/**
+ * A backend `detail` is shown only when it is one short plain sentence written for people.
+ * Objects, JSON, stack traces, status lines and long provider dumps become `fallback`.
+ */
+export function friendlyDetail(detail: unknown, status?: number, fallback = FRIENDLY_MESSAGE): string {
+  if (typeof detail === 'string') {
+    const d = detail.trim();
+    const technical = /[{}[\]]|traceback|exception|error code|\b(?:HTTP\s*)?[45]\d\d\b|<\/?\w+>|\bat \w+\.\w+\(|undefined|NaN|null/i.test(d);
+    if (d && d.length <= 160 && !technical) return d;
+  }
+  if (status === 401 || status === 403) return 'You need to sign in again, or you do not have access to this. Please sign in and retry.';
+  if (status === 429) return 'Too many requests just now. Please wait a minute and try again.';
+  if (status && status >= 500) return FRIENDLY_MESSAGE;
+  return fallback;
+}

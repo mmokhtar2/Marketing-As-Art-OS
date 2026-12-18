@@ -17,6 +17,7 @@ import {
 import { authedFetch } from '@/lib/api/authedFetch';
 import { fetchConnectedTiles, PROVIDER_TILES } from '@/lib/connections';
 import { PLATFORMS, type Platform } from '@/lib/platforms';
+import { friendlyDetail } from '@/lib/friendlyError';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -265,7 +266,7 @@ function EcosystemConnectContent() {
         : '/api/meta/pages';
       const res = await authedFetch(`${BACKEND_URL}${path}`);
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setActionMessage(`⚠ ${data.detail || res.statusText}`); return; }
+      if (!res.ok) { setActionMessage(`⚠ ${friendlyDetail(data.detail, res.status)}`); return; }
       if (platform.oauthSurface === 'instagram') {
         const igs: MetaIgAccount[] = data.instagram_accounts || [];
         setMetaAssets((p) => ({ ...p, instagram: igs }));
@@ -307,7 +308,7 @@ function EcosystemConnectContent() {
         const data = await res.json().catch(() => ({}));
         setActionMessage(res.ok
           ? `✓ Published to Instagram — media id ${data.media_id}`
-          : `✗ ${data.detail || res.statusText}`);
+          : `✗ ${friendlyDetail(data.detail, res.status)}`);
       } catch {
         setActionMessage('✗ Could not reach the backend.');
       }
@@ -339,7 +340,7 @@ function EcosystemConnectContent() {
         const data = await res.json().catch(() => ({}));
         setActionMessage(res.ok
           ? `✓ Published to your Page — post id ${data.post_id}`
-          : `✗ ${data.detail || res.statusText}`);
+          : `✗ ${friendlyDetail(data.detail, res.status)}`);
       } catch {
         setActionMessage('✗ Could not reach the backend.');
       }
@@ -372,7 +373,7 @@ function EcosystemConnectContent() {
           }),
         });
         const data = await res.json().catch(() => ({}));
-        setActionMessage(res.ok ? `✓ Added to your Google Calendar: ${data.summary || postContent.trim()}` : `✗ Google Calendar: ${typeof data.detail === 'string' ? data.detail : res.statusText}`);
+        setActionMessage(res.ok ? `✓ Added to your Google Calendar: ${data.summary || postContent.trim()}` : `✗ Google Calendar: ${friendlyDetail(data.detail, res.status)}`);
       } catch {
         setActionMessage('✗ Could not reach the calendar service.');
       }
@@ -406,7 +407,7 @@ function EcosystemConnectContent() {
           const acctData = await acctRes.json().catch(() => ({}));
           const first = (acctData.ad_accounts || [])[0];
           if (!acctRes.ok || !first) {
-            setActionMessage(`✗ ${acctData.detail || 'No ad account is connected yet.'}`);
+            setActionMessage(`✗ ${friendlyDetail(acctData.detail, undefined, 'No ad account is connected yet.')}`);
             setActionLoading(false);
             return;
           }
@@ -416,7 +417,7 @@ function EcosystemConnectContent() {
           const pgData = await pgRes.json().catch(() => ({}));
           const first = (pgData.pages || [])[0];
           if (!pgRes.ok || !first) {
-            setActionMessage(`✗ ${pgData.detail || 'No Page is connected yet.'}`);
+            setActionMessage(`✗ ${friendlyDetail(pgData.detail, undefined, 'No Page is connected yet.')}`);
             setActionLoading(false);
             return;
           }
@@ -425,7 +426,7 @@ function EcosystemConnectContent() {
         const res = await authedFetch(url);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setActionMessage(`✗ ${data.detail || res.statusText}`);
+          setActionMessage(`✗ ${friendlyDetail(data.detail, res.status)}`);
         } else {
           setAnalyticsData(data as Record<string, unknown>);
           setActionMessage(`✓ ${platform.name}: live from the Meta Graph API`);
@@ -448,7 +449,7 @@ function EcosystemConnectContent() {
         const res = await authedFetch(`${BACKEND_URL}/api/oauth/google/youtube/channel`, { cache: 'no-store' });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setActionMessage(`✗ YouTube: ${typeof data.detail === 'string' ? data.detail : res.statusText}`);
+          setActionMessage(`✗ YouTube: ${friendlyDetail(data.detail, res.status)}`);
         } else if (data.status !== 'SUCCESS') {
           setActionMessage(`⚠ YouTube: ${data.note || 'No channel data is available for this account.'}`);
         } else {
@@ -479,7 +480,7 @@ function EcosystemConnectContent() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setActionMessage(`✗ ${platform.name}: ${data.detail || res.statusText}`);
+          setActionMessage(`✗ ${platform.name}: ${friendlyDetail(data.detail, res.status)}`);
         } else if (data.status !== 'SUCCESS') {
           // NOT_CONNECTED / NO_PROPERTY: there is no data, and none is shown.
           setActionMessage(`⚠ ${platform.name}: ${data.note || 'No Google Analytics data is available for this account.'}`);
@@ -499,7 +500,7 @@ function EcosystemConnectContent() {
         const res = await authedFetch(`${BACKEND_URL}/api/oauth/google/calendar/events?max_results=10`, { cache: 'no-store' });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setActionMessage(`✗ Google Calendar: ${typeof data.detail === 'string' ? data.detail : res.statusText}`);
+          setActionMessage(`✗ Google Calendar: ${friendlyDetail(data.detail, res.status)}`);
         } else {
           setAnalyticsData({ upcoming_events: (data.events || []).length, events: data.events || [] });
           setActionMessage('✓ Google Calendar — upcoming events');
@@ -534,7 +535,7 @@ function EcosystemConnectContent() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setActionMessage(`✗ ${platform.name}: ${data.detail || res.statusText}`);
+          setActionMessage(`✗ ${platform.name}: ${friendlyDetail(data.detail, res.status)}`);
         } else if (data.status === 'MOCK') {
           // The backend answers 200 with status:'MOCK' when the GA4 service
           // account key file is absent on the server. Surfaced honestly rather
@@ -640,7 +641,7 @@ function EcosystemConnectContent() {
             return;
           } else {
             const err = await res.json().catch(() => ({}));
-            setOauthMessage(`⚠ ${platform.name}: ${err.detail || 'OAuth not configured yet'}`);
+            setOauthMessage(`⚠ ${platform.name}: ${friendlyDetail(err.detail, undefined, 'OAuth not configured yet')}`);
             return;
           }
         } catch {
@@ -711,7 +712,7 @@ function EcosystemConnectContent() {
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
           const detail = err.detail;
-          setActionMessage(`✗ ${typeof detail === 'string' ? detail : detail?.message || res.statusText}`);
+          setActionMessage(`✗ ${friendlyDetail(typeof detail === "string" ? detail : detail?.message, res.status)}`);
           return;
         }
       } catch {
@@ -733,7 +734,7 @@ function EcosystemConnectContent() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        setActionMessage(`✗ Failed to save API key: ${err.detail || res.statusText}`);
+        setActionMessage(`✗ Failed to save API key: ${friendlyDetail(err.detail, res.status)}`);
         return;
       }
     } catch {

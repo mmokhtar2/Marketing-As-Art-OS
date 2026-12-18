@@ -21,6 +21,7 @@ import {
   AlertCircle, WifiOff,
 } from 'lucide-react';
 import { authedFetch, getAuthHeaders } from '@/lib/api/authedFetch';
+import { friendlyDetail } from '@/lib/friendlyError';
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://marketing-as-art-backend.onrender.com';
 
@@ -133,7 +134,7 @@ function friendlyError(err: unknown): string {
       return 'The AI model took too long to respond. Try a shorter message or switch to the Fast model.';
     if (err.message.includes('503') || err.message.includes('502'))
       return 'Server is temporarily unavailable. It may be starting up — retry in 15 seconds.';
-    return err.message;
+    return friendlyDetail(err.message);
   }
   return 'Something went wrong. Please retry.';
 }
@@ -344,7 +345,7 @@ export default function AIChat() {
 
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({})) as Record<string, unknown>;
-        throw new Error(typeof errBody.detail === 'string' ? errBody.detail : `Server error ${res.status}`);
+        throw new Error(friendlyDetail(errBody.detail, res.status));
       }
 
       if (!res.body) throw new Error('No stream body received');

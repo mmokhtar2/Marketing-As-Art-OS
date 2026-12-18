@@ -11,6 +11,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { MaaButton, MaaCard, MaaField } from '@/components/maa';
+import { friendlyDetail } from '@/lib/friendlyError';
 
 export default function MfaGate({ children }: { children: React.ReactNode }) {
   const [needsCode, setNeedsCode] = useState(false);
@@ -45,7 +46,7 @@ export default function MfaGate({ children }: { children: React.ReactNode }) {
     setError(null);
     const challenge = await supabase.auth.mfa.challenge({ factorId });
     if (challenge.error) {
-      setError(challenge.error.message);
+      setError(friendlyDetail(challenge.error.message));
       setBusy(false);
       return;
     }
