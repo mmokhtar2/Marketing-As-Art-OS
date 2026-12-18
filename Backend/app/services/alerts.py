@@ -79,7 +79,7 @@ async def send_alert(text: str, *, dedupe_key: Optional[str] = None) -> bool:
     _last_sent[key] = now
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
-            resp = await client.post(url, json=_payload(f"MAA OS alert: {text}", url))
+            resp = await client.post(url, json=_payload(f"BIAA AI OS alert: {text}", url))
             return resp.status_code < 300
     except Exception as e:  # noqa: BLE001
         logger.warning("[alerts] webhook delivery failed: %s", e)

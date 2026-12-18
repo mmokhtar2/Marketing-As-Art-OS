@@ -9,7 +9,7 @@ const sections = [
   {
     id: "acceptance",
     title: "1. Acceptance of Terms",
-    content: `By accessing or using Marketing as Art (including our web interface and backend APIs hosted at https://marketing-as-art-backend.onrender.com), you agree to be bound by these Terms of Service ("Terms") and our Privacy Policy at https://www.biaaai.com/privacy. If you are using the service on behalf of a business or organization, you represent that you have authority to bind that entity.`,
+    content: `By accessing or using BIAA AI OS (including our web interface and backend APIs hosted at https://marketing-as-art-backend.onrender.com), you agree to be bound by these Terms of Service ("Terms") and our Privacy Policy at https://www.biaaai.com/privacy. If you are using the service on behalf of a business or organization, you represent that you have authority to bind that entity.`,
   },
   {
     id: "eligibility",
@@ -19,12 +19,12 @@ const sections = [
   {
     id: "thirdparty",
     title: "3. Third-Party Services (Google & Meta)",
-    content: `Marketing as Art may allow you to sign in or connect third-party platforms such as Google and Meta. Your use of third-party services is governed by their respective terms and policies (including the Google APIs Terms of Service and Meta Terms). We are not responsible for outages, API changes, or actions taken by third-party platforms outside our control.`,
+    content: `BIAA AI OS may allow you to sign in or connect third-party platforms such as Google and Meta. Your use of third-party services is governed by their respective terms and policies (including the Google APIs Terms of Service and Meta Terms). We are not responsible for outages, API changes, or actions taken by third-party platforms outside our control.`,
   },
   {
     id: "content",
     title: "4. User Content & Acceptable Use",
-    content: `You retain ownership of the content, prompts, assets, and materials you submit or generate through Marketing as Art, subject to the license needed for us to operate and display the service to you. You agree not to:
+    content: `You retain ownership of the content, prompts, assets, and materials you submit or generate through BIAA AI OS, subject to the license needed for us to operate and display the service to you. You agree not to:
 
 - Violate any applicable laws, intellectual property rights, publicity/privacy rights, or third-party platform rules.
 - Upload or distribute malware, spam, deceptive/misleading material, or unlawful/harmful content.
@@ -34,7 +34,7 @@ const sections = [
   {
     id: "ai",
     title: "5. AI & Creative Output Disclaimer",
-    content: `Where Marketing as Art assists with generating or drafting marketing copy, ideas, or creative assets, outputs are provided for your review and editorial judgment. You are solely responsible for reviewing outputs for accuracy, brand compliance, copyright/trademark clearance, and platform advertising policies before publishing or launching campaigns.`,
+    content: `Where BIAA AI OS assists with generating or drafting marketing copy, ideas, or creative assets, outputs are provided for your review and editorial judgment. You are solely responsible for reviewing outputs for accuracy, brand compliance, copyright/trademark clearance, and platform advertising policies before publishing or launching campaigns.`,
   },
   {
     id: "availability",
@@ -51,7 +51,7 @@ TO THE MAXIMUM EXTENT PERMITTED BY LAW, IN NO EVENT WILL MARKETING AS ART OR ITS
   {
     id: "indemnity",
     title: "8. Indemnification",
-    content: `You agree to indemnify and hold harmless Marketing as Art and its operators from claims, damages, liabilities, and reasonable expenses arising from your user content, your violation of these Terms, or your violation of applicable law or third-party rights.`,
+    content: `You agree to indemnify and hold harmless BIAA AI OS and its operators from claims, damages, liabilities, and reasonable expenses arising from your user content, your violation of these Terms, or your violation of applicable law or third-party rights.`,
   },
   {
     id: "law",
@@ -121,7 +121,7 @@ export default function TermsOfService() {
             Back to Home
           </button>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C8A96E]">Marketing as Art</span>
+            <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C8A96E]">BIAA AI OS</span>
             <span className="text-gray-600">|</span>
             <span className="text-xs text-gray-500">Terms of Service</span>
           </div>
@@ -163,7 +163,7 @@ export default function TermsOfService() {
               <p className="text-sm text-gray-500">
                 Last updated: <span className="text-gray-400">{LAST_UPDATED}</span>
               </p>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-400">The terms that govern your use of Marketing as Art.</p>
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-400">The terms that govern your use of BIAA AI OS.</p>
             </div>
 
             <div className="space-y-12">

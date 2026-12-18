@@ -9,9 +9,9 @@ const sections = [
   {
     id: "introduction",
     title: "1. Introduction & Scope",
-    content: `Marketing as Art ("we," "our," or "us"), operated by Marketing As Art AI LLC, provides creative marketing, content, and campaign workflows. This Privacy Policy explains how we collect, access, use, store, share, and delete information when you visit our website or use our application, including when you authenticate or connect third-party services such as Google and Meta.
+    content: `BIAA AI OS ("we," "our," or "us"), operated by Marketing As Art AI LLC, provides creative marketing, content, and campaign workflows. This Privacy Policy explains how we collect, access, use, store, share, and delete information when you visit our website or use our application, including when you authenticate or connect third-party services such as Google and Meta.
 
-Service / Application: Marketing as Art
+Service / Application: BIAA AI OS
 Backend / OAuth callback host: https://marketing-as-art-backend.onrender.com
 Contact email: contact@biaaai.com`,
   },
@@ -19,7 +19,7 @@ Contact email: contact@biaaai.com`,
     id: "collect",
     title: "2. Information We Collect",
     content: `- Account & Profile Information: Name, email address, profile picture, and authentication identifiers provided when you create an account or sign in via OAuth.
-- User-Provided Content & Campaign Data: Marketing briefs, prompts, creative assets, drafts, schedules, and configuration settings you create or upload inside Marketing as Art.
+- User-Provided Content & Campaign Data: Marketing briefs, prompts, creative assets, drafts, schedules, and configuration settings you create or upload inside BIAA AI OS.
 - Third-Party OAuth & API Data (Google & Meta): When you explicitly authorize a connection, we access only the specific data permitted by the scopes you approve, such as basic profile/email identity for sign-in, or permitted marketing/account data needed to execute features you initiate in the app.
 - Technical, Diagnostic & Usage Data: IP address, browser/device type, request timestamps, error logs, and security telemetry used to keep the service reliable and secure.`,
   },
@@ -28,7 +28,7 @@ Contact email: contact@biaaai.com`,
     title: "3. How We Use Information",
     content: `We use collected information solely to:
 
-- Authenticate users, maintain sessions, and deliver core Marketing as Art features.
+- Authenticate users, maintain sessions, and deliver core BIAA AI OS features.
 - Execute user-initiated actions (such as generating or managing marketing content and connected workflows).
 - Monitor uptime, debug errors, prevent abuse/fraud, and comply with legal obligations.
 - Communicate essential service, security, or policy updates.`,
@@ -36,9 +36,9 @@ Contact email: contact@biaaai.com`,
   {
     id: "google",
     title: "4. Google API Services User Data Policy & Limited Use Disclosure",
-    content: `Marketing as Art's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements:
+    content: `BIAA AI OS's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements:
 
-- We only request the narrowest scopes necessary to power visible, user-facing features in Marketing as Art.
+- We only request the narrowest scopes necessary to power visible, user-facing features in BIAA AI OS.
 - We do not use Google user data to serve advertisements (including retargeting, personalized, or interest-based advertising).
 - We do not allow humans to read Google user data unless you give affirmative consent for a specific purpose (such as troubleshooting a support ticket you opened), or where required for security, legal compliance, or aggregated/anonymized internal operations permitted by policy.
 - We do not use Google user data to train generalized (non-personalized) AI or machine-learning models.`,
@@ -51,7 +51,7 @@ Contact email: contact@biaaai.com`,
   {
     id: "sharing",
     title: "6. Data Sharing, Storage & Security",
-    content: `- Service Providers / Subprocessors: We may share data with infrastructure and hosting providers (such as cloud hosting, database, and email/logging providers) strictly to operate Marketing as Art under confidentiality and data-protection obligations. We do not sell your personal information.
+    content: `- Service Providers / Subprocessors: We may share data with infrastructure and hosting providers (such as cloud hosting, database, and email/logging providers) strictly to operate BIAA AI OS under confidentiality and data-protection obligations. We do not sell your personal information.
 - Security: We use HTTPS/TLS encryption in transit and apply access controls and standard security safeguards appropriate to the data processed. No internet transmission or storage system is 100% immune to risk.
 - Retention: We retain data only as long as needed to provide your account and services, resolve disputes, enforce agreements, or meet legal/security obligations, unless deleted earlier upon request.`,
   },
@@ -60,14 +60,14 @@ Contact email: contact@biaaai.com`,
     title: "7. Your Rights, Revoking Access & Deletion",
     content: `Depending on your location, you may have rights to access, correct, export, or delete your personal data, or object to/restrict certain processing.
 
-- Revoke Google Access: Visit your Google Account permissions page at https://myaccount.google.com/permissions at any time to revoke Marketing as Art's access.
+- Revoke Google Access: Visit your Google Account permissions page at https://myaccount.google.com/permissions at any time to revoke BIAA AI OS's access.
 - Revoke Meta Access: Visit your Facebook Apps and Websites settings at https://www.facebook.com/settings?tab=applications to remove access.
 - Delete Your Data: Follow the steps on our Data Deletion page at https://www.biaaai.com/data-delete or email contact@biaaai.com.`,
   },
   {
     id: "children",
     title: "8. Children's Privacy",
-    content: `Marketing as Art is not intended for children under 13 (or the minimum age of digital consent in your jurisdiction), and we do not knowingly collect personal data from children.`,
+    content: `BIAA AI OS is not intended for children under 13 (or the minimum age of digital consent in your jurisdiction), and we do not knowingly collect personal data from children.`,
   },
   {
     id: "changes",
@@ -77,7 +77,7 @@ Contact email: contact@biaaai.com`,
   {
     id: "contact",
     title: "10. Contact Us",
-    content: `Questions or privacy requests can be sent to contact@biaaai.com with the subject line "Privacy Request - Marketing as Art".`,
+    content: `Questions or privacy requests can be sent to contact@biaaai.com with the subject line "Privacy Request - BIAA AI OS".`,
   },
 ];
 
@@ -142,7 +142,7 @@ export default function PrivacyPolicy() {
             Back to Home
           </button>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C8A96E]">Marketing as Art</span>
+            <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C8A96E]">BIAA AI OS</span>
             <span className="text-gray-600">|</span>
             <span className="text-xs text-gray-500">Privacy Policy</span>
           </div>
@@ -184,7 +184,7 @@ export default function PrivacyPolicy() {
               <p className="text-sm text-gray-500">
                 Last updated: <span className="text-gray-400">{LAST_UPDATED}</span>
               </p>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-400">How Marketing as Art collects, uses, stores, shares and deletes information, including data received from Google and Meta.</p>
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-400">How BIAA AI OS collects, uses, stores, shares and deletes information, including data received from Google and Meta.</p>
             </div>
 
             <div className="space-y-12">
