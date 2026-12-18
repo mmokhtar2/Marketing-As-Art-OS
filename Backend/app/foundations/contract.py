@@ -72,7 +72,8 @@ def finalize(engine: str, output: dict, profile: BrandProfile, *, request_inputs
 
 
 async def generate_gated(produce: Callable[[str], Awaitable[dict]], finalize_fn: Callable[[dict], dict],
-                         budget_secs: float = 75.0, max_retries: int = _gate.MAX_RETRIES) -> tuple[dict, dict]:
+                         budget_secs: float = 75.0, max_retries: int = _gate.MAX_RETRIES,
+                         return_draft: bool = False) -> tuple[dict, dict]:
     """produce(correction) -> engine output; finalize_fn(output) -> gate.
     Regenerates on a critical failure (at most `max_retries` times, and only
     while the request's time budget allows), then raises GateBlocked."""
@@ -80,10 +81,18 @@ async def generate_gated(produce: Callable[[str], Awaitable[dict]], finalize_fn:
     out: Any = None
     gate: dict = {}
     for attempt in range(max_retries + 1):
+        _t = time.monotonic()
         out = await produce(correction)
+        took = time.monotonic() - _t
         gate = finalize_fn(out)
         gate["attempts"] = attempt + 1
         if not gate.get("blocked"):
+            return out, gate
+        if return_draft and time.monotonic() - started + took * 1.25 > budget_secs:
+            # A regeneration takes about as long as the first run. Not enough time left: hand back the first
+            # draft, marked as a draft with the checks that did not pass, instead of an error.
+            gate["retry_skipped"] = "not enough time left for a regeneration"
+            gate["draft"] = True
             return out, gate
         if time.monotonic() - started > budget_secs:
             gate["retry_skipped"] = "time budget for this request was used up"
