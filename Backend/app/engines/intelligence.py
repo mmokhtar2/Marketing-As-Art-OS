@@ -1,4 +1,5 @@
 import os
+import time
 import json
 import requests
 from typing import Optional
@@ -97,14 +98,11 @@ class IntelligenceEngine:
         # ── Step 1: check DB ──
         if db:
             try:
-                result = (
-                    db.table("intelligence")
-                    .select("*")
-                    .eq("brand_name", brand_name)
-                    .order("created_at", desc=True)
-                    .limit(1)
-                    .execute()
-                )
+                q = db.table("intelligence").select("*").eq("brand_name", brand_name)
+                if user_id:
+                    # Tenant scope: never serve another account's stored brief.
+                    q = q.eq("user_id", user_id)
+                result = q.order("created_at", desc=True).limit(1).execute()
                 if result.data:
                     row = result.data[0]
                     print(f"[intelligence] Loaded stored intel for '{brand_name}'")
@@ -137,17 +135,21 @@ Return ONLY valid JSON:
 }}
 """
         generated = {}
+        _t0 = time.monotonic()
         for model in [self.MODEL_PRIMARY, self.MODEL_FAST]:
+            if time.monotonic() - _t0 > 20:
+                break  # keep the whole first-load generation under ~50s
             try:
                 raw  = _nim_chat(model, [
                     {"role": "system", "content": "Market intelligence AI. Return valid JSON only."},
                     {"role": "user",   "content": prompt},
-                ], temperature=0.3, max_tokens=512, timeout=30)
+                ], temperature=0.3, max_tokens=512, timeout=25)
                 generated = _parse_json(raw["choices"][0]["message"]["content"])
                 break
             except Exception as e:
                 print(f"[intelligence.generate] {model} failed: {e}")
 
+        placeholder = not generated
         if not generated:
             # Final fallback — minimal but valid
             generated = {
@@ -159,8 +161,8 @@ Return ONLY valid JSON:
                 "opportunity_score": 70,
             }
 
-        # ── Step 3: persist to DB ──
-        if db:
+        # ── Step 3: persist to DB (never persist the placeholder) ──
+        if db and not placeholder:
             try:
                 db.table("intelligence").insert({
                     "brand_name":     brand_name,
@@ -177,7 +179,7 @@ Return ONLY valid JSON:
             except Exception as e:
                 print(f"[intelligence] DB write skip: {e}")
 
-        return {**generated, "source": "generated"}
+        return {**generated, "source": "placeholder" if placeholder else "generated"}
 
     # ── analyze_competitors ───────────────────────────────────────────────────
     def analyze_competitors(
