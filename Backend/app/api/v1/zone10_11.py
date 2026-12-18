@@ -59,6 +59,7 @@ shapes) is unchanged.
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import os
@@ -185,7 +186,7 @@ async def _verify_brand_ownership(brand_id: str, current_user: dict) -> None:
     """Raise 404 if brand_id doesn't exist, 403 if current_user doesn't own it."""
     # Ownership lives in `brands` (id, user_id). `businesses` is legacy and is
     # never written by this application — see BRAND_TABLE in main.py.
-    row = _fetch_one(BRAND_TABLE, "id", brand_id, "user_id")
+    row = await asyncio.to_thread(_fetch_one, BRAND_TABLE, "id", brand_id, "user_id")   # sync client: keep the loop free
     if not row:
         raise HTTPException(status_code=404, detail="Brand not found")
     if row.get("user_id") != current_user["id"]:
@@ -1017,8 +1018,8 @@ async def get_revenue_attribution(brand_id: str, current_user: dict = Depends(ge
     await _verify_brand_ownership(brand_id, current_user)
     from app.services.supabase_client import db as _db
     try:
-        res = (
-            _db.table("campaigns")
+        res = await asyncio.to_thread(
+            lambda: _db.table("campaigns")
             .select("platform,budget,revenue")
             .eq("brand_id", brand_id)
             .limit(200)
