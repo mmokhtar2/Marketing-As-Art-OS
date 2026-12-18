@@ -11,6 +11,7 @@
  */
 
 'use client';
+import Markdown from '@/components/Markdown';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useBrandContext } from '@/components/brand/BrandContextProvider';
 import { ScreenHeader, MaaButton, FigureNote, NotComputed } from '@/components/maa';
@@ -586,9 +587,11 @@ export default function AIChat() {
                       ? 'border-maa bg-[rgba(255,255,255,0.06)] text-white'
                       : 'border-maa-accent bg-[rgba(232,176,75,0.06)] text-maa-72'
                   }`}
-                  style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+                  style={{ overflowWrap: 'anywhere' }}
                 >
-                  {m.content}
+                  {m.role === 'user'
+                    ? <span style={{ whiteSpace: 'pre-wrap' }}>{m.content}</span>
+                    : <Markdown>{m.content}</Markdown>}
                 </div>
 
                 {m.role === 'assistant' && (
@@ -632,8 +635,8 @@ export default function AIChat() {
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-maa-accent bg-[rgba(232,176,75,0.08)]">
                 <Loader size={13} className="animate-spin text-maa-accent-label" aria-hidden="true" />
               </div>
-              <div className="max-w-2xl rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3 text-sm leading-relaxed text-maa-72" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                {currentAI || (
+              <div className="max-w-2xl rounded-maa-card border border-maa-accent bg-[rgba(232,176,75,0.06)] px-4 py-3 text-sm leading-relaxed text-maa-72" style={{ overflowWrap: 'anywhere' }}>
+                {currentAI ? <Markdown>{currentAI}</Markdown> : (
                   <span className="flex gap-1">
                     {[0, 1, 2].map(i => (
                       <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-maa-accent"
