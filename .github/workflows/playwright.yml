@@ -23,7 +23,9 @@ jobs:
       run:
         working-directory: Frontend
     env:
-      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      # Points at e2e/support/stub-supabase.mjs (started by playwright.config.ts) so the e2e
+      # build can see a signed-in user; no real Supabase project is contacted.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54329
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
       NEXT_PUBLIC_BACKEND_URL: https://example.invalid
     steps:

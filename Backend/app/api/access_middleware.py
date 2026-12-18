@@ -24,6 +24,7 @@ from starlette.responses import JSONResponse, Response
 
 from app.services import access, api_keys
 from app.services import engine_timing
+from app.services.input_caps import MAX_BODY_BYTES, UNCAPPED_FEATURES, check_input_lengths
 
 logger = logging.getLogger("maa.access.http")
 
@@ -62,6 +63,30 @@ def _reports_failure(body: bytes) -> bool:
     except ValueError:
         return False
     return isinstance(data, dict) and str(data.get("status", "")).lower() in ("error", "failed", "no_data")
+
+
+async def _input_refusal(request: Request):
+    """A typed 422 when a JSON body has over-long free text, else None. An unreadable
+    or non-JSON body is left for the route to report in its own words."""
+    if "json" not in (request.headers.get("content-type") or "").lower():
+        return None
+    try:
+        declared = int(request.headers.get("content-length") or 0)
+    except ValueError:
+        declared = 0
+    if declared > MAX_BODY_BYTES:
+        return JSONResponse(status_code=422, content={"detail": {
+            "error": "input_too_long", "message": "That request is too large. Please shorten your entries.",
+            "field": None, "max_length": MAX_BODY_BYTES, "retry": False}})
+    try:
+        data = json.loads(await request.body())
+    except Exception:  # noqa: BLE001  (no body channel, bad JSON: the route reports it)
+        return None
+    try:
+        check_input_lengths(data)
+    except HTTPException as exc:
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+    return None
 
 
 class AccessControlMiddleware(BaseHTTPMiddleware):
@@ -146,6 +171,13 @@ class AccessControlMiddleware(BaseHTTPMiddleware):
             user = await run_in_threadpool(_verify_token, _extract_bearer_token(authorization))
         except HTTPException:
             return await call_next(request)
+
+        # Over-long free text is refused BEFORE anything is reserved, so it is never charged.
+        # (/api/jobs applies the same check; this covers every direct call to a metered route.)
+        if feature not in UNCAPPED_FEATURES and request.method == "POST":
+            refusal = await _input_refusal(request)
+            if refusal is not None:
+                return refusal
 
         decision = await access.authorize(user, feature)
         if not decision.allowed:
