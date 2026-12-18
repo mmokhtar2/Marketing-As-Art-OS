@@ -24,6 +24,7 @@ import {
   exportStrategyPDF, reflectStatedAudienceInTitle,
   type StrategyData, type StrategyScore,
 } from '@/lib/strategyPdfExport';
+import { CLAIMS } from '@/lib/claims';
 import { GenerationGuard, extractErrorMessage, isAbortError, isNotComputedBody } from '@/lib/api/generation';
 
 const BACKEND   = MAA_CONSTANTS.BACKEND_URL;
@@ -1231,7 +1232,7 @@ export default function StrategyEngine() {
                 {isArabic?'أدخل بيانات علامتك التجارية وانقر على توليد الاستراتيجية':'Fill in your brand details above and click Generate Strategy'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 sm:gap-x-8 mt-6">
-                {[['17','NVIDIA Models'],['MENA','Calibrated'],['Arabic','Native'],['PDF','Letterhead'],['Deep','Detail Mode']].map(([val,label])=>(
+                {[[String(CLAIMS.aiModels),'AI Models'],['MENA','Calibrated'],['Arabic','Native'],['PDF','Letterhead'],['Deep','Detail Mode']].map(([val,label])=>(
                   <div key={val} className="text-center">
                     <div className="text-lg font-medium text-maa-accent-label">{val}</div>
                     <div className="text-[9px] text-maa-38 uppercase tracking-widest">{label}</div>

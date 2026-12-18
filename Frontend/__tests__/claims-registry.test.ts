@@ -79,7 +79,7 @@ describe("claims registry matches the code", () => {
 
 // "<number> <noun>" anywhere a user can read, in English or Arabic.
 const nouns: [string, RegExp, number][] = [
-  ["AI models", /(\d+)\+? (?:leading )?AI [Mm]odels|(\d+) نموذج(?:اً)? (?:ذكاء|للذكاء)/g, CLAIMS.aiModels],
+  ["AI models", /(\d+)\+? (?:leading |NVIDIA )?(?:AI )?[Mm]odels(?<!decision models)|(\d+) نموذج(?:اً)? (?:ذكاء|للذكاء)/g, CLAIMS.aiModels],
   ["engines", /(\d+)\+? [Ee]ngines\b|(\d+) محر[ّ]?ك/g, CLAIMS.engines],
   ["systems", /(\d+)\+? [Ss]ystems\b/g, CLAIMS.systems],
   ["connectors", /(\d+)\+? [Cc]onnectors\b|(\d+) موص[ّ]?ل/gi, CLAIMS.connectors],
@@ -132,5 +132,12 @@ describe("public and in-app copy", () => {
     const old = body.match(/BIAAAIOS|MAA OS(?! Neutral)|MAA AI|(?<!Marketing )As Art AI|Marketing As Art(?! AI LLC)/);
     expect(old?.[0], file).toBeUndefined();
     expect(PRODUCT_NAME).toBe("BIAA AI OS");
+  });
+});
+
+describe("no hard-coded model count in a stat tile", () => {
+  it("a ['<number>','… Models'] tile must come from CLAIMS", () => {
+    const hits = surfaces.filter(([, t]) => /\[\s*'\d+'\s*,\s*'(?:NVIDIA |AI )?Models'/.test(t)).map(([n]) => n);
+    expect(hits).toEqual([]);
   });
 });
