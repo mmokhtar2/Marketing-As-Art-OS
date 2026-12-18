@@ -41,6 +41,7 @@ import type { EmailOtpType } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { MaaButton, MaaCard, MaaField } from '@/components/maa';
 import { afterConfirm, sanitizeNextPath } from '@/lib/auth/safeRedirect';
+import { friendlyDetail } from '@/lib/friendlyError';
 import { classifyConfirmError, FAILURE_MESSAGES, type ConfirmFailureReason } from '@/lib/auth/confirmReason';
 
 type Status = 'missing' | 'ready' | 'verifying' | 'success' | 'failure';
@@ -108,7 +109,7 @@ function ConfirmContent() {
       });
       if (error) {
         setResendState('error');
-        setResendError(error.message);
+        setResendError(friendlyDetail(error.message));
         return;
       }
       setResendState('sent');

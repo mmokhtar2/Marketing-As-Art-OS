@@ -63,3 +63,15 @@ describe('SWOT workspace page source', () => {
     expect(swotSrc).toMatch(/withSilentRetry/);
   });
 });
+
+import { friendlyDetail as _fd, FRIENDLY_MESSAGE as _FM } from "../lib/friendlyError";
+describe("friendlyDetail", () => {
+  it("keeps short plain sentences", () => expect(_fd("No Page is connected yet.", 400)).toBe("No Page is connected yet."));
+  it("hides objects, JSON, status lines and traces", () => {
+    expect(_fd({ error: "x" }, 500)).toBe(_FM);
+    expect(_fd('{"error":"boom"}', 400)).toBe(_FM);
+    expect(_fd("Request failed with status code 502", 502)).toBe(_FM);
+    expect(_fd("Traceback (most recent call last)", 500)).toBe(_FM);
+    expect(_fd("x".repeat(400), 400)).toBe(_FM);
+  });
+});
