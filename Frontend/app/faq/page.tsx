@@ -111,7 +111,7 @@ const GROUPS: Group[] = [
     items: [
       { q: "Who are your current partners?", a: "Meta Verified Tech Provider, Google Cloud Partner (Marketplace tech vendor), OpenAI partner, Snowflake technology partner, NVIDIA Inception member, and a signed SHOPLINE agreement to serve its merchants." },
       { q: "What kinds of partnerships do you want?", a: "Technology and cloud partners, agencies and resellers, commerce platforms, regional distributors and data providers. We favour integrations that deliver measurable customer outcomes." },
-      { q: "Can agencies white-label or resell?", a: "Agency and reseller arrangements are available on Pro and Enterprise terms. Contact us for the current programme." },
+      { q: "Can agencies white-label or resell?", a: "Agency and reseller arrangements are available on Enterprise terms, by agreement. Contact us for the current programme." },
       { q: "How do I integrate my product?", a: "We build on official OAuth and public APIs. Tell us what you offer and which user outcomes it improves, and we will scope an integration." },
       { q: "Who do I contact?", a: "Email " + CONTACT + " or book a call using the link on this page." },
     ],
