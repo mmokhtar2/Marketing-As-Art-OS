@@ -16,6 +16,7 @@ import {
 } from '@/components/maa';
 import { authedFetch } from '@/lib/api/authedFetch';
 import { GenerationGuard, extractErrorMessage, isAbortError, isNotComputedBody } from '@/lib/api/generation';
+import { AtuCost } from '@/components/AtuCost';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const BACKEND = MAA_CONSTANTS.BACKEND_URL;
@@ -502,6 +503,7 @@ export default function IntelligencePage() {
           {/* ── Action buttons ── */}
           <div className="flex flex-wrap items-center gap-3">
             {/* 1. DeepSeek Analysis */}
+<AtuCost feature="intelligence" />
             <MaaButton onClick={handleAnalyze} disabled={loadingAnalysis} className="gap-2">
               {loadingAnalysis
                 ? <><Sparkles size={14} className="animate-spin" aria-hidden="true" />Analyzing Market...</>
