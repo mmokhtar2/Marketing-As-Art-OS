@@ -43,6 +43,32 @@ class JobRequest(BaseModel):
     key: str = Field(min_length=8, max_length=80)
 
 
+NAME_MAX = 200      # brand name, industry, competitor, market ...
+LONG_MAX = 2000     # goals, descriptions, notes
+_NAME_KEYS = ("name", "industry", "market", "competitor", "sector", "category", "country", "city", "url", "domain")
+
+
+def check_input_lengths(value, key: str = "", depth: int = 0) -> None:
+    """Reject over-long free text with a typed 422 BEFORE any task starts, so a
+    rejected input never reserves or charges ATU (the charge happens on the
+    replayed engine call, which is never made)."""
+    if depth > 6:
+        return
+    if isinstance(value, str):
+        cap = NAME_MAX if any(k in key.lower() for k in _NAME_KEYS) else LONG_MAX
+        if len(value) > cap:
+            raise HTTPException(422, detail={
+                "error": "input_too_long",
+                "message": f"That entry is too long ({len(value)} characters). Please keep it under {cap} characters.",
+                "field": key or None, "max_length": cap, "retry": False})
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            check_input_lengths(v, str(k), depth + 1)
+    elif isinstance(value, list):
+        for v in value[:200]:
+            check_input_lengths(v, key, depth + 1)
+
+
 def _typed(message: str, error: str) -> dict:
     cid = uuid.uuid4().hex[:12]
     logger.error("[%s] engine job failed: %s", cid, error)
@@ -94,6 +120,7 @@ async def start_job(req: JobRequest, request: Request, authorization: str = Head
     path = ENGINE_PATHS.get(req.engine)
     if not path:
         raise HTTPException(400, "Unknown engine.")
+    check_input_lengths(req.payload)
     job_id = hashlib.sha256(f"{user['id']}:{req.engine}:{req.key}".encode()).hexdigest()[:32]
     existing = await _load(job_id)
     if existing and _view(job_id, existing)["status"] != "FAILED":
