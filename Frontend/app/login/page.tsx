@@ -1,6 +1,6 @@
 'use client';
 import { PRODUCT_NAME } from "@/lib/brand";
-import React, { useState, useTransition, Suspense } from 'react';
+import React, { useEffect, useState, useTransition, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { login, signup, signupEarlyAccess } from './actions';
 import { Sparkles } from 'lucide-react';
@@ -69,10 +69,13 @@ const OAUTH_PROVIDERS: { provider: Provider; label: string; src: string }[] = [
   { provider: 'azure', label: 'Continue with Microsoft Azure', src: 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/azure-color.png' },
 ];
 
+// One primary form, two providers: the rest stay configured server-side but are not offered here.
+const SHOWN_PROVIDERS: Provider[] = ['google', 'azure'];
+
 function OAuthRow({ redirectTo, disabled }: { redirectTo: string; disabled?: boolean }) {
   return (
     <div className="flex justify-center gap-3">
-      {OAUTH_PROVIDERS.map(({ provider, label, src }) => (
+      {OAUTH_PROVIDERS.filter((p) => SHOWN_PROVIDERS.includes(p.provider)).map(({ provider, label, src }) => (
         <OAuthButton key={provider} provider={provider} redirectTo={redirectTo} disabled={disabled} label={label}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={src} alt="" aria-hidden="true" className="h-7 w-7 rounded-maa-chip object-contain" />
@@ -175,6 +178,11 @@ function ContextRow() {
 
 // --- Main Page ---
 export default function LoginPage() {
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('mode');
+    if (q === 'signup') setMode('signup');
+  }, []);
   const [loginPending,       startLoginTransition]       = useTransition();
   const [signupPending,      startSignupTransition]      = useTransition();
   const [earlyAccessPending, startEarlyAccessTransition] = useTransition();
@@ -223,9 +231,24 @@ export default function LoginPage() {
         <Suspense fallback={null}><ErrorBanner /></Suspense>
 
         {/* Login + Signup */}
-        <div className="grid w-full grid-cols-2 gap-8 maa-md:grid-cols-1">
+        <div className="mx-auto w-full max-w-md">
+          <div role="tablist" aria-label="Log in or create an account" className="mb-4 grid grid-cols-2 gap-2">
+            {([['login', 'Log in'], ['signup', 'Create account']] as const).map(([m, label]) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => setMode(m)}
+                className={`maa-focus rounded-maa-control border px-3 py-2 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors ${mode === m ? 'border-maa-accent text-white' : 'border-maa text-maa-55 hover:text-white'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
           {/* LOGIN CARD */}
+          {mode === 'login' && (
           <MaaCard as="section" className="w-full">
             <form action={(formData) => startLoginTransition(() => login(formData))} className="flex flex-col">
               <h2 className="mb-6 text-center font-sora text-lg tracking-wide text-white">Enter Your War Room</h2>
@@ -260,8 +283,10 @@ export default function LoginPage() {
               <OAuthRow redirectTo="/dashboard" disabled={loginPending} />
             </form>
           </MaaCard>
+          )}
 
           {/* SIGNUP CARD */}
+          {mode === 'signup' && (
           <MaaCard as="section" className="w-full">
             <form action={(formData) => startSignupTransition(() => signup(formData))} className="flex flex-col">
               <h2 className="mb-6 text-center font-sora text-lg tracking-wide text-white">Start The Art</h2>
@@ -283,6 +308,7 @@ export default function LoginPage() {
               <OAuthRow redirectTo="/plan-selection" disabled={signupPending} />
             </form>
           </MaaCard>
+          )}
 
         </div>
 
