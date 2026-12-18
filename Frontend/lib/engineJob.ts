@@ -46,7 +46,14 @@ async function run(engine: string, pending: Pending, init: RequestInit): Promise
   let job = (await started.json()) as Job;
   const deadline = Date.now() + GIVE_UP_MS;
   while (job.status === 'RUNNING' && Date.now() < deadline) {
-    await pause(POLL_MS, signal);
+    try {
+      await pause(POLL_MS, signal);
+    } catch (err) {
+      // The user pressed Cancel: stop the server run too, so it is not charged.
+      sessionStorage.removeItem(slot(engine));
+      void authedFetch(`${pending.base}/api/jobs/${job.job_id}`, { method: 'DELETE', keepalive: true }).catch(() => {});
+      throw err;
+    }
     const res = await authedFetch(`${pending.base}/api/jobs/${job.job_id}`, { signal });
     if (res.ok) job = (await res.json()) as Job;
     else if (res.status === 404) return res;

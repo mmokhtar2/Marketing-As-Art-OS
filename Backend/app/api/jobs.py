@@ -35,6 +35,7 @@ JOB_CAP_SECS = 89.0
 JOB_TTL = 3600
 _jobs: dict[str, dict] = {}
 _tasks: set = set()
+_by_job: dict[str, asyncio.Task] = {}
 
 
 class JobRequest(BaseModel):
@@ -97,6 +98,12 @@ async def _run(app, job_id: str, job: dict, path: str, payload: dict, headers: d
         except ValueError:
             body = _typed("The engine returned an unreadable answer. Please try again.", "bad_response")
         status = res.status_code
+    except asyncio.CancelledError:
+        # Cancelled by the owner: the cancelled request releases its own usage
+        # reservation (access_middleware), so the charge is gone. Record it and stop.
+        await _save(job_id, {**job, "status": "FAILED", "http_status": 499,
+                             "result": _typed("The run was cancelled. You were not charged.", "cancelled")})
+        return
     except asyncio.TimeoutError:
         status, body = 504, _typed("The run took too long and was stopped. Please try again.", "provider_timeout")
     except Exception as exc:  # noqa: BLE001
@@ -132,7 +139,27 @@ async def start_job(req: JobRequest, request: Request, authorization: str = Head
         headers["x-forwarded-for"] = request.headers["x-forwarded-for"]
     task = asyncio.create_task(_run(request.app, job_id, job, path, req.payload, headers))
     _tasks.add(task)
+    _by_job[job_id] = task
     task.add_done_callback(_tasks.discard)
+    task.add_done_callback(lambda _t, j=job_id: _by_job.pop(j, None))
+    return _view(job_id, job)
+
+
+@router.delete("/api/jobs/{job_id}")
+async def cancel_job(job_id: str, user: dict = Depends(get_current_user)):
+    """Cancel a run that is still going. Idempotent. A run that already finished
+    (DONE or FAILED) is returned unchanged: nothing is refunded for work delivered."""
+    job = await _load(job_id)
+    if not job or job.get("user_id") != user["id"]:
+        raise HTTPException(404, "Job not found.")
+    task = _by_job.get(job_id)
+    if job["status"] == "RUNNING" and task is not None and not task.done():
+        task.cancel()
+        try:
+            await asyncio.wait_for(asyncio.shield(task), 5)
+        except (asyncio.CancelledError, asyncio.TimeoutError, Exception):  # noqa: BLE001
+            pass
+        job = await _load(job_id) or job
     return _view(job_id, job)
 
 
