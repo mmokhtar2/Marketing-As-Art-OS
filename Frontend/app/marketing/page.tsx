@@ -6,6 +6,7 @@ import { PRODUCT_NAME } from "@/lib/brand";
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { CLAIMS } from '@/lib/claims';
 import { Zap, Rocket, Crown, ArrowRight, Shield, BrainCircuit, TrendingUp, Globe } from 'lucide-react';
 
 const BG = 'https://ftqbsvzwcwnvonyobgmn.supabase.co/storage/v1/object/public/maa-images/25.jpg';
@@ -44,7 +45,7 @@ export default function LandingPage() {
       <div className="relative z-10 flex flex-col items-center justify-center min-h-screen px-8 pt-20 pb-16">
         <div className="flex items-center gap-2 px-4 py-1.5 bg-[#A855F7]/20 border border-[#A855F7]/40 rounded-full mb-8">
           <BrainCircuit size={12} className="text-[#A855F7] animate-pulse" />
-          <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#A855F7]">17 NVIDIA AI Models &middot; MENA-Calibrated</span>
+          <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#A855F7]">{CLAIMS.aiModels} AI Models &middot; MENA-Calibrated</span>
         </div>
 
         <h1 className="text-center text-7xl font-black italic tracking-tighter text-white leading-none mb-6 max-w-5xl">
