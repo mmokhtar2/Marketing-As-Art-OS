@@ -1,6 +1,7 @@
 'use client';
 
-import { friendlyMessage } from '@/lib/friendlyError';
+import { AtuCost } from '@/components/AtuCost';
+import { errorFromResponse, friendlyMessage } from '@/lib/friendlyError';
 /**
  * Growth Forecast — Day 4.2.
  * Two things added this sprint:
@@ -54,22 +55,9 @@ interface AccuracyPoint {
 
 const BACKEND_URL = MAA_CONSTANTS.BACKEND_URL;
 
-async function fetchWithRetry(url: string, options: RequestInit, retries = 3, delay = 1000): Promise<Response> {
-  for (let i = 0; i < retries; i++) {
-    try {
-      const res = await fetch(url, options);
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      return res;
-    } catch (e) {
-      if (i === retries - 1) throw e;
-      await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
-    }
-  }
-  throw new Error('Max retries reached');
-}
-
 export default function GrowthForecast() {
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(true);   // the free scenario
+  const [running, setRunning] = useState<boolean>(false);  // the metered AI run
   const [error, setError] = useState<string | null>(null);
 
   // No invented numbers: until the backend returns a real scenario nothing is drawn.
@@ -95,7 +83,10 @@ export default function GrowthForecast() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ budget_multiplier: budget, growth_aggressiveness: aggr }),
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        setError(friendlyMessage(await errorFromResponse(res, 'forecast scenario')));
+        return;
+      }
       const data: ForecastResponse = await res.json();
       if (data.projections?.length) {
         setProjections(data.projections);
@@ -106,6 +97,8 @@ export default function GrowthForecast() {
     } catch {
       // scenario sliders are best-effort live UX; ignore transient errors
       setIsUsingPlaceholders(true); // Ensure flag is set on error
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -123,14 +116,16 @@ export default function GrowthForecast() {
   };
 
   const loadForecastData = useCallback(async () => {
-    setLoading(true);
+    setRunning(true);
     setError(null);
     try {
-      const response = await fetchWithRetry(`${BACKEND_URL}/api/forecast/predict`, {
+      // One attempt: each run is counted, and a refusal will not change on retry.
+      const response = await fetch(`${BACKEND_URL}/api/forecast/predict`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
         body: JSON.stringify({})
       });
+      if (!response.ok) throw await errorFromResponse(response, 'forecast predict');
       const data = await response.json();
       // predict_intelligence() returns {predictions:[...]}, not the chart
       // shape -- surface it as opportunities/threats context instead of
@@ -141,19 +136,18 @@ export default function GrowthForecast() {
     } catch (err) {
       setError(friendlyMessage(err));
     } finally {
-      setLoading(false);
+      setRunning(false);
     }
   }, []);
 
 
   useEffect(() => {
-    loadScenario(1.0, 0.5);
-    loadForecastData();
+    loadScenario(1.0, 0.5);   // free; the AI run waits for the button
     authedFetch(`${BACKEND_URL}/api/forecast/accuracy-trend`)
       .then((r) => (r.ok ? r.json() : { trend: [] }))
       .then((d) => setAccuracyTrend(d.trend || []))
       .catch(() => setAccuracyTrend([]));
-  }, [loadForecastData, loadScenario]);
+  }, [loadScenario]);
 
   const maxBar = Math.max(...projections.map(p => p.val), 1);
 
@@ -167,7 +161,7 @@ export default function GrowthForecast() {
           route="/forecast"
           title="Growth Forecast"
           status={
-            loading
+            loading || running
               ? { text: 'RECALIBRATING', tone: 'warning' }
               : isUsingPlaceholders
                 ? { text: 'SCENARIO NOT LOADED', tone: 'warning' }
@@ -176,9 +170,10 @@ export default function GrowthForecast() {
         />
 
         <div className="flex flex-wrap items-center gap-3">
-          <MaaButton onClick={loadForecastData} disabled={loading}>
-            {loading ? 'Recalibrating…' : 'Recalibrate engine (AI)'}
+          <MaaButton onClick={loadForecastData} disabled={running || isUsingPlaceholders}>
+            {running ? 'Recalibrating…' : 'Recalibrate engine (AI)'}
           </MaaButton>
+          <AtuCost feature="forecast" />
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45">
             Sliders post live to /api/forecast/scenario
           </p>

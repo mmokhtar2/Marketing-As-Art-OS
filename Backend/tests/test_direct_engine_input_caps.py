@@ -39,7 +39,7 @@ def _app(monkeypatch):
         return {"status": "SUCCESS"}
 
     # one route per metered feature we exercise
-    for path in ("/api/strategy/generate", "/api/intelligence/analyze", "/api/forecast/scenario",
+    for path in ("/api/strategy/generate", "/api/intelligence/analyze", "/api/market-opportunity/analyze",
                  "/api/swot/analyze", "/api/content/generate", "/api/image/generate", "/api/chat/message"):
         app.post(path)(echo)
     return app
@@ -58,7 +58,7 @@ def test_over_long_name_on_a_direct_route_is_422_and_never_reserved(monkeypatch)
     for path, body in [
         ("/api/strategy/generate", {"brand_name": "X" * 3000}),
         ("/api/intelligence/analyze", {"market_segment": "I" * 201}),
-        ("/api/forecast/scenario", {"inputs": {"market": "M" * 5000}}),
+        ("/api/market-opportunity/analyze", {"inputs": {"market": "M" * 5000}}),
         ("/api/swot/analyze", {"goal": "G" * 2001}),
         ("/api/content/generate", {"topics": ["ok", "T" * 2001]}),
     ]:
