@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Terminal, Activity, AlertTriangle, CheckCircle, Info, Zap, RefreshCw, Filter } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
+import { isCustomerEvent } from '@/lib/internalEvents';
 import { ScreenHeader, MaaCard, MaaButton, FigureNote } from '@/components/maa';
 
 const supabase = createClient(
@@ -67,7 +68,7 @@ export default function SystemLogs() {
         .limit(150);
 
       if (error) throw error;
-      setLogs(data || []);
+      setLogs((data || []).filter(isCustomerEvent));
     } catch (err) {
       console.error('Initial Log Load Error:', err);
     } finally {
@@ -81,6 +82,7 @@ export default function SystemLogs() {
     const channel = supabase
       .channel('logs-live')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'logs' }, (payload) => {
+        if (!isCustomerEvent(payload.new)) return;
         if (pausedRef.current) {
           setNewCount(n => n + 1);
           return;
