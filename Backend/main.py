@@ -1312,6 +1312,19 @@ def _ordered_text_candidates(models: tuple, messages: list, max_tokens: int, tem
 _FIRST_FAMILY_CTX: contextvars.ContextVar = contextvars.ContextVar("maa_first_family", default="")
 
 
+_LOG_SECRETS = re.compile(r"(?i)bearer\s+\S+|\b(?:sk|nvapi|gsk)[-_][A-Za-z0-9_\-]{8,}|[\w.+-]+@[\w-]+\.[\w.]+")
+
+
+def _provider_error_detail(exc: BaseException) -> str:
+    """The provider's own reason for an HTTP error, for the server log only: keys and email addresses removed,
+    at most 600 characters. Empty for an error that carries no HTTP status (a timeout)."""
+    status = getattr(exc, "status_code", None)
+    if not status:
+        return ""
+    body = getattr(exc, "body", None) or getattr(getattr(exc, "response", None), "text", "")
+    return f" | HTTP {status} body: {_LOG_SECRETS.sub('[redacted]', str(body))[:600]}"
+
+
 async def chat_with_fallback(messages: list, max_tokens: int = 2048,
                               temperature: float = 0.3,
                               models: tuple = (),
@@ -1490,7 +1503,7 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
                 candidates[_next:] = sorted(candidates[_next:], key=lambda x: (                    # the other key's same model stays first: it is skipped for free
                     0 if (x.family, x.model) == (c.family, c.model) else 1 if x.family == "groq" else 2))
             _record_provider_attempt(c.label, f"failed ({type(e).__name__})")
-            logger.warning("chat_with_fallback: provider/model %s failed: %r", c.label, e)
+            logger.warning("chat_with_fallback: provider/model %s failed: %r%s", c.label, e, _provider_error_detail(e))
             if not injected:
                 if isinstance(e, token_budget.BudgetExhausted):
                     attempts -= 1          # nothing was sent: not an attempt, no cooldown, no time spent
