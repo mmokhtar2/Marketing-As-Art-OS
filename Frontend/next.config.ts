@@ -40,6 +40,15 @@ const nextConfig: NextConfig = {
     };
   },
 
+  // Short public addresses people type or share. They had no route, so a
+  // signed-out visitor was sent to /login. Redirects run before middleware.
+  async redirects() {
+    return [
+      { source: '/pricing', destination: '/#pricing', permanent: false },
+      { source: '/case-studies', destination: '/BIAA-case-studies/index.html', permanent: false },
+    ];
+  },
+
   /**
   * Security response headers (2026-09-13).
   *
