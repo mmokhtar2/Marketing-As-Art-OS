@@ -1,3 +1,4 @@
+import { CLAIMS } from './claims';
 /**
  * Plans — the frontend's ONE description of what is sold.
  *
@@ -50,7 +51,7 @@ export const PLAN_CARDS: PlanCard[] = [
       'WhatsApp Business Inbox',
       '150 AI Images · 15 Landing Pages / month',
       '5 Automation Rules',
-      '13 Platform Integrations',
+      `${CLAIMS.connectors} platform connectors`,
       '3,500 AI Transaction Units / month',
     ],
   },

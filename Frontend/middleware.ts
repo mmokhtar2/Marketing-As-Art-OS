@@ -176,6 +176,8 @@ export async function middleware(request: NextRequest) {
   });
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    // Without a limit a slow Supabase turned every page into Vercel's 504 (live 2026-12-19).
+    global: { fetch: (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(6000) }) },
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -192,7 +194,14 @@ export async function middleware(request: NextRequest) {
 
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+
+  // Auth unreachable is not "signed out". The page shell holds no data: row-level
+  // security and the backend still check every read.
+  if (!user && authError?.name === 'AuthRetryableFetchError') {
+    return response;
+  }
 
   if (user) {
     // Review gate: an account whose user_profiles.account_status is anything

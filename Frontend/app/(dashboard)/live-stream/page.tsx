@@ -306,9 +306,8 @@ export default function LiveStream() {
           )}
 
           <p className="text-[12px] leading-relaxed text-maa-55">
-            Plotted from the timestamps of the log rows actually returned by Supabase. The
-            handoff&apos;s forecast band and its inside/outside verdict are omitted: no forecast
-            series exists for this stream, and inventing one would misrepresent the reading.
+            Plotted from the timestamps of your recorded activity. No forecast band is shown
+            because no forecast exists for this stream.
           </p>
         </MaaCard>
 
