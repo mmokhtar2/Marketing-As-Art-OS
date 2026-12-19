@@ -1,5 +1,6 @@
 "use client";
 
+import { CLAIMS } from '@/lib/claims';
 import { PRODUCT_NAME } from "@/lib/brand";
 import { useMemo, useState } from "react";
 
@@ -59,7 +60,7 @@ const GROUPS: Group[] = [
     items: [
       { q: "Which AI models does it use?", a: "A multi-model orchestration layer built on NVIDIA-hosted models as primary, with automatic fallbacks so outputs keep flowing if a provider is slow or rate-limited. Model choice per task is handled by the platform." },
       { q: "How is this different from a general chatbot?", a: `General LLMs guess. ${PRODUCT_NAME} grounds outputs in a Scientific Knowledge Base of evidence-based marketing research, and passes them through validation gates before you see them. The aim is governed marketing science, not generic text.` },
-      { q: "What are the validation gates?", a: "A 10-gate quality and evidence check on outputs: relevance to the objective, evidence support, consistency with Brand DNA, factual and compliance checks, and more. Gates currently enhance outputs and are being extended in later phases." },
+      { q: "What are the validation gates?", a: `${CLAIMS.validationGates} validation gates check outputs for objective alignment, standards, schema completeness, factual fidelity, budget feasibility and more. A gate can block an output or send it to be regenerated.` },
       { q: "Can I see why it recommended something?", a: "Yes. Recommendations are designed to be explainable: you can see the objective, the evidence and the reasoning behind them." },
       { q: "Will the AI post without my approval?", a: "No. You choose between review-first and auto-schedule workflows. Nothing is published to your accounts unless you have connected them and approved the content or the schedule." },
       { q: "Is my data used to train public models?", a: "No. Your data is used only to serve your workspace. It is not sold and is not used to train public foundation models." },
