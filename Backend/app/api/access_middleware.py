@@ -62,7 +62,10 @@ def _reports_failure(body: bytes) -> bool:
         data = json.loads(body)
     except ValueError:
         return False
-    return isinstance(data, dict) and str(data.get("status", "")).lower() in ("error", "failed", "no_data")
+    if not isinstance(data, dict):
+        return False
+    # kept_previous: the old result was handed back, nothing new was produced.
+    return data.get("kept_previous") is True or str(data.get("status", "")).lower() in ("error", "failed", "no_data")
 
 
 async def _input_refusal(request: Request):
