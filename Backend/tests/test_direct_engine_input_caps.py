@@ -57,7 +57,7 @@ def test_over_long_name_on_a_direct_route_is_422_and_never_reserved(monkeypatch)
     app = _app(monkeypatch)
     for path, body in [
         ("/api/strategy/generate", {"brand_name": "X" * 3000}),
-        ("/api/intelligence/analyze", {"industry": "I" * 201}),
+        ("/api/intelligence/analyze", {"market_segment": "I" * 201}),
         ("/api/forecast/scenario", {"inputs": {"market": "M" * 5000}}),
         ("/api/swot/analyze", {"goal": "G" * 2001}),
         ("/api/content/generate", {"topics": ["ok", "T" * 2001]}),
