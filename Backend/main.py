@@ -2095,8 +2095,12 @@ def _alt_chat(prov, messages: list, max_tokens: int = 1024) -> str:
     _timeout = _OPENROUTER_ATTEMPT_SECS if name.startswith("openrouter") else max(22.0, ENGINE_TIME_BUDGET)
     c = _OAI(base_url=base, api_key=key, timeout=_timeout, max_retries=0)
     try:
+        # Live 2026-12-19: Groq replies dropped item braces and were thrown away. Where the prompt asks for a JSON
+        # object, have the provider enforce it instead of repairing the text afterwards.
+        _json = {"response_format": {"type": "json_object"}} if (
+            name.startswith("groq") and "Return ONLY valid JSON: {" in str(messages[-1].get("content"))) else {}
         r = c.chat.completions.create(model=model, messages=messages,
-                                      temperature=0.3, max_tokens=max_tokens)
+                                      temperature=0.3, max_tokens=max_tokens, **_json)
     except Exception as exc:
         if _reserved is not None and provider_cooldown.is_rate_limit(exc):
             token_budget.BUDGET.exhaust(account, model)      # the provider says the minute is spent: stop calling it
