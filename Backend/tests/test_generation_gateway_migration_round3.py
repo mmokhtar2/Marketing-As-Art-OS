@@ -145,6 +145,14 @@ def test_vision_all_providers_down_returns_not_computed(monkeypatch):
 # ═══════════════════════════════════════════════════════════════════════════
 
 def test_automation_rule_create_happy_path_succeeds(monkeypatch):
+    class _Table:
+        def insert(self, row):
+            return self
+
+        def execute(self):
+            return None
+
+    monkeypatch.setattr(main.supabase, "table", lambda name: _Table())
     monkeypatch.setattr(main, "_alt_providers", lambda: [])
     monkeypatch.setattr(main, "call_nvidia_async", _nvidia_dispatcher({main.MODEL_AUTOMATION: "ok"}))
 

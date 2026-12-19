@@ -49,6 +49,7 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 # _gateway_candidates() below for how main.py's own provider primitives
 # (_alt_providers/_alt_chat/call_nvidia_async) are adapted into it.
 from app.services import generation_gateway
+from app.services.offer_guard import offer_note
 
 # ── APScheduler (Task 3 — replaces pg_cron, works even if UAE ISP blocks Supabase dashboard) ──
 try:
@@ -6927,6 +6928,8 @@ async def chat_message(req: ChatRequest, current_user: dict = Depends(get_curren
     system_prompt = f"""You are the BIAA AI OS — an expert marketing strategist, CMO, and campaign advisor.
 You help brands grow through data-driven marketing strategy, creative campaigns, and competitive intelligence.
 Be specific, actionable, and concise. Use the brand context below when relevant.
+Never state a price, discount, free offer, trial, guarantee or deadline as fact unless it appears in
+the brand context or the user's messages. Label any offer you propose as a suggestion to approve.
 
 Brand context: {req.brand_context or 'No brand context provided yet.'}"""
 
@@ -6955,6 +6958,8 @@ Brand context: {req.brand_context or 'No brand context provided yet.'}"""
             yield "data: [DONE]\n\n"
             return
         content = gw_result.text or ""
+        content += offer_note(content, " ".join(
+            [req.brand_context or "", req.message, *(str(m.get("content", "")) for m in req.history or [])]))
         # Stream in chunks so the frontend shows progressive output
         chunk_size = 80
         for i in range(0, len(content), chunk_size):
@@ -7317,6 +7322,32 @@ _automation_rules: list = []
 _automation_logs: list = []
 _rule_id_counter: int = 0
 
+def _rule_to_row(rule: dict) -> dict:
+    """API shape -> the automation_rules columns. Only these keys are written, so
+    model output can never set the owner or any other column."""
+    return {
+        "id": rule["id"], "user_id": rule["user_id"], "created_at": rule["created_at"],
+        "name": str(rule.get("name") or "Untitled rule"),
+        "description": str(rule.get("description") or ""),
+        "trigger_type": str(rule.get("rule_type") or "custom"),
+        "trigger_config": {"condition": rule.get("trigger_condition") or ""},
+        "action_type": str(rule.get("rule_type") or "custom"),
+        "action_config": {"logic": rule.get("action_logic") or "{}"},
+        "is_active": rule.get("status", "active") == "active",
+        "run_count_today": rule.get("run_count_today", 0) or 0,
+    }
+
+
+def _rule_from_row(row: dict) -> dict:
+    return {
+        **row,
+        "rule_type": row.get("trigger_type") or "custom",
+        "trigger_condition": (row.get("trigger_config") or {}).get("condition", ""),
+        "action_logic": (row.get("action_config") or {}).get("logic", "{}"),
+        "status": "active" if row.get("is_active", True) else "paused",
+    }
+
+
 @app.get("/api/automation/rules")
 async def get_automation_rules(current_user: dict = Depends(get_current_user)):
     """Return automation rules from Supabase; falls back to in-memory.
@@ -7331,7 +7362,7 @@ async def get_automation_rules(current_user: dict = Depends(get_current_user)):
             .order("created_at", desc=True).limit(50)
         result = q.execute()
         if result.data is not None:
-            return {"rules": result.data}
+            return {"rules": [_rule_from_row(r) for r in result.data]}
     except Exception:
         pass
     return {"rules": [r for r in _automation_rules if r.get("user_id") == owner_id]}
@@ -7380,23 +7411,16 @@ Return:
         })
     try:
         parsed = result.parsed
-        rule_id = str(uuid.uuid4())
-        rule = {
-            "id": rule_id,
+        rule = _rule_from_row(_rule_to_row({
+            **parsed,
+            "id": str(uuid.uuid4()),
             "status": "active",
             "run_count_today": 0,
             "created_at": datetime.utcnow().isoformat(),
             "user_id": owner_id,
-            **parsed,
-        }
-        # Persist to Supabase
-        try:
-            supabase.table("automation_rules").insert(rule).execute()
-        except Exception:
-            # Supabase table may not exist yet — fall back to in-memory
-            _rule_id_counter += 1
-            rule["id"] = f"rule_{_rule_id_counter}"
-            _automation_rules.insert(0, rule)
+        }))
+        # A rule that is not stored is not created: no in-memory stand-in.
+        supabase.table("automation_rules").insert(_rule_to_row(rule)).execute()
         return {"rule": rule}
     except Exception as e:
         raise safe_error(e, 500)
@@ -7412,10 +7436,10 @@ async def toggle_automation_rule(rule_id: str, req: AutomationRuleToggle, curren
     """
     owner_id = current_user["id"]
     try:
-        result = supabase.table("automation_rules").update({"status": req.status})\
+        result = supabase.table("automation_rules").update({"is_active": req.status == "active"})\
             .eq("id", rule_id).eq("user_id", owner_id).execute()
         if result.data:
-            return {"rule": result.data[0]}
+            return {"rule": _rule_from_row(result.data[0])}
     except Exception:
         pass
     # Fallback to in-memory
@@ -7439,7 +7463,7 @@ async def run_automation_rule(req: AutomationRunRequest, current_user: dict = De
         res = supabase.table("automation_rules").select("*")\
             .eq("id", req.rule_id).eq("user_id", owner_id).limit(1).execute()
         if res.data:
-            rule = res.data[0]
+            rule = _rule_from_row(res.data[0])
     except Exception:
         pass
     if not rule:
@@ -7457,7 +7481,8 @@ async def run_automation_rule(req: AutomationRunRequest, current_user: dict = De
         "executed_at": datetime.utcnow().isoformat(),
     }
     try:
-        supabase.table("automation_logs").insert(log_entry).execute()
+        supabase.table("automation_logs").insert(
+            {k: v for k, v in log_entry.items() if k != "rule_id"}).execute()  # no such column
         supabase.table("automation_rules").update({"run_count_today": (rule.get("run_count_today", 0) or 0) + 1})\
             .eq("id", req.rule_id).eq("user_id", owner_id).execute()
     except Exception:
@@ -8018,9 +8043,10 @@ async def get_kpis(current_user: dict = Depends(get_current_user)):
             new_leads = _nc()
 
         return {
-            # Real, from this caller's own log rows.
-            "conversions":        _m(success, "logs.status=SUCCESS"),
-            "campaign_health":    _m(health,  "logs success ratio"),
+            # No conversion or campaign-health source is wired. The activity log
+            # is neither (live 2026-12-19: it rendered as 37 and 97.4%).
+            "conversions":        _nc(),
+            "campaign_health":    _nc(),
             # Real, owner-scoped counts (Part G.5 fix — these two keys were
             # entirely missing before, so the matching dashboard tiles were
             # unconditional dashes regardless of data).
@@ -11248,7 +11274,7 @@ _SNAPSHOT_METRIC_META = {
         "unit": "count",
     },
     "campaign_health": {
-        "label": "Campaign health",
+        "label": "Operation success rate",
         "area": "Execution",
         "higher_is_better": True,
         "unit": "percent",

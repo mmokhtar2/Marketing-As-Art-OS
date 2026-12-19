@@ -230,7 +230,9 @@ export default function LoginPage() {
 
         <Suspense fallback={null}><ErrorBanner /></Suspense>
 
-        {/* Login + Signup */}
+        {/* Login + Signup. Early Access replaces this block: two password forms
+            on one screen read as a duplicate. */}
+        <Suspense fallback={null}><StandardAccess>
         <div className="mx-auto w-full max-w-md">
           <div role="tablist" aria-label="Log in or create an account" className="mb-4 grid grid-cols-2 gap-2">
             {([['login', 'Log in'], ['signup', 'Create account']] as const).map(([m, label]) => (
@@ -310,7 +312,11 @@ export default function LoginPage() {
           </MaaCard>
           )}
 
+          <a href="/login?earlyAccess=1" className="mt-4 block text-center font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45 hover:text-maa-accent">
+            Request early access
+          </a>
         </div>
+        </StandardAccess></Suspense>
 
         {/* EARLY ACCESS CARD (uses useSearchParams — Suspense required) */}
         <Suspense fallback={null}>
@@ -342,6 +348,10 @@ export default function LoginPage() {
   );
 }
 
+function StandardAccess({ children }: { children: React.ReactNode }) {
+  return useIsEarlyAccess() ? null : <>{children}</>;
+}
+
 // --- Early Access Card (needs Suspense for useSearchParams) ---
 function EarlyAccessCard({
   earlyAccessPending,
@@ -350,10 +360,10 @@ function EarlyAccessCard({
   earlyAccessPending: boolean;
   startEarlyAccessTransition: React.TransitionStartFunction;
 }) {
-  const isEarlyAccess = useIsEarlyAccess();
+  if (!useIsEarlyAccess()) return null;
 
   return (
-    <div className={`mt-10 w-full max-w-4xl transition-opacity duration-500 ${isEarlyAccess ? 'opacity-100' : 'opacity-90'}`}>
+    <div className="w-full max-w-4xl">
       <div className="mb-4 flex items-center justify-center gap-3">
         <span className="h-px flex-1 bg-[rgba(232,176,75,0.25)]" />
         <span className="inline-flex items-center gap-2 rounded-maa-chip border border-maa-accent bg-[rgba(232,176,75,0.08)] px-3 py-1.5">
@@ -402,6 +412,10 @@ function EarlyAccessCard({
                 {earlyAccessPending ? 'Activating Access…' : 'Activate Early Access'}
               </MaaButton>
             </form>
+
+            <a href="/login" className="mt-3 block text-center font-mono text-[10px] uppercase tracking-[0.16em] text-maa-45 hover:text-maa-accent">
+              Already have an account? Log in
+            </a>
 
             <Divider>Or continue with</Divider>
             <OAuthRow redirectTo="/brand-dna" disabled={earlyAccessPending} />
