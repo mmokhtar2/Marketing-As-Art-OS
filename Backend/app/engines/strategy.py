@@ -219,7 +219,7 @@ class StrategyEngine:
             strategy_obj = get_strategy(target_id, horizon)
             if strategy_obj:
                 strategy_id  = strategy_obj["strategy_id"]
-                corpus_layer = localise_corpus(build_institutional_context(strategy_obj), ledger.get("markets") or [])
+                corpus_layer = localise_corpus(build_institutional_context(strategy_obj), list(ledger.markets or []))
                 print(f"[strategy.generate] ML layer: {strategy_id} | {target_id} | {horizon}")
             else:
                 print(f"[strategy.generate] No corpus match for {target_id}/{horizon}")
