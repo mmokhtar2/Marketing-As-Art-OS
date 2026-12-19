@@ -1493,7 +1493,9 @@ async def chat_with_fallback(messages: list, max_tokens: int = 2048,
                     logger.warning("[providers] %s cooling down for %s after HTTP 429",
                                    c.account, provider_cooldown.fmt_wait(wait))
                 elif provider_cooldown.is_slow(e):
-                    if c.family == "openrouter":
+                    # NVIDIA too (2026-12-19): the fast model timed out on every SWOT call and
+                    # burned 16 s of each quadrant before a backup was tried.
+                    if c.family in ("openrouter", "nvidia"):
                         if provider_cooldown.STATE.timed_out_model(c.account, c.model):
                             logger.warning("[providers] %s %s cooling down for %s after 2 timeouts", c.account,
                                            c.model, provider_cooldown.fmt_wait(provider_cooldown.MODEL_TIMEOUT_COOLDOWN_SECS))
@@ -2124,11 +2126,31 @@ def parse_json_response(text: str, allow_repair: bool = False) -> dict:
                 return json.loads(m.group())
             except Exception:
                 pass
+    # 4. Array items that lost their braces (seen live from Groq: {"strengths":["text":...)
+    restored = _restore_item_braces(clean)
+    if restored != clean:
+        try:
+            return json.loads(restored)
+        except Exception:
+            clean = restored
     if allow_repair:
         repaired = _repair_truncated_json(clean)
         if repaired is not None:
             return repaired
     raise ValueError(f"Model returned non-JSON: {text[:200]}")
+
+
+def _restore_item_braces(text: str) -> str:
+    """Put back braces a model dropped from {"text": ...} array items. A `"key":`
+    directly inside `[` is never valid JSON, so correct replies are not changed."""
+    import re as _re
+    def _flat(m):     # items with no braces at all
+        items = _re.split(r',\s*(?="text"\s*:)', m.group(1))
+        return "[" + ",".join("{" + i + "}" for i in items) + "]"
+    fixed = _re.sub(r'\[\s*("text"\s*:[^{}\[\]]*)\]', _flat, text)
+    if _re.search(r'\[\s*"text"\s*:', fixed):
+        fixed = _re.sub(r'(\[|\}\s*,)\s*(?="text"\s*:)', r'\1{', fixed)
+    return fixed
 
 
 def _repair_truncated_json(text: str):
