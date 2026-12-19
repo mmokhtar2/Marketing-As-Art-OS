@@ -17,6 +17,8 @@ export class UserMessageError extends Error {}
 /** Failure causes the backend names in `detail.error`, each with what happened and what to do next. */
 export const CAUSE_MESSAGES: Record<string, string> = {
   provider_capacity: 'The AI providers are at capacity right now. Nothing was charged. Try again in a few minutes.',
+  quota_exceeded: "You have used all of this month's runs for this feature on your plan. Nothing was charged.",
+  atu_budget_exceeded: "Your monthly AI budget (ATU) is used up. Nothing was charged.",
   provider_timeout: 'The AI providers took too long to answer. Nothing was charged. Please try again.',
   quota_exhausted: "Today's AI provider quota is used up. Nothing was charged. Try again later.",
   input_too_long: 'One of your entries is too long, so nothing was run or charged. Shorten the brand name or other fields and try again.',

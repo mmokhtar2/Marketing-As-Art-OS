@@ -135,6 +135,7 @@ CAPABILITIES: dict[str, dict] = {
     "autonomous_execution": {"early_access": False, "growth": False, "pro": True, "enterprise": True},
     "evolution":            {"early_access": False, "growth": False, "pro": True, "enterprise": True},
     "live_stream":          {"early_access": True,  "growth": True,  "pro": True, "enterprise": True},
+    "forecast_scenario":    {"early_access": True,  "growth": False, "pro": True, "enterprise": True},
     "white_label":          {"early_access": False, "growth": False, "pro": False, "enterprise": True},
     "sso":                  {"early_access": False, "growth": False, "pro": False, "enterprise": True},
 }

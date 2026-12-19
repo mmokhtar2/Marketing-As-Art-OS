@@ -64,7 +64,7 @@ ROUTE_FEATURES: list[tuple[str, "re.Pattern[str]", str]] = [
     ("POST", _R(r"^/api/image/generate$"), "image"),
     ("POST", _R(r"^/api/vision/analyze$"), "vision"),
     ("POST", _R(r"^/api/research/deep$"), "deep_research"),
-    ("POST", _R(r"^/api/forecast/(predict|scenario)$"), "forecast"),
+    ("POST", _R(r"^/api/forecast/predict$"), "forecast"),
     # The GET form runs the same model call as the POST.
     ("GET", _R(r"^/api/forecast/predict$"), "forecast"),
     ("POST", _R(r"^/api/voice/(transcribe|speak|synthesize)$"), "voice"),
@@ -607,6 +607,8 @@ async def integration_gate(user: dict, provider: str) -> None:
 # sold on specific plans, and an account whose early access has ended could
 # still publish posts, sync a CRM and send WhatsApp messages.
 CAPABILITY_ROUTES: tuple = (
+    # Arithmetic on the caller's own revenue: plan-gated, never counted.
+    (_R(r"^/api/forecast/scenario$"), "forecast_scenario"),
     (_R(r"^/api/zone/crm/(connect|connect/initiate|connect/exchange|pull-deals)$"), "crm_sync"),
     (_R(r"^/api/whatsapp/send$"), "whatsapp"),
     (_R(r"^/api/zone/leads/[^/]+/whatsapp-reply$"), "whatsapp"),
