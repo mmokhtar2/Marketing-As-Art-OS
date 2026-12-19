@@ -5,6 +5,7 @@ import { PRODUCT_NAME } from "@/lib/brand";
 import { friendlyMessage } from '@/lib/friendlyError';
 import RetryButton from '@/components/RetryButton';
 import React from 'react';
+import EntitlementsProvider, { useEntitlements } from '@/components/entitlements/EntitlementsProvider';
 import { useRouter } from 'next/navigation';
 import { Check, Zap, Rocket, Crown, ShieldCheck, Building2 } from 'lucide-react';
 import { MaaButton, MaaCard, FigureNote } from '@/components/maa';
@@ -12,7 +13,6 @@ import {
   PLAN_CARDS,
   EARLY_ACCESS_FEATURES,
   EARLY_ACCESS_DAYS,
-  TRIAL_DAYS,
   enterpriseMailto,
   startCheckout,
   type PaidPlanId,
@@ -95,7 +95,13 @@ function WizardTracker() {
 }
 
 export default function PlanSelectionPage() {
+  // This page sits outside the dashboard layout, so it brings its own provider.
+  return <EntitlementsProvider><PlanSelection /></EntitlementsProvider>;
+}
+
+function PlanSelection() {
   const router = useRouter();
+  const { tier, loading: entitlementsLoading } = useEntitlements();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -235,32 +241,30 @@ export default function PlanSelectionPage() {
                   <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-maa-55">USD</span>
                 </div>
                 <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-maa-45">{plan.priceNote}</p>
-                <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-maa-accent-label">
-                  {TRIAL_DAYS}-day free trial · card required
-                </p>
               </div>
 
               <FeatureList features={plan.features} />
 
               <div className="flex flex-col gap-2.5">
-                <MaaButton
-                  variant={plan.highlight ? 'cta' : 'ghost'}
-                  size="md"
-                  className="w-full"
-                  disabled={busy !== null}
-                  onClick={() => goToCheckout(plan.id as PaidPlanId, plan.name, true)}
-                >
-                  {busy === `${plan.id}:trial` ? 'Opening checkout…' : `Start ${TRIAL_DAYS}-Day Trial →`}
-                </MaaButton>
-                <MaaButton
-                  variant="ghost"
-                  size="sm"
-                  className="w-full"
-                  disabled={busy !== null}
-                  onClick={() => goToCheckout(plan.id as PaidPlanId, plan.name, false)}
-                >
-                  {busy === `${plan.id}:paid` ? 'Opening checkout…' : 'Subscribe Now (No Trial)'}
-                </MaaButton>
+                {tier === plan.id ? (
+                  <>
+                    <p className="text-center font-mono text-[11px] uppercase tracking-[0.18em] text-maa-accent-label">Current plan</p>
+                    <MaaButton variant="ghost" size="sm" className="w-full" href={enterpriseMailto('Manage my plan')}>
+                      Manage plan
+                    </MaaButton>
+                  </>
+                ) : (
+                  <MaaButton
+                    variant={plan.highlight ? 'cta' : 'ghost'}
+                    size="md"
+                    className="w-full"
+                    disabled={busy !== null || entitlementsLoading}
+                    onClick={() => goToCheckout(plan.id as PaidPlanId, plan.name, false)}
+                  >
+                    {busy === `${plan.id}:paid` ? 'Opening checkout…'
+                      : tier && tier !== 'early_access' ? `Switch to ${plan.name}` : 'Subscribe →'}
+                  </MaaButton>
+                )}
               </div>
             </MaaCard>
           ))}

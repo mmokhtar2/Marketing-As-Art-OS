@@ -251,7 +251,7 @@ export default function AboutPage() {
             href="/auth/signup/plan-selection"
             className="inline-flex items-center gap-2 px-8 py-3 bg-[#A855F7] text-white font-black uppercase tracking-widest text-xs rounded-xl hover:bg-[#9333EA] transition-all"
           >
-            Start free trial <ArrowRight size={14} />
+            Request early access <ArrowRight size={14} />
           </Link>
         </div>
 
