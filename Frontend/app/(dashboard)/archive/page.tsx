@@ -108,12 +108,12 @@ export default function ArchivePage() {
     {
       label: 'Layer 1 · Strategy memory',
       value: String(strategies.length),
-      caption: 'Strategy versions retrieved from Supabase (latest 50).',
+      caption: 'Saved strategy versions (latest 50).',
     },
     {
       label: 'Layer 2 · Campaign memory',
       value: String(campaigns.length),
-      caption: 'Archived campaign records retrieved from Supabase (latest 50).',
+      caption: 'Archived campaign records (latest 50).',
     },
     {
       label: 'Layer 3 · Semantic index',

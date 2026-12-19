@@ -1817,6 +1817,15 @@ def log_event(event_type: str, content: str, status: str, user_id: str = None):
     `user_id` must therefore always be a server-derived value — never anything
     that arrived in a request body.
     """
+    # Row-level security shows a customer every row with their id. Guard, scheduler
+    # and telemetry events are for operators, so they carry none (the id moves into
+    # the text). A customer's own failed action stays theirs, minus the exception.
+    if event_type.startswith(("security_", "cron_", "telemetry")):
+        if user_id:
+            content, user_id = f"[user {user_id}] {content}", None
+    elif " FAILED: " in content:
+        logger.warning("log_event %s: %s", event_type, content)
+        content = content.split(" FAILED: ")[0] + " FAILED"
     try:
         supabase.table("logs").insert({
             "event_type": event_type, "content": content[:500],

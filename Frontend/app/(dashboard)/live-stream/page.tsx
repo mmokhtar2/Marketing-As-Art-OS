@@ -19,6 +19,7 @@
 import { PRODUCT_NAME } from "@/lib/brand";
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { isCustomerEvent } from '@/lib/internalEvents';
 import {
   ScreenHeader,
   MetricWall,
@@ -80,7 +81,7 @@ export default function LiveStream() {
 
         if (!error && data && data.length > 0 && !cancelled) {
           // Normalize column names to ActivityLog interface
-          const normalized: ActivityLog[] = data.map((row: Record<string, unknown>) => ({
+          const normalized: ActivityLog[] = data.filter(isCustomerEvent).map((row: Record<string, unknown>) => ({
             id: String(row.id),
             event_type: String(row.event_type || 'default'),
             description: String(row[textCol] || row.description || row.content || ''),
@@ -117,13 +118,13 @@ export default function LiveStream() {
     const channel = supabase
       .channel('live-stream-logs')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'logs' }, payload => {
-        if (!cancelled) {
+        if (!cancelled && isCustomerEvent(payload.new)) {
           setLogs(prev => [payload.new as ActivityLog, ...prev].slice(0, 50));
           setCount(c => c + 1);
         }
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mission_logs' }, payload => {
-        if (!cancelled) {
+        if (!cancelled && isCustomerEvent(payload.new)) {
           setLogs(prev => [payload.new as ActivityLog, ...prev].slice(0, 50));
           setCount(c => c + 1);
         }
@@ -224,7 +225,7 @@ export default function LiveStream() {
     {
       label: 'Events captured',
       value: count.toLocaleString(),
-      caption: 'Supabase — live count',
+      caption: 'Live count',
       valueTone: 'default',
     },
     {
