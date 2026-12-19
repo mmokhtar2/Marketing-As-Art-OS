@@ -1013,6 +1013,7 @@ const SYSTEMS=[
  ['Pipeline System',['Leads','CRM','WhatsApp Inbox']],
  ['Analytics System',['KPI Matrix','Forecast','Evolution']],
  ['Memory System',['Neural Memory Vault (Archive)','Transparency Engine (Logs)']],
+ ['Setup',['Brand DNA','Audience','SWOT','Connect']],
  ['Control Layer',['Settings','Upgrade','Admin (administrators only)']]];
 const ONBOARD=[
  {n:'Brand DNA',d:'Tell it who you are. Drop in a logo, brand image or media kit and the platform scans it for colours, style and identity signals.',f:['Brand name','Slogan','Industry','Tone and voice','Business type','Primary platform','What you sell','Target market']},
@@ -1169,7 +1170,7 @@ CH.first30=(p,i,n)=>({html:head(i,n,'Quick start','Your first <em>30 minutes.</e
  init(sec){const rp=$('.rp',sec),nn=$('#f3n',sec),mm=$('#f3m',sec);const msg=['Nothing done yet. Start with the War Room.','One down. Next, the Intelligence Hub.','Intelligence in hand. Turn it into a strategy.','Strategy built. Now build the response.','One step left: ask ARIA about it.','That is one full pass through the loop.'];
   $$('.task',sec).forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');const c=$$('.task[aria-pressed=true]',sec).length;rp.setAttribute('stroke-dashoffset',452.4*(1-c/5));nn.textContent=c+'/5';mm.textContent=msg[c]})}});
 
-CH.systems=(p,i,n)=>({html:head(i,n,'Product map','Where <em>everything</em> lives.','The sidebar groups the product into eight systems. Select a system to see its pages.')+
+CH.systems=(p,i,n)=>({html:head(i,n,'Product map','Where <em>everything</em> lives.','The sidebar groups the product into nine systems. Select a system to see its pages.')+
  `<div class="sysgrid rv">${SYSTEMS.map((s,k)=>`<button class="sys" aria-expanded="${k===0}"><div class="t">${s[0]}<small>${s[1].length}</small></div><ul>${s[1].map(x=>`<li>${x}</li>`).join('')}</ul></button>`).join('')}</div>`,
  init(sec){$$('.sys',sec).forEach(b=>b.onclick=()=>b.setAttribute('aria-expanded',b.getAttribute('aria-expanded')!=='true'))}});
 
