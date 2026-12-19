@@ -61,7 +61,7 @@ export default function LandingPage() {
         {/* CTA buttons */}
         <div className="flex flex-wrap items-center justify-center gap-4 mb-16">
           <Link href="/auth/signup/plan-selection" className="flex items-center gap-2 px-10 py-4 bg-[#A855F7] text-white font-black uppercase tracking-widest text-sm rounded-xl hover:bg-[#9333EA] transition-all shadow-[0_0_40px_rgba(168,85,247,0.4)]">
-            Start Free Trial <ArrowRight size={16} />
+            Request Early Access <ArrowRight size={16} />
           </Link>
           <Link href="/login?earlyAccess=1" className="flex items-center gap-2 px-8 py-4 text-black font-black uppercase tracking-widest text-sm rounded-xl transition-all shadow-[0_0_30px_rgba(201,168,76,0.35)]" style={{ background: 'linear-gradient(135deg, #C9A84C, #f0cc70)' }}>
             &#10022; Early Access
@@ -105,7 +105,7 @@ export default function LandingPage() {
 
         <div className="mt-10 flex items-center gap-3 text-white/25">
           <Shield size={12} />
-          <span className="text-[9px] font-mono uppercase tracking-[0.4em]">3-Day Free Trial &middot; No credit card required to start &middot; Cancel anytime</span>
+          <span className="text-[9px] font-mono uppercase tracking-[0.4em]">3 days of early access &middot; No credit card required &middot; Limited-time offer</span>
         </div>
 
         <div className="mt-4 flex items-center gap-4 text-white/20 text-[9px] uppercase tracking-[0.3em]">

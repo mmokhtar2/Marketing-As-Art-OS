@@ -88,7 +88,12 @@ async def create_checkout(req: CheckoutRequest, user: dict = Depends(get_current
     if not user.get("email"):
         raise HTTPException(400, detail={"error": "email_required"})
     # Make sure the payer's profile exists BEFORE they pay (webhook fallback).
-    await access.ensure_profile(str(user["id"]), user["email"])
+    profile = await access.ensure_profile(str(user["id"]), user["email"])
+    # Never sell an account the plan it already has, with or without a subscription row
+    # (live 2026-12-19: a Pro account was offered a second $1,899 Pro checkout).
+    if access.resolve_state(user, profile).db_tier == plan:
+        raise HTTPException(409, detail={
+            "error": "already_on_plan", "message": "You are already on this plan. Nothing was charged."})
     # An account that is already being billed must change its plan, not buy a
     # second subscription alongside the first.
     from app.services.supabase_rest import sb_rest

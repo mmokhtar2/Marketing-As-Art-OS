@@ -20,7 +20,7 @@ import RetryButton from '@/components/RetryButton';
 
 import React from 'react';
 import { Rocket, Crown, Building2, Check, ArrowRight } from 'lucide-react';
-import { PLAN_CARDS, TRIAL_DAYS, enterpriseMailto, startCheckout, type PaidPlanId } from '@/lib/plans';
+import { PLAN_CARDS, enterpriseMailto, startCheckout, type PaidPlanId } from '@/lib/plans';
 import { useEntitlements } from '@/components/entitlements/EntitlementsProvider';
 import { TIER_LABELS, type Tier } from '@/lib/entitlements';
 import {
@@ -58,8 +58,7 @@ export default function Upgrade() {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [checkoutError, setCheckoutError] = React.useState<string | null>(null);
 
-  // A 3-day trial requires card details on the checkout page; the plan is
-  // granted only when the payment provider confirms it.
+  // The plan is granted only when the payment provider confirms it.
   const lastCheckout = React.useRef<[PaidPlanId, boolean] | null>(null);
   const checkout = async (plan: PaidPlanId, trial: boolean) => {
     lastCheckout.current = [plan, trial];
@@ -163,9 +162,11 @@ export default function Upgrade() {
             <MetricWall cells={statCells} columns={3} />
 
             <div className="flex flex-wrap gap-3">
-              <MaaButton disabled={busy !== null} onClick={() => checkout('pro', false)}>
-                Upgrade to Pro <ArrowRight size={14} aria-hidden="true" />
-              </MaaButton>
+              {tier !== 'pro' && tier !== 'enterprise' && (
+                <MaaButton disabled={busy !== null || loading} onClick={() => checkout('pro', false)}>
+                  Upgrade to Pro <ArrowRight size={14} aria-hidden="true" />
+                </MaaButton>
+              )}
               <MaaButton href="/plan-selection" variant="ghost">
                 Compare all plans
               </MaaButton>
@@ -256,25 +257,23 @@ export default function Upgrade() {
               </ul>
 
               <div className="flex flex-col gap-2">
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() => checkout(plan.id as PaidPlanId, false)}
-                  className="maa-cta inline-flex items-center justify-center gap-2 px-5 py-3 font-mono text-xs uppercase tracking-[0.14em] disabled:cursor-wait disabled:opacity-60"
-                >
-                  {busy === `${plan.id}:false` ? 'Opening checkout…' : `Subscribe to ${plan.name}`}{' '}
-                  <ArrowRight size={14} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() => checkout(plan.id as PaidPlanId, true)}
-                  className="maa-ghost inline-flex items-center justify-center px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] disabled:cursor-wait disabled:opacity-60"
-                >
-                  {busy === `${plan.id}:true`
-                    ? 'Opening checkout…'
-                    : `Start ${TRIAL_DAYS}-day trial · card required`}
-                </button>
+                {tier === plan.id ? (
+                  <>
+                    <p className="text-center font-mono text-xs uppercase tracking-[0.14em] text-maa-accent-label">Current plan</p>
+                    <MaaButton variant="ghost" href={enterpriseMailto('Manage my plan')}>Manage plan</MaaButton>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy !== null || loading}
+                    onClick={() => checkout(plan.id as PaidPlanId, false)}
+                    className="maa-cta inline-flex items-center justify-center gap-2 px-5 py-3 font-mono text-xs uppercase tracking-[0.14em] disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {busy === `${plan.id}:false` ? 'Opening checkout…'
+                      : tier && tier !== 'early_access' ? `Switch to ${plan.name}` : `Subscribe to ${plan.name}`}{' '}
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </MaaCard>
           ))}
