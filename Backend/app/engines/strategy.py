@@ -1,6 +1,7 @@
 import os
 import json
 import re
+from app.foundations.quality_gate import _GULF_MARKETS, _GULF_TERMS
 import requests
 from typing import Optional
 
@@ -167,6 +168,14 @@ def _build_ledger_for_request(data: dict):
     ), brand_geography, budget_resolution, channel_resolution
 
 
+def localise_corpus(text: str, markets: list) -> str:
+    """The strategy corpus is written for MENA. For a brand with named markets and none in the Gulf, drop that framing
+    so the model does not copy it and fail quality gate G2 (live 2026-12-19)."""
+    if not markets or {str(m).lower() for m in markets} & _GULF_MARKETS:
+        return text
+    return re.sub(r"\b(?:%s)\b" % "|".join(_GULF_TERMS), "target-market", text, flags=re.I)
+
+
 class StrategyEngine:
 
     MODEL_PRIMARY  = _MODEL_MAIN
@@ -210,7 +219,7 @@ class StrategyEngine:
             strategy_obj = get_strategy(target_id, horizon)
             if strategy_obj:
                 strategy_id  = strategy_obj["strategy_id"]
-                corpus_layer = build_institutional_context(strategy_obj)
+                corpus_layer = localise_corpus(build_institutional_context(strategy_obj), ledger.get("markets") or [])
                 print(f"[strategy.generate] ML layer: {strategy_id} | {target_id} | {horizon}")
             else:
                 print(f"[strategy.generate] No corpus match for {target_id}/{horizon}")
@@ -517,7 +526,7 @@ class StrategyEngine:
         ]
         for model in [self.MODEL_SCORE, self.MODEL_PRIMARY, self.MODEL_FALLBACK]:
             try:
-                raw = _nim_chat(model, messages, temperature=0.1, max_tokens=256, timeout=30)
+                raw = _nim_chat(model, messages, temperature=0.1, max_tokens=1024, timeout=30)
                 text = raw["choices"][0]["message"]["content"]
                 parsed = _parse_json(text)
                 return {k: float(v) for k, v in parsed.items() if isinstance(v, (int, float))}
