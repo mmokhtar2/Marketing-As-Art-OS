@@ -501,6 +501,7 @@ MODEL_TTS        = "nvidia/magpie-tts-multilingual"
 # model-retirement fallback, so the SDK's blind retry only works against the
 # per-call deadline here.
 VISION_CLIENT_TIMEOUT_SECS = float(os.getenv("VISION_CLIENT_TIMEOUT_SECS", "75.0"))  # reasoning vision model: 14-70s
+VISION_SECOND_ROUND_WAIT_SECS = 15.0  # brand_vision: pause before its one second round
 NVIDIA_CLIENT_TIMEOUT_SECS = float(os.getenv("NVIDIA_CLIENT_TIMEOUT_SECS", "55.0"))  # main model answers in ~30s; 30 timed out
 
 try:
@@ -2057,10 +2058,10 @@ def _alt_vision_providers() -> list:
     wired to a model name that would just fail every time; set
     GROQ_VISION_MODEL explicitly if that ever changes.
 
-    nvidia/nemotron-3.5-super-vl:free is the OpenRouter default. There is no
-    default backup model: the previous one was retired upstream (404, seen
-    live 2026-12-23). Set OPENROUTER_VISION_MODEL_BACKUP to a live vision
-    model to add one.
+    nvidia/nemotron-3.5-super-vl:free is the OpenRouter default. The backup is
+    google/gemma-4-31b-it:free, served by Google, so a Nemotron outage (every
+    key 503, live 2026-12-23) does not take both down. OpenRouter listed it as
+    accepting images with 100% uptime that day; not yet tried with our key.
     """
     out = []
     if os.getenv("GROQ_API_KEY") and os.getenv("GROQ_VISION_MODEL"):
@@ -2069,9 +2070,8 @@ def _alt_vision_providers() -> list:
     if os.getenv("OPENROUTER_API_KEY"):
         out.append(("openrouter", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
                     os.getenv("OPENROUTER_VISION_MODEL", "nvidia/nemotron-3.5-super-vl:free")))
-        if os.getenv("OPENROUTER_VISION_MODEL_BACKUP"):
-            out.append(("openrouter-backup", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
-                        os.getenv("OPENROUTER_VISION_MODEL_BACKUP")))
+        out.append(("openrouter-backup", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
+                    os.getenv("OPENROUTER_VISION_MODEL_BACKUP", "google/gemma-4-31b-it:free")))
     # Round 3 audit (Part G.4): second-key rotation capacity for vision too.
     if os.getenv("GROQ_API_KEY_2") and os.getenv("GROQ_VISION_MODEL"):
         out.append(("groq-2", "https://api.groq.com/openai/v1", os.getenv("GROQ_API_KEY_2"),
@@ -8322,13 +8322,27 @@ async def brand_vision(req: BrandVisionRequest, current_user: dict = Depends(get
     # retired, so call_nvidia() swapped in a text-only model and every scan
     # failed with a 400. MODEL_VISION is protected from that swap. It is a
     # reasoning model (14-70s): a small max_tokens is spent on reasoning and
-    # comes back empty. One attempt per candidate is all the 120s budget holds.
+    # comes back empty. One attempt per candidate per round.
+    # Second round, same day: all providers answered 503 within 4s, so a quick
+    # total failure waits and tries the chain once more inside the 120s budget.
+    deadline = time.monotonic() + 120.0
     result = await generation_gateway.run(
         messages,
         _gateway_vision_candidates((MODEL_VISION,)),
         max_tokens=8192, temperature=0.4, total_deadline=120.0,
         max_retries_per_candidate=0,
     )
+    left = deadline - time.monotonic() - VISION_SECOND_ROUND_WAIT_SECS
+    if not result.success and left >= VISION_CLIENT_TIMEOUT_SECS:
+        logger.warning("[brand_vision] first round failed (correlation_id=%s); trying once more in %.0fs",
+                       result.correlation_id, VISION_SECOND_ROUND_WAIT_SECS)
+        await asyncio.sleep(VISION_SECOND_ROUND_WAIT_SECS)
+        result = await generation_gateway.run(
+            messages,
+            _gateway_vision_candidates((MODEL_VISION,)),
+            max_tokens=8192, temperature=0.4, total_deadline=left,
+            max_retries_per_candidate=0, correlation_id=result.correlation_id,
+        )
     if not result.success:
         logger.error("[brand_vision] all providers failed (correlation_id=%s): %s",
                      result.correlation_id, result.error)
