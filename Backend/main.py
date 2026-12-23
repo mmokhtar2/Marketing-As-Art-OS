@@ -2057,10 +2057,10 @@ def _alt_vision_providers() -> list:
     wired to a model name that would just fail every time; set
     GROQ_VISION_MODEL explicitly if that ever changes.
 
-    nvidia/nemotron-3.5-super-vl:free (primary, ~1.5s) and
-    dots-studio/dots-3-note-preview:free (backup, ~4s) were both confirmed
-    live against a real image payload, so two independent free vision
-    models are raced before ever falling through to NVIDIA.
+    nvidia/nemotron-3.5-super-vl:free is the OpenRouter default. There is no
+    default backup model: the previous one was retired upstream (404, seen
+    live 2026-12-23). Set OPENROUTER_VISION_MODEL_BACKUP to a live vision
+    model to add one.
     """
     out = []
     if os.getenv("GROQ_API_KEY") and os.getenv("GROQ_VISION_MODEL"):
@@ -2069,8 +2069,9 @@ def _alt_vision_providers() -> list:
     if os.getenv("OPENROUTER_API_KEY"):
         out.append(("openrouter", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
                     os.getenv("OPENROUTER_VISION_MODEL", "nvidia/nemotron-3.5-super-vl:free")))
-        out.append(("openrouter-backup", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
-                    os.getenv("OPENROUTER_VISION_MODEL_BACKUP", "dots-studio/dots-3-note-preview:free")))
+        if os.getenv("OPENROUTER_VISION_MODEL_BACKUP"):
+            out.append(("openrouter-backup", "https://openrouter.ai/api/v1", os.getenv("OPENROUTER_API_KEY"),
+                        os.getenv("OPENROUTER_VISION_MODEL_BACKUP")))
     # Round 3 audit (Part G.4): second-key rotation capacity for vision too.
     if os.getenv("GROQ_API_KEY_2") and os.getenv("GROQ_VISION_MODEL"):
         out.append(("groq-2", "https://api.groq.com/openai/v1", os.getenv("GROQ_API_KEY_2"),
@@ -8276,13 +8277,14 @@ async def get_live_campaigns(current_user: dict = Depends(get_current_user)):
         return []
 
 # ─────────────────────────────────────────────
-# BRAND LOGO VISION  (NVIDIA Llama-3.2-90b-Vision — vision analysis)
+# BRAND LOGO VISION  (OpenRouter vision models, then NVIDIA MODEL_VISION)
 # ─────────────────────────────────────────────
 @app.post("/api/brand/vision")
 async def brand_vision(req: BrandVisionRequest, current_user: dict = Depends(get_current_user)):
     """
     Analyzes a brand logo / image uploaded from the Brand DNA page.
-    Uses NVIDIA Llama-3.2-90b Vision model with base64 images.
+    Tries each vision provider in order. If all fail, answers 502 with
+    detail.error = "vision_unavailable" so the page can carry on without it.
 
     Identity audit fix (2026-08-17): this route touches no per-user database
     state (user_id was only used in a log line), so there is no ownership
@@ -8316,50 +8318,30 @@ async def brand_vision(req: BrandVisionRequest, current_user: dict = Depends(get
         }
     ]
 
-    # Resilience fix (2026-11-08): race any configured vision-capable alt
-    # providers in parallel first; only fall through to the NVIDIA vision
-    # model if every alt provider failed or none are configured. Previously
-    # this endpoint had a single point of failure with no fallback at all.
-    text = None
-    _last_exc: Optional[BaseException] = None
-    _alt_vis = _alt_vision_providers()
-    if _alt_vis:
-        loop = asyncio.get_event_loop()
-        _tasks = [
-            asyncio.wait_for(
-                loop.run_in_executor(_executor, lambda p=prov: _alt_chat(p, messages, 512)),
-                timeout=25.0,
-            )
-            for prov in _alt_vis
-        ]
-        for r in await asyncio.gather(*_tasks, return_exceptions=True):
-            if isinstance(r, Exception):
-                _last_exc = r
-                logger.warning("brand vision: alt provider failed: %r", r)
-                continue
-            if r:
-                text = r
-                break
+    # Live 2026-12-23: the hard-coded meta/llama-3.2-90b-vision-instruct was
+    # retired, so call_nvidia() swapped in a text-only model and every scan
+    # failed with a 400. MODEL_VISION is protected from that swap. It is a
+    # reasoning model (14-70s): a small max_tokens is spent on reasoning and
+    # comes back empty. One attempt per candidate is all the 120s budget holds.
+    result = await generation_gateway.run(
+        messages,
+        _gateway_vision_candidates((MODEL_VISION,)),
+        max_tokens=8192, temperature=0.4, total_deadline=120.0,
+        max_retries_per_candidate=0,
+    )
+    if not result.success:
+        logger.error("[brand_vision] all providers failed (correlation_id=%s): %s",
+                     result.correlation_id, result.error)
+        raise HTTPException(status_code=502, detail={
+            "error": "vision_unavailable",
+            "message": "Visual scan unavailable, DNA still works.",
+            "correlation_id": result.correlation_id,
+        })
 
-    if not text:
-        try:
-            result = await call_nvidia_with_timeout(
-                model="meta/llama-3.2-90b-vision-instruct",
-                messages=messages,
-                temperature=0.4,
-                max_tokens=512,
-                timeout_secs=30.0,
-            )
-            text = result.choices[0].message.content
-        except Exception as e:
-            if _last_exc is None:
-                raise safe_error(e, 502, "Vision model error")
-            # Every provider — alt and NVIDIA — failed. Report honestly
-            # instead of a blank/misleading single-provider error.
-            raise safe_error(e, 502, "All vision providers unavailable. Please retry.")
-
+    logger.info("[brand_vision] answered by %s (%s) correlation_id=%s",
+                result.provider, result.model, result.correlation_id)
     log_event("brand_vision", f"Vision analyzed for user {owner_id}", "SUCCESS", owner_id)
-    return {"status": "SUCCESS", "analysis": text or "Brand visual analysis complete."}
+    return {"status": "SUCCESS", "analysis": result.text.strip()}
 
 
 # ─────────────────────────────────────────────

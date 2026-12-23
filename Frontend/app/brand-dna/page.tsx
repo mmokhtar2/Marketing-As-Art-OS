@@ -1,5 +1,5 @@
 'use client';
-import { friendlyMessage } from '@/lib/friendlyError';
+import { FriendlyApiError, errorFromResponse, friendlyMessage, withSilentRetry } from '@/lib/friendlyError';
 import FriendlyError from '@/components/FriendlyError';
 import { stripBullet } from '@/lib/copy';
 import { authedFetch } from '@/lib/api/authedFetch';
@@ -464,13 +464,12 @@ export default function BrandDNAPage() {
         setLogoError('Logo could not be saved.');
       }
 
-      // ── Call backend /api/brand/vision — retry up to 3 times on transient failures ──
-      // Identity audit fix (2026-08-17): /api/brand/vision now requires a
-      // verified bearer token — attach the Supabase session's access_token.
-      let visionData: { analysis?: string; detail?: string } | null = null;
+      // ── Call backend /api/brand/vision ──
+      // The backend tries every vision provider within 120s, so the page waits
+      // longer than that and never repeats a scan the backend gave up on.
       const { data: { session: visionSession } } = await supabase.auth.getSession();
       if (!visionSession?.access_token) throw new Error('Your session has expired. Please sign in again.');
-      for (let attempt = 1; attempt <= 3; attempt++) {
+      const visionData = await withSilentRetry(async () => {
         const visionRes = await fetchWithTimeout(`${BACKEND}/api/brand/vision`, {
           method: 'POST',
           headers: {
@@ -478,29 +477,22 @@ export default function BrandDNAPage() {
             'Authorization': `Bearer ${visionSession.access_token}`,
           },
           body: JSON.stringify({ base64, media_type: 'image/jpeg' }),
-        }, 40_000);
-        if (visionRes.ok) {
-          visionData = await visionRes.json();
-          if ((visionData as { detail?: string })?.detail) throw new Error((visionData as { detail: string }).detail);
-          break;
-        }
-        if (attempt === 3) {
-          const t = await visionRes.text().catch(() => '');
-          throw new Error(`Vision ${visionRes.status}: ${t}`);
-        }
-        // Exponential backoff before retry
-        await new Promise(r => setTimeout(r, 1200 * attempt));
-      }
+        }, 130_000).catch((e: unknown) => {
+          if (e instanceof DOMException && e.name === 'AbortError') {
+            throw new FriendlyApiError(504, false, 'vision timed out', 'vision_unavailable');
+          }
+          throw e;
+        });
+        if (!visionRes.ok) throw await errorFromResponse(visionRes, 'brand vision');
+        return await visionRes.json() as { analysis?: string };
+      });
 
       // Extract meaningful text from response
-      const analysis = (visionData?.analysis as string)?.trim() || 'Brand visual analysis complete.';
+      const analysis = visionData.analysis?.trim() || 'Brand visual analysis complete.';
 
       setVisionAnalysis(analysis);
     } catch (err) {
-      const msg = err instanceof DOMException && err.name === 'AbortError'
-        ? 'Visual scan took too long and was cancelled.'
-        : friendlyMessage(err);
-      setVisionError(msg);
+      setVisionError(friendlyMessage(err));
       // Don't block — user can still generate without vision
     } finally {
       setVisionLoading(false);
@@ -754,7 +746,7 @@ export default function BrandDNAPage() {
                   <div className="flex flex-col items-center gap-2 py-1">
                     <Sparkles size={22} className="animate-spin text-maa-accent-label" aria-hidden="true" />
                     <p className="text-xs text-maa-72">AI scanning your brand file...</p>
-                    <p className="text-[10px] text-maa-45">Extracting colors, style and identity signals</p>
+                    <p className="text-[10px] text-maa-45">This can take up to two minutes. You can keep filling in the form.</p>
                   </div>
                 ) : visionAnalysis ? (
                   <div className="flex flex-col items-center gap-1 py-1">
@@ -766,9 +758,9 @@ export default function BrandDNAPage() {
                 ) : visionError ? (
                   <div className="flex flex-col items-center gap-1 py-1">
                     <AlertCircle size={20} className="text-maa-accent-label" aria-hidden="true" />
-                    <p className="text-xs text-maa-accent-label">Visual scan unavailable</p>
+                    <p className="text-xs text-maa-accent-label">Visual scan unavailable, DNA still works</p>
                     <p role="alert" className="max-w-full break-words text-[10px] text-maa-55">{visionError}</p>
-                    <p className="text-[10px] text-maa-38">DNA will still generate without visual analysis</p>
+                    <p className="text-[10px] text-maa-38">Your DNA will be built from the details you enter</p>
                   </div>
                 ) : (
                   <div className="py-1">
